@@ -170,6 +170,20 @@ for (const [engine, type, device] of browsers) {
           await tab.click();
           await page.waitForTimeout(viewport.name === "320" ? 1100 : 350);
           assert.equal(await tab.getAttribute("aria-selected"), "true", id);
+          if (viewport.name === "320" || viewport.name === "390") {
+            // Even between detents, the expanded disc must clear both
+            // corners of the centred search key, not just its nearest edge.
+            const clearance = await page.evaluate(() => {
+              const dial = document.querySelector(".command-atlas-index").getBoundingClientRect();
+              const key = document.querySelector(".side-panel-search-dock .side-panel-quick-search").getBoundingClientRect();
+              const button = document.querySelector(".command-atlas-index [aria-selected=true]");
+              const disc = button.offsetWidth * parseFloat(getComputedStyle(button).getPropertyValue("--orbit-selection-scale"));
+              const dx = Math.abs(dial.x + dial.width / 2 - key.x - key.width / 2);
+              const dy = Math.abs(dial.y + dial.height / 2 - key.y - key.height / 2);
+              return dial.width / 2 - Math.hypot(dx + (key.width + disc) / 2, dy + (key.height + disc) / 2);
+            });
+            assert.ok(clearance >= 0, "search key intrudes into the dial by " + -clearance + "px");
+          }
           if (viewport.name === "320") {
             // Evaluate resting hit targets after the orbital turn has landed.
             await page.waitForFunction(() =>

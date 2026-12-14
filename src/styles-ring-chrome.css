@@ -1463,18 +1463,13 @@ html[data-family]:not([data-family="dream"])
     --orbit-disc: clamp(54px, 15vw, 66px);
   }
 }
-/* At narrow phone widths the circular targets need enough room for their
-   rectangular hit boxes at every resting detent. Centre the search within
-   the larger ring while retaining the existing 44px touch target. */
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 359px) {
+/* Leave the rectangular corners of the search key clear throughout
+   a turn, including the enlarged disc. The compact layout below owns
+   windows shorter than 430px. */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 430px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
-    --orbit-r: 90px;
-  }
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-search-dock {
-    top: var(--orbit-cy);
-    translate: -50% -50%;
-    width: calc(var(--orbit-r) * 2 - var(--orbit-disc) - 12px);
+    --orbit-r: calc(75px + var(--orbit-disc) * 0.57);
+    --orbit-search-width: 114px;
   }
 }
 
@@ -3281,7 +3276,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     .side-panel-search-dock {
     top: var(--orbit-cy);
     translate: -50% -50%;
-    width: calc(var(--orbit-r) * 2 - var(--orbit-disc) - 6px);
+    width: var(--orbit-search-width, calc(var(--orbit-r) * 2 - var(--orbit-disc) - 6px));
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]

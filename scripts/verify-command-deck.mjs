@@ -300,9 +300,10 @@ async function checkArtworkRecovery(page) {
 }
 
 for (const engine of engines) {
-  const browser = await (engine === "webkit" ? webkit : chromium).launch(
+  const launch = () => (engine === "webkit" ? webkit : chromium).launch(
     engine === "webkit" ? {} : { channel: "chrome" },
   );
+  let browser = await launch();
   try {
     for (const [width, height] of [
       [320, 740],
@@ -315,6 +316,13 @@ for (const engine of engines) {
       [1440, 900],
       [1440, 1000],
     ]) {
+      // Isolate WebKit's intensive poster cycles, including their graphics
+      // processes. A crash still fails the run and no profile is retried.
+      if (engine === "webkit" && width !== 320) {
+        await browser.close();
+        browser = await launch();
+      }
+      console.log("Checking deck", engine, width, height);
       const context = await browser.newContext({
         viewport: { width, height },
         hasTouch: width < 1400,
