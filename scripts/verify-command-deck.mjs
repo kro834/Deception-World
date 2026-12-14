@@ -130,6 +130,15 @@ async function checkFirstScreen(page, label) {
   return geometry;
 }
 
+// Decoding the new print does not retire the outgoing image. At measured
+// stops and the wrap back to 01, wait for both on the expected stage.
+// Keep the rapid thumbnail reversal and the Dream 02 → Final switch intact.
+function waitForPosterRest(page, name, index) {
+  return page.locator(
+    `.command-deck-work-panel[role="tabpanel"] .command-deck-artwork-stage[data-artwork-id="${name}-${index}"][data-moving="false"]:not(:has(.artwork-stage__image--out))`,
+  ).waitFor();
+}
+
 async function checkWork(page, name, cycleArt) {
   const panel = await checkWorkLinks(page, name);
   const choices = panel.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
@@ -147,7 +156,7 @@ async function checkWork(page, name, cycleArt) {
       return width >= 44 && height >= 44;
     }), `${name} poster ${n + 1}: the thumbnail has a full-size touch target`);
     assert.match(await choice.locator("img").getAttribute("src"), /-112\.webp$/);
-    await panel.locator('[data-moving="false"]').waitFor();
+    await waitForPosterRest(page, name, n);
     assert.ok(
       await image.evaluate((image) => {
         const box = image.getBoundingClientRect();
@@ -175,6 +184,7 @@ async function checkWork(page, name, cycleArt) {
     await next.tap();
   }
   await waitForArtwork(page, name, 0);
+  await waitForPosterRest(page, name, 0);
 }
 
 async function checkNativePosterSwipe(page) {

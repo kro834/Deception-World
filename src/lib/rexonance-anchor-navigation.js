@@ -6,6 +6,7 @@ export function mountRexonanceAnchorNavigation(root, environment = window, resiz
   if (!root || typeof environment.requestAnimationFrame !== "function") return () => {};
   let frame = null;
   let retry = null;
+  let landingEnd = null;
   let sizeObserver = null;
   let disposed = false;
   let observedHash = null;
@@ -17,6 +18,8 @@ export function mountRexonanceAnchorNavigation(root, environment = window, resiz
     frame = null;
     if (retry !== null) environment.clearTimeout(retry);
     retry = null;
+    if (landingEnd !== null) environment.clearTimeout(landingEnd);
+    landingEnd = null;
     if (sizeObserver) {
       sizeObserver.disconnect();
       sizeObserver = null;
@@ -83,14 +86,21 @@ export function mountRexonanceAnchorNavigation(root, environment = window, resiz
       frame = null;
       align(false);
     });
-    // WebKit can commit the fragment after the first frame or abort its
-    // jump at the previous chapter. Check once, only for this native click.
+    // WebKit may commit the hash before late layout or focus restoration.
+    // A second read catches a jump displaced after the first correction.
+    // Both are scoped to this click and cancelled by any reader input.
     if (root.classList?.contains("rxs-rexonance-page")) {
       retry = environment.setTimeout(() => {
         retry = null;
         if (frame !== null) environment.cancelAnimationFrame(frame);
         frame = null;
         align(true);
+        if (id === "p14" && environment.location.hash === "#p14") {
+          landingEnd = environment.setTimeout(() => {
+            landingEnd = null;
+            align(true);
+          }, 650);
+        }
       }, 300);
     }
   };

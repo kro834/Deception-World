@@ -71,7 +71,10 @@ const destinations = new Map([
 const results = [];
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
 try {
-  for (const width of [320, 768, 1440]) {
+  // Each width owns its own storage and page. Overlap the independent
+  // rendering waits without shortening any route's observation window.
+  const widths = [320, 768, 1440];
+  await Promise.all(widths.map(async (width) => {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
       hasTouch: true,
@@ -175,7 +178,8 @@ try {
       console.log(JSON.stringify(result));
     }
     await context.close();
-  }
+  }));
+  assert.equal(results.length, widths.length * routes.length);
   for (const result of results) {
     const label = `${result.width}px ${result.route}`;
     assert.equal(result.status, result.route === "/no-such-record" ? 404 : 200, label);

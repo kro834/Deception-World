@@ -208,8 +208,21 @@ for (const [name, engine, width, height, touch] of matrix) {
           document.documentElement.dataset.motionEnabled = "false";
         } else document.documentElement.dataset.worldEffects = mode;
       }, mode);
-      await keys.nth(2).click();
-      await keys.nth(4).click();
+      // The previous selection can reflow the chronology above the keys.
+      // Wait for each click to commit before measuring the next target.
+      for (const index of [2, 4]) {
+        await keys.nth(index).click();
+        await page.waitForFunction((selected) => {
+          const stage = document.querySelector(".dream-chapter-stage");
+          const keys = stage?.querySelectorAll(".dream-chapter-stage-chapters button");
+          return (
+            keys?.[selected]?.getAttribute("aria-pressed") === "true" &&
+            stage.querySelector("input[type=range]")?.value === String(selected) &&
+            stage.querySelector(".dream-chapter-stage-enter")?.getAttribute("href") ===
+              `#dream-case-${selected}`
+          );
+        }, index);
+      }
       assert.equal(
         await wings.first().evaluate((el) => getComputedStyle(el).animationName),
         "none",

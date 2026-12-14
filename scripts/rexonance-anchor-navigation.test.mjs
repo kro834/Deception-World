@@ -234,3 +234,22 @@ test("Rexonance corrects an interrupted jump once, yielding to input, Back or di
     f.dispose();
   }
 });
+
+test("P14 remains aligned after a late layout shift, but never follows a reader", () => {
+  for (const action of ["reflow", "wheel", "touchmove", "back", "dispose"]) {
+    const f = rexonanceFixture();
+    f.click();
+    f.environment.location.hash = "#p14";
+    f.tick();
+    f.section.getBoundingClientRect = () => ({ top: 101 });
+    f.finish();
+    f.section.getBoundingClientRect = () => ({ top: 5158 });
+    if (action === "back") f.environment.location.hash = "#performance";
+    else if (action === "dispose") f.dispose();
+    else if (action !== "reflow") f.listeners.get(action)();
+    f.finish();
+    assert.equal(f.scrolls.length, action === "reflow" ? 2 : 1);
+    if (action === "reflow") assert.equal(f.scrolls[1].top, 6057);
+    f.dispose();
+  }
+});
