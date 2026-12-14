@@ -167,7 +167,7 @@ export function DiscussionContent({
   const content = useRef<HTMLDivElement>(null);
   const errorRetryButton = useRef<HTMLButtonElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
-  const busyFocus = useRef<{ element: HTMLElement; retry: boolean; keyboard: boolean } | null>(
+  const busyFocus = useRef<{ element: HTMLElement; retry: boolean; keyboard: boolean; feedback?: HTMLElement } | null>(
     null,
   );
   const fieldId = useId();
@@ -294,11 +294,15 @@ export function DiscussionContent({
     const active = document.activeElement;
     const dialog = root?.closest("dialog");
     const section = root?.closest(".discussion-page");
-    const { element, retry, keyboard } = previous;
+    const { element, retry, keyboard, feedback } = previous;
+    const originControl = feedback ?? element;
+    // WebKit can still report the keyboard's submit button while it is
+    // disabled. That focus belongs to this post until the browser clears it.
+    const onPostControl = keyboard && postSignal.current && active === element;
     // On a touch submit WebKit can return focus to the section reached by
     // the hash. Its receipt can still be above the visible part of the form.
     const onThread = !keyboard && postSignal.current && section && active === section;
-    if (!root || (active !== document.body && active !== dialog && !onThread)) return;
+    if (!root || (active !== document.body && active !== dialog && !onThread && !onPostControl)) return;
     if (postSignal.current) {
       // A short viewport cannot always fit the response and the form together.
       // Reveal only a hidden result, leaving the page under a dialog untouched.
@@ -310,7 +314,7 @@ export function DiscussionContent({
       const top = Math.max(0, heading?.getBoundingClientRect().bottom ?? inset) + 5;
       // In landscape the alert can push the submit button below the fold.
       // Its form is still visible. On a retry the receipt outlives the button.
-      const origin = (retry ? status.current ?? element : element.closest(".discussion-form") ?? element)
+      const origin = (retry ? status.current ?? originControl : originControl.closest(".discussion-form") ?? originControl)
         .getBoundingClientRect();
       // Scrolling away while waiting can also leave focus on the body.
       if (document.hidden || origin.bottom <= top || origin.top >= window.innerHeight) return;
@@ -320,15 +324,15 @@ export function DiscussionContent({
         else window.scrollBy({ top: bounds.top - top, behavior: "instant" });
         // The form may now be outside the viewport. Use the receipt as our
         // reference if the list read fails and adds an alert above it.
-        if (busy) previous.element = result;
+        if (busy) previous.feedback = result;
         else if (keyboard) result.focus({ preventScroll: true });
         return;
       }
     }
-    if (busy || onThread || (!keyboard && element === status.current)) return;
-    const field = keyboard ? element.closest("form")?.querySelector("textarea") : null;
+    if (busy || onThread || (!keyboard && originControl === status.current)) return;
+    const field = keyboard ? originControl.closest("form")?.querySelector("textarea") : null;
     const receipt = retry && keyboard && notice === POST_CONFIRMED ? status.current : null;
-    const next = [element, field, retry ? errorRetryButton.current : null, receipt].find(
+    const next = [originControl, field, retry ? errorRetryButton.current : null, receipt].find(
       (candidate): candidate is HTMLElement =>
         candidate instanceof HTMLElement &&
         candidate.isConnected &&
