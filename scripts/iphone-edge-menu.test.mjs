@@ -50,6 +50,7 @@ function fakePage() {
     on(type, handler) {
       if (type === "pageerror") onError = handler;
     },
+    async bringToFront() {},
     async goto() {
       if (scenario === "exception") onError?.(new Error("uncaught in menu"));
     },

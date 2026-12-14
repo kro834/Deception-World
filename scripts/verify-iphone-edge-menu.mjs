@@ -22,9 +22,14 @@ async function check(name, fn) {
   }
 }
 async function ready(page) {
+  // On WebKit the first frame of a new context can still be backgrounded.
+  // A server-rendered trigger exists before the visible page is interactive.
+  await page.bringToFront();
   await page.goto(new URL("/world", base).href, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
     () =>
+      document.documentElement.dataset.worldPageVisible === "true" &&
+      !document.documentElement.hasAttribute("data-route-scroll-settling") &&
       !document.querySelector(".load-gate") &&
       !document.documentElement.hasAttribute("data-loading"),
     null,
@@ -35,7 +40,11 @@ async function ready(page) {
 async function open(page) {
   await page.locator(".side-panel-trigger:visible").first().click();
   await page.waitForFunction(
-    () => document.querySelector("#site-side-panel")?.dataset.open === "true",
+    () => {
+      const panel = document.querySelector("#site-side-panel");
+      return panel?.dataset.open === "true" &&
+        !panel.getAnimations().some((a) => a.playState === "running" && a.transitionProperty === "transform");
+    },
   );
   await page.waitForTimeout(1100);
 }
@@ -162,6 +171,12 @@ for (const [engine, type, device] of browsers) {
           await page.waitForTimeout(viewport.name === "320" ? 1100 : 350);
           assert.equal(await tab.getAttribute("aria-selected"), "true", id);
           if (viewport.name === "320") {
+            // Evaluate resting hit targets after the orbital turn has landed.
+            await page.waitForFunction(() =>
+              [...document.querySelectorAll(".command-atlas-index [role=tab]")].every((button) =>
+                !button.getAnimations().some((a) => a.playState === "running" && a.transitionProperty === "transform"),
+              ),
+            );
             const overlaps = await page.evaluate(() => {
               const items = [
                 ...document.querySelectorAll(".command-atlas-index [role=tab]"),
