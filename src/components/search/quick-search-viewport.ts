@@ -95,6 +95,7 @@ export function acquireQuickSearchViewport(dialog: HTMLDialogElement, view: type
   };
   const panel = dialog.querySelector<HTMLElement>(".quick-search-panel");
   let controls: ResizeObserver | undefined;
+  let fitFrame: number | null = null;
   let fitPanel: (() => void) | undefined;
   let focusFrame: number | null = null;
   const revealFocusedControl = (event: FocusEvent) => {
@@ -119,7 +120,14 @@ export function acquireQuickSearchViewport(dialog: HTMLDialogElement, view: type
       if (focused?.matches("button, a, input:not([aria-activedescendant])") && panel.contains(focused))
         revealQuickSearchItem(panel, focused);
     };
-    controls = new view.ResizeObserver(fitPanel);
+    // The compact footer itself changes the height of an auto-sized panel.
+    // Committing that change inside ResizeObserver can lose the next resize.
+    controls = new view.ResizeObserver(() => {
+      fitFrame ??= view.requestAnimationFrame(() => {
+        fitFrame = null;
+        fitPanel?.();
+      });
+    });
     controls.observe(panel);
   }
   const onViewportChange = () => {
@@ -140,6 +148,7 @@ export function acquireQuickSearchViewport(dialog: HTMLDialogElement, view: type
     if (focusFrame !== null) view.cancelAnimationFrame(focusFrame);
     panel?.removeEventListener("focusin", revealFocusedControl);
     controls?.disconnect();
+    if (fitFrame !== null) view.cancelAnimationFrame(fitFrame);
     viewport.removeEventListener("resize", queue);
     viewport.removeEventListener("scroll", queue);
     view.removeEventListener("resize", queue);

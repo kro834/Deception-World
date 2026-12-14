@@ -80,7 +80,7 @@ test("quick search follows keyboard resize and pan once per frame, including fra
 });
 
 test("a focused footer stays visible while the keyboard resizes a scaled panel", () => {
-  const { dialog, view, change, flush } = keyboard();
+  const { dialog, view, change, flush, frames } = keyboard();
   view.HTMLElement = class {};
   const panel = Object.assign(new EventTarget(), {
     offsetHeight: 200, clientHeight: 198, clientTop: 1, scrollTop: 0,
@@ -94,16 +94,20 @@ test("a focused footer stays visible while the keyboard resizes a scaled panel",
       bottom: 32 + (354 - panel.scrollTop) * 0.9,
     }),
   });
-  let resize;
+  let notify;
+  const resize = () => { notify(); flush(); };
   view.ResizeObserver = class {
-    constructor(callback) { resize = callback; }
+    constructor(callback) { notify = callback; }
     observe(el) { assert.equal(el, panel); }
-    disconnect() { resize = null; }
+    disconnect() { notify = null; }
   };
   dialog.querySelector = () => panel;
   dialog.ownerDocument = { activeElement: footer };
   const release = acquireQuickSearchViewport(dialog, view);
-  resize();
+  notify();
+  notify();
+  assert.equal(dialog.short, undefined, "do not resize the panel inside its own observer");
+  flush();
   assert.equal(dialog.short, true);
   assert.equal(panel.scrollTop, 155);
   panel.scrollTop = 0;
@@ -138,9 +142,11 @@ test("a focused footer stays visible while the keyboard resizes a scaled panel",
   panel.clientHeight = 132;
   resize();
   assert.equal(dialog.short, true);
+  notify();
   release();
   assert.equal(dialog.short, false);
-  assert.equal(resize, null);
+  assert.equal(notify, null);
+  assert.equal(frames.size, 0);
   assert.equal(getEventListeners(panel, "focusin").length, 0);
 });
 

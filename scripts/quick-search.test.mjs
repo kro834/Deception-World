@@ -650,7 +650,7 @@ test("Tab retires a row when the short palette cannot also show the field", () =
 });
 
 test("a swipe past the pinned field reveals the final option without changing scroll or focus", () => {
-  let sample;
+  let sample, delayedEntry;
   class Intersection {
     constructor(callback, { root, rootMargin }) {
       assert.equal(root, panel);
@@ -660,6 +660,7 @@ test("a swipe past the pinned field reveals the final option without changing sc
     observe(row) {
       assert.equal(row.id, input.getAttribute("aria-activedescendant"));
       sample = () => this.sample(row.id);
+      delayedEntry = () => this.callback([{ isIntersecting: false }], this);
     }
     disconnect() { sample = null; }
     sample(id) {
@@ -695,6 +696,8 @@ test("a swipe past the pinned field reveals the final option without changing sc
   panel.scrollTop = height - panel.clientHeight;
   sample?.();
   assert.equal(pinned, false, "the sticky input cannot cover the last option");
+  delayedEntry();
+  assert.equal(pinned, false, "an older intersection cannot pin the field over a newer swipe");
   listeners.get(panel)();
   sample?.();
   assert.equal(pinned, false, "an unchanged resize delivery must not undo a swipe to the footer");

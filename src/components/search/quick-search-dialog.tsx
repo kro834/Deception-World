@@ -315,14 +315,6 @@ export default function QuickSearchDialog({
       // The field and selected link fit, but a swipe can bring the footer
       // in underneath them. Yield only while the link crosses the pinned
       // field's strip. Exclude its last pixel so touching edges don't count.
-      overlap = new IntersectionObserver(
-        (entries, source) => {
-          if (source !== overlap || !ownsSelection()) return;
-          field.toggleAttribute("data-keep-query", !entries[entries.length - 1].isIntersecting);
-        },
-        { root: scroller, rootMargin: `0px 0px -${space + 1}px 0px` },
-      );
-      overlap.observe(row);
       // A WebKit overflow scroll can move a tile across the inset root
       // without a new intersection entry. Measure the same strip on scroll.
       const syncPinnedField = () => {
@@ -334,6 +326,15 @@ export default function QuickSearchDialog({
         const item = row.getBoundingClientRect();
         field.toggleAttribute("data-keep-query", !(item.top < bottom && item.bottom > top));
       };
+      // Entries can describe the position *before* a newer scroll event.
+      // Use the same live geometry for both delivery orders.
+      overlap = new IntersectionObserver(
+        (_, source) => {
+          if (source === overlap) syncPinnedField();
+        },
+        { root: scroller, rootMargin: `0px 0px -${space + 1}px 0px` },
+      );
+      overlap.observe(row);
       scroller.addEventListener?.("scroll", syncPinnedField, { passive: true });
       stopScroll = () => scroller.removeEventListener?.("scroll", syncPinnedField);
     };
