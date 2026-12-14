@@ -9,13 +9,15 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mediaDirectory = resolve(root, "public/archive-media");
 const stabilityStylesheet =
   '<link rel="stylesheet" href="/archive-mobile-stability.css?v=20261205-anchor-reveal">';
-const stabilityScript = '<script src="/archive-scroll-stability.js?v=20261204-ready" defer></script>';
+const stabilityScript = '<script src="/archive-scroll-stability.js?v=20261215-history" defer></script>';
 // Reports the archive's titles and controls to the page, so the
 // floating Zeus button keeps off them inside this sandboxed frame too.
 const zeusBridgeScript = '<script src="/archive-zeus-bridge.js?v=20261126-compare" defer></script>';
 // Carries the reader's form and compared pair between the page URL and this
 // sandboxed frame (the page passes them in the frame's #fragment).
 const stateBridgeScript = '<script src="/archive-state-bridge.js?v=20261213-rail" defer></script>';
+const artRecoveryAssets =
+  '<link rel="stylesheet" href="/archive-art-recovery.css?v=1">\n<script src="/archive-art-recovery.js?v=1" defer></script>';
 const discussionBridgeAssets =
   '<link rel="stylesheet" href="/archive-discussion.css?v=1">\n<script src="/archive-discussion.js?v=1" defer></script>';
 const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261126-fit">\n<script src="/archive-name-words.generated.js?v=20261201-run" defer></script>';
@@ -358,9 +360,12 @@ for (const archive of archives) {
   const withDiscussion = withRing.includes(discussionBridgeAssets)
     ? withRing
     : withRing.replace("</head>", `${discussionBridgeAssets}\n</head>`);
-  const withLabels = withDiscussion.includes(labelsStylesheet)
+  const withArtRecovery = withDiscussion.includes(artRecoveryAssets)
     ? withDiscussion
-    : withDiscussion.replace("</head>", `${labelsStylesheet}\n</head>`);
+    : withDiscussion.replace("</head>", `${artRecoveryAssets}\n</head>`);
+  const withLabels = withArtRecovery.includes(labelsStylesheet)
+    ? withArtRecovery
+    : withArtRecovery.replace("</head>", `${labelsStylesheet}\n</head>`);
   const withReadySignal = withLabels.includes("data-archive-ready-signal")
     ? withLabels
     : withLabels.replace("</body>", `${readySignal}\n</body>`);
