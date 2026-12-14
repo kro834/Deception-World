@@ -1,4 +1,4 @@
-import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion";
+import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion-shell";
 import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discussion/contract";
 import {
   Fragment,

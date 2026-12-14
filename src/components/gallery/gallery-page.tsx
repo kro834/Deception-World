@@ -1,5 +1,5 @@
 import { discussionAnchor } from "@/components/discussion/discussion-anchor";
-import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion";
+import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion-shell";
 import { getBearerToken } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { discussionGalleryTarget } from "@/lib/discussion/registry";

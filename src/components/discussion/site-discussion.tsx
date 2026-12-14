@@ -7,7 +7,7 @@ import {
   discussionPageTarget,
   isRegisteredDiscussionTarget,
 } from "@/lib/discussion/registry";
-import { DiscussionDialog, PageDiscussion } from "./discussion";
+import { DiscussionDialog, PageDiscussion } from "./discussion-shell";
 import discussionStyles from "@/styles-discussion.css?url";
 import { mountDiscussionMarks } from "./discussion-marks";
 
