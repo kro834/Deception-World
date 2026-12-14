@@ -429,7 +429,7 @@ const browserSuites = [
     id: "world-map-startup",
     browsers: ["chromium"],
     match:
-      /^src\/(?:(?:routes|components\/world-map)\/world-map\.tsx|components\/world-map\/world-map-history\.ts|lib\/world-map-(?:data|search)\.ts|styles-world-map\.css)$/,
+      /^src\/(?:(?:routes|components\/world-map)\/world-map\.tsx|components\/world-map\/world-map-(?:history|layout)\.ts|lib\/world-map-(?:data|search)\.ts|styles-world-map\.css)$/,
     requiresProductionBuild: true,
     localOnly: true,
   },

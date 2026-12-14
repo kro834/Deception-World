@@ -138,6 +138,7 @@ test("recovery scenarios follow the specific controls and use the loopback previ
     ["src/routes/world-map.tsx", "world-map-startup"],
     ["src/components/world-map/world-map.tsx", "world-map-startup"],
     ["src/components/world-map/world-map-history.ts", "world-map-startup"],
+    ["src/components/world-map/world-map-layout.ts", "world-map-startup"],
     ["src/lib/world-map-data.ts", "world-map-startup"],
     ["src/lib/world-map-search.ts", "world-map-startup"],
     ["src/styles-world-map.css", "world-map-startup"],
