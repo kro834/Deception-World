@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import {
+  createMetaUnitasCallClock,
   createMetaUnitasEntryPlayback,
+  META_UNITAS_CALL_AT,
   META_UNITAS_ENTRY_PREPARE_MS,
 } from "../src/lib/meta-unitas-entry-playback.ts";
 
@@ -57,6 +59,35 @@ test("the clock starts on the renderer's first frame, ready or not", async () =>
   playback.complete();
   assert.equal(await playback.promise, "complete");
   assert.equal(jobs.size, 0);
+});
+
+test("Meta Unitas preserves every authored beat and the warm 3090 ms finish", () => {
+  assert.deepEqual(META_UNITAS_CALL_AT, [0, 389, 1384, 2468]);
+  const time = createMetaUnitasCallClock();
+  for (const ms of [0, 388, 389, 1383, 1384, 2467, 2468, 3089, 3090]) {
+    assert.equal(time(ms), ms);
+  }
+  assert.equal(time(5000), 3090);
+});
+
+test("a renderer stall cannot jump a whole call or cut off its fade", () => {
+  const time = createMetaUnitasCallClock();
+  assert.equal(time(0), 0);
+  assert.equal(time(200), 200);
+  assert.equal(time(1800), 389);
+  assert.equal(time(2200), 789);
+  assert.equal(time(3480), 1384);
+  assert.equal(time(3880), 1784);
+  assert.equal(time(4900), 2468);
+  assert.equal(time(5521), 3089);
+  assert.equal(time(5522), 3090);
+});
+
+test("a stalled first paint still gets a visible frame of the first call", () => {
+  const time = createMetaUnitasCallClock();
+  assert.equal(time(0), 0);
+  assert.equal(time(1800), 200);
+  assert.equal(time(1989), 389);
 });
 
 test("timestamp zero is a valid first frame", () => {

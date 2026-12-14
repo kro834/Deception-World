@@ -29,7 +29,9 @@ test("site health checks both the document and the settled page, including alias
   let settled;
   let change;
   const seen = new Set();
+  let open = 0;
   const page = {
+    async close() { open--; },
     on() {},
     async goto(href) {
       const { pathname, search } = new URL(href);
@@ -64,7 +66,10 @@ test("site health checks both the document and the settled page, including alias
     },
   };
   chromium.launch = async () => ({
-    newContext: async () => ({ newPage: async () => page, async close() {} }),
+    newContext: async () => ({ newPage: async () => {
+      assert.equal(open++, 0, "each visit releases its page before the next route");
+      return page;
+    }, async close() { assert.equal(open, 0); } }),
     async close() {},
   });
   const url = pathToFileURL(join(root, script));

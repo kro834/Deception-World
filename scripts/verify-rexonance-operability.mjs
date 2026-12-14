@@ -140,7 +140,9 @@ async function verifyStage(page, stage) {
             !Number.isFinite(animation.effect?.getComputedTiming().endTime),
         ),
     null,
-    { timeout: 5000 },
+    // The browser can throttle rAF during keyboard focus scrolling. Keep
+    // the same deadline and inspect all finite animations on a timer.
+    { polling: 50, timeout: 5000 },
   );
 }
 
@@ -247,9 +249,11 @@ try {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
+      await page.bringToFront();
       await page.goto(`${base}/rexonance-saga`, { waitUntil: "networkidle" });
       await waitForPage(page);
       const tabs = page.locator(".rxs-stage-tabs button");
+      await tabs.first().scrollIntoViewIfNeeded();
       await tabs.first().focus();
       const copyStarts = [];
       for (const [key, stage] of [

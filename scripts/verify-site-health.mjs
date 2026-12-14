@@ -77,31 +77,31 @@ try {
       hasTouch: true,
       reducedMotion: "reduce",
     });
-    const page = await context.newPage();
-    let pageErrors = [];
-    let httpErrors = [];
-    page.on("pageerror", (error) => pageErrors.push(error.message));
-    page.on("response", (response) => {
-      if (
-        response.status() >= 400 &&
-        new URL(response.url()).origin === baseOrigin &&
-        response.request().resourceType() !== "document"
-      ) {
-        const url = new URL(response.url());
-        // Local preview without Supabase env intentionally returns 503 on GET /api/gallery.
-        const expectedUnconfiguredGallery =
-          isLocalPreview &&
-          response.status() === 503 &&
-          response.request().method() === "GET" &&
-          (url.pathname === "/api/gallery" || url.pathname === "/api/gallery/");
-        if (!expectedUnconfiguredGallery) {
-          httpErrors.push([response.status(), response.url()]);
-        }
-      }
-    });
+    // Keep the HTTP cache for this width, but release the previous document,
+    // its history and its GPU surfaces before starting another direct visit.
     for (const route of routes) {
-      pageErrors = [];
-      httpErrors = [];
+      const page = await context.newPage();
+      const pageErrors = [];
+      const httpErrors = [];
+      page.on("pageerror", (error) => pageErrors.push(error.message));
+      page.on("response", (response) => {
+        if (
+          response.status() >= 400 &&
+          new URL(response.url()).origin === baseOrigin &&
+          response.request().resourceType() !== "document"
+        ) {
+          const url = new URL(response.url());
+          // Local preview without Supabase env intentionally returns 503 on GET /api/gallery.
+          const expectedUnconfiguredGallery =
+            isLocalPreview &&
+            response.status() === 503 &&
+            response.request().method() === "GET" &&
+            (url.pathname === "/api/gallery" || url.pathname === "/api/gallery/");
+          if (!expectedUnconfiguredGallery) {
+            httpErrors.push([response.status(), response.url()]);
+          }
+        }
+      });
       const response = await page.goto(new URL(route, base).href, {
         waitUntil: "domcontentloaded",
       });
@@ -170,6 +170,7 @@ try {
         pageErrors,
         httpErrors,
       };
+      await page.close();
       results.push(result);
       console.log(JSON.stringify(result));
     }

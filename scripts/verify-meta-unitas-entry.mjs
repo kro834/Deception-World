@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
+import { META_UNITAS_SAGA } from "../src/components/meta-unitas-saga/meta-unitas-data.ts";
 import { metaEntryCases } from "./browser-case-groups.mjs";
 import { checkedUrl } from "./browser-guard.mjs";
 import { showMenuRow } from "./verify-menu-region.mjs";
@@ -66,9 +67,11 @@ try {
       }
       await page.evaluate(() => {
         window.__entryFrames = [];
-        window.__entryTimer = setInterval(() => {
+        const sample = () => {
           const layer = document.querySelector(".mus-entry");
           const runway = layer?.querySelector(".rzn-suitup");
+          // A finished chant still has lit chips. Only its parent line owns the cue.
+          const line = layer?.querySelector('.mus-entry-calls > li[data-cue="on"]');
           window.__entryFrames.push({
             t: performance.now(),
             path: location.pathname,
@@ -76,9 +79,11 @@ try {
             load: runway?.dataset.rznLoad ?? null,
             state: runway?.dataset.rznState ?? null,
             scroll: layer?.scrollTop ?? null,
-            call: layer?.querySelector('[data-cue="on"]')?.textContent ?? null,
+            call: line && Number(getComputedStyle(line).opacity) > 0 ? line.textContent : null,
           });
-        }, 40);
+          window.__entryTimer = requestAnimationFrame(sample);
+        };
+        sample();
       });
       const press = (locator) => (desktop ? locator.click() : locator.tap());
       const enter = async () => {
@@ -177,7 +182,7 @@ try {
         );
       }
       const frames = await page.evaluate(() => {
-        clearInterval(window.__entryTimer);
+        cancelAnimationFrame(window.__entryTimer);
         return window.__entryFrames;
       });
       const playing = frames.find((frame) => frame.phase === "playing");
@@ -188,10 +193,13 @@ try {
           arrival.t - playing.t >= 3000,
           `full call was truncated: ${arrival.t - playing.t}`,
         );
-        assert.ok(
-          new Set(frames.filter((frame) => frame.phase === "playing").map((frame) => frame.call))
-            .size >= 4,
-          "intermediate calls must be visible",
+        const calls = frames
+          .filter((frame) => frame.t <= arrival.t && frame.phase === "playing" && frame.call)
+          .map((frame) => frame.call);
+        assert.deepEqual(
+          calls.filter((call, i) => call !== calls[i - 1]),
+          META_UNITAS_SAGA.calls,
+          "all four calls must be visible in order before arrival",
         );
       }
       if (repeatAt !== null) {

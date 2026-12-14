@@ -448,6 +448,8 @@ test("screenshot verifiers accept isolated run directories and retain standalone
   for (const script of [...scripts, ...helpers]) {
     write(`scripts/${script}`, readFileSync(new URL(script, import.meta.url)));
   }
+  const callData = "src/components/meta-unitas-saga/meta-unitas-data.ts";
+  write(callData, readFileSync(new URL("../" + callData, import.meta.url)));
   // Exercise each verifier's real startup and stop before any browser or network use.
   write("node_modules/playwright/package.json", '{"type":"module","exports":"./index.js"}');
   write(

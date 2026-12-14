@@ -3,6 +3,8 @@ import { importWithRetry } from "@/lib/chunk-retry.js";
 import { META_UNITAS_CALL_LINES } from "@/lib/meta-unitas-assembly";
 import { mountMetaUnitasBoost } from "@/lib/meta-unitas-boost";
 import {
+  createMetaUnitasCallClock,
+  META_UNITAS_CALL_AT as CALL_AT,
   META_UNITAS_ENTRY_DURATION_MS,
   type MetaUnitasEntryPlayback,
 } from "@/lib/meta-unitas-entry-playback";
@@ -112,7 +114,6 @@ const CLOCK: readonly (readonly [number, number])[] = [
  * under the same words as before and only the text beats moved. The last
  * call's four 【META UNITAS！】 light a little quicker than the chant's (the
  * clock ends at 3090 ms). */
-const CALL_AT = [0, 389, 1384, 2468] as const;
 const CHANT_STEP = 250;
 const FINAL_STEP = 150;
 /** The plates' shortest run once the engine is live (ms). */
@@ -188,6 +189,7 @@ export function MetaUnitasEntrySequence({
       .catch(() => {
         if (!disposed) playback.fail();
       });
+    const callTime = createMetaUnitasCallClock();
     let finishing = false;
     let liveAt: number | null = null;
     const frame = (now: number) => {
@@ -204,7 +206,7 @@ export function MetaUnitasEntrySequence({
       const elapsed = playback.frame(now);
       if (elapsed === null) return;
       if (layer.dataset.playback !== "playing") layer.dataset.playback = "playing";
-      const t = Math.min(elapsed, META_UNITAS_ENTRY_DURATION_MS);
+      const t = callTime(elapsed);
       let line = 0;
       CALL_AT.forEach((at, index) => {
         if (t >= at) line = index;
@@ -252,6 +254,10 @@ export function MetaUnitasEntrySequence({
         // Past the clock without the engine: hold the last beat under the
         // cover (never cut short) until it joins or the watchdog fails.
         if (!finishing) raf = window.requestAnimationFrame(tick);
+        return;
+      }
+      if (t < META_UNITAS_ENTRY_DURATION_MS) {
+        raf = window.requestAnimationFrame(tick);
         return;
       }
       finishing = true;
