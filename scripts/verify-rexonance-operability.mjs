@@ -70,7 +70,11 @@ async function verifyStage(page, stage) {
       () => {
         const rail = document.querySelector(".rxs-stage-tabs");
         const selected = rail?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
-        const lens = rail?.querySelector(".liquid-selection-lens")?.getBoundingClientRect();
+        const marker = rail?.querySelector(".liquid-selection-lens");
+        // An in-flight transition can briefly cross the target on a direction change.
+        if (marker?.getAnimations().some(a => a.playState === "running" &&
+            ["translate", "transform", "width", "height"].includes(a.transitionProperty))) return false;
+        const lens = marker?.getBoundingClientRect();
         return (
           selected &&
           lens &&
