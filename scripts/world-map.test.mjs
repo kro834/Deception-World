@@ -358,6 +358,49 @@ test("dossier aliases have one canonical person, and incoming source links resol
   const rider = readFileSync("src/components/world/rider-page.tsx", "utf8");
   assert.match(rider, /id: "vandal"[\s\S]{0,200}person: "レックス・ロワ"/);
 });
+test("Dream map records have the exact title, subtitle and link from the published data", () => {
+  const dream = load("src/components/dream-chapter/dream-chapter-data.ts");
+  const publicName = ({ name }) => !/[?？]{2}|未公開|非公開/.test(name);
+  const records = [
+    ...dream.DREAM_CHARACTERS.filter(publicName).map(({ id, name, role }) => ({
+      id: `dream-person:${id}`,
+      title: name,
+      kind: "person",
+      subtitle: role,
+      href: `/dream-chapter#dream-character-${id}`,
+    })),
+    ...dream.DREAM_CAST_ROSTER.filter(publicName).map(({ id, name, affiliation }) => ({
+      id: `dream-person:${id}`,
+      title: name,
+      kind: "person",
+      subtitle: affiliation,
+      href: `/dream-chapter#dream-roster-${id}`,
+    })),
+    ...dream.DREAM_FACTIONS.map(({ id, name }) => ({
+      id: `dream-organization:${id}`,
+      title: name,
+      kind: "organization",
+      subtitle: "夢の章 / 組織",
+      href: `/dream-chapter#dream-faction-${id}`,
+    })),
+    ...dream.DREAM_DOLMINENCE.map(({ id, name, agent }) => ({
+      id: `dream-dolminence:${id}`,
+      title: name,
+      kind: "form",
+      subtitle: `夢の章 / ${agent}`,
+      href: `/dream-chapter#dream-dolminence-${id}`,
+    })),
+  ];
+  assert.deepEqual(
+    graph.WORLD_MAP_NODES.filter((node) =>
+      /^dream-(person|dolminence|organization):/.test(node.id) &&
+      node.id !== "dream-organization:dolminence"
+    ),
+    records,
+    "Regenerate the records with node scripts/build-route-records.mjs",
+  );
+});
+
 test("every graph, timeline and evidence link targets a public canonical route and an actual source anchor", () => {
   const dream = load("src/components/dream-chapter/dream-chapter-data.ts");
   const library = load("src/lib/library-data.ts");

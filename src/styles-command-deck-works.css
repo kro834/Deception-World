@@ -786,6 +786,11 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   outline: 1px dashed currentColor;
   outline-offset: -3px;
 }
+/* The initial responsive print paints over its thumbnail as soon as decoded.
+   Keep a source-less client render from flashing the alt text before commit. */
+.command-deck-works .artwork-stage__image[aria-hidden] img:not([src]) {
+  visibility: hidden;
+}
 .command-deck-poster-placeholder {
   position: absolute;
   inset: 0;

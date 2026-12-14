@@ -109,7 +109,6 @@ const expand = (hrefs) => hrefs.flatMap((href) => bundles[href] ?? [href]);
 
 test("non-opening pages share fewer requests with the same CSS cascade and local faces", () => {
   for (const route of [
-    "/world",
     "/dream-chapter",
     "/rexonance-saga",
     "/extreme-saga",
@@ -124,10 +123,13 @@ test("non-opening pages share fewer requests with the same CSS cascade and local
   }
 });
 
-test("episode and gallery first paint use local faces and defer only the Unicode fallback", () => {
+test("World, episode and gallery first paint use local faces and defer only the Unicode fallback", () => {
   const expected = original.filter((href) => href !== "../styles-site-display-fonts.css?url");
-  for (const route of ["/world_/ep/$no", "/gallery"]) {
-    assert.deepEqual(expand(styles(route)), expected, route);
+  for (const route of ["/world", "/world_/ep/$no", "/gallery"]) {
+    const actual = styles(route);
+    assert.deepEqual(expand(actual), expected, route);
+    assert.equal(actual.length, expected.length - 25, route);
+    assert.ok(actual.every((href) => !href.includes("fonts.googleapis.com")), route);
   }
   const deferred = read("src/components/site-display-fonts.tsx");
   assert.match(deferred, /readyState === "complete"/);

@@ -294,10 +294,12 @@ function CommittedImage({
   sizes,
   imageRef,
   deferCoverPin,
+  documentLead,
   ...props
 }: Omit<ComponentProps<"img">, "ref"> & {
   imageRef?: RefObject<HTMLImageElement | null>;
   deferCoverPin?: boolean;
+  documentLead?: boolean;
 }) {
   const attach = useCallback(
     (node: HTMLImageElement | null) => {
@@ -329,7 +331,11 @@ function CommittedImage({
     },
     [src, srcSet, sizes, imageRef, deferCoverPin],
   );
-  return <img {...props} ref={attach} />;
+  // A server-rendered lead is already in the document. Let the browser paint
+  // the preloaded print even while JS is in flight. Client-only renders still
+  // attach sources in the ref, so abandoned React trees never own a request.
+  const initial = documentLead && typeof document === "undefined" ? { sizes, srcSet, src } : {};
+  return <img {...props} {...initial} suppressHydrationWarning={documentLead} ref={attach} />;
 }
 
 function DeckLink({
@@ -693,7 +699,7 @@ function consumeInitialRootDocumentEntry(): boolean {
 }
 
 /** All navigation and artwork are server-rendered; the canvas layers only add light and depth. */
-export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
+export function CommandDeck({ onReplay, documentLead = false }: { onReplay?: () => void; documentLead?: boolean }) {
   const [sceneIndex, setSceneIndex] = useState(0);
   const [interactive, setInteractive] = useState(false);
   const swipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
@@ -1165,7 +1171,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                     const staged = frame === frames.pending;
                     const active = frame === frames.current;
                     const broken = brokenArtworkKey === frame.key;
-                    const waiting = active && frame.key === 0 && !firstArtworkReady;
+                    const waiting = active && frame.key === 0 && !firstArtworkReady && !documentLead;
                     const layer = staged ? "pending" : active ? "current" : "out";
                     return (
                       <div
@@ -1178,6 +1184,7 @@ export function CommandDeck({ onReplay }: { onReplay?: () => void }) {
                       >
                         <CommittedImage
                           {...imageProps(item.artwork)}
+                          documentLead={documentLead && frame.key === 0}
                           imageRef={active && inScene ? activeArtworkRef : undefined}
                           width={item.artwork.width}
                           height={item.artwork.height}

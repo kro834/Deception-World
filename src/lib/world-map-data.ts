@@ -15,7 +15,7 @@ import {
   DREAM_CHARACTERS,
   DREAM_DOLMINENCE,
   DREAM_FACTIONS,
-} from "../components/dream-chapter/dream-chapter-data.ts";
+} from "./world-map-dream-records.generated.ts";
 
 // rider-page.tsx publishes Vandal's person as レックス・ロワ. These two
 // dossiers represent one canonical person, not an additional character.

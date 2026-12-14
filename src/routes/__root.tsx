@@ -387,7 +387,8 @@ function ZeusButtonProvider({ children }: { children: ReactNode }) {
 // still wins, so the rider route's own head names the same title.
 const MISSING_RECORD_TITLE = "記録が見つかりません｜Deception World";
 
-const defersDisplayFonts = (routeId: string) => routeId === "/world_/ep/$no" || routeId === "/gallery";
+const defersDisplayFonts = (routeId: string) =>
+  routeId === "/world" || routeId === "/world_/ep/$no" || routeId === "/gallery";
 
 export const Route = createRootRoute({
   head: ({ matches }) => ({

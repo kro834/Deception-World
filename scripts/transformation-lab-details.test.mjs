@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import ts from "../node_modules/typescript/lib/typescript.js";
+import { LAB_PART_RECORDS as canonicalRecords } from "./build-route-records.mjs";
 const cache = new Map();
 function load(path) {
   path = resolve(path);
@@ -30,6 +31,14 @@ const sourceText = {
   illusionculum: JSON.stringify(ic.ILLUSIONCULUM_SAGA),
   "meta-unitas": JSON.stringify(mu.META_UNITAS_SAGA),
 };
+test("each lab record exactly matches the published selection and source link", () => {
+  assert.deepEqual(
+    LAB_PART_RECORDS,
+    canonicalRecords,
+    "Regenerate the records with node scripts/build-route-records.mjs",
+  );
+});
+
 test("all four forms and four selected views have nonempty verbatim published records", () => {
   assert.equal(Object.keys(LAB_PART_RECORDS).length, 4);
   for (const [rider, parts] of Object.entries(LAB_PART_RECORDS)) {

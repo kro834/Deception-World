@@ -167,3 +167,18 @@ test("formatRange round-trips with rangeCodepoints", async () => {
   assert.equal(formatRange(points), "U+20-22, U+3042, U+4e00-4e01, U+20b9f");
   assert.deepEqual(rangeCodepoints(formatRange(points)), points);
 });
+
+test("the dashboard and replay share one local Noto kanji request", () => {
+  const home = JSON.parse(read("scripts/font-subsets/route-chars.json"))["/"];
+  const kanji = [...new Set([...home["Noto Sans JP"]].filter(isKanji))];
+  assert.ok(kanji.includes("検") && kanji.includes("章"), "include dashboard and replay copy");
+  const blocks = faces(read("src/styles-font-subsets-core.css"));
+  const ranges = blocks.map((block) => new Set(codepoints(block.match(/unicode-range: ([^;]+);/)[1])));
+  for (const char of kanji) {
+    const point = char.codePointAt(0);
+    assert.ok(ranges[1].has(point), char);
+    assert.equal(ranges.filter((range) => range.has(point)).length, 1, char);
+  }
+  const path = blocks[1].match(/url\(([^)]+)\)/)[1];
+  assert.ok(statSync(new URL("../public" + path, import.meta.url)).size < 50_000);
+});

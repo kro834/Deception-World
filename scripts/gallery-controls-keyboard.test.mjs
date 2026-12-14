@@ -10,8 +10,10 @@ const require = createRequire(import.meta.url);
 function loadComponent(path) {
   const exports = {};
   const refs = [];
+  const layoutEffects = [];
   const react = {
     ...require("react"),
+    useLayoutEffect: (effect) => layoutEffects.push(effect),
     useId: () => "gallery-controls-test",
     useRef: (current) => {
       const ref = { current };
@@ -34,7 +36,7 @@ function loadComponent(path) {
       },
     },
   );
-  return { exports, refs };
+  return { exports, refs, layoutEffects };
 }
 
 function findElement(tree, predicate) {
@@ -61,6 +63,19 @@ function keyEvent(key, extra = {}) {
     ...extra,
   };
 }
+
+test("search adopts text typed before hydration once, without replacing a restored query", () => {
+  for (const query of ["", "復元"]) {
+    const { exports, refs, layoutEffects } = loadComponent("src/components/gallery/gallery-search-controls.tsx");
+    const changes = [];
+    exports.GallerySearchControls({ query, onQueryChange: (value) => changes.push(value) });
+    refs[0].current = { value: "青 金" };
+    assert.equal(layoutEffects.length, 1);
+    layoutEffects[0]();
+    layoutEffects[0]();
+    assert.deepEqual(changes, query ? [] : ["青 金"]);
+  }
+});
 
 test("Escape clears ordinary search once and preserves IME text during composition", () => {
   const { exports } = loadComponent("src/components/gallery/gallery-search-controls.tsx");

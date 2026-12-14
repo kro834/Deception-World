@@ -82,7 +82,7 @@ export const Route = createFileRoute("/")({
             },
           ],
           links: [
-            // The lead image's sources are attached only to a committed img.
+            // The document lead uses these exact candidates before hydration.
             // Let a cold document fetch it while the dashboard code downloads.
             // In-app returns and explicit works URLs can restore a saved poster.
             ...(typeof document === "undefined" && match.search.view !== "works"
@@ -139,6 +139,7 @@ function Home() {
         <>
           <DeferredDisplayFonts />
           <CommandDeck
+            documentLead={search.view !== "works"}
             onReplay={() => {
               try {
                 window.sessionStorage.setItem("dw-opening-replay", "1");

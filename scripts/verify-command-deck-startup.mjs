@@ -68,6 +68,11 @@ try {
     await restrictRequests(noScript);
     const page = await noScript.newPage();
     await page.goto(base, { waitUntil: "load" });
+    // A preloaded image that stays hidden until hydration does not count.
+    const lead = page.locator(".command-deck-artwork-stage .artwork-stage__image--current:not([aria-hidden]) img");
+    await lead.waitFor({ state: "visible" });
+    assert.ok(await lead.evaluate((img) => img.complete && img.naturalWidth > 0 && img.currentSrc),
+      "the initial responsive poster paints without the dashboard module");
     const nav = page.locator(".home-works-fallback:visible, .command-deck-scene-buttons:visible").first();
     for (const href of ["/world", "/dream-chapter", "/final-stage"]) {
       await nav.locator(`a[href="${href}"]`).first().waitFor();
