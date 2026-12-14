@@ -1,5 +1,5 @@
 import { MessageCircle } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DiscussionTarget } from "@/lib/discussion/contract";
 import {
@@ -29,6 +29,7 @@ const POSTER_DOCK_READY = "data-poster-discussion-ready";
 
 interface Picture {
   image: HTMLImageElement;
+  source: string;
   dock: HTMLElement | null;
   target: DiscussionTarget;
   title: string;
@@ -68,20 +69,34 @@ function useSitePictures(pathname: string) {
     let frame = 0;
     let revision = 0;
     let live = true;
+    // A poster change shouldn't parse all the page's unchanged image URLs
+    // again. Keep identities only for live elements, never cache a failed read.
+    const known = new WeakMap<HTMLImageElement, { source: string; target: DiscussionTarget | null }>();
     const scan = async () => {
       frame = 0;
       const current = ++revision;
       const images = Array.from(document.querySelectorAll<HTMLImageElement>("main img")).filter(
         (image) => !image.closest(NO_MARK) && titleOf(image) && sourceOf(image),
       );
-      const targets = await Promise.all(
-        images.map((image) => discussionImageTarget(sourceOf(image)).catch(() => null)),
-      );
+      const pending: Promise<void>[] = [];
+      for (const image of images) {
+        const source = sourceOf(image);
+        if (known.get(image)?.source === source) continue;
+        pending.push(
+          discussionImageTarget(source).then((target) => {
+            if (live && image.isConnected && source === sourceOf(image)) known.set(image, { source, target });
+          }).catch(() => {
+            // The next image change or online event will retry this source.
+          }),
+        );
+      }
+      if (pending.length) await Promise.all(pending);
       if (!live || current !== revision) return;
       const counts = new Map<DiscussionTarget, number>();
-      const next = images.flatMap((image, index) => {
-        const target = targets[index];
-        if (!target || !image.isConnected || image.closest(NO_MARK)) return [];
+      const next = images.flatMap((image) => {
+        const record = known.get(image);
+        if (!record?.target || record.source !== sourceOf(image) || !image.isConnected || image.closest(NO_MARK)) return [];
+        const { source, target } = record;
         const occurrence = (counts.get(target) ?? 0) + 1;
         counts.set(target, occurrence);
         const dock =
@@ -92,6 +107,7 @@ function useSitePictures(pathname: string) {
         return [
           {
             image,
+            source,
             dock,
             target,
             title: titleOf(image),
@@ -104,6 +120,7 @@ function useSitePictures(pathname: string) {
         previous.every(
           (picture, index) =>
             picture.image === next[index].image &&
+            picture.source === next[index].source &&
             picture.anchor === next[index].anchor &&
             picture.dock === next[index].dock &&
             picture.title === next[index].title,
@@ -113,27 +130,39 @@ function useSitePictures(pathname: string) {
       );
     };
     const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(() => void scan());
+      if (frame) return;
+      revision++; // Retire pending work immediately, before the scheduled paint.
+      frame = window.requestAnimationFrame(() => void scan());
     };
-    const containsImage = (node: Node) =>
-      node instanceof Element && (node.matches("img, main") || node.querySelector("img") !== null);
+    // The menu, status layer and dialogs also change images. None belong to
+    // this page's index. A whole new <main> can still arrive beneath body.
+    const affectsPictures = (record: MutationRecord) => {
+      if (record.attributeName === POSTER_DOCK_READY) return true;
+      const parent = record.target;
+      if (!(parent instanceof Element)) return false;
+      if (record.type === "attributes") {
+        if (!parent.closest("main")) return !!parent.querySelector("main");
+        return parent.matches("img") || !!parent.querySelector("img");
+      }
+      const selector = parent.closest("main") ? "img, [data-poster-discussion-slot]" : "main";
+      for (const nodes of [record.addedNodes, record.removedNodes]) {
+        for (const node of nodes) {
+          if (node instanceof Element && (node.matches(selector) || node.querySelector(selector))) return true;
+        }
+      }
+      return false;
+    };
     const observer = new MutationObserver((records) => {
-      if (
-        records.some((record) =>
-          record.type === "attributes"
-            ? record.attributeName === POSTER_DOCK_READY || containsImage(record.target)
-            : Array.from(record.addedNodes).some(containsImage) ||
-              Array.from(record.removedNodes).some(containsImage),
-        )
-      )
-        schedule();
+      if (records.some(affectsPictures)) schedule();
     });
     observer.observe(document.body, {
       subtree: true,
       childList: true,
       attributes: true,
       attributeFilter: [
-        "src", "srcset", "alt", "hidden", "aria-hidden", "inert", "data-failed", POSTER_DOCK_READY,
+        "src", "srcset", "alt", "hidden", "aria-hidden", "inert", "data-failed", "data-layer",
+        "data-discussion-label", "data-discussion-ignore", "data-discussion-image-managed",
+        "data-discussion-gallery-managed", POSTER_DOCK_READY,
       ],
     });
     window.addEventListener("online", schedule);
@@ -146,6 +175,10 @@ function useSitePictures(pathname: string) {
     };
   }, [pathname]);
   return pictures;
+}
+
+function isCurrentPicture({ image, source }: Picture) {
+  return image.isConnected && sourceOf(image) === source && !image.closest(NO_MARK);
 }
 
 function PictureMarks({
@@ -173,7 +206,7 @@ function PictureMarks({
         aria-haspopup="dialog"
         aria-label={`${picture.title}のコメントを開く`}
         onClick={(event) => {
-          if (picture.image.isConnected && !picture.image.closest(NO_MARK)) {
+          if (isCurrentPicture(picture)) {
             open(picture, event.currentTarget);
           }
         }}
@@ -201,7 +234,7 @@ function PictureMarks({
   );
 }
 
-type OpenPicture = Omit<Picture, "image" | "dock">;
+type OpenPicture = Pick<Picture, "target" | "title" | "anchor">;
 
 function SiteDiscussion({ pathname }: { pathname: string }) {
   const target = discussionPageTarget(pathname);
@@ -210,12 +243,22 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
   const trigger = useRef<HTMLElement | null>(null);
   const index = useRef<HTMLDetailsElement>(null);
   const restoredHash = useRef("");
+  const focusFrame = useRef<number | null>(null);
+
+  const cancelFocusReturn = useCallback(() => {
+    if (focusFrame.current !== null) window.cancelAnimationFrame(focusFrame.current);
+    focusFrame.current = null;
+  }, []);
+  useEffect(() => cancelFocusReturn, [pathname, cancelFocusReturn]);
+
   const nativePage = target === "page:gallery" || target === "page:world-ep-06";
 
-  function open(picture: OpenPicture, button: HTMLElement | null) {
+  const open = useCallback((picture: OpenPicture, button: HTMLElement | null) => {
+    cancelFocusReturn();
     trigger.current = button;
-    setActive(picture);
-  }
+    const { target, title, anchor } = picture;
+    setActive({ target, title, anchor });
+  }, [cancelFocusReturn]);
 
   useEffect(() => {
     let live = true;
@@ -228,7 +271,7 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
         return;
       }
       const picture = pictures.find(
-        (item) => item.anchor === anchor && item.image.isConnected && !item.image.closest(NO_MARK),
+        (item) => item.anchor === anchor && isCurrentPicture(item),
       );
       // A manager dossier renders its commentable artwork in the page. Wait
       // for its scan instead of opening an unrelated globally registered image.
@@ -254,7 +297,7 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", onHashChange);
     };
-  }, [pictures]);
+  }, [pictures, open]);
 
   useEffect(() => {
     const onMessage = async (event: MessageEvent) => {
@@ -277,7 +320,7 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
     if (pathname !== "/form-archive") return;
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [pathname]);
+  }, [pathname, open]);
 
   if (!target) return null;
   return (
@@ -295,7 +338,9 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
               <ul>
                 {pictures.map((picture) => (
                   <li key={picture.anchor}>
-                    <button type="button" onClick={(event) => open(picture, event.currentTarget)}>
+                    <button type="button" onClick={(event) => {
+                      if (isCurrentPicture(picture)) open(picture, event.currentTarget);
+                    }}>
                       {picture.title}
                     </button>
                   </li>
@@ -314,10 +359,16 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
             // link must be usable again after that replacement.
             restoredHash.current = "";
             setActive(null);
+            const previous = trigger.current;
+            trigger.current = null;
             if (!restoreFocus) return;
-            window.requestAnimationFrame(() => {
-              window.requestAnimationFrame(() => {
-                const previous = trigger.current;
+            // Let the image marks reappear after the dialog unlocks. Never
+            // move focus back if the reader has already reached another control.
+            focusFrame.current = window.requestAnimationFrame(() => {
+              focusFrame.current = window.requestAnimationFrame(() => {
+                focusFrame.current = null;
+                const focused = document.activeElement;
+                if (focused && focused !== document.body && focused !== document.documentElement) return;
                 if (previous?.isConnected && !previous.hidden)
                   previous.focus({ preventScroll: true });
                 else index.current?.querySelector("summary")?.focus({ preventScroll: true });
