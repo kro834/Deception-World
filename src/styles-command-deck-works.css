@@ -1338,7 +1338,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
     font-size: 0.625rem;
   }
   .command-deck .command-deck-works [data-work="dream"] .command-deck-work-index {
-    inset-block: auto 41px;
+    inset-block: auto 37px;
     inset-inline-end: 6px;
   }
 }
@@ -1434,5 +1434,16 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
 @media (max-width: 659px) and (orientation: portrait), (max-width: 559px) {
   .command-deck .command-deck-works [data-work="dream"] .command-deck-scene-ja {
     max-inline-size: 5.5em;
+  }
+}
+
+/* The full film title and the CASE badge each need their own line here. */
+@media (max-width: 439px), (min-width: 560px) and (max-width: 799px) and (orientation: landscape) and (max-height: 500px) {
+  .command-deck[data-scene="dream"] .command-deck-works .command-deck-select {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .command-deck[data-scene="dream"] .command-deck-works :is(.command-deck-enter, .command-deck-featured-jump) {
+    justify-self: stretch;
+    width: 100%;
   }
 }

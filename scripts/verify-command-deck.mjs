@@ -46,6 +46,17 @@ async function checkWorkLinks(page, name) {
       .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
     chapters.map((hash) => path + "#" + hash),
   );
+  if (name === "dream") {
+    assert.equal(await selected.locator(".command-deck-scene-ja").textContent(), "ドリームチャプター");
+    assert.equal(await panel.locator(".command-deck-enter strong").textContent(), "ドリームチャプターへ");
+    const feature = panel.locator(".command-deck-featured-jump a");
+    assert.ok(await feature.evaluate((link) => {
+      const badge = link.querySelector(".command-deck-featured-badge").getBoundingClientRect();
+      const rect = link.getBoundingClientRect();
+      return badge.left >= rect.left - 1 && badge.right <= rect.right + 1 &&
+        link.scrollWidth <= link.clientWidth + 1 && rect.height >= 44;
+    }), "the CASE badge fits alongside the full title or on its own row");
+  }
   if (name === "world") {
     const feature = panel.locator(".command-deck-featured-jump a");
     assert.equal(await feature.getAttribute("href"), LATEST_PUBLISHED_EPISODE.href);
