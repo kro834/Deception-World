@@ -302,3 +302,6 @@ class GlassRenderer {
         this.phaseVelocity += ((this.targetPhase - this.phase) * k - this.phaseVelocity * c) * ss;
         this.phase += this.phaseVelocity * ss;
       }
+      this.phase = clamp(this.phase, -0.018, 1.035);
+      if (Math.abs(this.targetPhase - this.phase) < 0.001 && Math.abs(this.phaseVelocity) < 0.008) {
+        this.phase = this.targetPhase; this.phaseVelocity = 0;

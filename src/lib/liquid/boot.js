@@ -364,7 +364,7 @@ function initRail(root) {
   // WebKit can strand a compositor transition on the previous tab even
   // with the correct inline destination. Own just this 80ms slide so an
   // interrupted selection starts at the last painted position.
-  let slideFrame = 0, lensX, lensY, goalX, goalY;
+  let slideFrame = 0, slideEnd = null, lensX, lensY, goalX, goalY;
   const place = (x, y) => {
     lensX = x;
     lensY = y;
@@ -376,6 +376,7 @@ function initRail(root) {
       return;
     }
     if (animate && x === goalX && y === goalY && slideFrame) return;
+    clearTimeout(slideEnd);
     if (slideFrame) cancelAnimationFrame(slideFrame);
     slideFrame = 0;
     goalX = x;
@@ -383,11 +384,21 @@ function initRail(root) {
     if (!animate || lensX === undefined || (lensX === x && lensY === y) || reduce() || disposed)
       return place(x, y);
     const start = performance.now(), fromX = lensX, fromY = lensY;
+    // WebKit can suspend rAF while keyboard focus crosses a long page.
+    // The final value is still due after 80ms even without another frame.
+    slideEnd = setTimeout(() => {
+      if (slideFrame) cancelAnimationFrame(slideFrame);
+      slideFrame = 0;
+      if (!disposed) place(x, y);
+    }, 80);
     const slide = (now) => {
       slideFrame = 0;
       if (disposed) return;
       const t = clamp((now - start) / 80, 0, 1);
-      if (t === 1 || reduce()) return place(x, y);
+      if (t === 1 || reduce()) {
+        clearTimeout(slideEnd);
+        return place(x, y);
+      }
       place(mix(fromX, x, t), mix(fromY, y, t));
       slideFrame = requestAnimationFrame(slide);
     };
@@ -1026,6 +1037,7 @@ function initRail(root) {
     clearTimeout(holdTimer);
     if (moveFrame !== null) cancelAnimationFrame(moveFrame);
     moveFrame = null;
+    clearTimeout(slideEnd);
     if (slideFrame) cancelAnimationFrame(slideFrame);
     if (ro) cancelAnimationFrame(ro);
     ro = 0;

@@ -805,3 +805,20 @@ test("the moving Rexonance lens finishes on the latest tab even after a delayed 
   ui.flushFrames(400);
   assert.equal(ui.lens.style.translate, "100.00px 0.00px");
 });
+
+test("a suspended frame clock cannot leave the keyboard selection on the previous form", () => {
+  const ui = mountRail([cell(0, 0), cell(50, 0), cell(100, 0)], {
+    classes: ["liquid-swipe-tabs", "form-slider"], rexonance: true, reduced: false,
+  });
+  try {
+    ui.root.dispatch("keydown", { target: ui.tabs[0], key: "ArrowRight" });
+    ui.advance(50);
+    ui.root.dispatch("keydown", { target: ui.tabs[1], key: "End" });
+    ui.advance(30);
+    assert.equal(ui.lens.style.translate, "0.00px 0.00px");
+    ui.advance(50);
+    assert.equal(ui.lens.style.translate, "100.00px 0.00px");
+  } finally {
+    ui.dispose();
+  }
+});

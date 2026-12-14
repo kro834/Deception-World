@@ -1,3 +1,8 @@
+    gesture.vy = Math.sign(ivy) !== Math.sign(gesture.vy) ? ivy : mix(gesture.vy, ivy, blend);
+    gesture.lastX = m.x; gesture.lastY = m.y; gesture.lastT = m.t;
+    if (gesture.axis === 'pending') { contact(m.x, m.y); return; }
+
+    if (lockScroll) {
       const startGeo = gesture.geos[gesture.start];
       const px = gesture.linearAxis === 'vertical' ? startGeo.x + startGeo.width / 2 : (m.x - gesture.rect.left) / gesture.sx - (gesture.grabX || 0);
       const py = gesture.linearAxis === 'horizontal' ? startGeo.y + startGeo.height / 2 : (m.y - gesture.rect.top) / (gesture.sy || 1) - (gesture.grabY || 0);
@@ -300,5 +305,3 @@
   const cancelOtherTouch = (event) => {
     if (holdToDrag && gesture?.pointerType === 'touch' && event.pointerType === 'touch' && event.pointerId !== gesture.pointerId) cancel();
   };
-  const cancelWithEscape = (event) => {
-    if (holdToDrag && gesture && event.key === 'Escape') {

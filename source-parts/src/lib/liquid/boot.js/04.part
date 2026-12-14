@@ -1,3 +1,5 @@
+  const cancelWithEscape = (event) => {
+    if (holdToDrag && gesture && event.key === 'Escape') {
       event.preventDefault();
       cancel();
     }
@@ -113,6 +115,7 @@
     clearTimeout(holdTimer);
     if (moveFrame !== null) cancelAnimationFrame(moveFrame);
     moveFrame = null;
+    clearTimeout(slideEnd);
     if (slideFrame) cancelAnimationFrame(slideFrame);
     if (ro) cancelAnimationFrame(ro);
     ro = 0;

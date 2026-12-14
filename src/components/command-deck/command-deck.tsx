@@ -1083,12 +1083,12 @@ export function CommandDeck({ onReplay, documentLead = false }: { onReplay?: () 
               >
                 <CommittedImage
                   className="command-deck-work-cover"
-                  // Discover both consumers of the preload together. Attaching
-                  // the second srcset only at hydration can cause a second 304.
+                  // Before hydration only the main image selects a responsive
+                  // print. The tab uses its strip preview until that print loads.
                   documentLead={documentLead && item.id === "world"}
                   {...(item.id === "world" && worldCover && worldCover !== failedCover
                     ? {
-                        ...(!leadSource && imageProps(item.artwork[0])),
+                        ...(!documentLead && !leadSource && imageProps(item.artwork[0])),
                         src: worldCover,
                         deferCoverPin:
                           activeFrame.index === 0 && artIndex === 0 &&
