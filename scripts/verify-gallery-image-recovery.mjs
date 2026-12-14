@@ -144,6 +144,12 @@ for (const type of [chromium, webkit]) {
           const image = document.querySelector(selector);
           return image?.naturalWidth && image.currentSrc.includes("/g03-");
         }, print);
+        if (type === chromium) {
+          // Do not let an ElementHandle pin the parser-started print.
+          await preview.evaluate((selector) => {
+            window.firstGalleryPrint = new WeakRef(document.querySelector(selector));
+          }, print);
+        }
         await context.setOffline(true);
         await preview.locator('.gallery-stage-candidates [aria-label="004をプレビュー"]').tap();
         const alert = preview
@@ -169,6 +175,13 @@ for (const type of [chromium, webkit]) {
         assert.equal(new URL(preview.url()).searchParams.get("work"), "g04");
         await preview.keyboard.press("Escape");
         await preview.locator(".gallery-viewer[open]").waitFor({ state: "hidden" });
+        if (type === chromium) {
+          const cdp = await context.newCDPSession(preview);
+          await cdp.send("Runtime.releaseObjectGroup", { objectGroup: "console" });
+          for (let round = 0; round < 3; round++) await cdp.send("HeapProfiler.collectGarbage");
+          assert.ok(await preview.evaluate(() => !window.firstGalleryPrint.deref()),
+            "the retired gallery print is still held by a viewport listener");
+        }
         assert.deepEqual(errors, []);
       } finally {
         await context.close();

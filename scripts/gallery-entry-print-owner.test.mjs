@@ -61,3 +61,31 @@ test("a failed adopted print releases once even when the page exits in the same 
   assert.deepEqual(removed, ["src", "srcset", "sizes"]);
   assert.equal(owner.current, undefined);
 });
+
+test("final removal releases viewport tracking without connecting a live source or a visible frame", async () => {
+  const { host, entry, image, owner, removed } = setup();
+  const events = [];
+  const body = {
+    isConnected: true,
+    append(node) {
+      assert.equal(node, image);
+      assert.equal(node.hidden, true);
+      assert.deepEqual(removed, ["src", "srcset", "sizes"]);
+      events.push("append");
+    },
+  };
+  image.ownerDocument = { body };
+  image.remove = () => events.push("remove");
+  const leave = owner.mount(host);
+  owner.detach();
+  image.parentElement = { id: "outgoing" };
+  await Promise.resolve();
+  assert.equal(owner.current, entry);
+  assert.deepEqual(events, []);
+  image.parentElement = null;
+  owner.detach();
+  leave();
+  await Promise.resolve();
+  assert.deepEqual(events, ["append", "remove"]);
+  assert.equal(owner.current, undefined);
+});
