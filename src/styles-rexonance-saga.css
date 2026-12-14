@@ -1200,6 +1200,20 @@ html .rxs-page.rxs-page .rxs-scroll-cue::before {
   border-radius: 16px;
 }
 
+/* Keep the 80ms rail motion on the two-dimensional positioning property. */
+@supports (translate: 0px) {
+  .rxs-rexonance-page .form-slider.liquid-swipe-tabs > .liquid-selection-lens {
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html body .rxs-rexonance-page .form-slider.liquid-swipe-tabs:not([data-liquid-dragging="true"])
+      > .liquid-selection-lens {
+      transition-property: translate, width, height, opacity !important;
+    }
+  }
+}
+
 .rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens > .liquid-selection-surface {
   -webkit-backdrop-filter: blur(30px) saturate(185%);
   backdrop-filter: blur(30px) saturate(185%);

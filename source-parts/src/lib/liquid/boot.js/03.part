@@ -13,7 +13,7 @@
         const width = geo.width.toFixed(2) + 'px', height = geo.height.toFixed(2) + 'px';
         if (lens.style.width !== width) { lens.style.width = width; sizeLens(geo); }
         if (lens.style.height !== height) { lens.style.height = height; sizeLens(geo); }
-        lens.style.transform = 'translate3d(' + geo.x.toFixed(2) + 'px,' + geo.y.toFixed(2) + 'px,0)';
+        moveLens(geo);
         nudgeLens(geo);
         stretch(gesture.vx, gesture.vy);
       }
@@ -47,7 +47,7 @@
       const width = g.width.toFixed(2) + 'px', height = g.height.toFixed(2) + 'px';
       if (lens.style.width !== width) { lens.style.width = width; sizeLens(g); }
       if (lens.style.height !== height) { lens.style.height = height; sizeLens(g); }
-      lens.style.transform = 'translate3d(' + g.x.toFixed(2) + 'px,' + g.y.toFixed(2) + 'px,0)';
+      moveLens(g);
       nudgeLens(g);
       stretch(gesture.vx, 0);
     }

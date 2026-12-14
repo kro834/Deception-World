@@ -55,6 +55,7 @@ function makeStyle() {
     width: "",
     height: "",
     transform: "",
+    translate: "",
     setProperty(name, value) {
       properties.set(name, String(value));
     },
@@ -67,7 +68,7 @@ function makeStyle() {
   };
 }
 
-function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover } = {}) {
+function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover, rexonance = false } = {}) {
   const source = readFileSync(new URL("../src/lib/liquid/boot.js", import.meta.url), "utf8");
   const initRailSource = extractFunction(source, "initRail");
   const win = new FakeTarget();
@@ -100,6 +101,7 @@ function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover } = {}) {
   Object.assign(root, {
     dataset: {},
     classList: { contains: (name) => classes.includes(name) },
+    closest: (selector) => (rexonance && selector === ".rxs-rexonance-page" ? root : null),
     querySelector: (selector) => (selector === ":scope > .liquid-selection-lens" ? lens : null),
     querySelectorAll: (selector) => (selector === ':scope > button[role="tab"]' ? tabs : []),
     getBoundingClientRect: () => { measurements += 1; return { left: 0, top: 0, width, height }; },
@@ -407,6 +409,34 @@ test("selection compares committed ARIA even before a controlled relayout arrive
     assert.deepEqual(selections, [1, 1]);
     assert.equal(ui.tabs[1].tabIndex, 0);
     assert.equal(ui.lens.style.transform, "translate3d(50.00px,0.00px,0)");
+  } finally {
+    ui.dispose();
+  }
+});
+
+test("the Rexonance form lens uses one 2D position through keyboard and drag", () => {
+  const ui = mountRail([cell(0, 0), cell(50, 0), cell(100, 0)], {
+    classes: ["liquid-swipe-tabs", "form-slider"],
+    rexonance: true,
+  });
+  try {
+    ui.root.dispatch("keydown", { target: ui.tabs[0], key: "ArrowRight" });
+    ui.root.dispatch("keydown", { target: ui.tabs[1], key: "End" });
+    ui.root.dispatch("liquidrelayout");
+    ui.flushFrames();
+    assert.equal(ui.tabs[2].getAttribute("aria-selected"), "true");
+    assert.equal(ui.lens.style.translate, "100.00px 0.00px");
+    assert.equal(ui.lens.style.transform, "", "the old transform cannot own the lens");
+
+    ui.pointer("pointerdown", 125, 25, ui.tabs[2]);
+    ui.pointer("pointermove", 25, 25, ui.tabs[0]);
+    ui.flushFrames();
+    assert.notEqual(ui.lens.style.translate, "100.00px 0.00px", "the 2D lens previews the drag");
+    assert.equal(ui.lens.style.transform, "", "drag does not restore the previous path");
+    ui.pointer("pointerup", 25, 25, ui.tabs[0]);
+    ui.flushFrames();
+    assert.equal(ui.tabs[0].getAttribute("aria-selected"), "true");
+    assert.equal(ui.lens.style.translate, "0.00px 0.00px");
   } finally {
     ui.dispose();
   }

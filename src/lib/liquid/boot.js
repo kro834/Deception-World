@@ -359,6 +359,15 @@ function initRail(root) {
   const on = (target, name, handler) => target.addEventListener(name, handler, { signal: events.signal });
   let disposed = false;
   const lens = root.querySelector(':scope > .liquid-selection-lens');
+  const usesTranslate = lens && 'translate' in lens.style && root.classList.contains('form-slider') &&
+    root.closest('.rxs-rexonance-page');
+  const moveLens = (g) => {
+    const x = g.x.toFixed(2) + 'px', y = g.y.toFixed(2) + 'px';
+    // WebKit can retain the previous composed translate3d transition even
+    // after its inline target changes. Use the independent 2D transition.
+    if (usesTranslate) lens.style.translate = x + ' ' + y;
+    else lens.style.transform = 'translate3d(' + x + ',' + y + ',0)';
+  };
   const glow = root.querySelector('.liquid-contact-glow');
   const reflection = root.querySelector('.liquid-contact-reflection');
   const lensReflection = root.querySelector('.liquid-lens-reflection');
@@ -441,7 +450,7 @@ function initRail(root) {
     const spareY = Math.max(0, Math.min(...geos.map(box => Math.min(box.y, clientHeight - box.y - box.height))) - 1) * 2;
     lens.style.width = g.width.toFixed(2) + 'px';
     lens.style.height = g.height.toFixed(2) + 'px';
-    lens.style.transform = 'translate3d(' + g.x.toFixed(2) + 'px,' + g.y.toFixed(2) + 'px,0)';
+    moveLens(g);
     sizeLens(g);
     nudgeLens(g);
     // Enlarge visibly without resizing the hit target or crossing the shell.
@@ -597,7 +606,7 @@ function initRail(root) {
         const width = geo.width.toFixed(2) + 'px', height = geo.height.toFixed(2) + 'px';
         if (lens.style.width !== width) { lens.style.width = width; sizeLens(geo); }
         if (lens.style.height !== height) { lens.style.height = height; sizeLens(geo); }
-        lens.style.transform = 'translate3d(' + geo.x.toFixed(2) + 'px,' + geo.y.toFixed(2) + 'px,0)';
+        moveLens(geo);
         nudgeLens(geo);
         stretch(gesture.vx, gesture.vy);
       }
@@ -631,7 +640,7 @@ function initRail(root) {
       const width = g.width.toFixed(2) + 'px', height = g.height.toFixed(2) + 'px';
       if (lens.style.width !== width) { lens.style.width = width; sizeLens(g); }
       if (lens.style.height !== height) { lens.style.height = height; sizeLens(g); }
-      lens.style.transform = 'translate3d(' + g.x.toFixed(2) + 'px,' + g.y.toFixed(2) + 'px,0)';
+      moveLens(g);
       nudgeLens(g);
       stretch(gesture.vx, 0);
     }

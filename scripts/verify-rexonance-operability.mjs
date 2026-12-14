@@ -86,6 +86,7 @@ async function verifyStage(page, stage) {
     const metrics = await rail.evaluate((root) => {
       const selected = root.querySelector('[aria-selected="true"]');
       const lens = root.querySelector(".liquid-selection-lens");
+      const lensStyle = getComputedStyle(lens);
       const transforms = [];
       for (let node = selected; node && node !== document.body; node = node.parentElement) {
         const { transform, translate, scale } = getComputedStyle(node);
@@ -97,6 +98,11 @@ async function verifyStage(page, stage) {
         selected: selected.getBoundingClientRect().toJSON(),
         lens: lens.getBoundingClientRect().toJSON(),
         lensStyle: lens.getAttribute("style"),
+        lensComputed: {
+          transform: lensStyle.transform,
+          translate: lensStyle.translate,
+          transition: lensStyle.transitionProperty,
+        },
         transforms,
       };
     });
