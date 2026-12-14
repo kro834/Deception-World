@@ -27,7 +27,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx --no-install playwright install --with-deps webkit
+      - run: bash scripts/ci-install-webkit.sh
       - name: Verify production build and supplemental browser scenarios
         shell: bash
         run: |
@@ -89,7 +89,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx --no-install playwright install --with-deps webkit
+      - run: bash scripts/ci-install-webkit.sh
       - name: Run all planned browser checks across independent runners
         id: browser
         shell: bash
