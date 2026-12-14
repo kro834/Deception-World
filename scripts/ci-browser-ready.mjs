@@ -36,7 +36,8 @@ async function waitForPeers() {
     if (previous !== key) console.log("Waiting for browser builds", key);
     previous = key;
     // Bound API traffic even when all twelve hosted runners start apart.
-    await delay(++polls <= 4 ? 5000 : 15000);
+    polls++;
+    await delay(polls <= 4 ? 5000 : polls <= 10 ? 15000 : 45000);
   }
 }
 

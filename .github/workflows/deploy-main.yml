@@ -28,7 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install WebKit and Ubuntu dependencies
-        timeout-minutes: 12
+        timeout-minutes: 50
         run: bash scripts/ci-install-webkit.sh
       - name: Verify production build and supplemental browser scenarios
         shell: bash
@@ -95,7 +95,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install WebKit and Ubuntu dependencies
-        timeout-minutes: 12
+        timeout-minutes: 50
         run: bash scripts/ci-install-webkit.sh
       - name: Prepare browser build
         shell: bash
@@ -106,7 +106,7 @@ jobs:
           npm run prebuild
           node_modules/.bin/vite build
       - name: Wait for browser suite peers
-        timeout-minutes: 15
+        timeout-minutes: 55
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/ci-browser-ready.mjs "${{ matrix.shard }}"
