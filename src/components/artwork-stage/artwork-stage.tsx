@@ -44,8 +44,16 @@ export function ArtworkStage({
   const loadedArtwork = useRef<StageArtwork | null>(null);
   const [readyId, setReadyId] = useState<string | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
+  const keepFailedPrint = variant === "gallery" && artwork.retryInPlace;
   useEffect(() => {
     if (media) return;
+    if (keepFailedPrint && failedId === artwork.id) {
+      // The alert replaced the outgoing work. Do not resurrect it when the
+      // next selection is pending, even if it has that same catalogue ID.
+      loadedArtwork.current = null;
+      setReadyId(null);
+      return;
+    }
     const image = currentImage.current?.querySelector("img");
     if (image?.complete && image.naturalWidth > 0) {
       loadedArtwork.current = artwork;
@@ -55,8 +63,7 @@ export function ArtworkStage({
       if (image.dataset.artworkFallback) return;
       setFailedId(artwork.id);
     }
-  }, [artwork, media, failedId]);
-  const keepFailedPrint = variant === "gallery" && artwork.retryInPlace;
+  }, [artwork, media, failedId, keepFailedPrint]);
   const information = useRef<HTMLDivElement>(null);
   const [reduced, setReduced] = useState(false);
   if (frames.current.id !== artwork.id) {

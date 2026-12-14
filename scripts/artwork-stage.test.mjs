@@ -243,11 +243,28 @@ test("a failed catalogue selection keeps only its own image and alert until it r
   const stale = stage.capture();
   stale.error();
   stage.select("d", { retryInPlace: true });
+  assert.deepEqual(stage.images(), ["/d.webp"], "a later pending selection must not revive the old work");
+  assert.equal(stage.timers.size, 0);
   stage.load();
   stale.error();
   stage.finish();
   assert.equal(stage.alerts(), 0);
   assert.deepEqual(stage.images(), ["/d.webp"]);
+});
+
+test("returning to a retired gallery print waits for its new request without a duplicate frame", () => {
+  const stage = harness({ variant: "gallery" });
+  stage.load();
+  stage.select("b", { retryInPlace: true });
+  stage.error();
+  stage.select("a", { retryInPlace: true });
+  assert.deepEqual(stage.images(), ["/a.webp"]);
+  assert.equal(stage.timers.size, 0);
+  stage.select("c", { retryInPlace: true });
+  assert.deepEqual(stage.images(), ["/c.webp"]);
+  stage.load();
+  stage.select("d", { retryInPlace: true });
+  assert.deepEqual(stage.images(), ["/c.webp", "/d.webp"]);
 });
 
 test("a recovering print survives both the initial broken-image check and error capture", () => {
