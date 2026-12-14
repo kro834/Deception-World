@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createTeloborosEntryPlayback, getTeloborosForm, restoreTeloborosForm, selectTeloborosForm } from "../src/lib/teloboros-form-selection.ts";
+import { createTeloborosEntryPlayback, getTeloborosForm, restoreTeloborosVisit, selectTeloborosForm } from "../src/lib/teloboros-form-selection.ts";
 import { readTeloborosHistory, saveTeloborosHistory } from "../src/lib/teloboros-history.ts";
 import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
 import {
@@ -151,13 +151,22 @@ test("entry snapshots the current form without changing the next entry's selecti
   assert.equal(getTeloborosForm(), "max");
 });
 
-test("same-document visits recover their own form without depending on session storage", () => {
+test("chapter entries share one visit and history jumps recover a different visit's form and pause", () => {
   try {
-    selectTeloborosForm("ultra", "first-visit");
-    assert.equal(restoreTeloborosForm("second-visit"), "ultra", "a new visit inherits current form");
-    selectTeloborosForm("max", "second-visit");
-    assert.equal(restoreTeloborosForm("first-visit"), "ultra", "Back recovers the first visit's form");
-    assert.equal(restoreTeloborosForm("second-visit"), "max", "Forward recovers the second visit's form");
+    const first = restoreTeloborosVisit("first-visit");
+    selectTeloborosForm("ultra", "first-visit", first);
+    first.checkpoint = { form: "ultra", progress: 0.613 };
+    assert.equal(restoreTeloborosVisit("assembly-chapter", first), first);
+    const second = restoreTeloborosVisit("second-visit");
+    assert.equal(second.form, "ultra", "a new visit inherits current form");
+    assert.equal(second.checkpoint, undefined, "a new visit starts without the previous pause");
+    selectTeloborosForm("max", "second-visit", second);
+    second.checkpoint = { form: "max", progress: 0.371 };
+    assert.equal(restoreTeloborosVisit("first-visit", second), first, "Back can skip the other route");
+    assert.equal(restoreTeloborosVisit("assembly-chapter", second), first, "a chapter entry can also resume its visit");
+    assert.equal(restoreTeloborosVisit("second-visit", first), second, "Forward can skip the other route");
+    assert.deepEqual(first.checkpoint, { form: "ultra", progress: 0.613 });
+    assert.deepEqual(second.checkpoint, { form: "max", progress: 0.371 });
   } finally {
     selectTeloborosForm("max");
   }

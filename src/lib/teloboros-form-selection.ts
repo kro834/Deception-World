@@ -1,11 +1,12 @@
 import { createEntryPlayback } from "./entry-playback.ts";
 import type { TeloborosForm } from "./teloboros-artwork.ts";
-import { TELOBOROS_HISTORY_CAPACITY, readTeloborosHistory, saveTeloborosHistory } from "./teloboros-history.ts";
+import { TELOBOROS_HISTORY_CAPACITY, readTeloborosHistory, saveTeloborosHistory, type TeloborosCheckpoint } from "./teloboros-history.ts";
 
-// New visits in the same tab keep the reader's current form. Back/Forward
-// restores the visited entry's own form, which also identifies its paused pose.
-// A fresh document starts with マックス unless it restores that history entry.
-const recentForms = new Map<string, TeloborosForm>();
+export type TeloborosVisit = { key: string; form: TeloborosForm; checkpoint?: TeloborosCheckpoint };
+
+// Chapter entries share their visit's controls. The browser history menu can
+// jump directly to another visit without unmounting the route in between.
+const visitsByEntry = new Map<string, TeloborosVisit>();
 let selected: TeloborosForm = "max";
 let playbackId = 0;
 let restoredEntry = false;
@@ -14,28 +15,26 @@ export function getTeloborosForm(): TeloborosForm {
   return selected;
 }
 
-export function restoreTeloborosForm(entryKey: string | undefined): TeloborosForm {
-  if (!entryKey) return selected;
-  const remembered = recentForms.get(entryKey);
-  if (!restoredEntry) {
-    restoredEntry = true;
-    selected = remembered ?? readTeloborosHistory(entryKey)?.form ?? selected;
-  } else if (remembered) {
-    selected = remembered;
+export function restoreTeloborosVisit(entryKey: string, active?: TeloborosVisit): TeloborosVisit {
+  const saved = restoredEntry ? undefined : readTeloborosHistory(entryKey);
+  restoredEntry = true;
+  const visit = visitsByEntry.get(entryKey) ?? active ?? {
+    key: entryKey,
+    form: saved?.form ?? selected,
+    checkpoint: saved?.checkpoint,
+  };
+  visitsByEntry.delete(entryKey);
+  visitsByEntry.set(entryKey, visit);
+  if (visitsByEntry.size > TELOBOROS_HISTORY_CAPACITY) {
+    const oldest = visitsByEntry.keys().next().value;
+    if (oldest !== undefined) visitsByEntry.delete(oldest);
   }
-  return selected;
+  return visit;
 }
 
-export function selectTeloborosForm(form: TeloborosForm, entryKey?: string) {
+export function selectTeloborosForm(form: TeloborosForm, entryKey?: string, visit?: TeloborosVisit) {
   selected = form;
-  if (entryKey) {
-    recentForms.delete(entryKey);
-    recentForms.set(entryKey, form);
-    if (recentForms.size > TELOBOROS_HISTORY_CAPACITY) {
-      const oldest = recentForms.keys().next().value;
-      if (oldest !== undefined) recentForms.delete(oldest);
-    }
-  }
+  if (visit) visit.form = form;
   saveTeloborosHistory(entryKey, { form });
 }
 

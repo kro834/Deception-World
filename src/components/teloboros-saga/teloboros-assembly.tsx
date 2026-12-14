@@ -1,19 +1,17 @@
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
-import { useRouterState } from "@tanstack/react-router";
-import { ASSEMBLY_FORMS, ASSEMBLY_PHASES, mountTeloborosAssembly, type AssemblyCheckpoint, type AssemblyForm } from "./teloboros-assembly-engine";
-import { TELOBOROS_HISTORY_CAPACITY, readTeloborosHistory, saveTeloborosHistory } from "@/lib/teloboros-history";
+import { ASSEMBLY_FORMS, ASSEMBLY_PHASES, mountTeloborosAssembly, type AssemblyForm } from "./teloboros-assembly-engine";
+import type { TeloborosVisit } from "@/lib/teloboros-form-selection";
+import { saveTeloborosHistory } from "@/lib/teloboros-history";
 import { TELOBOROS_RX_DRIVER_STANDIN, TELOBOROS_RX_SIZE, TELOBOROS_RX_UNDERSUIT } from "@/lib/teloboros-rx-suit";
 
 // The page's short name (2026-12-03), the owner's full-width space kept.
 const RIDER_NAME = "レクソナンスサーガ　エスクエーサー";
 
-// A SPA return remounts this section. The session checkpoint also covers a
-// Back/Forward return where the browser had to recreate the document.
-const checkpoints = new Map<string, AssemblyCheckpoint>();
-
-export function TeloborosAssembly({ form, formReady, onFormChange }: {
+export function TeloborosAssembly({ form, formReady, entryKey, visit, onFormChange }: {
   form: AssemblyForm;
   formReady: boolean;
+  entryKey?: string;
+  visit?: TeloborosVisit;
   onFormChange: (form: AssemblyForm) => void;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -21,38 +19,26 @@ export function TeloborosAssembly({ form, formReady, onFormChange }: {
   const initialForm = useRef(form);
   const currentForm = useRef(form);
   const onChange = useRef(onFormChange);
-  const historyKey = useRouterState({ select: ({ location }) =>
-    location.pathname === "/rexonance-saga-s-quasar" ? location.state.__TSR_key : undefined,
-  });
-  const lastEntry = useRef(historyKey);
+  const lastEntry = useRef(entryKey);
   const id = useId();
   const alternate = ASSEMBLY_FORMS[initialForm.current === "max" ? "ultra" : "max"];
   useEffect(() => { onChange.current = onFormChange; }, [onFormChange]);
   useLayoutEffect(() => {
-    if (historyKey) lastEntry.current = historyKey;
+    if (entryKey) lastEntry.current = entryKey;
     currentForm.current = form;
-  }, [form, historyKey]);
+  }, [form, entryKey]);
   useEffect(() => {
     if (!formReady || !ref.current) return;
-    const key = lastEntry.current;
     const mounted = mountTeloborosAssembly(ref.current, {
       form: currentForm.current,
       onFormChange: (next) => onChange.current(next),
-      checkpoint: (key ? checkpoints.get(key) : undefined) ?? readTeloborosHistory(key)?.checkpoint,
+      checkpoint: visit?.checkpoint,
     });
     controller.current = mounted;
     const remember = () => {
-      const currentKey = lastEntry.current;
-      if (currentKey) {
-        const checkpoint = mounted.checkpoint();
-        saveTeloborosHistory(currentKey, { checkpoint });
-        checkpoints.delete(currentKey);
-        if (checkpoint) checkpoints.set(currentKey, checkpoint);
-        if (checkpoints.size > TELOBOROS_HISTORY_CAPACITY) {
-          const oldest = checkpoints.keys().next().value;
-          if (oldest) checkpoints.delete(oldest);
-        }
-      }
+      const checkpoint = mounted.checkpoint();
+      if (visit) visit.checkpoint = checkpoint;
+      saveTeloborosHistory(lastEntry.current, { checkpoint });
     };
     window.addEventListener("pagehide", remember);
     return () => {
@@ -61,7 +47,7 @@ export function TeloborosAssembly({ form, formReady, onFormChange }: {
       mounted.dispose();
       controller.current = null;
     };
-  }, [formReady]);
+  }, [formReady, visit]);
   useEffect(() => { controller.current?.setForm(form); }, [form]);
 
   return (

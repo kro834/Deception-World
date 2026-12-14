@@ -139,8 +139,21 @@ async function checkTouchReturns(browser, profile, name) {
     await traverse("goForward", preview.pathname);
     assert.equal(await page.evaluate(() => history.state?.__TSR_key), secondKey);
     await expectPause("max", "371");
+
+    // The browser's history menu can jump over World without removing the
+    // route component while it changes which history entry is being shown.
+    const jump = async (delta, key, form, position) => {
+      await page.evaluate((delta) => history.go(delta), delta);
+      await page.waitForFunction((key) => history.state?.__TSR_key === key, key);
+      await expectPause(form, position);
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.qaDocument), "touch-history");
+    };
+    for (let cycle = 0; cycle < 2; cycle++) {
+      await jump(-2, firstKey, "ultra", "613");
+      await jump(2, secondKey, "max", "371");
+    }
     assert.deepEqual(errors, [], name + " no uncaught error during touch stress and history traversal");
-    console.log(name + " kept separate Ultra 61.3% and Max 37.1% pauses across rapid touch input and Back/Forward");
+    console.log(name + " kept separate Ultra 61.3% and Max 37.1% pauses across rapid touch input, Back/Forward and direct history jumps");
   } finally {
     await page.close();
   }

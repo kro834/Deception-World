@@ -4,8 +4,8 @@ const route = "/rexonance-saga-s-quasar";
 const storageKey = "dw:teloboros:history:v1";
 export const TELOBOROS_HISTORY_CAPACITY = 12;
 
-type Checkpoint = { form: TeloborosForm; progress: number };
-type Entry = { key: string; form?: TeloborosForm; checkpoint?: Checkpoint };
+export type TeloborosCheckpoint = { form: TeloborosForm; progress: number };
+type Entry = { key: string; form?: TeloborosForm; checkpoint?: TeloborosCheckpoint };
 
 function isForm(value: unknown): value is TeloborosForm {
   return value === "max" || value === "ultra";

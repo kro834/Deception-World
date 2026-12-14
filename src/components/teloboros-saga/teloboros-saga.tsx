@@ -8,7 +8,7 @@ import { useWorldMode } from "@/components/world/use-world-mode";
 import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
 import { nameWords } from "@/lib/name-breaks";
-import { getTeloborosForm, restoreTeloborosForm, selectTeloborosForm } from "@/lib/teloboros-form-selection";
+import { getTeloborosForm, restoreTeloborosVisit, selectTeloborosForm, type TeloborosVisit } from "@/lib/teloboros-form-selection";
 import { mountTeloborosSparkle } from "@/lib/teloboros-sparkle";
 import { PortraitArmor } from "./teloboros-portrait-armor";
 import { PORTRAIT, usePortraitArmor } from "./use-teloboros-portrait-armor";
@@ -117,26 +117,31 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
 export function TeloborosSaga() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [{ form, initialForm }, setSelection] = useState<{ form: TeloborosForm; initialForm?: TeloborosForm }>(
-    () => ({ form: getTeloborosForm() }),
-  );
-  const visitRestored = useRef(false);
+  const [{ form, initialForm, entryKey, visit }, setSelection] = useState<{
+    form: TeloborosForm;
+    initialForm?: TeloborosForm;
+    entryKey?: string;
+    visit?: TeloborosVisit;
+  }>(() => ({ form: getTeloborosForm() }));
+  const activeVisit = useRef<TeloborosVisit | undefined>(undefined);
   const historyKey = useRouterState({ select: ({ location }) =>
     location.pathname === "/rexonance-saga-s-quasar" ? location.state.__TSR_key : undefined,
   });
   useLayoutEffect(() => {
-    // Chapter hashes change the key without starting a new visit. Keep the
-    // active form while moving through them and record it on their entries.
-    const restored = visitRestored.current ? getTeloborosForm() : restoreTeloborosForm(historyKey);
-    if (historyKey) visitRestored.current = true;
-    selectTeloborosForm(restored, historyKey);
-    setSelection((current) => current.form === restored && current.initialForm !== undefined
-      ? current
-      : { form: restored, initialForm: current.initialForm ?? restored });
+    const nextVisit = historyKey ? restoreTeloborosVisit(historyKey, activeVisit.current) : activeVisit.current;
+    const restored = nextVisit?.form ?? getTeloborosForm();
+    activeVisit.current = nextVisit;
+    selectTeloborosForm(restored, historyKey, nextVisit);
+    setSelection((current) => ({
+      form: restored,
+      initialForm: current.visit === nextVisit ? current.initialForm ?? restored : restored,
+      entryKey: historyKey,
+      visit: nextVisit,
+    }));
   }, [historyKey]);
   const chooseForm = (next: TeloborosForm) => {
     if (getTeloborosForm() === next) return;
-    selectTeloborosForm(next, historyKey);
+    selectTeloborosForm(next, entryKey, visit);
     setSelection((current) => current.form === next ? current : { ...current, form: next });
   };
   const nav = useRef<HTMLElement>(null);
@@ -162,7 +167,7 @@ export function TeloborosSaga() {
         <i className="tb-trail" aria-hidden="true"><i /></i>
       </header>
       <SideMenuLayer context="teloboros" open={menuOpen} onOpenChange={setMenuOpen} />
-      <Hero key={initialForm ?? form} form={form} choose={chooseForm} />
+      <Hero key={`${visit?.key ?? ""}:${initialForm ?? form}`} form={form} choose={chooseForm} />
       <div className="tb-reading-band">
         <QuasarLimb dip="down" tone="night" />
         <SagaChapterMap className="tb-chapter-map tb-inner" label="エスクエーサーの章案内" chapters={chapters} />
@@ -182,7 +187,8 @@ export function TeloborosSaga() {
         </section>
         <QuasarLimb dip="up" tone="night" />
       </div>
-      <TeloborosAssembly form={form} formReady={initialForm !== undefined} onFormChange={chooseForm} />
+      <TeloborosAssembly key={visit?.key} form={form} formReady={initialForm !== undefined}
+        entryKey={entryKey} visit={visit} onFormChange={chooseForm} />
       <TeloborosForms form={form} onFormChange={chooseForm} />
       <TeloborosTrio />
       <div className="tb-instrument-band">
