@@ -110,3 +110,51 @@ test("auto sizing is restricted to lazy grid images, not featured or full-resolu
   assert.doesNotMatch(viewer, /galleryGridImage|sizes="auto/);
   assert.match(viewer, /src=\{source\}/);
 });
+
+test("filtering drops responsive sources before sizes and reattachment restores the current URLs", () => {
+  const node = image();
+  const standard = galleryGridImage("standard", 1024, 1536);
+  const spacious = galleryGridImage("spacious", 1024, 1536);
+  const src = "/gallery/g08-480.webp";
+  const srcset = "/gallery/g08-288.webp?retry=1 288w, /gallery/g08-480.webp 480w";
+  const mutations = [];
+  node.getAttribute = (key) => node.attributes.get(key) ?? null;
+  node.hasAttribute = (key) => node.attributes.has(key);
+  for (const key of ["sizes", "srcset"])
+    Object.defineProperty(node, key, {
+      get: () => node.getAttribute(key) ?? "",
+      set: (value) => {
+        node.setAttribute(key, value);
+      },
+    });
+  const { removeAttribute, setAttribute } = node;
+  node.removeAttribute = (key) => {
+    mutations.push("-" + key);
+    removeAttribute.call(node, key);
+  };
+  node.setAttribute = (key, value) => {
+    mutations.push("+" + key);
+    setAttribute.call(node, key, value);
+  };
+  node.attributes = new Map([
+    ["src", src],
+    ["srcset", srcset],
+    ["sizes", standard.sizes],
+  ]);
+  const release = standard.ref(node);
+  assert.deepEqual(mutations, [], "hydration must not reissue an unchanged responsive request");
+  release();
+  assert.deepEqual(mutations, ["-src", "-srcset", "-sizes"]);
+  const next = spacious.ref(node);
+  assert.deepEqual(mutations.slice(-3), ["+sizes", "+srcset", "+src"]);
+  assert.equal(node.sizes, spacious.sizes);
+  assert.equal(node.srcset, srcset);
+  assert.equal(node.getAttribute("src"), src);
+  next();
+  node.srcset = "/fresh.webp 480w";
+  node.setAttribute("src", "/fresh.webp");
+  const done = standard.ref(node);
+  assert.equal(node.srcset, "/fresh.webp 480w");
+  assert.equal(node.getAttribute("src"), "/fresh.webp");
+  done();
+});

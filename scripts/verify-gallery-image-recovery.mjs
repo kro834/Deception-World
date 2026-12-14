@@ -94,6 +94,7 @@ for (const type of [chromium, webkit]) {
       "a persistent stage failure must stop after one retry",
     );
 
+    const beforeFilter = gridRequests();
     await page.locator(".gallery-search input").fill("U001");
     await page.waitForFunction(() => document.querySelectorAll(".gallery-work-open").length === 1);
     const uploaded = page.locator(".gallery-work-open img");
@@ -109,6 +110,7 @@ for (const type of [chromium, webkit]) {
       !requests.some(({ pathname }) => pathname === post.url),
       "unneeded original download",
     );
+    assert.deepEqual(gridRequests(), beforeFilter, "filtering downloaded a removed thumbnail");
     assert.deepEqual(errors, []);
     console.log(type.name(), "gallery image recovery, persistent failure and post thumbnail: ok");
   } finally {
