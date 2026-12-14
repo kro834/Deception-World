@@ -198,11 +198,13 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       // where Chrome can sample the same canvas a level or two apart from
       // one capture to the next, so it is compared within two levels.
       const { x, y, width, height } = await figure.boundingBox();
-      const clip = {
-        x: Math.ceil(x + width * 0.2), y: Math.ceil(y + height * 0.15),
+      const crop = {
+        left: Math.ceil(x + width * 0.2), top: Math.ceil(y + height * 0.15),
         width: Math.floor(width * 0.5), height: Math.floor(height * 0.4),
       };
-      return sharp(await page.screenshot({ clip })).raw().toBuffer();
+      // Capture the painted viewport, then crop on its CSS-pixel grid. A
+      // browser-native sub-rectangle can use a separate rasterization origin.
+      return sharp(await page.screenshot({ scale: "css" })).extract(crop).raw().toBuffer();
     }
     // The same view: every channel within 2 levels (a different pose or
     // camera moves channels by tens of levels).
@@ -353,17 +355,35 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
       await magnifier.click();
       assert.equal(await slider.inputValue(), "490");
       assert.equal(await frameAt(490), middle, name + " same armor under the inspection camera");
-      const camera = () => figure.evaluate((el) => ({
-        box: el.getBoundingClientRect().toJSON(),
-        transform: el.querySelector(".tb-assembly__stage")?.style.transform,
-        animations: el.getAnimations({ subtree: true }).map((a) => a.playState),
-      }));
+      const camera = async () => {
+        const detail = await figure.evaluate((el) => ({
+          box: el.getBoundingClientRect().toJSON(),
+          stage: el.querySelector(".tb-assembly__stage")?.getBoundingClientRect().toJSON(),
+          transform: el.querySelector(".tb-assembly__stage")?.style.transform,
+          animations: el.getAnimations({ subtree: true }).map((a) => a.playState),
+          scroll: { x: scrollX, y: scrollY },
+          dpr: devicePixelRatio,
+          skin: el.querySelector(".tb-assembly__engine")?.dataset.tbsSkin ?? "",
+          layers: [...el.querySelectorAll("canvas")].map((canvas) => ({
+            name: canvas.className,
+            width: canvas.width,
+            height: canvas.height,
+            opacity: getComputedStyle(canvas).opacity,
+            pixels: canvas.matches(".rzn-canvas, .tbs-surge") ? canvas.toDataURL() : null,
+          })),
+        }));
+        for (const layer of detail.layers) {
+          if (layer.pixels) layer.pixels = createHash("sha256").update(layer.pixels).digest("hex");
+        }
+        return detail;
+      };
       const firstCamera = await camera();
       const closeup = await visibleFrame();
       assert.ok(!sameView(closeup, fullView), name + " magnified seating in the viewport");
       await frameAt(810);
       assert.ok(!sameView(await visibleFrame(), closeup), name + " inspection follows the forming part");
       assert.equal(await frameAt(490), middle, name + " same armor after the close-up visits another phase");
+      const returnedCamera = await camera();
       const returned = await visibleFrame();
       if (!sameView(returned, closeup)) {
         let changed = 0, peak = 0;
@@ -372,7 +392,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
           if (diff > 2) changed++;
           peak = Math.max(peak, diff);
         }
-        console.error(JSON.stringify({ name, form, firstCamera, after: await camera(), changed, peak }));
+        console.error(JSON.stringify({ name, form, firstCamera, after: returnedCamera, changed, peak }));
       }
       assert.ok(sameView(returned, closeup), name + " reversible magnification");
       const full = stage.getByRole("button", { name: "全身に戻す" });

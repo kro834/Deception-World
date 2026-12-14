@@ -63,25 +63,47 @@ async function verifyStage(page, stage) {
     await page.locator("#rxs-stage-panel").getAttribute("aria-labelledby"),
     `rxs-stage-tab-${stage}`,
   );
-  // The spring is frame-driven; a wall-clock sleep does not guarantee it
-  // has settled in WebKit. Keep the exact geometric tolerance and a bounded
-  // deadline, rather than sampling an intermediate animation frame.
-  await page.waitForFunction(
-    () => {
-      const rail = document.querySelector(".rxs-stage-tabs");
-      const selected = rail?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
-      const lens = rail?.querySelector(".liquid-selection-lens")?.getBoundingClientRect();
-      return (
-        selected &&
-        lens &&
-        ["left", "top", "width", "height"].every(
-          (edge) => Math.abs(selected[edge] - lens[edge]) <= 1.5,
-        )
-      );
-    },
-    null,
-    { timeout: 3000 },
-  );
+  // The spring is frame-driven. Poll its actual geometry within the
+  // deadline independently of the browser's animation frame delivery.
+  try {
+    await page.waitForFunction(
+      () => {
+        const rail = document.querySelector(".rxs-stage-tabs");
+        const selected = rail?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+        const lens = rail?.querySelector(".liquid-selection-lens")?.getBoundingClientRect();
+        return (
+          selected &&
+          lens &&
+          ["left", "top", "width", "height"].every(
+            (edge) => Math.abs(selected[edge] - lens[edge]) <= 1.5,
+          )
+        );
+      },
+      null,
+      { polling: 50, timeout: 3000 },
+    );
+  } catch (error) {
+    const metrics = await rail.evaluate((root) => {
+      const selected = root.querySelector('[aria-selected="true"]');
+      const lens = root.querySelector(".liquid-selection-lens");
+      const transforms = [];
+      for (let node = selected; node && node !== document.body; node = node.parentElement) {
+        const { transform, translate, scale } = getComputedStyle(node);
+        transforms.push([node.className, transform, translate, scale]);
+      }
+      return {
+        viewport: [innerWidth, innerHeight],
+        fonts: document.fonts.status,
+        selected: selected.getBoundingClientRect().toJSON(),
+        lens: lens.getBoundingClientRect().toJSON(),
+        lensStyle: lens.getAttribute("style"),
+        transforms,
+      };
+    });
+    throw new Error(`${stage}: lens did not reach the selected tab (${JSON.stringify(metrics)})`, {
+      cause: error,
+    });
+  }
   const lens = await rail.evaluate((root) => {
     const selectedBox = root.querySelector('[aria-selected="true"]').getBoundingClientRect();
     const lensBox = root.querySelector(".liquid-selection-lens").getBoundingClientRect();
@@ -135,14 +157,22 @@ async function verifyStageCopy(page) {
   });
 }
 
-async function waitForStableScroll(page) {
+async function waitForStableScroll(page, targetId = null) {
   let lastScroll = null;
   let stableFrames = 0;
   for (let attempt = 0; attempt < 30 && stableFrames < 3; attempt += 1) {
     await page.waitForTimeout(120);
-    const scroll = await page.evaluate(() => scrollY);
+    const { scroll, atTarget } = await page.evaluate((id) => {
+      if (!id) return { scroll: scrollY, atTarget: true };
+      const nav = document.querySelector(".rxs-local-nav").getBoundingClientRect();
+      const target = document.getElementById(id)?.getBoundingClientRect();
+      const gap = target ? target.top - nav.bottom : NaN;
+      return { scroll: scrollY, atTarget: location.hash === `#${id}` && gap >= 20 && gap <= 28 };
+    }, targetId);
     stableFrames =
-      lastScroll !== null && Math.abs(scroll - lastScroll) < 0.5 ? stableFrames + 1 : 0;
+      atTarget && lastScroll !== null && Math.abs(scroll - lastScroll) < 0.5
+        ? stableFrames + 1
+        : 0;
     lastScroll = scroll;
   }
   return stableFrames >= 3;
@@ -164,9 +194,9 @@ async function verifyAnchor(page, id) {
     await page.locator(`#site-side-panel a[href="/rexonance-saga#${id}"]`).click();
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-side-menu-open"));
   }
-  // Long upward jumps from P14 can animate for more than 800ms. Sample the
-  // settled destination, not a point along the browser's smooth scroll.
-  assert.ok(await waitForStableScroll(page), `${id}: hash scroll must settle`);
+  // WebKit can report an unchanged scroll position before starting the
+  // next fragment jump. Require the requested URL and target while sampling.
+  const settled = await waitForStableScroll(page, id);
   const position = await page.evaluate((target) => {
     const nav = document.querySelector(".rxs-local-nav").getBoundingClientRect();
     const section = document.getElementById(target).getBoundingClientRect();
@@ -188,7 +218,9 @@ async function verifyAnchor(page, id) {
     };
   }, id);
   assert.ok(
-    position.sectionTop >= position.navBottom + 20 &&
+    settled &&
+      position.hash === `#${id}` &&
+      position.sectionTop >= position.navBottom + 20 &&
       position.sectionTop <= position.navBottom + 28,
     `${id}: section should land below fixed nav (${JSON.stringify(position)})`,
   );
