@@ -444,7 +444,7 @@ test("screenshot verifiers accept isolated run directories and retain standalone
     "search-observatory": join(root, "output/playwright/astra-search-chromium"),
   };
   const scripts = Object.keys(defaults).map((id) => `verify-${id}.mjs`);
-  const helpers = ["browser-guard.mjs", "verify-menu-region.mjs", "harness/runtime.mjs"];
+  const helpers = ["browser-guard.mjs", "browser-case-groups.mjs", "verify-menu-region.mjs", "harness/runtime.mjs"];
   for (const script of [...scripts, ...helpers]) {
     write(`scripts/${script}`, readFileSync(new URL(script, import.meta.url)));
   }
