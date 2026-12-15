@@ -115,6 +115,10 @@ async function checkCaseFiveNoteReturn(page) {
   const restoredTop = await link.evaluate((element) => element.getBoundingClientRect().top);
   assert.ok(Math.abs(restoredTop - departureTop) < 44, "Back preserves the note link's position");
   await page.keyboard.press(linkTab);
+  assert.equal(await page.locator('#dream-case-note-6 a[href="#dream-case-6"]:focus').count(), 1);
+  await page.keyboard.press(linkTab);
+  assert.equal(await page.locator('#dream-case-note-6 a[href="#dream-chronicle-case-6"]:focus').count(), 1);
+  await page.keyboard.press(linkTab);
   assert.equal(await page.locator(".dream-chronicle-latest:focus").count(), 1);
   await page.goForward();
   await page.waitForURL(`**${chronicle}`);

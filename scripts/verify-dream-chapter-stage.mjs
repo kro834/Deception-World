@@ -87,7 +87,7 @@ for (const [name, engine, width, height, touch] of matrix) {
     const keys = stage.locator(".dream-chapter-stage-chapters button");
     const wings = stage.locator(".dream-chapter-stage-wings > span");
     assert.equal(await keys.count(), 7);
-    assert.equal(await wings.count(), 6);
+    assert.equal(await wings.count(), 7);
     assert.equal(await prev.isDisabled(), true);
     await next.click();
     await page.waitForFunction(
