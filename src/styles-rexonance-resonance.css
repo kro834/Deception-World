@@ -1440,8 +1440,10 @@ html[data-family="special"]
         animation-duration: auto;
         animation-timing-function: linear;
         animation-fill-mode: both;
-        animation-timeline: --rsn-cut-next;
-        animation-range: entry 0% entry 100%;
+        /* Two natural-height cards can fit on the same screen. Only recede
+           when this card leaves, not as soon as the next one appears. */
+        animation-timeline: --rxp-metric;
+        animation-range: exit 0% exit 70%;
       }
     }
 
@@ -2450,7 +2452,7 @@ html[data-world-effects="economy"]
 
 @keyframes rsn-punch {
   0% {
-    scale: 1.22;
+    scale: var(--rsn-lock-scale, 1.22);
   }
   64% {
     scale: 0.975;

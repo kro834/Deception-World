@@ -1093,9 +1093,9 @@ const renderStageLede = (lede: string) =>
   );
 
 // FORGE (rx18): a long plate title breaks only between its phrases
-// (第二世代／無限縮小／製造プロセス), never inside a word ("プロ｜セス"); the
+// (第2世代／無限縮小／製造プロセス), never inside a word ("プロ｜セス"); the
 // visible text and the heading's name are unchanged.
-const PLATE_TITLE_PHRASE_ENDS = /(第二世代|無限縮小)/;
+const PLATE_TITLE_PHRASE_ENDS = /(第[2二]世代|無限縮小|悠真自身による)/;
 const renderPlateTitle = (title: string) =>
   title.split(PLATE_TITLE_PHRASE_ENDS).map((part, index) => (
     <Fragment key={`${index}-${part}`}>

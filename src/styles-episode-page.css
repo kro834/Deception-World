@@ -1242,9 +1242,22 @@ main.manager-page.episode-page::before {
   object-fit: cover;
 }
 
-.episode-page .ep-gallery .ep-glimpse-stage {
+.episode-page .ep-glimpse:not(.is-placeholder) .ep-glimpse-stage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.episode-page .ep-next .ep-glimpse:not(.is-placeholder) .ep-glimpse-stage {
+  aspect-ratio: auto;
+}
+
+.episode-page .ep-next .ep-glimpse-stage img {
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.episode-page .ep-gallery .ep-glimpse-stage {
   aspect-ratio: 4 / 5;
   max-height: min(700px, 74svh);
 }
@@ -1254,12 +1267,27 @@ main.manager-page.episode-page::before {
   overflow: visible;
 }
 
+.episode-page .ep-gallery .ep-glimpse-stage[data-preview]::before {
+  content: "";
+  grid-area: 1 / 1 / 2 / 2;
+  background: var(--ep-preview) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.episode-page .ep-gallery .ep-glimpse-stage[data-preview] > img {
+  grid-area: 1 / 1 / 2 / 2;
+  opacity: 0;
+}
+
 .episode-page .ep-gallery .ep-glimpse-stage img {
   object-fit: contain;
   animation: none;
 }
 
-.episode-page .ep-gallery .ep-glimpse-caption {
+.episode-page .ep-glimpse:not(.is-placeholder) .ep-glimpse-caption {
+  grid-row: 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
   position: static;
   padding: 13px 20px;
   border-top: 1px solid rgb(255 255 255 / 24%);
@@ -1327,6 +1355,8 @@ main.manager-page.episode-page::before {
 
 .episode-page .ep-glimpse-step {
   position: absolute;
+  /* Anchor to the picture, independently of the caption's line count. */
+  grid-area: 1 / 1 / 2 / 2;
   top: 50%;
   display: grid;
   width: 46px;
@@ -1396,6 +1426,75 @@ main.manager-page.episode-page::before {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* On a short landscape screen the picture and its controls need to fit
+   together, with room above for the fixed navigation. */
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 540px) {
+  .episode-page .ep-glimpse:not(.is-placeholder) {
+    --ep-view-height: max(174px, calc(100svh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    --ep-cell: clamp(44px, (var(--ep-view-height) - 38px) / 3, 92px);
+    align-items: center;
+  }
+
+  .episode-page .ep-glimpse:has(> .ep-glimpse-strip > button:nth-child(7)) {
+    --ep-cell: clamp(44px, (var(--ep-view-height) - 46px) / 4, 92px);
+  }
+
+  .episode-page .ep-glimpse:has(> .ep-glimpse-strip > button) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+
+  .episode-page .ep-glimpse:not(.is-placeholder) .ep-glimpse-stage {
+    grid-column: 1;
+    display: grid;
+    grid-template-rows: minmax(148px, 1fr) auto;
+    aspect-ratio: auto;
+    width: 100%;
+    min-height: var(--ep-view-height);
+    max-height: none;
+  }
+
+  .episode-page .ep-glimpse:not(.is-placeholder) .ep-glimpse-stage img {
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    inset: 0;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+
+  .episode-page .ep-glimpse:not(.is-placeholder) .ep-glimpse-caption {
+    position: static;
+    padding: 9px 12px;
+    background: rgb(4 6 12 / 90%);
+  }
+
+  .episode-page .ep-glimpse .ep-glimpse-caption.discussion-still-caption {
+    padding-inline-end: 54px;
+  }
+
+  .episode-page .ep-glimpse:not(.is-placeholder) .ep-glimpse-strip {
+    grid-area: 1 / 2;
+    display: grid;
+    grid-template-columns: repeat(2, var(--ep-cell));
+    gap: 8px;
+    padding: 9px;
+    max-height: var(--ep-view-height);
+    overflow: auto;
+    scrollbar-width: none;
+  }
+
+  .episode-page .ep-glimpse:not(.is-placeholder) .ep-glimpse-strip > button {
+    width: var(--ep-cell);
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1120px) and (max-height: 540px) {
+  .episode-page .ep-next-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Classified Signal Interception Monitor for EP.07 RAGNAROK */

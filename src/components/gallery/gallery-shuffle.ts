@@ -15,7 +15,7 @@ export function shuffleGalleryDeck<T extends { id: string }>(
 }
 
 export function availableGalleryDeck<T extends { id: string }>(
-  session: readonly T[],
+  session: readonly { id: string }[],
   available: readonly T[],
 ): T[] {
   const current = new Map(available.map((work) => [work.id, work]));

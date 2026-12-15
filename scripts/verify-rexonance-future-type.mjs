@@ -55,6 +55,37 @@ try {
     assert.doesNotMatch(fonts.lede, /Mincho|Serif/);
     assert.deepEqual(fonts.dormantRequests, [], "unused Mincho never downloads");
     assert.ok(fonts.overflow <= 1, `${width}: no horizontal overflow`);
+    const opening = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect().toJSON();
+      const actions = Array.from(document.querySelectorAll(".rxe-hero-rail a")).map((a) => ({
+        href: a.getAttribute("href"),
+        bounds: a.getBoundingClientRect().toJSON(),
+        clipped: a.scrollWidth > a.clientWidth + 1,
+      }));
+      return {
+        artwork: box(".rxs-hero-visual img"),
+        title: box("#rxs-title"),
+        barBottom: box(".rxs-local-nav").bottom,
+        height: innerHeight,
+        actions,
+      };
+    });
+    const { artwork, title, barBottom, height, actions } = opening;
+    assert.deepEqual(actions.map((action) => action.href), ["#assembly", "#stages"]);
+    assert.ok(artwork.top >= barBottom - 1 && title.top >= barBottom - 1);
+    if (width >= 901 && width > height) {
+      assert.ok(artwork.right <= title.left + 1, "landscape art and copy have their own columns");
+      assert.ok(
+        artwork.width >= Math.min(width * 0.31, (height - barBottom) * 0.6),
+        "the figure remains prominent in landscape",
+      );
+    }
+    for (const { bounds, clipped } of actions) {
+      assert.equal(clipped, false, "the whole link label is readable");
+      assert.ok(bounds.width >= 44 && bounds.height >= 44);
+      if (width >= 320 && height >= 820)
+        assert.ok(bounds.bottom <= height + 1, "both hero actions fit the opening viewport");
+    }
     await page.screenshot({ path: `${out}/hero-${width}.png` });
 
     const tabs = page.locator(".rxs-stage-tabs");
@@ -139,7 +170,7 @@ try {
       () => document.querySelector(".rzn-suitup")?.dataset.rznState !== "live",
     );
     assert.deepEqual(errors, []);
-    results.push({ width, fonts, focus, normalScale, reducedScale, economyScale });
+    results.push({ width, fonts, opening, focus, normalScale, reducedScale, economyScale });
     console.log(`PASS ${engine} ${width}: futuristic type, keyboard, press and calm tiers`);
     await context.close();
   }

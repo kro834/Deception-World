@@ -733,7 +733,12 @@ test("the plates break between phrases, and the KHAOS wave is the figure's mark"
   // owner request 2026-10-16: FORGE (rx18) — the plate title helper only adds
   // <wbr>: the text stays the owner's.
   assert.match(page, /<h3>\{renderPlateTitle\(system\.title\)\}<\/h3>/);
-  assert.match(page, /const PLATE_TITLE_PHRASE_ENDS = \/\(第二世代\|無限縮小\)\/;/);
+  const ends = new RegExp(page.match(/const PLATE_TITLE_PHRASE_ENDS = \/(.+)\/;/)[1]);
+  for (const generation of ["第二世代", "第2世代"]) {
+    const title = "i-2 " + generation + "無限縮小製造プロセス";
+    assert.deepEqual(title.split(ends).filter(Boolean), ["i-2 ", generation, "無限縮小", "製造プロセス"]);
+  }
+  assert.deepEqual("悠真自身による自己共鳴".split(ends).filter(Boolean), ["悠真自身による", "自己共鳴"]);
   // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明）: the plates'
   // English codes (which restated their titles) went; the numeral heads each plate.
   assert.doesNotMatch(page, /renderPlateCode|PLATE_CODE_UNITS/);

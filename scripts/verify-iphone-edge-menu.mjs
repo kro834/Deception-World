@@ -188,10 +188,11 @@ for (const [engine, type, device] of browsers) {
             assert.ok(clearance >= 0, "search key intrudes into the dial by " + -clearance + "px");
           }
           if (viewport.name === "320") {
-            // Evaluate resting hit targets after the orbital turn has landed.
+            // WebKit can report "finished" while the previous transform is still
+            // attached. Measure once it retires; never poll for non-overlap.
             await page.waitForFunction(() =>
               [...document.querySelectorAll(".command-atlas-index [role=tab]")].every((button) =>
-                !button.getAnimations().some((a) => a.playState === "running" && a.transitionProperty === "transform"),
+                !button.getAnimations().some((a) => a.transitionProperty === "transform"),
               ),
             );
             const overlaps = await page.evaluate(() => {

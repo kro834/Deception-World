@@ -86,6 +86,7 @@ import {
   galleryRevealDelta,
   galleryViewerOpenerSelector,
   galleryViewerSequence,
+  holdGalleryKeyboardAnchor,
   readGalleryViewerRecord,
   settleGalleryViewerReturn,
   type GalleryViewerMode,
@@ -396,7 +397,7 @@ export function GalleryPage() {
   const openerRef = useRef<HTMLElement | null>(null);
   const openerRecordRef = useRef<GalleryViewerOpener | null>(null);
   const restoreFocusRef = useRef(false);
-  const viewerWorksRef = useRef<GalleryCollectionArtwork[]>([]);
+  const viewerWorksRef = useRef<{ id: string }[]>([]);
   const viewerModeRef = useRef<GalleryViewerMode>("normal");
   const allArtworksRef = useRef<GalleryCollectionArtwork[]>([]);
   const communityWorks = useMemo(
@@ -1050,10 +1051,9 @@ export function GalleryPage() {
         return;
       }
       restoreFocusRef.current = false;
-      const sequence = record.ids
-        .map((id) => allArtworksRef.current.find((work) => work.id === id))
-        .filter((work): work is GalleryCollectionArtwork => Boolean(work));
-      if (!sequence.some((work) => work.id === record.id)) return;
+      // Availability is checked during navigation, so late posts can rejoin this
+      // saved order without reopening the current artwork.
+      const sequence = record.ids.map((id) => ({ id }));
       finishReturnRef.current?.();
       if (plan.cleanHref !== null) {
         const cleanHref = new URL(plan.cleanHref, window.location.origin);
@@ -1122,10 +1122,18 @@ export function GalleryPage() {
   ) => {
     if (!work) return;
     const intent = ++viewerIntentRef.current;
+    let anchor;
     const pendingStyle = prepareGalleryViewerStyle();
     if (pendingStyle) {
       const location = router.history.location;
-      await pendingStyle;
+      // A pending close still owns a frozen viewport; sample after it releases.
+      const finishAnchor =
+        keyboard && !finishReturnRef.current ? holdGalleryKeyboardAnchor(opener) : undefined;
+      try {
+        await pendingStyle;
+      } finally {
+        anchor = finishAnchor?.();
+      }
       if (
         viewerIntentRef.current !== intent ||
         router.history.location !== location ||
@@ -1147,7 +1155,13 @@ export function GalleryPage() {
       }
     }
     setLinkNotice(null);
-    readingAtRef.current = { top: window.scrollY, left: window.scrollX };
+    if (anchor) {
+      readingAtRef.current = anchor.position;
+      openerTopRef.current = anchor.openerTop;
+    } else {
+      readingAtRef.current = { top: window.scrollY, left: window.scrollX };
+      openerTopRef.current = galleryLayoutTop(opener);
+    }
     openerRef.current = opener;
     openerRecordRef.current =
       mode === "shuffle"
@@ -1155,7 +1169,6 @@ export function GalleryPage() {
         : opener.matches(".gallery-feature-open")
           ? { kind: "feature" }
           : { kind: "grid", artworkId: work.id };
-    openerTopRef.current = galleryLayoutTop(opener);
     restoreFocusRef.current = keyboard;
     viewerWorksRef.current = sequence;
     viewerModeRef.current = mode;

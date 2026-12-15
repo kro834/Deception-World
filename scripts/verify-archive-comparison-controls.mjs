@@ -176,6 +176,22 @@ try {
       }
       const selects = compare.locator(".compare-native-select");
       const ranges = compare.locator(".compare-range");
+      // selectOption need not scroll. Below the fold, content-visibility:auto can
+      // skip the analyzer's layout observers even when a forced rect read succeeds.
+      const firstSelect = selects.first();
+      await firstSelect.scrollIntoViewIfNeeded();
+      await archiveDocument.waitForFunction(
+        (control) => {
+          const box = control.getBoundingClientRect();
+          return (
+            control.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }) &&
+            box.width > 0 && box.height > 0 &&
+            box.top < innerHeight && box.bottom > 0 &&
+            box.left < innerWidth && box.right > 0
+          );
+        },
+        await firstSelect.elementHandle(),
+      );
       const values = await selects
         .first()
         .locator("option")
@@ -221,6 +237,9 @@ try {
               ),
             );
             return {
+              visiblePair: cards.map((card) =>
+                card.checkVisibility({ contentVisibilityAuto: true }) ? card.dataset.formId : null,
+              ),
               counts: rows.map((entries) => entries.length),
               maxDelta: Math.max(
                 0,
@@ -239,8 +258,11 @@ try {
           await archiveDocument.waitForTimeout(100);
           alignment = await measureAlignment();
         }
-        assert.equal(alignment.counts[0], alignment.counts[1]);
-        assert.ok(alignment.maxDelta <= 1, `comparison row delta is ${alignment.maxDelta}px`);
+        const context = `${archive} ${width}px: ${a} vs ${b}`;
+        assert.deepEqual(alignment.visiblePair, [a, b], context);
+        assert.ok(alignment.counts[0] > 0, `${context}: no comparison rows`);
+        assert.equal(alignment.counts[0], alignment.counts[1], context);
+        assert.ok(alignment.maxDelta <= 1, `${context}: comparison row delta is ${alignment.maxDelta}px`);
       };
       await selects.nth(0).selectOption(last);
       await selects.nth(1).selectOption(first);

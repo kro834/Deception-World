@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { createMemoryHistory } from "@tanstack/history";
@@ -14,6 +15,7 @@ import {
   galleryRevealDelta,
   gallerySwipeStep,
   galleryViewerSequence,
+  holdGalleryKeyboardAnchor,
   readGalleryViewerRecord,
   settleGalleryViewerReturn,
 } from "../src/components/gallery/gallery-viewer-state.ts";
@@ -35,6 +37,53 @@ test("return anchor uses document layout rather than entrance animation or froze
   assert.equal(galleryLayoutTop(link), 9680);
   card.offsetTop += 420;
   assert.equal(galleryLayoutTop(link), 10100);
+});
+
+function keyboardAnchorFixture() {
+  const view = Object.assign(new EventTarget(), { scrollY: 1672, scrollX: 7 });
+  const doc = { body: {}, defaultView: view };
+  const opener = { ownerDocument: doc, offsetParent: doc.body, offsetTop: 2031 };
+  doc.activeElement = opener;
+  return { view, doc, opener };
+}
+
+test("a pending viewer sheet preserves the activation anchor, not WebKit's later focus scroll", () => {
+  const { view, opener } = keyboardAnchorFixture();
+  const finish = holdGalleryKeyboardAnchor(opener);
+  view.scrollY = 1620;
+  view.dispatchEvent(new Event("scroll"));
+  // A real layout change during loading is compensated separately on return.
+  opener.offsetTop += 24;
+  const anchor = finish();
+  assert.deepEqual(anchor, { position: { top: 1672, left: 7 }, openerTop: 2031 });
+  assert.equal(anchor.position.top + galleryLayoutTop(opener) - anchor.openerTop, 1696);
+  assert.equal(view.scrollY, 1620, "capturing an anchor must not scroll the reader");
+});
+
+test("manual input or a different focus wins while a gallery viewer is loading", () => {
+  for (const kind of ["pointerdown", "touchstart", "wheel", "keydown", "input", "focus"]) {
+    const { view, doc, opener } = keyboardAnchorFixture();
+    const finish = holdGalleryKeyboardAnchor(opener);
+    if (kind === "focus") doc.activeElement = {};
+    else view.dispatchEvent(new Event(kind));
+    view.scrollY = 1800;
+    assert.equal(finish(), undefined, kind);
+  }
+});
+
+test("two pending gallery activations do not share anchors or leak input listeners", () => {
+  const { view, doc, opener } = keyboardAnchorFixture();
+  const first = holdGalleryKeyboardAnchor(opener);
+  view.dispatchEvent(new Event("keydown"));
+  view.scrollY = 1890;
+  const second = { ...opener, offsetTop: 2311 };
+  doc.activeElement = second;
+  const latest = holdGalleryKeyboardAnchor(second);
+  assert.equal(first(), undefined);
+  assert.deepEqual(latest(), { position: { top: 1890, left: 7 }, openerTop: 2311 });
+  assert.equal(holdGalleryKeyboardAnchor(opener), undefined);
+  for (const kind of ["pointerdown", "touchstart", "wheel", "keydown", "input"])
+    assert.equal(getEventListeners(view, kind).length, 0);
 });
 
 test("viewer keeps a filtered/reversed sequence without mutating discovery or changing categories", () => {

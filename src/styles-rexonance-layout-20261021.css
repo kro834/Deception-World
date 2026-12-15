@@ -109,18 +109,66 @@ html[data-family="special"]
   padding-inline: clamp(16px, 2vw, 28px);
 }
 
-/* The oversized figures and their counter overlays need room above
-   the baseline in the clipped cards, including with iPhone font metrics. */
-@media (pointer: coarse) and (max-width: 760px),
-  (pointer: coarse) and (max-width: 980px) and (max-height: 500px) {
-  html[data-family="special"]
-    body
-    .rxs-page.rxs-page.rxs-page.rxs-rexonance-page
-    > #performance
-    .rxs-headline-metrics
-    > article
-    > strong {
-    margin-block-start: 0.18em;
+/* The Forge glyph's ink box is taller than its line. Reserve space for
+   its live counter inside the clipped card on both sides of the baseline. */
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #performance .rxs-headline-metrics > article > strong {
+  --rsn-lock-scale: 1.08;
+  margin-block: max(0.16em, calc(0.45em - 20px)) max(4px, calc(0.42em - 44px));
+}
+
+/* Let the result and current figure share a line when the actual values
+   fit. Long speed ratios and estimate notes can take a line of their own. */
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #performance .rxs-comparison-metrics .rxs-comparison-result {
+  row-gap: 4px;
+}
+
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #performance .rxs-comparison-result em {
+  margin-block-start: 0;
+}
+
+@media (max-width: 700px) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #performance .rxs-comparison-metrics article header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: start;
+    gap: 8px 12px;
+    margin-bottom: 14px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #performance .rxs-comparison-metrics article header > div {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #performance .rxs-comparison-metrics article header small {
+    margin: 0;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #performance .rxs-comparison-metrics .rxs-comparison-result {
+    flex: 1 1 min-content;
+    width: max-content;
+    max-width: 100%;
+    min-width: min-content;
+    padding: 0;
+    margin: 0 0 0 auto;
+    justify-items: end;
+    text-align: right;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #performance .rxs-comparison-result em {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: 0 4px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #performance .rxs-comparison-metrics article > p {
+    margin-top: 8px;
   }
 }
 
@@ -363,6 +411,178 @@ html[data-family="special"]
     radial-gradient(70% 60% at 50% 42%, rgb(182 163 255 / 12%), transparent 70%),
     linear-gradient(180deg, rgb(8 15 26 / 60%), rgb(2 6 12 / 92%));
   box-shadow: var(--rxl-plate-shadow);
+}
+
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-switcher {
+  max-width: var(--rxl-wrap);
+  border: 1px solid rgb(169 201 231 / 28%);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 0 12%, rgb(56 99 123 / 16%), transparent 65%),
+    linear-gradient(128deg, #0a1624, #040911 68%, #07101e);
+  box-shadow: inset 0 1px 0 rgb(225 245 255 / 11%), 0 24px 60px -35px rgb(0 0 0 / 67%);
+}
+
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-tabs {
+  margin: 10px 0 14px;
+  width: min(calc(100% - 20px), 600px);
+  justify-self: center;
+}
+
+@media (max-width: 900px) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div > ul {
+    margin-block-end: 22px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div > h3 {
+    margin-block-start: 8px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div > .rzn-form-code {
+    right: 14px;
+    opacity: 0.18;
+  }
+}
+
+@supports (grid-template-columns: subgrid) {
+  @media (min-width: 901px), (orientation: landscape) and (min-width: 568px) and (max-height: 540px) {
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-switcher {
+      grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.07fr);
+      grid-template-rows: auto 1fr;
+      padding: clamp(18px, 2.2vw, 34px);
+      column-gap: clamp(20px, 3vw, 54px);
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-tabs {
+      grid-area: 1 / 1;
+      z-index: 3;
+      margin: 0;
+      width: 100%;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel {
+      grid-area: 1 / 1 / 3 / 3;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+      margin: 0;
+      gap: inherit;
+      align-items: center;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > figure {
+      grid-area: 1 / 2 / 3 / 3;
+      align-self: center;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 3 / 4;
+      border-radius: 12px;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div {
+      grid-area: 2 / 1;
+      align-self: center;
+      padding: 32px 0;
+      max-width: none;
+    }
+
+    /* Give the outline its own space instead of crossing the form title. */
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div > .rzn-form-code {
+      position: relative;
+      inset: auto;
+      margin-top: clamp(20px, 3vw, 42px);
+      opacity: 0.48;
+    }
+  }
+}
+
+/* On a short screen, keep the whole selected figure beside the controls
+   while the reader scrolls the description. No change to the suit-up runway. */
+@supports (grid-template-columns: subgrid) {
+  @media (orientation: landscape) and (min-width: 568px) and (max-height: 540px) {
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages {
+      padding-block: 32px 48px;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-section-heading {
+      margin-block-end: 26px;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-switcher {
+      --rx-art-height: max(175px, calc(100svh - var(--rxs-local-nav-reserve) - 52px));
+      grid-template-columns: minmax(0, 1fr) minmax(0, min(40%, calc(var(--rx-art-height) * 0.75)));
+      padding: clamp(10px, 1.9vw, 17px);
+      column-gap: clamp(14px, 3vw, 40px);
+    }
+
+    /* The iPhone's menu contracts into the lower right while scrolling.
+       Reserve its rail even when the header is open, so the art stays still. */
+    html[data-phone-landscape-menu="true"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-switcher {
+      max-width: calc(100% - 48px);
+      margin-inline: 0 auto;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > figure {
+      position: sticky;
+      top: calc(var(--rxs-local-nav-reserve) + 18px);
+      align-self: start;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div {
+      display: block;
+      position: relative;
+      align-self: start;
+      padding: 18px 0 4px;
+      min-height: 0;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div > :is(h3, ul, p) {
+      margin-inline: 0;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div > h3 {
+      margin-block: 0 12px;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div > ul {
+      margin-block: 16px 2px;
+    }
+
+    html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div > .rzn-form-code {
+      position: absolute;
+      inset: 0 0 auto auto;
+      margin: 0;
+      opacity: 0.13;
+    }
+  }
+}
+
+/* Keep all three replay actions in reading order and use the full phone
+   width. A retry, when needed, still has space to wrap. */
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] .rxs-assembly-controls :is(button, a, select) {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+@media (max-width: 560px) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] .rxs-assembly-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] .rxs-assembly-controls :is(a, button, select) {
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 8px;
+    text-align: center;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] .rxs-assembly-footer .rxs-assembly-controls > :first-child,
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] .rxs-assembly-heading .rxs-assembly-controls > .rxs-assembly-form:not(:nth-last-child(2)) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* The floor line the figure stands on, and the form's accent at the crown. */
@@ -733,13 +953,13 @@ html[data-family="special"]
     bottom: 1%;
   }
 
-  /* The title card's copy sits a little lower, over the figure's shoulder line. */
+  /* Centre the title group beside the armour. */
   html[data-family="special"]
     body
     .rxs-page.rxs-page.rxs-page.rxs-rexonance-page
     > .rxs-hero
     .rxs-hero-copy {
-    padding-block-start: clamp(24px, 5svh, 56px);
+    padding-block-start: 0;
   }
 
   /* The chapter index: a tracklist under the title — number, code, name,
@@ -852,17 +1072,6 @@ html[data-family="special"]
     .rxs-page.rxs-page.rxs-page.rxs-rexonance-page
     > :is(#performance, #p14) {
     padding-block: clamp(64px, 8vw, 104px) clamp(56px, 7vw, 88px);
-  }
-
-  /* 04: the console's left column — tabs, hint, copy, status — has one gutter
-     from the figure; the figure plate sits flush with the tabs' top. */
-  html[data-family="special"]
-    body
-    .rxs-page.rxs-page.rxs-page.rxs-rexonance-page
-    > #stages
-    .rxs-stage-switcher {
-    max-width: var(--rxl-wrap);
-    column-gap: clamp(32px, 4vw, 64px);
   }
 
   /* The footer links stand side by side. */
@@ -1071,21 +1280,71 @@ html[data-family="special"]
   }
 }
 
-@media (min-width: 701px) and (max-width: 1099px) and (orientation: landscape) {
-  /* Keep the title in the first landscape screen; no change to desktop's
-     approved persistent split stage or the portrait/phone composition. */
-  html[data-family="special"]
-    body
-    .rxs-page.rxs-page.rxs-page.rxs-rexonance-page
-    > .rxs-hero
-    .rxs-hero-visual {
-    height: min(40svh, 320px);
-    min-height: 0;
+@media (max-width: 1099.98px) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero {
+    gap: 0;
+    padding-bottom: 18px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-scroll-cue {
+    margin-block: 10px 0;
+  }
+}
+
+/* Landscape tablets have room for the portrait beside the title. Only
+   the opening is split here; the desktop's pinned chapters start at 1100. */
+@media (min-width: 701px) and (max-width: 1099.98px) and (min-height: 541px) and (orientation: landscape) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero {
+    grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
+    grid-template-rows: 1fr;
+    align-items: center;
+    min-height: calc(100svh - var(--rxs-local-nav-reserve));
+    padding: 0;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-visual {
+    height: min(calc(100svh - var(--rxs-local-nav-reserve)), 71vw);
+    min-height: 410px;
+    align-self: center;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-visual img {
+    max-width: 98%;
+    object-position: center;
+    bottom: 4%;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-copy {
+    grid-area: 1 / 2;
+    padding: 48px 24px 48px clamp(14px, 2vw, 40px);
+    min-width: 0;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-copy > .rxf-mark {
+    left: clamp(14px, 2vw, 40px);
+    bottom: 100%;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-scroll-cue {
+    grid-area: 1 / 2;
+    align-self: end;
+    margin: 0 0 0 2vw;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxe-hero-rail {
+    margin-top: 24px;
+    gap: 12px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxe-hero-rail a {
+    min-height: 52px;
+    padding-inline: 16px;
+    gap: 10px;
   }
 }
 
 /* Short landscape screens can fit the art beside the title and links. */
-@media (pointer: coarse) and (orientation: landscape) and (min-width: 568px) and (max-width: 1099px) and (max-height: 540px) {
+@media (orientation: landscape) and (min-width: 568px) and (max-width: 1099px) and (max-height: 540px) {
   html[data-family="special"] body .rxs-page.rxs-page.rxs-page.rxs-rexonance-page > .rxs-hero {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     grid-template-rows: auto auto;
@@ -1462,6 +1721,38 @@ html[data-family="special"]
   }
 }
 
+@media (max-width: 469.98px) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #p14 .rxs-p14-metrics > article {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #p14 .rxs-p14-metrics article > p {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: start;
+    justify-self: start;
+    gap: 6px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #p14 .rxs-p14-metrics article > p b {
+    margin: 0;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #p14 .rxs-p14-metrics .rxs-p14-values {
+    grid-template-columns: minmax(72px, 1fr) minmax(132px, 1.45fr);
+    justify-self: stretch;
+    align-items: center;
+    gap: 14px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #p14 .rxs-p14-metrics .rxs-p14-values > span {
+    align-items: center;
+    text-align: center;
+  }
+}
+
 /* The bar is 65px wherever the stage shell's lane is 64px (760px and
    below); at 701-760px the 77px reserve dropped the hero 12px once the bar
    was measured. */
@@ -1481,20 +1772,69 @@ html[data-family="special"]
   }
 }
 
-@media (max-width: 400px) {
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-page.rxs-rexonance-page .rxe-hero-rail {
+/* Fit the two existing actions beneath the portrait without shortening
+   their labels or shrinking the press targets. */
+@media (max-width: 1099.98px) and (orientation: portrait) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-visual {
+    height: clamp(300px, min(calc(100svh - 374px), 119vw), 670px);
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-copy {
+    padding: 16px var(--rxt-gutter) 0;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-copy > .rxf-mark {
+    bottom: calc(100% - 0.15em);
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-lede {
+    margin-block-start: 14px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxe-hero-rail {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    width: min(100%, 320px);
-    gap: 12px;
-  }
-
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-page.rxs-rexonance-page .rxe-hero-rail > a {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     width: 100%;
+    max-width: 440px;
+    gap: 10px;
+    margin-top: 20px;
   }
 
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-page.rxs-rexonance-page .rxe-hero-rail a > u.rxe-hero-glint {
-    display: none;
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxe-hero-rail a {
+    justify-content: space-between;
+    padding-inline: 12px;
+    min-width: 0;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 359px) and (orientation: portrait) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxe-hero-rail {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 8px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxe-hero-rail a {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-lede {
+    gap: 10px;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1099.98px) and (orientation: portrait) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-visual {
+    height: clamp(390px, 54svh, 710px);
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-copy {
+    padding-inline-start: 7vw;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-copy > .rxf-mark {
+    left: 7vw;
   }
 }
 
@@ -2492,134 +2832,108 @@ html[data-family="special"]
     0 0 18px -4px rgb(121 232 255 / 34%);
 }
 
-/* 2. Hero Stage Spatial Illumination, Chamfered Glass Framing & Outline Ghost */
-html[data-family="special"]
-  body
-  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
-  > .rxs-hero {
-  background:
-    radial-gradient(ellipse 14% 34% at 72% 36%, rgb(255 248 222 / 24%), transparent 72%),
-    radial-gradient(ellipse 36% 72% at 58% 38%, rgb(121 232 255 / 16%), transparent 72%),
-    radial-gradient(ellipse 34% 68% at 86% 42%, rgb(182 163 255 / 16%), rgb(255 143 216 / 10%) 48%, transparent 74%),
-    radial-gradient(ellipse 46% 52% at 26% 44%, rgb(121 232 255 / 13%), rgb(242 216 150 / 7%) 52%, transparent 76%),
-    radial-gradient(ellipse 34% 6% at 72% 94%, rgb(121 232 255 / 30%), transparent 72%),
-    radial-gradient(ellipse 24% 3.5% at 72% 94%, rgb(242 216 150 / 24%), transparent 72%),
-    linear-gradient(
-      180deg,
-      transparent 93.4%,
-      rgb(121 232 255 / 72%) 93.8%,
-      rgb(242 216 150 / 68%) 94.05%,
-      rgb(255 143 216 / 64%) 94.25%,
-      transparent 94.6%
-    )
-      72% 0 / 40% 100% no-repeat,
-    radial-gradient(ellipse 56% 68% at 72% 44%, rgb(46 78 124 / 42%), transparent 72%),
-    #02050a;
+/* Each chapter ring is centred on the numeral's grid cell. It keeps clear of
+   the heading and its lede even if either wraps to another line. */
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-assembly-heading > div:first-child {
+  position: relative;
+  isolation: isolate;
 }
 
-/* Precision chamfered glass-metal frame behind the hero copy block */
-html[data-family="special"]
-  body
-  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
-  > .rxs-hero
-  .rxs-hero-copy::before {
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-section > .rxs-section-heading,
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-assembly-heading > div:first-child {
+  --rx-dial: clamp(76px, 7.5vw, 102px);
+}
+
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-section > .rxs-section-heading::before,
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-assembly-heading > div:first-child::before {
+  width: var(--rx-dial);
+  align-self: center;
+  margin: 0;
+  text-align: center;
+}
+
+/* The guide contains only accessible instructions and controls. Draw its
+   ring on the existing grid, without inserting a child into that reading order. */
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-assembly-heading > div:first-child::after {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -20px -22px -22px;
-  border-radius: 3px;
-  border: 1px solid rgb(121 232 255 / 34%);
+  width: var(--rx-dial);
+  height: var(--rx-dial);
+  margin-top: calc(var(--rx-dial) / -2);
+  border: 1px solid rgb(169 221 243 / 32%);
+  border-left-color: rgb(217 240 248 / 76%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 33% 94%, #ddf6ff 0 3px, transparent 4px);
   pointer-events: none;
-  filter: none;
-  background:
-    linear-gradient(#79e8ff, #79e8ff) 0 0 / 20px 1.5px no-repeat,
-    linear-gradient(#79e8ff, #79e8ff) 0 0 / 1.5px 20px no-repeat,
-    linear-gradient(#f2d896, #f2d896) 100% 0 / 20px 1.5px no-repeat,
-    linear-gradient(#f2d896, #f2d896) 100% 0 / 1.5px 20px no-repeat,
-    linear-gradient(#f2d896, #f2d896) 0 100% / 20px 1.5px no-repeat,
-    linear-gradient(#f2d896, #f2d896) 0 100% / 1.5px 20px no-repeat,
-    linear-gradient(#79e8ff, #79e8ff) 100% 100% / 20px 1.5px no-repeat,
-    linear-gradient(#79e8ff, #79e8ff) 100% 100% / 1.5px 20px no-repeat,
-    linear-gradient(
-      90deg,
-      #ffffff 0 6px,
-      #79e8ff 6px 38.2%,
-      #f2d896 64%,
-      #b6a3ff 88%,
-      transparent 100%
-    )
-      0 0 / 100% 2px no-repeat,
-    linear-gradient(
-      90deg,
-      transparent 8%,
-      rgb(242 216 150 / 52%) 38.2%,
-      rgb(121 232 255 / 48%) 68%,
-      transparent 94%
-    )
-      0 100% / 100% 1px no-repeat,
-    radial-gradient(ellipse 76% 68% at 24% 22%, rgb(121 232 255 / 18%), transparent 70%),
-    radial-gradient(ellipse 64% 58% at 78% 76%, rgb(242 216 150 / 14%), rgb(182 163 255 / 10%) 52%, transparent 74%),
-    linear-gradient(156deg, rgb(10 22 37 / 80%) 0%, rgb(5 12 22 / 86%) 54%, rgb(2 6 13 / 92%) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 32%),
-    inset 0 2px 0 rgb(121 232 255 / 18%),
-    inset 0 -1px 0 rgb(242 216 150 / 24%),
-    inset 0 0 0 1px rgb(121 232 255 / 26%),
-    0 28px 68px -18px rgb(0 0 0 / 90%),
-    0 0 42px -10px rgb(121 232 255 / 26%),
-    0 0 64px -16px rgb(242 216 150 / 18%);
 }
 
-@media (max-width: 1099.98px) {
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
-    > .rxs-hero
-    .rxs-hero-copy::before {
-    inset: -14px -8px -16px;
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-section > .rxs-section-heading > .rb-ring,
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-assembly-heading > div:first-child::after {
+  grid-area: 1 / 1 / 2 / 2;
+  --rb-size: var(--rx-dial);
+  left: 0;
+  top: 50%;
+  opacity: 0.7;
+}
+
+@media (max-width: 760px) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-section > .rxs-section-heading {
+    --rx-dial: 58px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-section > .rxs-section-heading::before {
+    height: var(--rx-dial);
+    margin-bottom: 18px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-section > .rxs-section-heading .rb-ring {
+    top: calc(var(--rx-dial) / 2);
   }
 }
 
-@media (max-width: 420px) {
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
-    > .rxs-hero
-    .rxs-hero-copy::before {
-    inset: -12px -4px -14px;
+@media (max-width: 560px) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-assembly-heading > div:first-child {
+    --rx-dial: 58px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-assembly-heading > div:first-child::before {
+    height: var(--rx-dial);
+    margin-bottom: 18px;
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special]:not(#rxl) > .rxs-assembly-heading > div:first-child::after {
+    top: calc(var(--rx-dial) / 2);
   }
 }
 
-/* Cosmic reactor halo behind the framed hero copy */
-html[data-family="special"]
-  body
-  #top.rxs-page.rxs-page.rxs-page.rxs-rexonance-page[data-command-special]:not(#rxl)
-  > .rxs-hero
-  .rxs-hero-copy::after {
-  content: "";
-  position: absolute;
-  z-index: -2;
-  inset: -18% 0 -14% 0;
-  pointer-events: none;
+/* 2. The hero spans the opening chapters on desktop. Keep its horizon
+   tied to the first viewport, not to the height of the chapters below it. */
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero {
   background:
-    radial-gradient(
-      60% 56% at 24% 36%,
-      rgb(121 232 255 / 26%),
-      rgb(182 163 255 / 16%) 46%,
-      transparent 76%
-    ),
-    radial-gradient(
-      52% 48% at 68% 26%,
-      rgb(242 216 150 / 22%),
-      rgb(121 232 255 / 10%) 50%,
-      transparent 74%
-    ),
-    radial-gradient(
-      56% 52% at 42% 74%,
-      rgb(182 163 255 / 18%),
-      rgb(255 143 216 / 10%) 48%,
-      transparent 76%
-    );
+    radial-gradient(ellipse 57% 510px at 70% 320px, #14223799, transparent 95%),
+    linear-gradient(115deg, #060e19, #04080f 60%, #070d18);
+}
+
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-visual {
+  border: 0;
+  box-shadow: none;
+}
+
+html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-copy > .rxf-mark {
+  opacity: 0.34;
+}
+
+@media (min-width: 1100px) {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-copy > .rxf-mark {
+    top: auto;
+    bottom: calc(100% + clamp(20px, 4svh, 42px));
+  }
+
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxe-hero-rail a {
+    min-height: 52px;
+    padding-inline: 24px;
+  }
 }
 
 /* Forged gold wordmark (REXONANCE SAGA) & Lede datum rail */

@@ -88,27 +88,36 @@ export function planGalleryArtworkEntry(options: {
       : { kind: "none" };
   }
   if (!isGalleryLinkId(id)) return { kind: "invalid", cleanHref: galleryWithoutArtwork(href) };
+  const communityUnresolved = !communityLoaded || communityFailed;
   // Restoring a mixed finite deck requires a successful public-post listing.
   // A catalogue work can already be available while the rest of its saved order
   // is still unknown; treating those posts as absent would truncate it forever.
   if (
     record?.mode === "shuffle" &&
     record.ids.some(isCommunityGalleryId) &&
-    (!communityLoaded || communityFailed)
+    communityUnresolved
   )
     return { kind: "waiting", failed: communityFailed };
   // History is also replaced on each viewer step. Index the current listing
   // once while keeping the order of the saved deck, including shuffled works.
   const available = new Set(availableIds);
   if (!available.has(id)) {
-    if (isCommunityGalleryId(id) && (!communityLoaded || communityFailed))
+    if (isCommunityGalleryId(id) && communityUnresolved)
       return { kind: "waiting", failed: communityFailed };
     return { kind: "missing", cleanHref: galleryWithoutArtwork(href) };
   }
   return {
     kind: "open",
     record: record
-      ? { ...record, ids: record.ids.filter((value) => available.has(value)) }
+      ? {
+          ...record,
+          // A normal viewer can open a catalogue work immediately. Keep its saved
+          // post positions until the listing can confirm which IDs are available.
+          ids: record.ids.filter(
+            (value) =>
+              available.has(value) || (communityUnresolved && isCommunityGalleryId(value)),
+          ),
+        }
       : { id, ids: [...availableIds], position: { top: 0, left: 0 } },
     cleanHref: record ? null : galleryWithoutArtwork(href),
   };

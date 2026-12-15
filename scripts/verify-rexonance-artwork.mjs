@@ -73,7 +73,17 @@ try {
       path: checkedOutputPath(`${output}/${engine}-${width}-hero.png`, [output]),
     });
 
-    for (const [stage, source] of Object.entries(REXONANCE_SITE_ARTWORK)) {
+    // EXCELSIOR remains in the asset catalogue for later use. The public
+    // selector must expose exactly the three active forms, in this order.
+    const forms = ["standard", "max", "ultra"];
+    const tabs = page.locator(".rxs-stage-tabs [role=tab]");
+    assert.deepEqual(
+      await tabs.evaluateAll((nodes) => nodes.map((node) => node.id)),
+      forms.map((stage) => `rxs-stage-tab-${stage}`),
+    );
+    assert.deepEqual(await tabs.allTextContents(), ["ハイ", "マックス", "ウルトラ"]);
+    for (const stage of forms) {
+      const source = REXONANCE_SITE_ARTWORK[stage];
       const tab = page.locator(`#rxs-stage-tab-${stage}`);
       await tab.tap();
       await page.waitForFunction(
@@ -111,6 +121,20 @@ try {
       });
       console.log(`${engine} ${width} ${stage}: ${rendered.current} PASS`);
     }
+    assert.equal(
+      await page.evaluate(
+        (archived) => {
+          const stem = archived.replace(/\.webp$/, "-delivery-");
+          return performance.getEntriesByType("resource").some((entry) => {
+            const path = new URL(entry.name).pathname;
+            return path === archived || path.startsWith(stem);
+          });
+        },
+        REXONANCE_SITE_ARTWORK.excelsior,
+      ),
+      false,
+      "the withdrawn portrait must not be requested",
+    );
     assert.deepEqual(errors, []);
     await page.close();
   }

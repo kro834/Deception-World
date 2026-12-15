@@ -208,7 +208,24 @@ try {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${base}/rexonance-saga`, { waitUntil: "networkidle" });
     await page.locator(".rxs-p14-native-select select").waitFor();
-    assert.equal(await page.locator("main select").count(), 2, "expected both native selectors");
+    // The two comparison selectors share the page with the assembly form
+    // and the movie's clip selector. Verify all four in their own regions.
+    await page.locator("main .rzn-movie-clip").waitFor({ state: "attached" });
+    assert.deepEqual(
+      await page.locator("main select").evaluateAll((controls) =>
+        controls.map((node) => node.getAttribute("aria-label")),
+      ),
+      [
+        "比較する相手：レクソナンスの比較対象",
+        "基準にする世代：P14の比較基準",
+        "装着する形態",
+        "装着工程を選んで再生",
+      ],
+    );
+    assert.deepEqual(
+      await page.locator(".rxs-assembly-form option").allTextContents(),
+      ["ハイ", "マックス", "ウルトラ"],
+    );
     if (profile.name.startsWith("iphone-")) await verifyReactionWhileScrolling(page);
 
     const comparisonValues = await verifySelect(page, "比較する相手：レクソナンスの比較対象");

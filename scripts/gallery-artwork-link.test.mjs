@@ -8,6 +8,8 @@ import {
   planGalleryArtworkEntry,
   readGalleryArtworkLink,
 } from "../src/components/gallery/gallery-artwork-link.ts";
+import { availableGalleryDeck } from "../src/components/gallery/gallery-shuffle.ts";
+import { galleryAdjacentId } from "../src/components/gallery/gallery-viewer-state.ts";
 
 const postId = "u-12345678-1234-4234-9234-123456789abc";
 const catalogue = ["g01", "g81", "g113"];
@@ -214,6 +216,50 @@ test("normal viewer restoration retains deep fractional scroll and filtered orde
     },
     "old boolean history entries do not reopen an arbitrary artwork",
   );
+});
+
+test("an open normal viewer recovers saved post positions when the public listing arrives", () => {
+  const absentPost = "u-12345678-1234-4234-9234-123456789abd";
+  const newPost = "u-12345678-1234-4234-9234-123456789abe";
+  const record = {
+    id: "g81",
+    ids: ["g81", absentPost, postId, "g113"],
+    mode: "normal",
+    position: { top: 560, left: 0 },
+  };
+  const pending = { ...options, viewerState: record };
+  const restored = planGalleryArtworkEntry(pending);
+  assert.equal(restored.kind, "open");
+  assert.equal(restored.cleanHref, null);
+  assert.deepEqual(restored.record, record);
+  assert.deepEqual(
+    planGalleryArtworkEntry({ ...pending, communityFailed: true }),
+    restored,
+    "a failed lookup keeps the saved order available for a later successful read",
+  );
+
+  const deck = restored.record.ids.map((id) => ({ id }));
+  const available = (ids) =>
+    availableGalleryDeck(deck, ids.map((id) => ({ id }))).map((work) => work.id);
+  const earlyDeck = available(catalogue);
+  const movedId = galleryAdjacentId(earlyDeck, record.id, 1);
+  assert.equal(movedId, "g113", "the reader can move before the listing finishes");
+
+  const ready = {
+    ...pending,
+    href: "/gallery?work=g113",
+    viewerState: { ...restored.record, id: movedId },
+    availableIds: [...catalogue, newPost, postId],
+    communityLoaded: true,
+  };
+  const finalDeck = available(ready.availableIds);
+  assert.deepEqual(finalDeck, ["g81", postId, "g113"]);
+  assert.equal(galleryAdjacentId(finalDeck, movedId, -1), postId);
+  assert.deepEqual(planGalleryArtworkEntry(ready), {
+    kind: "open",
+    cleanHref: null,
+    record: { ...ready.viewerState, ids: finalDeck },
+  });
 });
 
 test("post links wait for successful data, retry after failure, and never resolve a private post", () => {
