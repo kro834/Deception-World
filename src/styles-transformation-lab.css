@@ -2366,6 +2366,27 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-cont
   box-shadow: none;
 }
 
+/* A moving button can leave the pointer between down and up on WebKit.
+   Turn the needle and light the stages in sequence, keeping each hit area
+   at its final position and size from the first visible frame. */
+@keyframes lab-stage-light {
+  from { opacity: 0.65; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ring-ready]:not([data-world-effects="economy"]) .transformation-lab .lab-ring.ring-enter[data-ring-in] {
+    animation: none;
+
+    & > .lab-ring-core {
+      animation-name: ring-archive-pop, ring-orbit-turn;
+    }
+
+    & > .ring-orbit-item > button {
+      animation-name: lab-stage-light;
+    }
+  }
+}
+
 /* One control deck. */
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls {
   border: 1px solid rgb(150 222 244 / 24%);

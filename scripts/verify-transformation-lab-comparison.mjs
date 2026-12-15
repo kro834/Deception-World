@@ -19,6 +19,46 @@ async function drawn(page, count, at = progress) {
 }
 
 
+async function checkBeatTargets() {
+  const page = await browser.newPage({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  try {
+    await page.goto(url + "?rider=rexonance&at=0.5");
+    await drawn(page, 1, "0.5");
+    // Landing on the dial starts its entrance. Sample the actual button boxes
+    // before a click can auto-wait for the animation to finish.
+    const sample = await page.locator(".lab-ring").evaluate(async (dial) => {
+      const buttons = [...dial.querySelectorAll("button")];
+      const bounds = () => buttons.map((button) => button.getBoundingClientRect());
+      dial.scrollIntoView({ block: "center", behavior: "instant" });
+      const start = performance.now();
+      const initial = bounds();
+      let smallest = Infinity;
+      let movement = 0;
+      let frames = 0;
+      do {
+        await new Promise(requestAnimationFrame);
+        for (const [index, box] of bounds().entries()) {
+          smallest = Math.min(smallest, box.width, box.height);
+          const first = initial[index];
+          movement = Math.max(movement, Math.abs(box.x - first.x), Math.abs(box.y - first.y));
+        }
+        frames++;
+      } while (performance.now() - start < 650 || frames < 3);
+      return { smallest, movement, frames };
+    });
+    assert.ok(sample.smallest >= 44 && sample.movement <= 1, JSON.stringify(sample));
+    await page.getByRole("button", { name: "完成", exact: true }).tap();
+    assert.equal(await page.getByRole("slider", { name: "変身の進行" }).inputValue(), "1");
+    console.log("Passed landscape phase targets throughout dial entry.", sample);
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkNaturalLoop() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
@@ -211,6 +251,7 @@ async function checkSlowFormLink() {
 }
 
 try {
+  await checkBeatTargets();
   await checkNaturalLoop();
   await checkReplayDirection();
   await checkSlowFormLink();
