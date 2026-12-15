@@ -86,6 +86,7 @@ import {
   galleryRevealDelta,
   galleryViewerOpenerSelector,
   galleryViewerSequence,
+  holdGalleryKeyboardAnchor,
   readGalleryViewerRecord,
   settleGalleryViewerReturn,
   type GalleryViewerMode,
@@ -1122,10 +1123,18 @@ export function GalleryPage() {
   ) => {
     if (!work) return;
     const intent = ++viewerIntentRef.current;
+    let anchor;
     const pendingStyle = prepareGalleryViewerStyle();
     if (pendingStyle) {
       const location = router.history.location;
-      await pendingStyle;
+      // A pending close still owns a frozen viewport; sample after it releases.
+      const finishAnchor =
+        keyboard && !finishReturnRef.current ? holdGalleryKeyboardAnchor(opener) : undefined;
+      try {
+        await pendingStyle;
+      } finally {
+        anchor = finishAnchor?.();
+      }
       if (
         viewerIntentRef.current !== intent ||
         router.history.location !== location ||
@@ -1147,7 +1156,13 @@ export function GalleryPage() {
       }
     }
     setLinkNotice(null);
-    readingAtRef.current = { top: window.scrollY, left: window.scrollX };
+    if (anchor) {
+      readingAtRef.current = anchor.position;
+      openerTopRef.current = anchor.openerTop;
+    } else {
+      readingAtRef.current = { top: window.scrollY, left: window.scrollX };
+      openerTopRef.current = galleryLayoutTop(opener);
+    }
     openerRef.current = opener;
     openerRecordRef.current =
       mode === "shuffle"
@@ -1155,7 +1170,6 @@ export function GalleryPage() {
         : opener.matches(".gallery-feature-open")
           ? { kind: "feature" }
           : { kind: "grid", artworkId: work.id };
-    openerTopRef.current = galleryLayoutTop(opener);
     restoreFocusRef.current = keyboard;
     viewerWorksRef.current = sequence;
     viewerModeRef.current = mode;

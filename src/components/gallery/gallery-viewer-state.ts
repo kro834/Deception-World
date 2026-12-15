@@ -145,6 +145,26 @@ export function galleryLayoutTop(element: HTMLElement): number {
   return top;
 }
 
+/** WebKit can finish a native focus scroll while the first viewer sheet loads.
+ * Pair the activation position with the card's original layout, but let any
+ * subsequent reader input supersede both. A scroll event alone is ambiguous. */
+export function holdGalleryKeyboardAnchor(opener: HTMLElement) {
+  const doc = opener.ownerDocument;
+  const view = doc.defaultView;
+  if (!view || doc.activeElement !== opener) return;
+  const position = { top: view.scrollY, left: view.scrollX };
+  const openerTop = galleryLayoutTop(opener);
+  const inputs = ["pointerdown", "touchstart", "wheel", "keydown", "input"] as const;
+  let moved = false;
+  const onInput = () => { moved = true; };
+  for (const type of inputs)
+    view.addEventListener(type, onInput, { capture: true, passive: true });
+  return () => {
+    for (const type of inputs) view.removeEventListener(type, onInput, { capture: true });
+    if (!moved && doc.activeElement === opener) return { position, openerTop };
+  };
+}
+
 export function galleryRevealDelta(
   control: { top: number; bottom: number },
   viewport: { top: number; bottom: number },
