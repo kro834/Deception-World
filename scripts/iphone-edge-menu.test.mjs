@@ -11,6 +11,18 @@ function fakePage() {
   const scenario = process.env.SCENARIO;
   const ids = ["find", "sections", "special", "stories", "riders", "information", "system"];
   let onError;
+  // WebKit can report "finished" before it releases the last sampled transform.
+  // The next frame retires it; an actual layout collision must still fail.
+  let phase = "running";
+  const dial = {
+    querySelectorAll: () =>
+      ids.map((_, i) => ({
+        getAnimations: () =>
+          phase && i === 1
+            ? [{ transitionProperty: "transform", playState: phase }]
+            : [{ transitionProperty: "box-shadow", playState: "running" }],
+      })),
+  };
   const locator = (selector, owner) => ({
     first() {
       return this;
@@ -55,20 +67,32 @@ function fakePage() {
       if (scenario === "exception") onError?.(new Error("uncaught in menu"));
     },
     setDefaultTimeout() {},
-    async waitForFunction() {},
+    async waitForFunction(predicate) {
+      if (!String(predicate).includes(".command-atlas-index [role=tab]")) return;
+      const { runInNewContext } = await import("node:vm");
+      const ready = runInNewContext("(" + predicate + ")", { document: dial });
+      for (phase of ["running", "finished", scenario === "dial-stuck" ? "finished" : null]) {
+        if (ready()) return;
+      }
+      throw new Error("dial did not settle");
+    },
     async waitForTimeout() {},
     async screenshot() {},
     keyboard: { async press() {} },
     async evaluate(fn) {
       if (String(fn).includes("overflow:"))
         return { overflow: 0, locked: "true", panel: { left: 0, right: 1440 }, vw: 1440 };
-      if (String(fn).includes("heading:")) return { heading: {}, scene: {}, close: {}, title: {} };
+      if (String(fn).includes("heading:"))
+        return { heading: { bottom: 50 }, scene: { top: 60 }, close: {}, title: {} };
+      if (String(fn).includes("--orbit-selection-scale")) return 1;
+      if (String(fn).includes(".command-atlas-index [role=tab]"))
+        return phase || scenario === "dial-overlap" ? [["資料", "ページ内"]] : [];
       return "false";
     },
   };
 }
 
-test("the menu verifier rejects incomplete regions, hidden links and uncaught page errors", async (t) => {
+test("the menu verifier checks resting targets, complete regions, visible links and page errors", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "dw-menu-test-"));
   const { env, exitCode } = process;
   t.after(() => {
@@ -102,26 +126,40 @@ test("the menu verifier rejects incomplete regions, hidden links and uncaught pa
   });
   t.mock.method(console, "error", () => {});
   const url = pathToFileURL(join(root, script));
-  for (const scenario of ["ok", "no-tabs", "missing-find", "duplicate", "hidden", "exception"]) {
+  for (const scenario of [
+    "ok",
+    "no-tabs",
+    "missing-find",
+    "duplicate",
+    "hidden",
+    "exception",
+    "dial-settles",
+    "dial-overlap",
+    "dial-stuck",
+  ]) {
     rows = undefined;
     process.env = {
       SCENARIO: scenario,
       ARTIFACT_DIR: root,
       QA_ENGINE: "webkit",
-      QA_VIEWPORTS: "desktop",
+      QA_VIEWPORTS: scenario.startsWith("dial-") ? "320" : "desktop",
     };
     process.exitCode = 0;
     url.searchParams.set("scenario", scenario);
     await import(url.href);
-    assert.equal(process.exitCode, scenario === "ok" ? 0 : 1, scenario);
+    const pass = scenario === "ok" || scenario === "dial-settles";
     const failures = rows.filter((row) => row.status === "fail");
-    if (scenario === "ok") {
+    assert.equal(process.exitCode, pass ? 0 : 1, scenario + ": " + JSON.stringify(failures));
+    if (pass) {
       const destinations = rows.find((row) => row.name.includes("every menu region"));
       assert.equal(Object.keys(destinations.visibleLinks).length, 7);
       assert.equal(destinations.visibleLinks["command-atlas-find"], 1);
       assert.ok(rows.some((row) => row.name.includes("page errors") && row.status === "pass"));
     } else {
       assert.equal(failures.length, 1, scenario);
+      if (scenario === "dial-stuck") assert.match(failures[0].error, /dial did not settle/);
+      if (scenario === "dial-overlap")
+        assert.match(failures[0].error, /overlapping target rectangles/);
       if (scenario === "exception") assert.match(failures[0].error, /uncaught in menu/);
       else assert.match(failures[0].name, /every menu region/);
     }
