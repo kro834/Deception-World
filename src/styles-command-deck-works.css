@@ -126,6 +126,12 @@ html .command-deck-works .command-deck-scene-buttons > a {
   line-height: 1.1;
 }
 
+/* Keep “Final Stage” off the delayed Japanese face: a fallback wrap
+   above the chapter links would move all three targets on font swap. */
+.command-deck-works [data-work="final"] .command-deck-work-caption strong {
+  font-family: "Oxanium", Arial, "Liberation Sans", sans-serif;
+}
+
 .command-deck-works .command-deck-scene-ja {
   margin: 0;
   color: #e1e8e9;
