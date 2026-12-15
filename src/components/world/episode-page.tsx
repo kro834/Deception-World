@@ -26,6 +26,7 @@ import { EpisodeSceneIndex, EpisodeSceneReferences } from "./episode-scene-navig
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail } from "@/lib/thumbnail-images";
 import { dossierImage } from "@/lib/dossier-images";
+import { watchArtworkStage } from "@/lib/artwork-stage-gestures";
 import { useImageRecovery } from "@/lib/image-recovery";
 import { castTurn, type CastPair } from "@/lib/cast-side-pairs";
 import { CastTurnCard } from "@/components/turn-card/turn-face";
@@ -84,15 +85,52 @@ function GlimpseSwitcher({
   useEffect(() => {
     const strip = stripRef.current;
     const selected = strip?.children[index];
-    if (!strip || !selected || strip.scrollWidth <= strip.clientWidth) return;
-    const frame = strip.getBoundingClientRect();
-    const thumb = selected.getBoundingClientRect();
-    // Scroll the thumbnail rail only: scrollIntoView would also move the page
-    // away from the stage arrows the reader is currently using.
-    if (thumb.right > frame.right) strip.scrollLeft += thumb.right - frame.right;
-    else if (thumb.left < frame.left) strip.scrollLeft -= frame.left - thumb.left;
+    if (!strip || !selected) return;
+    // Scroll only the rail, including when the landscape grid turns back into
+    // a horizontal strip. Keep the active ring clear of the clipping edge.
+    const reveal = () => {
+      if (strip.scrollWidth <= strip.clientWidth && strip.scrollHeight <= strip.clientHeight) return;
+      const frame = strip.getBoundingClientRect();
+      const thumb = selected.getBoundingClientRect();
+      if (thumb.right > frame.right - 4) strip.scrollLeft += thumb.right - frame.right + 4;
+      else if (thumb.left < frame.left + 4) strip.scrollLeft -= frame.left + 4 - thumb.left;
+      if (thumb.bottom > frame.bottom - 4) strip.scrollTop += thumb.bottom - frame.bottom + 4;
+      else if (thumb.top < frame.top + 4) strip.scrollTop -= frame.top + 4 - thumb.top;
+    };
+    reveal();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    observer.observe(selected);
+    return () => observer.disconnect();
   }, [index]);
   const current = glimpses[index];
+  const pictureRef = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    // Use the selected thumbnail only if the rail has already fetched it.
+    // A slow picture can never show the previous still under the new title.
+    const picture = pictureRef.current;
+    const stage = picture?.parentElement;
+    const thumb = stripRef.current?.children[index]?.querySelector("img");
+    if (!current.thumbnail || !picture || !stage || !thumb || picture.naturalWidth) return;
+    const preview = () => {
+      if (!thumb.naturalWidth || picture.naturalWidth) return;
+      stage.style.setProperty("--ep-preview", 'url("' + thumb.currentSrc + '")');
+      stage.dataset.preview = "";
+    };
+    const clear = () => {
+      stage.style.removeProperty("--ep-preview");
+      delete stage.dataset.preview;
+    };
+    preview();
+    thumb.addEventListener("load", preview);
+    picture.addEventListener("load", clear);
+    return () => {
+      thumb.removeEventListener("load", preview);
+      picture.removeEventListener("load", clear);
+      clear();
+    };
+  }, [current.thumbnail, index]);
   const imageDiscussion = discussionEnabled ? discussionEpisodeImage(current.src) : null;
   useEffect(() => {
     if (!discussionEnabled) return;
@@ -110,6 +148,15 @@ function GlimpseSwitcher({
   const count = glimpses.length;
   const showTabs = count > 1 || !fullFrame;
   const go = (next: number) => setIndex((next + count) % count);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(
+    () =>
+      watchArtworkStage(
+        stageRef.current,
+        count > 1 ? (step) => setIndex((index + step + count) % count) : null,
+      ),
+    [count, index],
+  );
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // Alt+Arrow is the browser's Back/Forward and Ctrl/Cmd/Shift+Arrow or
@@ -166,6 +213,7 @@ function GlimpseSwitcher({
         </div>
       ) : null}
       <div
+        ref={stageRef}
         className="ep-glimpse-stage"
         data-discussion-image-managed={imageDiscussion ? "true" : undefined}
         role={showTabs ? "tabpanel" : undefined}
@@ -174,6 +222,7 @@ function GlimpseSwitcher({
       >
         <img
           key={current.src}
+          ref={pictureRef}
           src={current.src}
           {...lightStill(current.src)}
           alt={current.alt}
@@ -419,8 +468,8 @@ export function EpisodePage({ no }: { no: string }) {
   const castId = useId();
   const castGroup = useTurnGroup<HTMLUListElement>();
   const mainRef = useRef<HTMLElement>(null);
-  // The cover and the previous/next pictures ask once more after a failed load.
-  useImageRecovery(mainRef, ".ep-hero-art img, .ep-neighbour-art img");
+  // The current still and its rail can fail independently of the covers.
+  useImageRecovery(mainRef, ".ep-hero-art img, .ep-neighbour-art img, .ep-glimpse img");
   const router = useRouter();
   const saved = episodeReadingHistory.read(no, router.history.location.state.__TSR_key);
   useEffect(() => router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {

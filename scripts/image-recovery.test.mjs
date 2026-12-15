@@ -399,7 +399,7 @@ test("the dossier, episode and exhibition pictures are under recovery", () => {
   assert.match(rider, /useImageRecovery\(pageRef\)/);
   assert.match(rider, /<main\s+ref=\{pageRef\}\s+className="manager-page rider-dossier-page/);
   const episode = read("src/components/world/episode-page.tsx");
-  assert.match(episode, /useImageRecovery\(mainRef, "\.ep-hero-art img, \.ep-neighbour-art img"\)/);
+  assert.match(episode, /useImageRecovery\(mainRef, "\.ep-hero-art img, \.ep-neighbour-art img, \.ep-glimpse img"\)/);
   const shelf = read("src/components/exhibition/exhibition-artwork-browser.tsx");
   assert.match(shelf, /useImageRecovery\(shelfRef\)/);
   assert.match(shelf, /ref=\{shelfRef\}\s+className="exhibition-shelf"/);

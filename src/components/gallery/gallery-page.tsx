@@ -397,7 +397,7 @@ export function GalleryPage() {
   const openerRef = useRef<HTMLElement | null>(null);
   const openerRecordRef = useRef<GalleryViewerOpener | null>(null);
   const restoreFocusRef = useRef(false);
-  const viewerWorksRef = useRef<GalleryCollectionArtwork[]>([]);
+  const viewerWorksRef = useRef<{ id: string }[]>([]);
   const viewerModeRef = useRef<GalleryViewerMode>("normal");
   const allArtworksRef = useRef<GalleryCollectionArtwork[]>([]);
   const communityWorks = useMemo(
@@ -1051,10 +1051,9 @@ export function GalleryPage() {
         return;
       }
       restoreFocusRef.current = false;
-      const sequence = record.ids
-        .map((id) => allArtworksRef.current.find((work) => work.id === id))
-        .filter((work): work is GalleryCollectionArtwork => Boolean(work));
-      if (!sequence.some((work) => work.id === record.id)) return;
+      // Availability is checked during navigation, so late posts can rejoin this
+      // saved order without reopening the current artwork.
+      const sequence = record.ids.map((id) => ({ id }));
       finishReturnRef.current?.();
       if (plan.cleanHref !== null) {
         const cleanHref = new URL(plan.cleanHref, window.location.origin);

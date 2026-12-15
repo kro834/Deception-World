@@ -28,6 +28,7 @@ function mount({ index = 0, ready = true, playing = false, nextTour = true, stag
     document: { getElementById: (id) => (id === "gallery-tour-stage" ? stage : null) },
     require(name) {
       if (name === "./tour-data") return data;
+      if (name === "@/lib/artwork-stage-gestures") return require("../src/lib/artwork-stage-gestures.ts");
       if (name !== "react") return require(name);
       return {
         useCallback: (callback) => callback,

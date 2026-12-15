@@ -35,15 +35,11 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page {
   --rxt-pink: var(--ra-pink, #ff8fd8);
   --rxt-gold: var(--ra-gold, #f2d896);
   --rxt-cut: linear-gradient(90deg, var(--rxt-ice), rgb(255 143 216 / 70%) 60%, var(--rxt-gold));
-  /* The prism stage: shafts from above, a floor pool, the lattice. */
+  /* Light follows the figure when the left column becomes sticky. */
   --rxt-stage-light:
-    linear-gradient(104deg, transparent 22%, rgb(121 232 255 / 11%) 30.5%, transparent 39%),
-    linear-gradient(76deg, transparent 51%, rgb(255 143 216 / 10%) 59.5%, transparent 68%),
-    linear-gradient(96deg, transparent 41%, rgb(244 251 255 / 8%) 46%, transparent 51%),
-    linear-gradient(116deg, transparent 13%, rgb(242 216 150 / 8%) 19.5%, transparent 26%),
-    radial-gradient(70% 24% at 50% 100%, rgb(121 232 255 / 28%), transparent 70%),
-    radial-gradient(60% 48% at 50% 38%, rgb(150 156 255 / 18%), transparent 72%),
-    radial-gradient(120% 64% at 50% -10%, rgb(121 232 255 / 14%), transparent 60%);
+    radial-gradient(ellipse 47% 10% at 50% 99%, rgb(106 153 191 / 24%), transparent),
+    radial-gradient(ellipse 58% 66% at 52% 44%, rgb(54 84 123 / 72%), rgb(20 37 66 / 40%) 69%, transparent),
+    radial-gradient(ellipse 60% 60% at 5% 36%, rgb(213 175 113 / 18%), transparent);
 }
 
 /* ================================================================

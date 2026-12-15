@@ -227,25 +227,7 @@ export function galleryAdjacentId(
   return ids[(((index + step) % ids.length) + ids.length) % ids.length];
 }
 
-export function gallerySwipeStep(
-  start: { x: number; y: number; at: number },
-  end: { x: number; y: number; at: number },
-  width: number,
-): -1 | 0 | 1 {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  // Leave edge gestures to browser Back and multi-touch/vertical motion to zoom/scroll.
-  if (
-    start.x < 24 ||
-    start.x > width - 24 ||
-    end.at - start.at > 700 ||
-    end.at < start.at ||
-    Math.abs(dx) < Math.max(60, width * 0.12) ||
-    Math.abs(dx) < Math.abs(dy) * 1.6
-  )
-    return 0;
-  return dx < 0 ? 1 : -1;
-}
+export { gallerySwipeStep } from "../../lib/artwork-stage-gestures.ts";
 
 /** Keep the lock until the router settles; restore once, never after the next swipe. */
 export function settleGalleryViewerReturn(options: {

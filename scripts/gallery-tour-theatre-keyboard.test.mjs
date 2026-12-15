@@ -37,6 +37,7 @@ function mount(
       exports,
       require(name) {
         if (name === "./tour-data") return data;
+        if (name === "@/lib/artwork-stage-gestures") return require("../src/lib/artwork-stage-gestures.ts");
         if (name === "react")
           return {
             useCallback: (callback) => callback,
@@ -241,6 +242,15 @@ test("automatic playback advances one stop and finishes the last artwork without
   assert.deepEqual(last.changes, []);
   assert.ok(last.updates.some(([state, next]) => state === 1 && next === false));
   assert.ok(last.updates.some(([state, next]) => state === 3 && next === true));
+});
+
+test("going past the last artwork keeps the completed tour and its notice", () => {
+  const view = mount(data.GALLERY_TOURS[0].stops.length - 1, false, true, false);
+  const stage = view.nodes.find((node) => node.props?.id === "gallery-tour-stage");
+  const target = {};
+  stage.props.onKeyDown(key("ArrowRight", { target, currentTarget: target }));
+  assert.deepEqual(view.changes, []);
+  assert.ok(!view.updates.some(([state]) => state === 3 || state === 5));
 });
 
 test("image failure stops playback and a successful retry does not restart it", () => {

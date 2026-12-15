@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
+import { watchArtworkStage } from "@/lib/artwork-stage-gestures";
 import type { GalleryArtwork } from "../gallery/gallery-data";
 import { getTourArtwork } from "./tour-data";
 import type { GalleryTour } from "./tour-data";
@@ -35,10 +36,23 @@ function TourArtwork({
 
   return (
     <div className="gallery-tour-artwork" aria-busy={status === "loading"}>
+      {/* Reuse the selected filmstrip image during the full-resolution request.
+          Only that request may advance playback or update the saved position. */}
+      <img
+        className="gallery-tour-preview"
+        src={artwork.preview}
+        width={artwork.width}
+        height={artwork.height}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        fetchPriority="high"
+      />
       <img
         ref={imageRef}
         key={source}
         className="gallery-tour-full-image"
+        fetchPriority="high"
         data-ready={status === "ready"}
         src={source}
         alt={artwork.alt}
@@ -236,13 +250,21 @@ export function GalleryTourTheatre({
     return () => observer.disconnect();
   }, [index, tour.id, focused, filmstripOpen]);
 
-  const selectStop = (nextIndex: number) => {
-    setPlaying(false);
-    setCompleted(false);
-    setPlaybackNotice("");
-    if (nextIndex >= 0 && nextIndex < tour.stops.length && nextIndex !== index)
-      onIndexChange(nextIndex);
-  };
+  const selectStop = useCallback(
+    (nextIndex: number) => {
+      setPlaying(false);
+      if (nextIndex < 0 || nextIndex >= tour.stops.length) return;
+      setCompleted(false);
+      setPlaybackNotice("");
+      if (nextIndex !== index) onIndexChange(nextIndex);
+    },
+    [index, onIndexChange, tour.stops.length],
+  );
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!suspended) return watchArtworkStage(stageRef.current, (step) => selectStop(index + step));
+  }, [index, selectStop, suspended]);
 
   if (!artwork || !stop) {
     return (
@@ -325,6 +347,7 @@ export function GalleryTourTheatre({
             )}
           </div>
           <div
+            ref={stageRef}
             id="gallery-tour-stage"
             className="gallery-tour-stage"
             data-ready={imageReady || undefined}

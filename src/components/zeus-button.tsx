@@ -111,6 +111,8 @@ const ZEUS_AVOID_SELECTOR = [
   ".ios-slide-open",
   ".episode-pickup-plus",
   ".episode-controls button",
+  ".ep-glimpse-strip > button",
+  ".ep-glimpse-step",
   ".side-panel-trigger",
   ".side-panel-close",
   ".world-column-dialog-close",
@@ -325,6 +327,8 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   ".rxs-comparison-note",
   ".rxs-headline-metrics :is(small, p)",
   ".rxs-section-heading > p",
+  ".rxs-rexonance-page .rxs-section-heading > span",
+  ".rxs-rexonance-page :is(.rxs-hero-lede, .rxs-stage-panel > div > p, .rxs-system-grid p, .rxs-p14-copy p)",
   ".rzn-call .rzn-chip",
   ".rzn-parts .rzn-part",
   ".rzn-readout",
@@ -369,6 +373,7 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   ".dream-hero-catch > span",
   // Same sweep: the tours entrance's artwork caption (iPad Air landscape).
   ".gallery-tour-opening-artwork figcaption",
+  ".ep-glimpse-caption",
   /* 2026-11-23 overlap audit: the saga pages' spec sheets and cards (the
      9000TOPS cells, the metric figures and their notes, the lead and note
      lines of the Illusionculum and Meta Unitas copy blocks), and the lab's
@@ -412,8 +417,9 @@ const ZEUS_AVOID_ART_SELECTOR = ".rxs-hero-visual img";
    rider files. Weighed as art, not stepped off as controls: on a phone the
    grid fills the screen's foot, and as controls they would block every spot
    and pin the button home on a tile; as art the least-covering spot wins. */
+// Include the form portrait itself, including while its fire layer is visible.
 const ZEUS_AVOID_TILE_SELECTOR =
-  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal";
+  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure";
 const ZEUS_DISPLAY_TEXT_SELECTOR = "strong, b";
 const ZEUS_DISPLAY_TEXT_MIN_PX = 24;
 // At the end of the page nothing more scrolls out from under the button, so

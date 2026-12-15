@@ -35,7 +35,7 @@ const CHAPTERS = [
     href: "#stages",
     number: "04",
     label: "三つの形態",
-    detail: "レクソナンス／マックス／ウルトラ",
+    detail: "ハイ／マックス／ウルトラ",
   },
   {
     href: "#system",

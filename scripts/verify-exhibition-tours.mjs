@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
+import { getTourArtwork } from "../src/components/gallery-tours/tour-data.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8145";
 const engine = process.env.PW_BROWSER || "chromium";
@@ -25,7 +26,54 @@ async function newPage(options = {}) {
   page.setDefaultTimeout(30000);
   return page;
 }
+async function verifyTourPreview() {
+  const page = await newPage({ hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+  const { promise: pending, resolve: release } = Promise.withResolvers();
+  const artwork = getTourArtwork("g07");
+  const saved = () => page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key) ?? "{}").starlight?.workId, key,
+  );
+  try {
+    await page.route((url) => url.pathname === artwork.full, async (route) => {
+      await pending;
+      return route.continue();
+    });
+    await page.goto(`${base}/gallery-tours?tour=starlight&work=g05`);
+    await ready(page);
+    await page.waitForFunction(
+      (key) => JSON.parse(localStorage.getItem(key) ?? "{}").starlight?.workId === "g05",
+      key,
+    );
+    await page.locator(".gallery-tour-transport button").last().tap();
+    await page.waitForURL((url) => url.searchParams.get("work") === artwork.id);
+    const preview = page.locator(".gallery-tour-preview");
+    await page.waitForFunction((source) => {
+      const image = document.querySelector(".gallery-tour-preview");
+      return image?.getAttribute("src") === source && image.complete && image.naturalWidth > 0;
+    }, artwork.preview);
+    assert.equal(await preview.isVisible(), true);
+    assert.equal(await preview.getAttribute("aria-hidden"), "true");
+    assert.equal(await page.locator(".gallery-tour-artwork").getAttribute("aria-busy"), "true");
+    assert.equal(await saved(), "g05", "a preview does not count as a completed visit");
+    release();
+    await ready(page);
+    await page.waitForFunction(
+      (key) => JSON.parse(localStorage.getItem(key) ?? "{}").starlight?.workId === "g07",
+      key,
+    );
+    await preview.waitFor({ state: "hidden" });
+    const original = page.locator(".gallery-tour-full-image");
+    assert.equal(await original.getAttribute("src"), artwork.full);
+    await original.evaluate((image) => image.decode());
+    record("tour preview covers a delayed original; only the original confirms progress");
+  } finally {
+    release();
+    await page.context().close();
+  }
+}
+
 try {
+  await verifyTourPreview();
   const page = await newPage();
   await page.goto(`${base}/gallery-tours?tour=starlight&work=g05`);
   await ready(page);

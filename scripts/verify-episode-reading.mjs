@@ -353,6 +353,79 @@ async function verifyEpisodeGalleryKeyboard(page, nextControlKey) {
   assert.ok(stage.y + stage.height <= strip.y);
 }
 
+async function verifyStillRecovery(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  const attempts = new Map([
+    ["/episodes/06/still-01.webp", []],
+    ["/episodes/06/still-03-thumb.webp", []],
+  ]);
+  const { promise: held, resolve: release } = Promise.withResolvers();
+  try {
+    await page.route("**/episodes/06/**", async (route) => {
+      const url = new URL(route.request().url());
+      const log = attempts.get(url.pathname);
+      if (log) {
+        log.push(url.search);
+        if (!url.search) return route.abort("failed");
+      }
+      if (url.pathname === "/episodes/06/still-04.webp") await held;
+      await route.continue();
+    });
+    await page.goto(new URL("/world/ep/06#ep-gallery", base).href);
+    await waitForEpisode(page, "06");
+    const gallery = page.locator("#ep-gallery");
+    const panel = gallery.getByRole("tabpanel");
+    const tabs = gallery.getByRole("tab");
+    await panel.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const images = Array.from(document.querySelectorAll("#ep-gallery img"));
+      return images.length === 7 && images.every((image) => image.complete && image.naturalWidth);
+    });
+    for (const [path, requests] of attempts)
+      assert.deepEqual(requests, ["", "?retry=1"], path);
+    await tabs.nth(3).tap();
+    await expect(panel).toHaveAttribute("data-preview", "");
+    assert.match(
+      await panel.evaluate((node) => getComputedStyle(node, "::before").backgroundImage),
+      /still-04-thumb\.webp/,
+    );
+    await tabs.last().tap();
+    await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
+    release();
+    // WebKit may still be activating the lazy source after the tab changes.
+    // Decode only the finished request, then verify the displayed image too.
+    const picture = panel.locator("img");
+    await expect(picture).toHaveAttribute("src", /still-06\.webp$/);
+    await expect(picture).toHaveJSProperty("complete", true);
+    await picture.evaluate((image) => image.decode());
+    await expect(panel).not.toHaveAttribute("data-preview", "");
+    await expect(picture).toHaveCSS("opacity", "1");
+
+    // Turn the phone while the work is in view. No scroll or focus command
+    // after the turn: those would mask a lost position or an obscured target.
+    await panel.evaluate((node) => node.scrollIntoView({ behavior: "instant", block: "center" }));
+    await expect(panel).toBeInViewport({ ratio: 0.95 });
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.waitForFunction(() => {
+      const frame = document.querySelector("#ep-gallery .ep-glimpse-stage").getBoundingClientRect();
+      const top = document.querySelector(".manager-topbar").getBoundingClientRect().bottom;
+      const tab = document.querySelector("#ep-gallery [aria-selected=true]");
+      const b = tab.getBoundingClientRect();
+      return frame.top >= top - 1 && frame.bottom <= innerHeight + 1 &&
+        tab.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    });
+    await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
+  } finally {
+    release();
+    await page.close();
+  }
+}
+
 // Keep both engines and the original navigation suite by default.
 const chromiumOptions = process.env.PW_CHROMIUM_EXECUTABLE
   ? { executablePath: process.env.PW_CHROMIUM_EXECUTABLE }
@@ -368,6 +441,8 @@ for (const [engine, options, widths] of [
   try {
     await verifyReadingScale(browser, base, waitForEpisode);
     if (process.argv.includes("--scale-only")) continue;
+    await verifyStillRecovery(browser);
+    console.log(`${engine.name()} EP.06: still and thumbnail recovery, slow switch and phone rotation`);
     await verifyPhoneEpisodeBadge(browser);
     console.log(`${engine.name()} EP.01: portrait menu title and quotes fit the badge`);
     await verifyStaticEpisode(browser);
