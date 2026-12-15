@@ -58,6 +58,20 @@ async function checkPortraitRecovery(browser, profile, name) {
   }
 }
 
+async function checkVisitObservers(page, assembly) {
+  await page.waitForFunction(() =>
+    !document.documentElement.matches("[data-loading], [data-route-cover], [data-route-scroll-settling]"),
+  );
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.locator(".tb-hero[data-sq-live] [data-tb-live]").first().waitFor({ state: "attached" });
+  await assembly.evaluate((section) =>
+    scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
+  const current = page.locator('#tb-chapters a[href="#assembly"][aria-current="location"]');
+  await current.waitFor({ state: "visible" });
+  assert.equal(await page.locator("#tb-chapters [aria-current]").count(), 1);
+  await page.locator(".tb-hero[data-sq-live]").waitFor({ state: "detached" });
+}
+
 async function checkTouchReturns(browser, profile, name) {
   const page = await previewPage(browser, profile);
   const errors = [];
@@ -66,7 +80,7 @@ async function checkTouchReturns(browser, profile, name) {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     const assembly = page.locator('#assembly[data-enhanced="true"]');
     await assembly.waitFor({ state: "attached" });
-    await assembly.evaluate((section) => scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
+    await checkVisitObservers(page, assembly);
     await page.waitForSelector('#assembly[data-render="canvas"]');
     const max = assembly.locator('[data-assembly-form="max"]');
     const ultra = assembly.locator('[data-assembly-form="ultra"]');
@@ -74,6 +88,18 @@ async function checkTouchReturns(browser, profile, name) {
       range.value = String(target);
       range.dispatchEvent(new Event("input", { bubbles: true }));
     }, value);
+    const expectPause = async (form, position) => {
+      await page.waitForFunction(({ form, position }) => {
+        const stage = document.querySelector('#assembly[data-mode="manual"]');
+        return stage?.dataset.form === form && stage.querySelector('input[type="range"]').value === position;
+      }, { form, position });
+      assert.equal(await page.locator('.tb-portrait-armor, .tb-ultra-stars, .tb-assembly__morph, .tbe-cover, #assembly[data-leaving]').count(), 0, name + " no stale effect after return");
+    };
+    const traverse = async (direction, pathname) => {
+      await page[direction]({ waitUntil: "commit" });
+      await page.waitForURL((location) => location.pathname === pathname);
+      if (pathname === "/world") await assembly.waitFor({ state: "detached" });
+    };
     await ultra.tap();
     await page.waitForFunction(() => Number(document.querySelector('#assembly input[type="range"]').value) >= 80);
     for (let i = 0; i < 5; i++) await ultra.tap();
@@ -81,26 +107,68 @@ async function checkTouchReturns(browser, profile, name) {
     for (const button of [max, ultra, max, ultra, ultra]) await button.tap();
     assert.equal(await ultra.getAttribute("aria-pressed"), "true", name + " the last touch selects Ultra");
     await setPosition(613);
+    const firstKey = await page.evaluate(() => {
+      document.documentElement.dataset.qaDocument = "touch-history";
+      return history.state?.__TSR_key;
+    });
+    assert.ok(firstKey, name + " first history entry has an identity");
 
     await page.locator(".tb-world-back").tap();
     await page.waitForURL((location) => location.pathname === "/world");
     await assembly.waitFor({ state: "detached" });
-    for (let i = 0; i < 2; i++) {
-      await page.goBack({ waitUntil: "commit" });
-      await page.waitForURL((location) => location.pathname === "/rexonance-saga-s-quasar");
-      await page.waitForFunction(() => {
-        const stage = document.querySelector('#assembly[data-mode="manual"][data-form="ultra"]');
-        return stage?.querySelector('input[type="range"]').value === "613";
-      });
-      assert.equal(await page.locator('.tb-portrait-armor, .tb-ultra-stars, .tb-assembly__morph, .tbe-cover, #assembly[data-leaving]').count(), 0, name + " no stale effect after return");
-      if (i === 0) {
-        await page.goForward({ waitUntil: "commit" });
-        await page.waitForURL((location) => location.pathname === "/world");
-        await assembly.waitFor({ state: "detached" });
-      }
+    for (let visit = 0; visit < 2; visit++) {
+      await traverse("goBack", preview.pathname);
+      await expectPause("ultra", "613");
+      await traverse("goForward", "/world");
     }
+
+    await page.waitForFunction(() => {
+      const root = document.documentElement;
+      return root.dataset.scrollMotionReady === "true" &&
+        !root.matches("[data-loading], [data-route-cover], [data-route-scroll-settling]");
+    });
+    const entrance = page.locator('.ws-doors a[href^="/rexonance-saga-s-quasar"]');
+    // The long World page can grow while its archive rows approach the viewport.
+    // Scroll and wait for a hittable target before delivering the actual touch.
+    await entrance.scrollIntoViewIfNeeded();
+    await entrance.tap({ trial: true });
+    await entrance.tap();
+    await page.waitForURL((location) => location.pathname === preview.pathname, { waitUntil: "commit" });
+    await assembly.waitFor({ state: "attached" });
+    const secondKey = await page.evaluate(() => history.state?.__TSR_key);
+    assert.ok(secondKey && secondKey !== firstKey, name + " re-entry gets a separate history entry");
+    assert.equal(await ultra.getAttribute("aria-pressed"), "true", name + " a new visit inherits Ultra");
+    await assembly.evaluate((section) => scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
+    await max.tap();
+    await setPosition(371);
+    await expectPause("max", "371");
+
+    await traverse("goBack", "/world");
+    await traverse("goBack", preview.pathname);
+    assert.equal(await page.evaluate(() => history.state?.__TSR_key), firstKey);
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.qaDocument), "touch-history", name + " Back stays in the same document");
+    await expectPause("ultra", "613");
+
+    await traverse("goForward", "/world");
+    await traverse("goForward", preview.pathname);
+    assert.equal(await page.evaluate(() => history.state?.__TSR_key), secondKey);
+    await expectPause("max", "371");
+
+    // The browser's history menu can jump over World without removing the
+    // route component while it changes which history entry is being shown.
+    const jump = async (delta, key, form, position) => {
+      await page.evaluate((delta) => history.go(delta), delta);
+      await page.waitForFunction((key) => history.state?.__TSR_key === key, key);
+      await expectPause(form, position);
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.qaDocument), "touch-history");
+    };
+    for (let cycle = 0; cycle < 2; cycle++) {
+      await jump(-2, firstKey, "ultra", "613");
+      await jump(2, secondKey, "max", "371");
+    }
+    await checkVisitObservers(page, assembly);
     assert.deepEqual(errors, [], name + " no uncaught error during touch stress and history traversal");
-    console.log(name + " kept Ultra and 61.3% paused across rapid touch input and Back/Forward");
+    console.log(name + " kept separate Ultra 61.3% and Max 37.1% pauses across rapid touch input, Back/Forward and direct history jumps");
   } finally {
     await page.close();
   }
@@ -147,6 +215,34 @@ async function checkDocumentReturn(browser, profile, name) {
     assert.equal(await assembly.getAttribute("data-form"), "max", name + " explicit reload starts at Max");
     assert.deepEqual(errors, [], name + " no uncaught errors during document restoration and reload");
     console.log(name + " restored 61.3% through document history (" + (returned.restoredDocument ? "BFCache" : "recreated") + ") and reset on reload");
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkChapterHash(browser, profile, name) {
+  const page = await previewPage(browser, profile);
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    const assembly = page.locator('#assembly[data-enhanced="true"]');
+    await assembly.waitFor({ state: "attached" });
+    const original = await page.evaluate(() => history.state?.__TSR_key);
+    assert.ok(original, name + " initial visit owns a history key");
+    await page.locator(".tb-hero-link").tap();
+    await page.waitForURL((location) => location.hash === "#assembly");
+    const chapter = await page.evaluate(() => history.state?.__TSR_key);
+    assert.ok(chapter && chapter !== original, name + " hash navigation creates a separate key on the same page");
+    await assembly.evaluate((section) => scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
+    const ultra = assembly.locator('[data-assembly-form="ultra"]');
+    await ultra.tap();
+    assert.equal(await ultra.getAttribute("aria-pressed"), "true");
+    await page.goBack({ waitUntil: "commit" });
+    await page.waitForURL((location) => location.pathname === preview.pathname && !location.hash);
+    // Wait for the chapter's React update before reading the selection.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.evaluate(() => history.state?.__TSR_key), original);
+    assert.equal(await ultra.getAttribute("aria-pressed"), "true", name + " chapter Back retains the active form within this visit");
+    console.log(name + " kept Ultra across chapter hash Back within the same visit");
   } finally {
     await page.close();
   }
@@ -534,6 +630,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await page.close();
     await checkTouchReturns(browser, profile, name);
     await checkDocumentReturn(browser, profile, name);
+    await checkChapterHash(browser, profile, name);
     await checkPortraitRecovery(browser, profile, name);
 
     const staticPage = await previewPage(browser, { ...profile, javaScriptEnabled: false });

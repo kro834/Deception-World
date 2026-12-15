@@ -126,6 +126,12 @@ html .command-deck-works .command-deck-scene-buttons > a {
   line-height: 1.1;
 }
 
+/* Keep “Final Stage” off the delayed Japanese face: a fallback wrap
+   above the chapter links would move all three targets on font swap. */
+.command-deck-works [data-work="final"] .command-deck-work-caption strong {
+  font-family: "Oxanium", Arial, "Liberation Sans", sans-serif;
+}
+
 .command-deck-works .command-deck-scene-ja {
   margin: 0;
   color: #e1e8e9;
@@ -1462,4 +1468,56 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   .command-deck[data-scene="dream"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
     --stage-art-height: clamp(130px, calc(100svh - 610px), 325px);
   }
+}
+
+/* Keep the World links in place when the Japanese face reaches a slow
+   first visit. Size each line from the actual column, including split view. */
+.command-deck[data-scene="world"] .command-deck-works .command-deck-title {
+  container: deck-heading / inline-size;
+}
+@container deck-heading (width <= 328px) {
+  .command-deck-chronology-kicker { flex-direction: column; align-items: flex-start; }
+}
+@container deck-heading (328px < width < 365px) {
+  .command-deck-chronology-kicker { letter-spacing: 0; }
+  .command-deck-kicker-pill { padding-inline: 6px; }
+}
+@container deck-heading (width < 292px) {
+  .command-deck-stage-lead { min-block-size: 3lh; text-wrap: balance; }
+}
+@media (max-width: 659px), (orientation: landscape) and (max-height: 500px) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-featured-jump {
+    container: deck-feature / inline-size;
+  }
+  @container deck-feature (width < 218px) {
+    .command-deck-works .command-deck-featured-jump strong {
+      font-family: var(--deck-display);
+      text-wrap: balance;
+      letter-spacing: 0;
+      /* When the display face is unavailable, the episode name can take
+         another line during the Japanese font swap. */
+      min-block-size: 2lh;
+      align-content: center;
+    }
+  }
+  @container deck-feature (width < 192px) {
+    .command-deck-works .command-deck-featured-jump strong {
+      max-inline-size: 12em;
+      min-block-size: 3lh;
+    }
+  }
+  @container deck-feature (width < 157px) {
+    .command-deck-works .command-deck-featured-jump strong { font-size: 12px; }
+  }
+}
+@media (min-width: 660px) and (max-width: 900px) and (min-height: 501px) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-featured-jump > a {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@media (min-width: 375px) and (max-width: 520px) {
+  .command-deck .command-deck-header { flex-wrap: nowrap; column-gap: 4px; }
+  .command-deck-header .command-deck-brand { min-width: 0; }
+  .command-deck-header .command-deck-header-nav { flex: none; gap: 0; }
 }

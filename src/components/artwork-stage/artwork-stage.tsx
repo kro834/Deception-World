@@ -10,6 +10,8 @@ export type StageArtwork = {
   width?: number;
   height?: number;
   alt: string;
+  /** A catalogue print can retry in the same DOM image after a disconnect. */
+  retryInPlace?: boolean;
 };
 
 export type ArtworkStageProps = {
@@ -69,8 +71,16 @@ export function ArtworkStage({
   const loadedArtwork = useRef<StageArtwork | null>(null);
   const [readyId, setReadyId] = useState<string | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
+  const keepFailedPrint = variant === "gallery" && artwork.retryInPlace;
   useEffect(() => {
     if (media) return;
+    if (keepFailedPrint && failedId === artwork.id) {
+      // The alert replaced the outgoing work. Do not resurrect it when the
+      // next selection is pending, even if it has that same catalogue ID.
+      loadedArtwork.current = null;
+      setReadyId(null);
+      return;
+    }
     const image = currentImage.current?.querySelector("img");
     if (image?.complete && image.naturalWidth > 0) {
       loadedArtwork.current = visiblePrint(artwork, image);
@@ -84,7 +94,7 @@ export function ArtworkStage({
       if (image.dataset.artworkFallback || tryAlternatePrint(image, artwork)) return;
       setFailedId(artwork.id);
     }
-  }, [artwork, media, failedId]);
+  }, [artwork, media, failedId, keepFailedPrint]);
   const information = useRef<HTMLDivElement>(null);
   const [reduced, setReduced] = useState(false);
   if (frames.current.id !== artwork.id) {
@@ -98,6 +108,10 @@ export function ArtworkStage({
     setFrames({ ...frames, current: artwork });
     setReadyId(null);
     setFailedId(null);
+  } else if (keepFailedPrint && failedId === artwork.id && frames.previous) {
+    // An offline selection can wait indefinitely. Retire the old picture
+    // instead of pairing it with the new number or fading it back on recovery.
+    setFrames({ current: artwork, previous: null });
   }
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -227,12 +241,11 @@ export function ArtworkStage({
                 setFailedId(artwork.id);
               }}
             >
-              {failedId === artwork.id ? (
+              {(failedId !== artwork.id || keepFailedPrint) && draw(artwork)}
+              {failedId === artwork.id && (
                 <p className="artwork-stage__error" role="alert">
                   画像を読み込めませんでした。
                 </p>
-              ) : (
-                draw(artwork)
               )}
             </div>
           )}

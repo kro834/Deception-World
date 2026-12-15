@@ -8,7 +8,7 @@ import { useWorldMode } from "@/components/world/use-world-mode";
 import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
 import { nameWords } from "@/lib/name-breaks";
-import { getTeloborosForm, restoreTeloborosForm, selectTeloborosForm } from "@/lib/teloboros-form-selection";
+import { getTeloborosForm, restoreTeloborosVisit, selectTeloborosForm, type TeloborosVisit } from "@/lib/teloboros-form-selection";
 import { mountTeloborosSparkle } from "@/lib/teloboros-sparkle";
 import { PortraitArmor } from "./teloboros-portrait-armor";
 import { PORTRAIT, usePortraitArmor } from "./use-teloboros-portrait-armor";
@@ -117,26 +117,46 @@ function Hero({ form, choose }: { form: TeloborosForm; choose: (form: TeloborosF
 export function TeloborosSaga() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [{ form, initialForm }, setSelection] = useState<{ form: TeloborosForm; initialForm?: TeloborosForm }>(
-    () => ({ form: getTeloborosForm() }),
-  );
+  const [{ form, initialForm, entryKey, visit }, setSelection] = useState<{
+    form: TeloborosForm;
+    initialForm?: TeloborosForm;
+    entryKey?: string;
+    visit?: TeloborosVisit;
+  }>(() => ({ form: getTeloborosForm() }));
+  const activeVisit = useRef<TeloborosVisit | undefined>(undefined);
   const historyKey = useRouterState({ select: ({ location }) =>
     location.pathname === "/rexonance-saga-s-quasar" ? location.state.__TSR_key : undefined,
   });
   useLayoutEffect(() => {
-    const restored = restoreTeloborosForm(historyKey);
-    selectTeloborosForm(restored, historyKey);
-    setSelection((current) => ({ form: restored, initialForm: current.initialForm ?? restored }));
+    const nextVisit = historyKey ? restoreTeloborosVisit(historyKey, activeVisit.current) : activeVisit.current;
+    const restored = nextVisit?.form ?? getTeloborosForm();
+    activeVisit.current = nextVisit;
+    selectTeloborosForm(restored, historyKey, nextVisit);
+    setSelection((current) => ({
+      form: restored,
+      initialForm: current.visit === nextVisit ? current.initialForm ?? restored : restored,
+      entryKey: historyKey,
+      visit: nextVisit,
+    }));
   }, [historyKey]);
   const chooseForm = (next: TeloborosForm) => {
     if (getTeloborosForm() === next) return;
-    selectTeloborosForm(next, historyKey);
+    selectTeloborosForm(next, entryKey, visit);
     setSelection((current) => current.form === next ? current : { ...current, form: next });
   };
   const nav = useRef<HTMLElement>(null);
-  useEffect(() => mountLocalNavCurrent(nav.current), []);
   const page = useRef<HTMLElement>(null);
-  useEffect(() => (page.current ? mountTeloborosSparkle(page.current) : undefined), []);
+  useEffect(() => {
+    // A history jump can replace both the portrait and the assembly without
+    // unmounting the route. Observe the restored nodes, not the previous visit.
+    if (!initialForm || !page.current) return;
+    const stopChapters = mountLocalNavCurrent(nav.current);
+    const stopSparkle = mountTeloborosSparkle(page.current);
+    return () => {
+      stopChapters();
+      stopSparkle();
+    };
+  }, [visit?.key, initialForm]);
   return (
     <main id="top" ref={page} className="tb-page dg-focus-scope">
       <header className="tb-nav-shell">
@@ -156,7 +176,9 @@ export function TeloborosSaga() {
         <i className="tb-trail" aria-hidden="true"><i /></i>
       </header>
       <SideMenuLayer context="teloboros" open={menuOpen} onOpenChange={setMenuOpen} />
-      <Hero key={initialForm ?? form} form={form} choose={chooseForm} />
+      {/* Bind the first visit without replacing the SSR heading a keyboard skip
+          may already have focused. Later chapters share the resolved visit key. */}
+      <Hero key={`${visit?.key ?? historyKey ?? ""}:${initialForm ?? form}`} form={form} choose={chooseForm} />
       <div className="tb-reading-band">
         <QuasarLimb dip="down" tone="night" />
         <SagaChapterMap className="tb-chapter-map tb-inner" label="エスクエーサーの章案内" chapters={chapters} />
@@ -176,7 +198,8 @@ export function TeloborosSaga() {
         </section>
         <QuasarLimb dip="up" tone="night" />
       </div>
-      <TeloborosAssembly form={form} formReady={initialForm !== undefined} onFormChange={chooseForm} />
+      <TeloborosAssembly key={visit?.key} form={form} formReady={initialForm !== undefined}
+        entryKey={entryKey} visit={visit} onFormChange={chooseForm} />
       <TeloborosForms form={form} onFormChange={chooseForm} />
       <TeloborosTrio />
       <div className="tb-instrument-band">

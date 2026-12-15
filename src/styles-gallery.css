@@ -827,6 +827,9 @@ select[data-gallery-select="true"][data-pointer-focus="true"]:focus {
 .gallery-work-frame {
   position: relative;
   display: grid;
+  /* A failed auto-sized image can otherwise impose a 300px intrinsic width
+     and make Chromium alternate between two responsive candidates. */
+  grid-template-columns: minmax(0, 1fr);
   min-height: 0;
   /* The image sets the frame's height, so the mat is even on every side. */
   place-items: center;

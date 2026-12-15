@@ -56,6 +56,27 @@
   --rr-foil-rgb: var(--rr-ice-rgb);
 }
 
+/* The compact Dream header already has an empty centre between the World
+   arrow and menu. Use it instead of covering a paragraph or its companion. */
+@media (max-width: 520px) {
+  html[data-family="dream"] .record-return-navigation {
+    top: calc(env(safe-area-inset-top, 0px) + var(--dream-bar, 58px) / 2);
+    left: 50%;
+    bottom: auto;
+    translate: -50% -50%;
+    max-width: calc(100vw - 148px);
+  }
+  html[data-family="dream"] .record-return-navigation a {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 359px) {
+  html[data-family="dream"] .record-return-navigation a > .record-return-glyph {
+    display: none;
+  }
+}
+
 /* The words hold one line: WebKit shrank the link in the fixed plate and
    wrapped it as 検索結果 / へ戻る (2026-10-22). The plate's cap is wider
    than either label with its close button. */

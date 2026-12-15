@@ -6,6 +6,7 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 import { searchDocuments } from "../src/components/search/search-engine.ts";
+import { resultHref } from "../src/components/search/search-ui-helpers.ts";
 import {
   rexonanceEntries,
   rexonanceEntryHeading,
@@ -159,6 +160,45 @@ test("published manager and rider excerpts and names remain source accurate", ()
   assert.ok(SEARCH_DOCUMENTS.every((document) => document.to !== "/characters/ciel"));
 });
 
+test("an exact Chigiri name opens the LEDDIC partner card without changing its primary record", () => {
+  const roster = world.WORLD_CAST_ROSTER.find((person) => person.id === "chigiri");
+  const primary = byId.get("rider-leddic");
+  const source = read("src/components/world/rider-page.tsx");
+  assert.match(source, /<figure id="partner-record"[^>]*rider-partner-card/);
+  for (const category of ["all", "riders", "people"]) {
+    for (const query of ["無神千桐", "無神 千桐", "無神　千桐", "千桐"]) {
+      const results = searchDocuments(SEARCH_DOCUMENTS, query, category);
+      const hits = results.filter((hit) => hit.document.to === primary.to);
+      assert.equal(hits.length, 1, query);
+      const [hit] = hits;
+      assert.equal(results[0], hit, query);
+      assert.equal(hit.document.id, category === "people" ? "person-chigiri" : "rider-leddic");
+      assert.equal(resultHref(hit), "/riders/leddic#partner-record", query);
+      assert.ok(hit.snippet.includes(roster.name) && hit.snippet.includes(roster.role));
+      assert.ok(hit.snippetRanges.length > 0);
+    }
+  }
+  assert.equal(primary.hash, "dossier-profile");
+});
+
+test("shared names, form hints and chapter hits keep their original LEDDIC anchors", () => {
+  const primary = byId.get("rider-leddic");
+  for (const query of [
+    "在原華火", "華火", "Hanaka Arihara", "レディック", "LEDDIC",
+    "レディックウォッチ", "華火 千桐", "千", "桐",
+  ]) {
+    const hits = searchDocuments(SEARCH_DOCUMENTS, query).filter((hit) => hit.document.to === primary.to);
+    assert.equal(hits.length, 1, query);
+    assert.equal(resultHref(hits[0]), "/riders/leddic#dossier-profile", query);
+    assert.equal(hits[0].snippet, primary.description, query);
+  }
+  const chapter = searchDocuments(SEARCH_DOCUMENTS, "親子リンク")
+    .find((hit) => hit.document.to === primary.to);
+  assert.equal(resultHref(chapter), "/riders/leddic#character-section-02");
+  const [unrelated] = searchDocuments([{ ...byId.get("rider-saga"), aliases: ["千桐"] }], "千桐");
+  assert.equal(resultHref(unrelated), "/riders/saga#dossier-profile");
+});
+
 test("world records and six Dream chapters use the published text without invented continuations", () => {
   for (const entry of world.WORLD_GLOSSARY) {
     const doc = byId.get(`world-term-${entry.term}`);
@@ -180,6 +220,49 @@ test("world records and six Dream chapters use the published text without invent
   assert.equal(SEARCH_DOCUMENTS.filter((doc) => doc.id.startsWith("dream-case-")).length, 6);
 });
 
+test("story numbers on the covers find only their public episode or case, including full-width input", () => {
+  const ids = (q) => searchDocuments(SEARCH_DOCUMENTS, q).map((r) => r.document.id);
+  for (const { no, title } of world.WORLD_EPISODE_NOTES) {
+    for (const q of [
+      `EP.${no}`, `ep${Number(no)}`, `EP ${Number(no)}`, `Episode ${no}`, `第${Number(no)}話`,
+      `EP.${no}「${title}」`, `EP.${no} ／ ${title}`,
+    ])
+      assert.deepEqual(ids(q), [`world-episode-${no}`], q);
+  }
+  for (const { no, title } of dream.DREAM_CASES) {
+    for (const q of [`CASE ${no}`, `case${no.padStart(2, "0")}`, `ケース${no}`, `CASE ${no}「${title}」`])
+      assert.deepEqual(ids(q), [`dream-case-${no}`], q);
+  }
+  assert.deepEqual(ids("第六話"), ["world-episode-06"]);
+  assert.deepEqual(ids("第六話「REXONANCE」"), ["world-episode-06"]);
+  assert.deepEqual(ids("第 ６ 話"), ["world-episode-06"]);
+  assert.deepEqual(ids("EP.05 「来訪」"), ["world-episode-05"]);
+  const latest = world.WORLD_EPISODE_NOTES.at(-1);
+  assert.deepEqual(ids(`最新 EP${Number(latest.no)}『${latest.title}』`), [`world-episode-${latest.no}`]);
+  assert.deepEqual(ids("最新 EP5"), []);
+  assert.deepEqual(ids("シエル 悠真 滅界 ヴァルグ 慶弥 千桐 華火 真守 EP.99"), []);
+  assert.deepEqual(ids("最新話"), [`world-episode-${world.WORLD_EPISODE_NOTES.at(-1).no}`]);
+  for (const q of ["EP.99", "CASE 20", "第99話", "EP.06 CASE 5", "EP.06 存在しない語句"])
+    assert.deepEqual(ids(q), [], q);
+  assert.deepEqual(searchDocuments(SEARCH_DOCUMENTS, "EP.06", "riders"), []);
+});
+
+test("a story reference narrows the search without becoming a required word in the passage", () => {
+  for (const [query, id, hash, mark] of [
+    ["ＥＰ６　供給大動脈", "world-episode-06", "ep-scene-07", "供給大動脈"],
+    ["ヴァルグ 第5話", "world-episode-05", "ep-scene-07", "ヴァルグ"],
+    ["ＣＡＳＥ ０５ クリティカルクルセイド", "dream-case-5", "dream-case-5-paragraph-46", "クリティカルクルセイド"],
+  ]) {
+    const results = searchDocuments(SEARCH_DOCUMENTS, query);
+    assert.equal(results.length, 1, query);
+    const [hit] = results;
+    assert.equal(hit.document.id, id);
+    assert.equal(hit.hash, hash);
+    assert.ok(hit.titleRanges.length);
+    assert.ok(hit.snippetRanges.some(([a, b]) => hit.snippet.slice(a, b) === mark));
+  }
+});
+
 test("published World and Dream scene hits open their actual reading paragraphs", () => {
   const search = (query, id) => searchDocuments(SEARCH_DOCUMENTS, query, "story")
     .find(({ document }) => document.id === id);
@@ -195,6 +278,20 @@ test("published World and Dream scene hits open their actual reading paragraphs"
   assert.match(dreamScene?.snippet, /ベルベットルーム/);
   for (const { no, synopsis } of world.WORLD_EPISODE_NOTES) {
     assert.deepEqual(Array.from(byId.get(`world-episode-${no}`).passages, ({ text }) => text), [...synopsis]);
+  }
+});
+
+test("two distant matches in a scene stay in the excerpt in their original order", () => {
+  for (const [q, hash, words] of [
+    ["EP.06 供給大動脈 シエル", "ep-scene-07", ["シエル", "供給大動脈"]],
+    ["CASE 5 クリティカルクルセイド 怪作", "dream-case-5-paragraph-46", ["怪作", "クリティカルクルセイド"]],
+  ]) {
+    const [hit] = searchDocuments(SEARCH_DOCUMENTS, q);
+    assert.equal(hit.hash, hash);
+    assert.ok(hit.snippet.length <= 182);
+    const marked = hit.snippetRanges.map(([start, end]) => hit.snippet.slice(start, end));
+    assert.ok(marked.includes(words[0]));
+    assert.ok(marked.indexOf(words[1]) > marked.indexOf(words[0]));
   }
 });
 

@@ -115,7 +115,7 @@ try {
   }
   await page.goto(`${base}/world-map`);
   await page.waitForTimeout(1500);
-  const overlaps = await page.locator(".wm-canvas svg").evaluate((svg) => {
+  const drawnOverlaps = (svg) => {
     // Measure what is drawn: the invisible .wm-node-hit circle (44px tap target, 11-30) is left out.
     const drawnRect = (node) => {
       const rects = [...node.children]
@@ -143,7 +143,8 @@ try {
           result.push([nodes[i].name, nodes[j].name]);
       }
     return result;
-  });
+  };
+  const overlaps = await page.locator(".wm-canvas svg").evaluate(drawnOverlaps);
   assert.deepEqual(overlaps, [], "default graph labels overlap");
   await page.setViewportSize({ width: 1014, height: 768 });
   const edgeLabels = page.locator(".wm-canvas[data-compact=false] svg");
@@ -165,6 +166,18 @@ try {
     });
   });
   assert.deepEqual(clipped, [], "world-map labels must not clip at the narrow desktop breakpoint");
+  assert.deepEqual(await edgeLabels.evaluate(drawnOverlaps), [], "narrow desktop record names stay distinct");
+  await page.setViewportSize({ width: 667, height: 375 });
+  const sideways = page.locator('.wm-canvas[data-compact="true"] svg');
+  await sideways.waitFor();
+  assert.deepEqual(await sideways.evaluate(drawnOverlaps), [], "landscape phone labels stay distinct");
+  assert.ok(await sideways.evaluate((svg) => {
+    const bounds = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll(".wm-node text")].every((label) => {
+      const box = label.getBoundingClientRect();
+      return box.top >= bounds.top - 1 && box.bottom <= bounds.bottom + 1;
+    });
+  }), "landscape phone labels fit above the bottom edge");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${base}/world-map?source=${encodeURIComponent("/managers/zeus")}`);
   await page.waitForTimeout(1500);
@@ -182,6 +195,17 @@ try {
     .first()
     .waitFor();
   assert.ok(await menu.getByRole("link", { name: /世界関係図/ }).count());
+  // A map record opens the menu on ページ内. The two cross-site destinations
+  // are in 資料. Check their visible links there, including the destinations.
+  await menu.getByRole("tab", { name: "資料", exact: true }).click();
+  for (const [name, path] of [
+    ["世界関係図", "/world-map"],
+    ["変身・フォーム研究室", "/transformation-lab"],
+  ]) {
+    const destination = menu.getByRole("link", { name, exact: true });
+    await destination.waitFor({ state: "visible" });
+    assert.equal(new URL(await destination.getAttribute("href"), base).pathname, path);
+  }
   assert.ok(await menu.getByRole("link", { name: /変身・フォーム研究室/ }).count());
   // The menu is the orbit dial (11-23): each region shows only its own group, and the
   // quality control lives in the 設定 region. A visitor turns the dial to it.

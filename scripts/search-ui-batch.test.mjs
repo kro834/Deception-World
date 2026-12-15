@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isSearchCompositionKey } from "../src/components/search/search-ui-helpers.ts";
+import { isSearchCompositionKey, quickSnippetStart } from "../src/components/search/search-ui-helpers.ts";
+
+test("two-line quick previews keep the first marked word and its source offsets", () => {
+  for (const [source, hit, expected] of [
+    ["物語の中の一節", "一節", "物語の中の一節"],
+    ["前".repeat(95) + "。まだ残る星の光。", "星の光", "まだ残る星の光。"],
+    ["前".repeat(160) + "『クリティカルクルセイド』", "クリティカルクルセイド", "『クリティカルクルセイド』"],
+    ["前".repeat(24) + "🌙ｶﾞｰﾄﾞの記録", "ｶﾞｰﾄﾞ", "ｶﾞｰﾄﾞの記録"],
+  ]) {
+    const at = source.indexOf(hit);
+    const start = quickSnippetStart(source, at);
+    assert.equal(source.slice(start), expected);
+    assert.ok(at - start <= 7);
+  }
+});
 
 test("search confirmation and cancellation keys survive IME event ordering", () => {
   for (const key of ["Enter", "Escape", "ArrowDown"]) {

@@ -82,19 +82,18 @@ export function watchGlassChrome(doc = document) {
     host = null;
     spec.remove();
   };
+  const skipSpec = () =>
+    !fine.matches || calm.matches || economy() || optedOut() || plain.matches;
+  // A stationary pointer will not send another move to retire the old shine.
+  const syncSpec = () => {
+    if (host && skipSpec()) release();
+  };
   /** @param {PointerEvent} event */
   const onMove = (event) => {
     if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
     const target = /** @type {Element | null} */ (event.target);
     const el = target && typeof target.closest === "function" ? target.closest(GLASS) : null;
-    if (
-      !el ||
-      !fine.matches ||
-      calm.matches ||
-      economy() ||
-      optedOut() ||
-      el.closest(SKIP)
-    ) {
+    if (!el || skipSpec() || el.closest(SKIP)) {
       if (host) release();
       return;
     }
@@ -207,6 +206,7 @@ export function watchGlassChrome(doc = document) {
     if (!scanQueued) scanQueued = view.requestAnimationFrame(scan);
   };
   const refreshTracks = () => {
+    syncSpec();
     refreshAll = true;
     queueScan();
   };
@@ -251,7 +251,8 @@ export function watchGlassChrome(doc = document) {
   const observer = new view.MutationObserver((records) => {
     for (const record of records) {
       if (record.target === root) {
-        refreshTracks();
+        if (record.attributeName === "data-world-effects") syncSpec();
+        else refreshTracks();
       } else if (record.type === "attributes" && record.attributeName === "open") {
         const t = /** @type {HTMLElement} */ (record.target);
         if (t.hasAttribute("open") && t.matches(GROWS)) origin(t);
@@ -297,9 +298,13 @@ export function watchGlassChrome(doc = document) {
     release();
     for (const track of swells.keys()) stopSwell(track);
   };
+  fine.addEventListener?.("change", syncSpec);
   calm.addEventListener?.("change", syncMotion);
   plain.addEventListener?.("change", refreshTracks);
-  observer.observe(root, { attributes: true, attributeFilter: ["data-button-style"] });
+  observer.observe(root, {
+    attributes: true,
+    attributeFilter: ["data-button-style", "data-world-effects"],
+  });
   observer.observe(doc.body, {
     subtree: true,
     childList: true,
@@ -312,6 +317,7 @@ export function watchGlassChrome(doc = document) {
   return () => {
     release();
     if (scanQueued) view.cancelAnimationFrame(scanQueued);
+    fine.removeEventListener?.("change", syncSpec);
     calm.removeEventListener?.("change", syncMotion);
     plain.removeEventListener?.("change", refreshTracks);
     for (const track of swells.keys()) stopSwell(track);

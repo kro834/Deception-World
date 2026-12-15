@@ -234,6 +234,12 @@ html[data-family="gallery"]
   inset: clamp(16px, 2vw, 28px);
 }
 
+/* Leave the failed catalogue image mounted for reconnection, but expose only
+   the stage alert, not the broken image link or the image discussion button. */
+.gallery-artwork-intro .artwork-stage[data-failed="true"] .artwork-stage__image--current > :not(.artwork-stage__error) {
+  display: none !important;
+}
+
 html[data-family="gallery"]
   .gallery-page[data-gallery-page]
   .gallery-artwork-intro

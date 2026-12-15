@@ -49,7 +49,7 @@ const nextFrame = () =>
 const DETAIL_ROUTE = /^\/(?:riders|managers|characters)\//;
 // The dossier reader's and contents' in-page links.
 const DOSSIER_SECTION_LINK =
-  /^#(?:character-section-[\w-]+|character-related-records|dossier-profile|dossier-index|identity-records|form-records|form-record-(?:\d+|sealed)|partner-form-\d+|ruler-enigma|ruler-polaris)$/;
+  /^#(?:character-section-[\w-]+|character-related-records|dossier-profile|dossier-index|identity-records|partner-record|form-records|form-record-(?:\d+|sealed)|partner-form-\d+|ruler-enigma|ruler-polaris)$/;
 
 let routeScrollMotionLocks = 0;
 // Only the latest hash landing keeps aligning: a second jump made while the

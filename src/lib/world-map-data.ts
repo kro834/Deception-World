@@ -10,6 +10,7 @@ import { CIPHER_CIVILIAN_ALIASES, LIBRARY_ENTRIES } from "./library-data.ts";
 import { DREAM_CHAPTERS } from "./dream-chapter-index.ts";
 import { EPISODE_ROUTE_META, isEpisodePageNo } from "./episode-route-meta.ts";
 import { clipMapQuery } from "./world-map-search.ts";
+import { recordQueryWords } from "./record-query.ts";
 import {
   DREAM_CAST_ROSTER,
   DREAM_CHARACTERS,
@@ -251,6 +252,14 @@ export const CHRONOLOGY_BRIDGE_EDGES: readonly MapEdge[] = [
   },
 ];
 
+// Reviewed references, not roster aliases or claims of physical presence.
+// Keep Ciel and Keiya on their own records, apart from the cross-era bridges.
+const EP06_SCENE_11_MENTIONS = [
+  { from: "dream-person:ciel", quote: "シエルの緑の炎" },
+  { from: "dream-person:keiya", quote: "慶弥はもう、両足で大地を踏みしめていた" },
+  { from: "dossier:cipher", quote: "リュシアンが戦いの行方を見届けていた" },
+] as const;
+
 export const WORLD_MAP_EDGES: readonly MapEdge[] = [
   ...DREAM_MAP_APPEARANCES.flatMap((c) => [
     ...c.people.map((id) => ({
@@ -311,6 +320,14 @@ export const WORLD_MAP_EDGES: readonly MapEdge[] = [
           label: "記録に収録",
           evidence,
         },
+        ...(to === "event:06:10"
+          ? EP06_SCENE_11_MENTIONS.filter(({ quote }) => text.includes(quote)).map(({ from }) => ({
+              from,
+              to,
+              label: "本文で言及",
+              evidence,
+            }))
+          : []),
         ...WORLD_CAST_ROSTER.filter((p) => publicName(p.name) && text.includes(p.name)).map((p) => ({
           from: `person:${p.id}`,
           to,
@@ -333,21 +350,33 @@ export function mapNeighbors(id: string) {
     WORLD_MAP_EDGES.flatMap((e) => (e.from === id ? [e.to] : e.to === id ? [e.from] : [])),
   );
 }
+const mapSearchText = new WeakMap<MapNode, string>();
+function searchableNodeText(node: MapNode) {
+  const cached = mapSearchText.get(node);
+  if (cached !== undefined) return cached;
+  // Search-only: these public names belong to the existing Cipher dossier.
+  // Do not create another person or infer appearances from an alias.
+  const names = node.id === "dossier:cipher" ? CIPHER_CIVILIAN_ALIASES.join(" ") : "";
+  const text = `${node.title} ${node.subtitle} ${node.excerpt ?? ""} ${node.dossierTitle ?? ""} ${names}`
+    .normalize("NFKC")
+    .toLocaleLowerCase("ja");
+  mapSearchText.set(node, text);
+  return text;
+}
+
 export function filterMapNodes(query: string, kind: string) {
   // A fixed locale: the server's and the reader's default locales differ, and
   // a Turkish or Lithuanian one lowers "I" differently, so the hydrated list
   // would not match the server's.
-  const terms = query.normalize("NFKC").toLocaleLowerCase("ja").trim().split(/\s+/).filter(Boolean);
+  const terms = recordQueryWords(query);
   return WORLD_MAP_NODES.filter((node) => {
     if (kind !== "all" && node.kind !== kind) return false;
     if (terms.length === 0) return true;
-    // Search-only: these public names belong to the existing Cipher dossier.
-    // Do not create another person or infer appearances from an alias.
-    const names = node.id === "dossier:cipher" ? CIPHER_CIVILIAN_ALIASES.join(" ") : "";
-    const record = `${node.title} ${node.subtitle} ${node.excerpt ?? ""} ${node.dossierTitle ?? ""} ${names}`
-      .normalize("NFKC")
-      .toLocaleLowerCase("ja");
-    return terms.every((term) => record.includes(term));
+    return terms.every(({ text, reference }) => {
+      if (!reference) return searchableNodeText(node).includes(text);
+      if (reference.kind === "case") return node.id === `dream-chapter:${reference.no}`;
+      return node.id === `chapter:${reference.no}` || node.id.startsWith(`event:${reference.no}:`);
+    });
   });
 }
 export { clipMapQuery };

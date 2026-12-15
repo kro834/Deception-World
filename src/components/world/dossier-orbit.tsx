@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { useElementScrollRestoration, useRouterState } from "@tanstack/react-router";
 import { isKeyboardDossierLink, scheduleDossierFrame } from "@/lib/dossier-anchor-frame";
 import { useReadingFit } from "./use-reading-fit";
+import { ZEUS_SURFACE_EVENT } from "@/lib/zeus-surface";
 import { DOSSIER_ARCHIVE_SOURCE_SELECTOR } from "@/lib/dossier-origin";
 import {
   CAST_SIDE_ATTRIBUTE,
@@ -300,6 +301,42 @@ export function DossierOrbit({
   useEffect(() => {
     didMount.current = true;
   }, []);
+
+  // Tab changes can swap the entire reading surface without scrolling.
+  // Notify after the commit and the existing focus/history restoration effect.
+  const placedPart = useRef(part);
+  useLayoutEffect(() => {
+    const changed = placedPart.current !== part;
+    placedPart.current = part;
+    const notify = () => document.dispatchEvent(new Event(ZEUS_SURFACE_EVENT));
+    if (changed) notify();
+
+    const panel = part === "dossier-index" ? dossierElement(navRef.current, part) : null;
+    if (!panel) return;
+    // A visible chapter can start its reveal after the first placement pass.
+    // Reuse the coordinator's debounce once its actual glyphs have landed.
+    const onRevealEnd = (event: AnimationEvent) => {
+      const target = event.target;
+      if (
+        (target === panel &&
+          (event.animationName === "ring-d1-part" ||
+            event.animationName === "ring-d1-part-rise")) ||
+        ((event.animationName === "dg-reveal" ||
+          event.animationName === "fx-rise-arrive" ||
+          event.animationName === "fx-scan-arrive") &&
+          target instanceof Element &&
+          target.matches(".manager-copy-section"))
+      ) {
+        notify();
+      }
+    };
+    panel.addEventListener("animationend", onRevealEnd);
+    panel.addEventListener("animationcancel", onRevealEnd);
+    return () => {
+      panel.removeEventListener("animationend", onRevealEnd);
+      panel.removeEventListener("animationcancel", onRevealEnd);
+    };
+  }, [part]);
 
   // The side's first part (after the effect above, before the first paint
   // of a client navigation). The parse-time script may already have opened

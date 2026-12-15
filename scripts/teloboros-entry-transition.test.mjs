@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createTeloborosEntryPlayback, getTeloborosForm, selectTeloborosForm } from "../src/lib/teloboros-form-selection.ts";
+import { createTeloborosEntryPlayback, getTeloborosForm, restoreTeloborosVisit, selectTeloborosForm } from "../src/lib/teloboros-form-selection.ts";
 import { readTeloborosHistory, saveTeloborosHistory } from "../src/lib/teloboros-history.ts";
 import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
 import {
@@ -149,6 +149,27 @@ test("entry snapshots the current form without changing the next entry's selecti
   assert.equal(await first.promise, "cancelled");
   assert.equal(await second.promise, "skipped");
   assert.equal(getTeloborosForm(), "max");
+});
+
+test("chapter entries share one visit and history jumps recover a different visit's form and pause", () => {
+  try {
+    const first = restoreTeloborosVisit("first-visit");
+    selectTeloborosForm("ultra", "first-visit", first);
+    first.checkpoint = { form: "ultra", progress: 0.613 };
+    assert.equal(restoreTeloborosVisit("assembly-chapter", first), first);
+    const second = restoreTeloborosVisit("second-visit");
+    assert.equal(second.form, "ultra", "a new visit inherits current form");
+    assert.equal(second.checkpoint, undefined, "a new visit starts without the previous pause");
+    selectTeloborosForm("max", "second-visit", second);
+    second.checkpoint = { form: "max", progress: 0.371 };
+    assert.equal(restoreTeloborosVisit("first-visit", second), first, "Back can skip the other route");
+    assert.equal(restoreTeloborosVisit("assembly-chapter", second), first, "a chapter entry can also resume its visit");
+    assert.equal(restoreTeloborosVisit("second-visit", first), second, "Forward can skip the other route");
+    assert.deepEqual(first.checkpoint, { form: "ultra", progress: 0.613 });
+    assert.deepEqual(second.checkpoint, { form: "max", progress: 0.371 });
+  } finally {
+    selectTeloborosForm("max");
+  }
 });
 
 test("a rebuilt history document only recovers the selected form and pause from its own entry", (t) => {

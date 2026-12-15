@@ -1,10 +1,6 @@
-import { Heart, MessageCircle } from "lucide-react";
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { createPortal } from "react-dom";
-import { useRouter } from "@tanstack/react-router";
+import { Heart } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { accountReturnLocation } from "@/lib/auth/account-return";
-import { authClient, authEnabled, getBearerToken } from "@/lib/auth/client";
-import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock";
 import {
   DISCUSSION_BODY_MAX,
   DISCUSSION_REASON_MAX,
@@ -18,7 +14,7 @@ import {
 } from "@/lib/discussion/contract";
 
 import { discussionAnchor } from "./discussion-anchor";
-import { revealDiscussionFeedback, watchDiscussionViewport } from "./discussion-viewport";
+import { revealDiscussionFeedback } from "./discussion-viewport";
 
 type TargetChange<T> = T extends unknown ? Omit<T, "target"> : never;
 type Change = TargetChange<DiscussionMutation>;
@@ -43,13 +39,14 @@ class DiscussionApiError extends Error {
 }
 
 async function api<T>(
+  account: ThreadAccount,
   target: DiscussionTarget,
   params: Record<string, string> = {},
   change?: Change,
   signal?: AbortSignal,
 ): Promise<T> {
   const query = new URLSearchParams({ target, ...params });
-  const bearer = getBearerToken();
+  const bearer = account.getBearerToken();
   const headers = new Headers();
   if (bearer) headers.set("Authorization", `Bearer ${bearer}`);
   if (change) headers.set("Content-Type", "application/json");
@@ -108,7 +105,12 @@ function loginHref(anchor: string, returnTo?: string) {
 
 // Only the signed-in form needs the shared session subscription. A public
 // discussion read must not start a session request for an anonymous reader.
-function PostAccountWatcher({ onChange }: { onChange: (signedIn: boolean) => void }) {
+type ThreadAccount = Pick<typeof import("@/lib/auth/client"), "authClient" | "authEnabled" | "getBearerToken">;
+
+function PostAccountWatcher({ authClient, onChange }: {
+  authClient: ThreadAccount["authClient"];
+  onChange: (signedIn: boolean) => void;
+}) {
   const { data, isPending, isRefetching, error } = authClient.useSession();
   const previous = useRef<string | null | undefined>(undefined);
   const account = error?.status === 401 ? null : data?.user?.id ?? null;
@@ -121,11 +123,13 @@ function PostAccountWatcher({ onChange }: { onChange: (signedIn: boolean) => voi
   return null;
 }
 
-function DiscussionContent({
+export function DiscussionContent({
+  account,
   target,
   anchor = discussionAnchor(target),
   returnTo,
 }: {
+  account: ThreadAccount;
   target: DiscussionTarget;
   anchor?: string;
   returnTo?: string;
@@ -338,7 +342,7 @@ function DiscussionContent({
     }
     // Preserve a control that kept focus, and never move focus back from
     // another part of the thread (including a closed editor or pagination).
-    if (busy || (!lostFocus && !(feedback && active === section))) return;
+    if (busy || (!lostFocus && !(feedback && (active === section || active === element)))) return;
     const field = keyboard ? element.closest("form")?.querySelector("textarea") : null;
     const canFocus = (candidate: HTMLElement | null | undefined): candidate is HTMLElement =>
       candidate instanceof HTMLElement &&
@@ -365,7 +369,7 @@ function DiscussionContent({
 
   useEffect(() => {
     const request = new AbortController();
-    void api<DiscussionRead>(target, {}, undefined, request.signal)
+    void api<DiscussionRead>(account, target, {}, undefined, request.signal)
       .then((result) => {
         if (!request.signal.aborted) setDiscussion(result);
       })
@@ -373,7 +377,7 @@ function DiscussionContent({
         if (!request.signal.aborted) setError(failure.message);
       });
     return () => request.abort();
-  }, [target]);
+  }, [account, target]);
 
   useEffect(() => {
     if (!discussion) return;
@@ -387,6 +391,7 @@ function DiscussionContent({
     void Promise.all(
       batches.map((batch) =>
         api<DiscussionViewer>(
+          account,
           target,
           { view: "viewer", commentIds: batch.join(",") },
           undefined,
@@ -420,7 +425,7 @@ function DiscussionContent({
       request.abort();
       viewerRequest.current = null;
     };
-  }, [target, discussion, viewerRetry]);
+  }, [account, target, discussion, viewerRetry]);
 
   const closeEditorFocus = (id: string) => {
     editorFocus.current = {
@@ -443,7 +448,7 @@ function DiscussionContent({
     const cursors = new Set<string>();
     const isCount = (value: number) => Number.isSafeInteger(value) && value >= 0;
     const readPage = async (cursor?: string) => {
-      const page = await api<DiscussionRead>(target, cursor ? { cursor } : {}, undefined, signal);
+      const page = await api<DiscussionRead>(account, target, cursor ? { cursor } : {}, undefined, signal);
       if (
         !Array.isArray(page?.comments) ||
         !isCount(page.commentCount) ||
@@ -548,7 +553,7 @@ function DiscussionContent({
     const cursor = discussion.nextCursor;
     setMoreIssue(null);
     void run(async (signal) => {
-      const more = await api<DiscussionRead>(target, { cursor }, undefined, signal);
+      const more = await api<DiscussionRead>(account, target, { cursor }, undefined, signal);
       if (signal.aborted) return;
       if (!more.nextCursor && moreButton.current && document.activeElement === moreButton.current) {
         finalPageFocus.current = discussion.comments.length;
@@ -567,6 +572,7 @@ function DiscussionContent({
   function loadReports() {
     void run(async (signal) => {
       const result = await api<DiscussionModeration>(
+        account,
         target,
         { view: "moderation" },
         undefined,
@@ -579,7 +585,7 @@ function DiscussionContent({
 
   function update(change: Exclude<Change, { action: "post" }>, message: string) {
     void run(async (signal) => {
-      const result = await api<DiscussionMutationResult>(target, {}, change, signal);
+      const result = await api<DiscussionMutationResult>(account, target, {}, change, signal);
       setNotice(message);
       if (change.action === "edit" || change.action === "delete" || change.action === "report")
         closeEditorFocus(change.commentId);
@@ -591,7 +597,7 @@ function DiscussionContent({
       }
       if (change.action === "hide" || change.action === "restore") {
         const [updatedModeration, updatedDiscussion] = await Promise.all([
-          api<DiscussionModeration>(target, { view: "moderation" }, undefined, signal),
+          api<DiscussionModeration>(account, target, { view: "moderation" }, undefined, signal),
           readLoaded(signal, discussion?.comments.length ?? 0),
         ]);
         setModeration(updatedModeration);
@@ -647,6 +653,7 @@ function DiscussionContent({
         pendingPosts.current.set(body, requestId);
         setPosting(true);
         const result = await api<DiscussionMutationResult>(
+          account,
           target,
           {},
           { action: "post", body, requestId },
@@ -746,7 +753,9 @@ function DiscussionContent({
           )}
           {viewer?.signedIn && (
             <form className="discussion-form" onSubmit={post}>
-              {authEnabled && <PostAccountWatcher onChange={changePostAccount} />}
+              {account.authEnabled && (
+                <PostAccountWatcher authClient={account.authClient} onChange={changePostAccount} />
+              )}
               <label htmlFor={fieldId}>コメントを書く</label>
               <textarea
                 id={fieldId}
@@ -952,268 +961,5 @@ function DiscussionContent({
         </>
       )}
     </div>
-  );
-}
-
-export function PageDiscussion({ target, title }: { target: DiscussionTarget; title: string }) {
-  const [enabled, setEnabled] = useState(false);
-  const sectionRef = useRef<HTMLElement>(null);
-  const anchor = discussionAnchor(target);
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-    const restore = () => {
-      if (window.location.hash === `#${anchor}`) {
-        setEnabled(true);
-        section.scrollIntoView({ block: "start" });
-        section.focus({ preventScroll: true });
-      }
-    };
-    restore();
-    window.addEventListener("hashchange", restore);
-    const observer =
-      typeof IntersectionObserver === "undefined"
-        ? null
-        : new IntersectionObserver(([entry]) => {
-            if (!entry?.isIntersecting) return;
-            setEnabled(true);
-            observer?.disconnect();
-          });
-    if (observer) observer.observe(section);
-    else setEnabled(true);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("hashchange", restore);
-    };
-  }, [anchor]);
-
-  return (
-    <section
-      ref={sectionRef}
-      tabIndex={-1}
-      className="ep-section discussion-page"
-      data-discussion-page={target}
-      id={anchor}
-      aria-labelledby={`${anchor}-title`}
-    >
-      <h2 id={`${anchor}-title`}>{title}のコメント</h2>
-      {enabled && <DiscussionContent key={target} target={target} />}
-    </section>
-  );
-}
-
-function clearDiscussionHash(anchor: string) {
-  if (window.location.hash !== `#${anchor}`) return;
-  const url = new URL(window.location.href);
-  url.hash = "";
-  window.history.replaceState(window.history.state, "", url);
-}
-
-export function DiscussionDialog({
-  target,
-  title,
-  anchor,
-  returnTo,
-  onClose,
-}: {
-  target: DiscussionTarget;
-  title: string;
-  anchor: string;
-  returnTo?: string;
-  /** restoreFocus is false when browser history (Back/Forward) closed it. */
-  onClose: (restoreFocus?: boolean) => void;
-}) {
-  const router = useRouter();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const releaseViewportRef = useRef<(() => void) | null>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  const titleId = useId();
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const release = acquireViewportScrollLock({ freezeBody: true });
-    try {
-      dialog.showModal();
-    } catch {
-      release();
-      onCloseRef.current();
-      return;
-    }
-    const stopFollowingViewport = watchDiscussionViewport(dialog);
-    releaseViewportRef.current = release;
-    closeRef.current?.focus({ preventScroll: true });
-    // The root and an episode page stay mounted across Back/Forward, which
-    // would leave this dialog (and its frozen page offset) over the restored
-    // page. History owns the destination: release the old offset first, keep
-    // its hash, and return no focus to the departed opener.
-    const stopHistory = router.history.subscribe(({ action }) => {
-      if (action.type !== "BACK" && action.type !== "FORWARD" && action.type !== "GO") return;
-      if (!dialog.open) return;
-      const focused = document.activeElement;
-      const hadFocus = focused instanceof Node && dialog.contains(focused);
-      dialog.close();
-      release();
-      if (hadFocus && document.activeElement instanceof HTMLElement) document.activeElement.blur();
-      onCloseRef.current(false);
-    });
-    return () => {
-      stopHistory();
-      stopFollowingViewport();
-      if (dialog.open) dialog.close();
-      releaseViewportRef.current = null;
-      release();
-    };
-  }, [router]);
-
-  const close = () => {
-    dialogRef.current?.close();
-    // The opener can take focus during onClose. Restore the page first.
-    releaseViewportRef.current?.();
-    clearDiscussionHash(anchor);
-    onClose();
-  };
-
-  const onDialogKey = (event: KeyboardEvent<HTMLDialogElement>) => {
-    // A portal is outside the viewer's native key listener, but React still
-    // propagates events through the viewer's component tree.
-    event.stopPropagation();
-    if (event.key !== "Tab") return;
-    // Tab while the IME is converting picks a candidate; it must not move focus.
-    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-    const controls = Array.from(
-      event.currentTarget.querySelectorAll<HTMLElement>(
-        "a[href], button:not(:disabled), textarea:not(:disabled), summary",
-      ),
-    ).filter((control) => control.getClientRects().length > 0 && !control.closest("[inert]"));
-    if (!controls.length) return;
-    const focused = document.activeElement;
-    const active = controls.indexOf(focused as HTMLElement);
-    let next =
-      active < 0
-        ? event.shiftKey
-          ? controls.at(-1)
-          : controls[0]
-        : controls[(active + (event.shiftKey ? -1 : 1) + controls.length) % controls.length];
-    // Focus inside the dialog on something that is not one of the controls
-    // (a comment, which takes focus after an edit) moves on from where it
-    // is, as the browser's own order would: the next control after it, or
-    // the last one before it (wrapping round).
-    if (active < 0 && focused && focused !== event.currentTarget && event.currentTarget.contains(focused)) {
-      const after = controls.findIndex(
-        (control) => focused.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-      const at = after < 0 ? controls.length : after;
-      next = event.shiftKey ? (controls[at - 1] ?? controls.at(-1)) : (controls[at] ?? controls[0]);
-    }
-    event.preventDefault();
-    next?.focus();
-  };
-
-  return createPortal(
-    <dialog
-      ref={dialogRef}
-      className="discussion-dialog"
-      data-ciel-portal="off"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-      }}
-      onKeyDown={onDialogKey}
-    >
-      <header className="discussion-dialog-head">
-        <h2 id={titleId}>{title}のコメント</h2>
-        <button type="button" ref={closeRef} onClick={close}>
-          閉じる
-        </button>
-      </header>
-      <DiscussionContent key={target} target={target} anchor={anchor} returnTo={returnTo} />
-    </dialog>,
-    document.body,
-  );
-}
-
-export function ImageDiscussion({
-  target,
-  title,
-  anchor = discussionAnchor(target),
-  returnTarget = true,
-  returnTo,
-  resume,
-  placement,
-}: {
-  target: DiscussionTarget;
-  title: string;
-  anchor?: string;
-  returnTarget?: boolean;
-  returnTo?: string;
-  resume?: () => void;
-  placement: "cover" | "still" | "gallery-card" | "viewer";
-}) {
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const showLabel = placement === "cover" || placement === "viewer";
-
-  useEffect(() => {
-    if (!returnTarget && !resume) return;
-    let frame = 0;
-    const restore = () => {
-      window.cancelAnimationFrame(frame);
-      if (!resume && (!returnTarget || window.location.hash !== `#${anchor}`)) return;
-      // The gallery viewer opens its own native dialog in a parent effect first.
-      frame = window.requestAnimationFrame(() => {
-        if (!resume && !triggerRef.current?.closest("dialog")) {
-          triggerRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
-        }
-        setOpen(true);
-        resume?.();
-      });
-    };
-    const onHashChange = () => {
-      if (window.location.hash !== `#${anchor}`) setOpen(false);
-      restore();
-    };
-    restore();
-    window.addEventListener("hashchange", onHashChange);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("hashchange", onHashChange);
-    };
-  }, [anchor, resume, returnTarget]);
-
-  return (
-    <>
-      <button
-        type="button"
-        ref={triggerRef}
-        className={`discussion-trigger discussion-trigger--${placement}`}
-        aria-haspopup="dialog"
-        data-discussion-labeled={showLabel ? "" : undefined}
-        aria-label={`${title}のコメントを開く`}
-        title={`${title}のコメントを開く`}
-        onClick={() => setOpen(true)}
-      >
-        <span>
-          <MessageCircle size={18} aria-hidden="true" />
-          {showLabel && <strong className="discussion-trigger-label" aria-hidden="true">コメント</strong>}
-        </span>
-      </button>
-      {open && (
-        <DiscussionDialog
-          target={target}
-          title={title}
-          anchor={anchor}
-          returnTo={returnTo}
-          onClose={(restoreFocus = true) => {
-            setOpen(false);
-            if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
-          }}
-        />
-      )}
-    </>
   );
 }

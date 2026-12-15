@@ -175,6 +175,47 @@ test("Cipher's published civilian names find its existing dossier, not a second 
   assert.equal(cipher.title, "仮面ライダーサイファー");
   assert.equal(cipher.href, "/riders/cipher");
 });
+test("EP06 scene 11 links its three named people in both directions without merging identities", () => {
+  const event = "event:06:10";
+  const scene = graph.WORLD_MAP_NODES.find((node) => node.id === event);
+  assert.equal(scene.href, "/world#wa-event-06-11");
+  const mentions = [
+    ["dream-person:ciel", "シエル", "シエルの緑の炎"],
+    ["dream-person:keiya", "東風谷 慶弥", "慶弥はもう、両足で大地を踏みしめていた"],
+    ["dossier:cipher", "仮面ライダーサイファー", "リュシアンが戦いの行方を見届けていた"],
+  ];
+  const neighbors = graph.mapNeighbors(event);
+  for (const [id, title, quote] of mentions) {
+    assert.equal(graph.WORLD_MAP_NODES.find((node) => node.id === id).title, title);
+    assert.ok(scene.excerpt.includes(quote));
+    assert.ok(neighbors.has(id), id);
+    assert.ok(graph.mapNeighbors(id).has(event), id);
+    assert.deepEqual(
+      graph.WORLD_MAP_EDGES.filter((e) => e.from === id && e.to === event),
+      [{ from: id, to: event, label: "本文で言及", evidence: scene.href }],
+    );
+  }
+  assert.ok(!neighbors.has("person:yuma"));
+  assert.ok(!neighbors.has("person:yoake"));
+  const absent = graph.WORLD_MAP_NODES.find(
+    (n) => n.id.startsWith("event:05:") && n.excerpt.includes("リュシアン不在"),
+  );
+  assert.ok(absent);
+  assert.ok(!graph.mapNeighbors(absent.id).has("dossier:cipher"));
+});
+
+test("map chapter and event searches accept the same numbers as the episode covers", () => {
+  const ids = (q, kind) => Array.from(graph.filterMapNodes(q, kind), (n) => n.id);
+  for (const q of ["EP.06", "EP 6", "第６話", "第六話", "エピソード６"])
+    assert.deepEqual(ids(q, "chapter"), ["chapter:06"], q);
+  assert.deepEqual(ids("CASE 05", "chapter"), ["dream-chapter:5"]);
+  assert.deepEqual(ids("ケース０", "all"), ["dream-chapter:0"]);
+  assert.deepEqual(ids("EP.06 供給大動脈", "event"), ["event:06:6", "event:06:7"]);
+  assert.deepEqual(ids("EP 6", "person"), []);
+  assert.deepEqual(ids("EP.99", "all"), []);
+  assert.deepEqual(ids("最新話", "chapter"), [`chapter:${load("src/lib/episode-route-meta.ts").LATEST_PUBLISHED_EPISODE.no}`]);
+});
+
 test("a long shared query is cut without splitting a surrogate pair", () => {
   const cut = graph.validateMapSearch({ q: `${"a".repeat(119)}\u{1F600}b` }).q;
   assert.equal(cut, "a".repeat(119));

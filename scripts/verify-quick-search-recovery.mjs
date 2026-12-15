@@ -4,6 +4,8 @@ import { checkedUrl } from "./browser-guard.mjs";
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 async function verify(engine) {
+  // macOS WebKit uses Option+Tab for native buttons and links. Keep Tab
+  // and Shift+Tab unchanged on the Linux CI runners and in Chromium.
   const browser = await (engine === "webkit"
     ? webkit.launch()
     : chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" }));

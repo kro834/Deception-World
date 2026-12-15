@@ -41,6 +41,7 @@ import {
   loaderChunkUrl,
 } from "@/lib/chunk-retry.js";
 import { guardedHref } from "@/lib/guarded-href";
+import { parseDreamReaderHash } from "@/lib/dream-reader-hash.js";
 import { LoadGateContext, type GoOptions } from "./shared-navigation-context";
 import {
   DETAIL_ROUTE,
@@ -2010,6 +2011,12 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           if (!ready) {
             setDestinationPending(false);
             reportDelay();
+          } else if (to === "/dream-chapter" && hash && parseDreamReaderHash(`#${hash}`)) {
+            // The chapter opens under the cover. The bar and the sections
+            // above it can still resize after the router's first alignment.
+            // Use the same cancellable landing as a URL opened in a new tab.
+            const release = holdManagedScrollMotion();
+            void settleRouteHash(hash).finally(release);
           }
           return ready;
         };

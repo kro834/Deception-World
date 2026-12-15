@@ -54,6 +54,46 @@
   };
   const archiveRoots = () =>
     [...document.querySelectorAll(rootSelector)].filter(isActiveArchiveRoot);
+  if (window.parent !== window) {
+    let fragmentArrival;
+    let lastScrollTop = window.scrollY;
+    window.addEventListener("scroll", () => {
+      lastScrollTop = window.scrollY;
+    }, { passive: true });
+
+    // WebKit can align a section at popstate, then reset the frame to the top
+    // before hashchange. Keep that one native alignment; leave other positions alone.
+    window.addEventListener("popstate", () => {
+      fragmentArrival = null;
+      const { hash, href } = window.location;
+      const top = window.scrollY;
+      if (top <= 0 || top === lastScrollTop) return;
+      const target = document.getElementById(hash.slice(1));
+      const root = target?.closest(rootSelector);
+      if (
+        !isActiveArchiveRoot(root) ||
+        ![...root.querySelectorAll(".archive-nav a")].some((link) => link.hash === hash)
+      ) return;
+      const padding = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const margin = parseFloat(window.getComputedStyle(target).scrollMarginTop) || 0;
+      if (Math.abs(target.getBoundingClientRect().top - padding - margin) <= 2) {
+        fragmentArrival = { href, top };
+      }
+    });
+    window.addEventListener("hashchange", (event) => {
+      const arrival = fragmentArrival;
+      fragmentArrival = null;
+      if (
+        arrival &&
+        arrival.href === event.newURL &&
+        arrival.href === window.location.href &&
+        window.scrollY === 0
+      ) {
+        window.scrollTo({ top: arrival.top, behavior: "instant" });
+      }
+    });
+  }
+
   const notifyReady = (port) => {
     if (window.parent === window) return;
     const message = {

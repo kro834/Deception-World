@@ -7,6 +7,8 @@
  * are folded; Latin input also matches the romaji of kana names and the
  * English aliases each record carries.
  */
+import { matchesStoryReference, recordQueryWords, type RecordQueryWord } from "../../lib/record-query.ts";
+
 export type SearchSection = { no: string; title: string };
 export type SearchPassage = { hash: string; label: string; text: string };
 
@@ -26,6 +28,8 @@ export type SearchDocument = {
   /** A summary card (e.g. the World roster) that defers to the person's own
    * dossier when both match. */
   secondary?: boolean;
+  /** Exact, space-free names for a card within a shared dossier. Not ranking aliases. */
+  namedTarget?: { names: readonly string[]; hash: string; snippet: string };
   /** Dossier chapters inside `body`; a body hit opens `#character-section-NN`. */
   sections?: readonly SearchSection[];
   /** Individually addressable passages in the original reading page. */
@@ -290,10 +294,9 @@ export function findMatchRanges(source: string, terms: readonly string[]): Match
   return merged;
 }
 
-type PreparedField = { text: string; loose: string; romaji: string };
+type PreparedField = { text: string; loose: string; romaji?: string };
 type PreparedDocument = {
   document: SearchDocument;
-  index: number;
   title: PreparedField;
   titleWords: string[];
   names: PreparedField[];
@@ -301,72 +304,65 @@ type PreparedDocument = {
   body: string;
   passages?: readonly (SearchPassage & { normalized: string })[];
   sectionStarts: { no: string; title: string; at: number }[];
-  dedupeKey: string;
 };
 
 const prepareField = (value: string): PreparedField => {
   const text = normalizeSearchText(value);
-  return { text, loose: looseSearchKey(text), romaji: looseSearchKey(toRomaji(text)) };
+  return { text, loose: looseSearchKey(text) };
 };
 
-const preparedCache = new WeakMap<readonly SearchDocument[], PreparedDocument[]>();
+// Japanese queries need no romanization. Retain it only once it is requested.
+const romanized = (field: PreparedField) => (field.romaji ??= looseSearchKey(toRomaji(field.text)));
 
-function prepare(documents: readonly SearchDocument[]): PreparedDocument[] {
-  const cached = preparedCache.get(documents);
+// Preparation is per public record: a shelf view does not need an index,
+// and a chapter-specific search should not read every other chapter.
+const preparedCache = new WeakMap<SearchDocument, PreparedDocument>();
+
+function prepare(document: SearchDocument): PreparedDocument {
+  const cached = preparedCache.get(document);
   if (cached) return cached;
-  const prepared = documents.map((document, index): PreparedDocument => {
-    const body = document.body ?? "";
-    const sectionStarts: PreparedDocument["sectionStarts"] = [];
-    if (document.sections?.length && body) {
-      let from = 0;
-      for (const section of document.sections) {
-        const at = body.startsWith(`${section.title}\n`, from)
-          ? from
-          : body.indexOf(`\n${section.title}\n`, from);
-        if (at < 0) continue;
-        sectionStarts.push({ ...section, at });
-        from = at + section.title.length;
-      }
+  const body = document.body ?? "";
+  const sectionStarts: PreparedDocument["sectionStarts"] = [];
+  if (document.sections?.length && body) {
+    let from = 0;
+    for (const section of document.sections) {
+      const at = body.startsWith(`${section.title}\n`, from)
+        ? from
+        : body.indexOf(`\n${section.title}\n`, from);
+      if (at < 0) continue;
+      sectionStarts.push({ ...section, at });
+      from = at + section.title.length;
     }
-    const title = prepareField(document.title);
-    return {
-      document,
-      index,
-      title,
-      titleWords: title.text.split(/[\s・･·/／|｜「」『』()（）]+/).filter(Boolean),
-      names: [...(document.keywords ?? []), ...(document.aliases ?? [])]
-        .filter((name) => name.length <= 80)
-        .map(prepareField),
-      description: normalizeSearchText(document.description),
-      body: normalizeSearchText(body),
-      passages: document.passages?.map((passage) => ({
-        ...passage,
-        normalized: normalizeSearchText(passage.text),
-      })),
-      sectionStarts,
-      // One result per dossier: the World roster card and the rider record
-      // open the same page.
-      dedupeKey:
-        document.hash === "dossier-profile" ? `${document.to}#dossier-profile` : document.id,
-    };
-  });
-  preparedCache.set(documents, prepared);
+  }
+  const title = prepareField(document.title);
+  const prepared = {
+    document,
+    title,
+    titleWords: title.text.split(/[\s・･·/／|｜「」『』()（）]+/).filter(Boolean),
+    names: [...(document.keywords ?? []), ...(document.aliases ?? [])]
+      .filter((name) => name.length <= 80)
+      .map(prepareField),
+    description: normalizeSearchText(document.description),
+    body: normalizeSearchText(body),
+    sectionStarts,
+  };
+  preparedCache.set(document, prepared);
   return prepared;
 }
 
-type Term = { text: string; loose: string; latin: boolean };
+type Term = RecordQueryWord & { loose: string; latin: boolean };
 
 export function parseSearchTerms(query: string): Term[] {
-  const normalized = normalizeSearchText(query.slice(0, MAX_QUERY_LENGTH).trim());
-  return normalized
-    .split(/\s+/)
-    .filter(Boolean)
+  const words = recordQueryWords(query.slice(0, MAX_QUERY_LENGTH));
+  // Keep the eight-term budget, but never drop a scope supplied after the text.
+  if (words.length > MAX_TERMS)
+    words.sort((a, b) => Number(Boolean(b.reference)) - Number(Boolean(a.reference)));
+  return words
     .slice(0, MAX_TERMS)
-    .map((text) => ({
-      text,
-      loose: looseSearchKey(text),
-      latin: /^[a-z0-9.\-_'&]+$/.test(text),
-    }));
+    .map((word) => {
+      const text = normalizeSearchText(word.text);
+      return { ...word, text, loose: looseSearchKey(text), latin: /^[a-z0-9.\-_'&]+$/.test(text) };
+    });
 }
 
 const TITLE_TIER = 10_000;
@@ -374,6 +370,8 @@ const ALIAS_TIER = 1_000;
 const BODY_SCORE = 100;
 
 function scoreTerm(entry: PreparedDocument, term: Term): number {
+  // Reference words have already selected the document, not a word in its body.
+  if (term.reference) return TITLE_TIER;
   const { title } = entry;
   const loose = term.loose || term.text;
   // Title
@@ -383,8 +381,8 @@ function scoreTerm(entry: PreparedDocument, term: Term): number {
   if (title.text.includes(term.text) || (loose.length > 2 && title.loose.includes(loose)))
     return TITLE_TIER * 0.65;
   if (term.latin && loose.length >= 2) {
-    if (title.romaji.startsWith(loose)) return TITLE_TIER * 0.6;
-    if (loose.length >= 3 && title.romaji.includes(loose)) return TITLE_TIER * 0.55;
+    if (romanized(title).startsWith(loose)) return TITLE_TIER * 0.6;
+    if (loose.length >= 3 && romanized(title).includes(loose)) return TITLE_TIER * 0.55;
   }
   // Aliases and keywords
   let best = 0;
@@ -395,9 +393,9 @@ function scoreTerm(entry: PreparedDocument, term: Term): number {
       score = ALIAS_TIER * 4;
     else if (name.text.includes(term.text) || (loose.length > 2 && name.loose.includes(loose)))
       score = ALIAS_TIER * 3.5;
-    else if (term.latin && loose.length >= 2 && name.romaji.startsWith(loose))
+    else if (term.latin && loose.length >= 2 && romanized(name).startsWith(loose))
       score = ALIAS_TIER * 3;
-    else if (term.latin && loose.length >= 3 && name.romaji.includes(loose))
+    else if (term.latin && loose.length >= 3 && romanized(name).includes(loose))
       score = ALIAS_TIER * 2.5;
     if (score > best) best = score;
     if (best === ALIAS_TIER * 4.5) break;
@@ -423,7 +421,7 @@ function snippetAround(source: string, at: number, length: number): string {
       ? `${cleaned.slice(0, MAX_SNIPPET_LENGTH).trim()}…`
       : cleaned;
   }
-  let start = Math.max(0, at - 72);
+  let start = Math.max(0, at - Math.min(72, Math.max(0, MAX_SNIPPET_LENGTH - length)));
   let end = Math.min(cleaned.length, Math.max(at + length, start + MAX_SNIPPET_LENGTH));
   if (end - start > MAX_SNIPPET_LENGTH) end = start + MAX_SNIPPET_LENGTH;
   if (end === cleaned.length && end - start < MAX_SNIPPET_LENGTH)
@@ -432,22 +430,50 @@ function snippetAround(source: string, at: number, length: number): string {
   return `${start > 0 ? "…" : ""}${excerpt}${end < cleaned.length ? "…" : ""}`;
 }
 
-/** The first source offset where any term matches, using normalised offsets. */
-function firstMatch(source: string, terms: readonly string[]): { at: number; length: number } {
-  if (!terms.length || !source) return { at: -1, length: 0 };
+/** First occurrence of each word, in the original text's reading order. */
+function firstHits(source: string, terms: readonly string[]): MatchRange[] {
+  if (!terms.length || !source) return [];
   const cleaned = source.replace(/\s+/g, " ").trim();
   const { text, starts, ends } = normalizeWithSourceOffsets(cleaned);
-  let best = -1;
-  let bestTerm = "";
+  const hits: MatchRange[] = [];
   for (const term of terms) {
     const at = text.indexOf(term);
-    if (at >= 0 && (best < 0 || at < best)) {
-      best = at;
-      bestTerm = term;
-    }
+    if (at >= 0) hits.push([starts[at], ends[at + term.length - 1]]);
   }
-  if (best < 0) return { at: -1, length: 0 };
-  return { at: starts[best], length: ends[best + bestTerm.length - 1] - starts[best] };
+  return hits.sort(([a], [b]) => a - b);
+}
+
+function firstMatch(source: string, terms: readonly string[]) {
+  const [first] = firstHits(source, terms);
+  return first ? { at: first[0], length: first[1] - first[0] } : { at: -1, length: 0 };
+}
+
+/** A passage qualifies only when it contains every body word. If the words
+ * are too far apart for one excerpt, mark the omitted middle explicitly. */
+function passageSnippet(source: string, words: readonly string[]) {
+  const hits = firstHits(source, words);
+  if (!hits.length) return snippetAround(source, -1, 0);
+  const start = hits[0][0];
+  const span = Math.max(...hits.map(([, end]) => end)) - start;
+  if (span <= MAX_SNIPPET_LENGTH) return snippetAround(source, start, span);
+
+  const cleaned = source.replace(/\s+/g, " ").trim();
+  const marked = hits.reduce((sum, [a, b]) => sum + b - a, 0);
+  const room = Math.floor((MAX_SNIPPET_LENGTH - marked - hits.length + 1) / (2 * hits.length));
+  if (room < 0) return snippetAround(source, start, hits[0][1] - start);
+  let end = 0;
+  let excerpt = "";
+  for (const [a, b] of hits) {
+    let left = Math.max(end, a - room);
+    let right = Math.min(cleaned.length, b + room);
+    if (/[\uDC00-\uDFFF]/.test(cleaned.charAt(left))) left++;
+    if (/[\uD800-\uDBFF]/.test(cleaned.charAt(right - 1))) right--;
+    if (right <= end) continue;
+    if (left > end) excerpt += "…";
+    excerpt += cleaned.slice(left, right);
+    end = right;
+  }
+  return end < cleaned.length ? excerpt + "…" : excerpt;
 }
 
 function describeMatch(
@@ -457,16 +483,29 @@ function describeMatch(
 ): Pick<SearchResult, "snippet" | "hash" | "section" | "passage" | "snippetRanges"> {
   const { document } = entry;
   const words = terms.map((term) => term.text);
-  if (entry.passages && tier === "text") {
+  const target = document.namedTarget;
+  if (target && tier !== "text" && target.names.includes(words.join(""))) {
+    return {
+      hash: target.hash,
+      snippet: target.snippet,
+      snippetRanges: findMatchRanges(target.snippet, words),
+    };
+  }
+  if (document.passages && tier === "text") {
     // An episode title or stage can qualify a query, but all words that
     // matched in the text must occur together before we name one scene.
     const required = terms.filter((term) => scoreTerm(entry, term) < ALIAS_TIER);
+    // The full text has already been searched. Only resolve chapter-internal
+    // offsets when the reader will see a result from this particular chapter.
+    entry.passages ??= document.passages.map((passage) => ({
+      ...passage,
+      normalized: normalizeSearchText(passage.text),
+    }));
     const passage = entry.passages.find((candidate) =>
       required.length > 0 && required.every(({ text }) => candidate.normalized.includes(text)),
     );
     if (passage) {
-      const { at, length } = firstMatch(passage.text, required.map(({ text }) => text));
-      const snippet = snippetAround(passage.text, at, length);
+      const snippet = passageSnippet(passage.text, required.map(({ text }) => text));
       return {
         snippet,
         hash: passage.hash,
@@ -530,21 +569,28 @@ function firstMatchingParagraph(entry: PreparedDocument, words: readonly string[
 /** Snippets, chapter links and highlights are worked out only for the
  * results a page actually renders. */
 function lazyResult(
-  entry: PreparedDocument,
+  document: SearchDocument,
   terms: readonly Term[],
   score: number,
   tier: MatchTier,
 ): SearchResult {
   let described: ReturnType<typeof describeMatch> | undefined;
   let titleRanges: MatchRange[] | undefined;
-  const describe = () => (described ??= describeMatch(entry, terms, tier));
+  const describe = () =>
+    (described ??= terms.length
+      ? describeMatch(prepare(document), terms, tier)
+      : {
+          snippet: snippetAround(document.description || document.body || "", -1, 0),
+          hash: document.hash,
+          snippetRanges: [],
+        });
   return {
-    document: entry.document,
+    document,
     score,
     tier,
     get titleRanges() {
       return (titleRanges ??= findMatchRanges(
-        entry.document.title,
+        document.title,
         terms.map((term) => term.text),
       ));
     },
@@ -571,18 +617,20 @@ export function searchDocuments(
   query: string,
   category = "all",
 ): SearchResult[] {
-  const prepared = prepare(documents);
   const terms = parseSearchTerms(query);
+  const references = terms.flatMap((term) => term.reference ? [term.reference] : []);
   const whole = normalizeSearchText(query.slice(0, MAX_QUERY_LENGTH).trim());
   const wholeLoose = looseSearchKey(whole);
-  const scored: { entry: PreparedDocument; score: number; tier: MatchTier }[] = [];
+  const scored: { document: SearchDocument; score: number; tier: MatchTier }[] = [];
 
-  for (const entry of prepared) {
-    if (category !== "all" && entry.document.category !== category) continue;
+  for (const document of documents) {
+    if (category !== "all" && document.category !== category) continue;
     if (!terms.length) {
-      scored.push({ entry, score: 0, tier: "text" });
+      scored.push({ document, score: 0, tier: "text" });
       continue;
     }
+    if (references.some((ref) => !matchesStoryReference(ref, document.to, document.hash))) continue;
+    const entry = prepare(document);
     let score = 0;
     let weakest = Infinity;
     let matched = true;
@@ -603,38 +651,31 @@ export function searchDocuments(
       else if (entry.title.loose.includes(wholeLoose)) score += TITLE_TIER / 2;
     }
     score += Math.max(0, 40 - entry.title.text.length) / 10;
-    scored.push({ entry, score, tier: tierOf(weakest) });
+    scored.push({ document, score, tier: tierOf(weakest) });
   }
 
-  if (terms.length)
-    scored.sort(
-      (first, second) => second.score - first.score || first.entry.index - second.entry.index,
-    );
+  // A stable sort leaves equal scores in source order.
+  if (terms.length) scored.sort((first, second) => second.score - first.score);
 
   // One result per dossier. A secondary record (the World roster card for a
   // person with their own dossier) stands in only when the dossier itself
   // did not match; the group keeps its best score and tier.
-  const groups = new Map<
-    string,
-    { entry: PreparedDocument; score: number; tier: MatchTier; best: PreparedDocument }
-  >();
-  const order: string[] = [];
+  const groups = new Map<string, (typeof scored)[number] & { best: SearchDocument }>();
   for (const item of scored) {
-    const current = groups.get(item.entry.dedupeKey);
+    const { document } = item;
+    const key = document.hash === "dossier-profile" ? `${document.to}#dossier-profile` : document.id;
+    const current = groups.get(key);
     if (!current) {
-      groups.set(item.entry.dedupeKey, { ...item, best: item.entry });
-      order.push(item.entry.dedupeKey);
+      groups.set(key, { ...item, best: document });
       continue;
     }
-    if (current.entry.document.secondary && !item.entry.document.secondary)
-      current.entry = item.entry;
+    if (current.document.secondary && !document.secondary) current.document = document;
     if (TIER_RANK[item.tier] < TIER_RANK[current.tier]) current.tier = item.tier;
   }
-  return order.map((key) => {
-    const { entry, score, tier, best } = groups.get(key)!;
-    const result = lazyResult(entry, terms, score, tier);
+  return Array.from(groups.values(), ({ document, score, tier, best }) => {
+    const result = lazyResult(document, terms, score, tier);
     // 月城悠真 found on the roster card opens 仮面ライダーサーガ: say why.
-    if (best !== entry && tier === "title") result.via = best.document.title;
+    if (best !== document && tier === "title") result.via = best.title;
     return result;
   });
 }
@@ -688,7 +729,7 @@ export function suggestSearchQueries(
   limit = 4,
 ): string[] {
   const terms = parseSearchTerms(query);
-  if (terms.length !== 1) return [];
+  if (terms.length !== 1 || terms[0].reference) return [];
   const [term] = terms;
   const key = term.loose || term.text;
   const length = Array.from(key).length;
@@ -717,8 +758,9 @@ export function suggestSearchQueries(
     const previous = candidates.get(id);
     if (!previous || distance < previous.distance) candidates.set(id, { display, distance });
   };
-  const keyOf = (field: PreparedField) => (term.latin ? field.romaji : field.loose);
-  for (const entry of prepare(documents)) {
+  const keyOf = (field: PreparedField) => (term.latin ? romanized(field) : field.loose);
+  for (const document of documents) {
+    const entry = prepare(document);
     consider(entry.document.title, keyOf(entry.title), true);
     for (const name of [...(entry.document.keywords ?? []), ...(entry.document.aliases ?? [])]) {
       // A reading in brackets suggests the name before it: 在原華火（ありはら はなか）.

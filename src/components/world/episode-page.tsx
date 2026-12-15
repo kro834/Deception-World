@@ -1,4 +1,4 @@
-import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion";
+import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion-shell";
 import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discussion/contract";
 import {
   Fragment,
@@ -17,8 +17,9 @@ import { EPISODE_CHAPTERS } from "@/lib/menu-page-context";
 import { isWorldEpisodeSceneId } from "@/lib/episode-scene-paths";
 import {
   EARLY_EPISODE_SCENE_LINK_SCRIPT,
+  openEpisodeSceneReferences,
   releaseEpisodeSceneEarlyLink,
-  takeEpisodeSceneEarlyOpen,
+  restoreEpisodeSceneEarlyOpen,
 } from "@/lib/episode-scene-early-link.js";
 import { episodeScene } from "./episode-scenes";
 import { EpisodeSceneIndex, EpisodeSceneReferences } from "./episode-scene-navigation";
@@ -243,17 +244,6 @@ function GlimpsePlaceholder({ no }: { no: string }) {
   );
 }
 
-function openEpisodeSceneReferences(story: HTMLElement | null, sceneId: string) {
-  const target = document.getElementById(sceneId);
-  const references = target?.nextElementSibling;
-  if (
-    references instanceof HTMLDetailsElement &&
-    story?.contains(references) &&
-    references.dataset.episodeSceneReferences === sceneId
-  )
-    references.open = true;
-}
-
 /** Stories longer than this show their opening and fold the rest. */
 const STORY_OPENING = 3;
 
@@ -286,9 +276,7 @@ function EpisodeStory({
 
   useLayoutEffect(() => {
     releaseEpisodeSceneEarlyLink();
-    const saved = takeEpisodeSceneEarlyOpen();
-    if (typeof saved === "string" && isWorldEpisodeSceneId(saved))
-      openEpisodeSceneReferences(story.current, saved);
+    return restoreEpisodeSceneEarlyOpen(story.current);
   }, []);
   useLayoutEffect(() => {
     if (!isWorldEpisodeSceneId(hash)) return;
@@ -529,7 +517,7 @@ export function EpisodePage({ no }: { no: string }) {
               </div>
             ) : null}
             <div>
-              <dt lang="en">CAST</dt>
+              <dt>注目</dt>
               <dd>{page.cast.length}</dd>
             </div>
             {page.stills?.length ? (
@@ -631,7 +619,7 @@ export function EpisodePage({ no }: { no: string }) {
             </div>
           ) : null}
           <div className="ep-guide-block">
-            <h3>登場キャラクター</h3>
+            <h3>注目の人物・形態</h3>
             {/* The cast turn (owner 2026-12-03, 手首で裏返す): a card whose
                 label names both sides turns over to the rider on its lit
                 edge; the list is the turning group. */}

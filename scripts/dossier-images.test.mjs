@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import {
   dossierImageSources,
@@ -76,7 +76,7 @@ test("the 六詠 riders' and Realm's Earth/Moon form pickups are delivered as We
 });
 
 test("small rider portraits retain full record art, crop aspect and artwork discussion IDs", async () => {
-  const publicFile = (path) => new URL(`../public${path}`, import.meta.url);
+  const publicFile = (path) => fileURLToPath(new URL(`../public${path}`, import.meta.url));
   assert.equal(Object.keys(RIDER_PORTRAIT_IMAGES).length, 11);
   const james = "/character-james-20260829.jpg";
   const jamesWebp = "/character-james-20260829.webp";
@@ -97,7 +97,7 @@ test("small rider portraits retain full record art, crop aspect and artwork disc
   for (const [source, { variants }] of Object.entries(RIDER_PORTRAIT_IMAGES)) {
     const output = riderPortraitImage(`${source}?v=test`);
     const full = variants.at(-1);
-    const original = await sharp(fileURLToPath(publicFile(source))).metadata();
+    const original = await sharp(publicFile(source)).metadata();
     const record = source === james ? jamesWebp : dossierImage(source).srcSet;
     assert.equal(record, full.path, "the full record remains unchanged");
     const civilian = source === james || source.startsWith("/civilian-");
@@ -106,7 +106,7 @@ test("small rider portraits retain full record art, crop aspect and artwork disc
     assert.equal(output.srcSet, variants.map(({ path, width }) => `${path} ${width}w`).join(", "));
     assert.ok(discussionAssets[source]);
     for (const rendition of variants) {
-      const { width, height, format } = await sharp(fileURLToPath(publicFile(rendition.path))).metadata();
+      const { width, height, format } = await sharp(publicFile(rendition.path)).metadata();
       assert.equal(format, "webp", rendition.path);
       assert.equal(width, rendition.width, rendition.path);
       assert.ok(Math.abs(height - (original.height * width) / original.width) <= 1, rendition.path);

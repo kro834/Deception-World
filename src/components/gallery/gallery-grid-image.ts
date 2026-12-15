@@ -11,6 +11,10 @@ const STANDARD_PORTRAIT = "(max-width: 700px) 46vw, (max-width: 1020px) 30vw, 22
 const STANDARD_LANDSCAPE = "(max-width: 700px) 92vw, (max-width: 1020px) 60vw, 44vw";
 const SPACIOUS = "(max-width: 700px) 92vw, (max-width: 1020px) 75vw, 60vw";
 
+// React can attach a different density ref to the same node. Retain its
+// sources only for that node, without keeping any removed card alive.
+const detachedSources = new WeakMap<HTMLImageElement, { src: string; srcset: string }>();
+
 function presentation(fallback: string) {
   const sizes = `auto, ${fallback}`;
   const attachAutoSizes = autoSizedImageRef(sizes);
@@ -20,10 +24,25 @@ function presentation(fallback: string) {
       if (!image) return;
       const controller = priorityController();
       const wasPrioritized = controller.reattach(image);
-      const detachAutoSizes = wasPrioritized
-        ? () => image.removeAttribute("sizes")
-        : attachAutoSizes(image);
+      const detachAutoSizes =
+        wasPrioritized || image.sizes === sizes
+          ? () => image.removeAttribute("sizes")
+          : attachAutoSizes(image);
+      const detached = detachedSources.get(image);
+      if (detached) {
+        detachedSources.delete(image);
+        if (!image.hasAttribute("srcset")) image.srcset = detached.srcset;
+        if (!image.hasAttribute("src")) image.setAttribute("src", detached.src);
+      }
       return () => {
+        // Removing sizes first means 100vw. Even a disappearing card can then
+        // download a larger image when filtering, navigating or leaving the page.
+        const src = image.srcset && image.getAttribute("src");
+        if (src) {
+          detachedSources.set(image, { src, srcset: image.srcset });
+          image.removeAttribute("src");
+          image.removeAttribute("srcset");
+        }
         controller.restore(image);
         detachAutoSizes?.();
       };

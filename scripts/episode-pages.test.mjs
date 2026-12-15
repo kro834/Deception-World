@@ -111,3 +111,9 @@ test("the records rail ends with EP.07 announced by title only", () => {
   assert.match(card[0], /情報解禁まで、今しばらくお待ちください。/);
   assert.doesNotMatch(card[0], /GuardedLink|<img|episode-card-select/);
 });
+
+test("episode guide and hero label the curated pickups, not a complete cast", () => {
+  assert.match(page, /<dt>注目<\/dt>\s*<dd>\{page\.cast\.length\}<\/dd>/);
+  assert.match(page, /<h3>注目の人物・形態<\/h3>[\s\S]*?page\.cast\.map/);
+  assert.deepEqual(labels(pages, "EPISODE_PAGE_RECORDS", "06"), ["仮面ライダーレクソナンスサーガ"]);
+});

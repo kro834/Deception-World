@@ -2239,7 +2239,8 @@
 @media (max-width: 355px) {
   html[data-family="library"] body .search-page[data-search-page] > header.search-topbar > a.search-brand {
     column-gap: 8px;
-    letter-spacing: 0.05em;
+    /* WebKit's Michroma capitals need slightly more room at 320px. */
+    letter-spacing: clamp(0px, calc(1vw - 3.2px), 0.05em);
   }
 }
 

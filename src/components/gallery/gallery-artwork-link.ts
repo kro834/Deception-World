@@ -97,7 +97,10 @@ export function planGalleryArtworkEntry(options: {
     (!communityLoaded || communityFailed)
   )
     return { kind: "waiting", failed: communityFailed };
-  if (!availableIds.includes(id)) {
+  // History is also replaced on each viewer step. Index the current listing
+  // once while keeping the order of the saved deck, including shuffled works.
+  const available = new Set(availableIds);
+  if (!available.has(id)) {
     if (isCommunityGalleryId(id) && (!communityLoaded || communityFailed))
       return { kind: "waiting", failed: communityFailed };
     return { kind: "missing", cleanHref: galleryWithoutArtwork(href) };
@@ -105,7 +108,7 @@ export function planGalleryArtworkEntry(options: {
   return {
     kind: "open",
     record: record
-      ? { ...record, ids: record.ids.filter((value) => availableIds.includes(value)) }
+      ? { ...record, ids: record.ids.filter((value) => available.has(value)) }
       : { id, ids: [...availableIds], position: { top: 0, left: 0 } },
     cleanHref: record ? null : galleryWithoutArtwork(href),
   };

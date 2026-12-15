@@ -867,7 +867,7 @@ export const EX_SAGA_COMPATIBLE_CORES: readonly ExSagaCoreEntry[] = [
     osAndUnit: "KHAOS Ultra + KOSMOS Ultra · 『P14 Standard』",
     callSignature: "デュアルエクスコア対称装填",
     summary:
-      "白銀セラミック外装と氷青ワイドチャンバーで成立する定常臨界形態。専用武装へ実在・非実在の定義を同時供給し、制限60秒のウルトラ運用にも対応する。",
+      "白銀セラミック外装と氷青ワイドチャンバーで成立する定常臨界形態。専用武装へ実在・非実在の定義を同時供給する。エクスプリーム・ウルトラの設計上の制限は50秒。",
     href: "/extreme-saga",
     linkLabel: "エクスプリームサーガ記録",
     tone: "ice",

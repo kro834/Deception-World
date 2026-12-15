@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { loadDashboard } from "@/components/command-deck/command-deck-loader";
+import { serverDashboard } from "@/components/command-deck/command-deck-ssr";
 import { DeferredDisplayFonts } from "@/components/site-display-fonts";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import { COMMAND_DECK_LEAD_POSTER, commandDeckArtworkSizes } from "@/lib/command-deck-poster";
@@ -20,7 +21,8 @@ import dashboardCssUrl from "../styles-command-deck-route.css?url";
 import nameWordsCssUrl from "../styles-name-words.css?url";
 import fontSubsetsDisplayCssUrl from "../styles-font-subsets-display.css?url";
 
-const CommandDeck = lazy(() => loadDashboard().then((module) => ({ default: module.CommandDeck })));
+const CommandDeck = serverDashboard?.CommandDeck ??
+  lazy(() => loadDashboard().then((module) => ({ default: module.CommandDeck })));
 const TitleSequence = lazy(() =>
   importWithRetry(() => import("@/components/cinematic/title-sequence")).then((module) => ({
     default: module.TitleSequence,

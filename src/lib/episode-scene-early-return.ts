@@ -49,7 +49,12 @@ export function readEpisodeSceneDocumentVisit(
     const targetHash = target.hash.slice(1);
     const dossier =
       /^\/(?:riders|managers|characters)\/[a-z0-9-]+$/.test(target.pathname) &&
-      /^(?:dossier-profile|identity-records|character-section-\d{2})$/.test(targetHash) &&
+      (/^(?:dossier-profile|identity-records|character-section-\d{2})$/.test(targetHash) ||
+        (target.pathname === "/riders/leddic" && targetHash === "partner-record")) &&
+      !target.search;
+    const dreamDossier =
+      target.pathname === "/dream-chapter" &&
+      /^(?:dream-character-ciel|dream-character-keiya)$/.test(targetHash) &&
       !target.search;
     const node = target.searchParams.get("node") ?? undefined;
     const expectedNode = `event:${source.pathname.slice(-2)}:${Number(hash.slice(9)) - 1}`;
@@ -58,7 +63,7 @@ export function readEpisodeSceneDocumentVisit(
       targetHash === "wm-selected-record" &&
       [...target.searchParams.keys()].length === 1 &&
       node === expectedNode;
-    if (!dossier && !map) return undefined;
+    if (!dossier && !dreamDossier && !map) return undefined;
 
     return {
       origin: { pathname: source.pathname, hash },

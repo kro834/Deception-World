@@ -81,6 +81,8 @@ const TUCK_SETTLE_MS = 340;
 // rests tucked at the nearer side edge instead (the scroll tuck's 34px stays
 // on screen and keeps taking taps). A spot the reader dropped it on is theirs.
 const ZEUS_NARROW_REST_QUERY = "(max-width: 359px)";
+const ZEUS_DOSSIER_REST_QUERY = "(max-width: 760px), (max-height: 500px) and (pointer: coarse)";
+const ZEUS_DOSSIER_READING = '.dossier-orbit[data-part="dossier-index"]';
 type ZeusDrawnRect = Pick<DOMRect, "left" | "right" | "top" | "bottom" | "width" | "height">;
 
 /* How far the tuck currently draws the button from its resting spot, read
@@ -238,6 +240,11 @@ const ZEUS_AVOID_SELECTOR = [
   ".wm-detail :is(a, button)",
   ".wm-view-controls button",
   ".wm-display-mode > button",
+  ".wm-search-shell",
+  ".wm-filters > button",
+  ".wm-chrono-presets > button",
+  ".wm-neighbor-pages > button",
+  ".wm-timeline-nav > a",
   ".wm-detail-jump",
   ".wm-node",
   /* 2026-12-06 live QA & static audit: floating comment marks, account CTAs,
@@ -309,6 +316,8 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // Keep the dossier's introductory lines and fact values legible at rest.
   "#dossier-profile .manager-quotes q",
   ".manager-facts dd",
+  "#dossier-index .manager-copy-body > p",
+  "#dossier-index .manager-copy-heading > :is(p, span)",
   ".rxs-p14-overview :is(dt, dd)",
   ".rxs-p14-metrics article > :not(.rxs-p14-values)",
   ".rxs-comparison-formula",
@@ -1853,7 +1862,11 @@ function ZeusButton({
         const restTuck =
           overProse &&
           !droppedHere.current &&
-          (window.matchMedia?.(ZEUS_NARROW_REST_QUERY).matches ?? false);
+          ((window.matchMedia?.(ZEUS_NARROW_REST_QUERY).matches ?? false) ||
+            (report.crowded &&
+              !button.closest("dialog") &&
+              (window.matchMedia?.(ZEUS_DOSSIER_REST_QUERY).matches ?? false) &&
+              document.querySelector(ZEUS_DOSSIER_READING) !== null));
         if (restTuck) {
           const width = Math.max(1, window.innerWidth);
           const centre = Math.max(0, Math.min(width, actual.x));

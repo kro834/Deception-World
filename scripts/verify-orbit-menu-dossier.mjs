@@ -697,6 +697,63 @@ try {
     await context.close();
   }
 
+  // The focused floating control must survive an automatic hand-off. A
+  // direct focus() check after the move misses the one-frame blur to body.
+  for (const slug of ["opus", "rex-loi"]) {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      reducedMotion: "reduce",
+    });
+    try {
+      await page.goto(`${base}/managers/${slug}`, { waitUntil: "domcontentloaded" });
+      await page.locator('main #dossier-index[role="tabpanel"]').waitFor({ state: "attached" });
+      const ciel = page.locator(".ciel-button");
+      await ciel.waitFor();
+      await page.locator("#dossier-orbit-tab-dossier-profile").press("ArrowRight");
+      await settle(page);
+      check(
+        `${slug}: arrow navigation keeps focus on the compact reading bar`,
+        await page.locator("#dossier-reader-link-dossier-index:focus-visible").isVisible(),
+      );
+      // Use actual traversal rather than programmatically focusing Ciel after a click.
+      for (let i = 0; i < 20 && !(await ciel.evaluate((el) => el === document.activeElement)); i++) {
+        await page.keyboard.press("Shift+Tab");
+      }
+      await settle(page);
+      const focused = () =>
+        ciel.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return (
+            el === document.activeElement &&
+            el.matches(":focus-visible") &&
+            style.visibility === "visible" &&
+            Number(style.opacity) > 0.99 &&
+            rect.left >= -1 &&
+            rect.right <= innerWidth + 1 &&
+            rect.width >= el.offsetWidth - 1
+          );
+        });
+      check(`${slug}: keyboard focus restores the whole Ciel control`, await focused());
+      await ciel.evaluate((el) => {
+        el.addEventListener("blur", () => el.setAttribute("data-test-blurred", "true"), {
+          once: true,
+        });
+      });
+      for (const key of ["PageDown", "PageDown", "End", "Home"]) {
+        await page.keyboard.press(key);
+        await settle(page);
+        check(
+          `${slug}: Ciel retains keyboard focus through ${key}`,
+          (await focused()) && (await ciel.getAttribute("data-test-blurred")) === null,
+        );
+      }
+    } finally {
+      await page.close();
+    }
+  }
+
   // ---- Reduced motion: no motion ----
   {
     const context = await browser.newContext({

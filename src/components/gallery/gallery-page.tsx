@@ -1,5 +1,5 @@
 import { discussionAnchor } from "@/components/discussion/discussion-anchor";
-import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion";
+import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion-shell";
 import { getBearerToken } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { discussionGalleryTarget } from "@/lib/discussion/registry";
@@ -10,6 +10,7 @@ import {
   resolveGalleryStageArtwork,
 } from "./gallery-stage-state";
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -20,6 +21,7 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from "react";
+import type { GalleryDensity } from "./gallery-display-preferences";
 import { useGallerySelectionMotion } from "./gallery-selection-motion";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { gallerySelectFocus } from "./gallery-select-focus";
@@ -28,6 +30,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { UiVectorIcon } from "@/components/world/ui-vector-icon";
 import { useWorldMode } from "@/components/world/use-world-mode";
+import { recoverGalleryPrint, recoverGalleryThumbnails } from "./gallery-image-recovery";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock";
 import { GALLERY_ARTWORKS, GALLERY_CATEGORIES, GALLERY_DEFAULT_ARTWORK } from "./gallery-data";
 import {
@@ -151,6 +154,102 @@ const galleryLoginHref = `/login?${new URLSearchParams({ returnTo: "/gallery#gal
 const subscribeToHydration = () => () => {};
 const isClientSnapshot = () => true;
 const isServerSnapshot = () => false;
+
+// A viewer navigation does not change the cards behind it. A single favorite
+// or title change should still update the affected card immediately.
+const GalleryGridCard = memo(function GalleryGridCard({
+  work, firstThumbnail, density, title, favorite, returnTarget, openWork, changeFavorite,
+}: {
+  work: GalleryCollectionArtwork;
+  firstThumbnail: boolean;
+  density: GalleryDensity;
+  title: string | undefined;
+  favorite: boolean;
+  returnTarget: boolean;
+  openWork: (event: MouseEvent<HTMLAnchorElement>, work: GalleryCollectionArtwork) => void;
+  changeFavorite: (id: string) => void;
+}) {
+  const discussionTarget = discussionGalleryTarget(work.id);
+  const artwork = (
+    <a
+      className="gallery-work-open"
+      href={work.full}
+      onClick={(event) => openWork(event, work)}
+      aria-label={`${numberFor(work)}、${work.alt}。拡大して鑑賞`}
+      aria-haspopup="dialog"
+      aria-controls="gallery-viewer"
+    >
+      <span className="gallery-work-frame">
+        {work.category === "community" ? (
+          <GalleryCommunityImage
+            work={work}
+            responsive
+            {...galleryGridImage(density, work.width, work.height)}
+            alt={work.alt}
+            width={work.width}
+            height={work.height}
+            loading="lazy"
+            fetchPriority={firstThumbnail && work.communityVariants?.length ? "high" : undefined}
+            decoding="async"
+          />
+        ) : (
+          <img
+            data-gallery-thumbnail=""
+            src={work.thumb}
+            srcSet={work.srcSet}
+            {...galleryGridImage(density, work.width, work.height)}
+            alt={work.alt}
+            width={work.width}
+            height={work.height}
+            loading="lazy"
+            fetchPriority={firstThumbnail ? "high" : undefined}
+            decoding="async"
+          />
+        )}
+      </span>
+      <span className="gallery-work-hint" aria-hidden="true">
+        {/* Owner (2026-11-26): a magnifier replaces the visible 拡大して鑑賞;
+            the link's accessible name still ends with 拡大して鑑賞. */}
+        <UiVectorIcon kind="zoom" size={18} />
+      </span>
+    </a>
+  );
+  return (
+    <figure
+      className={`gallery-work${work.width > work.height ? " gallery-work-wide" : ""}`}
+      style={{ ["--gallery-ar" as string]: (work.width / work.height).toFixed(3) }}
+      data-gallery-artwork={work.id}
+    >
+      {discussionTarget ? (
+        <div className="discussion-gallery-card">
+          {artwork}
+          <ImageDiscussion
+            target={discussionTarget}
+            title={numberFor(work)}
+            placement="gallery-card"
+            returnTo={galleryArtworkHref("/gallery", work.id)}
+            returnTarget={returnTarget}
+          />
+        </div>
+      ) : (
+        artwork
+      )}
+      <figcaption>
+        <span className="gallery-work-number">{numberFor(work)}</span>
+        {title && <h3>{title}</h3>}
+        <button
+          type="button"
+          className="gallery-favorite-toggle"
+          aria-pressed={favorite}
+          aria-label={`${numberFor(work)}を${favorite ? "お気に入りから解除" : "お気に入りに追加"}`}
+          onClick={() => changeFavorite(work.id)}
+        >
+          {favorite ? "♥ お気に入り" : "♡ お気に入り"}
+        </button>
+      </figcaption>
+    </figure>
+  );
+});
 
 export function GalleryPage() {
   useWorldMode();
@@ -321,16 +420,18 @@ export function GalleryPage() {
     changeFavorite: updateFavorite,
     changeFeature: updateFeature,
   } = useGalleryPersonalPreferences(allArtworkIds);
+  // Outside the favorites filter, toggling a heart leaves the viewing order intact.
+  const filterFavorites = favoritesOnly ? favorites : null;
   const works = useMemo(() => {
     const filtered = filterGalleryArtworks(allArtworks, {
       category,
       query,
       favoritesOnly,
-      favorites,
+      favorites: filterFavorites ?? [],
       titles,
     });
     return order === "newest" ? filtered.reverse() : filtered;
-  }, [allArtworks, category, query, favoritesOnly, favorites, titles, order]);
+  }, [allArtworks, category, query, favoritesOnly, filterFavorites, titles, order]);
   useGallerySelectionMotion(
     gridRef,
     selectionFiltersRef,
@@ -635,13 +736,13 @@ export function GalleryPage() {
     revealGalleryControl(feedback, action);
   }, [titleSaveFeedback]);
 
-  const resetEditor = () => {
+  const resetEditor = useCallback(() => {
     setEditing(false);
     setTitleSaveFeedback(null);
     setSaveError("");
     setConfirmDelete(false);
     setTitleConflict(null);
-  };
+  }, []);
   const cancelEditor = () => {
     restoreEditFocusRef.current = true;
     resetEditor();
@@ -1012,7 +1113,7 @@ export function GalleryPage() {
     [],
   );
 
-  const openViewingSession = async (
+  const openViewingSession = useCallback(async (
     opener: HTMLElement,
     keyboard: boolean,
     sequence: GalleryCollectionArtwork[],
@@ -1061,15 +1162,15 @@ export function GalleryPage() {
     viewerIdRef.current = work.id;
     resetEditor();
     setSelectedId(work.id);
-  };
-  const openWork = (event: MouseEvent<HTMLAnchorElement>, work: GalleryCollectionArtwork) => {
+  }, [resetEditor, router]);
+  const openWork = useCallback((event: MouseEvent<HTMLAnchorElement>, work: GalleryCollectionArtwork) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
     event.preventDefault();
     const sequence = galleryViewerSequence(allArtworks, works, work);
     // Opening a card keeps its position in the ordinary circular sequence.
     void openViewingSession(event.currentTarget, event.detail === 0, sequence, "normal", work);
-  };
+  }, [allArtworks, works, openViewingSession]);
   const refreshNow = async () => {
     if (refreshing) return;
     setRefreshing(true);
@@ -1159,18 +1260,18 @@ export function GalleryPage() {
         },
       });
   };
-  const revealPersonalFeedback = (ref: { current: HTMLElement | null }) => {
+  const revealPersonalFeedback = useCallback((ref: { current: HTMLElement | null }) => {
     if (!dialogRef.current?.open) return;
     // Wait for the action result to render. Scroll only the compact viewer
     // header; keep keyboard focus and the underlying collection position intact.
     window.requestAnimationFrame(() => {
       if (dialogRef.current?.open) revealGalleryControl(ref.current);
     });
-  };
-  const changeFavorite = (id: string) => {
+  }, []);
+  const changeFavorite = useCallback((id: string) => {
     updateFavorite(id);
     revealPersonalFeedback(favoriteFeedbackRef);
-  };
+  }, [revealPersonalFeedback, updateFavorite]);
   const changeFeature = (id: string | null) => {
     updateFeature(id);
     setPreviewId(id);
@@ -1423,6 +1524,21 @@ export function GalleryPage() {
     revealGalleryControl(titleInputRef.current);
   };
 
+  const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
+  const cards = useMemo(() => works.map((work, index) => (
+    <GalleryGridCard
+      key={work.id}
+      work={work}
+      firstThumbnail={index === 0}
+      density={display.preferences.density}
+      title={titles[work.id]}
+      favorite={favoriteIds.has(work.id)}
+      returnTarget={discussionReturnCard?.id === work.id}
+      openWork={openWork}
+      changeFavorite={changeFavorite}
+    />
+  )), [works, display.preferences.density, titles, favoriteIds, discussionReturnCard, openWork, changeFavorite]);
+
   const exhibition = (
     <div
       id="gallery-top"
@@ -1464,7 +1580,7 @@ export function GalleryPage() {
           <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
       </header>
-      <main id="gallery-main" className="dg-focus-scope">
+      <main id="gallery-main" className="dg-focus-scope" ref={recoverGalleryThumbnails}>
         {linkNotice && (
           <div className="gallery-link-notice">
             <p role="status">
@@ -1527,6 +1643,7 @@ export function GalleryPage() {
             variant="gallery"
             artwork={{
               id: featured.id,
+              retryInPlace: featured.category !== "community",
               // Track both signed addresses. The renderer below still tries derivatives first.
               src: featured.category === "community" ? featured.full : featured.medium,
               srcSet: featured.fullSrcSet ?? featured.srcSet,
@@ -1572,13 +1689,17 @@ export function GalleryPage() {
                           />
                         ) : (
                           <img
+                            data-gallery-thumbnail=""
                             sizes={
                               firstPrintSettled ? galleryCandidateSizes(item.width, item.height) : undefined
                             }
                             srcSet={firstPrintSettled ? item.srcSet : undefined}
                             src={firstPrintSettled ? item.preview : undefined}
                             onError={({ currentTarget }) => {
-                              if (currentTarget.currentSrc !== currentTarget.src)
+                              if (
+                                currentTarget.currentSrc !== currentTarget.src &&
+                                !currentTarget.currentSrc.includes("?retry=")
+                              )
                                 currentTarget.removeAttribute("srcset");
                             }}
                             alt=""
@@ -1640,6 +1761,7 @@ export function GalleryPage() {
               const link = (
                 <a
                   className="gallery-feature-open"
+                  ref={print.category === "community" ? undefined : recoverGalleryPrint}
                   data-gallery-feature-id={print.id}
                   href={print.full}
                   onClick={(event) => openWork(event, print)}
@@ -1794,7 +1916,7 @@ export function GalleryPage() {
                 onClick={() => setFavoritesOnly((current) => !current)}
               >
                 お気に入りのみ{" "}
-                <span>{allArtworkIds.filter((id) => favorites.includes(id)).length}</span>
+                <span>{allArtworkIds.filter((id) => favoriteIds.has(id)).length}</span>
               </button>
               <label className="gallery-order">
                 <span>並び順</span>
@@ -1898,92 +2020,7 @@ export function GalleryPage() {
             data-gallery-density={display.preferences.density}
             ref={gridRef}
           >
-            {works.map((work, index) => {
-              // Native lazy loading can start the first request before the
-              // visitor taps the collection link. Keep that thumbnail ahead
-              // of the later rows even when its request is already in flight.
-              const firstThumbnail = index === 0;
-              const discussionTarget = discussionGalleryTarget(work.id);
-              const artwork = (
-                <a
-                  className="gallery-work-open"
-                  href={work.full}
-                  onClick={(event) => openWork(event, work)}
-                  aria-label={`${numberFor(work)}、${work.alt}。拡大して鑑賞`}
-                  aria-haspopup="dialog"
-                  aria-controls="gallery-viewer"
-                >
-                  <span className="gallery-work-frame">
-                    {work.category === "community" ? (
-                      <GalleryCommunityImage
-                        work={work}
-                        responsive
-                        {...galleryGridImage(display.preferences.density, work.width, work.height)}
-                        alt={work.alt}
-                        width={work.width}
-                        height={work.height}
-                        loading="lazy"
-                        fetchPriority={firstThumbnail && work.communityVariants?.length ? "high" : undefined}
-                        decoding="async"
-                      />
-                    ) : (
-                      <img
-                        src={work.thumb}
-                        srcSet={work.srcSet}
-                        {...galleryGridImage(display.preferences.density, work.width, work.height)}
-                        alt={work.alt}
-                        width={work.width}
-                        height={work.height}
-                        loading="lazy"
-                        fetchPriority={firstThumbnail ? "high" : undefined}
-                        decoding="async"
-                      />
-                    )}
-                  </span>
-                  <span className="gallery-work-hint" aria-hidden="true">
-                    {/* Owner (2026-11-26): a magnifier replaces the visible 拡大して鑑賞;
-                        the link's accessible name still ends with 拡大して鑑賞. */}
-                    <UiVectorIcon kind="zoom" size={18} />
-                  </span>
-                </a>
-              );
-              return (
-                <figure
-                  className={`gallery-work${work.width > work.height ? " gallery-work-wide" : ""}`}
-                  style={{ ["--gallery-ar" as string]: (work.width / work.height).toFixed(3) }}
-                  data-gallery-artwork={work.id}
-                  key={work.id}
-                >
-                  {discussionTarget ? (
-                    <div className="discussion-gallery-card">
-                      {artwork}
-                      <ImageDiscussion
-                        target={discussionTarget}
-                        title={numberFor(work)}
-                        placement="gallery-card"
-                        returnTo={galleryArtworkHref("/gallery", work.id)}
-                        returnTarget={discussionReturnCard?.id === work.id}
-                      />
-                    </div>
-                  ) : (
-                    artwork
-                  )}
-                  <figcaption>
-                    <span className="gallery-work-number">{numberFor(work)}</span>
-                    {titles[work.id] && <h3>{titles[work.id]}</h3>}
-                    <button
-                      type="button"
-                      className="gallery-favorite-toggle"
-                      aria-pressed={favorites.includes(work.id)}
-                      aria-label={`${numberFor(work)}を${favorites.includes(work.id) ? "お気に入りから解除" : "お気に入りに追加"}`}
-                      onClick={() => changeFavorite(work.id)}
-                    >
-                      {favorites.includes(work.id) ? "♥ お気に入り" : "♡ お気に入り"}
-                    </button>
-                  </figcaption>
-                </figure>
-              );
-            })}
+            {cards}
           </div>
           {works.length === 0 && (
             <div className="gallery-empty">

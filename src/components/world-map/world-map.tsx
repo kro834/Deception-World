@@ -9,6 +9,7 @@ import {
 } from "react";
 import { defaultStringifySearch, useRouter } from "@tanstack/react-router";
 import { watchMapHistory, type MapView } from "./world-map-history";
+import { compactMap, layoutWorldMap, mapLabel } from "./world-map-layout";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { GuardedLink } from "@/components/load-gate";
@@ -91,15 +92,8 @@ const EARLY_MAP_CONTROLS = `{
   }
 }`;
 
-type LabelPlace = {
-  x: number;
-  y: number;
-  anchor: "start" | "end" | "middle" | "above" | "below";
-  lines: string[];
-};
 const CENTER: MapView = { x: 0, y: 0, zoom: 1 };
 const COMPACT_PAGE_SIZE = 4;
-const COMPACT_WIDTH = 660;
 
 // Search inputs strip line breaks. Preserve word boundaries in shared queries
 // and don't mistake that presentation change for an edit during hydration.
@@ -107,8 +101,8 @@ const fieldQuery = (q: string) => q.replace(/[\r\n]+/g, " ");
 
 // At fit scale on a narrow screen a touch scrolls the document instead of
 // panning. Don't leave a previously panned graph outside the new viewBox.
-function fitToWidth(view: MapView, width: number) {
-  return width < COMPACT_WIDTH && view.zoom <= 1 && (view.x || view.y)
+function fitToCanvas(view: MapView, size: { width: number; height: number }) {
+  return compactMap(size) && view.zoom <= 1 && (view.x || view.y)
     ? { ...CENTER, zoom: view.zoom }
     : view;
 }
@@ -135,74 +129,6 @@ function jumpToEra(eraId: string) {
   const target = document.getElementById(eraId);
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: "start", inline: "nearest" });
-}
-
-/** A label's words: the archive's name seams, the フォーム seam and hyphens.
- * Each word keeps its trailing space, so joining them gives the title back. */
-function labelWords(title: string) {
-  return (
-    withWordBreaks(title)
-      .replace(/フォーム/gu, "\u200bフォーム")
-      .replace(/-/g, "-\u200b")
-      .match(/[^\s\u200b]+\s*|\s+/gu) ?? []
-  );
-}
-
-const labelMeasure = (text: string) =>
-  Array.from(text.trimEnd()).reduce(
-    (total, letter) => total + (letter.charCodeAt(0) < 128 ? 0.62 : 1),
-    0,
-  );
-
-/** Desktop labels (2026-12-03): one line when the title fits its budget, else
- * the two-line split at a word seam whose longer line is shortest. A title
- * with no seam stays on one line; a word is never split. */
-function balancedLabel(title: string, perLine: number) {
-  const words = labelWords(title);
-  if (words.length < 2 || labelMeasure(title) <= perLine) return [title];
-  let best = [title];
-  let bestWidth = Infinity;
-  for (let cut = 1; cut < words.length; cut += 1) {
-    const head = words.slice(0, cut).join("");
-    const tail = words.slice(cut).join("");
-    if (!head.trim() || !tail.trim()) continue;
-    // A Latin name (DECEPTION WORLD) holds together over a shorter line.
-    const latinJoin = /[A-Za-z]\s+$/.test(head) && /^[A-Za-z]/.test(tail);
-    const width = Math.max(labelMeasure(head), labelMeasure(tail)) + (latinJoin ? 4 : 0);
-    if (width <= bestWidth) {
-      bestWidth = width;
-      best = [head.trimEnd(), tail];
-    }
-  }
-  return best;
-}
-
-/** `width` is the graph's width on a phone, or a desktop line's budget in ems. */
-function mapLabel(title: string, width: number, compact: boolean) {
-  if (!compact) return balancedLabel(title, width);
-  const perLine = Math.max(4, Math.floor((width / 2 - 18) / 15));
-  // Wrap at the same name boundaries as the archive; keep record numbers and
-  // form suffixes readable at fit scale. Only oversized words need splitting.
-  const lines: string[] = [];
-  let line = "";
-  let used = 0;
-  const measure = (word: string) =>
-    Array.from(word).reduce((total, letter) => total + (letter.charCodeAt(0) < 128 ? 0.7 : 1), 0);
-  const words = withWordBreaks(title)
-    .replace(/フォーム/gu, "\u200bフォーム")
-    .replace(/-/g, "-\u200b");
-  for (const word of words.match(/[^\s\u200b]+\s*|\s+/gu) ?? []) {
-    for (const part of measure(word.trimEnd()) <= perLine ? [word] : Array.from(word)) {
-      if (line && used + measure(part.trimEnd()) > perLine) {
-        lines.push(line);
-        line = "";
-        used = 0;
-      }
-      line += part;
-      used += measure(part);
-    }
-  }
-  return [...lines, line];
 }
 
 /** A row's small portrait (people, forms and chapters) from the art the index
@@ -238,6 +164,7 @@ const LINK_TONE: Record<string, string> = {
   六詠: "rikuei",
   章に登場: "appear",
   記録に登場: "appear",
+  本文で言及: "appear",
   記録に収録: "record",
   時代横断: "bridge",
 };
@@ -447,7 +374,7 @@ export function WorldMap({
   const [camera, setCamera] = useState({ node: selected.id, view: CENTER });
   const view = camera.node === selected.id ? camera.view : CENTER;
   const [size, setSize] = useState({ width: 1000, height: 720 });
-  const compact = size.width < COMPACT_WIDTH;
+  const compact = compactMap(size);
   const [shelf, setShelf] = useState({ node: selected.id, q, kind, page: 0 });
   const pageCount = Math.ceil(neighborhood.length / COMPACT_PAGE_SIZE);
   const page =
@@ -483,8 +410,9 @@ export function WorldMap({
         apply({ node, q, kind, page, view, size, recordOrigin }) {
           const box = svgRef.current?.getBoundingClientRect() ?? graph.current.size;
           const width = Math.round(box.width);
-          const resized = size.width !== width || size.height !== Math.round(box.height);
-          setCamera({ node, view: resized ? fitToWidth(view, width) : view });
+          const height = Math.round(box.height);
+          const resized = size.width !== width || size.height !== height;
+          setCamera({ node, view: resized ? fitToCanvas(view, { width, height }) : view });
           setShelf({ node, q, kind, page });
           setRecordOrigin(recordOrigin);
         },
@@ -501,13 +429,13 @@ export function WorldMap({
       const height = Math.round(box.height);
       const { size: last, node, q, kind, view } = graph.current;
       if (!width || !height || (last.width === width && last.height === height)) return;
-      const fit = fitToWidth(view, width);
+      const fit = fitToCanvas(view, { width, height });
       if (fit !== view) setCamera({ node, view: fit });
       const active = document.activeElement;
       if (active && svg.parentElement?.contains(active) && active.matches(":focus-visible")) {
         graphFocus.current = active;
         // Keep the same keyed SVG node mounted when its ring becomes pages.
-        if (last.width >= COMPACT_WIDTH && width < COMPACT_WIDTH && svg.contains(active)) {
+        if (!compactMap(last) && compactMap({ width, height }) && svg.contains(active)) {
           const index = [...svg.querySelectorAll(".wm-node")].indexOf(active) - 1;
           if (index >= 0) setShelf({ node, q, kind, page: Math.floor(index / COMPACT_PAGE_SIZE) });
         }
@@ -524,14 +452,12 @@ export function WorldMap({
     };
   }, [isMap]);
   const pageScroll = compact && view.zoom <= 1;
-  const graphWidth = compact ? size.width : 1000;
-  const graphHeight = compact ? size.height : 720;
-  const unitPx = Math.min(size.width / graphWidth, size.height / graphHeight);
   const start = page * COMPACT_PAGE_SIZE;
-  const visibleNeighbors = compact
-    ? neighborhood.slice(start, start + COMPACT_PAGE_SIZE)
-    : neighborhood;
-  const nodes = [selected, ...visibleNeighbors];
+  const { graphWidth, graphHeight, orbitTracks, points, labelPx, labelPlan } = useMemo(() => {
+    const visible = compact ? neighborhood.slice(start, start + COMPACT_PAGE_SIZE) : neighborhood;
+    return layoutWorldMap([selected, ...visible], size, isMap);
+  }, [compact, isMap, neighborhood, selected, size, start]);
+  const pointById = useMemo(() => new Map(points.map((p) => [p.id, p])), [points]);
   const drag = useRef<{
     pointerId: number;
     start: DOMPoint;
@@ -563,160 +489,6 @@ export function WorldMap({
     size,
   ]);
 
-  const totalNeighbors = nodes.length - 1;
-  const orbitTracks =
-    totalNeighbors > 14
-      ? [
-          [175, 130],
-          [305, 215],
-          [425, 292],
-        ]
-      : totalNeighbors > 7
-        ? [
-            [215, 155],
-            [355, 255],
-          ]
-        : [[265, 195]];
-  const ringCount = orbitTracks.length;
-  const angularSlots = Math.max(1, Math.ceil(totalNeighbors / ringCount) * ringCount);
-
-  const points = nodes.map((n, i) => {
-    if (i === 0) return { ...n, x: 0, y: 0 };
-    const slot = i - 1;
-    if (compact) {
-      const bottom = slot >= 2;
-      const centered = (slot === 0 && totalNeighbors === 1) || (slot === 2 && totalNeighbors === 3);
-      return {
-        ...n,
-        x: centered ? 0 : (slot % 2 === 0 ? -1 : 1) * graphWidth * 0.25,
-        y: bottom ? graphHeight * 0.28 : -graphHeight * 0.34,
-      };
-    }
-    const angle = (slot / angularSlots) * Math.PI * 2 - Math.PI / 2;
-    const tier = slot % ringCount;
-    const [rx, ry] = orbitTracks[tier];
-    return {
-      ...n,
-      x: Number((Math.cos(angle) * rx).toFixed(3)),
-      y: Number((Math.sin(angle) * ry).toFixed(3)),
-    };
-  });
-
-  const pointById = useMemo(() => new Map(points.map((p) => [p.id, p])), [points]);
-  const labelPx = (chosen: boolean) => (chosen ? 17 : 12.25) / unitPx;
-  const labelPlan = (() => {
-    if (compact || !isMap) return new Map<string, LabelPlace>();
-    type Box = { l: number; t: number; r: number; b: number };
-    const halfWidth = size.width / unitPx / 2;
-    const halfHeight = size.height / unitPx / 2;
-    const viewport = { l: -halfWidth, t: -halfHeight, r: halfWidth, b: halfHeight };
-    const overlap = (p: Box, q: Box) =>
-      Math.max(0, Math.min(p.r, q.r) - Math.max(p.l, q.l)) *
-      Math.max(0, Math.min(p.b, q.b) - Math.max(p.t, q.t));
-    const disc = (x: number, y: number, chosen: boolean): Box => {
-      const r = chosen ? 28 : 10;
-      return { l: x - r, t: y - r, r: x + r, b: y + r };
-    };
-    const plan = new Map<string, LabelPlace>();
-    const placed = new Map<string, Box>();
-    const pending = new Map(points.map((p, i) => [p.id, disc(p.x, p.y, i === 0)]));
-    const placeOne = (p: (typeof points)[number], i: number) => {
-      const chosen = i === 0;
-      const font = labelPx(chosen);
-      const step = font * 1.22;
-      const gap = (chosen ? 28 : 10) + (chosen ? 9 : 6) / unitPx;
-      const own = disc(p.x, p.y, chosen);
-      pending.delete(p.id);
-      const settings = chosen
-        ? [mapLabel(p.title, 11, false)]
-        : [mapLabel(p.title, 8.5, false), mapLabel(p.title, 5, false)];
-      const length = Math.hypot(p.x, p.y * 1.35) || 1;
-      const across = p.x / length;
-      const sides: LabelPlace["anchor"][] = chosen
-        ? ["middle"]
-        : Math.abs(across) >= 0.5
-          ? [
-              across > 0 ? "start" : "end",
-              p.y > 0 ? "below" : "above",
-              p.y > 0 ? "above" : "below",
-              across > 0 ? "end" : "start",
-            ]
-          : [
-              p.y > 0 ? "below" : "above",
-              across >= 0 ? "start" : "end",
-              across >= 0 ? "end" : "start",
-              p.y > 0 ? "above" : "below",
-            ];
-      let best: { place: LabelPlace; clipping: number; cost: number; box: Box } | undefined;
-      for (const lines of settings) {
-        const width = Math.max(...lines.map(labelMeasure)) * font * 1.06;
-        const height = (lines.length - 1) * step + font * 1.45;
-        const shifts = [0, -0.62, 0.62];
-        const tries: [LabelPlace["anchor"], number][] = sides.flatMap((side) =>
-          side === "start" || side === "end"
-            ? shifts.map((shift): [LabelPlace["anchor"], number] => [side, shift])
-            : [
-                [side, 0],
-                [side, -0.5],
-                [side, 0.5],
-              ],
-        );
-        for (const [side, shift] of tries) {
-          const below = side === "middle" || side === "below";
-          const y = below
-            ? gap + font * 0.86
-            : side === "above"
-              ? -gap - (lines.length - 1) * step - font * 0.22
-              : font * 0.34 - ((lines.length - 1) * step) / 2 + shift * (height + 12);
-          const x =
-            side === "start"
-              ? gap
-              : side === "end"
-                ? -gap
-                : below || side === "above"
-                  ? shift * width
-                  : 0;
-          const left = side === "start" ? x : side === "end" ? x - width : x - width / 2;
-          const text = {
-            l: p.x + left,
-            t: p.y + y - font * 1.12,
-            r: p.x + left + width,
-            b: p.y + y - font * 1.12 + height,
-          };
-          const pad = 4 / unitPx;
-          const paintedText = {
-            l: text.l - pad,
-            t: text.t - pad,
-            r: text.r + pad,
-            b: text.b + pad,
-          };
-          const clipping =
-            (paintedText.r - paintedText.l) * (paintedText.b - paintedText.t) -
-            overlap(paintedText, viewport);
-          const box = {
-            l: Math.min(own.l, text.l) - pad,
-            t: Math.min(own.t, text.t) - pad,
-            r: Math.max(own.r, text.r) + pad,
-            b: Math.max(own.b, text.b) + pad,
-          };
-          let cost = 0;
-          for (const [id, other] of placed) if (id !== p.id) cost += overlap(box, other);
-          for (const other of pending.values()) cost += overlap(box, other);
-          if (!best || clipping < best.clipping || (clipping === best.clipping && cost < best.cost))
-            best = { place: { x, y, anchor: side, lines }, clipping, cost, box };
-          if (clipping === 0 && cost === 0) break;
-        }
-        if (best?.clipping === 0 && best.cost === 0) break;
-      }
-      if (best) {
-        plan.set(p.id, best.place);
-        placed.set(p.id, best.box);
-      }
-    };
-    points.forEach(placeOne);
-    for (let round = 0; round < 3; round += 1) points.forEach((p, i) => i > 0 && placeOne(p, i));
-    return plan;
-  })();
   // The viewBox uses rounded measurements. Allow for the half pixel lost at
   // either dimension so the transparent tap target is at least 44 CSS px.
   const hitUnit = Math.min((size.width - 0.5) / graphWidth, (size.height - 0.5) / graphHeight);
@@ -840,7 +612,7 @@ export function WorldMap({
   const zoom = (by: number) => {
     const next = Math.max(0.45, Math.min(2, Math.round((view.zoom + by) * 100) / 100));
     if (next !== view.zoom)
-      setCamera({ node: selected.id, view: fitToWidth({ ...view, zoom: next }, size.width) });
+      setCamera({ node: selected.id, view: fitToCanvas({ ...view, zoom: next }, size) });
   };
   const revealNode = (target: SVGGElement) => {
     cancelPan();
@@ -887,6 +659,10 @@ export function WorldMap({
     else target.focus({ preventScroll: true });
   };
   const selectedOptic = KIND_OPTICS[selected.kind];
+  // Reuse the small picture from the directory only for the central record.
+  // All surrounding nodes keep the compact glyphs, including before hydration.
+  const portrait = isMap ? rowPortrait(selected)?.src : undefined;
+  const portraitRadius = compact ? 17 : 25;
   const isFiltering = Boolean(q.trim()) || kind !== "all";
   const nodeById = useMemo(() => new Map(WORLD_MAP_NODES.map((n) => [n.id, n])), []);
   const matchedIds = useMemo(() => new Set(results.map((n) => n.id)), [results]);
@@ -1359,6 +1135,9 @@ export function WorldMap({
                 }}
               >
                 <defs>
+                  <clipPath id="wm-centre-portrait">
+                    <circle r={portraitRadius} />
+                  </clipPath>
                   <radialGradient id="wm-core">
                     <stop offset="0%" stopColor={selectedOptic.stroke} stopOpacity=".22" />
                     <stop offset="45%" stopColor="#7ae8ff" stopOpacity=".07" />
@@ -1487,6 +1266,22 @@ export function WorldMap({
                       <circle className="wm-node-hit" r={hitRadius(i === 0 ? 36 : 22)} />
                       <circle className="wm-node-disc" r={i === 0 ? (compact ? 20 : 28) : 10} />
                       {renderNodeGlyph(p.kind, i === 0)}
+                      {i === 0 && portrait && (
+                        <image
+                          key={portrait}
+                          className="wm-centre-portrait"
+                          aria-hidden="true"
+                          pointerEvents="none"
+                          href={recordImage(portrait, "row").src}
+                          x={-portraitRadius}
+                          y={-portraitRadius}
+                          width={portraitRadius * 2}
+                          height={portraitRadius * 2}
+                          preserveAspectRatio="xMidYMin slice"
+                          clipPath="url(#wm-centre-portrait)"
+                          onError={(event) => { event.currentTarget.style.display = "none"; }}
+                        />
+                      )}
                       {compact ? (
                         <text y={i === 0 ? 39 : 27} textAnchor="middle">
                           {mapLabel(p.title, graphWidth, compact).map((line, index) => (
@@ -1538,7 +1333,7 @@ export function WorldMap({
                     ‹
                   </button>
                   <span role="status">
-                    接続 {start + 1}–{start + visibleNeighbors.length} / {neighborhood.length}
+                    接続 {start + 1}–{start + points.length - 1} / {neighborhood.length}
                   </span>
                   <button
                     type="button"

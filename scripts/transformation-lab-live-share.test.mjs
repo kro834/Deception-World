@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
-import { labSearch, parseLabState } from "../src/lib/transformation-lab-state.js";
+import { advanceLab, labSearch, parseLabState } from "../src/lib/transformation-lab-state.js";
+import { createLabLeave, LAB_LEAVE_EVENT, LAB_LEAVE_FROM } from "../src/lib/transformation-lab-leave.ts";
+import { SuitLeave } from "../src/lib/rexonance-suit-leave.ts";
 
 const filename = new URL(
   "../src/components/transformation-lab/transformation-lab.tsx",
@@ -20,6 +22,8 @@ const source = ts.createSourceFile(
 function findBody(node, find) {
   return find(node) ?? ts.forEachChild(node, (child) => findBody(child, find));
 }
+const byName = (name) => findBody(source, (node) =>
+  ts.isVariableDeclaration(node) && node.name.getText(source) === name ? node.initializer : null);
 const copy = findBody(source, (node) =>
   ts.isVariableDeclaration(node) && node.name.getText(source) === "copy" ? node.initializer : null,
 );
@@ -65,7 +69,7 @@ test("copying live freezes the pending rendered moment, link and confirmation to
     opening: { current: false },
     copyRequest: { current: 0 },
     stopPlayback,
-    leave: { cancel: () => (cancelledLeaves += 1) },
+    cancelLeave: () => (cancelledLeaves += 1),
     leaveThen: () => false,
     setState: (state) => committed.push(state),
     setPlaying: (value) => playing.push(value),
@@ -103,8 +107,6 @@ test("copying live freezes the pending rendered moment, link and confirmation to
 });
 
 test("opening the site menu dismisses late opening playback, deferred replay and the active clock", () => {
-  const byName = (name) => findBody(source, (node) =>
-    ts.isVariableDeclaration(node) && node.name.getText(source) === name ? node.initializer : null);
   const changeMenu = byName("changeMenuOpen");
   assert.ok(changeMenu && ts.isCallExpression(changeMenu), "use the lab's real menu callback");
   for (const control of ["SideMenuLayer", "SideMenuTrigger"]) {
@@ -125,11 +127,18 @@ test("opening the site menu dismisses late opening playback, deferred replay and
     ready: true, playing: false, direction: 1, state,
     document: { hidden: false }, current: { current: state }, opening: { current: true },
     stopPlayback: { current: () => { stops += 1; } },
-    leave: { cancel: () => { deferred = undefined; } },
-    leaveThen: (restart) => { deferred = restart; return true; },
+    pendingLeave: { current: null }, awaitingLoopEndpoint: { current: false }, setReplayWaiting: () => {},
+    stages: { current: null },
+    leave: {
+      ask: (_stage, finish) => { deferred = finish; return true; },
+      cancel: () => { deferred = undefined; },
+    },
     setState: (update) => Object.assign(state, update(state)),
     setPlaying: (next) => playing.push(next), setMenuOpen: (next) => menus.push(next),
   };
+  for (const name of ["clearLeave", "cancelLeave", "leaveThen"]) {
+    scope[name] = evaluate(byName(name).arguments[0], scope);
+  }
   const menu = evaluate(changeMenu.arguments[0], scope);
   const ready = evaluate(whenReady, scope);
   const play = evaluate(byName("play"), scope);
@@ -155,4 +164,94 @@ test("opening the site menu dismisses late opening playback, deferred replay and
   state.progress = 0.6;
   play();
   assert.equal(playing.at(-1), true, "a new explicit play is still honored");
+});
+
+test("the automatic exit starts once the stage has committed the exact completed playhead", () => {
+  const state = parseLabState("?at=0.999&loop=1");
+  const stage = new EventTarget();
+  const suit = new SuitLeave();
+  const leave = createLabLeave();
+  const frames = new Map();
+  let frameId = 0;
+  let stageProgress = state.progress;
+  let now = 116.7;
+  const requests = [];
+  stage.addEventListener(LAB_LEAVE_EVENT, (event) => {
+    event.preventDefault();
+    requests.push(stageProgress);
+    suit.begin("retract", now, event.detail.done);
+  });
+  const scope = {
+    state, playing: true, ready: true, direction: 1,
+    current: { current: state }, stopPlayback: { current: null },
+    stages: { current: { querySelector: () => stage } },
+    pendingLeave: { current: null }, awaitingLoopEndpoint: { current: false }, leave, advanceLab,
+    opening: { current: false }, LAB_LEAVE_FROM,
+    setReplayWaiting() {},
+    setPlaying: (value) => { scope.playing = value; },
+    setState: (value) => { scope.state = value; },
+    requestAnimationFrame: (callback) => {
+      frames.set(++frameId, callback);
+      return frameId;
+    },
+    cancelAnimationFrame: (id) => frames.delete(id),
+  };
+  for (const name of ["clearLeave", "leaveThen"]) {
+    scope[name] = evaluate(byName(name).arguments[0], scope);
+  }
+  const tick = (time) => {
+    const [id, callback] = frames.entries().next().value;
+    frames.delete(id);
+    callback(time);
+  };
+  const stop = evaluate(clock, scope)();
+  try {
+    tick(100);
+    tick(116.7);
+    assert.equal(scope.state.progress, 1);
+    assert.deepEqual(requests, [], "a clock frame cannot start the exit before the stage receives 1");
+    assert.equal(suit.step(116.7, stageProgress, true, 1300, 0), "");
+
+    // React visits the child layout effect first, committing the exact endpoint
+    // to the stage before the parent layout effect may ask the suit to leave.
+    stageProgress = scope.state.progress;
+    const commit = findBody(source, (node) => {
+      if (!ts.isCallExpression(node) || node.expression.getText(source) !== "useLayoutEffect") return null;
+      const effect = node.arguments[0];
+      return effect?.getText(source).includes("awaitingLoopEndpoint.current") ? effect : null;
+    });
+    assert.ok(commit, "use the lab's actual endpoint commit");
+    evaluate(commit, scope)();
+    assert.deepEqual(requests, [1]);
+    assert.equal(suit.step(133.4, stageProgress, true, 1300, 0), "play");
+    assert.equal(suit.step(1450, stageProgress, true, 1300, 0), "hold");
+    assert.equal(scope.state.progress, 0);
+    assert.equal(scope.playing, true);
+    assert.equal(frames.size, 1, "the loop resumes without using any elapsed time from the exit");
+    tick(1467);
+    assert.equal(scope.state.progress, 0, "the first resumed frame starts a fresh clock sample");
+    suit.step(1467, 0, true, 1300, 0);
+
+    // A rewind in the next endpoint's commit window uses that same exit and
+    // supersedes the loop's continuation without starting a premature exit.
+    stageProgress = 0.999;
+    scope.current.current = { ...scope.state, progress: stageProgress };
+    now = 1484;
+    tick(now);
+    scope.change = (patch) => { scope.state = { ...scope.state, ...patch }; };
+    evaluate(byName("rewind"), scope)();
+    assert.equal(scope.pendingLeave.current.kind, "rewind");
+    assert.deepEqual(requests, [1]);
+    stageProgress = scope.state.progress;
+    evaluate(commit, scope)();
+    assert.deepEqual(requests, [1, 1]);
+    assert.equal(suit.step(1485, stageProgress, true, 1300, 0), "play");
+    assert.equal(suit.step(2800, stageProgress, true, 1300, 0), "hold");
+    assert.equal(scope.state.progress, 0);
+    assert.equal(scope.playing, false);
+    assert.equal(frames.size, 0, "rewind replaces the automatic continuation");
+  } finally {
+    stop();
+    leave.cancel();
+  }
 });

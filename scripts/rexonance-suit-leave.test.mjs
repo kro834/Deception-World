@@ -453,9 +453,12 @@ test("the lab's replay asks the stage, waits for the suit, and is called off by 
       done = event.detail.done;
     });
     let ran = 0;
-    leave.ask(stage, () => (ran += 1));
+    let aborted = 0;
+    leave.ask(stage, () => (ran += 1), () => (aborted += 1));
     done(false);
+    done(true);
     assert.equal(ran, 0);
+    assert.equal(aborted, 1, "only the first answer clears the caller's pending state");
     assert.equal(leave.pending, false);
   }
   // A stage that took the question and never answers is not waited for.
@@ -539,27 +542,28 @@ test("the lab's replays over the finished suit: 最初へ, 再生 from the end, 
   // A comparison stands still on both sides and asks nothing.
   assert.match(
     lab,
-    /const leaveThen = useCallback\(\s*\(then: \(\) => void\) => \{\s*if \(current\.current\.compare\) return false;\s*const stage = stages\.current\?\.querySelector<HTMLElement>\("\.lab-side-a \.lab-engine"\) \?\? null;\s*return leave\.ask\(stage, then\);/,
+    /const leaveThen = useCallback\(\s*\(kind: LeaveRequest\["kind"\], finish: \(\) => void\) => \{\s*if \(current\.current\.compare\) return false;[\s\S]*?if \(awaitingLoopEndpoint\.current\) return true;\s*const stage = stages\.current\?\.querySelector<HTMLElement>\("\.lab-side-a \.lab-engine"\) \?\? null;/,
   );
+  assert.match(lab, /if \(leave\.ask\(stage, finishLeave, abortLeave\)\) return true;/);
+  assert.match(lab, /const abortLeave = \(\) => \{\s*clearLeave\(\);\s*setPlaying\(false\);\s*\};/);
   // 最初へ over the finished suit.
   assert.match(
     lab,
-    /const rewind = \(\) => \{\s*if \(state\.progress >= LAB_LEAVE_FROM && leaveThen\(\(\) => change\(\{ progress: 0 \}\)\)\) \{\s*setPlaying\(false\);\s*return;\s*\}\s*change\(\{ progress: 0 \}\);\s*\};/,
+    /const rewind = \(\) => \{\s*opening\.current = false;\s*stopPlayback\.current\?\.\(\);\s*if \(current\.current\.progress >= LAB_LEAVE_FROM && leaveThen\("rewind", \(\) => change\(\{ progress: 0 \}\)\)\) \{\s*setPlaying\(false\);\s*return;\s*\}\s*change\(\{ progress: 0 \}\);\s*\};/,
   );
   assert.match(lab, /<button onClick=\{rewind\}>最初へ<\/button>/);
   // 再生 from the end, forward.
-  assert.match(lab, /if \(direction > 0 && leaveThen\(restart\)\) return;\s*restart\(\);/);
-  // The loop's wrap, forward: the playhead held at the end meanwhile.
-  assert.match(
-    lab,
-    /if \(\s*direction > 0 &&\s*leaveThen\(\(\) => \{\s*wrap\(\);\s*if \(stopped\) return;\s*previous = 0;\s*frame = requestAnimationFrame\(tick\);\s*\}\)\s*\)\s*return;\s*wrap\(\);/,
-  );
+  assert.match(lab, /if \(direction > 0 && leaveThen\("replay", restart\)\) return;\s*cancelLeave\(\);\s*restart\(\);/);
+  // Only the forward Rexonance loop defers to the stage's completed playhead.
+  assert.match(lab, /if \(direction > 0 && rider === "rexonance" && !compare\) \{/);
+  assert.match(lab, /awaitingLoopEndpoint\.current = true;\s*leaveThen\("loop", \(\) => \{\s*wrap\(\);\s*if \(stopped\) return;\s*previous = 0;\s*frame = requestAnimationFrame\(tick\);\s*\}\);\s*setState\(current\.current\);\s*return;/);
+  // The child publishes the exact stage playhead in its layout commit.
+  const stage = read("src/components/transformation-lab/lab-stage.tsx");
+  assert.match(stage, /useLayoutEffect\(\(\) => \{\s*playhead\.current = progress;\s*host\.current\?\.dispatchEvent\(new Event\("rexonance:assembly-frame"\)\);\s*\}, \[progress\]\);/);
   // The reader's hand on the playhead or the stage calls it off first.
-  assert.match(
-    lab,
-    /if \("progress" in patch \|\| "rider" in patch \|\| "compare" in patch\) leave\.cancel\(\);/,
-  );
-  assert.match(lab, /writer\.cancel\(\);\s*leave\.cancel\(\);\s*setState\(parseLabState\(location\.search\)\);/);
+  assert.match(lab, /const change = \(patch: Partial<LabState>\) => \{\s*\/\/[^\n]+\s*opening\.current = false;\s*stopPlayback\.current\?\.\(\);\s*cancelLeave\(\);\s*setPlaying\(false\);\s*setCopyResult\(null\);\s*setState\(/);
+  assert.match(lab, /const cancelLeave = useCallback\(\(\) => \{\s*clearLeave\(\);\s*leave\.cancel\(\);/);
+  assert.match(lab, /const restore = \(\) => \{\s*writer\.cancel\(\);\s*stopPlayback\.current\?\.\(\);\s*cancelLeave\(\);[\s\S]*?if \(atLab\(\)\) setState\(parseLabState\(location\.search\)\);\s*\};/);
   assert.match(lab, /useEffect\(\(\) => \(\) => leave\.cancel\(\), \[leave\]\);/);
 });
 

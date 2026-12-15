@@ -171,6 +171,35 @@ function routedReader({ lateNative = false } = {}) {
 
 const scene = "#dream-case-0-paragraph-1";
 
+test("a paragraph lands on full-size paper even after closing and reselecting its own hash", () => {
+  const h = routedReader();
+  const target = h.targets[scene.slice(1)];
+  const fold = h.chapters[0];
+  const finished = [];
+  const paper = {
+    getAnimations() {
+      assert.equal(fold.open, true);
+      return ["ring-expand-child", "dream-case-open", "ring-dream-rise"].map((animationName) => ({
+        animationName,
+        playState: "running",
+        finish: () => finished.push(animationName),
+      }));
+    },
+  };
+  target.closest = (selector) => selector === ".dream-story-case-body" ? paper : fold;
+  h.route(scene, "hit");
+  assert.deepEqual(finished, ["ring-expand-child", "dream-case-open"]);
+  fold.open = false;
+  h.rootListeners.get("toggle")({ target: { matches: () => true } });
+  assert.equal(fold.open, false);
+  h.route(scene, "hit", null);
+  assert.deepEqual(finished, ["ring-expand-child", "dream-case-open", "ring-expand-child", "dream-case-open"]);
+  fold.open = false;
+  h.route("#dream-case-0", "title");
+  assert.equal(finished.length, 4, "a chapter title keeps its own opening motion");
+  h.cleanup();
+});
+
 test("only actual Dream chapter and paragraph hits reveal a case, even on a same-URL revisit", () => {
   const h = routedReader();
   h.route(scene, "wrong-page", "PUSH", "/world");
