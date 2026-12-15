@@ -20,13 +20,13 @@ export const Route = createFileRoute("/dream-chapter")({
       {
         name: "description",
         content:
-          "本編1年前の正史を描く映画第一作『ドリームチャプター』公式サイト。シエル・東風谷慶弥・怪作と幻想郷の住人が交わるCase 0〜Case 5『Take back the SAKU.』のあらすじ、夢境×現実の時系列記録、人物資料、ドルミネンス機密記録を収録。",
+          "本編1年前の正史を描く映画第一作『ドリームチャプター』公式サイト。シエル・東風谷慶弥・怪作と幻想郷の住人が交わるCase 0〜Case 6『Resist Despair.』のあらすじ、夢境×現実の時系列記録、人物資料、ドルミネンス機密記録を収録。",
       },
       { property: "og:title", content: "DREAM CHAPTER｜Deception World" },
       {
         property: "og:description",
         content:
-          "本編1年前の正史を描く映画第一作『ドリームチャプター』公式サイト。Case 0〜Case 5『Take back the SAKU.』の記録と人物・機密資料を収録。",
+          "本編1年前の正史を描く映画第一作『ドリームチャプター』公式サイト。Case 0〜Case 6『Resist Despair.』の記録と人物・機密資料を収録。",
       },
       { property: "og:image", content: "/dream-chapter-poster-03.jpeg" },
     ],

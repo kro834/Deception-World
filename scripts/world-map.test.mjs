@@ -538,11 +538,30 @@ test("World's latest event opens its own paragraph and uses that paragraph as ev
   assert.equal(alarm.href, "/world#wa-event-05-18");
   assert.equal(alarm.excerpt, ep5.synopsis[17]);
   assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === alarm.id).evidence, alarm.href);
-  // EP6, from the owner's flow document, is now the newest record.
-  const latest = graph.WORLD_MAP_NODES.find((node) => node.id === "event:06:13");
-  assert.equal(latest.href, "/world#wa-event-06-14");
+  const sixth = graph.WORLD_MAP_NODES.find((node) => node.id === "event:06:13");
+  assert.equal(sixth.href, "/world#wa-event-06-14");
+  assert.equal(sixth.excerpt, sources.WORLD_EPISODE_NOTES.find(c => c.no === "06").synopsis.at(-1));
+  assert.equal(graph.WORLD_MAP_EDGES.find(e => e.to === sixth.id).evidence, sixth.href);
+  const latest = graph.WORLD_MAP_NODES.find((node) => node.id === "event:07:7");
+  assert.equal(latest.href, "/world#wa-event-07-08");
   assert.equal(latest.excerpt, sources.WORLD_EPISODE_NOTES.at(-1).synopsis.at(-1));
   assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === latest.id).evidence, latest.href);
+});
+
+test("December 15 links the new fronts to their own chapters and witnesses", () => {
+  const dream = graph.WORLD_MAP_TIMELINE_ERAS.find(e => e.id === "era-dream-saku");
+  assert.equal(dream.sourceHref, "/dream-chapter#dream-case-6");
+  assert.equal(dream.fronts.at(-1).id, "dream-case-6");
+  assert.equal(graph.WORLD_MAP_TIMELINE_ERAS.at(-1).episodeHref, "/world/ep/07");
+  assert.deepEqual(graph.filterMapNodes("CASE 06", "chapter").map(n => n.id), ["dream-chapter:6"]);
+  assert.deepEqual(graph.filterMapNodes("EP.07", "chapter").map(n => n.id), ["chapter:07"]);
+  const scenes = graph.WORLD_MAP_NODES.filter(n => n.id.startsWith("event:07:"));
+  assert.equal(scenes.length, 8);
+  for (const scene of scenes) {
+    const cast = graph.WORLD_MAP_EDGES.filter(e => e.to === scene.id && e.label === "場面に登場");
+    assert.ok(cast.length && cast.every(e => e.evidence === scene.href));
+    assert.equal(cast.some(e => e.from === "dossier:cipher"), scene.excerpt.includes("リュシアン"));
+  }
 });
 
 test("explicit graph selection wins over the original dossier source on subsequent navigation", () => {

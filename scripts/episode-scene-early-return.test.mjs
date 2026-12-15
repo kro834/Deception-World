@@ -203,6 +203,8 @@ test("only a recent exact file and episode referrer can claim the scene", () => 
   const visit = readEpisodeSceneDocumentVisit(pending(), dossier, origin, "entry-a", now);
   assert.deepEqual(visit?.origin, { pathname: "/world/ep/06", hash });
   assert.equal(visit?.sourceHasSceneHash, true);
+  const seventh = origin.replace("06", "07");
+  assert.equal(readEpisodeSceneDocumentVisit(pending({ source: seventh }), dossier, seventh, "entry-a", now)?.origin.pathname, "/world/ep/07");
   assert.equal(
     readEpisodeSceneDocumentVisit(pending({ source: origin }), dossier, origin, "entry-a", now)
       ?.sourceHasSceneHash,
@@ -215,7 +217,7 @@ test("only a recent exact file and episode referrer can claim the scene", () => 
     [pending(), dossier, origin, now - 1],
     [pending(), dossier, origin, now + 120_000],
     [pending({ hash: "archive" }), dossier, origin, now],
-    [pending({ source: origin.replace("06", "07") }), dossier, origin.replace("06", "07"), now],
+    [pending({ source: origin.replace("06", "08") }), dossier, origin.replace("06", "08"), now],
   ])
     assert.equal(readEpisodeSceneDocumentVisit(raw, href, referrer, "entry-a", time), undefined);
 

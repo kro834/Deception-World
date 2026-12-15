@@ -1463,7 +1463,11 @@ test("the library hub picks up where the reader left off and dates the history",
   assert.equal(resume.entry.id, "dream-case-2");
   assert.equal(resume.next.id, "dream-case-3");
   assert.equal(
-    nextChapter(LIBRARY_ENTRIES.find((entry) => entry.id === "dream-case-5")),
+    nextChapter(LIBRARY_ENTRIES.find((entry) => entry.id === "dream-case-5"))?.id,
+    "dream-case-6",
+  );
+  assert.equal(
+    nextChapter(LIBRARY_ENTRIES.find((entry) => entry.id === "dream-case-6")),
     undefined,
   );
   assert.equal(continueReading({ version: 1, bookmarks: [], recent: [] }), undefined);

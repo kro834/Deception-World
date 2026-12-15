@@ -778,7 +778,7 @@
 
 .dream-page .dream-chapter-stage-chapters {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: clamp(6px, 1.25vw, 16px);
 }
 
@@ -1495,7 +1495,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-track 
 
 html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1821,10 +1821,10 @@ html[data-family="dream"]
   }
 }
 
-/* Portrait Tablet (701px - 1000px): 3x2 node grid + single-column lanes */
+/* Portrait tablet (701px - 1000px): four node columns and single-column lanes */
 @media (max-width: 1000px) {
   html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-nodes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   html[data-family="dream"] main.dream-page.dream-page .dream-chrono-bridge-lanes {

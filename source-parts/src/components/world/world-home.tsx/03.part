@@ -517,8 +517,6 @@
           best = i;
         }
       });
-      // The sealed next-episode card sits after the records but is not one.
-      best = Math.min(best, EPISODES.length - 1);
       setEpisode((cur) => (cur === best ? cur : best));
     };
     const settleScroll = () => {

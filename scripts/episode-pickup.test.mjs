@@ -48,7 +48,7 @@ test("EP1 and EP2 expose the five requested thumbnail pickup records", () => {
   );
 });
 
-test("EP4 links its six forms and EP5 and EP6 each feature their designated character", () => {
+test("EP4 links its six forms and EP5–7 each feature their designated character", () => {
   const source = ts.createSourceFile(
     "world-home.tsx",
     worldHome,
@@ -90,6 +90,7 @@ test("EP4 links its six forms and EP5 and EP6 each feature their designated char
   for (const [no, label, to] of [
     ["05", "ヴァルグ", "/characters/dante"],
     ["06", "仮面ライダーレクソナンスサーガ", "/rexonance-saga"],
+    ["07", "リュシアン・ヴァレール/仮面ライダーサイファー", "/riders/cipher"],
   ]) {
     const record = declaration.initializer.elements.find((node) => property(node, "no").text === no);
     const cast = property(record, "pickups").elements;

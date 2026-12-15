@@ -25,7 +25,7 @@ import { wordPortalNodes, wordPortalRecord } from "../src/lib/word-portal-text.t
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-/** The 25 marks after the December 12 EP.06 revision: name ¶n, first mention per record. */
+/** First whole-unit mention per episode, in paragraph order. */
 const FIXTURE = {
   "01": "月城悠真 1|ベル・アレイン 1|ローア 2|レックス・ロワ 2|リームー 2|無神千桐 3|在原華火 3|紅城真守 3|ジェームズ・スミス 3",
   "02": "ローア 1|リームー 1",
@@ -33,6 +33,7 @@ const FIXTURE = {
   "04": "ローア 1|夜明護尊 2|シュザ 6|無神千桐 15",
   "05": "シュザ 1|月城悠真 10|ローア 10",
   "06": "月城悠真 3|ローア 12",
+  "07": "",
 };
 
 test("the marked names are the roster rows filed under a dossier, nothing else", () => {
@@ -69,7 +70,7 @@ test("each episode record marks the first whole-unit mention of each name", () =
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map((episode) => episode.no),
     Object.keys(FIXTURE),
-    "batch 1 covers EP.01-06 only (EP.07 is sealed and has no synopsis)",
+    "every published episode has an independently pinned fixture",
   );
   let total = 0;
   for (const episode of WORLD_EPISODE_NOTES) {
@@ -948,6 +949,7 @@ const B2_FIXTURE = {
     "04": "碧栄 1|天守閣 6",
     "05": "天守閣 1",
     "06": "",
+    "07": "悠真の夢 5|碧栄 6",
   },
   term: {
     "01": "",
@@ -956,6 +958,7 @@ const B2_FIXTURE = {
     "04": "ネクストピース 1|反管理権限 4|管理権限 8|ナイトメア 9",
     "05": "ナイトメア 2|マキャベルゴアナイトメア 4|反管理権限 5|管理権限 11",
     "06": "反管理権限 6",
+    "07": "マキャベルゴアナイトメア 5",
   },
 };
 /** A record's marks of one kind in reading order: "name ¶n". */
@@ -1010,8 +1013,8 @@ test("b2 (b2): the synopsis records mark places and terms as the term map says",
       0,
     );
   assert.equal(count("person"), 25);
-  assert.equal(count("place"), 9);
-  assert.equal(count("term"), 13);
+  assert.equal(count("place"), 11);
+  assert.equal(count("term"), 14);
 });
 
 test("b2 (f): no paragraph carries more than one mark per 42 characters", () => {
@@ -1226,7 +1229,7 @@ test("b2 forms: ヴィンクルムサーガ at EP.03 ¶2; forms never move anoth
   const forms = WORLD_EPISODE_NOTES.map((episode) =>
     kindMarks(wordPortalRecord(episode.synopsis), "form").join("|"),
   );
-  assert.deepEqual(forms, ["", "", "ヴィンクルムサーガ 2", "", "", ""]);
+  assert.deepEqual(forms, ["", "", "ヴィンクルムサーガ 2", "", "", "", ""]);
   // ラストヴィンクルムサーガ (EP.04, EP.05) is the archive's ラストヴィンクルム, never this form.
   for (const episode of WORLD_EPISODE_NOTES.filter((e) => e.no === "04" || e.no === "05"))
     assert.ok(!kindMarks(wordPortalRecord(episode.synopsis), "form").length);
@@ -1342,6 +1345,7 @@ test("b4: each teaser prints the next record's ¶1 with that record's ¶1 marks"
     "03": "ローア|ネクストピース|碧栄",
     "04": "シュザ|天守閣",
     "05": "",
+    "06": "",
   };
   const kinds = { person: 0, place: 0, term: 0, form: 0 };
   WORLD_EPISODE_NOTES.slice(0, -1).forEach((episode, index) => {

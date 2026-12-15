@@ -274,7 +274,7 @@ test("Dolminence catalog specifications retain the supplied exact values", () =>
   );
 });
 
-test("Dream Chapter cases preserve the six requested text-only records", () => {
+test("Dream Chapter cases preserve the seven text-only records", () => {
   const cases = extractExportedArray(dataSource, "DREAM_CASES");
   // Owner (2026-10-27): chapter identities are shared with the lightweight library index.
   const caseRecords = DREAM_CASES.map(({ no, title }) => ({ no, title }));
@@ -286,6 +286,7 @@ test("Dream Chapter cases preserve the six requested text-only records", () => {
     { no: "3", title: "明ける" },
     { no: "4", title: "来たる" },
     { no: "5", title: "叛く" },
+    { no: "6", title: "零れる" },
   ]);
   assert.doesNotMatch(cases, /\b(?:src|image|thumbnail|poster)\s*:/i);
   assert.match(pageSource, /DREAM_CASES\.map/);

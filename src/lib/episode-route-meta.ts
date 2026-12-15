@@ -34,6 +34,11 @@ export const EPISODE_ROUTE_META: readonly { no: string; title: string; src: stri
     title: "REXONANCE",
     src: "/episode-06-rexonance.webp",
   },
+  {
+    no: "07",
+    title: "RAGNAROK",
+    src: "/civilian-cipher-delivery.webp",
+  },
 ];
 
 const latest = EPISODE_ROUTE_META[EPISODE_ROUTE_META.length - 1];

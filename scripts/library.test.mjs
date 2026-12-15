@@ -75,6 +75,10 @@ test("library recognises printed references without matching a digit in another 
     assert.deepEqual(searchLibrary(q).map((entry) => entry.id), ["world-ep-06"], q);
   for (const q of ["CASE 05", "ケース５", "CASE.5", "ＣＡＳＥ ５「叛く」"])
     assert.deepEqual(searchLibrary(q).map((entry) => entry.id), ["dream-case-5"], q);
+  assert.deepEqual(searchLibrary("ＥＰ．０７「RAGNAROK」").map((entry) => entry.id), ["world-ep-07"]);
+  assert.deepEqual(searchLibrary("ケース６「零れる」").map((entry) => entry.id), ["dream-case-6"]);
+  assert.deepEqual(searchLibrary("Resist Despair").map((entry) => entry.id), ["dream-case-6"]);
+  assert.deepEqual(searchLibrary("最新改稿盤").map((entry) => entry.id), ["dream-case-6"]);
   assert.deepEqual(searchLibrary("CASE 20"), []);
   assert.deepEqual(searchLibrary("第5話 ヴァルグ").map((entry) => entry.id), ["world-ep-05"]);
   assert.deepEqual(searchLibrary("第5話", "person"), []);

@@ -34,6 +34,12 @@ export const DREAM_CHAPTERS = [
     no: "5",
     title: "叛く",
     motto: "Take back the SAKU.",
-    lead: "『Take back the SAKU.』最新増補盤。怪作奪還を誓い、十二神将・ドルミネンスとの総力戦へ。",
+    lead: "怪作奪還を誓い、十二神将・ドルミネンスとの総力戦へ。",
+  },
+  {
+    no: "6",
+    title: "零れる",
+    motto: "Resist Despair.",
+    lead: "ドルミネンス本部で、約束を守ろうとする怪作たちに新たな悪夢が迫る。",
   },
 ] as const;

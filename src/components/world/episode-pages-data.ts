@@ -511,6 +511,32 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
       },
     ],
   },
+  {
+    no: "07",
+    title: "RAGNAROK",
+    titleLang: "en",
+    tone: "#f05bcf",
+    // Reuse Lucien's portrait until episode artwork is supplied.
+    key: {
+      src: "/civilian-cipher-delivery.webp",
+      pos: "50% 0%",
+      alt: "スカーズの特務情報官、リュシアン・ヴァレール",
+      width: 960,
+      height: 1280,
+    },
+    cast: [
+      {
+        label: "リュシアン・ヴァレール/仮面ライダーサイファー",
+        src: "/rider-cipher.jpeg",
+        pos: "50% 12%",
+        alt: "仮面ライダーサイファー",
+        width: 1024,
+        height: 1280,
+        to: "/riders/cipher",
+        assets: ["/rider-cipher.jpeg"],
+      },
+    ],
+  },
 ];
 
 /** How many stills the teaser of an episode without published art reserves. */
@@ -537,9 +563,7 @@ export function episodePage(no: string): EpisodePage | undefined {
 }
 
 /** Titles announced ahead of an episode's page; its story stays hidden. */
-const UPCOMING_EPISODE_TITLES: Readonly<Record<string, string>> = {
-  "07": "RAGNAROK",
-};
+const UPCOMING_EPISODE_TITLES: Readonly<Record<string, string>> = {};
 
 export function episodeNeighbours(no: string) {
   const index = EPISODE_PAGES.findIndex((page) => page.no === no);

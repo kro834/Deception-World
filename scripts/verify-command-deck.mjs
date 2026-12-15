@@ -62,8 +62,8 @@ async function checkWorkLinks(page, name) {
     assert.equal(await feature.getAttribute("href"), LATEST_PUBLISHED_EPISODE.href);
     assert.equal(await feature.locator(".command-deck-featured-badge").textContent(), "最新話");
     assert.equal(await feature.locator("strong").textContent(), `${LATEST_PUBLISHED_EPISODE.label}を開く`);
-    const chapterFive = page.locator('.command-deck-chrono-steps a[href="/world/ep/05"]');
-    assert.equal(await chapterFive.locator("strong").textContent(), "EP.01〜EP.05「来訪」");
+    const latest = page.locator(`.command-deck-chrono-steps a[href="${LATEST_PUBLISHED_EPISODE.href}"]`);
+    assert.equal(await latest.locator("strong").textContent(), `EP.01〜${LATEST_PUBLISHED_EPISODE.label}`);
   }
   return panel;
 }

@@ -104,6 +104,25 @@
       },
     ],
   },
+  {
+    no: "07",
+    title: "RAGNAROK",
+    src: "/civilian-cipher-delivery.webp",
+    pos: "50% 0%",
+    alt: "スカーズの特務情報官、リュシアン・ヴァレール",
+    pickups: [
+      {
+        label: "リュシアン・ヴァレール/仮面ライダーサイファー",
+        src: "/rider-cipher.jpeg",
+        pos: "50% 12%",
+        alt: "仮面ライダーサイファー",
+        width: 1024,
+        height: 1280,
+        to: "/riders/cipher",
+        assets: ["/rider-cipher.jpeg"],
+      },
+    ],
+  },
 ];
 
 function scrollAxisX(scroller: HTMLElement | null, child: HTMLElement | null) {

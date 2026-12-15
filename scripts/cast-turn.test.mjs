@@ -52,9 +52,9 @@ test("the pairs module is generated from the records and is up to date", () => {
   }
 });
 
-test("EP cast: one mechanical pairing rule over all 17 rows; batch 1 turns EP.01's two", () => {
+test("EP cast: one mechanical pairing rule over all 18 rows; named pairs turn in EP.01 and EP.07", () => {
   const rows = readEpisodeCast();
-  assert.equal(rows.length, 17);
+  assert.equal(rows.length, 18);
   const outcome = rows.map((row) => {
     const pair = castPair(row);
     return [row.no, row.label, pair ? pair.person : null, pair ? pair.personImg : null, pair?.labelParts ?? null];
@@ -77,10 +77,11 @@ test("EP cast: one mechanical pairing rule over all 17 rows; batch 1 turns EP.01
     ["04", "仮面ライダーレディック 犭フォーム", null, null, null],
     ["05", "ヴァルグ", null, null, null],
     ["06", "仮面ライダーレクソナンスサーガ", null, null, null],
+    ["07", "リュシアン・ヴァレール/仮面ライダーサイファー", "リュシアン・ヴァレール", "/civilian-cipher.jpeg", ["リュシアン・ヴァレール", "/仮面ライダーサイファー"]],
   ]);
   assert.deepEqual(
     rows.filter((row) => castTurn(row)).map((row) => row.label),
-    ["リームー/仮面ライダーフリート", "紅城真守/仮面ライダーアルゲノム"],
+    ["リームー/仮面ライダーフリート", "紅城真守/仮面ライダーアルゲノム", "リュシアン・ヴァレール/仮面ライダーサイファー"],
     "batch 1: only labels that already name both sides",
   );
 });

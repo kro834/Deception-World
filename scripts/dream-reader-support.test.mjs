@@ -329,7 +329,7 @@ test("versioned storage validates current chapter and paragraph bounds without i
     {},
     { caseNo: "0", paragraph: 4 },
     { caseNo: "5", paragraph: lastParagraph + 1 },
-    { caseNo: "6", paragraph: 1 },
+    { caseNo: "7", paragraph: 1 },
     { caseNo: "5", paragraph: "4" },
     { caseNo: "5", paragraph: -1 },
   ]) {
@@ -341,9 +341,14 @@ test("versioned storage validates current chapter and paragraph bounds without i
     bookmark: null,
   });
   assert.equal(parseDreamReaderHash("#dream-case-5-paragraph-4").paragraph, 4);
+  assert.deepEqual(parseDreamReaderHash("#dream-case-6-paragraph-1"), { caseNo: "6", paragraph: 1 });
+  assert.deepEqual(
+    validateDreamReaderState({ ...saved, bookmark: { caseNo: "6", paragraph: 3 } }, DREAM_CASES).bookmark,
+    { caseNo: "6", paragraph: 3 },
+  );
   for (const hash of [
     "#dream-case-5",
-    "#dream-case-6-paragraph-1",
+    "#dream-case-7-paragraph-1",
     "#dream-case-0-paragraph-0",
     "#dream-case-0-paragraph-01",
     "#dream-case-5-paragraph-%34",

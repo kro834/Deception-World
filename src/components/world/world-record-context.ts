@@ -43,6 +43,11 @@ const EPISODE_REFERENCES: Readonly<Record<string, RecordReferences>> = {
     terms: ["マキャベルゴアナイトメア"],
   },
   "06": { brief: ["code"], locations: [], terms: ["反管理権限"] },
+  "07": {
+    brief: ["rikuei", "code"],
+    locations: ["悠真の夢"],
+    terms: ["マキャベルゴアナイトメア"],
+  },
 };
 
 const briefLinks = new Map(

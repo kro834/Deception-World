@@ -134,12 +134,12 @@ function createStatefulHarness(RootComponent, initialProps = {}) {
   };
 }
 
-test("dream-chapter-stage exports only components and covers all 6 canonical cases with stagePhase, valid anchors and non-completion guard", () => {
+test("dream-chapter-stage exports only components and covers all seven canonical cases with stagePhase, valid anchors and non-completion guard", () => {
   const stageMod = loadTsxModule("src/components/dream-chapter/dream-chapter-stage.tsx");
   assert.deepEqual(Object.keys(stageMod).sort(), ["DreamChapterStage", "DreamChronoBridge"]);
 
   const validPattern =
-    /^#dream-(?:case-[0-5](?:-paragraph-[1-9]\d*)?|case-note-[0-5]|chronicle-case-[0-5])$/;
+    /^#dream-(?:case-[0-6](?:-paragraph-[1-9]\d*)?|case-note-[0-6]|chronicle-case-[0-6])$/;
 
   const observedPhases = [];
   let case5Code = "";
@@ -184,6 +184,7 @@ test("dream-chapter-stage exports only components and covers all 6 canonical cas
     "3:dawn",
     "4:arrival",
     "5:revolt",
+    "6:revolt",
   ]);
   assert.match(case5Code, /TAKE BACK THE SAKU\./);
   assert.doesNotMatch(
@@ -238,10 +239,10 @@ test("SSR safety: DreamChronoBridge, DreamChapterStage and DreamStoryIndex rende
   const indexHtml = renderToStaticMarkup(React.createElement(navMod.DreamStoryIndex));
   assert.match(indexHtml, /id="dream-chrono-bridge"/);
   assert.match(indexHtml, /id="dream-chapter-stage"/);
-  assert.match(indexHtml, /aria-label="六章の舞台"/);
+  assert.match(indexHtml, /aria-label="章の舞台"/);
   const navSection = indexHtml.match(/<nav[^>]*id="dream-chapter-index"[\s\S]*?<\/nav>/)?.[0];
   assert.ok(navSection);
-  assert.equal((navSection.match(/href="#dream-case-[0-5]"/g) ?? []).length, 6);
+  assert.equal((navSection.match(/href="#dream-case-[0-6]"/g) ?? []).length, 7);
 
   // Verify clicking a tab without global document/window does not throw
   const ssrHarness = createStatefulHarness(stageMod.DreamChronoBridge, { chapter: "0" });
@@ -346,6 +347,15 @@ test("3-axis filter switching and bidirectional DreamChronoBridge <-> DreamChapt
   assert.equal(docElement.dataset.dreamPhase, "revolt");
   assert.equal(docElement.dataset.dreamMood, "revolt");
   assert.ok(events.some((e) => e?.caseNo === "5" && e?.phase === "revolt" && e?.operated === true));
+
+  const case6Tab = view.findAll((n) => n.props?.["data-case-node"] === "6")[0];
+  assert.ok(case6Tab);
+  case6Tab.props.onClick();
+  view = harness.render();
+  assert.equal(view.findAll((n) => n.props?.id === "dream-chapter-stage")[0].props["data-case"], "6");
+  assert.equal(docElement.dataset.dreamCase, "6");
+  assert.equal(docElement.dataset.dreamPhase, "revolt");
+  assert.ok(events.some((e) => e?.caseNo === "6" && e?.operated === true));
 
   // Select Case 3 on DreamChapterStage -> syncs DreamChronoBridge & dreamPhase back to dawn AND keeps data-operated="true"
   const stageButtons = view.findAll(

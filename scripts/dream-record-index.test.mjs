@@ -194,7 +194,7 @@ test("all Chronicle entries featuring Keiya resolve Keiya's canonical character 
   const matchingRecords = DREAM_CHRONICLE.filter((record) => record.cast.includes("東風谷慶弥"));
   assert.deepEqual(
     matchingRecords.map(({ no }) => no),
-    [3, 4, 5, 8, 14, 17, 39, 43, 45, 54, 59, 62, 65, 67, 74, 76, 79, 81, 83, 84, 85, 86, 93],
+    [3, 4, 5, 8, 14, 17, 39, 43, 45, 54, 59, 62, 65, 67, 74, 76, 79, 81, 83, 84, 85, 86, 93, 98, 100, 101, 103, 104],
   );
   for (const record of matchingRecords) {
     assert.deepEqual(
@@ -211,7 +211,7 @@ test("all Chronicle entries featuring Keiya resolve Keiya's canonical character 
 
 test("the explorer options and visible count come from the existing Chronicle records", () => {
   const options = buildDreamRecordOptions(DREAM_CHRONICLE);
-  assert.equal(options.cases.length, 6);
+  assert.deepEqual([...options.cases], ["0", "1", "2", "3", "4", "5", "6"]);
   assert.ok(options.places.length > 1);
   assert.ok(options.people.length > 1);
   assert.ok(DREAM_CHRONICLE.length > 8);

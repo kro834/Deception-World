@@ -2339,14 +2339,14 @@ export function SideMenuLayer({
             <span className="command-atlas-chrono-heading">CHRONOLOGY &amp; LATEST</span>
             <GuardedLink
               to="/dream-chapter"
-              hash="dream-case-5"
+              hash="dream-case-6"
               assets={context === "movie" ? [] : DREAM_CHAPTER_ENTER_ASSETS}
               beforeNavigate={close}
               className="command-atlas-chrono-step"
               data-chrono-tone="dream"
             >
-              <small>本編一年前・夢境戦役 ／ 最新改稿盤</small>
-              <strong>CASE 5「叛く」— Take back the SAKU.</strong>
+              <small>本編一年前・夢境戦役</small>
+              <strong>CASE 6「零れる」— Resist Despair.</strong>
             </GuardedLink>
             <GuardedLink
               to="/world"

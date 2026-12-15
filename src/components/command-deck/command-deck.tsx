@@ -109,12 +109,12 @@ const SCENES = [
     href: "/dream-chapter",
     entryLabel: "ドリームチャプターへ",
     chronology: "PREQUEL -1 YR ／ 本編一年前・夢境戦役",
-    updateBadge: "CASE 1–5 最新改稿盤",
-    stageLead: "CASE 1〜CASE 5『Take back the SAKU.』大幅ブラッシュアップ収録。シエルと仲間たちの夢境戦役。",
+    updateBadge: "CASE 6「零れる」",
+    stageLead: "怪作を取り戻すために戦うシエルたち。ドルミネンス本部の最深部で、怪作の内なる悪夢が目を覚ます。",
     featuredJump: {
-      badge: "UPDATED · CASE 5",
-      label: "CASE 5「叛く」— Take back the SAKU.",
-      href: "/dream-chapter#dream-case-5",
+      badge: "UPDATED · CASE 6",
+      label: "CASE 6「零れる」— Resist Despair.",
+      href: "/dream-chapter#dream-case-6",
     } as FeaturedJump | undefined,
     accent: "#beb7f7",
     ink: "#e7ddff",
@@ -182,8 +182,8 @@ const CHRONO_NODES = [
   {
     phase: "PHASE 01 · 本編一年前",
     title: "夢境戦役（ドリームチャプター）",
-    sub: "CASE 1–5『Take back the SAKU.』最新盤",
-    href: "/dream-chapter#dream-case-5",
+    sub: "CASE 0–6『Resist Despair.』",
+    href: "/dream-chapter#dream-case-6",
     tone: "#beb7f7",
   },
   {
@@ -194,10 +194,10 @@ const CHRONO_NODES = [
     tone: "#edcf99",
   },
   {
-    phase: "PHASE 03 · 本編開幕〜第五話",
-    title: "EP.01〜EP.05「来訪」",
-    sub: "英国支部防衛戦・死者の研究室へ",
-    href: "/world/ep/05",
+    phase: "PHASE 03 · 本編開幕〜第七話",
+    title: `EP.01〜${LATEST_PUBLISHED_EPISODE.label}`,
+    sub: "英国支部防衛戦から南極の地下要塞へ",
+    href: LATEST_PUBLISHED_EPISODE.href,
     tone: "#74d9ec",
   },
 ] as const;

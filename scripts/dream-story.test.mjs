@@ -8,10 +8,10 @@ import {
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
-test("six chapter cases retain their titles and distinct substantive summaries", () => {
+test("seven chapter cases retain their titles and distinct substantive summaries", () => {
   assert.deepEqual(
     DREAM_CASES.map(({ no, title }) => `${no}:${title}`),
-    ["0:交わる", "1:開く", "2:開ける", "3:明ける", "4:来たる", "5:叛く"],
+    ["0:交わる", "1:開く", "2:開ける", "3:明ける", "4:来たる", "5:叛く", "6:零れる"],
   );
   for (const record of DREAM_CASES) {
     assert.ok(record.lead.length > 10);

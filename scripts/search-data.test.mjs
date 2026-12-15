@@ -217,7 +217,19 @@ test("world records and six Dream chapters use the published text without invent
     assert.equal(doc.body, entry.paragraphs.join("\n"));
     assert.equal(doc.hash, `dream-case-${entry.no}`);
   }
-  assert.equal(SEARCH_DOCUMENTS.filter((doc) => doc.id.startsWith("dream-case-")).length, 6);
+  assert.equal(SEARCH_DOCUMENTS.filter((doc) => doc.id.startsWith("dream-case-")).length, dream.DREAM_CASES.length);
+});
+
+test("new continuation scenes open their published paragraphs", () => {
+  for (const [query, id, hash] of [
+    ["EP.07 結晶バッテリー", "world-episode-07", "ep-scene-07"],
+    ["CASE 6 零れる", "dream-case-6", "dream-case-6"],
+  ]) {
+    const hits = searchDocuments(SEARCH_DOCUMENTS, query);
+    assert.equal(hits.length, 1, query);
+    assert.equal(hits[0].document.id, id);
+    assert.equal(hits[0].hash, hash);
+  }
 });
 
 test("story numbers on the covers find only their public episode or case, including full-width input", () => {

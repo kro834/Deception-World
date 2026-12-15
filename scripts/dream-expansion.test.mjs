@@ -60,6 +60,7 @@ test("Dream preserves posters, headline dossiers and combat records outside appr
       "3明けるDAWN",
       "4来たるARRIVAL",
       "5叛くREVOLT",
+      "6零れるRESIST",
     ],
   );
   assert.deepEqual(

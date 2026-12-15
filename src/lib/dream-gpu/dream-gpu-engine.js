@@ -813,7 +813,7 @@ const canObserveNode = (target) =>
   Boolean(target) && (typeof Node === "undefined" || target instanceof Node);
 
 const PHASE_IDS = { dawn: 0, dream: 1, night: 2, crimson: 3, eclipse: 4, revolt: 5 };
-const CASE_PHASES = { "0": 3, "1": 1, "2": 3, "3": 0, "4": 4, "5": 5 };
+const CASE_PHASES = { "0": 3, "1": 1, "2": 3, "3": 0, "4": 4, "5": 5, "6": 5 };
 
 const reducedMotionPreference = () =>
   typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;

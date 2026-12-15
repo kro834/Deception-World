@@ -86,7 +86,7 @@ for (const [name, engine, width, height, touch] of matrix) {
     const prev = stage.getByRole("button", { name: "前の章をプレビュー" });
     const keys = stage.locator(".dream-chapter-stage-chapters button");
     const wings = stage.locator(".dream-chapter-stage-wings > span");
-    assert.equal(await keys.count(), 6);
+    assert.equal(await keys.count(), 7);
     assert.equal(await wings.count(), 6);
     assert.equal(await prev.isDisabled(), true);
     await next.click();
@@ -120,7 +120,7 @@ for (const [name, engine, width, height, touch] of matrix) {
     assert.equal(await stage.locator("h3").textContent(), "開く");
     await slider.focus();
     await page.keyboard.press("End");
-    assert.equal(await slider.inputValue(), "5");
+    assert.equal(await slider.inputValue(), "6");
     assert.equal(await next.isDisabled(), true);
     assert.equal(
       await slider.evaluate((el) => el === document.activeElement),
@@ -134,13 +134,13 @@ for (const [name, engine, width, height, touch] of matrix) {
       const rail = await slider.boundingBox();
       await page.touchscreen.tap(rail.x + rail.width - 8, rail.y + rail.height / 2);
       await page.waitForFunction(
-        () => document.querySelector(".dream-chapter-stage input").value === "5",
+        () => document.querySelector(".dream-chapter-stage input").value === "6",
         null,
         { timeout: 3000 },
       );
-      assert.equal(await slider.inputValue(), "5", "touch selects the last chapter");
+      assert.equal(await slider.inputValue(), "6", "touch selects the last chapter");
     }
-    for (let index = 0; index < 6; index++) {
+    for (let index = 0; index < 7; index++) {
       if (touch) await keys.nth(index).tap();
       else await keys.nth(index).click();
       assert.equal(await slider.inputValue(), String(index));

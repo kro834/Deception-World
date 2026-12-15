@@ -1111,7 +1111,7 @@ export function DreamChapter() {
     if (!targets.length) return;
     const resolveNo = (element: HTMLElement): string | null => {
       if (element.dataset.caseNo) return element.dataset.caseNo;
-      const match = /^dream-chronicle-case-([0-5])$/.exec(element.id);
+      const match = /^dream-chronicle-case-([0-6])$/.exec(element.id);
       return match ? match[1] : null;
     };
     const observer = new IntersectionObserver(
@@ -2419,7 +2419,7 @@ export function DreamChapter() {
         </header>
         <div className="dream-story-intro">
           <p>
-            悪夢から慶弥を救ったシエルは、怪作と共に別の幻想郷へ辿り着く。現実と夢境の狭間で交差する六つの章を、出会いからドルミネンス本部最深部での対峙まで辿る。
+            悪夢から慶弥を救ったシエルは、怪作と共に別の幻想郷へ辿り着く。現実と夢境の狭間で交差する七つの章を、出会いからドルミネンス本部最深部での対峙まで辿る。
           </p>
           <p className="dream-story-scope" id="dream-story-scope">
             各章のあらすじには、物語の展開・ネタバレを含みます。
@@ -2430,7 +2430,7 @@ export function DreamChapter() {
           <nav className="dream-reading-crosslinks" aria-label="物語の案内">
             <a href="#dream-chrono-bridge">夢境×現実ブリッジ</a>
             <a href="#dream-chapter-stage">舞台で章をめくる</a>
-            <a href="#dream-chapter-index">六章の目次</a>
+            <a href="#dream-chapter-index">章の目次</a>
             <a href="#dream-reading-archive">読んだところまでの資料室</a>
             <a href="#dream-research-notes">引用と思索</a>
           </nav>

@@ -154,7 +154,6 @@ test("November 29 titles and complete passages match their physical source lines
 
 test("December 12 preserves Case 5 links and follows the unfinished battles through the hostage threat", () => {
   const climax = DREAM_CASES[5].paragraphs.slice(40, 46);
-  assert.equal(DREAM_CASES[5].paragraphs.length, 46);
   assert.equal(climax.length, 6);
   for (const paragraph of climax) {
     assert.ok(paragraph.length >= 80);
@@ -219,4 +218,43 @@ test("December 12 preserves Case 5 links and follows the unfinished battles thro
     DREAM_STORY_CROSSINGS[2].body,
     /ロードケイオス.*コードレムノン.*仮面ライダーG4.*割って入った.*時間差.*高周波斬撃.*狗瓦.*剣士として最後の勝負/,
   );
+});
+
+const december14 = DREAM_CHRONICLE.filter(({ sourceRevision }) => sourceRevision === "2026-12-14");
+
+test("December 14 continues the rescue and opens Case 6 at the confirmed boundary", () => {
+  const [rescue, duel, parting] = DREAM_CASES[5].paragraphs.slice(46);
+  assert.equal(DREAM_CASES[5].paragraphs.length, 49);
+  assert.match(rescue, /時間停止が解ける。.*培養ポッドを破り.*怪作を抱きとめた/);
+  assert.match(duel, /狗瓦.*レムノン.*ロードスリー.*狐川流壱/);
+  assert.match(parting, /完全神化が解けた慶弥.*サヨ.*怪作の腕の中で息を引き取った.*ゲムデウスクロノス/);
+
+  const latest = DREAM_CASES[6];
+  assert.equal(latest.title, "零れる");
+  assert.equal(latest.motto, "Resist Despair.");
+  assert.equal(latest.paragraphs.length, 3);
+  assert.match(latest.paragraphs[0], /慶弥.*夕夏には怪作と生き延びるよう託した/);
+  assert.match(latest.paragraphs[1], /サヨ.*夕夏の手を振りほどく/);
+  assert.match(latest.paragraphs[2], /オムニアムゴアナイトメア.*アルフィクトに酷似した/);
+  assert.doesNotMatch(latest.paragraphs.join(""), /アルフィクトが復活|サヨが蘇|クロクを倒|全員が帰還/);
+
+  assert.deepEqual(december14.map(({ no, case: caseNo }) => [no, caseNo]), [
+    [95, "5"], [96, "5"], [97, "5"], [98, "5"], [99, "5"], [100, "5"],
+    [101, "5"], [102, "5"], [103, "5"], [104, "6"], [105, "6"],
+  ]);
+});
+
+test("December 14 chronology excerpts and chapter boundary match the supplied source", {
+  skip: !process.env.DREAM_DEC14_SOURCE,
+}, () => {
+  const lines = readFileSync(process.env.DREAM_DEC14_SOURCE, "utf8").split(/\r?\n/);
+  if (lines.at(-1) === "") lines.pop();
+  assert.equal(lines.length, 67832);
+  assert.match(lines[67666], /𝓡𝓮𝓼𝓲𝓼𝓽 𝓓𝓮𝓼𝓹𝓪𝓲𝓻\..*𝐶𝑎𝑠𝑒 6 零れる/);
+  for (const event of december14) {
+    const anchors = event.lines.split(",").map(Number);
+    assert.ok(lines[Number(event.title.lines) - 1].includes(event.title.text));
+    assert.ok(anchors.every((line) => (line < 67667) === (event.case === "5")));
+    assert.deepEqual(event.segments.map(({ text }) => text), anchors.map((line) => lines[line - 1].trim()));
+  }
 });

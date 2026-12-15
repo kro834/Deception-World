@@ -323,7 +323,7 @@ test("shortened character names resolve to canonical entries without false-posit
   assert.equal(searchReadingArchive(atFirst, "魔理沙").length, 0);
 });
 
-test("integrated Case 0-5 dataset respects spoiler boundaries across 46 Case 5 paragraphs, 20 roster entries and 35 terms", () => {
+test("integrated Case 0-6 dataset respects spoiler boundaries and resolves names and terms", () => {
   const people = canonicalArchivePeople([
     ...DREAM_CHRONICLE.flatMap((event) => [...event.cast]),
     ...DREAM_CAST_ROSTER.map((person) => person.name),
@@ -400,9 +400,9 @@ test("integrated Case 0-5 dataset respects spoiler boundaries across 46 Case 5 p
     false,
   );
 
-  // Case 5 全46段落（計61段落）環境での短縮名・新規用語集・索引語の完全解決検証
+  // 全67段落での短縮名と用語集・索引語の解決を検証
   if (DREAM_CASES[5].paragraphs.length >= 46) {
-    assert.equal(records.length, 61);
+    assert.equal(records.length, 67);
     for (const expectedPerson of [
       "博麗霊夢",
       "八雲紫",

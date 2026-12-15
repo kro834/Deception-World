@@ -13,7 +13,7 @@ test("the three programme entrances resolve to existing records without tallies"
   const navigation = read("src/components/dream-chapter/dream-story-navigation.tsx");
 
   assert.ok(DREAM_POSTERS.length > 0);
-  assert.equal(DREAM_CASES.length, 6);
+  assert.equal(DREAM_CASES.length, 7);
   assert.ok(DREAM_CHRONICLE.length > 0);
   assert.match(desk, /href: "#posters"/);
   assert.match(desk, /href: "#dream-chapter-stage"/);

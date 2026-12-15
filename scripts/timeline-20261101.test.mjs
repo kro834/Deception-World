@@ -37,7 +37,8 @@ test("November 1 replaces revised scenes and advances three unresolved encounter
 });
 
 test("CASE 5 preserves the November 1 hostage crisis and the subsequent encounters", () => {
-  const synopsis = DREAM_CASES[5].paragraphs.slice(13).join("\n");
+  // Keep the established scenes separate from the December 14 continuation.
+  const synopsis = DREAM_CASES[5].paragraphs.slice(13, 46).join("\n");
   assert.match(synopsis, /紫を人質/);
   assert.match(synopsis, /十秒のカウントダウン/);
   assert.match(synopsis, /人里外れの広場へ転送/);

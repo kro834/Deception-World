@@ -10,7 +10,7 @@ import {
 
 // One set of entrances at the title, with reading first for returning visitors.
 export const DREAM_PROGRAMME_ROUTES = [
-  { title: "六章を読む", href: "#dream-chapter-stage", mark: "読む" },
+  { title: "章を読む", href: "#dream-chapter-stage", mark: "読む" },
   { title: "絵看板を見る", href: "#posters", mark: "観る" },
   { title: "記録を探す", href: "#dream-record-explorer", mark: "探す" },
 ] as const;

@@ -59,7 +59,7 @@ async function verifyEpisodeHeadings(page, index) {
       title: link.querySelector(".wr-record-number + span").textContent.trim(),
     })),
   );
-  assert.equal(entries.length, 6, "all six episodes in the index");
+  assert.equal(entries.length, 7, "all seven episodes in the index");
   const notes = page.locator("#episode-notes");
   assert.equal(await notes.getByRole("heading", { level: 2 }).count(), 1, "episode notes heading");
   const headings = notes.getByRole("heading", { level: 3 });
@@ -185,19 +185,19 @@ try {
       const notes = page.locator("#episode-notes");
       const headings = await notes.getByRole("heading", { level: 3 }).count();
       // Either the server has placed the chapter inline or the streamed
-      // heading must lead to the six native episode links.
+      // heading must lead to the seven native episode links.
       if (headings === 0) {
         const records = notes.getByRole("link", { name: "判明済みエピソード", exact: true });
         assert.ok(await records.isVisible());
         await records.press("Enter");
         await page.waitForURL((url) => url.hash === "#records");
         const episodes = page.locator("#records a.episode-page-link");
-        assert.equal(await episodes.filter({ visible: true }).count(), 6);
+        assert.equal(await episodes.filter({ visible: true }).count(), 7);
         await episodes.and(page.locator('[href="/world/ep/05"]')).press("Enter");
         await page.waitForURL((url) => url.pathname === "/world/ep/05");
         assert.ok(await page.locator("#ep-scene-01").isVisible());
       } else {
-        assert.equal(headings, 6);
+        assert.equal(headings, 7);
       }
     } finally {
       await page.close();
@@ -478,7 +478,7 @@ try {
     }
     assert.deepEqual(errors, [], `${label}: page errors`);
     console.log(
-      `PASS ${name} ${label}: filters, open profile, native + router hidden target, records, six episode headings, four character reading orders, keyboard, cast return and history`,
+      `PASS ${name} ${label}: filters, open profile, native + router hidden target, records, seven episode headings, four character reading orders, keyboard, cast return and history`,
     );
     await context.close();
   }

@@ -221,6 +221,12 @@ export const DREAM_MAP_APPEARANCES = [
     organizations: ["dolminence", "hoyoshi"],
     dolminence: ["lupin", "dread", "lord-chaos", "lord-knight"],
   },
+  {
+    no: "6",
+    people: ["keiya", "kaisaku", "yuka"],
+    organizations: ["dolminence"],
+    dolminence: [],
+  },
 ] as const;
 
 // Four canonical cross-era bridges linking the Dream Chapter (1 year prior)
@@ -259,6 +265,18 @@ const EP06_SCENE_11_MENTIONS = [
   { from: "dream-person:keiya", quote: "慶弥はもう、両足で大地を踏みしめていた" },
   { from: "dossier:cipher", quote: "リュシアンが戦いの行方を見届けていた" },
 ] as const;
+
+// EP.07, LINE 2026-12-15. Bind abbreviated names to reviewed passages only.
+const episodeSevenCast: Readonly<Record<string, readonly string[]>> = {
+  "『赤い血の海』で、悠真を引き止めかけた": ["person:yuma", "person:james", "person:mamoru"],
+  "真守は、たとえ結末が同じでも": ["person:mamoru", "person:yuma"],
+  "悠真は、六詠の記録に": ["person:yuma"],
+  "悠真とシエルが“犬”を引き受け": ["person:yuma", "person:mamoru", "person:james", "person:chigiri", "person:hanabi"],
+  "ダンテが所属していた『スカーズ』": ["person:yuma"],
+  "悠真は『黒い扉』をくぐり": ["person:yuma"],
+  "同じ頃、南極のスカーズ本拠地では": ["dossier:cipher"],
+  "故郷を喰らったはずの『第五の犬』": ["dossier:cipher"],
+};
 
 export const WORLD_MAP_EDGES: readonly MapEdge[] = [
   ...DREAM_MAP_APPEARANCES.flatMap((c) => [
@@ -328,7 +346,12 @@ export const WORLD_MAP_EDGES: readonly MapEdge[] = [
               evidence,
             }))
           : []),
-        ...WORLD_CAST_ROSTER.filter((p) => publicName(p.name) && text.includes(p.name)).map((p) => ({
+        ...(c.no === "07"
+          ? Object.entries(episodeSevenCast)
+              .filter(([opening]) => text.startsWith(opening))
+              .flatMap(([, cast]) => cast.map((from) => ({ from, to, label: "場面に登場", evidence })))
+          : []),
+        ...WORLD_CAST_ROSTER.filter((p) => c.no !== "07" && publicName(p.name) && text.includes(p.name)).map((p) => ({
           from: `person:${p.id}`,
           to,
           label: "記録に登場",
@@ -504,9 +527,9 @@ export const WORLD_MAP_CHRONO_PRESETS: readonly ChronoPreset[] = [
   {
     id: "preset-dream",
     order: "03",
-    label: "1年前・Case 5",
+    label: "1年前・Case 6",
     eraId: "era-dream-saku",
-    node: "dream-chapter:5",
+    node: "dream-chapter:6",
     accent: "dream",
   },
   {
@@ -593,13 +616,13 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
   {
     id: "era-dream-saku",
     order: "ERA 03",
-    kicker: "1 YEAR PRIOR / TAKE BACK THE SAKU.",
+    kicker: "1 YEAR PRIOR / RESIST DESPAIR.",
     period: "本編1年前",
-    title: "ドリームチャプター Case 0〜5『Take back the SAKU.』",
+    title: "ドリームチャプター Case 0〜6『Resist Despair.』",
     summary:
-      "本編の約1年前。廃墟の碧栄から『幻想郷の夢』へ踏み込んだシエル・東風谷慶弥・怪作は、ベルベットルームのヴァルトマンや幻想郷の住人たちと結びながらドルミネンスおよび縫妖師と激突する。拒絶の悪夢マキャベルと融和してディルクルムサーガへ至ったシエルたちは、奪われた夢主・怪作を奪還すべく決戦『Take back the SAKU.』へ挑む。",
-    sourceHref: "/dream-chapter#dream-case-5",
-    sourceLabel: "ドリームチャプター CASE 5「叛く」を読む",
+      "本編の約1年前。廃墟の碧栄から『幻想郷の夢』へ踏み込んだシエル・東風谷慶弥・怪作は、ベルベットルームのヴァルトマンや幻想郷の住人たちと結びながらドルミネンスおよび縫妖師と激突する。拒絶の悪夢マキャベルと融和してディルクルムサーガへ至ったシエルたちは、奪われた夢主・怪作を奪還すべく決戦『Take back the SAKU.』へ挑む。サヨは培養ポッドから怪作を救い出すが、最深部での戦いは怪作自身の悪夢を呼び覚ます。",
+    sourceHref: "/dream-chapter#dream-case-6",
+    sourceLabel: "ドリームチャプター CASE 6「零れる」を読む",
     accent: "dream",
     nodeIds: [
       ...DREAM_CHAPTERS.map((c) => `dream-chapter:${c.no}`),
@@ -632,11 +655,13 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
           ? "碧栄・ベルベットルーム・人里"
           : c.no === "5"
             ? "幻想郷全域・ドルミネンス本部"
-            : "幻想郷",
+            : c.no === "6" ? "ドルミネンス本部・最深部" : "幻想郷",
       summary:
         c.no === "5"
-          ? "サードアイ授与と十二神将・悪夢軍勢の一斉降下。人里の万津莫（ゼッツ オルデルム）、命蓮寺の音澄宙（マイス）、永遠亭・博麗神社の死闘と並行し、本部ではシエルがアグノストゴアナイトメアを宿すロードナイトと激突、最深部では慶弥・夕夏・サヨがクロク（クロノス）の時間停止に立ち向かう。"
-          : `ドリームチャプター 第${c.no}幕の公開記録と登場人物の接続。`,
+          ? "サードアイ授与と十二神将・悪夢軍勢の一斉降下。人里の万津莫（ゼッツ オルデルム）、命蓮寺の音澄宙（マイス）、永遠亭・博麗神社の死闘と並行し、本部ではシエルがアグノストゴアナイトメアを宿すロードナイトと激突、最深部では慶弥・夕夏・サヨがクロク（クロノス）の時間停止に立ち向かう。サヨが培養ポッドを破り、怪作を救い出す。"
+          : c.no === "6"
+            ? "慶弥がゲムデウスクロノスの前に残る。サヨを置いていけない怪作は夕夏の手を振りほどき、オムニアムゴアナイトメアへと変貌する。"
+            : `ドリームチャプター 第${c.no}幕の公開記録と登場人物の接続。`,
       sourceHref: `/dream-chapter#dream-case-${c.no}`,
       nodeIds: [
         `dream-chapter:${c.no}`,
@@ -820,7 +845,7 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
       sourceLabel: `EP${ep.no}「${ep.title}」全${ep.synopsis.length}記録を読む`,
       episodeHref: worldMapEpisodeHref(`chapter:${ep.no}`),
       accent: "continuation",
-      nodeIds: [`chapter:${ep.no}`, "person:yuma", "form:saga:rexonance", ...epEventIds(ep.no)],
+      nodeIds: [`chapter:${ep.no}`, "person:yuma", ...(ep.no === "07" ? ["person:mamoru", "person:james", "dossier:cipher"] : ["form:saga:rexonance"]), ...epEventIds(ep.no)],
     }),
   ),
 ];

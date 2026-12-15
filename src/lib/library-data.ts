@@ -45,6 +45,14 @@ const WORLD_EPISODE_LIBRARY_COPY: Partial<Record<string, Pick<LibraryEntry, "des
     description: "悠真の夢の深層での激突と、天守閣に現れる無管理の脅威。",
     aliases: [],
   },
+  "06": {
+    description: "仮面ライダーレクソナンスサーガとヴァルグを巡る本編の記録。",
+    aliases: ["レクソナンス", "ヴァルグ", "極小主権宇宙"],
+  },
+  "07": {
+    description: "RAGNAROKのあらすじ、場面カット、登場人物を収録。",
+    aliases: ["ラグナロク"],
+  },
   "05": {
     description: "第二の犬ヴァルグ来訪、ストーンヘンジ零距離防衛戦、死者の研究室でのステラコア超共鳴とレクソナンスサーガ顕現。",
     aliases: ["ヴァルグ", "ストーンヘンジ", "死者の研究室", "再定義", "ステラコア", "レクソナンスサーガ"],
@@ -124,7 +132,8 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
       "dream chapter",
       "夢境戦役",
       "本編一年前",
-      ...(no === "5" ? ["saku", "take back the saku", "怪作奪還", "最新改稿盤"] : []),
+      ...(no === "5" ? ["saku", "take back the saku", "怪作奪還"] : []),
+      ...(no === DREAM_CHAPTERS.at(-1)?.no ? ["最新改稿盤"] : []),
     ],
   })),
 ];

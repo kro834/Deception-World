@@ -106,7 +106,7 @@ export function DreamReadingArchive() {
     progress === 0
       ? "ネタバレ保護：未読領域を封印中"
       : progress >= maximum
-        ? "ネタバレ保護：全六章を開放中"
+        ? "ネタバレ保護：全章を開放中"
         : `ネタバレ保護：CASE ${currentBoundary?.chapter}・第${currentBoundary?.paragraph}段落より先を封印`;
   return (
     <section

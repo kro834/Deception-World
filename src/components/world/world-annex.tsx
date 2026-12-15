@@ -157,6 +157,7 @@ const EPISODE_ART: Record<string, { src: string; width: number; height: number; 
   "04": { src: "/episode-04-kill.jpeg", width: 1122, height: 1402, pos: "50% 16%" },
   "05": { src: "/episode-05-arrival.webp", width: 1536, height: 1024, pos: "50% 4%" },
   "06": { src: "/episode-06-rexonance.webp", width: 1672, height: 941, pos: "50% 50%" },
+  "07": { src: "/civilian-cipher-delivery.webp", width: 960, height: 1280, pos: "50% 0%" },
 };
 
 /* The six 六詠 card thumbnails, at the cards' own sizes (cache hits). */

@@ -21,6 +21,8 @@
 // Events 76–85 use the 2026-11-26 attachment (63,274 physical lines). Event 75 ends
 // at 62,202 in this edition. The final heading cites the swing toward Seven’s belt;
 // the source ends before impact.
+// Events 95–105 use the 2026-12-14 attachment (67,832 physical lines).
+// The room title at L67667 marks the transition from Case 5 to Case 6.
 import type { DreamCharacter, DreamDolminence } from "./dream-chapter-data";
 
 /** Global line references into the source log, e.g. "2243,2247,2897". Not rendered. */
@@ -36,7 +38,7 @@ type DreamArchivePassageBase = {
   /** Caption for the whole passage when it is one speaker's words ("―― by"). */
   readonly by?: string;
   readonly lines: DreamSourceLines;
-  readonly sourceRevision?: "2026-10-12" | "2026-10-18" | "2026-10-27" | "2026-11-01" | "2026-11-18" | "2026-11-26" | "2026-11-29";
+  readonly sourceRevision?: "2026-10-12" | "2026-10-18" | "2026-10-27" | "2026-11-01" | "2026-11-18" | "2026-11-26" | "2026-11-29" | "2026-12-14";
 };
 
 /** A passage: one `text` ("\n" = line break) or speaker `segments`, never both. */
@@ -73,7 +75,7 @@ export type DreamArchiveLabels = {
 };
 
 /** DREAM_CASES[].no */
-export type DreamCaseNo = "0" | "1" | "2" | "3" | "4" | "5";
+export type DreamCaseNo = typeof import("../../lib/dream-chapter-index.ts").DREAM_CHAPTERS[number]["no"];
 
 export type DreamChronicleEvent = DreamArchivePassage & {
   readonly no: number;
@@ -2106,6 +2108,150 @@ export const DREAM_CHRONICLE: readonly DreamChronicleEvent[] = [
       }
     ],
     lines: "64854,64865"
+  },
+  {
+    no: 95,
+    case: "5",
+    sourceRevision: "2026-12-14",
+    title: { text: "凶星・幻想郷が終わる日", lines: "65224" },
+    place: "博麗神社",
+    cast: ["博麗霊夢", "霧雨魔理沙", "如月狡"],
+    segments: [
+      { by: "如月狡", text: "「……ククク、ハハハッ。いい顔するね、二人とも。でもさ……そろそろ飽きてきたし、終わらせようか？この幻想郷と一緒にさ」" },
+      { by: "如月狡", text: "「さぁ、終末を受け入れなよ」" },
+    ],
+    lines: "65207,65230",
+  },
+  {
+    no: 96,
+    case: "5",
+    sourceRevision: "2026-12-14",
+    title: { text: "その悪夢からお前を救う", lines: "65503" },
+    place: "人里",
+    cast: ["万津莫", "真咲寝"],
+    segments: [
+      { by: "万津莫", text: "「現実は確かに、辛いことも、不幸なことも沢山ある…...でも、その悪夢を乗り切ってこそ、本当の夢が叶うものなんじゃないのか？」" },
+      { by: "万津莫", text: "「.......なら、その悪夢からお前を救う！」" },
+    ],
+    lines: "65482,65503",
+  },
+  {
+    no: 97,
+    case: "5",
+    sourceRevision: "2026-12-14",
+    title: { text: "最後の悪夢", lines: "65809" },
+    place: "永遠亭",
+    cast: ["コードレムノン", "ロードケイオス", "狗瓦"],
+    segments: [
+      { by: "コードレムノン", text: "「……へへっ。お前とは一度、やってみてぇと思ってたんだよ……ケイオス！」" },
+      { by: "コードレムノン", text: "「邪魔な処刑人は片付けた。……もう、俺たちの邪魔をする奴は誰もいねぇ。さあ、約束の続きだ、狗瓦。俺に最後の悪夢を見せてくれよ」" },
+    ],
+    lines: "65631,65809",
+  },
+  {
+    no: 98,
+    case: "5",
+    sourceRevision: "2026-12-14",
+    title: { text: "そして時は動き出す", lines: "66103" },
+    place: "ドルミネンス本部",
+    cast: ["東風谷慶弥", "暁夕夏", "サヨ", "クロク"],
+    segments: [
+      { by: "クロク", text: "「ほら？どれだけ神様気取りで威張ってみたところで、時間を管理する『私』の前じゃ、ただの止まった駒と同じなんだよ」" },
+      { by: "クロク", text: "「そして時は動き出す」" },
+    ],
+    lines: "66092,66103",
+  },
+  {
+    no: 99,
+    case: "5",
+    sourceRevision: "2026-12-14",
+    title: { text: "ここまで俺の未知に迫ったのだ", lines: "66729" },
+    place: "ドルミネンス本部のトレーニングルーム",
+    cast: ["シエル", "コードナンバー：ワン"],
+    segments: [
+      { by: "コードナンバー：ワン", text: "「……ここまで俺の未知に迫ったのだ。遺言くらいは聞いてやる」" },
+    ],
+    lines: "66729",
+  },
+  {
+    no: 100,
+    case: "5",
+    sourceRevision: "2026-12-14",
+    title: { text: "大事な妹と仲間", lines: "66914" },
+    place: "ドルミネンス本部",
+    cast: ["東風谷慶弥", "暁夕夏", "サヨ", "クロク"],
+    segments: [
+      { by: "クロク", text: "「私を斬り伏せて、大事な妹と仲間を見殺しにするか――それとも、大人しく絶版になるか！」" },
+      { by: "クロク", text: "「……チッ……！ 傷の肩代わりだと！？ どこまでもゲームをぶち壊すチート野郎がッ！！」" },
+    ],
+    lines: "66914,66940",
+  },
+  {
+    no: 101,
+    case: "5",
+    sourceRevision: "2026-12-14",
+    title: { text: "おかえり、作", lines: "67055" },
+    place: "ドルミネンス本部",
+    cast: ["東風谷慶弥", "サヨ", "怪作", "クロク"],
+    segments: [
+      { by: "サヨ", text: "「作……！ 作、しっかりして……っ！ 目を開けて、作！！」" },
+      { by: "怪作", text: "「……っ、ん……サヨ、さん……？」" },
+      { by: "サヨ", text: "「……よかった……本当に、よかった……！ おかえり、作。……遅くなって、ごめんね。怖かったでしょう……もう、大丈夫だから。今度こそ、絶対に貴方の手は離さないから……っ」" },
+    ],
+    lines: "67036,67045,67055",
+  },
+  {
+    no: 102,
+    case: "5",
+    sourceRevision: "2026-12-14",
+    title: { text: "コイツの相手は、俺がやる", lines: "67212" },
+    place: "永遠亭",
+    cast: ["狗瓦", "コードレムノン", "狐川流壱", "ロードスリー"],
+    segments: [
+      { by: "狗瓦", text: "「……やめろ、レムノン！！ もう限界なんだろ！？ そんな無茶を続けたら、お前の身体が――ッ！！」" },
+      { by: "狐川流壱", text: "「待て、アンタ達は手を出すな。……コイツの相手は、俺がやる」" },
+    ],
+    lines: "67148,67212",
+  },
+  {
+    no: 103,
+    case: "5",
+    sourceRevision: "2026-12-14",
+    title: { text: "生きてるか？全員", lines: "67469" },
+    place: "ドルミネンス本部",
+    cast: ["東風谷慶弥", "暁夕夏", "サヨ", "怪作", "クロク"],
+    segments: [
+      { by: "東風谷慶弥", text: "「『慶弥』生きてるか？全員」" },
+      { by: "暁夕夏", text: "「『夕夏』アタシはなんとか…大丈夫。アニキのほうがヘロヘロでしょ？」" },
+      { by: "サヨ", text: "「……ありがとう、夕夏、それに慶弥も……本当に、助かったわ……」" },
+    ],
+    lines: "67469,67473,67489",
+  },
+  {
+    no: 104,
+    case: "6",
+    sourceRevision: "2026-12-14",
+    title: { text: "生き残って走る", lines: "67679" },
+    place: "ドルミネンス本部",
+    cast: ["東風谷慶弥", "暁夕夏", "怪作", "クロク"],
+    segments: [
+      { by: "東風谷慶弥", text: "「『慶弥』さっさと行け！！！俺を困らせたいか！」" },
+      { by: "暁夕夏", text: "「『夕夏』……っ…！行くよ！」" },
+    ],
+    lines: "67685,67687",
+  },
+  {
+    no: 105,
+    case: "6",
+    sourceRevision: "2026-12-14",
+    title: { text: "オムニアムゴアナイトメア", lines: "67790" },
+    place: "ドルミネンス本部",
+    cast: ["怪作", "クロク"],
+    segments: [
+      { text: "もはや人の言葉すら失った、空間の理を直接軋ませる異形の咆哮。" },
+      { by: "クロク", text: "「最高だよぉ！！ 計画以上、予想以上の大当たりだ！！」" },
+    ],
+    lines: "67796,67827",
   },
 ] as const;
 

@@ -13,6 +13,8 @@ import { selectDreamQuoteRange } from "./dream-quote-range";
 import { dossierImage } from "@/lib/dossier-images";
 import { DREAM_CASES, DREAM_CHARACTERS } from "./dream-chapter-data";
 
+const LATEST_CASE = DREAM_CASES[DREAM_CASES.length - 1];
+
 export type DreamTurnDirection = "next" | "prev";
 export type DreamPersonTarget = { id: string; paragraphId: string; start?: number; end?: number };
 export type DreamRoomPosition = {
@@ -591,7 +593,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
         </header>
         <div className="dream-reading-workspace">
           <aside className="dream-reading-sidebar" aria-label="読書室の章と設定">
-            <p className="dream-reading-kicker">六章のあらすじ</p>
+            <p className="dream-reading-kicker">章のあらすじ</p>
             <label className="dream-reading-chapter-select">
               章を選ぶ
               <select value={chapter} onChange={(event) => select(event.target.value)}>
@@ -602,7 +604,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
                 ))}
               </select>
             </label>
-            <nav className="dream-reading-chapters" aria-label="読書室の六章">
+            <nav className="dream-reading-chapters" aria-label="読書室の章一覧">
               {DREAM_CASES.map((item) => (
                 <button
                   key={item.no}
@@ -669,7 +671,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
               </div>
             </details>
             <p className="dream-reading-disclaimer">
-              展開・ネタバレを含みます。CASE 0〜CASE 5「Take back the SAKU.」を収録。
+              展開・ネタバレを含みます。CASE 0〜CASE {LATEST_CASE.no}「{LATEST_CASE.motto}」を収録。
             </p>
           </aside>
           <div

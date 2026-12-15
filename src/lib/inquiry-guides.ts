@@ -98,10 +98,10 @@ export const INQUIRY_GUIDES: readonly InquiryGuide[] = [
     stops: [
       {
         id: "dream-cases",
-        title: "ドリームチャプターの記録（CASE 0–5）を開く",
+        title: "ドリームチャプターの記録（CASE 0–6）を開く",
         to: "/dream-chapter",
         hash: "cases",
-        lookFor: "CASE 5『Take back the SAKU.』を含む、本編一年前の夢境戦役のあらすじと章の言葉を確かめてください。",
+        lookFor: "CASE 6『Resist Despair.』を含む、本編一年前の夢境戦役のあらすじと章の言葉を確かめてください。",
         excerpt: "章の言葉",
         sourceLabel: "ドリームチャプター / エピソード記録",
       },

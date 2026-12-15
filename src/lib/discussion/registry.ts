@@ -1,6 +1,7 @@
 import { importWithRetry } from "../chunk-retry.js";
 import { GALLERY_WORK_IDS, validGalleryPostId } from "../gallery-route-search.ts";
 import { discussionEpisodeImage, type DiscussionTarget } from "./contract.ts";
+import { EPISODE_ROUTE_META } from "../episode-route-meta.ts";
 
 // Actual public route entries only. Index redirects share their destination's
 // discussion, and unpublished episode numbers / unknown rider IDs have no key.
@@ -8,12 +9,6 @@ const pages = {
   "/": "page:home",
   "/world": "page:world",
   "/world-map": "page:world-map",
-  "/world/ep/01": "page:world-ep-01",
-  "/world/ep/02": "page:world-ep-02",
-  "/world/ep/03": "page:world-ep-03",
-  "/world/ep/04": "page:world-ep-04",
-  "/world/ep/05": "page:world-ep-05",
-  "/world/ep/06": "page:world-ep-06",
   "/dream-chapter": "page:dream-chapter",
   "/download": "page:download",
   "/exhibition": "page:exhibition",
@@ -52,6 +47,10 @@ const pages = {
   "/riders/vandal": "page:riders-vandal",
 } as const satisfies Record<string, DiscussionTarget>;
 
+const episodePages = new Map<string, DiscussionTarget>(
+  EPISODE_ROUTE_META.map(({ no }) => [`/world/ep/${no}`, `page:world-ep-${no}`]),
+);
+
 const pageAliases: Readonly<Record<string, keyof typeof pages>> = {
   "/characters": "/world",
   "/managers": "/world",
@@ -59,7 +58,7 @@ const pageAliases: Readonly<Record<string, keyof typeof pages>> = {
   "/teloboros-saga": "/rexonance-saga-s-quasar",
 };
 
-const pageTargets = new Set<string>(Object.values(pages));
+const pageTargets = new Set<string>([...Object.values(pages), ...episodePages.values()]);
 const galleryWorkIds = new Set(GALLERY_WORK_IDS);
 // The later gallery entries are larger encodings of the earlier works. Both
 // catalog URLs remain valid and lead to the existing discussion identity.
@@ -72,7 +71,7 @@ export function discussionPageTarget(pathname: string): DiscussionTarget | null 
   if (path === null) return null;
   const normalized = path.replace(/\/$/, "") || "/";
   const canonical = Object.hasOwn(pageAliases, normalized) ? pageAliases[normalized] : normalized;
-  return Object.hasOwn(pages, canonical) ? pages[canonical as keyof typeof pages] : null;
+  return episodePages.get(canonical) ?? (Object.hasOwn(pages, canonical) ? pages[canonical as keyof typeof pages] : null);
 }
 
 export function discussionGalleryTarget(workId: string): DiscussionTarget | null {

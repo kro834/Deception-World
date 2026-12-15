@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { EPISODE_ROUTE_META } from "../src/lib/episode-route-meta.ts";
 import { DREAM_CHARACTERS } from "../src/components/dream-chapter/dream-chapter-data.ts";
 import { searchDocuments } from "../src/components/search/search-engine.ts";
 import { episodeScene, episodeSceneDossiers } from "../src/components/world/episode-scenes.ts";
@@ -18,7 +19,7 @@ import {
 test("World scene IDs retain the exact published text and map event order", () => {
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map(({ no }) => no),
-    ["01", "02", "03", "04", "05", "06"],
+    EPISODE_ROUTE_META.map(({ no }) => no),
   );
   for (const { no, synopsis } of WORLD_EPISODE_NOTES) {
     const ids = new Set();
@@ -160,7 +161,7 @@ test("a dossier keeps the original search result while the exact scene journey i
   const created = makeRecordReturn({ source, target: origin }, now);
   assert.ok(created);
   assert.equal(
-    makeRecordReturn({ source, target: { ...origin, pathname: "/world/ep/07" } }, now),
+    makeRecordReturn({ source, target: { ...origin, pathname: "/world/ep/99" } }, now),
     null,
   );
   const { context } = advanceRecordReturn(created, origin, now + 1);

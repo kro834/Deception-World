@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { EPISODE_ROUTE_META } from "../src/lib/episode-route-meta.ts";
 import { DISCUSSION_EPISODE_TARGET } from "../src/lib/discussion/contract.ts";
 import {
   discussionCommunityPostId,
@@ -55,7 +56,7 @@ test("public routes have stable discussion identities and excluded routes are re
     "",
     "//world",
     "/404",
-    "/world/ep/07",
+    "/world/ep/99",
     "/world%2Fep/06",
     "/managers/unknown",
     "/characters/ciel",
@@ -66,7 +67,11 @@ test("public routes have stable discussion identities and excluded routes are re
   ]) {
     assert.equal(discussionPageTarget(path), null, path);
   }
-  assert.equal(await isRegisteredDiscussionTarget("page:world-ep-07"), false);
+  for (const { no } of EPISODE_ROUTE_META) {
+    assert.equal(discussionPageTarget(`/world/ep/${no}`), `page:world-ep-${no}`);
+    assert.equal(await isRegisteredDiscussionTarget(`page:world-ep-${no}`), true);
+  }
+  assert.equal(await isRegisteredDiscussionTarget("page:world-ep-99"), false);
 });
 
 test("responsive variants, episode scenes, catalog reprints and embedded art keep one identity", async () => {

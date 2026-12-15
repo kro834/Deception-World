@@ -144,8 +144,10 @@ test("the World columns are the owner's text, word for word", () => {
 });
 
 test("the Dream Chapter story records keep their reviewed October 12 wording", () => {
+  assert.deepEqual(DREAM_CASES.map(c => c.no), ["0", "1", "2", "3", "4", "5", "6"]);
+  assert.equal(DREAM_CASES[6].title, "零れる");
   assert.deepEqual(
-    DREAM_CASES.map(({ no, title, lead, paragraphs }) => ({
+    DREAM_CASES.slice(0, DREAM.length).map(({ no, title, lead, paragraphs }) => ({
       no,
       title,
       lead,

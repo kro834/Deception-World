@@ -79,7 +79,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
     });
   };
   const readTarget = (hash) => {
-    const match = /^#dream-(?:case|case-note|chronicle-case)-([0-5])$/.exec(hash);
+    const match = /^#dream-(?:case|case-note|chronicle-case)-([0-6])$/.exec(hash);
     const paragraph = parseDreamReaderHash(hash);
     const event = /^#dream-chronicle-event-([1-9]\d*)$/.test(hash);
     if (!match && !paragraph && !event && hash !== "#dream-chapter-index") return null;
@@ -95,7 +95,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
       return null;
     const eventCase =
       event && target.matches(".dream-chronicle-item")
-        ? /^dream-chronicle-case-([0-5])$/.exec(target.closest("details")?.id || "")?.[1]
+        ? /^dream-chronicle-case-([0-6])$/.exec(target.closest("details")?.id || "")?.[1]
         : null;
     if (event && !eventCase) return null;
     return { target, paragraph, no: match?.[1] ?? paragraph?.caseNo ?? eventCase ?? null };
@@ -327,7 +327,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
     // Sample before the new route renders and changes the layout.
     const forward = action.type === "FORWARD" || (action.type === "GO" && action.index > 0);
     if (location.pathname !== "/dream-chapter" || (action.type !== "PUSH" && !forward)) return;
-    if (/^#dream-case-[0-5]$/.test(location.hash) || parseDreamReaderHash(location.hash))
+    if (/^#dream-case-[0-6]$/.test(location.hash) || parseDreamReaderHash(location.hash))
       pendingHistory.place = readingPlace();
   });
   const stopRoute = router?.subscribe("onResolved", ({ fromLocation, toLocation }) => {
@@ -360,7 +360,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
     }
     const hash = `#${toLocation.hash}`;
     if (hash !== environment.location.hash) return;
-    const chapter = /^#dream-case-([0-5])$/.exec(hash);
+    const chapter = /^#dream-case-([0-6])$/.exec(hash);
     if (!chapter && !parseDreamReaderHash(hash)) return;
     const target = readTarget(hash)?.target;
     if (!target || (chapter && (!target.matches("details") || target.dataset.caseNo !== chapter[1])))

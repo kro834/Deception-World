@@ -78,7 +78,7 @@ async function checkBulkChapterFocus(page) {
   const closeAll = actions.getByRole("button", { name: "全章を閉じる" });
   const openChapters = page.locator(".dream-story-case[open]");
   await openAll.press("Enter");
-  assert.equal(await openChapters.count(), 6);
+  assert.equal(await openChapters.count(), 7);
   await closeAll.press("Enter");
   assert.equal(await openChapters.count(), 0);
   assert.equal(await closeAll.isDisabled(), true);
@@ -174,7 +174,7 @@ try {
     await page.waitForFunction(() => document.getElementById("dream-case-2")?.open);
     await current(page, "2");
     await landed(page, "dream-case-2");
-    assert.equal(await page.locator(".dream-reader-index > ol > li > a").count(), 6);
+    assert.equal(await page.locator(".dream-reader-index > ol > li > a").count(), 7);
 
     await page
       .locator('#dream-case-2 .dream-reader-pagination a[href="#dream-case-3"]')

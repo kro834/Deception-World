@@ -153,7 +153,7 @@ test("1. reading room marks every CASE paragraph for quote capture and auto-clos
     }
 
     assert.doesNotMatch(html, /CASE 5は公開中の範囲までを収録/);
-    assert.match(html, /Take back the SAKU\./);
+    assert.match(html, /CASE 0〜CASE 6「Resist Despair\.」/);
   }
 
   const roomSource = read(READING_ROOM_PATH);
@@ -300,7 +300,7 @@ test("3. reader stylesheet bounds 40+ paragraph lists without !important, sub-12
   );
 });
 
-test("4. /dream-chapter route metadata reflects Case 5 'Take back the SAKU.' and the one-year-prior canon", () => {
+test("4. /dream-chapter route metadata reflects Case 6 'Resist Despair.' and the one-year-prior canon", () => {
   let capturedRoute = null;
   loadTsModule(DREAM_ROUTE_PATH, {
     "@tanstack/react-router": {
@@ -322,12 +322,12 @@ test("4. /dream-chapter route metadata reflects Case 5 'Take back the SAKU.' and
   assert.equal(title, "DREAM CHAPTER｜Deception World");
   assert.match(description, /本編1年前の正史/);
   assert.match(description, /ドリームチャプター/);
-  assert.match(description, /Case 0〜Case 5『Take back the SAKU\.』/);
+  assert.match(description, /Case 0〜Case 6『Resist Despair\.』/);
   assert.doesNotMatch(description, /中盤まで/);
 
   assert.match(ogDescription, /本編1年前の正史/);
   assert.match(ogDescription, /ドリームチャプター/);
-  assert.match(ogDescription, /Case 0〜Case 5『Take back the SAKU\.』/);
+  assert.match(ogDescription, /Case 0〜Case 6『Resist Despair\.』/);
   assert.equal(head.links.filter((link) => link.rel === "preload").length, 2);
 });
 

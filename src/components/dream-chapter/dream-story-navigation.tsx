@@ -235,7 +235,7 @@ function resolveChapterCastLink(
   return event ? { ...entry, kind: "EVENT", href: `#dream-chronicle-event-${event.no}` } : null;
 }
 
-/** The six chapters remain independent native folds; the map names one URL location. */
+/** Chapters remain independent native folds; the map names one URL location. */
 export function DreamStoryIndex({ router }: { router: AnyRouter }) {
   const navRef = useRef<HTMLElement>(null);
   const openAllRef = useRef<HTMLButtonElement>(null);
@@ -291,12 +291,12 @@ export function DreamStoryIndex({ router }: { router: AnyRouter }) {
         ref={navRef}
         id="dream-chapter-index"
         className="dream-reader-index"
-        aria-label="六章の目次"
+        aria-label="章の目次"
         tabIndex={-1}
         data-dream-reveal
       >
         <div className="dream-reader-index-head">
-          <p>六章を辿る</p>
+          <p>章を辿る</p>
         </div>
         {/* A chapter's numeral is lit while its fold is open; the bookmark tag is the
             index's only small type (Owner, 2026-10-23: no paragraph / event / character
@@ -324,7 +324,7 @@ export function DreamStoryIndex({ router }: { router: AnyRouter }) {
             </li>
           ))}
         </ol>
-        {/* The bulk toggles follow the six links in the focus order (the keyboard
+        {/* The bulk toggles follow the chapter links in the focus order (the keyboard
             reaches the chapters first); the sheet sets them as the index's foot,
             so what the eye sees follows the same order. */}
         <div className="dream-reader-index-actions" role="group" aria-label="全章の開閉">

@@ -122,7 +122,7 @@ const DREAM_PEOPLE: Record<string, Picture> = {
   lupin: { src: "/dream-chapter-lupin.jpeg", pos: "50% 18%" },
 };
 
-/** Dream Chapter Case 0–5 cards reuse WebP-backed portraits/posters registered in record-images.ts. */
+/** Dream Chapter Case 0–6 cards reuse WebP-backed portraits/posters registered in record-images.ts. */
 const DREAM_CASE_ART: Record<string, Picture> = {
   "0": { src: "/dream-chapter-poster-thumb-01.jpeg", pos: "50% 30%" },
   "1": DREAM_PEOPLE.kaisaku,
@@ -130,6 +130,7 @@ const DREAM_CASE_ART: Record<string, Picture> = {
   "3": DREAM_PEOPLE.ciel,
   "4": DREAM_PEOPLE["lord-knight"],
   "5": DREAM_PEOPLE.lupin,
+  "6": DREAM_PEOPLE.kaisaku,
 };
 
 const EPISODES: Record<string, Picture> = {
@@ -139,6 +140,7 @@ const EPISODES: Record<string, Picture> = {
   "04": { src: "/episode-04-kill-delivery-600.webp", pos: "50% 30%" },
   "05": { src: "/episode-05-arrival-600.webp", pos: "50% 4%" },
   "06": { src: "/episode-06-rexonance-600.webp", pos: "50% 50%" },
+  "07": { src: "/civilian-cipher-delivery-640.webp", pos: "50% 0%" },
 };
 
 /** The Form Archive's own 240 px portrait thumbnails. */

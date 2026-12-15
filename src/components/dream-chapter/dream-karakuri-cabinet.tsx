@@ -63,7 +63,7 @@ export function DreamKarakuriCabinet() {
             栞
           </div>
           <div className="dream-karakuri-resume-copy">
-            <p>{savedChapter ? "しおりのある場所" : "六章の入口"}</p>
+            <p>{savedChapter ? "しおりのある場所" : "章の入口"}</p>
             {savedChapter && reader.bookmark ? (
               <span>
                 CASE {savedChapter.no}「{savedChapter.title}」・{reader.bookmark.paragraph}段落目

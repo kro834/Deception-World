@@ -14,12 +14,13 @@ const browser = await browserType.launch(
 );
 
 const viewports = [
+  { width: 320, height: 740, name: "iphone-320" },
   { width: 390, height: 844, name: "iphone-390" },
   { width: 375, height: 812, name: "iphone-375" },
   { width: 1024, height: 768, name: "ipad-1024" },
   { width: 1194, height: 834, name: "ipad-1194" },
 ];
-const expectedChapters = ["交わる", "開く", "開ける", "明ける", "来たる", "叛く"];
+const expectedChapters = ["交わる", "開く", "開ける", "明ける", "来たる", "叛く", "零れる"];
 // Owner (2026-10-21): the owner's 281376f records run three or more paragraphs a case (the
 // unit pin in dream-story.test.mjs is >= 3), and each case now holds its own nested
 // 「この章の出来事・登場人物」 fold, so the case's disclosure is its own direct summary.
@@ -102,7 +103,7 @@ async function assertStoryContract(page) {
   );
 
   const details = section.locator("ol.dream-story-cases > li > details.dream-story-case");
-  assert.equal(await details.count(), 6, "six native details case records are required");
+  assert.equal(await details.count(), expectedChapters.length, "every case has a native disclosure");
   assert.deepEqual(
     await details.evaluateAll((nodes) =>
       nodes.map((node) =>
@@ -113,7 +114,7 @@ async function assertStoryContract(page) {
     "chapter headings must retain the requested order",
   );
 
-  for (let index = 0; index < 6; index += 1) {
+  for (let index = 0; index < expectedChapters.length; index += 1) {
     const record = details.nth(index);
     assert.equal(await record.getAttribute("open"), null, `Case ${index} starts closed`);
     assert.equal(
@@ -133,11 +134,14 @@ async function assertStoryContract(page) {
   assert.match(finalCase, /怪作奪還|怪作を迎えに行く/, "Case 5 establishes the rescue preparation");
   assert.match(finalCase, /まだ|準備|これから/, "Case 5 does not claim the story has concluded");
   assert.doesNotMatch(finalCase, /元の現実(?:へ|に)帰還を果た|救出を完了|死者全員が帰還/);
+  const latestCase = (await details.last().locator(".dream-story-case-body").textContent()) ?? "";
+  assert.match(latestCase, /慶弥.*夕夏.*怪作.*オムニアムゴアナイトメア/);
+  assert.doesNotMatch(latestCase, /クロクを倒|全員が帰還|アルフィクトが復活/);
   return details;
 }
 
 async function verifyNativeDisclosure(page, details) {
-  for (let index = 0; index < 6; index += 1) {
+  for (let index = 0; index < expectedChapters.length; index += 1) {
     const record = details.nth(index);
     const summary = caseSummary(record);
     await scrollIntoCenter(summary);
@@ -180,11 +184,12 @@ try {
 
     await page.goto(new URL("/dream-chapter", base).href, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(
-      () =>
+      (chapterCount) =>
         document.documentElement.dataset.dreamChapter === "true" &&
         !document.documentElement.hasAttribute("data-route-scroll-settling") &&
         document.querySelectorAll("#cases ol.dream-story-cases > li > details.dream-story-case")
-          .length === 6,
+          .length === chapterCount,
+      expectedChapters.length,
     );
 
     const details = await assertStoryContract(page);

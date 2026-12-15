@@ -141,7 +141,7 @@ async function programmeAndCompanion(page, label, keyboard) {
   await page.screenshot({ path: `${output}/${label}-companion-arrival.png` });
   report.checks.push({
     viewport: label,
-    feature: "programme, six chapter guide, companion native arrival",
+    feature: "programme, chapter guide, companion native arrival",
     ok: true,
   });
 }

@@ -57,7 +57,7 @@ export const SITE_PAGE_ENTRIES: readonly SitePageEntry[] = [
     searchHash: "top",
     title: "ドリームチャプター",
     path: "/dream-chapter",
-    description: "CASE 0–5、登場人物、出来事を辿る。",
+    description: "CASE 0–6、登場人物、出来事を辿る。",
     aliases: ["dream chapter", "幻想郷"],
   },
   {

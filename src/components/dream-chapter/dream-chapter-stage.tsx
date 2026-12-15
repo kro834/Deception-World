@@ -201,6 +201,32 @@ const DREAM_CASE_PHASES: readonly CasePhaseSpec[] = [
       href: "#dream-chronicle-case-5",
     },
   },
+  {
+    no: "6",
+    stagePhase: "revolt",
+    cinemaMood: "revolt",
+    phaseCode: "PHASE 06 // RESIST DESPAIR.",
+    accent: "#91d1a6",
+    secondary: "#f6d374",
+    emerald: "#4ce6b8",
+    moon: "#b7d5c8",
+    motifLabel: "ドルミネンス本部最深部",
+    reality: {
+      head: "生還を託す慶弥",
+      detail: "慶弥はゲムデウスクロノスの前に残り、夕夏と怪作に生き延びるよう託す。",
+      href: "#dream-case-6-paragraph-1",
+    },
+    threshold: {
+      head: "怪作の内に眠る悪夢",
+      detail: "サヨを置いていけない怪作が出口で引き返す。悲しみと怒りの中、内なる悪夢が目を覚ます。",
+      href: "#dream-case-6-paragraph-2",
+    },
+    dreamscape: {
+      head: "オムニアムゴアナイトメア",
+      detail: "怪作の姿が変わり、ドルミネンス本部の広間に緑の波動が広がる。",
+      href: "#dream-chronicle-case-6",
+    },
+  },
 ] as const;
 
 const AXIS_FILTERS: readonly { id: DreamBridgeAxis; label: string }[] = [
@@ -245,7 +271,7 @@ function announceDreamCase(caseNo: string, operated = false) {
   }
 }
 
-/** Interactive 3-layer chronology bridge linking Reality, Threshold (Velvet/Core) and Dreamscape across Cases 0-5. */
+/** Interactive 3-layer chronology bridge linking Reality, Threshold (Velvet/Core) and Dreamscape across the current cases. */
 export function DreamChronoBridge({
   chapter,
   bookmarkCase,
@@ -599,7 +625,7 @@ export function DreamChapterStage({
       ref={stageRef}
       id="dream-chapter-stage"
       tabIndex={-1}
-      aria-label="六章の舞台"
+      aria-label="章の舞台"
       className="dream-chapter-stage"
       data-case={episode.no}
       data-stage-case={episode.no}

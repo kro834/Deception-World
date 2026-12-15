@@ -370,7 +370,7 @@ async function checkCabinet(viewport, context) {
     `${viewport.label}: cabinet is visible after scroll`,
   );
   const tabs = page.locator('[data-dream-karakuri] [role="tab"]');
-  assert.equal(await tabs.count(), 6);
+  assert.equal(await tabs.count(), 7);
   await selectedPanel(page, "0");
   await page.screenshot({ path: `${output}/${viewport.label}-cabinet-initial.png` });
 
@@ -385,9 +385,9 @@ async function checkCabinet(viewport, context) {
   await page.keyboard.press("End");
   assert.equal(
     await page.evaluate(() => document.activeElement?.getAttribute("data-karakuri-tab")),
-    "5",
+    "6",
   );
-  await selectedPanel(page, "5");
+  await selectedPanel(page, "6");
   await page.keyboard.press("Home");
   assert.equal(
     await page.evaluate(() => document.activeElement?.getAttribute("data-karakuri-tab")),
@@ -397,11 +397,11 @@ async function checkCabinet(viewport, context) {
   await page.keyboard.press("ArrowLeft");
   assert.equal(
     await page.evaluate(() => document.activeElement?.getAttribute("data-karakuri-tab")),
-    "5",
+    "6",
   );
-  await selectedPanel(page, "5");
+  await selectedPanel(page, "6");
   if (viewport.width >= 390) {
-    const paper = page.locator('[data-karakuri-panel="5"]');
+    const paper = page.locator('[data-karakuri-panel="6"]');
     const link = paper.locator(".dream-karakuri-actions a").first();
     await finishFiniteAnimations(page);
     await tabToLinkFrom(
@@ -450,7 +450,7 @@ async function checkLantern(viewport, context) {
   );
   assert.equal(await synopsis.getAttribute("aria-hidden"), null);
   assert.notEqual(await synopsis.evaluate((element) => getComputedStyle(element).display), "none");
-  assert.equal(await page.locator("#cases .dream-story-case").count(), 6);
+  assert.equal(await page.locator("#cases .dream-story-case").count(), 7);
   await assertNoOverflow(page, `${viewport.label} lantern dim`);
   await page.screenshot({ path: `${output}/${viewport.label}-lantern-dim.png` });
   await synopsis.scrollIntoViewIfNeeded();

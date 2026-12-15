@@ -30,7 +30,7 @@ function labels(source, start, no) {
 test("every World episode card has a feature page with the same title and key art", () => {
   const cards = records(home, "const EPISODES");
   const feature = records(pages, "EPISODE_PAGE_RECORDS");
-  assert.equal(cards.length, 6);
+  assert.equal(cards.length, 7);
   assert.deepEqual(feature, cards);
   for (const { no } of cards) {
     assert.deepEqual(
@@ -62,10 +62,9 @@ test("the story comes from WORLD_EPISODE_NOTES, not from text written into the p
     /import \{ WORLD_EPISODE_NOTES, type WorldAnnexLine \} from "\.\/world-annex-data\.ts"/,
   );
   assert.doesNotMatch(pages, /synopsis: \[/);
-  // EP1 to EP6 have notes. EP7 has none: EP6's teaser shows its announced title only.
-  for (const no of ["01", "02", "03", "04", "05", "06"])
+  for (const no of ["01", "02", "03", "04", "05", "06", "07"])
     assert.match(annex, new RegExp(`no: "${no}",`));
-  assert.doesNotMatch(annex, /no: "07",/);
+  assert.doesNotMatch(annex, /no: "08",/);
   assert.match(page, /あらすじは公開準備中です。/);
   assert.match(page, /情報解禁まで、今しばらくお待ちください。/);
   // Long stories open with their lead and fold the rest behind a disclosure.
@@ -103,13 +102,24 @@ test("World episode cards link to their feature page above the select layer", ()
   );
 });
 
-test("the records rail ends with EP.07 announced by title only", () => {
-  const home = read("../src/components/world/world-home.tsx");
-  assert.match(home, /const SEALED_EPISODE = \{ no: "07", title: "RAGNAROK" \} as const;/);
-  const card = home.match(/<article\s+className="episode-card is-sealed"[\s\S]*?<\/article>/);
-  assert.ok(card, "the sealed card");
-  assert.match(card[0], /情報解禁まで、今しばらくお待ちください。/);
-  assert.doesNotMatch(card[0], /GuardedLink|<img|episode-card-select/);
+test("EP.07 is selectable and uses Lucien's existing portrait without invented story stills", () => {
+  assert.doesNotMatch(home, /SEALED_EPISODE|episode-card is-sealed/);
+  assert.deepEqual(records(home, "const EPISODES").at(-1), {
+    no: "07",
+    title: "RAGNAROK",
+    src: "/civilian-cipher-delivery.webp",
+  });
+  const seventh = pages.slice(pages.indexOf('no: "07",'), pages.indexOf("/** How many stills"));
+  assert.doesNotMatch(seventh, /stills:/);
+  assert.match(seventh, /to: "\/riders\/cipher"/);
+  assert.doesNotMatch(pages, /"07": "RAGNAROK"/);
+});
+
+test("the episode-specific discussion panel stays on EP.06, leaving EP.07 to its own site thread", () => {
+  const site = read("../src/components/discussion/site-discussion.tsx");
+  assert.match(page, /no === "06" && \(\s*<PageDiscussion\s+target=\{DISCUSSION_EPISODE_TARGET\}/);
+  assert.match(site, /const target = discussionPageTarget\(pathname\)/);
+  assert.match(site, /!nativePage && <PageDiscussion key=\{target\} target=\{target\}/);
 });
 
 test("episode guide and hero label the curated pickups, not a complete cast", () => {

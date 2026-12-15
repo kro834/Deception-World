@@ -63,6 +63,7 @@ test("episode and manager cards and the Zeus button use the right-sized sets", (
     );
   }
   assert.deepEqual(Object.keys(EPISODE_THUMBNAILS).sort(), [
+    "/civilian-cipher-delivery.webp",
     "/episode-01-hide-and-seek.jpeg",
     "/episode-02-legends.jpeg",
     "/episode-03-deception-world.jpeg",

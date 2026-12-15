@@ -149,26 +149,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     / {16}\{\/\* The episode's feature page \(\/world\/ep\/NN\)[\s\S]*?\n {16}<\/GuardedLink>\n/;
   assert.equal(homeView.split(episodePageLink).length, 2, "the feature-page link, once");
   assert.match(homeView.match(episodePageLink)[0], /to=\{`\/world\/ep\/\$\{ep\.no\}`\}/);
-  // Owner (2026-12-03): EP07の題名を先に出す件で「全部」「足して」 — the
-  // records rail ends with one title-only card for EP.07 RAGNAROK (no art,
-  // story, pickup or link), its constant, and the scroll sync's clamp that
-  // keeps the selection on the revealed records. Exactly those three blocks
-  // are removed here, so every pin below still reads the page as it was;
-  // scripts/episode-pages.test.mjs covers the card itself.
-  const sealedEpisodeCard =
-    / {12}\{\/\* The next episode, announced by title only[\s\S]*?\n {12}<\/article>\n/;
-  const sealedEpisodeConst =
-    /\/\*\* The next episode, shown after the revealed ones[\s\S]*?as const;\n\n/;
-  const sealedEpisodeClamp =
-    / {6}\/\/ The sealed next-episode card sits after the records[^\n]*\n {6}best = Math\.min\(best, EPISODES\.length - 1\);\n/;
-  assert.equal(homeView.split(sealedEpisodeCard).length, 2, "the sealed EP.07 card, once");
-  assert.equal(homeView.split(sealedEpisodeConst).length, 2, "the sealed episode, once");
-  assert.equal(homeView.split(sealedEpisodeClamp).length, 2, "the selection clamp, once");
-  assert.doesNotMatch(
-    homeView.match(sealedEpisodeCard)[0],
-    /GuardedLink|<img|episode-card-select/,
-    "a title-only card: no link, art or selection",
-  );
+  // EP.07 now has a public synopsis and uses the same selectable rail as EP.01–06.
+  assert.doesNotMatch(homeView, /SEALED_EPISODE|episode-card is-sealed/);
   // Ignore only the SSR skip fallback's new attributes on the existing hero
   // target. The actual fallback and focusability are pinned in skip-link-fallback.test.mjs.
   const nativeSkipHero = [
@@ -249,9 +231,6 @@ test("world-home preserves its layout and copy outside explicitly approved edits
         '                    : "終の来訪者『犬』の個体記録を閲覧できます。"}\n',
     )
     .replace(episodePageLink, "")
-    .replace(sealedEpisodeCard, "")
-    .replace(sealedEpisodeConst, "")
-    .replace(sealedEpisodeClamp, "")
     // Only the first offscreen portrait's network timing changed.
     .replace(
       'loading={i === riderTab && previousRiderTab !== null ? "eager" : "lazy"}',
@@ -272,7 +251,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // Owner 2026-10-31: remove FARCE and move 来訪 to EP5; finale is EP6 REXONANCE.
     // Owner 2026-11-01: restore the EP4 rider name to ファルス.
     // 2026-11-28: owner supplied EP5's thumbnail (EP5 art and alt) and EP6 REXONANCE's card (title, art, alt).
-    records: "569de35dbb5493c5eb19f1354058860cae448c617c266c698ceb9b699b140fba",
+    // 2026-12-15: EP7 RAGNAROK uses Lucien's existing portrait and Cipher pickup.
+    records: "fad1fdacd8cde27d81e808c8959bf317d98c917586d8d8fa91f5c0679e62d656",
     // rx14 F3/F29: responsive poster and WebP related-image attributes only.
     // The owner's records and exact copy above remain unchanged.
     // Each pickup may now land on its matching form's hash via GuardedLink.
@@ -328,15 +308,15 @@ test("the annex data is complete", () => {
   }
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map(({ no, title }) => `${no} ${title}`),
-    ["01 HIDE-AND-SEEK", "02 LEGENDS", "03 DECEPTION WORLD", "04 癒えぬ傷を負った者共", "05 来訪", "06 REXONANCE"],
+    ["01 HIDE-AND-SEEK", "02 LEGENDS", "03 DECEPTION WORLD", "04 癒えぬ傷を負った者共", "05 来訪", "06 REXONANCE", "07 RAGNAROK"],
   );
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map(({ lines }) => lines.length),
-    [3, 3, 5, 3, 3, 0],
+    [3, 3, 5, 3, 3, 0, 0],
   );
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map(({ synopsis }) => synopsis.length),
-    [3, 3, 9, 16, 27, 14],
+    [3, 3, 9, 16, 27, 14, 8],
   );
   assert.equal(WORLD_GLOSSARY.length, 16);
   for (const entry of WORLD_GLOSSARY) assert.ok(entry.body.length || entry.said.length, entry.term);

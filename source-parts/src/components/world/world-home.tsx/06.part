@@ -260,25 +260,6 @@
                 </GuardedLink>
               </article>
             ))}
-            {/* The next episode, announced by title only: no art, story or link. */}
-            <article
-              className="episode-card is-sealed"
-              aria-label={`EP.${SEALED_EPISODE.no} ${SEALED_EPISODE.title}（情報解禁前）`}
-            >
-              <div className="episode-card-surface">
-                <div className="episode-thumbnail">
-                  <div className="episode-sealed-frame" aria-hidden="true">
-                    NO SIGNAL
-                  </div>
-                  <span aria-hidden="true">EP.{SEALED_EPISODE.no}</span>
-                  <i aria-hidden="true" />
-                </div>
-                <div className="episode-card-copy">
-                  <h4>{SEALED_EPISODE.title}</h4>
-                  <p className="episode-sealed-note">情報解禁まで、今しばらくお待ちください。</p>
-                </div>
-              </div>
-            </article>
           </div>
         </section>
       </section>
