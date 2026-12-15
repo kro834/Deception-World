@@ -63,7 +63,6 @@ test("episode and manager cards and the Zeus button use the right-sized sets", (
     );
   }
   assert.deepEqual(Object.keys(EPISODE_THUMBNAILS).sort(), [
-    "/civilian-cipher-delivery.webp",
     "/episode-01-hide-and-seek.jpeg",
     "/episode-02-legends.jpeg",
     "/episode-03-deception-world.jpeg",
@@ -72,6 +71,7 @@ test("episode and manager cards and the Zeus button use the right-sized sets", (
     "/episode-05-arrival.webp",
     "/episode-05-farce.jpeg",
     "/episode-06-rexonance.webp",
+    "/episode-07-ragnarok.webp",
   ]);
   const episode = episodeThumbnail("/episode-01-hide-and-seek.jpeg");
   assert.equal(

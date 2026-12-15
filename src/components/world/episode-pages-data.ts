@@ -516,13 +516,12 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
     title: "RAGNAROK",
     titleLang: "en",
     tone: "#f05bcf",
-    // Reuse Lucien's portrait until episode artwork is supplied.
     key: {
-      src: "/civilian-cipher-delivery.webp",
-      pos: "50% 0%",
-      alt: "スカーズの特務情報官、リュシアン・ヴァレール",
-      width: 960,
-      height: 1280,
+      src: "/episode-07-ragnarok.webp",
+      pos: "50% 10%",
+      alt: "廃屋で手を組む、金色と虹色の装甲をまとった二人のライダー",
+      width: 1536,
+      height: 1024,
     },
     cast: [
       {

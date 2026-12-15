@@ -102,12 +102,12 @@ test("World episode cards link to their feature page above the select layer", ()
   );
 });
 
-test("EP.07 is selectable and uses Lucien's existing portrait without invented story stills", () => {
+test("EP.07 is selectable and uses the supplied RAGNAROK jacket without invented story stills", () => {
   assert.doesNotMatch(home, /SEALED_EPISODE|episode-card is-sealed/);
   assert.deepEqual(records(home, "const EPISODES").at(-1), {
     no: "07",
     title: "RAGNAROK",
-    src: "/civilian-cipher-delivery.webp",
+    src: "/episode-07-ragnarok.webp",
   });
   const seventh = pages.slice(pages.indexOf('no: "07",'), pages.indexOf("/** How many stills"));
   assert.doesNotMatch(seventh, /stills:/);

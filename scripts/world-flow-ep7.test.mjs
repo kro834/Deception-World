@@ -30,7 +30,7 @@ test("the latest EP7 scene stops at Lucien's conditional agreement in Antarctica
   assert.deepEqual(episodeRouteMeta("07"), {
     no: ep7.no,
     title: ep7.title,
-    src: "/civilian-cipher-delivery.webp",
+    src: "/episode-07-ragnarok.webp",
   });
   assert.equal(LATEST_PUBLISHED_EPISODE.href, "/world/ep/07");
   assert.equal(episodeRouteMeta("08"), undefined);

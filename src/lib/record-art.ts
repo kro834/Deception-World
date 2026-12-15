@@ -140,7 +140,7 @@ const EPISODES: Record<string, Picture> = {
   "04": { src: "/episode-04-kill-delivery-600.webp", pos: "50% 30%" },
   "05": { src: "/episode-05-arrival-600.webp", pos: "50% 4%" },
   "06": { src: "/episode-06-rexonance-600.webp", pos: "50% 50%" },
-  "07": { src: "/civilian-cipher-delivery-640.webp", pos: "50% 0%" },
+  "07": { src: "/episode-07-ragnarok-600.webp", pos: "50% 10%" },
 };
 
 /** The Form Archive's own 240 px portrait thumbnails. */

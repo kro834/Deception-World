@@ -559,3 +559,6 @@ const EPISODES: EpisodeRecord[] = [
         pos: "50% 8%",
         alt: "仮面ライダーファルス",
         width: 1086,
+        height: 1448,
+        to: "/managers/lejas",
+        hash: "form-records",

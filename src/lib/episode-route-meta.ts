@@ -37,7 +37,7 @@ export const EPISODE_ROUTE_META: readonly { no: string; title: string; src: stri
   {
     no: "07",
     title: "RAGNAROK",
-    src: "/civilian-cipher-delivery.webp",
+    src: "/episode-07-ragnarok.webp",
   },
 ];
 

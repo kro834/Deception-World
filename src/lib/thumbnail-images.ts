@@ -131,13 +131,7 @@ export const EPISODE_THUMBNAILS: Record<string, ImageSet> = {
     "/episode-06-rexonance.webp",
     1672,
   ),
-  "/civilian-cipher-delivery.webp": {
-    source: "/civilian-cipher-delivery.webp",
-    variants: [
-      { path: "/civilian-cipher-delivery-640.webp", width: 640 },
-      { path: "/civilian-cipher-delivery.webp", width: 960 },
-    ],
-  },
+  "/episode-07-ragnarok.webp": episode("/episode-07-ragnarok.webp", "/episode-07-ragnarok.webp", 1536),
 };
 
 // Card slots: phones calc(100vw - 84px) by 169-181 px; 561-700 px about

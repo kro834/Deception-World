@@ -1,6 +1,3 @@
-        height: 1448,
-        to: "/managers/lejas",
-        hash: "form-records",
         assets: [...MANAGER_ASSETS.lejas, "/manager-lejas-rider.jpeg"],
       },
       {
@@ -107,9 +104,9 @@
   {
     no: "07",
     title: "RAGNAROK",
-    src: "/civilian-cipher-delivery.webp",
-    pos: "50% 0%",
-    alt: "スカーズの特務情報官、リュシアン・ヴァレール",
+    src: "/episode-07-ragnarok.webp",
+    pos: "50% 10%",
+    alt: "廃屋で手を組む、金色と虹色の装甲をまとった二人のライダー",
     pickups: [
       {
         label: "リュシアン・ヴァレール/仮面ライダーサイファー",
@@ -565,20 +562,3 @@ export function WorldHome() {
   }, [managerTab]);
   const [columnTab, setColumnTab] = useState(0);
   const [riderTab, setRiderTab] = useState(0);
-  const [previousRiderTab, setPreviousRiderTab] = useState<number | null>(null);
-  const [episode, setEpisode] = useState(0);
-  const [episodePickup, setEpisodePickup] = useState<number | null>(null);
-  const [pickupOpen, setPickupOpen] = useState(false);
-  const [sideMenuOpen, setSideMenuOpen] = useState(false);
-  const [heroVisible, setHeroVisible] = useState(true);
-  // Read by the poster timer at once; the state follows when scrolling settles.
-  const heroInViewRef = useRef(true);
-  const [motionReduced, setMotionReduced] = useState(false);
-  const managerRail = useRef<HTMLDivElement>(null);
-  const columnRail = useRef<HTMLDivElement>(null);
-  const riderRail = useRef<HTMLDivElement>(null);
-  const episodeGridRef = useRef<HTMLDivElement>(null);
-  const episodePickupDialogRef = useRef<HTMLDialogElement>(null);
-  const episodePickupTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const episodePickupOpenedByKeyboard = useRef(false);
-  const episodePointerFocusTimer = useRef<number | null>(null);

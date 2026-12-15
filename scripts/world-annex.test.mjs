@@ -251,8 +251,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // Owner 2026-10-31: remove FARCE and move 来訪 to EP5; finale is EP6 REXONANCE.
     // Owner 2026-11-01: restore the EP4 rider name to ファルス.
     // 2026-11-28: owner supplied EP5's thumbnail (EP5 art and alt) and EP6 REXONANCE's card (title, art, alt).
-    // 2026-12-15: EP7 RAGNAROK uses Lucien's existing portrait and Cipher pickup.
-    records: "fad1fdacd8cde27d81e808c8959bf317d98c917586d8d8fa91f5c0679e62d656",
+    // 2026-12-15: EP7 RAGNAROK uses the supplied jacket and Cipher pickup.
+    records: "e9b9494f78fa0c8e18206656733b0e928824a740828d1eae2304e39376ec38d9",
     // rx14 F3/F29: responsive poster and WebP related-image attributes only.
     // The owner's records and exact copy above remain unchanged.
     // Each pickup may now land on its matching form's hash via GuardedLink.

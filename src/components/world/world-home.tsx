@@ -668,9 +668,9 @@ const EPISODES: EpisodeRecord[] = [
   {
     no: "07",
     title: "RAGNAROK",
-    src: "/civilian-cipher-delivery.webp",
-    pos: "50% 0%",
-    alt: "スカーズの特務情報官、リュシアン・ヴァレール",
+    src: "/episode-07-ragnarok.webp",
+    pos: "50% 10%",
+    alt: "廃屋で手を組む、金色と虹色の装甲をまとった二人のライダー",
     pickups: [
       {
         label: "リュシアン・ヴァレール/仮面ライダーサイファー",

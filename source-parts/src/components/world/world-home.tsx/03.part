@@ -1,3 +1,20 @@
+  const [previousRiderTab, setPreviousRiderTab] = useState<number | null>(null);
+  const [episode, setEpisode] = useState(0);
+  const [episodePickup, setEpisodePickup] = useState<number | null>(null);
+  const [pickupOpen, setPickupOpen] = useState(false);
+  const [sideMenuOpen, setSideMenuOpen] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
+  // Read by the poster timer at once; the state follows when scrolling settles.
+  const heroInViewRef = useRef(true);
+  const [motionReduced, setMotionReduced] = useState(false);
+  const managerRail = useRef<HTMLDivElement>(null);
+  const columnRail = useRef<HTMLDivElement>(null);
+  const riderRail = useRef<HTMLDivElement>(null);
+  const episodeGridRef = useRef<HTMLDivElement>(null);
+  const episodePickupDialogRef = useRef<HTMLDialogElement>(null);
+  const episodePickupTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const episodePickupOpenedByKeyboard = useRef(false);
+  const episodePointerFocusTimer = useRef<number | null>(null);
   const episodeScrollTimer = useRef<number | null>(null);
   const cancelEpisodePickupScrollReset = useRef<(() => void) | null>(null);
   const pickupBtnRef = useRef<HTMLButtonElement>(null);
@@ -545,19 +562,3 @@
     };
     const scheduleSettle = () => {
       window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(settleScroll, 180);
-    };
-    const startTouch = () => {
-      touching = true;
-      window.clearTimeout(settleTimer);
-      releaseProgrammaticScroll();
-    };
-    const endTouch = (event: TouchEvent) => {
-      // Lifting one of two fingers is not a release: the other still holds
-      // the rail, and an alignment now would scroll under it.
-      touching = Array.from(event.touches).some(
-        (touch) => touch.target instanceof Node && grid.contains(touch.target),
-      );
-      if (!touching) scheduleSettle();
-    };
-    const onScroll = () => {

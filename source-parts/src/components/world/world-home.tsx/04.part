@@ -1,3 +1,19 @@
+      settleTimer = window.setTimeout(settleScroll, 180);
+    };
+    const startTouch = () => {
+      touching = true;
+      window.clearTimeout(settleTimer);
+      releaseProgrammaticScroll();
+    };
+    const endTouch = (event: TouchEvent) => {
+      // Lifting one of two fingers is not a release: the other still holds
+      // the rail, and an alignment now would scroll under it.
+      touching = Array.from(event.touches).some(
+        (touch) => touch.target instanceof Node && grid.contains(touch.target),
+      );
+      if (!touching) scheduleSettle();
+    };
+    const onScroll = () => {
       scheduleSettle();
       if (frame) return;
       frame = requestAnimationFrame(syncFromScroll);
@@ -546,20 +562,3 @@
                           width="12"
                           height="10"
                           rx="2"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                        />
-                      </svg>
-                    )}
-                  </span>
-                  <b className="world-stage-state-label" aria-hidden="true">
-                    <span data-inactive={locked || undefined}>自動切替</span>
-                    <span data-inactive={!locked || undefined}>固定中</span>
-                  </b>
-                </button>
-              </div>
-              <div className="world-stage-readout">
-                <output
-                  aria-label="表示中のポスター"
-                  aria-live={locked || posterControlsFocused ? "polite" : "off"}
