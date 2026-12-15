@@ -26,6 +26,8 @@ export type SearchDocument = {
   /** A summary card (e.g. the World roster) that defers to the person's own
    * dossier when both match. */
   secondary?: boolean;
+  /** Exact, space-free names for a card within a shared dossier. Not ranking aliases. */
+  namedTarget?: { names: readonly string[]; hash: string; snippet: string };
   /** Dossier chapters inside `body`; a body hit opens `#character-section-NN`. */
   sections?: readonly SearchSection[];
   /** Individually addressable passages in the original reading page. */
@@ -457,6 +459,14 @@ function describeMatch(
 ): Pick<SearchResult, "snippet" | "hash" | "section" | "passage" | "snippetRanges"> {
   const { document } = entry;
   const words = terms.map((term) => term.text);
+  const target = document.namedTarget;
+  if (target && tier !== "text" && target.names.includes(words.join(""))) {
+    return {
+      hash: target.hash,
+      snippet: target.snippet,
+      snippetRanges: findMatchRanges(target.snippet, words),
+    };
+  }
   if (entry.passages && tier === "text") {
     // An episode title or stage can qualify a query, but all words that
     // matched in the text must occur together before we name one scene.

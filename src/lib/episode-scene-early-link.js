@@ -1,3 +1,6 @@
+import { scheduleDossierFrame } from "./dossier-anchor-frame.ts";
+import { isWorldEpisodeSceneId } from "./episode-scene-paths.ts";
+
 export const EPISODE_SCENE_NATIVE_KEY = "dw-episode-scene-native-v1";
 
 /** The SSR story runs this before its first reference link. Store the exact
@@ -54,7 +57,7 @@ export function installEpisodeSceneEarlyLink(environment, storageKey) {
           environment.history,
           {
             ...environment.history.state,
-            episodeSceneEarlyOpen: { href: source.href, hash },
+            episodeSceneEarlyOpen: { href: source.href, hash, scrollY: environment.scrollY },
           },
           "",
         );
@@ -91,6 +94,58 @@ export function takeEpisodeSceneEarlyOpen(environment = globalThis.window) {
     }
   }
   return saved.href === environment.location.href ? saved.hash : undefined;
+}
+
+/**
+ * @param {HTMLElement | null} story
+ * @param {string} sceneId
+ */
+export function openEpisodeSceneReferences(story, sceneId) {
+  const doc = story?.ownerDocument;
+  const references = doc?.getElementById(sceneId)?.nextElementSibling;
+  if (
+    !doc?.defaultView ||
+    !(references instanceof doc.defaultView.HTMLDetailsElement) ||
+    !story.contains(references) ||
+    references.dataset.episodeSceneReferences !== sceneId
+  )
+    return;
+  const fold = references.closest("details.ep-story-more");
+  if (fold && story.contains(fold)) fold.open = true;
+  references.open = true;
+  return references;
+}
+
+// A cold Back can replace the native offset with zero before the story hydrates.
+// Only repair an off-screen disclosure, leaving fragments and fresh visits alone.
+export function restoreEpisodeSceneEarlyOpen(
+  story,
+  environment = globalThis.window,
+  schedule = scheduleDossierFrame,
+) {
+  const y = environment?.__dwEpisodeSceneEarlyOpen?.scrollY;
+  const scene = takeEpisodeSceneEarlyOpen(environment);
+  if (typeof scene !== "string" || !isWorldEpisodeSceneId(scene)) return;
+  const panel = openEpisodeSceneReferences(story, scene);
+  if (!panel || environment.location.hash) return;
+  const { href } = environment.location;
+  const entry = environment.history.state?.__TSR_key;
+  return schedule(() => {
+    if (
+      environment.location.href !== href ||
+      environment.history.state?.__TSR_key !== entry ||
+      !panel.isConnected ||
+      !panel.open ||
+      panel.closest("details:not([open])")
+    )
+      return;
+    const { top, bottom } = panel.getBoundingClientRect();
+    if (bottom > 0 && top < environment.innerHeight) return;
+    const delta = Number.isFinite(y) && y >= 0 ? y - environment.scrollY : NaN;
+    if (bottom > delta && top - delta < environment.innerHeight)
+      environment.scrollTo({ top: y, behavior: "instant" });
+    else panel.scrollIntoView({ block: "center", behavior: "instant" });
+  });
 }
 
 export const EARLY_EPISODE_SCENE_LINK_SCRIPT = `(${installEpisodeSceneEarlyLink.toString()})(window,${JSON.stringify(EPISODE_SCENE_NATIVE_KEY)});`;
