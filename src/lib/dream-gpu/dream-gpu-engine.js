@@ -815,45 +815,71 @@ const canObserveNode = (target) =>
 const PHASE_IDS = { dawn: 0, dream: 1, night: 2, crimson: 3, eclipse: 4, revolt: 5 };
 const CASE_PHASES = { "0": 3, "1": 1, "2": 3, "3": 0, "4": 4, "5": 5 };
 
-const motionBlocked = () => {
-  if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    return true;
-  }
-  const ds = typeof document !== "undefined" ? document.documentElement?.dataset : null;
-  if (!ds) return false;
+const reducedMotionPreference = () =>
+  typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+const renderAllowed = (motion) => {
+  const ds = document.documentElement?.dataset;
   return (
-    ds.worldEffects === "economy" ||
-    ds.worldEffects === "saver" ||
-    ds.worldEffects === "static" ||
-    ds.motionEnabled === "false"
+    !document.hidden &&
+    !motion?.matches &&
+    ds?.dreamReadingOpen !== "true" &&
+    ds?.dreamMotion !== "off" &&
+    ds?.worldEffects !== "economy" &&
+    ds?.worldEffects !== "saver" &&
+    ds?.worldEffects !== "static" &&
+    ds?.motionEnabled !== "false"
   );
 };
 
-function loop(frame) {
-  let raf = 0;
-  let last = performance.now();
-  let running = true;
+function loop(frame, motion = reducedMotionPreference(), onResume) {
+  let raf;
+  let last;
+  let stopped = false;
   const tick = (now) => {
-    if (!running) return;
+    raf = undefined;
+    if (stopped || !renderAllowed(motion)) return;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (!motionBlocked()) frame(now / 1000, dt);
+    frame(now / 1000, dt);
+    if (!stopped) raf = requestAnimationFrame(tick);
+  };
+  const wake = () => {
+    last = performance.now();
     raf = requestAnimationFrame(tick);
   };
-  const onVis = () => {
-    if (document.hidden) {
-      cancelAnimationFrame(raf);
-    } else if (running) {
-      last = performance.now();
-      raf = requestAnimationFrame(tick);
+  const sync = () => {
+    if (stopped) return;
+    if (!renderAllowed(motion)) {
+      if (raf !== undefined) cancelAnimationFrame(raf);
+      raf = undefined;
+    } else if (raf === undefined) {
+      wake();
+      onResume?.();
     }
   };
-  document.addEventListener("visibilitychange", onVis);
-  raf = requestAnimationFrame(tick);
+  const root = document.documentElement;
+  const policy =
+    typeof MutationObserver !== "undefined" && canObserveNode(root)
+      ? new MutationObserver(sync)
+      : null;
+  policy?.observe(root, {
+    attributeFilter: [
+      "data-dream-reading-open",
+      "data-dream-motion",
+      "data-world-effects",
+      "data-motion-enabled",
+    ],
+  });
+  document.addEventListener("visibilitychange", sync);
+  motion?.addEventListener?.("change", sync);
+  if (renderAllowed(motion)) wake();
   return () => {
-    running = false;
-    cancelAnimationFrame(raf);
-    document.removeEventListener("visibilitychange", onVis);
+    stopped = true;
+    if (raf !== undefined) cancelAnimationFrame(raf);
+    policy?.disconnect();
+    document.removeEventListener("visibilitychange", sync);
+    motion?.removeEventListener?.("change", sync);
   };
 }
 
@@ -1315,18 +1341,24 @@ export async function startLamplightOverlay(canvas, { getDeskRect, signal, onLos
   return dispose;
 }
 
-/** Tier A: HTML-in-Canvas. `canvas` has the layoutsubtree attribute and `element` is its child. */
-export async function startDeskStage(canvas, element, { onFail } = {}) {
+/** Tier A: HTML-in-Canvas. `canvas` has the layoutsubtree attribute and `element` is its child.
+ * @param {HTMLCanvasElement} canvas
+ * @param {HTMLElement} element
+ * @param {{ signal?: AbortSignal, onFail?: (error: unknown) => void }} options
+ */
+export async function startDeskStage(canvas, element, { signal, onFail } = {}) {
+  if (signal?.aborted) return;
   const device = await getDevice();
+  if (signal?.aborted) {
+    device.destroy();
+    return;
+  }
   let stopped = false;
-  // A lost device draws nothing more, and the desk inside the canvas would stay
-  // blank: hand it back to the plain page.
-  device.lost?.then((info) => {
-    if (!stopped && info?.reason !== "destroyed") onFail?.(info);
-  });
   const queue = device.queue;
-  if (typeof queue.drawElementImageToTexture !== "function")
+  if (typeof queue.drawElementImageToTexture !== "function") {
+    device.destroy();
     throw new Error("no drawElementImageToTexture");
+  }
   const ctx = canvas.getContext("webgpu");
   const format = navigator.gpu.getPreferredCanvasFormat();
   ctx.configure({ device, format, alphaMode: "premultiplied" });
@@ -1448,7 +1480,6 @@ export async function startDeskStage(canvas, element, { onFail } = {}) {
     });
   }
   let bloomDirty = true;
-  let captureFailed = false;
   const capture = () => {
     ensureTexture();
     try {
@@ -1457,23 +1488,28 @@ export async function startDeskStage(canvas, element, { onFail } = {}) {
       bloomDirty = true;
     } catch (error) {
       if (error instanceof DOMException && error.name === "InvalidStateError") return;
-      // A browser that rejects the element (the API shape changed once already) would
-      // otherwise throw on every paint: hand the desk back to the plain page once.
-      if (!captureFailed) {
-        captureFailed = true;
-        console.warn(error);
-        onFail?.(error);
-      }
+      console.warn(error);
+      fail(error);
     }
   };
-  const onPaint = () => capture();
+  const requestPaint = () => {
+    if (stopped) return;
+    try {
+      canvas.requestPaint?.();
+    } catch (error) {
+      fail(error);
+    }
+  };
+  const motion = reducedMotionPreference();
+  const onPaint = () => {
+    if (renderAllowed(motion)) capture();
+  };
   canvas.addEventListener("paint", onPaint);
   const ro = new ResizeObserver(() => {
     dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.requestPaint?.();
+    if (renderAllowed(motion)) requestPaint();
   });
   ro.observe(canvas);
-  canvas.requestPaint?.();
 
   // The desk's own pointer: positions relative to the canvas.
   const pointer = makePointer();
@@ -1482,7 +1518,7 @@ export async function startDeskStage(canvas, element, { onFail } = {}) {
   // A transition is starting: the desk's texture still holds the frame before
   // the DOM changed (the next paint event has not come yet). Keep it.
   const keepPrev = () => {
-    if (!tex || !prev || !captured) return;
+    if (!tex || !prev || !captured || !renderAllowed(motion)) return;
     if (prev.width !== tex.width || prev.height !== tex.height) {
       prev.destroy();
       prev = device.createTexture({
@@ -1500,12 +1536,12 @@ export async function startDeskStage(canvas, element, { onFail } = {}) {
   };
   th.listeners.add(keepPrev);
   let start = 0;
-  let firstAt = 0;
-  const stopLoop = loop((t, dt) => {
-    if (!start) start = firstAt = t;
+  let firstAt;
+  const renderDesk = (t, dt) => {
+    if (!start) start = t;
     pointer.step(dt, t);
     th.step(dt);
-    // Never gate initial capture / its fallback timeout or stop the overlay.
+    // A distant desk still needs its first capture or the fallback timeout.
     // Capture events and resize invalidations stay live while the desk is away.
     if (captured && th.deskIsFar(canvas)) return;
     try {
@@ -1515,8 +1551,9 @@ export async function startDeskStage(canvas, element, { onFail } = {}) {
     }
     if (!captured) {
       // No paint event yet: ask again; give up after 2.5s so the desk never stays blank.
-      canvas.requestPaint?.();
-      if (t - firstAt > 2.5) onFail?.(new Error("no paint"));
+      firstAt ??= t;
+      if (t - firstAt > 2.5) fail(new Error("no paint"));
+      else requestPaint();
       return;
     }
     const rect = canvas.getBoundingClientRect();
@@ -1558,17 +1595,43 @@ export async function startDeskStage(canvas, element, { onFail } = {}) {
     }
     fullscreenPass(device, enc, ctx.getCurrentTexture().createView(), compPipe, binds.comp);
     queue.submit([enc.finish()]);
+  };
+  const stopLoop = loop(renderDesk, motion, () => {
+    // Resume with current desk contents. Time spent covered does not count
+    // against the initial paint timeout.
+    firstAt = undefined;
+    requestPaint();
   });
-  return () => {
+  const dispose = () => {
+    if (stopped) return;
     stopped = true;
+    signal?.removeEventListener("abort", dispose);
     stopLoop();
     pointer.dispose();
     release();
     ro.disconnect();
     canvas.removeEventListener("paint", onPaint);
     th.listeners.delete(keepPrev);
+    try {
+      ctx.unconfigure();
+    } catch {
+      /* already gone */
+    }
     for (const t of [tex, prev, bright, blurA, blurB]) t?.destroy();
     for (const b of [ubuf, ubright, blurH, blurV]) b.destroy();
     device.destroy();
   };
+  function fail(error) {
+    if (stopped) return;
+    dispose();
+    onFail?.(error);
+  }
+  signal?.addEventListener("abort", dispose, { once: true });
+  device.lost?.then((info) => {
+    if (info?.reason !== "destroyed") fail(info);
+  });
+  // The first request can throw synchronously. Register cleanup before asking
+  // the canvas to capture so the fallback can release every resource.
+  if (renderAllowed(motion)) requestPaint();
+  return stopped ? undefined : dispose;
 }

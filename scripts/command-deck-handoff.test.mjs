@@ -48,20 +48,24 @@ function testPosterFrames(index = 0) {
       return new Promise((resolve) => { finish = resolve; });
     },
     load: (frame) => settle(frame, true),
+    cancel: () => settle(frames.pending, false),
     settle,
   };
 }
 
-function runtime({ reduced = false, economy = false, scene = 0, viewport, measured, cold = false } = {}) {
+function runtime({ reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage } = {}) {
+  const mounted = [], deadlines = new Map();
   const paint = deferred(), route = deferred(), cleanups = [], starts = [], navigations = [], warmups = [], cancellations = [];
-  const saved = [], backgroundImages = [];
+  const saved = [], backgroundImages = [], priorities = [], promoted = [];
+  let assetWork;
   const readiness = deferred(), assigned = [];
   const windowHandlers = new Map(), documentHandlers = new Map();
   class LinkElement { closest() { return this; } blur() {} }
   const link = new LinkElement();
   const values = [], refs = [];
   const posterFrames = testPosterFrames(3 * scene);
-  let allow = true, failure = false, warmThrows = false, stateIndex, refIndex, effectIndex;
+  let allow = true, failure = false, warmThrows = false, decoded = true, constrained = false, stateIndex, refIndex, effectIndex;
+  let matches = [{ status: "success" }];
   let tree;
   const jsx = (type, props) => ({ type, props });
   const gate = {
@@ -75,6 +79,8 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
     Image: class { constructor() { backgroundImages.push(this); } },
     window: {
       innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }),
+      setTimeout: (fn, delay) => { deadlines.set(fn, delay); return fn; },
+      clearTimeout: (fn) => deadlines.delete(fn),
       location: { href: "http://local.test/", assign: (href) => assigned.push(href) },
       addEventListener: (name, fn) => windowHandlers.set(name, fn),
       removeEventListener: (name) => windowHandlers.delete(name),
@@ -101,16 +107,24 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
         useEffect(effect) {
           const index = effectIndex++;
           if (index in cleanups) return;
-          cleanups[index] = effect();
+          if (leadImage && !tree) mounted.push(() => { cleanups[index] = effect(); });
+          else cleanups[index] = effect();
         },
       };
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
       if (name === "@/components/shared-navigation-context") return { useLoadGate: () => gate };
-      if (name === "@tanstack/react-router") return { useRouter: () => ({ preloadRoute: (value) => { warmups.push(value); if (warmThrows) throw new Error("warmup unavailable"); return Promise.resolve(); } }) };
+      if (name === "@tanstack/react-router") return { useRouter: () => ({ preloadRoute: (value) => { warmups.push(value); if (warmThrows) throw new Error("warmup unavailable"); return Promise.resolve(matches); } }) };
       if (name === "@/lib/visual-paint") return { waitForVisualPaint: () => paint.promise };
       if (name === "@/lib/asset-loader") return {
-        WORLD_ENTER_ASSETS: ["/world.webp"], DREAM_CHAPTER_ENTER_ASSETS: [], FINAL_STAGE_ENTER_ASSETS: [],
-        preloadAssets: async (value) => { warmups.push(value); },
+        WORLD_ENTER_ASSETS: ["/world.webp"], DREAM_CHAPTER_ENTER_ASSETS: ["/dream.webp"], FINAL_STAGE_ENTER_ASSETS: ["/final.webp"],
+        assetsWarmed: () => decoded,
+        isConstrainedConnection: () => constrained,
+        promoteQueuedAsset: (asset) => promoted.push(asset),
+        preloadAssets: async (value, _, priority) => {
+          warmups.push(value);
+          priorities.push(priority);
+          await assetWork;
+        },
       };
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
       if (name === "@/lib/command-deck-poster") return poster;
@@ -141,6 +155,12 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
     return tree;
   };
   render();
+  if (leadImage) {
+    const stage = find(tree, (node) => node.props?.variant === "home");
+    const lead = find(stage.props.media, (node) => node.props?.imageRef);
+    lead.props.imageRef.current = leadImage;
+    mounted.forEach((mount) => mount());
+  }
   const entry = find(tree, (node) => node.type?.name === "DeckWorldEntry");
   const logoRect = measured ?? { left: 650, top: 220, width: 250, height: 167 };
   if (entry) entry.props.logoRef.current = {
@@ -148,11 +168,14 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
   };
   const anchor = entry?.type(entry.props);
   return {
-    get tree() { return tree; },
+    get tree() { return tree; }, deadlines, priorities, promoted,
+    set assets(value) { assetWork = value; },
     render, posterFrames, anchor, entry, starts, navigations, warmups,
     paint, route, logoRect, cancellations, saved, backgroundImages, readiness, assigned,
     fire: (name) => windowHandlers.get(name)?.({ type: name }),
     otherLink: () => documentHandlers.get("click")?.({ target: new LinkElement(), button: 0 }),
+    set matches(value) { matches = value; },
+    set decoded(value) { decoded = value; }, set constrained(value) { constrained = value; },
     set allow(value) { allow = value; }, set failure(value) { failure = value; }, set warmThrows(value) { warmThrows = value; },
     unmount() { cleanups.forEach((cleanup) => cleanup?.()); },
     click(extra = {}) {
@@ -314,6 +337,57 @@ test("pointer, keyboard and touch intent warm the World route and assets only on
   await flush(); assert.equal(ui.warmups.length, 2); ui.unmount();
 });
 
+test("a resolved warm-up without decoded art can be retried on fresh deck intent", async () => {
+  for (const scene of [0, 1, 2]) {
+    const ui = runtime({ scene });
+    const entry = find(ui.tree, (node) => node.props?.className === "command-deck-enter");
+    const anchor = ui.anchor ?? entry.type(entry.props);
+    ui.decoded = false;
+    anchor.props.onFocus();
+    await flush();
+    assert.equal(ui.warmups.length, 2);
+    ui.decoded = true;
+    anchor.props.onFocus();
+    await flush();
+    assert.equal(ui.warmups.length, 4, "a fresh interaction can recover a missed image");
+    anchor.props.onFocus();
+    await flush();
+    assert.equal(ui.warmups.length, 4, "after success keep the original reservation");
+    ui.unmount();
+  }
+});
+
+test("a failed or redirected route needs new intent, while a known 404 stays settled", async () => {
+  for (const response of [undefined, [{ status: "success" }, { status: "error" }], [{ status: "notFound" }]]) {
+    const ui = runtime();
+    ui.matches = response;
+    ui.anchor.props.onFocus();
+    await flush();
+    assert.equal(ui.warmups.length, 2);
+    ui.matches = [{ status: "success" }];
+    ui.anchor.props.onFocus();
+    await flush();
+    assert.equal(ui.warmups.length, response?.[0]?.status === "notFound" ? 2 : 4);
+    ui.unmount();
+  }
+});
+
+test("constrained links defer speculation while touch intent can still prepare the destination", async () => {
+  for (const scene of [0, 1, 2]) {
+    const ui = runtime({ scene });
+    const entry = find(ui.tree, (node) => node.props?.className === "command-deck-enter");
+    const anchor = ui.anchor ?? entry.type(entry.props);
+    ui.constrained = true;
+    anchor.props.onFocus();
+    await flush();
+    assert.equal(ui.warmups.length, 0);
+    anchor.props.onTouchStart();
+    await flush();
+    assert.equal(ui.warmups.length, 2);
+    ui.unmount();
+  }
+});
+
 test("Dream and Final Stage keep their existing guarded entry and do not acquire the World dive", () => {
   for (const scene of [1, 2]) {
     const ui = runtime({ scene }); assert.equal(ui.entry, null);
@@ -378,7 +452,16 @@ test("the shared clock retains the title's 96ms frozen-tab fail-safe", async () 
   clock.timers[0].callback(); await flush(); assert.equal(complete, true);
 });
 
-function deckPauseRuntime() {
+function deckPauseRuntime({ hidden = false, reduced = false, economy = false, drawable = true, observe = false, block } = {}) {
+  const imports = [], stages = [];
+  let intersect;
+  const targets = new Set();
+  class Observer {
+    constructor(fn) { intersect = fn; }
+    observe(target) { targets.add(target); }
+    unobserve(target) { targets.delete(target); }
+    disconnect() { targets.clear(); }
+  }
   const callbacks = [], effects = [], cleanups = [], pauses = { gpu: [], html: [] }, disposed = [];
   class Surface extends EventTarget {
     listeners = new Map();
@@ -389,12 +472,14 @@ function deckPauseRuntime() {
     }
     removeEventListener(type, callback) { super.removeEventListener(type, callback); this.listeners.get(type)?.delete(callback); }
   }
-  const document = Object.assign(new Surface(), { hidden: false, documentElement: { dataset: {} } });
-  const motion = Object.assign(new Surface(), { matches: false });
+  const document = Object.assign(new Surface(), { hidden, documentElement: { dataset: economy ? { worldEffects: "economy" } : {} } });
+  const motion = Object.assign(new Surface(), { matches: reduced });
   const exports = {}, jsx = (type, props) => ({ type, props });
-  const renderer = (kind) => ({ setPaused: (value) => pauses[kind].push(value), setScene() {}, dispose: () => disposed.push(kind) });
+  const renderer = (kind) => ({ setPaused: (value) => pauses[kind].push(value), setScene(index) { stages.push(index); }, update() {}, pulse() {}, dispose: () => disposed.push(kind) });
   runInNewContext(code, {
     exports, document, Image: class {},
+    IntersectionObserver: observe ? Observer : undefined,
+    HTMLCanvasElement: drawable ? class { requestPaint() {} } : class {},
     window: { matchMedia: () => motion, setTimeout: (callback) => callbacks.push(callback), clearTimeout() {} },
     require(name) {
       if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
@@ -404,8 +489,14 @@ function deckPauseRuntime() {
         return { useDecodedArtworkFrames: () => posterFrames };
       }
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
-      if (name === "@/lib/command-deck-renderer") return { mountCommandDeckRenderer: () => renderer("gpu") };
-      if (name === "@/lib/command-deck-html-canvas") return { mountCommandDeckHtmlCanvas: () => renderer("html") };
+      if (name === "@/lib/command-deck-renderer" || name === "@/lib/command-deck-html-canvas") {
+        const kind = name.endsWith("-renderer") ? "gpu" : "html";
+        imports.push(kind);
+        const module = kind === "gpu"
+          ? { mountCommandDeckRenderer: () => renderer(kind) }
+          : { mountCommandDeckHtmlCanvas: () => renderer(kind) };
+        return block?.kind === kind ? block.promise.then(() => module) : module;
+      }
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
       if (name === "@/lib/command-deck-poster") return poster;
       if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), launcherTile: (value) => value };
@@ -417,13 +508,18 @@ function deckPauseRuntime() {
   const tree = exports.CommandDeck({});
   const attach = (node) => {
     if (!node || typeof node !== "object") return;
-    if (node.props?.ref) node.props.ref.current = {};
+    if (node.props?.ref) node.props.ref.current = { name: node.props.className };
     for (const child of [node.props?.children].flat(Infinity)) attach(child);
   };
   attach(tree);
   for (const effect of effects) { const cleanup = effect(); if (cleanup) cleanups.push(cleanup); }
   return {
-    document, motion, pauses, disposed,
+    document, motion, pauses, disposed, imports, stages, targets,
+    near(name, isIntersecting = true) {
+      const target = [...targets].find((item) => item.name === name);
+      assert.ok(target, name);
+      intersect([{ target, isIntersecting }]);
+    },
     mount: async () => { callbacks.shift()(); await flush(); },
     handoff(active) {
       if (active) document.documentElement.dataset.openingHandoffActive = "true";
@@ -452,6 +548,66 @@ test("a deck engine that mounts during the cover reads the existing active hando
   ui.handoff(false); assert.equal(ui.pauses.gpu.at(-1), false); ui.unmount();
 });
 
+
+test("a stalled decorative layer cannot block the other one or attach after departure", async () => {
+  for (const kind of ["gpu", "html"]) {
+    const block = { kind, ...deferred() };
+    const other = kind === "gpu" ? "html" : "gpu";
+    const ui = deckPauseRuntime({ block });
+    await ui.mount();
+    assert.deepEqual(ui.pauses[other], [false], other);
+    assert.deepEqual(ui.pauses[kind], []);
+    ui.unmount();
+    block.resolve();
+    await flush();
+    assert.deepEqual(ui.pauses[kind], []);
+    assert.deepEqual(ui.disposed, [other]);
+  }
+});
+
+test("a hidden or reduced dashboard waits to fetch both optional renderers until it can draw", async () => {
+  for (const option of ["hidden", "reduced"]) {
+    const ui = deckPauseRuntime({ [option]: true });
+    await ui.mount();
+    assert.deepEqual(ui.imports, [], option);
+    ui.document.hidden = false;
+    ui.motion.matches = false;
+    ui.document.dispatchEvent(new Event("visibilitychange"));
+    ui.motion.dispatchEvent(new Event("change"));
+    await flush();
+    assert.deepEqual(ui.imports, ["gpu", "html"]);
+    assert.deepEqual(ui.stages, [0]);
+    ui.unmount();
+    assert.equal(ui.document.listeners.get("visibilitychange").size, 0);
+    assert.equal(ui.motion.listeners.get("change").size, 0);
+  }
+});
+
+test("the dashboard only requests the optional HTML projection on supported high-quality displays", async () => {
+  for (const options of [{ economy: true }, { drawable: false }]) {
+    const ui = deckPauseRuntime(options);
+    await ui.mount();
+    assert.deepEqual(ui.imports, ["gpu"]);
+    ui.unmount();
+  }
+});
+
+test("the gallery tile warms on its own approach, independently of the top of the page", async () => {
+  const ui = deckPauseRuntime({ observe: true });
+  await ui.mount();
+  assert.deepEqual(ui.imports, []);
+  ui.near("command-deck-engine");
+  await flush();
+  assert.deepEqual(ui.imports, ["gpu"]);
+  ui.near("command-deck-html-projection");
+  await flush();
+  assert.deepEqual(ui.imports, ["gpu", "html"]);
+  assert.equal(ui.pauses.html.at(-1), false);
+  ui.handoff(true);
+  assert.equal(ui.pauses.html.at(-1), true);
+  ui.unmount();
+  assert.equal(ui.targets.size, 0);
+});
 
 test("CSS fallback HUD and logo share one ring centre for desktop, visible iPad and offscreen phone origins", async () => {
   for (const scenario of [
@@ -877,4 +1033,142 @@ test("the decoded poster follows measured slot upgrades instead of an intermedia
   assert.equal(image.sizes, "360px");
   assert.equal(image.srcset, lead.srcSet.split(", ").slice(2).join(", "));
   ui.unmount();
+});
+
+
+function pendingLead() {
+  return {
+    complete: false,
+    naturalWidth: 0,
+    ownerDocument: { defaultView: {} },
+    getAttribute: (name) => name === "src" ? poster.COMMAND_DECK_LEAD_POSTER.fallbackSrc : null,
+  };
+}
+
+test("an initial poster that emits no events offers the same retry as a later poster", async () => {
+  const ui = runtime({ leadImage: pendingLead() });
+  assert.equal(artworkControls(ui).recovery, null);
+  for (const [fn, delay] of ui.deadlines) if (delay === 8000) fn();
+  const failed = artworkControls(ui);
+  assert.ok(failed.recovery, "the lead must not keep an indefinite loading placeholder");
+  assert.equal(failed.number, "–");
+  failed.recovery.props.children[1].props.onClick();
+  const pending = artworkControls(ui).pending;
+  assert.ok(pending);
+  pending.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+  assert.equal(artworkControls(ui).number, "01");
+  assert.equal(artworkControls(ui).recovery, null);
+  ui.unmount();
+  assert.equal(ui.deadlines.size, 0);
+});
+
+test("the initial poster deadline cannot hide a recovered or departed image", () => {
+  for (const outcome of ["loaded", "departed", "late"]) {
+    const image = pendingLead();
+    const ui = runtime({ leadImage: image });
+    const before = artworkControls(ui).current.props.children.props;
+    const succeed = () => {
+      image.currentSrc = poster.COMMAND_DECK_LEAD_POSTER.fallbackSrc;
+      image.complete = true;
+      image.naturalWidth = 640;
+      before.onLoad({ currentTarget: image });
+    };
+    if (outcome === "loaded") succeed();
+    if (outcome === "departed") before.imageRef.current = null;
+    for (const [fn, delay] of ui.deadlines) if (delay === 8000) fn();
+    if (outcome === "late") {
+      const afterTimeout = artworkControls(ui);
+      assert.ok(afterTimeout.recovery);
+      image.currentSrc = poster.COMMAND_DECK_LEAD_POSTER.fallbackSrc;
+      afterTimeout.current.props.children.props.onLoad({ currentTarget: image });
+    }
+    assert.equal(artworkControls(ui).recovery, null, outcome);
+    ui.unmount();
+    assert.equal(ui.deadlines.size, 0);
+  }
+});
+
+function warmEntry(ui) {
+  const entry = find(ui.tree, (node) => node.props?.className === "command-deck-enter");
+  return ui.anchor ?? entry.type(entry.props);
+}
+
+test("a stalled route cannot prevent a failed poster warm-up from retrying, or vice versa", async () => {
+  for (const scene of [0, 1, 2]) {
+    for (const stalled of ["route", "image"]) {
+      const ui = runtime({ scene });
+      const slow = deferred();
+      const anchor = warmEntry(ui);
+      ui.matches = stalled === "route" ? slow.promise : [{ status: "error" }];
+      ui.decoded = stalled !== "route";
+      ui.assets = stalled === "image" ? slow.promise : undefined;
+      anchor.props.onTouchStart();
+      await flush();
+      assert.equal(ui.warmups.length, 2);
+      ui.matches = [{ status: "success" }];
+      ui.decoded = true;
+      ui.assets = undefined;
+      anchor.props.onTouchStart();
+      await flush();
+      assert.equal(ui.warmups.length, 4, `scene ${scene}, stalled ${stalled}`);
+      slow.resolve([{ status: "error" }]);
+      await flush();
+      anchor.props.onTouchStart();
+      await flush();
+      assert.equal(ui.warmups.length, 4, "a late failure cannot release a newer reservation");
+      ui.unmount();
+    }
+  }
+});
+
+test("a touch upgrades one focused warm-up, even if the poster is already queued", async () => {
+  for (const scene of [0, 1, 2]) {
+    for (const queued of [true, false]) {
+      const ui = runtime({ scene });
+      const anchor = warmEntry(ui);
+      const slow = deferred();
+      ui.assets = slow.promise;
+      anchor.props.onFocus();
+      if (queued) await flush();
+      anchor.props.onTouchStart();
+      anchor.props.onTouchStart();
+      await flush();
+      assert.equal(ui.warmups.length, 2, "no new route or poster reservation");
+      if (queued) assert.deepEqual(ui.promoted, [...ui.warmups[1]]);
+      else assert.deepEqual(ui.priorities, ["high"]);
+      slow.resolve();
+      await flush();
+      ui.unmount();
+    }
+  }
+});
+
+test("late lead recovery supersedes its own retry, never the reader's next choice", async () => {
+  for (const different of [false, true]) {
+    const image = pendingLead();
+    const ui = runtime({ leadImage: image });
+    for (const [fn, delay] of ui.deadlines) if (delay === 8000) fn();
+    const failed = artworkControls(ui);
+    failed.recovery.props.children[1].props.onClick();
+    const retry = artworkControls(ui).pending;
+    assert.ok(retry);
+    if (different) artworkControls(ui).choices[1].props.onClick();
+    image.currentSrc = poster.COMMAND_DECK_LEAD_POSTER.fallbackSrc;
+    image.naturalWidth = 640;
+    image.complete = true;
+    artworkControls(ui).current.props.children.props.onLoad({ currentTarget: image });
+    retry.props.children.props.onError();
+    await flush();
+    assert.equal(artworkControls(ui).recovery, null, "the obsolete timeout cannot reappear");
+    if (different) {
+      const next = artworkControls(ui).pending;
+      assert.ok(next);
+      next.props.children.props.onLoad({ currentTarget: {} });
+      await flush();
+    }
+    assert.equal(artworkControls(ui).number, different ? "02" : "01");
+    assert.equal(artworkControls(ui).pending, null);
+    ui.unmount();
+  }
 });

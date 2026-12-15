@@ -7,6 +7,9 @@ async function verify(engine) {
   const browser = await (engine === "webkit"
     ? webkit.launch()
     : chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" }));
+  // macOS WebKit includes buttons and links in native traversal with Option.
+  const nextControl = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  const previousControl = `Shift+${nextControl}`;
   const shellChunk = /\/assets\/quick-search-dialog-[^/]+\.js(?:\?.*)?$/;
   const archiveChunk = /\/assets\/search-data-[^/]+\.js(?:\?.*)?$/;
 
@@ -191,12 +194,12 @@ async function verify(engine) {
         await reachable("input:focus");
         await page.keyboard.press("ArrowUp");
         await reachable("#qs-all[aria-selected=true]");
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(nextControl);
         await reachable(".quick-search-clear:focus");
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(nextControl);
         await reachable(".quick-search-full:focus");
-        await page.keyboard.press("Shift+Tab");
-        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press(previousControl);
+        await page.keyboard.press(previousControl);
         // Check in a single frame: the caret and its selected link must both be reachable.
         await reachable('input:focus[aria-activedescendant="qs-all"]', "#qs-all[aria-selected=true]");
         // A swipe to the bottom must not tuck the last link under the focused field.
@@ -243,7 +246,7 @@ async function verify(engine) {
         await keyboard(200, 24);
         for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
         await reachable("#qs-all[aria-selected=true]");
-        for (const key of ["Tab", "Tab", "Shift+Tab", "Shift+Tab"])
+        for (const key of [nextControl, nextControl, previousControl, previousControl])
           await page.keyboard.press(key);
         await reachable('input:focus[aria-activedescendant="qs-all"]', "#qs-all[aria-selected=true]");
         assert.equal(await input.inputValue(), "zeus");
@@ -295,7 +298,7 @@ async function verify(engine) {
       assert.equal(requests, 1, "the rendered dialog must share the buffered key's request");
     });
 
-    for (const action of ["submit", "edit", "cancel"]) {
+    for (const action of ["submit", "edit", "tab", "cancel"]) {
       await run("slow catalogue / " + action, async (page) => {
         let release;
         const gate = new Promise((resolve) => {
@@ -319,6 +322,11 @@ async function verify(engine) {
           assert.equal(await page.getByText("一致する資料が見つかりませんでした。").count(), 0);
           await input.press("Enter");
           if (action === "edit") await input.fill("サーガ");
+          if (action === "tab") {
+            await page.keyboard.press(nextControl);
+            assert.equal(await page.locator(".quick-search-clear").evaluate((el) => el === document.activeElement), true,
+              "Tab must leave the field for the clear button while the archive is loading");
+          }
           if (action === "cancel") {
             await input.press("Escape");
             await input.press("Escape");
@@ -332,10 +340,26 @@ async function verify(engine) {
             (url) => url.pathname === "/search" && url.searchParams.get("q") === "zeus",
           );
           assert.equal(await page.locator("#record-query").inputValue(), "zeus");
-        } else if (action === "edit") {
-          await page.locator("dialog.quick-search a.is-record").first().waitFor();
-          assert.equal(await page.getByRole("combobox").inputValue(), "サーガ");
+        } else if (action === "edit" || action === "tab") {
+          const input = page.getByRole("combobox", { name: "資料を検索" });
+          const dialog = page.locator("dialog.quick-search[open]");
+          await dialog.locator("a.is-record").first().waitFor();
+          assert.equal(await input.inputValue(), action === "edit" ? "サーガ" : "zeus");
           assert.equal(new URL(page.url()).pathname, "/library");
+          if (action === "tab") {
+            await page.evaluate(() => new Promise((done) => {
+              requestAnimationFrame(() => requestAnimationFrame(done));
+            }));
+            assert.equal(await dialog.isVisible(), true, "late results must not close the dialog");
+            assert.equal(await dialog.locator(".quick-search-clear").evaluate((el) => el === document.activeElement), true,
+              "late results must not steal focus");
+            await page.keyboard.press(previousControl);
+            assert.equal(await input.evaluate((el) => el === document.activeElement), true);
+            await page.keyboard.press("Enter");
+            await page.waitForURL(
+              (url) => url.pathname === "/search" && url.searchParams.get("q") === "zeus",
+            );
+          }
         } else {
           // Reopening and using the newly arrived index also detects stale submissions.
           await page.keyboard.press("Control+k");

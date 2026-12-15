@@ -552,22 +552,32 @@ export function dreamScreeningTab(index: number, aspect: number) {
   };
 }
 
+// The dive and finale fill a larger area than the 2:3 print on a direct
+// visit. Preserve their resolution and all existing tablet/desktop sizes.
+export const WORLD_BACKDROP_SIZES =
+  "(max-width: 699px) min(78vw, 440px), (max-width: 900px) and (orientation: portrait) min(40vw, 390px), (max-width: 900px) min(78vw, 440px), (max-width: 1100px) and (orientation: portrait) min(40vw, 430px), (max-width: 1440px) and (orientation: landscape) min(36vw, 440px), (min-width: 1800px) min(24vw, 512px), min(31vw, 430px)";
+
+// The phone aperture is 39svh - 42px (portrait) or 54svh (landscape),
+// clamped in styles-world-artwork-stage.css. Allow for the 5px mat on
+// each side, then round the visible width up so DPR selection never undershoots.
+// As on the command deck, cap svh by vh. The mobile preload scanner can
+// otherwise pick a larger file before the small viewport has settled.
+const WORLD_FRAME_SIZES = [
+  "(max-width: 719px) and (orientation: portrait) clamp(144px, calc(min(26svh, 26vh) - 34px), 233px)",
+  "(max-height: 540px) and (orientation: landscape) clamp(114px, calc(min(36svh, 36vh) - 6px), 186px)",
+  WORLD_BACKDROP_SIZES,
+].join(", ");
+
 export function posterImage(source: string, slots?: PosterSizes) {
   const sizes = typeof slots === "string" ? slots : slots?.[source];
   const print = sizes && DREAM_PROGRAMME_PRINTS[source];
   if (print) return { src: print.variants.at(-1)!.path, srcSet: srcSet(print), sizes };
   const set = POSTER_IMAGES[source];
   if (source === "/deception-world-poster-delivery.webp") {
-    // The print's CSS width at each title-stage layout (styles-stage-world
-    // and styles-world-zenith): one column to 699 px and on small
-    // landscapes, two columns on portrait tablets, the viewport-resolved
-    // print on landscape tablets, the desktop stage above 1440 (larger from
-    // 1800).
     return {
       src: set.variants[0].path,
       srcSet: srcSet(set),
-      sizes:
-        "(max-width: 699px) min(78vw, 440px), (max-width: 900px) and (orientation: portrait) min(40vw, 390px), (max-width: 900px) min(78vw, 440px), (max-width: 1100px) and (orientation: portrait) min(40vw, 430px), (max-width: 1440px) and (orientation: landscape) min(36vw, 440px), (min-width: 1800px) min(24vw, 512px), min(31vw, 430px)",
+      sizes: sizes ?? WORLD_FRAME_SIZES,
     };
   }
   // Keep src and srcset identical: WebKit can otherwise start the original

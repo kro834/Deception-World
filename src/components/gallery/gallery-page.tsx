@@ -1530,6 +1530,7 @@ export function GalleryPage() {
               // Track both signed addresses. The renderer below still tries derivatives first.
               src: featured.category === "community" ? featured.full : featured.medium,
               srcSet: featured.fullSrcSet ?? featured.srcSet,
+              alternateSrc: featured.category === "community" ? undefined : featured.thumb,
               width: featured.width,
               height: featured.height,
               alt: featured.alt,
@@ -1595,7 +1596,8 @@ export function GalleryPage() {
               </div>
             }
             renderArtwork={(artwork) => {
-              const print = allArtworks.find((work) => work.id === artwork.id) ?? featured;
+              const print = allArtworks.find((work) => work.id === artwork.id);
+              if (!print) return null;
               const target =
                 print.id === featured.id && featureReady ? discussionGalleryTarget(print.id) : null;
               const image = featureReady && entryPrint.current?.id === print.id ? (
@@ -1620,8 +1622,8 @@ export function GalleryPage() {
                 />
               ) : (
                 <img
-                  src={print.medium}
-                  srcSet={print.fullSrcSet ?? print.srcSet}
+                  src={artwork.src}
+                  srcSet={artwork.srcSet}
                   sizes={galleryStageSizes(print.width, print.height)}
                   alt={print.alt}
                   width={print.width}

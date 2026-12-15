@@ -558,3 +558,7 @@ const EPISODES: EpisodeRecord[] = [
     pickups: [
       {
         label: "仮面ライダーファルス",
+        src: "/manager-lejas-rider.jpeg",
+        pos: "50% 8%",
+        alt: "仮面ライダーファルス",
+        width: 1086,

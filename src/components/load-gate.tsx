@@ -12,7 +12,7 @@ import {
 } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { guardedHref, type GuardedSearch } from "@/lib/guarded-href";
-import { preloadAssets } from "@/lib/asset-loader";
+import { assetsWarmed, isConstrainedConnection, preloadAssets } from "@/lib/asset-loader";
 import { EntryContext, type NavigationEntry } from "./shared-navigation-shell";
 import { useLoadGate } from "./shared-navigation-context";
 export { useLoadGate } from "./shared-navigation-context";
@@ -77,6 +77,7 @@ export function GuardedLink({
   useEffect(() => clearHoverTimer, [clearHoverTimer]);
 
   const preloadWithPriority = useCallback((priority: "low" | "high") => {
+    if (priority === "low" && isConstrainedConnection()) return;
     // The link and its focus survive the arrival (or failure) of the optional
     // controller. Only FAR FROM queues the route behind its own call.
     const later = entry?.prepare(to);
@@ -84,9 +85,13 @@ export function GuardedLink({
     if (preloadedRoute.current !== to) {
       preloadedRoute.current = to;
       after(() => {
-        void router.preloadRoute({ to }).catch(() => {
+        const allowRetry = () => {
           if (preloadedRoute.current === to) preloadedRoute.current = null;
-        });
+        };
+        // TanStack can resolve with a failed match or no match list.
+        void router.preloadRoute({ to }).then((matches) => {
+          if (!matches || matches.some((match) => match.status === "error")) allowRetry();
+        }, allowRetry);
       });
     }
     const assetKey = assets.join("\n");
@@ -102,12 +107,17 @@ export function GuardedLink({
     preloadedAssetKey.current = assetKey;
     preloadedAssetPriority.current = priority;
     after(() => {
-      void preloadAssets(assets, () => undefined, priority).catch(() => {
+      const allowRetry = () => {
         if (preloadedAssetKey.current === assetKey && preloadedAssetPriority.current === priority) {
           preloadedAssetKey.current = null;
           preloadedAssetPriority.current = null;
         }
-      });
+      };
+      // A skipped request or a failed decode can complete without throwing.
+      // Only another user intent should retry, never the completion itself.
+      void preloadAssets(assets, () => undefined, priority).then(() => {
+        if (!assetsWarmed(assets)) allowRetry();
+      }, allowRetry);
     });
   }, [assets, entry, router, to]);
 

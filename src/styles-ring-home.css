@@ -1180,6 +1180,7 @@
 }
 
 .command-deck-chrono-rail {
+  container: command-deck-chrono / inline-size;
   display: grid;
   gap: 12px;
   padding: clamp(14px, 2vw, 20px);
@@ -1195,15 +1196,24 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: #ebcd97;
 }
 
+.command-deck-chrono-head > svg {
+  flex: none;
+}
+
+.command-deck-chrono-head > span {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
 .command-deck-chrono-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -1227,22 +1237,37 @@
     0 12px 26px -16px rgb(0 0 0 / 0.86);
   text-decoration: none;
   color: #f5f7f8;
+  overflow-wrap: anywhere;
 }
 
 .command-deck-chrono-card > small {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--chrono-tone);
   font-weight: 700;
 }
 
 .command-deck-chrono-card > strong {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: #ffffff;
 }
 
 .command-deck-chrono-card > span {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: rgb(218 226 232 / 0.82);
+}
+
+@container command-deck-chrono (min-width: 38rem) {
+  .command-deck-chrono-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 3px;
+  }
+
+  .command-deck-chrono-steps > li,
+  .command-deck-chrono-card {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+  }
 }
 
 .command-deck-featured-jump > a:focus-visible,

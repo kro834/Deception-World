@@ -397,6 +397,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
     const releaseScroll = acquireViewportScrollLock({ freezeBody: true });
     html.dataset.dreamDialogOpen = "true";
     modal.showModal();
+    html.dataset.dreamReadingOpen = "true";
     closeButton.current?.focus({ preventScroll: true });
     let released = false;
     let historyDismissed = false;
@@ -405,6 +406,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       released = true;
       if (modal.open) modal.close();
       releaseScroll();
+      delete html.dataset.dreamReadingOpen;
       if (previousFlag === undefined) delete html.dataset.dreamDialogOpen;
       else html.dataset.dreamDialogOpen = previousFlag;
       if (closing.current && !historyDismissed) restoreReadingOrigin(trigger, origin);

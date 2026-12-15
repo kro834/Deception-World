@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import {
   addLibraryVisit,
+  clearLibrarySaved,
   emptyLibrarySaved,
   LIBRARY_STORAGE_KEY,
   parseLibrarySaved,
@@ -9,8 +10,18 @@ import {
   type LibrarySaved,
 } from "@/lib/library-storage";
 
-type Snapshot = { saved: LibrarySaved; ready: boolean; error: string };
-const serverSnapshot: Snapshot = { saved: emptyLibrarySaved(), ready: false, error: "" };
+type Snapshot = {
+  saved: LibrarySaved;
+  ready: boolean;
+  error: string;
+  canClearUnreadable: boolean;
+};
+const serverSnapshot: Snapshot = {
+  saved: emptyLibrarySaved(),
+  ready: false,
+  error: "",
+  canClearUnreadable: false,
+};
 let snapshot = serverSnapshot;
 const listeners = new Set<() => void>();
 function publish(next: Snapshot) {
@@ -18,19 +29,19 @@ function publish(next: Snapshot) {
   listeners.forEach((listener) => listener());
 }
 function readStorage() {
+  let saved: LibrarySaved;
   try {
-    publish({
-      saved: parseLibrarySaved(window.localStorage.getItem(LIBRARY_STORAGE_KEY)),
-      ready: true,
-      error: "",
-    });
-  } catch {
+    saved = parseLibrarySaved(window.localStorage.getItem(LIBRARY_STORAGE_KEY));
+  } catch (error) {
     publish({
       saved: emptyLibrarySaved(),
       ready: true,
       error: "保存データを読み込めませんでした。しおり・履歴は表示できません。",
+      canClearUnreadable: error instanceof SyntaxError,
     });
+    return;
   }
+  publish({ saved, ready: true, error: "", canClearUnreadable: false });
 }
 function onStorage(event: StorageEvent) {
   if (event.key === LIBRARY_STORAGE_KEY || event.key === null) readStorage();
@@ -61,11 +72,10 @@ export function useLibraryStore() {
     () => serverSnapshot,
   );
 }
-function update(action: (saved: LibrarySaved) => LibrarySaved) {
+function persist(action: (storage: Storage) => LibrarySaved) {
   try {
-    // Re-read before every write so another tab's last successful change is preserved.
-    const saved = writeLibrarySaved(window.localStorage, action);
-    publish({ saved, ready: true, error: "" });
+    const saved = action(window.localStorage);
+    publish({ saved, ready: true, error: "", canClearUnreadable: false });
     return true;
   } catch (error) {
     publish({
@@ -78,6 +88,10 @@ function update(action: (saved: LibrarySaved) => LibrarySaved) {
     });
     return false;
   }
+}
+function update(action: (saved: LibrarySaved) => LibrarySaved) {
+  // Re-read before every write so another tab's last successful change is preserved.
+  return persist((storage) => writeLibrarySaved(storage, action));
 }
 export function setBookmark(id: string, active: boolean) {
   update((saved) => setLibraryBookmark(saved, id, active));
@@ -92,5 +106,5 @@ export function clearLibraryBookmarks() {
   return update((saved) => ({ ...saved, bookmarks: [] }));
 }
 export function clearLibraryAll() {
-  return update(() => emptyLibrarySaved());
+  return persist(clearLibrarySaved);
 }

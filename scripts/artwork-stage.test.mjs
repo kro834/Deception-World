@@ -20,7 +20,7 @@ const code = compileStageFile("artwork-stage.tsx");
 const projection = {};
 runInNewContext(compileStageFile("poster-projection.ts"), { exports: projection });
 const art = (id) => ({ id, src: `/${id}.webp`, width: 600, height: 900, alt: id });
-function harness({ reduced = false, economy = false, media, image, variant = "home" } = {}) {
+function harness({ reduced = false, economy = false, media, image, variant = "home", alternateSrc } = {}) {
   const state = [],
     effects = [],
     timers = new Map(),
@@ -28,7 +28,7 @@ function harness({ reduced = false, economy = false, media, image, variant = "ho
   let index = 0,
     dirty = false,
     sequence = 0,
-    props = { artwork: art("a"), variant, media },
+    props = { artwork: { ...art("a"), alternateSrc, srcSet: image?.srcset }, variant, media },
     tree;
   const query = {
     matches: reduced,
@@ -117,7 +117,7 @@ function harness({ reduced = false, economy = false, media, image, variant = "ho
     const target = node?.props.ref.current;
     return {
       load: () => {
-        node?.props.onLoadCapture({ currentTarget: target });
+        node?.props.onLoadCapture({ currentTarget: target, target: image });
         render();
       },
       error: (image) => {
@@ -146,6 +146,7 @@ function harness({ reduced = false, economy = false, media, image, variant = "ho
       props = { ...props, artwork: { ...art(id), ...sources } };
       return render();
     },
+    prints: () => nodes(tree).filter((node) => node.type === "img").map((node) => node.props),
     images: () =>
       nodes(tree)
         .filter((node) => node.type === "img")
@@ -414,5 +415,82 @@ test("re-rendering the same poster with fresh JSX does not restart the exit time
   }
   stage.finish();
   assert.equal(stage.render().props["data-moving"], false);
+  stage.dispose();
+});
+
+function catalogueImage(candidate, complete = false) {
+  return {
+    src: "https://example.test/a.webp",
+    srcset: "/a-small.webp 480w, /a.webp 900w, /a-large.webp 1440w",
+    sizes: "50vw",
+    currentSrc: candidate ? "https://example.test/" + candidate : "",
+    complete,
+    dataset: {},
+    naturalWidth: 0,
+    removeAttribute(name) {
+      this[name] = "";
+      if (name === "srcset") this.complete = false;
+    },
+  };
+}
+
+test("the gallery keeps its own public print when a responsive candidate fails", () => {
+  for (const [candidate, expected] of [
+    ["a-large.webp", "https://example.test/a.webp"],
+    ["a-small.webp", "https://example.test/a.webp"],
+    ["a.webp", "/a-small.webp"],
+  ]) {
+    const image = catalogueImage(candidate);
+    const stage = harness({ variant: "gallery", image, alternateSrc: "/a-small.webp" });
+    stage.capture().error(image);
+    assert.equal(image.srcset, "");
+    assert.equal(image.sizes, "");
+    assert.equal(image.src, expected);
+    assert.equal(stage.alerts(), 0);
+    image.naturalWidth = 480;
+    image.complete = true;
+    stage.load();
+    assert.equal(stage.failed(), false);
+    image.complete = false;
+    stage.select("b");
+    assert.equal(stage.waiting(), true);
+    const [outgoing] = stage.prints();
+    assert.equal(outgoing.srcSet, undefined, "the outgoing frame cannot request the failed candidate again");
+    assert.equal(outgoing.src, expected, "the last visible print survives a slow replacement");
+    stage.dispose();
+  }
+});
+
+test("a failed parser print can recover once, while signed images keep their own handler", () => {
+  const image = catalogueImage("a-large.webp", true);
+  const stage = harness({ variant: "gallery", image, alternateSrc: "/a-small.webp" });
+  assert.equal(stage.alerts(), 0, "a failure before hydration still selects a fallback");
+  assert.equal(image.srcset, "");
+  image.complete = true;
+  image.currentSrc = image.src;
+  stage.capture().error(image);
+  assert.equal(stage.alerts(), 1, "no loop or repeated request after the fallback");
+  const post = catalogueImage("a-large.webp");
+  post.dataset.artworkFallback = "true";
+  const signed = harness({ variant: "gallery", image: post });
+  signed.capture().error(post);
+  assert.notEqual(post.srcset, "");
+  assert.equal(signed.alerts(), 0);
+  signed.dispose();
+  stage.dispose();
+});
+
+test("an unknown failed candidate can exhaust the regular and smaller prints only once each", () => {
+  const unknown = catalogueImage("", true);
+  const stage = harness({ variant: "gallery", image: unknown, alternateSrc: "/a-small.webp" });
+  assert.equal(stage.alerts(), 0);
+  assert.equal(unknown.srcset, "");
+  assert.equal(unknown.src, "https://example.test/a.webp", "prefer the regular file when the candidate is unknown");
+  stage.capture().error(unknown);
+  assert.equal(stage.alerts(), 0);
+  assert.equal(unknown.src, "/a-small.webp");
+  stage.capture().error(unknown);
+  assert.equal(stage.alerts(), 1);
+  assert.equal(stage.failed(), true);
   stage.dispose();
 });

@@ -14,12 +14,17 @@ function host() {
   const exports = {},
     images = [],
     idle = new Map(),
+    timers = new Map(),
     listeners = new Map();
   let next = 0,
     open = false,
     observe,
     disconnected = false;
-  const navigator = { onLine: true, connection: {} };
+  const events = {
+    addEventListener: (n, f) => listeners.set(n, f),
+    removeEventListener: (n) => listeners.delete(n),
+  };
+  const navigator = { onLine: true, connection: { ...events } };
   const root = { hasAttribute: () => open };
   class Image {
     constructor() {
@@ -30,15 +35,18 @@ function host() {
     }
   }
   const window = {
-    document: { documentElement: root },
+    document: { documentElement: root, ...events },
     requestIdleCallback: (fn) => {
       idle.set(++next, fn);
       return next;
     },
     cancelIdleCallback: (id) => idle.delete(id),
-    clearTimeout() {},
-    addEventListener: (n, f) => listeners.set(n, f),
-    removeEventListener: (n) => listeners.delete(n),
+    setTimeout: (fn, ms) => {
+      timers.set(++next, { fn, ms });
+      return next;
+    },
+    clearTimeout: (id) => timers.delete(id),
+    ...events,
   };
   runInNewContext(code, {
     exports,
@@ -60,7 +68,9 @@ function host() {
     exports,
     images,
     navigator,
+    document: window.document,
     idle,
+    timers,
     listeners,
     get disconnected() {
       return disconnected;
@@ -132,4 +142,110 @@ test("offline and restricted connections can recover without remounting; closing
   restricted.menu(true);
   restricted.run();
   assert.equal(restricted.images.length, 1);
+});
+
+test("a stuck sticker batch releases all three slots and ignores a late decode from the expired request", async () => {
+  const h = host();
+  const stop = h.exports.scheduleGalleryStickerWarmup(["a", "b", "c", "d", "e"]);
+  h.menu(true);
+  h.run();
+  assert.equal(h.images.length, 3);
+  assert.equal(h.timers.size, 3);
+  for (const { fn } of [...h.timers.values()]) fn();
+  await flush();
+  h.run();
+  assert.deepEqual(h.images.slice(3).map((image) => image.src), ["d", "e"]);
+  h.images[3].resolve();
+  h.images[4].resolve();
+  await flush();
+  h.menu(false);
+  h.menu(true);
+  h.run();
+  assert.deepEqual(h.images.slice(5).map((image) => image.src), ["a", "b", "c"]);
+  for (const img of h.images.slice(0, 3)) img.resolve();
+  await flush();
+  h.images[5].reject(Error("new request failed"));
+  h.images[6].resolve();
+  h.images[7].resolve();
+  await flush();
+  h.menu(false);
+  h.menu(true);
+  h.run();
+  assert.equal(h.images.length, 9);
+  assert.equal(h.images.at(-1).src, "a", "old success cannot replace a failed new request");
+  stop();
+  assert.equal(h.timers.size, 0);
+  assert.equal(h.listeners.size, 0);
+});
+
+for (const condition of ["offline", "saveData", "2g", "hidden"]) {
+  test(`a switch to ${condition} during decode suspends subsequent gallery sticker requests`, async () => {
+    const h = host();
+    const stop = h.exports.scheduleGalleryStickerWarmup(["a", "b", "c", "d", "e"]);
+    h.menu(true);
+    h.run();
+    assert.equal(h.images.length, 3);
+    const toggle = (on) => {
+      if (condition === "offline") h.navigator.onLine = !on;
+      if (condition === "hidden") h.document.hidden = on;
+      if (condition === "saveData") h.navigator.connection.saveData = on;
+      if (condition === "2g") h.navigator.connection.effectiveType = on ? "slow-2g" : "4g";
+    };
+    toggle(true);
+    for (const img of h.images) img.resolve();
+    await flush();
+    h.run();
+    assert.equal(h.images.length, 3, "do not consume the rest of the queue");
+    toggle(false);
+    h.listeners.get(condition === "offline" ? "online" : condition === "hidden" ? "visibilitychange" : "change")();
+    h.run();
+    assert.deepEqual(h.images.slice(3).map((image) => image.src), ["d", "e"]);
+    stop();
+    assert.equal(h.idle.size, 0);
+    assert.equal(h.timers.size, 0);
+    assert.equal(h.listeners.size, 0);
+  });
+}
+
+test("link-speed notifications alone cannot put a failed sticker into an automatic retry loop", async () => {
+  const h = host();
+  const stop = h.exports.scheduleGalleryStickerWarmup(["a"]);
+  h.menu(true);
+  h.run();
+  h.images[0].reject(Error("not found"));
+  await flush();
+  h.listeners.get("change")();
+  h.run();
+  assert.equal(h.images.length, 1);
+  h.menu(false);
+  h.menu(true);
+  h.run();
+  assert.equal(h.images.length, 2);
+  stop();
+});
+
+test("closing the menu pauses the untouched queue without cancelling in-flight stickers", async () => {
+  const h = host();
+  const stop = h.exports.scheduleGalleryStickerWarmup(["a", "b", "c", "d", "e"]);
+  h.menu(true);
+  h.run();
+  h.images[0].resolve();
+  await flush();
+  assert.equal(h.idle.size, 1);
+  h.menu(false);
+  h.images[1].resolve();
+  await flush();
+  h.run();
+  assert.equal(h.images.length, 3);
+  assert.equal(h.timers.size, 1, "retain the last in-flight request");
+  h.menu(true);
+  h.run();
+  assert.deepEqual(h.images.map((image) => image.src), ["a", "b", "c", "d", "e"]);
+  assert.equal(h.timers.size, 3);
+  stop();
+  for (const img of h.images) img.resolve();
+  await flush();
+  h.run();
+  assert.equal(h.timers.size, 0);
+  assert.equal(h.idle.size, 0);
 });

@@ -51,12 +51,14 @@ export function LibraryHub({
   saved,
   ready,
   error = "",
+  canClearUnreadable = false,
   onBrowseSaved,
   onInPageJump,
 }: {
   saved: LibrarySaved;
   ready: boolean;
   error?: string;
+  canClearUnreadable?: boolean;
   onBrowseSaved?: () => void;
   /** Lets the page keep pending typing before an in-page link moves away. */
   onInPageJump?: () => void;
@@ -483,7 +485,7 @@ export function LibraryHub({
               <button
                 type="button"
                 id="library-clear-all"
-                disabled={empty && !clearIncomplete}
+                disabled={empty && !canClearUnreadable && !clearIncomplete}
                 onClick={(event) => beginClear("all", event.currentTarget)}
               >
                 すべて消去

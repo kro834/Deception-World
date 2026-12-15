@@ -10,6 +10,7 @@ type PosterFrames = {
 type PosterRequest = {
   frame: PosterFrame;
   timeout: number;
+  decodeId: number;
   resolve: (ready: boolean) => void;
   canShow?: () => boolean;
 };
@@ -59,6 +60,7 @@ export function useDecodedArtworkFrames() {
       return new Promise<boolean>((resolve) => {
         request.current = {
           frame,
+          decodeId: 0,
           timeout: window.setTimeout(() => settle(frame, false), 8000),
           resolve,
           canShow,
@@ -71,19 +73,20 @@ export function useDecodedArtworkFrames() {
 
   const load = useCallback(
     async (frame: PosterFrame, image: HTMLImageElement) => {
-      if (request.current?.frame !== frame) return;
+      const pending = request.current;
+      if (pending?.frame !== frame) return;
+      // A viewport change can select A → B → A on the same pending element.
+      // The first A must not publish or reject the last A while it decodes.
+      const decodeId = ++pending.decodeId;
       const source = image.currentSrc;
+      let decoded = true;
       try {
         await image.decode?.();
       } catch {
-        // The responsive candidate can change during decode. Its own load event
-        // will settle the pending frame once that candidate becomes available.
-        if (image.currentSrc !== source || !image.complete) return;
-        settle(frame, false);
-        return;
+        decoded = false;
       }
-      if (image.currentSrc === source && image.complete) {
-        settle(frame, image.naturalWidth > 0);
+      if (pending.decodeId === decodeId && image.currentSrc === source && image.complete) {
+        settle(frame, decoded && image.naturalWidth > 0);
       }
     },
     [settle],

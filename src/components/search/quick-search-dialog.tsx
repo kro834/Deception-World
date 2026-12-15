@@ -435,13 +435,12 @@ export default function QuickSearchDialog({
       return;
     }
     if (event.key === "Tab") {
+      if (native.altKey || native.ctrlKey || native.metaKey) return;
+      pendingQuery.current = null;
       // Keep the active option when the field can stay pinned beside it.
       // Otherwise returning with Shift+Tab would hide the caret again.
       if (
         activeOption &&
-        !native.altKey &&
-        !native.ctrlKey &&
-        !native.metaKey &&
         !inputRef.current?.parentElement?.hasAttribute("data-keep-query") &&
         listRef.current?.parentElement?.parentElement?.hasAttribute("data-short-viewport")
       )
@@ -564,7 +563,12 @@ export default function QuickSearchDialog({
             spellCheck={false}
             enterKeyHint="search"
             onFocus={() => setInputFocused(true)}
-            onBlur={() => setInputFocused(false)}
+            onBlur={(event) => {
+              setInputFocused(false);
+              // An activated control supersedes a search queued during loading.
+              // Losing the mobile keyboard alone does not change that intent.
+              if (event.relatedTarget) pendingQuery.current = null;
+            }}
             onChange={(event) => updateDraft(event.target.value)}
             onCompositionStart={() => {
               pendingQuery.current = null;

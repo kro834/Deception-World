@@ -72,10 +72,12 @@ function environment({
   const context = {
     draws: 0,
     htmlDraws: 0,
+    gradients: 0,
     clearRect() {
       this.draws++;
     },
     createLinearGradient() {
+      this.gradients++;
       return { addColorStop() {} };
     },
     beginPath() {},
@@ -449,4 +451,121 @@ test("HTML draw failure and missing paint event remove only the decorative proje
     assert.equal(env.frames.size, 0);
     assert.equal(env.countListeners(), 0);
   }
+});
+
+test("the 2D deck reuses glass paint until the canvas or scene changes", async () => {
+  const env = environment();
+  const deck = env.mount(env.host);
+  await flush();
+  for (let n = 0; n < 60; n++) env.step(1000 + n * 16);
+  assert.equal(env.context.draws, 60, "keep all visible frames");
+  assert.equal(env.context.gradients, 1);
+  deck.setScene(1);
+  env.step(2000);
+  assert.equal(env.context.gradients, 2);
+  deck.pulse();
+  env.win.emit("resize");
+  env.step(2100);
+  assert.equal(env.context.gradients, 2, "same backing pixels, same gradient");
+  env.host.getBoundingClientRect = () => ({ width: 300, height: 500 });
+  env.win.emit("resize");
+  env.step(2200);
+  assert.equal(env.context.gradients, 3);
+  deck.dispose();
+});
+
+test("an idle resize does not schedule another decorative still in economy", () => {
+  const env = environment();
+  const deck = env.mount(env.host, { economy: true, maxDpr: 1 });
+  env.step();
+  env.win.emit("resize");
+  assert.equal(env.frames.size, 0);
+  assert.equal(env.context.draws, 1);
+  env.host.getBoundingClientRect = () => ({ width: 400, height: 300 });
+  env.win.emit("resize");
+  env.step(2000);
+  assert.equal(env.context.draws, 2, "redraw after a real resize");
+  deck.dispose();
+});
+
+function suspendDeck(env, control, reason, value) {
+  if (reason === "hidden") {
+    env.doc.hidden = value;
+    env.doc.emit("visibilitychange");
+  } else if (reason === "reduced") {
+    env.media.matches = value;
+    env.media.emit("change");
+  } else if (reason === "handoff") {
+    control.setPaused(value);
+  } else {
+    env.observers[1].fn([{ isIntersecting: !value }]);
+  }
+}
+
+test("a suspended mount attempts WebGPU once when the stage becomes active", async () => {
+  for (const reason of ["hidden", "reduced", "handoff", "offscreen"]) {
+    const gpu = fakeGpu();
+    const env = environment({ gpu: gpu.api });
+    const control = env.mount(env.host);
+    suspendDeck(env, control, reason, true);
+    await flush();
+    assert.equal(gpu.state.requested, 0, reason);
+    suspendDeck(env, control, reason, false);
+    control.setScene(2);
+    control.setPaused(false);
+    await flush();
+    assert.equal(gpu.state.requested, 1, reason);
+    assert.equal(env.host.dataset.renderer, "webgpu", reason);
+    assert.equal(env.host.children.length, 1);
+    control.dispose();
+    assert.equal(env.countListeners(), 0);
+  }
+});
+
+test("a device delivered during suspension makes no submissions and releases the device", async () => {
+  for (const reason of ["hidden", "reduced", "handoff", "offscreen"]) {
+    const wait = deferred();
+    const gpu = fakeGpu({ deviceWait: wait });
+    const env = environment({ gpu: gpu.api });
+    const control = env.mount(env.host);
+    await flush();
+    assert.equal(gpu.state.requested, 1);
+    suspendDeck(env, control, reason, true);
+    wait.resolve(gpu.device);
+    await flush();
+    assert.equal(gpu.state.submits, 0, reason);
+    assert.equal(gpu.state.destroyed, 1);
+    assert.equal(env.host.dataset.renderer, "2d");
+    assert.equal(env.timers.size, 0);
+    const next = fakeGpu();
+    env.win.navigator.gpu = next.api;
+    suspendDeck(env, control, reason, false);
+    await flush();
+    assert.equal(next.state.requested, 1);
+    assert.equal(env.host.dataset.renderer, "webgpu");
+    assert.equal(env.host.children.length, 1);
+    control.dispose();
+    assert.equal(next.state.destroyed, 1);
+    assert.equal(env.frames.size, 0);
+  }
+});
+
+test("a suspended pipeline finishes without submitting or replacing the 2D surface", async () => {
+  const gpu = fakeGpu();
+  const wait = deferred();
+  gpu.device.createRenderPipelineAsync = () => wait.promise;
+  const env = environment({ gpu: gpu.api });
+  const control = env.mount(env.host);
+  await flush();
+  control.setPaused(true);
+  wait.resolve({ getBindGroupLayout: () => ({}) });
+  await flush();
+  assert.equal(gpu.state.submits, 0);
+  assert.equal(gpu.state.destroyed, 1);
+  assert.equal(gpu.state.buffersDestroyed, 1);
+  assert.equal(env.host.dataset.renderer, "2d");
+  assert.equal(env.host.children.length, 1);
+  control.dispose();
+  assert.equal(env.timers.size, 0);
+  assert.equal(env.frames.size, 0);
 });

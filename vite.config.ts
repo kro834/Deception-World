@@ -199,6 +199,21 @@ export default defineConfig(({ command }) => ({
     strictPort: true,
   },
   resolve: { tsconfigPaths: true },
+  // Group only modules that the initial client graph already needs. Dynamic
+  // route entries and optional features keep their own on-demand boundaries.
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: [{ name: "startup-shared", tags: ["$initial"], minShareCount: 2 }],
+            },
+          },
+        },
+      },
+    },
+  },
   // Every site sheet's `:is(…)`-ended selectors get a key each, so the style
   // engine stops trying them on every element (QA 2026-10-31 for the liquid
   // glass; owner 2026-11-06 for the whole site).

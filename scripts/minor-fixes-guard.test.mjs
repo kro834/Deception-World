@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import test from "node:test";
 import { noteBackdropPress, pressBeganOnBackdrop } from "../src/lib/backdrop-press.ts";
@@ -37,7 +38,7 @@ test("every backdrop-dismissed dialog uses the press gate", () => {
 });
 
 test("API routes answer unsupported methods with 405 naming their real methods", () => {
-  const root = new URL("../src/routes/api/", import.meta.url).pathname;
+  const root = fileURLToPath(new URL("../src/routes/api/", import.meta.url));
   const files = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {

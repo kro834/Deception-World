@@ -73,3 +73,22 @@ export function writeLibrarySaved(
   if (saved !== previous) storage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(saved));
   return saved;
 }
+
+/** Erase the library only after an explicit confirmation. A broken JSON
+ * document can be reset, while a parseable but unsupported shelf is retained. */
+export function clearLibrarySaved(
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
+): LibrarySaved {
+  const raw = storage.getItem(LIBRARY_STORAGE_KEY);
+  const cleared = emptyLibrarySaved();
+  try {
+    parseLibrarySaved(raw);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    storage.removeItem(LIBRARY_STORAGE_KEY);
+    return cleared;
+  }
+  // Well-formed shelves retain the established v1 reset format.
+  storage.setItem(LIBRARY_STORAGE_KEY, JSON.stringify(cleared));
+  return cleared;
+}

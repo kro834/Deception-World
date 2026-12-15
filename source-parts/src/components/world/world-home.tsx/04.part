@@ -1,5 +1,3 @@
-    };
-    const onScroll = () => {
       scheduleSettle();
       if (frame) return;
       frame = requestAnimationFrame(syncFromScroll);
@@ -562,3 +560,6 @@
                 </button>
               </div>
               <div className="world-stage-readout">
+                <output
+                  aria-label="表示中のポスター"
+                  aria-live={locked || posterControlsFocused ? "polite" : "off"}

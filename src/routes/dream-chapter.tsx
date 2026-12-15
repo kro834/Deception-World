@@ -11,6 +11,9 @@ import dreamRouteFinishCssUrl from "@/styles-dream-route-finish.css?url";
 
 export const Route = createFileRoute("/dream-chapter")({
   component: DreamChapter,
+  // Let the largest render-blocking sheet start with the document, before
+  // module preloads compete for the connection. Its cascade order stays put.
+  headers: () => ({ Link: `<${dreamRouteCssUrl}>; rel=preload; as=style; fetchpriority=high` }),
   head: () => ({
     meta: [
       { title: "DREAM CHAPTER｜Deception World" },

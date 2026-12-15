@@ -172,8 +172,12 @@ test("the World's server-rendered first print still reports a failure that settl
   assert.match(home, /data-layer=\{layer\}/);
   // The gallery’s shared stage settles the same way on mount.
   const stage = read("src/components/artwork-stage/artwork-stage.tsx");
-  assert.match(
-    stage,
-    /if \(image\?\.complete && image\.naturalWidth > 0\) \{[\s\S]{0,120}\} else if \(image\?\.complete && image\.currentSrc && failedId !== artwork\.id\) \{[\s\S]{0,240}setFailedId\(artwork\.id\);/,
-  );
+  // A parser error can leave currentSrc empty. Keep signed fallback ownership
+  // and try a public alternate before exposing an actual terminal failure.
+  const initial = stage.slice(
+    stage.indexOf('const image = currentImage.current?.querySelector("img")'),
+    stage.indexOf('}, [artwork, media, failedId])'),
+  ).replace(/\/\/[^\n]*/g, "").replace(/\s+/g, " ");
+  assert.match(initial, /if \(image\?\.complete && image\.naturalWidth > 0\) \{ loadedArtwork\.current = visiblePrint\(artwork, image\); setReadyId\(artwork\.id\); \}/);
+  assert.match(initial, /else if \( image\?\.complete && \(image\.currentSrc \|\| \(artwork\.alternateSrc && image\.src\)\) && failedId !== artwork\.id \) \{ if \(image\.dataset\.artworkFallback \|\| tryAlternatePrint\(image, artwork\)\) return; setFailedId\(artwork\.id\); \}/);
 });

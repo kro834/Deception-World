@@ -195,7 +195,14 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   const placeholderTabs = /id="manager-tab-([123])"\s+type="button"\s+role="tab"\s+tabIndex=\{-1\}\s+aria-selected="false"(?=\s+style=)/g;
   assert.deepEqual([...homeView.matchAll(placeholderTabs)].map((m) => m[1]), ["1", "2", "3"]);
   assert.equal(homeView.split('aria-controls="manager-panel-0"').length, 2);
+  // The finale retains the old wide image slot even where the first
+  // framed poster is smaller. Pin exactly this delivery-only argument,
+  // then compare the markup and copy against both unchanged fingerprints.
+  const finaleDelivery = "{...posterImage(WORLD_ENTER_ASSETS[0], WORLD_BACKDROP_SIZES)}";
+  assert.equal(homeView.split(finaleDelivery).length, 2, "one finale slot");
+  assert.ok(homeView.includes('className="finale-backdrop" aria-hidden="true">\n            <img\n              ' + finaleDelivery));
   const preservedHomeView = homeView
+    .replace(finaleDelivery, "{...posterImage(WORLD_ENTER_ASSETS[0])}")
     .replace(placeholderTabs, '$&\n          aria-controls="manager-panel-$1"')
     .replace(
       riderDelivery,

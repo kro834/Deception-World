@@ -173,3 +173,32 @@ test("a stalled mounted image times out and unmount settles in-flight work", asy
   assert.equal(await unmounted, false);
   assert.equal(stage.timers.size, 0);
 });
+
+for (const outcome of ["resolve", "reject"]) {
+  test(`a prior decode cannot ${outcome} a poster after the viewport switches A → B → A`, async () => {
+    const stage = mount();
+    const initial = stage.render();
+    const result = initial.show(3);
+    const frame = stage.render().frames.pending;
+    const decodes = [];
+    const image = {
+      currentSrc: "/wide.webp", complete: true, naturalWidth: 720,
+      decode: () => new Promise((resolve, reject) => decodes.push({ resolve, reject })),
+    };
+    const first = initial.load(frame, image);
+    image.currentSrc = "/tall.webp";
+    const middle = initial.load(frame, image);
+    image.currentSrc = "/wide.webp";
+    const last = initial.load(frame, image);
+    decodes[0][outcome]();
+    decodes[1].resolve();
+    await Promise.all([first, middle]);
+    assert.strictEqual(stage.render().frames.pending, frame, "only the last decode owns this image");
+    assert.strictEqual(stage.render().frames.current, initial.frames.current);
+    decodes[2].resolve();
+    await last;
+    assert.equal(await result, true);
+    assert.strictEqual(stage.render().frames.current, frame);
+    assert.equal(stage.timers.size, 0);
+  });
+}

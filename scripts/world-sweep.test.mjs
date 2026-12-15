@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import sharp from "sharp";
 import discussionAssets from "../src/lib/discussion/image-assets.generated.ts";
@@ -64,7 +65,7 @@ test("02 RIDERS: compact portraits match the supplied art and cover the narrow 1
   const riders = home.slice(home.indexOf("const RIDERS = ["), home.indexOf("const COLUMNS ="));
   const files = [...riders.matchAll(/img: "([^"]+)"/g)].map((match) => match[1]);
   assert.equal(files.length, 8);
-  const image = (file) => sharp(new URL(`../public${file}`, import.meta.url).pathname).metadata();
+  const image = (file) => sharp(fileURLToPath(new URL(`../public${file}`, import.meta.url))).metadata();
   for (const file of files) {
     const full = file.replace(/\.jpe?g$/i, ".webp");
     const delivery = riderArtCandidates(file);

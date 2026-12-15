@@ -49,6 +49,15 @@ const COLORS = [
   [0.74, 0.42, 1],
   [1, 0.67, 0.28],
 ];
+const PAINTS = COLORS.map((color) => {
+  const rgb = color.map((channel) => Math.round(channel * 255)).join(",");
+  return {
+    rgb,
+    grid: `rgba(${rgb},.055)`,
+    ribbon: `rgba(${rgb},0.16)`,
+    brightRibbon: `rgba(${rgb},0.38)`,
+  };
+});
 const MAX_PIXELS = 1_500_000;
 const GPU_DEADLINE = 1800;
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
@@ -121,6 +130,7 @@ export function mountCommandDeckRenderer(
   let backend: Backend | null = null;
   let pendingCleanup: (() => void) | null = null;
   let rendererMode: CommandDeckRendererMode = "static";
+  let gpuRequested = false;
   let gpuExpired = false;
   let gpuTimer = 0;
   const canvases = new Set<HTMLCanvasElement>();
@@ -166,7 +176,12 @@ export function mountCommandDeckRenderer(
   }
   function refresh() {
     stop();
-    if (active() && backend) frame = win.requestAnimationFrame(draw);
+    if (!active()) return;
+    if (backend) frame = win.requestAnimationFrame(draw);
+    if (!gpuRequested && !isStill()) {
+      gpuRequested = true;
+      void Promise.resolve().then(tryGpu);
+    }
   }
   function attachBackend(next: Backend, mode: CommandDeckRendererMode) {
     if (disposed) {
@@ -196,21 +211,30 @@ export function mountCommandDeckRenderer(
       canvas.remove();
       canvases.delete(canvas);
       report("static");
+      refresh();
       return;
     }
     const context = ctx;
+    // The glass only changes on a new selection or backing-store resize.
+    // Retain just one gradient; never allocate a second full-size surface.
+    let glass: CanvasGradient | undefined;
+    let glassWidth = 0, glassHeight = 0, glassScene = -1;
     attachBackend(
       {
         canvas,
         draw(time) {
           context.clearRect(0, 0, width, height);
-          const c = COLORS[scene];
-          const rgb = c.map((n) => Math.round(n * 255)).join(",");
-          const glow = context.createLinearGradient(0, 0, width, height);
-          glow.addColorStop(0, `rgba(${rgb},0)`);
-          glow.addColorStop(0.5, `rgba(${rgb},.14)`);
-          glow.addColorStop(1, `rgba(${rgb},0)`);
-          context.fillStyle = glow;
+          const paint = PAINTS[scene];
+          if (!glass || glassScene !== scene || glassWidth !== width || glassHeight !== height) {
+            glass = context.createLinearGradient(0, 0, width, height);
+            glass.addColorStop(0, `rgba(${paint.rgb},0)`);
+            glass.addColorStop(0.5, `rgba(${paint.rgb},.14)`);
+            glass.addColorStop(1, `rgba(${paint.rgb},0)`);
+            glassWidth = width;
+            glassHeight = height;
+            glassScene = scene;
+          }
+          context.fillStyle = glass;
           context.beginPath();
           context.moveTo(-width * 0.1, height * 0.43);
           context.lineTo(width * 1.1, height * 0.14);
@@ -225,7 +249,7 @@ export function mountCommandDeckRenderer(
           context.strokeStyle = "rgba(177,207,230,.18)";
           context.lineWidth = Math.max(1, width / 1400);
           context.stroke();
-          context.strokeStyle = `rgba(${rgb},.055)`;
+          context.strokeStyle = paint.grid;
           context.lineWidth = Math.max(0.5, width / 1800);
           for (let i = -6; i <= 6; i++) {
             context.beginPath();
@@ -251,7 +275,7 @@ export function mountCommandDeckRenderer(
               if (n) context.lineTo(x, y);
               else context.moveTo(x, y);
             }
-            context.strokeStyle = `rgba(${rgb},${band === 1 ? 0.38 : 0.16})`;
+            context.strokeStyle = band === 1 ? paint.brightRibbon : paint.ribbon;
             context.lineWidth = Math.max(1, width / 1200);
             context.stroke();
           }
@@ -271,7 +295,7 @@ export function mountCommandDeckRenderer(
               0,
               Math.PI * 2,
             );
-            context.strokeStyle = `rgba(${rgb},${(1 - age / 1.3) * 0.35})`;
+            context.strokeStyle = `rgba(${paint.rgb},${(1 - age / 1.3) * 0.35})`;
             context.stroke();
           }
         },
@@ -292,8 +316,11 @@ export function mountCommandDeckRenderer(
       dpr,
       Math.sqrt(MAX_PIXELS / Math.max(1, box.width * box.height)),
     );
-    width = Math.max(1, Math.round(box.width * scale));
-    height = Math.max(1, Math.round(box.height * scale));
+    const nextWidth = Math.max(1, Math.round(box.width * scale));
+    const nextHeight = Math.max(1, Math.round(box.height * scale));
+    if (width === nextWidth && height === nextHeight) return;
+    width = nextWidth;
+    height = nextHeight;
     for (const canvas of canvases) {
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
@@ -319,13 +346,20 @@ export function mountCommandDeckRenderer(
   // The DOM and 2D background are already usable before any adapter work starts.
   async function tryGpu() {
     const gpu = (win!.navigator as Navigator & { gpu?: GpuApi }).gpu;
-    if (!gpu || isStill() || !active()) return;
+    // Recheck every asynchronous boundary. Temporary suspension permits a
+    // fresh attempt on return. Device loss, errors and timeouts keep 2D.
+    const stillNeeded = () => {
+      if (disposed || gpuExpired) return false;
+      if (active() && !isStill()) return true;
+      gpuRequested = false;
+      return false;
+    };
+    if (!gpu || !stillNeeded()) return;
     let candidate: HTMLCanvasElement | null = null;
     let buffer: GpuBuffer | null = null;
     let context: GpuContext | null = null;
     let device: GpuDevice | null = null;
     let activated = false;
-    const stale = () => disposed || gpuExpired;
     const onError = () => {
       if (activated && !disposed) fallback();
       else {
@@ -359,9 +393,9 @@ export function mountCommandDeckRenderer(
     }, GPU_DEADLINE);
     try {
       const adapter = await gpu.requestAdapter({ powerPreference: "low-power" });
-      if (!adapter || stale()) return;
+      if (!adapter || !stillNeeded()) return;
       device = await adapter.requestDevice();
-      if (stale()) {
+      if (!stillNeeded()) {
         cleanup();
         return;
       }
@@ -379,7 +413,7 @@ export function mountCommandDeckRenderer(
         fragment: { module, entryPoint: "fragment", targets: [{ format }] },
         primitive: { topology: "triangle-list" },
       });
-      if (stale()) {
+      if (!stillNeeded()) {
         cleanup();
         return;
       }
@@ -394,7 +428,13 @@ export function mountCommandDeckRenderer(
       const gpuBackend: Backend = {
         canvas: candidate,
         draw(time) {
-          data.set([width, height, time, scene, pulseX, pulseY, time - pulseAt, 0]);
+          data[0] = width;
+          data[1] = height;
+          data[2] = time;
+          data[3] = scene;
+          data[4] = pulseX;
+          data[5] = pulseY;
+          data[6] = time - pulseAt;
           gpuDevice.queue.writeBuffer(uniforms, 0, data);
           const encoder = gpuDevice.createCommandEncoder();
           const pass = encoder.beginRenderPass({
@@ -434,7 +474,6 @@ export function mountCommandDeckRenderer(
       }
     }
   }
-  void Promise.resolve().then(tryGpu);
   return {
     setScene(index: number) {
       if (disposed) return;

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { OPENING_DIVE, diveRingAt } from "./opening-timing";
 import type { DiveRun, DiveStats } from "./opening-dive";
-import { posterImage } from "@/lib/thumbnail-images";
+import { posterImage, WORLD_BACKDROP_SIZES } from "@/lib/thumbnail-images";
 
 export type OpeningHandoffRect = {
   left: number;
@@ -989,7 +989,7 @@ export function OpeningHandoffLayer({ snapshot, onCovered, onComplete }: Opening
       </div>
       <div ref={tunnelRef} data-opening-handoff-tunnel />
       <div ref={worldRef} data-opening-handoff-world>
-        <img {...posterImage(WORLD_ART)} alt="" width={1024} height={1536} decoding="async" />
+        <img {...posterImage(WORLD_ART, WORLD_BACKDROP_SIZES)} alt="" width={1024} height={1536} decoding="async" />
       </div>
       <div ref={warpRef} data-opening-handoff-warp />
       <div ref={bloomRef} data-opening-handoff-bloom />

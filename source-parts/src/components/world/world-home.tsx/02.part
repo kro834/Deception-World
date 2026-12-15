@@ -1,7 +1,3 @@
-        src: "/manager-lejas-rider.jpeg",
-        pos: "50% 8%",
-        alt: "仮面ライダーファルス",
-        width: 1086,
         height: 1448,
         to: "/managers/lejas",
         hash: "form-records",
@@ -554,3 +550,16 @@ export function WorldHome() {
   const [episode, setEpisode] = useState(0);
   const [episodePickup, setEpisodePickup] = useState<number | null>(null);
   const [pickupOpen, setPickupOpen] = useState(false);
+  const [sideMenuOpen, setSideMenuOpen] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(true);
+  // Read by the poster timer at once; the state follows when scrolling settles.
+  const heroInViewRef = useRef(true);
+  const [motionReduced, setMotionReduced] = useState(false);
+  const managerRail = useRef<HTMLDivElement>(null);
+  const columnRail = useRef<HTMLDivElement>(null);
+  const riderRail = useRef<HTMLDivElement>(null);
+  const episodeGridRef = useRef<HTMLDivElement>(null);
+  const episodePickupDialogRef = useRef<HTMLDialogElement>(null);
+  const episodePickupTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const episodePickupOpenedByKeyboard = useRef(false);
+  const episodePointerFocusTimer = useRef<number | null>(null);

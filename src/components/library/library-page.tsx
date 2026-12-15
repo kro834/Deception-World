@@ -205,7 +205,7 @@ export function LibraryPage({
   // tuple that falsely cancels an in-flight source URL write.
   const sourceKey = JSON.stringify([query, kind, scope, guide]);
   const sourceRef = useRef(sourceKey);
-  const { saved, ready, error } = useLibraryStore();
+  const { saved, ready, error, canClearUnreadable } = useLibraryStore();
 
   useLayoutEffect(() => {
     if (adoptedInputRef.current) return;
@@ -602,6 +602,7 @@ export function LibraryPage({
             saved={saved}
             ready={ready}
             error={error}
+            canClearUnreadable={canClearUnreadable}
             onInPageJump={quietFlush}
             onBrowseSaved={() => {
               changeScope("saved");

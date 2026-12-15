@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
-import { riderArtCandidates } from "../src/lib/thumbnail-images.ts";
+import { posterImage, riderArtCandidates, WORLD_BACKDROP_SIZES } from "../src/lib/thumbnail-images.ts";
 
 const readSource = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -84,7 +84,7 @@ test("critical images expose explicit priority and responsive delivery hints", (
     srcSet: "/rider-over-zeztz-thumbnail-20260829-400.webp 400w, /rider-over-zeztz-thumbnail-20260829.webp 720w",
     sizes: "(max-width: 560px) max(380px, 94vw), 100vw",
   });
-  assert.match(worldHome, /posterImage\(WORLD_ENTER_ASSETS\[0\]\)[\s\S]*?loading="lazy"/);
+  assert.match(worldHome, /className="finale-backdrop" aria-hidden="true">\s*<img\s+\{\.\.\.posterImage\(WORLD_ENTER_ASSETS\[0\], WORLD_BACKDROP_SIZES\)\}\s+alt=""\s+width=\{1024\}\s+height=\{1536\}\s+loading="lazy"/);
   assert.match(riderPage, /rider\.id === "over-zeztz"\s*\?\s*"\/character-james-20260829\.webp"/);
 });
 
@@ -123,7 +123,7 @@ test("the supplied logos are preserved and their alpha-keyed files serve every o
   }
 });
 
-test("World preload, first poster and transition warmup use the same image selection", () => {
+test("World preload matches its frame and the transition warmup matches the full-screen print", () => {
   const route = readSource("../src/routes/world.tsx");
   const home = readSource("../src/components/world/world-home.tsx");
   assert.match(route, /posterImage\(WORLD_ENTER_ASSETS\[0\]\)/);
@@ -132,7 +132,20 @@ test("World preload, first poster and transition warmup use the same image selec
   assert.match(route, /import \{ WORLD_ENTER_ASSETS \} from "@\/lib\/entry-artwork";/);
   assert.match(loader, /import \{ [^}]*WORLD_ENTER_ASSETS [^}]*\} from "\.\/entry-artwork\.ts";/);
   assert.match(headAssets, /WORLD_ENTER_ASSETS = \["\/deception-world-poster-delivery\.webp"\]/);
-  assert.match(loader, /url === WORLD_ENTER_ASSETS\[0\]\) return posterImage\(url\)/);
+  const cover = readSource("../src/components/cinematic/opening-handoff.tsx");
+  const title = readSource("../src/components/cinematic/title-sequence.tsx");
+  assert.match(loader, /url === WORLD_ENTER_ASSETS\[0\]\) return posterImage\(url, WORLD_BACKDROP_SIZES\)/);
+  assert.match(cover, /const WORLD_ART = "\/deception-world-poster-delivery\.webp"/);
+  assert.match(cover, /\{\.\.\.posterImage\(WORLD_ART, WORLD_BACKDROP_SIZES\)\}/);
+  assert.match(title, /warmedSource\(WORLD_ENTER_ASSETS\[0\]\)/);
+  const master = "/deception-world-poster-delivery.webp";
+  const frame = posterImage(master);
+  const backdrop = posterImage(master, WORLD_BACKDROP_SIZES);
+  assert.equal(backdrop.src, frame.src);
+  assert.equal(backdrop.srcSet, frame.srcSet);
+  assert.equal(backdrop.sizes, WORLD_BACKDROP_SIZES);
+  assert.ok(frame.sizes.endsWith(backdrop.sizes), "larger layouts must keep the existing shared selection");
+  assert.notEqual(frame.sizes, backdrop.sizes, "a full-screen dive cannot inherit the small phone frame height");
   assert.match(route, /href: poster\.src/);
   assert.match(route, /imageSrcSet: poster\.srcSet/);
   assert.match(route, /imageSizes: poster\.sizes/);

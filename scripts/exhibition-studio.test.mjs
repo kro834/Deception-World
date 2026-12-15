@@ -1139,7 +1139,11 @@ test("the regular gallery keeps its original enlargement link without a room or 
   assert.match(link, /href=\{print\.full\}/);
   assert.match(link, /onClick=\{\(event\) => openWork\(event, print\)\}/);
   assert.match(link, /aria-haspopup="dialog"\s+aria-controls="gallery-viewer"/);
-  assert.match(source, /src=\{print\.medium\}\s+srcSet=\{print\.fullSrcSet \?\? print\.srcSet\}/);
+  // The current frame receives the regular responsive print. The previous
+  // one may retain the same work's recovered image without a broken srcset.
+  assert.match(source, /src: featured\.category === "community" \? featured\.full : featured\.medium,\s+srcSet: featured\.fullSrcSet \?\? featured\.srcSet,/);
+  assert.match(source, /const print = allArtworks\.find\(\(work\) => work\.id === artwork\.id\);\s+if \(!print\) return null;/);
+  assert.match(source, /src=\{artwork\.src\}\s+srcSet=\{artwork\.srcSet\}\s+sizes=\{galleryStageSizes\(print\.width, print\.height\)\}/);
   assert.match(source, /width=\{print\.width\}\s+height=\{print\.height\}/);
   assert.match(source, /to="\/exhibition"\s+search=\{\{ work: featured\.id \}\}/);
 });

@@ -51,3 +51,82 @@ export function watchDiscussionViewport(dialog: HTMLDialogElement, view: Window 
     clearBounds();
   };
 }
+
+/** Fit the result in the same scroll surface as its form. If both messages
+ * fit, keep the alert and the post receipt together. */
+export function revealDiscussionFeedback(
+  content: HTMLElement,
+  origin: HTMLElement,
+  result: HTMLElement,
+  receipt: HTMLElement | null,
+  view: Window = window,
+) {
+  const doc = content.ownerDocument;
+  const dialog = content.closest("dialog");
+  if (doc.hidden || (dialog ? !dialog.open : doc.querySelector("dialog[open]"))) return null;
+  const visible = view.visualViewport;
+  if (visible && visible.height <= 0) return null;
+  const viewportTop = visible?.offsetTop ?? 0;
+  const viewportBottom = viewportTop + (visible?.height ?? view.innerHeight);
+  const heading = dialog
+    ? dialog.querySelector(".discussion-dialog-head")
+    : doc.querySelector(".manager-topbar, .gallery-topbar");
+  const section = content.closest(".discussion-page");
+  const dialogBounds = dialog?.getBoundingClientRect();
+  const dialogTop = dialog && dialogBounds ? dialogBounds.top + dialog.clientTop : 0;
+  const inset = section ? parseFloat(view.getComputedStyle(section).scrollMarginTop) || 0 : 0;
+  const top = Math.max(viewportTop, dialogTop, heading?.getBoundingClientRect().bottom ?? inset) + 5;
+  const bottom = dialog ? Math.min(viewportBottom, dialogTop + dialog.clientHeight) : viewportBottom;
+  if (top >= bottom) return null;
+
+  if (visible && Math.abs(visible.scale - 1) > 0.01) {
+    // At pinch zoom leave the viewport where it is. A keyboard user can still
+    // resume at a focus target already wholly inside the visible scrollport.
+    const dialogLeft = dialog && dialogBounds ? dialogBounds.left + dialog.clientLeft : 0;
+    const left = dialog ? Math.max(visible.offsetLeft, dialogLeft) : visible.offsetLeft;
+    const viewportRight = visible.offsetLeft + visible.width;
+    const right = dialog ? Math.min(viewportRight, dialogLeft + dialog.clientWidth) : viewportRight;
+    if (left >= right) return null;
+
+    const isVisible = (candidate: HTMLElement) => {
+      if (!content.contains(candidate) || candidate.closest("[inert]")) return false;
+      const bounds = candidate.getBoundingClientRect();
+      return (
+        bounds.width > 0 &&
+        bounds.height > 0 &&
+        bounds.left >= left &&
+        bounds.right <= right &&
+        bounds.top >= top &&
+        bounds.bottom <= bottom &&
+        (candidate.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) ??
+          view.getComputedStyle(candidate).visibility === "visible")
+      );
+    };
+    return { top, bottom, isVisible };
+  }
+
+  const resultBounds = result.getBoundingClientRect();
+  if (!resultBounds.height) return null;
+
+  const source = origin.getBoundingClientRect();
+  // An alert inserted above a visible receipt can push it beyond the bottom.
+  const sourceTop = origin === receipt ? Math.min(source.top, resultBounds.top) : source.top;
+  if (source.bottom <= top || sourceTop >= bottom) return null;
+  const receiptBounds = receipt?.getBoundingClientRect();
+  let first = resultBounds.top;
+  let last = resultBounds.bottom;
+  if (receiptBounds?.height) {
+    const combinedTop = Math.min(first, receiptBounds.top);
+    const combinedBottom = Math.max(last, receiptBounds.bottom);
+    if (combinedBottom - combinedTop <= bottom - top) {
+      first = combinedTop;
+      last = combinedBottom;
+    }
+  }
+  const offset = first < top || last - first > bottom - top ? first - top : Math.max(0, last - bottom);
+  if (offset) {
+    if (dialog) dialog.scrollTop += offset;
+    else view.scrollBy({ top: offset, behavior: "instant" });
+  }
+  return { top, bottom };
+}

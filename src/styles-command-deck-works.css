@@ -445,6 +445,12 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   }
 }
 
+@media (min-width: 560px) and (max-width: 659px) and (orientation: landscape) and (max-height: 500px) {
+  .command-deck-works .command-deck-scene-buttons strong {
+    font-size: 16px;
+  }
+}
+
 @media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
   .command-deck-works {
     margin-top: 6px;
@@ -454,7 +460,11 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
     padding-block: 7px;
   }
   .command-deck-works [data-work="dream"] .screening-ended-badge {
-    inset: 4px auto auto 44%;
+    inset: 4px 30px auto auto;
+  }
+  .command-deck-works .command-deck-logo-panel {
+    inset: 1px 61px auto auto;
+    width: clamp(18px, calc(100% - 130px), 40px);
   }
   .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
     --stage-art-height: clamp(100px, 35svh, 154px);
@@ -1342,8 +1352,20 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
     inset-inline-end: 6px;
   }
 }
-@media (min-width: 660px) and (orientation: landscape) and (max-height: 500px) {
-  .command-deck .command-deck-works [data-work="dream"] .command-deck-work-index {
+@media (max-width: 439px) and (orientation: portrait) {
+  .command-deck-works .command-deck-logo-panel {
+    width: min(48px, calc(100% - 67px));
+  }
+  .command-deck .command-deck-works [data-work="world"] .command-deck-work-index {
+    inset-inline-end: 33px;
+  }
+}
+@media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
+  .command-deck .command-deck-works .command-deck-scene-buttons > a .command-deck-work-index {
+    inset-block: 5px auto;
+    inset-inline: auto 31px;
+  }
+  .command-deck .command-deck-works .command-deck-scene-buttons > [data-work="dream"] .command-deck-work-index {
     inset-block: auto 5px;
     inset-inline-end: 6px;
   }
@@ -1414,19 +1436,6 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
   .command-deck:not(#d) .command-deck-works .command-deck-select {
     row-gap: 4px;
-  }
-}
-
-@media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
-  .command-deck .command-deck-works [data-work="final"] .command-deck-work-index {
-    inset-inline-start: auto;
-    inset-inline-end: 32px;
-  }
-}
-
-@media (max-width: 719px) and (orientation: landscape) and (max-height: 500px) {
-  .command-deck .command-deck-works .command-deck-work-index {
-    display: none;
   }
 }
 

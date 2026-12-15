@@ -188,3 +188,96 @@ for (const kind of ["decode", "image-events", "fetch", "stream"]) {
     assert.equal(assetsWarmed([url]), true);
   });
 }
+
+async function queueFixture(t) {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, "Image");
+  const started = [];
+  const progress = new Map();
+  const pending = new Map();
+  const flush = async () => { for (let i = 0; i < 20; ++i) await Promise.resolve(); };
+  class Image {
+    naturalWidth = 64;
+    decode() {
+      started.push([this.src, this.fetchPriority]);
+      return new Promise((resolve, reject) => pending.set(this.src, { resolve, reject }));
+    }
+  }
+  Object.defineProperty(globalThis, "Image", { configurable: true, value: Image });
+  const loader = await import(`../src/lib/asset-loader.ts?queue=${encodeURIComponent(t.name)}`);
+  const load = (name, priority = "low") => {
+    const updates = [];
+    progress.set(name, updates);
+    return loader.preloadAssets([name + ".webp"], (n) => updates.push(n), priority);
+  };
+  const finish = async (...names) => {
+    for (const name of names) {
+      const key = name + ".webp";
+      pending.get(key)?.resolve();
+      pending.delete(key);
+    }
+    await flush();
+  };
+  t.after(async () => {
+    while (pending.size) await finish(...[...pending.keys()].map((key) => key.slice(0, -5)));
+    if (saved) Object.defineProperty(globalThis, "Image", saved);
+    else delete globalThis.Image;
+  });
+  return { load, finish, flush, started, progress, pending, promote: loader.promoteQueuedAsset };
+}
+
+test("a pressed link takes an available foreground slot even when it was queued on hover", async (t) => {
+  const f = await queueFixture(t);
+  const work = [f.load("a"), f.load("b"), f.load("c"), f.load("d")];
+  await f.flush();
+  assert.equal(f.started.length, 2, "preserve the two speculative slots");
+  work.push(f.load("d", "high"));
+  await f.flush();
+  assert.deepEqual(f.started.at(-1), ["d.webp", "high"]);
+  await f.finish("d", "a");
+  assert.deepEqual(f.started.at(-1), ["c.webp", "low"]);
+  await f.finish("b", "c");
+  await Promise.all(work);
+  assert.equal(f.started.length, 4, "one request for each distinct file");
+  for (const updates of f.progress.values()) assert.equal(updates.at(-1), 100);
+});
+
+test("queued duplicates share their slot and cannot block a different destination", async (t) => {
+  const f = await queueFixture(t);
+  const work = ["a", "b", "c", "d", "e", "e", "e", "f"].map((name) => f.load(name, "high"));
+  await f.flush();
+  assert.equal(f.started.length, 4);
+  await f.finish("a", "b");
+  assert.deepEqual(f.started.slice(-2), [["e.webp", "high"], ["f.webp", "high"]]);
+  await f.finish("c", "d", "e", "f");
+  await Promise.all(work);
+  assert.equal(f.started.length, 6);
+});
+
+test("a direct choice overtakes queued automatic warmups without interrupting a started request", async (t) => {
+  const f = await queueFixture(t);
+  const work = ["a", "b", "c", "d", "auto"].map((name) => f.load(name, "auto"));
+  work.push(f.load("tap", "high"));
+  await f.flush();
+  await f.finish("a");
+  assert.deepEqual(f.started.at(-1), ["tap.webp", "high"]);
+  await f.finish("tap");
+  assert.deepEqual(f.started.at(-1), ["auto.webp", "auto"]);
+  await f.finish("b", "c", "d", "auto");
+  await Promise.all(work);
+});
+
+test("a deck press promotes a reserved URL without starting unsolicited or duplicate work", async (t) => {
+  const f = await queueFixture(t);
+  const work = [f.load("a"), f.load("b"), f.load("c"), f.load("d")];
+  await f.flush();
+  f.promote("never-requested.webp");
+  f.promote("a.webp");
+  f.promote("d.webp");
+  f.promote("d.webp");
+  await f.flush();
+  assert.deepEqual(f.started, [["a.webp", "low"], ["b.webp", "low"], ["d.webp", "high"]]);
+  await f.finish("a", "b", "d");
+  await f.finish("c");
+  await Promise.all(work);
+  assert.equal(f.started.length, 4);
+});

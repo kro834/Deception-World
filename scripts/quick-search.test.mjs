@@ -292,10 +292,10 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
       open = value;
       render();
     },
-    inputFocus(focused) {
+    inputFocus(focused, relatedTarget = null) {
       const { props } = find((node) => node.type === "input");
       if (focused) props.onFocus?.();
-      else props.onBlur?.();
+      else props.onBlur?.({ relatedTarget });
       render();
     },
     advance(ms) {
@@ -1547,6 +1547,34 @@ test("editing, clearing, IME and a failed archive cannot submit an earlier query
     dialog.catalogue("ready");
     assert.equal(dialog.frames.length, 0, change);
   }
+});
+
+test("moving to another control cancels deferred quick search and leaves a fresh Enter available", () => {
+  for (const action of ["Tab", "Shift+Tab", "focus"]) {
+    const dialog = searchFixture(false, { runEffects: true });
+    dialog.catalogue("loading");
+    dialog.type("ゼウス");
+    assert.equal(dialog.press("Enter"), true);
+    if (action === "focus") dialog.inputFocus(false, { tagName: "BUTTON" });
+    else assert.equal(dialog.press("Tab", { shiftKey: action === "Shift+Tab" }), false);
+    dialog.catalogue("ready");
+    assert.equal(dialog.frames.length, 0, action);
+    dialog.inputFocus(true);
+    assert.equal(dialog.press("Enter"), true);
+    dialog.flushFrame();
+    assert.equal(dialog.events.at(-1)[1].search.q, "ゼウス");
+  }
+});
+
+test("blur without another focus target keeps a deliberate search submission", () => {
+  const dialog = searchFixture(false, { runEffects: true });
+  dialog.catalogue("loading");
+  dialog.type("ゼウス");
+  dialog.press("Enter");
+  dialog.inputFocus(false);
+  dialog.catalogue("ready");
+  dialog.flushFrame();
+  assert.equal(dialog.events.at(-1)[1].search.q, "ゼウス");
 });
 
 test("leaving the page cancels both loading and next-frame search navigation", () => {

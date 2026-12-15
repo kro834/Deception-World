@@ -112,21 +112,20 @@ function DreamGpuDeskCanvas({
     const sizer = new ResizeObserver(fit);
     sizer.observe(element);
     fit();
-    let stop: (() => void) | null = null;
-    let alive = true;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const fail = () => {
+      if (!signal.aborted) onFail();
+    };
     loadEngine()
-      .then((engine) => engine.startDeskStage(canvas, element, { onFail }))
+      .then((engine) => engine.startDeskStage(canvas, element, { signal, onFail: fail }))
       .then((dispose) => {
-        if (alive) {
-          stop = dispose;
-          setReady(true);
-        } else dispose();
+        if (dispose && !signal.aborted) setReady(true);
       })
-      .catch(() => onFail());
+      .catch(fail);
     return () => {
-      alive = false;
+      controller.abort();
       sizer.disconnect();
-      stop?.();
       element.removeAttribute("drawable");
       element.style.removeProperty("width");
       element.style.removeProperty("margin");

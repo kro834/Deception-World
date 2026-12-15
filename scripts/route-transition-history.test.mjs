@@ -489,6 +489,7 @@ function mount(
   let resolvedLocation = win.location;
   return {
     go: tree.props.value.go,
+    beginOpeningHandoff: tree.props.value.beginOpeningHandoff,
     window: win,
     document: doc,
     riderReturn,
@@ -1348,6 +1349,111 @@ test("a covered route keeps the pending status for its skip control alone", asyn
   ui.releaseWarmup();
   await settleGo(ui, pending);
   assert.equal(ui.pendingStatus(), undefined);
+  ui.cleanup();
+});
+
+for (const action of ["PUSH", "REPLACE"]) {
+  test(`a newer plain ${action} keeps the Library query when a pending search warms late`, async () => {
+    const ui = mount("/library");
+    const stale = ui.go({ to: "/search", focusDestination: true });
+    await flushUntil(ui, () => ui.routePreloads.length === 1, "search preload starts");
+    // The inline result is a plain Link, so its own navigation bypasses go().
+    ui.history(action, "/search?q=SA-GA");
+    ui.rendered("/search?q=SA-GA");
+    ui.releaseWarmup();
+    await settleGo(ui, stale);
+    assert.equal(ui.navigations.length, 0, "the old query-less search must not replace the link");
+    assert.equal(ui.pendingStatus(), undefined);
+    assert.equal(ui.delayAlert(), undefined);
+    assert.equal(ui.suitWarmHolds(), 0);
+    ui.cleanup();
+  });
+}
+
+for (const action of ["PUSH", "REPLACE"]) {
+  test(`a plain ${action} between the opening paints supersedes the World entry`, async () => {
+    const ui = mount("/");
+    assert.ok(ui.beginOpeningHandoff({}));
+    await ui.flushFrames();
+    ui.history(action, "/search?q=SA-GA");
+    // The new route is still loading. The old link remains mounted for its second paint.
+    await ui.flushFrames();
+    const stale = ui.go({ to: "/world", transitionCovered: true });
+    ui.releaseWarmup();
+    await settleGo(ui, stale);
+    assert.equal(ui.navigations.length, 0);
+    assert.equal(ui.routePreloads.length, 0);
+    assert.equal(ui.root.dataset.openingHandoffActive, undefined);
+    assert.equal(ui.root.dataset.loading, undefined);
+    ui.cleanup();
+  });
+}
+
+test("same-page search changes and the opening's own push retain the handoff", async () => {
+  let activeAtPush;
+  const ui = mount("/", {
+    navigate: () => {
+      ui.history("PUSH", "/world");
+      activeAtPush = ui.root.dataset.openingHandoffActive;
+    },
+  });
+  assert.ok(ui.beginOpeningHandoff({}));
+  ui.history("REPLACE", "/?view=works");
+  assert.equal(ui.root.dataset.openingHandoffActive, "true");
+  ui.releaseWarmup();
+  await settleGo(ui, ui.go({ to: "/world", transitionCovered: true }));
+  assert.equal(activeAtPush, "true");
+  assert.deepEqual(ui.navigations.map(({ to }) => to), ["/world"]);
+  assert.equal(ui.root.dataset.openingHandoffActive, undefined);
+  ui.cleanup();
+});
+
+test("a cancelled opening cannot displace the next route's duplicate guard", async () => {
+  const ui = mount("/");
+  assert.ok(ui.beginOpeningHandoff({}));
+  ui.history("BACK");
+  assert.equal(ui.root.dataset.openingHandoffActive, undefined);
+  const first = ui.go({ to: "/library" });
+  await flushUntil(ui, () => ui.routePreloads.length === 1, "the new request starts");
+  // The old two-paint wait can still finish after cancellation.
+  await ui.go({ to: "/world", transitionCovered: true });
+  const duplicate = ui.go({ to: "/library" });
+  ui.releaseWarmup();
+  await settleGo(ui, Promise.all([first, duplicate]));
+  assert.equal(ui.routePreloads.length, 1);
+  assert.deepEqual(ui.navigations.map(({ to }) => to), ["/library"]);
+  ui.cleanup();
+});
+
+test("a covered route keeps its reveal through its own push and a destination filter write", async () => {
+  const ui = mount("/world", {
+    navigate: () => {
+      ui.history("PUSH", "/gallery");
+      ui.history("REPLACE", "/gallery?sort=recent");
+    },
+  });
+  const request = ui.go({ to: "/gallery" });
+  await ui.go({ to: "/gallery" });
+  ui.releaseWarmup();
+  await settleGo(ui, request);
+  assert.equal(ui.navigations.length, 1);
+  assert.ok(ui.gates.some((gate) => gate.variant === "gallery" && gate.phase === "revealing"));
+  assert.equal(ui.gates.at(-1).active, false);
+  assert.equal(ui.root.dataset.loading, undefined);
+  ui.cleanup();
+});
+
+test("the reader's same-page filter and the gate's own history write keep the intended route", async () => {
+  const ui = mount("/library", {
+    navigate: () => ui.history("PUSH", "/search"),
+  });
+  const request = ui.go({ to: "/search", focusDestination: true });
+  await flushUntil(ui, () => ui.routePreloads.length === 1, "search preload starts");
+  ui.history("REPLACE", "/library?q=SA-GA");
+  ui.releaseWarmup();
+  await settleGo(ui, request);
+  assert.equal(ui.navigations.length, 1);
+  assert.equal(ui.document.activeElement, ui.heading);
   ui.cleanup();
 });
 

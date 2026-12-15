@@ -8,10 +8,11 @@
 
 const STICKER_BATCH_SIZE = 3;
 const STICKER_IDLE_TIMEOUT_MS = 250;
+const STICKER_TIMEOUT_MS = 12000;
 
 const held: HTMLImageElement[] = [];
 const ready = new Set<string>();
-const pending = new Set<string>();
+const pending = new Map<string, () => void>();
 const queued = new Set<string>();
 const queueOrder: string[] = [];
 
@@ -76,39 +77,56 @@ function scheduleNextBatch(deferFrame: boolean) {
   }
 }
 
+function stickerConnection() {
+  return (navigator as Navigator & {
+    connection?: EventTarget & { saveData?: boolean; effectiveType?: string };
+  }).connection;
+}
+
+function mayWarmStickers() {
+  if (typeof document !== "undefined" && document.hidden) return false;
+  if (typeof navigator === "undefined") return true;
+  const connection = stickerConnection();
+  return navigator.onLine !== false && !connection?.saveData &&
+    !["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
+}
+
 function pumpStickerQueue() {
-  if (warmupPaused || typeof Image === "undefined") return;
+  if (warmupPaused || typeof Image === "undefined" || !mayWarmStickers()) return;
   while (pending.size < STICKER_BATCH_SIZE && queueOrder.length > 0) {
     const source = queueOrder.shift()!;
     queued.delete(source);
     if (ready.has(source) || pending.has(source)) continue;
-    pending.add(source);
     const image = new Image();
     image.decoding = "async";
     image.fetchPriority = "low";
-    image.src = source;
-    const onDone = () => {
+    // A stalled decoder cannot hold all three slots indefinitely. Each
+    // completion owns one reservation, even after the menu opens again.
+    const cancel = () => finish(false);
+    const timer = typeof window === "undefined" ? 0 : window.setTimeout(cancel, STICKER_TIMEOUT_MS);
+    const finish = (decoded: boolean) => {
+      if (pending.get(source) !== cancel) return;
       pending.delete(source);
-      if (!warmupPaused && queueOrder.length > 0 && pending.size < STICKER_BATCH_SIZE) {
-        scheduleNextBatch(false);
-      }
-    };
-    if (typeof image.decode === "function") {
-      void image
-        .decode()
-        .then(() => {
-          ready.add(source);
-          held.push(image);
-        })
-        .catch(() => undefined)
-        .finally(onDone);
-    } else {
-      image.onload = () => {
+      if (timer) window.clearTimeout(timer);
+      image.onload = image.onerror = null;
+      if (decoded) {
         ready.add(source);
         held.push(image);
-        onDone();
-      };
-      image.onerror = onDone;
+      } else if (!image.complete) image.src = "";
+      scheduleNextBatch(false);
+    };
+    pending.set(source, cancel);
+    if (typeof image.decode === "function") {
+      image.src = source;
+      try {
+        void image.decode().then(() => finish(true), cancel);
+      } catch {
+        cancel();
+      }
+    } else {
+      image.onload = () => finish(true);
+      image.onerror = cancel;
+      image.src = source;
     }
   }
 }
@@ -134,23 +152,14 @@ export function scheduleGalleryStickerWarmup(sources: readonly string[]) {
   if (typeof window === "undefined") return () => undefined;
   const root = document.documentElement;
   let disposed = false;
+  let deferred = false;
   let idle = 0;
   let timer = 0;
   const warm = () => {
     idle = timer = 0;
     if (disposed || !root.hasAttribute("data-side-menu-open")) return;
-    const connection = (
-      navigator as Navigator & {
-        connection?: { saveData?: boolean; effectiveType?: string };
-      }
-    ).connection;
-    if (
-      navigator.onLine === false ||
-      connection?.saveData ||
-      ["slow-2g", "2g"].includes(connection?.effectiveType ?? "")
-    )
-      return;
-    warmGalleryStickers(sources);
+    deferred = !mayWarmStickers();
+    if (!deferred) warmGalleryStickers(sources);
   };
   const run = () => {
     if (disposed || idle || timer || !root.hasAttribute("data-side-menu-open")) return;
@@ -160,21 +169,38 @@ export function scheduleGalleryStickerWarmup(sources: readonly string[]) {
       timer = window.setTimeout(warm, 120);
     }
   };
+  const pause = () => {
+    warmupPaused = true;
+    if (idle && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
+    if (timer) window.clearTimeout(timer);
+    idle = timer = 0;
+    cancelBatchTimers();
+  };
   const observer = new MutationObserver(() => {
-    if (root.hasAttribute("data-side-menu-open")) {
-      run();
-    }
+    // Keep at most the current three downloads. Opening again resumes the
+    // remaining queue, and entering the gallery has its own high-priority path.
+    if (root.hasAttribute("data-side-menu-open")) run();
+    else pause();
   });
   if (root.hasAttribute("data-side-menu-open")) run();
   observer.observe(root, { attributes: true, attributeFilter: ["data-side-menu-open"] });
+  // A changing RTT alone is not a reason to retry a failed URL.
+  const resume = () => {
+    if (disposed || !root.hasAttribute("data-side-menu-open") || !mayWarmStickers()) return;
+    if (deferred) run();
+    else scheduleNextBatch(true);
+  };
+  const connection = stickerConnection();
   window.addEventListener("online", run);
+  document.addEventListener("visibilitychange", resume);
+  connection?.addEventListener?.("change", resume);
   return () => {
     disposed = true;
-    warmupPaused = true;
+    pause();
     window.removeEventListener("online", run);
+    document.removeEventListener("visibilitychange", resume);
+    connection?.removeEventListener?.("change", resume);
     observer.disconnect();
-    if (idle && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
-    if (timer) window.clearTimeout(timer);
-    cancelBatchTimers();
+    pending.forEach((cancel) => cancel());
   };
 }

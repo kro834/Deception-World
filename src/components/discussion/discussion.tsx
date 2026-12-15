@@ -18,7 +18,7 @@ import {
 } from "@/lib/discussion/contract";
 
 import { discussionAnchor } from "./discussion-anchor";
-import { watchDiscussionViewport } from "./discussion-viewport";
+import { revealDiscussionFeedback, watchDiscussionViewport } from "./discussion-viewport";
 
 type TargetChange<T> = T extends unknown ? Omit<T, "target"> : never;
 type Change = TargetChange<DiscussionMutation>;
@@ -164,9 +164,12 @@ function DiscussionContent({
   const content = useRef<HTMLDivElement>(null);
   const errorRetryButton = useRef<HTMLButtonElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
-  const busyFocus = useRef<{ element: HTMLElement; retry: boolean; keyboard: boolean } | null>(
-    null,
-  );
+  const busyFocus = useRef<{
+    element: HTMLElement;
+    retry: boolean;
+    keyboard: boolean;
+    followedReceipt?: boolean;
+  } | null>(null);
   const fieldId = useId();
 
   const clearPost = useCallback((clearFeedback = true) => {
@@ -257,76 +260,107 @@ function DiscussionContent({
   }, [viewer]);
 
   useEffect(() => {
-    if (!busy || !postSignal.current || content.current?.closest("dialog")) return;
-    // Disabling or removing the submit/retry control drops focus to body.
-    // Some browsers still route Home to the former control's scroll box.
-    // Respect a reader leaving the inline thread, even if the receipt arrives
-    // before the browser has finished scrolling.
-    const leaveThread = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Home" || event.defaultPrevented || event.isComposing ||
-        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        event.target !== document.body || document.activeElement !== document.body ||
-        !busyFocus.current || !postSignal.current || document.querySelector("dialog[open]")) return;
-      // Native Home can scroll the former focus back into view after our jump.
-      event.preventDefault();
+    if (!busy || !postSignal.current) return;
+    const root = content.current;
+    const dialog = root?.closest("dialog");
+    const section = root?.closest(".discussion-page");
+    const leaveThread = () => {
       busyFocus.current = null;
-      window.scrollTo({ top: 0, behavior: "instant" });
     };
-    window.addEventListener("keydown", leaveThread);
-    return () => window.removeEventListener("keydown", leaveThread);
+    const onFocus = (event: FocusEvent) => {
+      const next = event.target;
+      if (next !== document.body && next !== dialog && next !== section &&
+        next !== busyFocus.current?.element) leaveThread();
+    };
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey ||
+        !busyFocus.current || !postSignal.current) return;
+      if (event.key === "Tab") {
+        leaveThread();
+        return;
+      }
+      if (event.altKey || event.shiftKey) return;
+      const active = document.activeElement;
+      if (active !== document.body && active !== section && active !== dialog) return;
+      if (!["Home", "End", "PageUp", "PageDown", "ArrowUp", "ArrowDown", " "].includes(event.key)) return;
+      leaveThread();
+      if (event.key === "Home" && !dialog && event.target === document.body &&
+        active === document.body && !document.querySelector("dialog[open]")) {
+        // The disabled control can otherwise draw native Home back to the form.
+        event.preventDefault();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    };
+    window.addEventListener("focusin", onFocus);
+    window.addEventListener("wheel", leaveThread, { passive: true });
+    window.addEventListener("touchmove", leaveThread, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("focusin", onFocus);
+      window.removeEventListener("wheel", leaveThread);
+      window.removeEventListener("touchmove", leaveThread);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [busy]);
 
   useEffect(() => {
     const previous = busyFocus.current;
     const root = content.current;
-    // A post is acknowledged before its follow-up list read finishes. Reveal
-    // the receipt now, but wait until the form unlocks to restore focus.
+    // Acknowledging the post and refreshing its list are separate steps.
     if (!previous || (busy && (previous.retry || notice !== POST_CONFIRMED))) return;
     if (!busy) busyFocus.current = null;
-    // A control disabled while busy dropped focus to the page: give it back
-    // (or, for a keyboard user, to its form's field when the submit stays
-    // disabled after a post: a tap must not reopen the on-screen keyboard),
-    // or to the new reload button when a reload failed again. Focus moved on
-    // by the effects above (a closed editor, the last page) is left alone.
+    if (!root) return;
     const active = document.activeElement;
-    const dialog = root?.closest("dialog");
-    if (!root || (active !== document.body && active !== dialog)) return;
+    const dialog = root.closest("dialog");
+    const section = root.closest(".discussion-page");
+    const lostFocus = active === document.body || (dialog !== null && active === dialog);
     const { element, retry, keyboard } = previous;
+    const receipt = notice === POST_CONFIRMED ? status.current : null;
+    let feedback:
+      | (NonNullable<ReturnType<typeof revealDiscussionFeedback>> & { element: HTMLElement })
+      | undefined;
     if (postSignal.current) {
-      // A short viewport cannot always fit the response and the form together.
-      // Reveal only a hidden result, leaving the page under a dialog untouched.
-      const result = errorRetryButton.current?.closest("p") ?? status.current;
-      const heading = dialog
-        ? dialog.querySelector(".discussion-dialog-head")
-        : document.querySelector(".manager-topbar, .gallery-topbar");
-      const section = root.closest(".discussion-page");
-      const inset = section ? parseFloat(getComputedStyle(section).scrollMarginTop) || 0 : 0;
-      const top = Math.max(0, heading?.getBoundingClientRect().bottom ?? inset) + 5;
-      // The retry button disappears while loading. Its receipt stays mounted.
-      const origin = (retry ? status.current ?? element : element).getBoundingClientRect();
-      // Scrolling away while waiting can also leave focus on the body.
-      if (document.hidden || origin.bottom <= top || origin.top >= window.innerHeight) return;
-      const bounds = result?.getBoundingClientRect();
-      if (!retry && result && bounds?.height && bounds.top < top) {
-        if (dialog) dialog.scrollTop = 0;
-        else window.scrollBy({ top: bounds.top - top, behavior: "instant" });
-        // The form may now be outside the viewport. Use the receipt as our
-        // reference if the list read fails and adds an alert above it.
-        if (busy) previous.element = result;
-        else if (keyboard) result.focus({ preventScroll: true });
+      // WebKit can fall back to the focused hash target when a tapped control
+      // is disabled. Reveal the result without moving that section's focus.
+      if (!lostFocus && active !== section && active !== element) return;
+      const result = errorRetryButton.current?.closest("p") ?? receipt;
+      const origin = (retry || previous.followedReceipt)
+        ? receipt ?? element
+        : element.closest("form") ?? element;
+      const viewport = result && revealDiscussionFeedback(root, origin, result, receipt);
+      if (!result || !viewport) return;
+      if (busy) {
+        if (!viewport.isVisible) previous.followedReceipt = true;
         return;
       }
+      if (!keyboard) return;
+      feedback = { element: result, ...viewport };
     }
-    if (busy || (!keyboard && element === status.current)) return;
+    // Preserve a control that kept focus, and never move focus back from
+    // another part of the thread (including a closed editor or pagination).
+    if (busy || (!lostFocus && !(feedback && active === section))) return;
     const field = keyboard ? element.closest("form")?.querySelector("textarea") : null;
-    const receipt = retry && keyboard && notice === POST_CONFIRMED ? status.current : null;
-    const next = [element, field, retry ? errorRetryButton.current : null, receipt].find(
-      (candidate): candidate is HTMLElement =>
-        candidate instanceof HTMLElement &&
-        candidate.isConnected &&
-        !(candidate as HTMLButtonElement | HTMLTextAreaElement).disabled,
-    );
-    next?.focus({ preventScroll: true });
+    const canFocus = (candidate: HTMLElement | null | undefined): candidate is HTMLElement =>
+      candidate instanceof HTMLElement &&
+      candidate.isConnected &&
+      !(candidate as HTMLButtonElement | HTMLTextAreaElement).disabled;
+    if (feedback?.isVisible) {
+      const isVisible = feedback.isVisible;
+      const next = [element, field, errorRetryButton.current, receipt, feedback.element].find(
+        (candidate) => canFocus(candidate) && isVisible(candidate),
+      );
+      next?.focus({ preventScroll: true });
+      return;
+    }
+    const next = [
+      element, field, retry ? errorRetryButton.current : null, retry && keyboard ? receipt : null,
+    ].find(canFocus);
+    const bounds = feedback ? next?.getBoundingClientRect() : undefined;
+    if (feedback && (!bounds || bounds.top < feedback.top || bounds.bottom > feedback.bottom)) {
+      feedback.element.focus({ preventScroll: true });
+    } else {
+      next?.focus({ preventScroll: true });
+    }
   }, [busy, notice]);
 
   useEffect(() => {
@@ -463,6 +497,7 @@ function DiscussionContent({
       },
       receipt ? () => setError(POST_REFRESH_FAILED) : setError,
       receipt,
+      receipt ? errorRetryButton.current ?? undefined : undefined,
     );
   };
 
@@ -470,6 +505,7 @@ function DiscussionContent({
     task: (signal: AbortSignal) => Promise<void>,
     showError: (message: string) => void = setError,
     pendingNotice = "",
+    initiator?: HTMLElement,
   ) {
     if (operation.current) return;
     const request = new AbortController();
@@ -484,10 +520,11 @@ function DiscussionContent({
     } catch {
       keyboard = false;
     }
-    busyFocus.current =
-      focused instanceof HTMLElement && content.current?.contains(focused)
-        ? { element: focused, retry: focused === errorRetryButton.current, keyboard }
-        : null;
+    const element =
+      initiator ?? (focused instanceof HTMLElement && content.current?.contains(focused) ? focused : null);
+    busyFocus.current = element
+      ? { element, retry: element === errorRetryButton.current, keyboard: element === focused && keyboard }
+      : null;
     setBusy(true);
     setError("");
     setNotice(pendingNotice);
@@ -597,12 +634,12 @@ function DiscussionContent({
     // request id the pending post went out with (a retry would post twice).
     if (isBlankDiscussionText(draft) || operation.current) return;
     const body = draft.trim();
-    const form = event.currentTarget;
+    const { submitter } = event.nativeEvent as SubmitEvent;
+    const initiator = submitter instanceof HTMLElement ? submitter : event.currentTarget;
     let confirmed = false;
     void run(
       async (signal) => {
         postSignal.current = signal;
-        busyFocus.current ??= { element: form, keyboard: false, retry: false };
         // A lost response can hide a successful post. Keep its ID for this form
         // even if the reader submits a different draft before retrying the first.
         const requestId = pendingPosts.current.get(body) ?? globalThis.crypto?.randomUUID?.();
@@ -630,6 +667,8 @@ function DiscussionContent({
         setPosting(false);
         setError(confirmed ? POST_REFRESH_FAILED : message);
       },
+      "",
+      initiator,
     );
   }
 

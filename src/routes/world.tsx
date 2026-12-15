@@ -17,6 +17,8 @@ import worldNeoCssUrl from "@/styles-world-neo.css?url";
 import motionEditionCssUrl from "@/styles-motion-edition.css?url";
 import otherArtworkCssUrl from "@/styles-other-artwork.css?url";
 import worldRevealCssUrl from "@/styles-world-reveal.css?url";
+import worldProgrammeRouteCssUrl from "@/styles-world-programme-route.css?url";
+import worldScenesCssUrl from "@/styles-world-scenes.css?url";
 import worldChapterCssUrl from "@/styles-world-chapters.css?url";
 import worldReadingChromeCssUrl from "@/styles-world-reading-chrome.css?url";
 import worldSectionChromeCssUrl from "@/styles-world-section-chrome.css?url";
@@ -102,6 +104,22 @@ export const Route = createFileRoute("/world")({
       scripts: [{ children: MIRAGE_BOOT_GATE_SCRIPT }, { children: WORLD_ANNEX_EARLY_INPUT_SCRIPT }],
       links: [
         ...compactStylesheetGroups(head.links, [
+          // Keep the shared motion and pickup sheets in their original
+          // positions, with the same URLs used by the other routes.
+          {
+            href: worldProgrammeRouteCssUrl,
+            members: [worldProgrammeCssUrl, worldProgrammeSectionsCssUrl, worldNeoCssUrl],
+          },
+          {
+            href: worldScenesCssUrl,
+            members: [
+              otherArtworkCssUrl,
+              worldRevealCssUrl,
+              worldRisingCssUrl,
+              worldReDiveCssUrl,
+              worldAnnexCssUrl,
+            ],
+          },
           {
             // Small, contiguous bundles reduce trips without making the
             // stage and Mirage wait for one large stylesheet.

@@ -5,6 +5,7 @@ export type StageArtwork = {
   id: string;
   src: string;
   srcSet?: string;
+  alternateSrc?: string;
   sizes?: string;
   width?: number;
   height?: number;
@@ -22,6 +23,32 @@ export type ArtworkStageProps = {
   className?: string;
   economy?: boolean;
 };
+
+// An error before hydration can leave currentSrc empty. In that case try
+// the regular file first, then the alternate. A known failure needs only
+// the other file. The marker belongs to one DOM image, not its next work.
+const unknownCandidates = new WeakSet<HTMLImageElement>();
+function tryAlternatePrint(image: HTMLImageElement, artwork: StageArtwork) {
+  if (!artwork.alternateSrc || artwork.src === artwork.alternateSrc) return false;
+  if (!image.srcset) {
+    if (!unknownCandidates.delete(image)) return false;
+    image.src = artwork.alternateSrc;
+    return true;
+  }
+  if (!image.currentSrc) unknownCandidates.add(image);
+  else if (image.currentSrc === image.src) image.src = artwork.alternateSrc;
+  image.removeAttribute("srcset");
+  image.removeAttribute("sizes");
+  return true;
+}
+
+// The outgoing frame is mounted separately. Keep the file that recovered
+// instead of selecting the broken responsive candidate again.
+function visiblePrint(artwork: StageArtwork, image: HTMLImageElement) {
+  return artwork.alternateSrc && artwork.srcSet && !image.srcset
+    ? { ...artwork, src: image.src, srcSet: undefined }
+    : artwork;
+}
 
 /** Presentation only. Selection, links and history stay with the caller. */
 export function ArtworkStage({
@@ -46,11 +73,15 @@ export function ArtworkStage({
     if (media) return;
     const image = currentImage.current?.querySelector("img");
     if (image?.complete && image.naturalWidth > 0) {
-      loadedArtwork.current = artwork;
+      loadedArtwork.current = visiblePrint(artwork, image);
       setReadyId(artwork.id);
-    } else if (image?.complete && image.currentSrc && failedId !== artwork.id) {
+    } else if (
+      image?.complete &&
+      (image.currentSrc || (artwork.alternateSrc && image.src)) &&
+      failedId !== artwork.id
+    ) {
       // A child with another source handles its own pre-hydration error.
-      if (image.dataset.artworkFallback) return;
+      if (image.dataset.artworkFallback || tryAlternatePrint(image, artwork)) return;
       setFailedId(artwork.id);
     }
   }, [artwork, media, failedId]);
@@ -183,7 +214,7 @@ export function ArtworkStage({
               inert={!!frames.previous && readyId !== artwork.id && failedId !== artwork.id}
               onLoadCapture={(event) => {
                 if (event.currentTarget !== currentImage.current) return;
-                loadedArtwork.current = artwork;
+                loadedArtwork.current = visiblePrint(artwork, event.target as HTMLImageElement);
                 setFailedId(null);
                 setReadyId(artwork.id);
               }}
@@ -191,7 +222,8 @@ export function ArtworkStage({
                 if (event.currentTarget !== currentImage.current) return;
                 // Capture runs before a responsive child can drop a failed URL.
                 // Keep it mounted while it owns another source to try.
-                if ((event.target as HTMLElement)?.dataset?.artworkFallback) return;
+                const image = event.target as HTMLImageElement;
+                if (image?.dataset?.artworkFallback || (image && tryAlternatePrint(image, artwork))) return;
                 setFailedId(artwork.id);
               }}
             >

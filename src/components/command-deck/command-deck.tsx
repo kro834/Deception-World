@@ -49,7 +49,10 @@ import {
   DREAM_CHAPTER_ENTER_ASSETS,
   FINAL_STAGE_ENTER_ASSETS,
   WORLD_ENTER_ASSETS,
+  assetsWarmed,
+  isConstrainedConnection,
   preloadAssets,
+  promoteQueuedAsset,
 } from "@/lib/asset-loader";
 
 type Artwork = { src: string; alt: string; width: number; height: number; kind?: "final" };
@@ -338,6 +341,44 @@ function CommittedImage({
   return <img {...props} {...initial} suppressHydrationWarning={documentLead} ref={attach} />;
 }
 
+type DeckIntent = { to: string; priority: "low" | "auto" | "high" };
+
+function useDeckWarmup(
+  to: string,
+  assets: readonly string[],
+  prepare: ReturnType<typeof useLoadGate>["prepare"],
+) {
+  const router = useRouter();
+  const warmed = useRef<DeckIntent | null>(null);
+  return (priority: DeckIntent["priority"]) => {
+    if (priority !== "high" && isConstrainedConnection()) return;
+    void prepare?.();
+    const previous = warmed.current;
+    if (previous?.to === to) {
+      if (priority === "high" && previous.priority !== "high") {
+        previous.priority = priority;
+        for (const url of assets) promoteQueuedAsset(url);
+      }
+      return;
+    }
+    const intent = { to, priority };
+    warmed.current = intent;
+    // Either leg can fail while the other never settles. Release only this
+    // reservation and let a new gesture try again, without an automatic loop.
+    const release = () => {
+      if (warmed.current === intent) warmed.current = null;
+    };
+    void Promise.resolve().then(() => router.preloadRoute({ to })).then((matches) => {
+      if (!matches || matches.some((match) => match.status === "error")) release();
+    }, release);
+    if (assets.length) {
+      void Promise.resolve().then(() => preloadAssets(assets, () => undefined, intent.priority)).then(() => {
+        if (!assetsWarmed(assets)) release();
+      }, release);
+    }
+  };
+}
+
 function DeckLink({
   href,
   ...props
@@ -357,9 +398,8 @@ function DeckLink({
           ? FINAL_STAGE_ENTER_ASSETS
           : [];
   const { go, prepare } = useLoadGate();
-  const router = useRouter();
+  const warmDestination = useDeckWarmup(to, assets, prepare);
   const hoverTimer = useRef<number | null>(null);
-  const warmed = useRef<{ href: string; priority: "low" | "high" } | null>(null);
   const stopHover = () => {
     if (hoverTimer.current === null) return;
     window.clearTimeout(hoverTimer.current);
@@ -368,17 +408,7 @@ function DeckLink({
   useEffect(() => stopHover, []);
   const warm = (priority: "low" | "high") => {
     stopHover();
-    const previous = warmed.current;
-    if (previous?.href === href && (previous.priority === "high" || priority === "low")) return;
-    const intent = { href, priority };
-    warmed.current = intent;
-    void prepare?.();
-    void Promise.all([
-      Promise.resolve().then(() => router.preloadRoute({ to })),
-      Promise.resolve().then(() => preloadAssets(assets, () => undefined, priority)),
-    ]).catch(() => {
-      if (warmed.current === intent) warmed.current = null;
-    });
+    warmDestination(priority);
   };
   return (
     <a
@@ -421,11 +451,10 @@ function DeckWorldEntry({
   children: ReactNode;
 }) {
   const { beginOpeningHandoff, go, prepare } = useLoadGate();
-  const router = useRouter();
+  const warmDestination = useDeckWarmup("/world", WORLD_ENTER_ASSETS, prepare);
   const pending = useRef(false);
   const mounted = useRef(true);
   const navigating = useRef(false);
-  const warmed = useRef(false);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -438,17 +467,6 @@ function DeckWorldEntry({
     };
   }, []);
 
-  const warmDestination = () => {
-    void prepare?.();
-    if (warmed.current) return;
-    warmed.current = true;
-    void Promise.all([
-      Promise.resolve().then(() => router.preloadRoute({ to: "/world" })),
-      Promise.resolve().then(() => preloadAssets(WORLD_ENTER_ASSETS, () => undefined)),
-    ]).catch(() => {
-      warmed.current = false;
-    });
-  };
   const enterWorld = async (keyboard: boolean, sourceAnchor: HTMLAnchorElement) => {
     const logo = logoRef.current;
     if (pending.current) return;
@@ -573,9 +591,9 @@ function DeckWorldEntry({
       href="/world"
       className="command-deck-enter"
       aria-label="ディセプションワールドの世界に入る"
-      onPointerEnter={warmDestination}
-      onFocus={warmDestination}
-      onTouchStart={warmDestination}
+      onPointerEnter={(event) => { if (event?.pointerType !== "touch") warmDestination("auto"); }}
+      onFocus={() => warmDestination("auto")}
+      onTouchStart={() => warmDestination("high")}
       onClick={onClick}
     >
       {children}
@@ -714,7 +732,7 @@ export function CommandDeck({ onReplay, documentLead = false }: { onReplay?: () 
   const artworkRequest = useRef(0);
   const activeArtworkRef = useRef<HTMLImageElement>(null);
   const artworkChoicesRef = useRef<HTMLDivElement>(null);
-  const { frames, show, load, settle } = useDecodedArtworkFrames();
+  const { frames, show, load, settle, cancel } = useDecodedArtworkFrames();
   const [posterFailure, setPosterFailure] = useState<number | null>(null);
   const [brokenArtworkKey, setBrokenArtworkKey] = useState<number | null>(null);
   const [leadSource, setLeadSource] = useState<string | null>(null);
@@ -818,62 +836,85 @@ export function CommandDeck({ onReplay, documentLead = false }: { onReplay?: () 
     }
   }, [activeFrame]);
 
+  // Unlike switched posters the document lead has no pending frame to
+  // time out. Offer the same retry while still accepting a late load.
+  useEffect(() => {
+    const image = activeArtworkRef.current;
+    if (!waitingForLead || pending || !image || image.complete) return;
+    const deadline = window.setTimeout(() => {
+      if (activeArtworkRef.current !== image || (image.complete && image.naturalWidth > 0)) return;
+      setBrokenArtworkKey(activeFrame.key);
+      setPosterFailure((failed) => failed ?? activeFrame.index);
+    }, 8000);
+    return () => window.clearTimeout(deadline);
+  }, [activeFrame, pending, waitingForLead]);
+
   useEffect(() => {
     const root = rootRef.current;
     const host = rendererHost.current;
     const projection = htmlHost.current;
     if (!root || !host || !projection) return;
     let disposed = false;
-    let inView = true;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const pause = () => {
-      const handoff = document.documentElement.dataset.openingHandoffActive === "true";
-      const paused = document.hidden || !inView || motion.matches || handoff;
-      renderer.current?.setPaused(paused);
-      htmlCanvas.current?.setPaused(paused);
-    };
-    const observer =
-      typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver(
-            ([entry]) => {
-              inView = entry.isIntersecting;
-              pause();
-            },
-            { rootMargin: "100px" },
-          )
-        : null;
-    observer?.observe(host);
-    const mount = async () => {
-      const economy = document.documentElement.dataset.worldEffects === "economy";
-      const [renderModule, htmlModule] = await Promise.allSettled([
-        loadDeckRenderer(),
-        loadDeckHtmlCanvas(),
-      ]);
-      if (disposed) return;
-      const activeScene = SCENES[currentScene.current];
-      if (renderModule.status === "fulfilled") {
-        try {
-          renderer.current = renderModule.value.mountCommandDeckRenderer(host, {
+    const economy = document.documentElement.dataset.worldEffects === "economy";
+    const supportsProjection = !economy && typeof HTMLCanvasElement !== "undefined" &&
+      "requestPaint" in HTMLCanvasElement.prototype;
+    let ready = false;
+    let rendererRequested = false;
+    let projectionRequested = false;
+    let rendererNear = typeof IntersectionObserver === "undefined";
+    let projectionNear = rendererNear;
+    const paused = () => document.hidden || motion.matches ||
+      document.documentElement.dataset.openingHandoffActive === "true";
+
+    // The backdrop and gallery tile can be several screens apart. They
+    // observe their own visibility after mounting. Neither import should
+    // hold up the other, even if one chunk never answers.
+    const mount = () => {
+      if (!ready || disposed || document.hidden || motion.matches) return;
+      if (rendererNear && !rendererRequested) {
+        rendererRequested = true;
+        observer?.unobserve(host);
+        void loadDeckRenderer().then(({ mountCommandDeckRenderer }) => {
+          if (disposed) return;
+          renderer.current = mountCommandDeckRenderer(host, {
             economy,
             maxDpr: economy ? 1 : 1.5,
           });
           renderer.current.setScene(currentScene.current);
-        } catch {
-          /* The static stage remains complete if a rendering context is unavailable. */
-        }
+          renderer.current.setPaused(paused());
+        }).catch(() => { /* Keep the static stage. */ });
       }
-      if (htmlModule.status === "fulfilled" && !economy) {
-        try {
-          htmlCanvas.current = htmlModule.value.mountCommandDeckHtmlCanvas(projection, {
+      if (supportsProjection && projectionNear && !projectionRequested) {
+        projectionRequested = true;
+        observer?.unobserve(projection);
+        void loadDeckHtmlCanvas().then(({ mountCommandDeckHtmlCanvas }) => {
+          if (disposed) return;
+          const activeScene = SCENES[currentScene.current];
+          htmlCanvas.current = mountCommandDeckHtmlCanvas(projection, {
             title: activeScene.title.join(" "),
             subtitle: activeScene.japanese,
             accent: activeScene.accent,
           });
-        } catch {
-          /* This is an optional reflection of the visible DOM title. */
-        }
+          htmlCanvas.current.setPaused(paused());
+        }).catch(() => { /* Keep the visible DOM title. */ });
       }
-      pause();
+    };
+    const observer = typeof IntersectionObserver === "undefined" ? null :
+      new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.target === host) rendererNear = entry.isIntersecting;
+          if (entry.target === projection) projectionNear = entry.isIntersecting;
+        }
+        mount();
+      }, { rootMargin: "100px" });
+    observer?.observe(host);
+    if (supportsProjection) observer?.observe(projection);
+    const pause = () => {
+      const stop = paused();
+      renderer.current?.setPaused(stop);
+      htmlCanvas.current?.setPaused(stop);
+      if (!stop) mount();
     };
     // These reflections are optional. On a slow link, even a low-priority
     // module request can compete for bandwidth with the visible poster.
@@ -884,7 +925,8 @@ export function CommandDeck({ onReplay, documentLead = false }: { onReplay?: () 
       if (posterDeadline !== undefined) window.clearTimeout(posterDeadline);
       if (mountTimer !== undefined) return;
       mountTimer = window.setTimeout(() => {
-        void mount();
+        ready = true;
+        mount();
       }, 180);
     };
     if (leadPoster && !leadPoster.complete) {
@@ -1205,6 +1247,18 @@ export function CommandDeck({ onReplay, documentLead = false }: { onReplay?: () 
                             }
                             if (staged) void load(frame, event.currentTarget);
                             else if (active && broken) {
+                              // The original may recover while a duplicate retry is decoding.
+                              // Retire only that retry, never a newer poster selection.
+                              if (frames.pending?.index === frame.index && requestedArtwork.current === frame.index) {
+                                ++artworkRequest.current;
+                                cancel();
+                              }
+                              if (inScene && posterFailure === frame.index &&
+                                document.activeElement?.closest(".command-deck-poster-recovery")) {
+                                artworkChoicesRef.current?.querySelectorAll("button")[item.artIndex]?.focus({
+                                  preventScroll: true,
+                                });
+                              }
                               setBrokenArtworkKey(null);
                               setPosterFailure((failed) => (failed === frame.index ? null : failed));
                             }

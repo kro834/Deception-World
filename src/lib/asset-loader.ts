@@ -13,7 +13,7 @@ const META_UNITAS_RX_UNDERSUIT = "/meta-unitas-rx-suit-20261023/undersuit-cosmic
 const TELOBOROS_RX_UNDERSUIT = "/teloboros-rx-suit-20261203/undersuit-cosmic-20261205.webp";
 const META_UNITAS_RX_DRIVER_STANDIN = "/meta-unitas-rx-suit-20261023/driver-standin.webp";
 import { dossierImage, riderPortraitImage } from "./dossier-images.ts";
-import { DREAM_COVER_IMAGE, DREAM_COVER_LOGO, posterImage } from "./thumbnail-images.ts";
+import { DREAM_COVER_IMAGE, DREAM_COVER_LOGO, posterImage, WORLD_BACKDROP_SIZES } from "./thumbnail-images.ts";
 
 const KNOWN_BYTES: Record<string, number> = {
   "/deception-world-poster-delivery.webp": 314382,
@@ -107,7 +107,9 @@ export const MANAGER_ASSETS = {
 function responsiveImage(url: string) {
   if (url === DREAM_CHAPTER_HERO_ART) return DREAM_COVER_IMAGE;
   if (url === DREAM_CHAPTER_LOGO) return DREAM_COVER_LOGO;
-  if (url === WORLD_ENTER_ASSETS[0]) return posterImage(url);
+  // The handoff and its WebGL texture cover the viewport, unlike the
+  // height-limited poster on a direct visit.
+  if (url === WORLD_ENTER_ASSETS[0]) return posterImage(url, WORLD_BACKDROP_SIZES);
   if (url === FAR_FROM_SAGA_KEY_VISUAL.src) return farFromImage("middle");
   if (url === ILLUSIONCULUM_HERO.src) return illusionculumHeroImage();
   if (url === ILLUSIONCULUM_ENTRY_CUTOUT.src) return illusionculumCutoutImage("standard");
@@ -258,13 +260,15 @@ async function pullOne(
   }
   const key = url;
   let request = inFlight.get(key);
-  if (!request) {
-    request = withAssetDeadline(async (signal) => {
+  if (request) {
+    promoteQueuedAsset(key, priority);
+  } else {
+    request = scheduleDecode(key, priority, (demand) => withAssetDeadline(async (signal) => {
       try {
         // Use the browser's image request/cache once. Fetching the same URL
         // first can cause a second request before the decoded image is used.
         if (IMAGE_ASSET_PATTERN.test(url) && typeof Image !== "undefined") {
-          return await decodeImageAsset(url, signal, priority);
+          return await decodeImageAsset(url, signal, demand);
         }
         const res = await fetch(url, { cache: "force-cache", signal });
         if (signal.aborted) return false;
@@ -298,12 +302,12 @@ async function pullOne(
           received[index] = Math.max(received[index], totals[index]);
           emitProgress(received, totals, onProgress);
         }
-        const decoded = await decodeImageAsset(url, signal, priority);
+        const decoded = await decodeImageAsset(url, signal, demand);
         return decoded;
       } catch {
         return false;
       }
-    });
+    }));
     inFlight.set(key, request);
     void request.finally(() => {
       if (inFlight.get(key) === request) inFlight.delete(key);
@@ -320,36 +324,53 @@ async function pullOne(
 
 const MAX_CONCURRENT_DECODES_DEFAULT = 4;
 const MAX_CONCURRENT_DECODES_LOW = 2;
-
+const priorities = { low: 0, auto: 1, high: 2 };
 let activeGlobalDecodes = 0;
-const decodeWaiters: Array<{ limit: number; wake: () => void }> = [];
 
-function acquireDecodeSlot(priority: AssetPriority): Promise<void> | null {
-  const limit = priority === "low" ? MAX_CONCURRENT_DECODES_LOW : MAX_CONCURRENT_DECODES_DEFAULT;
-  if (activeGlobalDecodes < limit) {
-    activeGlobalDecodes += 1;
-    return null;
-  }
-  return new Promise<void>((resolve) => {
-    decodeWaiters.push({
-      limit,
-      wake: () => {
-        activeGlobalDecodes += 1;
-        resolve();
-      },
-    });
-  });
+// A queue entry belongs to a file, not a caller. A tap can promote an
+// unstarted hover without occupying a second slot or restarting a decode.
+type DecodeTask = { priority: AssetPriority; start: () => void };
+const queued = new Map<string, DecodeTask>();
+
+/** Promote an existing reservation without requesting an unselected file. */
+export function promoteQueuedAsset(url: string, priority: AssetPriority = "high") {
+  const task = queued.get(url);
+  if (!task || priorities[priority] <= priorities[task.priority]) return;
+  task.priority = priority;
+  startNextDecode();
 }
 
-function releaseDecodeSlot() {
-  activeGlobalDecodes = Math.max(0, activeGlobalDecodes - 1);
-  for (let i = 0; i < decodeWaiters.length; i += 1) {
-    if (activeGlobalDecodes < decodeWaiters[i].limit) {
-      const [next] = decodeWaiters.splice(i, 1);
-      next.wake();
-      return;
-    }
+function startNextDecode() {
+  if (activeGlobalDecodes >= MAX_CONCURRENT_DECODES_DEFAULT) return;
+  let next: DecodeTask | undefined;
+  for (const task of queued.values()) {
+    if (!next || priorities[task.priority] > priorities[next.priority]) next = task;
+    if (next.priority === "high") break;
   }
+  if (!next || (next.priority === "low" && activeGlobalDecodes >= MAX_CONCURRENT_DECODES_LOW)) return;
+  next.start();
+}
+
+function scheduleDecode(
+  key: string,
+  priority: AssetPriority,
+  run: (priority: AssetPriority) => Promise<boolean>,
+) {
+  return new Promise<boolean>((resolve) => {
+    const task = {
+      priority,
+      start() {
+        queued.delete(key);
+        activeGlobalDecodes++;
+        resolve(run(task.priority).finally(() => {
+          activeGlobalDecodes--;
+          startNextDecode();
+        }));
+      },
+    };
+    queued.set(key, task);
+    startNextDecode();
+  });
 }
 
 export function isConstrainedConnection(): boolean {
@@ -375,7 +396,6 @@ export async function preloadAssets(
 ): Promise<void> {
   // Navigation intent warms compressed assembly bytes alongside the existing
   // first-frame images; it never extends the navigation progress deadline.
-  if (urls.includes(ILLUSIONCULUM_HERO.src)) void preloadIllusionculumAssembly({ entry: true });
   const unique = [...new Set(urls.filter(Boolean))];
   if (unique.length === 0) {
     onProgress(100);
@@ -385,23 +405,12 @@ export async function preloadAssets(
     onProgress(100);
     return;
   }
+  if (urls.includes(ILLUSIONCULUM_HERO.src)) void preloadIllusionculumAssembly({ entry: true });
   const received = unique.map(() => 0);
   const totals = unique.map((u) => KNOWN_BYTES[assetKey(u)] ?? 400000);
   onProgress(0);
   await Promise.all(
-    unique.map(async (url, i) => {
-      if (assetReady(url) || inFlight.has(url)) {
-        await pullOne(url, i, received, totals, onProgress, priority);
-        return;
-      }
-      const waitSlot = acquireDecodeSlot(priority);
-      if (waitSlot) await waitSlot;
-      try {
-        await pullOne(url, i, received, totals, onProgress, priority);
-      } finally {
-        releaseDecodeSlot();
-      }
-    }),
+    unique.map((url, i) => pullOne(url, i, received, totals, onProgress, priority)),
   );
   onProgress(100);
 }

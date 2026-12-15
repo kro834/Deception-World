@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import postcss from "postcss";
 import ts from "typescript";
+import { compactStylesheetGroups } from "../src/lib/compact-stylesheet-groups.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const imports = (css) => [...css.matchAll(/@import\s+"([^"]+)"\s*;/g)].map((match) => match[1]);
@@ -103,6 +104,52 @@ test("dossiers and every rider reuse the same common URL, while only the matchin
     head.WORLD_CORE_STYLESHEET_LINKS.slice(1),
   );
   assert.match(read("src/routes/managers/zeus.tsx"), /\.\.\.SOVEREIGN_STYLESHEET_LINKS/);
+});
+
+test("World bundles only its contiguous programme and scene sheets around the shared motion and pickup URLs", () => {
+  const route = {};
+  const code = ts.transpileModule(read("src/routes/world.tsx"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function("require", "exports", code)((name) => {
+    if (name.endsWith(".css?url")) return { default: name };
+    if (name === "@tanstack/react-router") return { createFileRoute: () => (config) => config };
+    if (name === "@/lib/world-head") return head;
+    if (name === "@/lib/compact-stylesheet-groups") return { compactStylesheetGroups };
+    if (name === "@/lib/entry-artwork") return { WORLD_ENTER_ASSETS: ["poster"] };
+    if (name === "@/lib/thumbnail-images") return { posterImage: (src) => ({ src }) };
+    return {};
+  }, route);
+
+  const styles = route.Route.head().links.filter((link) => link.rel === "stylesheet");
+  const url = (name) => `@/styles-${name}.css?url`;
+  assert.deepEqual(styles.map(({ href }) => href), [
+    ...head.WORLD_STYLESHEET_LINKS.map(({ href }) => href),
+    url("world-programme-route"),
+    url("motion-edition"),
+    url("world-scenes"),
+    head.PICKUP_CINEMA_STYLESHEET_LINK.href,
+    url("world-chapters"),
+    url("stage-world"),
+    url("world-reading-chrome"),
+    url("world-section-chrome"),
+    url("world-mirage"),
+    url("artwork-stage"),
+    url("world-artwork-stage"),
+  ]);
+  const bundle = (name) => imports(read(`src/styles-${name}.css`));
+  assert.deepEqual(bundle("world-programme-route"), [
+    "./styles-world-programme.css",
+    "./styles-world-programme-sections.css",
+    "./styles-world-neo.css",
+  ]);
+  assert.deepEqual(bundle("world-scenes"), [
+    "./styles-other-artwork.css",
+    "./styles-world-reveal.css",
+    "./styles-world-rising.css",
+    "./styles-world-re-dive.css",
+    "./styles-world-annex.css",
+  ]);
 });
 
 test("Gallery keeps the World shell, menu and transition sheets in canonical order", () => {

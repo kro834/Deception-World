@@ -3119,7 +3119,7 @@ export function WorldHome() {
         <div className="finale-sticky">
           <div className="finale-backdrop" aria-hidden="true">
             <img
-              {...posterImage(WORLD_ENTER_ASSETS[0])}
+              {...posterImage(WORLD_ENTER_ASSETS[0], WORLD_BACKDROP_SIZES)}
               alt=""
               width={1024}
               height={1536}
@@ -3379,6 +3379,7 @@ import { CastTurnEdges } from "@/components/turn-card/turn-edges";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { RingCopy } from "@/components/turn-card/ring-copy";
 import {
+  WORLD_BACKDROP_SIZES,
   episodeThumbnail,
   managerThumbnail,
   posterImage,

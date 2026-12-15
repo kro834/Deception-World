@@ -155,6 +155,25 @@ test("a cold opening waits for the actual cover's two paints without remounting 
   assert.deepEqual(f.native, []);
 });
 
+test("a replacement opening keeps its handoff when the old controller's paint finishes", async (t) => {
+  const f = setup(t);
+  const first = { logoSrc: "/first" };
+  const latest = { logoSrc: "/latest" };
+  assert.ok(f.api.beginOpeningHandoff(first));
+  const stale = f.api.go(covered);
+  f.ready();
+  await Promise.resolve();
+  f.cancel();
+  assert.ok(f.api.beginOpeningHandoff(latest));
+  f.frames.shift()();
+  f.frames.shift()();
+  await stale;
+  assert.deepEqual(f.calls, [["begin", first], ["begin", latest]]);
+  await f.api.go(covered);
+  assert.deepEqual(f.calls.at(-1), ["go", covered]);
+  assert.equal(f.calls.length, 3);
+});
+
 test("canceling a cold opening before the click's two paints discards the pending source", async (t) => {
   const f = setup(t);
   assert.ok(f.api.beginOpeningHandoff({}));

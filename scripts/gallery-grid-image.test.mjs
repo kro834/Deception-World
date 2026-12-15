@@ -103,8 +103,12 @@ test("auto sizing is restricted to lazy grid images, not featured or full-resolu
     /galleryGridImage\(display\.preferences\.density, work\.width, work\.height\)/,
   );
   assert.match(autoImages[0], /loading="lazy"/);
-  const featured = tags.find((tag) => tag.includes("src={print.medium}"));
+  assert.match(page, /src: featured.category === "community" \? featured\.full : featured\.medium,/);
+  assert.match(page, /srcSet: featured\.fullSrcSet \?\? featured\.srcSet,/);
+  assert.match(page, /alternateSrc: featured.category === "community" \? undefined : featured\.thumb,/);
+  const featured = tags.find((tag) => tag.includes("src={artwork.src}"));
   assert.ok(featured);
+  assert.match(featured, /srcSet=\{artwork\.srcSet\}/);
   assert.match(featured, /fetchPriority=\{print\.id === featured\.id \? "high" : "low"\}/);
   assert.doesNotMatch(featured, /galleryGridImage|auto,/);
   assert.doesNotMatch(viewer, /galleryGridImage|sizes="auto/);

@@ -213,6 +213,11 @@ test("dialog freezes the departure scroll before showModal and releases on histo
   const lock = room.indexOf("acquireViewportScrollLock({ freezeBody: true })");
   const show = room.indexOf("modal.showModal()");
   assert.ok(lock > 0 && lock < show);
+  assert.match(room, /modal\.showModal\(\);\s*html\.dataset\.dreamReadingOpen = "true";/);
+  assert.match(
+    room,
+    /if \(modal\.open\) modal\.close\(\);\s*releaseScroll\(\);\s*delete html\.dataset\.dreamReadingOpen;/,
+  );
   assert.match(room, /const stopHistory = router\.history\.subscribe/);
   // Capture the reading line before closing the native dialog, then release
   // synchronously so the history traversal can restore the outer page.

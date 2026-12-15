@@ -1248,6 +1248,7 @@ type Deferred<T> = {
 
 type OpeningHandoffRuntime = {
   token: number;
+  sourcePath: string;
   source: OpeningHandoffSource;
   covered: Deferred<boolean>;
   layer: Promise<OpeningHandoffLayerComponent | null>;
@@ -1328,7 +1329,7 @@ function focusRouteDestination(hash?: string) {
 }
 
 export function LoadGateProvider({ children }: { children: ReactNode }) {
-  const navigate = useNavigate();
+  const navigateRouter = useNavigate();
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [gate, setGate] = useState<GateState>({
@@ -1338,7 +1339,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
     phase: "covering",
   });
   const busy = useRef(false);
-  const pendingIntent = useRef<{ href: string; request: AbortController } | null>(null);
+  const pendingIntent = useRef<{ href: string; request: AbortController; pathname: string } | null>(null);
   const decoration = useRef<ReturnType<typeof createTransitionDecorationClock> | null>(null);
   const [decorationSkipped, setDecorationSkipped] = useState(false);
   const [destinationPending, renderPending] = useState<false | "covered" | "uncovered">(false);
@@ -1636,6 +1637,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
       const token = ++transitionId.current;
       const runtime: OpeningHandoffRuntime = {
         token,
+        sourcePath: pathnameRef.current,
         source,
         covered: createDeferred<boolean>(),
         layer: openingHandoffLayer.load(),
@@ -1749,8 +1751,14 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
     document.addEventListener("visibilitychange", cancelHiddenRexonance);
     // Back/Forward can arrive while a cover is still warming its route. That
     // earlier request must never commit after the browser has moved elsewhere.
-    const stopHistory = router.history.subscribe(({ action }) => {
-      if (action.type === "BACK" || action.type === "FORWARD" || action.type === "GO") {
+    const stopHistory = router.history.subscribe(({ action, location }) => {
+      // The opening waits two paints before go() registers its intent.
+      // Once registered, follow that intent through its own history write.
+      const activePath = pendingIntent.current?.pathname ?? openingHandoff.current?.sourcePath;
+      if (
+        action.type === "BACK" || action.type === "FORWARD" || action.type === "GO" ||
+        (activePath !== undefined && location.pathname !== activePath)
+      ) {
         cancelTransition();
       }
     });
@@ -1819,6 +1827,9 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
       focusDestination,
       fromRiderControl,
     }: GoOptions) => {
+      // A cancelled opening's two-paint wait can finish during a newer
+      // request. Leave its intent, pending message and retry controls alone.
+      if (transitionCovered && !openingHandoff.current) return;
       const intent = guardedHref(to, hash, search);
       if (pendingIntent.current?.href === intent) return;
       stopMainWait.current?.();
@@ -1837,7 +1848,13 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         : illusionculumForm === "standard"
           ? ILLUSIONCULUM_SUIT_FIGURE
           : illusionculumForm && ILLUSIONCULUM_SUIT_FORMS[illusionculumForm];
-      pendingIntent.current = { href: intent, request };
+      const pending = { href: intent, request, pathname };
+      pendingIntent.current = pending;
+      const navigate: typeof navigateRouter = (options) => {
+        // History subscribers can run synchronously inside navigate().
+        pending.pathname = to;
+        return navigateRouter(options);
+      };
       setDelayedRoute(null);
       const releaseSuitWarmup = holdSuitWarmup(
         to === "/rexonance-saga",
@@ -2871,7 +2888,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
       holdManagedScrollMotion,
       holdSuitWarmup,
       markRouteCover,
-      navigate,
+      navigateRouter,
       pathname,
       router,
       setDelayedRoute,

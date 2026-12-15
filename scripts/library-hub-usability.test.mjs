@@ -30,12 +30,15 @@ function harness({
   librarySucceeds = true,
   searchSucceeds = true,
   error = "",
+  canClearUnreadable = false,
   searches = ["シエル"],
+  recent = [{ id: sampleIds[0], at: Date.now() }],
 } = {}) {
   const props = {
-    saved: { version: 1, bookmarks: [...ids], recent: [{ id: sampleIds[0], at: Date.now() }] },
+    saved: { version: 1, bookmarks: [...ids], recent },
     ready: true,
     error,
+    canClearUnreadable,
     onBrowseSaved: () => browseCalls++,
   };
   let browseCalls = 0;
@@ -356,23 +359,36 @@ test("inquiry choices expose their disclosure state and a focusable guide destin
   );
 });
 
-function mountStore() {
+function mountStore(raw = JSON.stringify({
+  version: 1,
+  bookmarks: [sampleIds[0]],
+  recent: [{ id: sampleIds[0], at: 1 }],
+})) {
   const exported = {};
-  let value = JSON.stringify({
-    version: 1,
-    bookmarks: [sampleIds[0]],
-    recent: [{ id: sampleIds[0], at: 1 }],
-  });
+  const data = new Map([
+    [storage.LIBRARY_STORAGE_KEY, raw],
+    ["another-feature", "keep"],
+  ]);
   let refused = false;
+  let readRefused = false;
   let writes = 0;
   runInNewContext(compile("src/components/library/library-store.ts"), {
     exports: exported,
+    SyntaxError,
     window: {
       localStorage: {
-        getItem: () => value,
-        setItem: (_key, next) => {
+        getItem: (key) => {
+          if (readRefused) throw new Error("blocked");
+          return data.get(key) ?? null;
+        },
+        setItem: (key, next) => {
           if (refused) throw new Error("blocked");
-          value = next;
+          data.set(key, next);
+          writes++;
+        },
+        removeItem: (key) => {
+          if (refused) throw new Error("blocked");
+          data.delete(key);
           writes++;
         },
       },
@@ -393,12 +409,17 @@ function mountStore() {
   });
   return {
     api: exported,
-    read: () => value,
+    read: (key = storage.LIBRARY_STORAGE_KEY) => data.get(key) ?? null,
     get writes() {
       return writes;
     },
     stageLaterTabChange: (bookmarks) => {
-      value = JSON.stringify({ ...JSON.parse(value), bookmarks });
+      const value = data.get(storage.LIBRARY_STORAGE_KEY);
+      data.set(storage.LIBRARY_STORAGE_KEY, JSON.stringify({ ...JSON.parse(value), bookmarks }));
+    },
+    replaceOnDisk: (value) => data.set(storage.LIBRARY_STORAGE_KEY, value),
+    refuseReads: () => {
+      readRefused = true;
     },
     refuseWrites: (block) => {
       refused = block;
@@ -418,6 +439,62 @@ test("library clear APIs report write refusal and keep the last successful saved
   h.refuseWrites(false);
   assert.equal(h.api.clearLibraryAll(), true);
   assert.deepEqual(JSON.parse(h.read()), storage.emptyLibrarySaved());
+  assert.deepEqual(h.api.useLibraryStore().saved, storage.emptyLibrarySaved());
+});
+
+test("only a confirmed library reset can repair corrupt JSON", () => {
+  const damaged = "{partial";
+  const h = mountStore(damaged);
+  assert.equal(h.api.useLibraryStore().canClearUnreadable, true);
+  assert.equal(h.api.clearLibraryBookmarks(), false);
+  assert.equal(h.read(), damaged);
+  h.api.setBookmark(sampleIds[0], true);
+  assert.equal(h.read(), damaged);
+  h.refuseWrites(true);
+  assert.equal(h.api.clearLibraryAll(), false);
+  assert.equal(h.read(), damaged);
+  h.refuseWrites(false);
+  assert.equal(h.api.clearLibraryAll(), true);
+  assert.equal(h.read(), null);
+  assert.equal(h.read("another-feature"), "keep");
+  assert.equal(h.api.useLibraryStore().canClearUnreadable, false);
+  h.api.setBookmark(sampleIds[0], true);
+  assert.deepEqual(JSON.parse(h.read()).bookmarks, [sampleIds[0]]);
+});
+
+test("library reset preserves unknown formats, newer records and unreadable storage", () => {
+  for (const raw of [
+    JSON.stringify({ version: 2, bookmarks: [], recent: [] }),
+    JSON.stringify({ version: 1, bookmarks: ["record-from-newer-catalogue"], recent: [] }),
+  ]) {
+    const h = mountStore("{partial");
+    assert.equal(h.api.useLibraryStore().canClearUnreadable, true);
+    h.replaceOnDisk(raw); // Another tab writes before the confirmation.
+    assert.equal(h.api.clearLibraryAll(), false);
+    assert.equal(h.read(), raw);
+    const current = mountStore(raw);
+    assert.equal(current.api.useLibraryStore().canClearUnreadable, false);
+  }
+  const blocked = mountStore("{partial");
+  blocked.refuseReads();
+  assert.equal(blocked.api.useLibraryStore().canClearUnreadable, false);
+  assert.equal(blocked.api.clearLibraryAll(), false);
+  assert.equal(blocked.read(), "{partial");
+});
+
+test("the shelf offers its existing clear confirmation for corrupt JSON", () => {
+  const h = harness({
+    ids: [],
+    searches: [],
+    recent: [],
+    error: "保存データを読み込めませんでした。",
+    canClearUnreadable: true,
+  });
+  assert.equal(h.buttons("すべて消去")[0].props.disabled, false);
+  h.click("すべて消去");
+  assert.equal(h.focuses.at(-1), "library-confirm-clear-all");
+  h.click("やめる");
+  assert.equal(h.buttons("すべて消去")[0].props.disabled, false);
 });
 
 test("stale bookmark actions honor the rendered intent and do not write a matching state", () => {

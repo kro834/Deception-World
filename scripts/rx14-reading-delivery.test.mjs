@@ -143,3 +143,26 @@ test("the World brief's art stage offers every step of its stills", async () => 
     assert.ok(Math.abs(full.width / full.height - width / height) < 0.002, path);
   }
 });
+
+test("the World portrait is height-limited in the phone frame, while the dive and finale keep their own slot", async () => {
+  const master = "/deception-world-poster-delivery.webp";
+  const { preparePosterImage, WORLD_BACKDROP_SIZES } = await import("../src/lib/thumbnail-images.ts");
+  const stage = posterImage(master);
+  const warm = {};
+  preparePosterImage(warm, master);
+  assert.equal(warm.sizes, stage.sizes);
+  assert.equal(warm.srcset, stage.srcSet);
+  assert.match(stage.sizes, /\(max-width: 719px\) and \(orientation: portrait\) clamp\(144px, calc\(min\(26svh, 26vh\) - 34px\), 233px\)/);
+  assert.match(stage.sizes, /\(max-height: 540px\) and \(orientation: landscape\) clamp\(114px, calc\(min\(36svh, 36vh\) - 6px\), 186px\)/);
+  const css = source("src/styles-world-artwork-stage.css");
+  assert.match(css, /--stage-art-height: clamp\(224px, calc\(39svh - 42px\), 358px\)/);
+  assert.match(css, /--stage-art-height: clamp\(180px, 54svh, 288px\)/);
+  assert.match(WORLD_BACKDROP_SIZES, /min\(78vw, 440px\)/);
+  assert.ok(stage.sizes.endsWith(WORLD_BACKDROP_SIZES));
+  const large = posterImage(master, WORLD_BACKDROP_SIZES);
+  assert.equal(large.sizes, WORLD_BACKDROP_SIZES);
+  assert.equal(large.srcSet, stage.srcSet);
+  assert.match(source("src/components/cinematic/opening-handoff.tsx"), /posterImage\(WORLD_ART, WORLD_BACKDROP_SIZES\)/);
+  assert.match(source("src/lib/asset-loader.ts"), /url === WORLD_ENTER_ASSETS\[0\]\) return posterImage\(url, WORLD_BACKDROP_SIZES\)/);
+  assert.match(source("src/components/world/world-home.tsx"), /posterImage\(WORLD_ENTER_ASSETS\[0\], WORLD_BACKDROP_SIZES\)/);
+});
