@@ -6,6 +6,7 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 import { searchDocuments } from "../src/components/search/search-engine.ts";
+import { resultHref } from "../src/components/search/search-ui-helpers.ts";
 import {
   rexonanceEntries,
   rexonanceEntryHeading,
@@ -157,6 +158,45 @@ test("published manager and rider excerpts and names remain source accurate", ()
   // The former シエル page (/characters/ciel) was removed on 2026-11-30, with its record.
   assert.equal(byId.has("person-ciel"), false);
   assert.ok(SEARCH_DOCUMENTS.every((document) => document.to !== "/characters/ciel"));
+});
+
+test("an exact Chigiri name opens the LEDDIC partner card without changing its primary record", () => {
+  const roster = world.WORLD_CAST_ROSTER.find((person) => person.id === "chigiri");
+  const primary = byId.get("rider-leddic");
+  const source = read("src/components/world/rider-page.tsx");
+  assert.match(source, /<figure id="partner-record"[^>]*rider-partner-card/);
+  for (const category of ["all", "riders", "people"]) {
+    for (const query of ["無神千桐", "無神 千桐", "無神　千桐", "千桐"]) {
+      const results = searchDocuments(SEARCH_DOCUMENTS, query, category);
+      const hits = results.filter((hit) => hit.document.to === primary.to);
+      assert.equal(hits.length, 1, query);
+      const [hit] = hits;
+      assert.equal(results[0], hit, query);
+      assert.equal(hit.document.id, category === "people" ? "person-chigiri" : "rider-leddic");
+      assert.equal(resultHref(hit), "/riders/leddic#partner-record", query);
+      assert.ok(hit.snippet.includes(roster.name) && hit.snippet.includes(roster.role));
+      assert.ok(hit.snippetRanges.length > 0);
+    }
+  }
+  assert.equal(primary.hash, "dossier-profile");
+});
+
+test("shared names, form hints and chapter hits keep their original LEDDIC anchors", () => {
+  const primary = byId.get("rider-leddic");
+  for (const query of [
+    "在原華火", "華火", "Hanaka Arihara", "レディック", "LEDDIC",
+    "レディックウォッチ", "華火 千桐", "千", "桐",
+  ]) {
+    const hits = searchDocuments(SEARCH_DOCUMENTS, query).filter((hit) => hit.document.to === primary.to);
+    assert.equal(hits.length, 1, query);
+    assert.equal(resultHref(hits[0]), "/riders/leddic#dossier-profile", query);
+    assert.equal(hits[0].snippet, primary.description, query);
+  }
+  const chapter = searchDocuments(SEARCH_DOCUMENTS, "親子リンク")
+    .find((hit) => hit.document.to === primary.to);
+  assert.equal(resultHref(chapter), "/riders/leddic#character-section-02");
+  const [unrelated] = searchDocuments([{ ...byId.get("rider-saga"), aliases: ["千桐"] }], "千桐");
+  assert.equal(resultHref(unrelated), "/riders/saga#dossier-profile");
 });
 
 test("world records and six Dream chapters use the published text without invented continuations", () => {

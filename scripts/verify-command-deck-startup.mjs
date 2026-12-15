@@ -25,9 +25,7 @@ const restrictRequests = (context) =>
     new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
   );
 
-// Keep the locally served Japanese face in flight while the other faces
-// settle. The same button a reader aims for must still be there on release.
-async function checkFontSwap(width, height) {
+async function withDelayedFont(width, height, inspect) {
   const context = await browser.newContext({ ...contextOptions, viewport: { width, height } });
   const gate = Promise.withResolvers();
   try {
@@ -42,6 +40,51 @@ async function checkFontSwap(width, height) {
       page.waitForRequest(coreFace),
       page.goto(base, { waitUntil: "domcontentloaded" }),
     ]);
+    await inspect(page, gate.resolve);
+  } finally {
+    gate.resolve();
+    await context.close();
+  }
+}
+
+// On the first streamed response WebKit can defer React's reveal frame until
+// the font arrives. Test that interim navigation rather than holding the
+// request open until a link in the hidden branch becomes visible.
+async function checkColdHome() {
+  await withDelayedFont(320, 740, async (page, release) => {
+    const chapters = page.locator(".command-deck-chapter-links > a:visible");
+    const expectChapters = async () => {
+      await chapters.first().waitFor();
+      assert.deepEqual(
+        await chapters.evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+        ["/world#story", "/world#riders", "/world#manager-archive"],
+      );
+    };
+    await page.locator(".home-works-fallback a:visible, .command-deck-chapter-links > a:visible").first().waitFor();
+    const fallback = await page.locator(".home-works-fallback").evaluateAll(([nav]) => {
+      if (!nav) return null;
+      return [...nav.querySelectorAll("a")].filter((link) => {
+        const rect = link.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 &&
+          link.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      }).map((link) => link.getAttribute("href"));
+    });
+    if (fallback) {
+      assert.deepEqual(fallback, ["/world", "/dream-chapter", "/final-stage"]);
+    } else {
+      // A warm preview may already have rendered the full set of links.
+      await expectChapters();
+    }
+    release();
+    await expectChapters();
+    console.log(`${engine}: held font, ${fallback ? "native fallback" : "direct deck"} → chapter links PASS`);
+  });
+}
+
+// Keep the locally served Japanese face in flight while the other faces
+// settle. The same button a reader aims for must still be there on release.
+async function checkFontSwap(width, height) {
+  await withDelayedFont(width, height, async (page, release) => {
     const links = page.locator(".command-deck-chapter-links > a");
     await links.first().waitFor();
     await page.waitForFunction(() =>
@@ -53,7 +96,7 @@ async function checkFontSwap(width, height) {
     }));
     const before = await positions();
     assert.equal(before.length, 3);
-    gate.resolve();
+    release();
     await page.evaluate(() => document.fonts.ready);
     const after = await positions();
     assert.equal(after.length, before.length);
@@ -64,13 +107,11 @@ async function checkFontSwap(width, height) {
         `${engine} ${width} ${link.href} moved from ${before[index].top} to ${link.top}`);
     }
     console.log(`${engine}: ${width}px delayed Japanese font, chapter links stayed in place PASS`);
-  } finally {
-    gate.resolve();
-    await context.close();
-  }
+  });
 }
 
 try {
+  await checkColdHome();
   for (const [width, height] of [[320, 740], [390, 844], [768, 1024]])
     await checkFontSwap(width, height);
   for (const blocked of [false, true]) {

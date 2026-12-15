@@ -56,6 +56,17 @@ const REX_LOI_SECTIONS = [
   { no: "06", title: "分配" },
 ] as const;
 
+// The shared dossier defaults to Hanaka's profile. Route an exact partner name
+// after ranking, without sharing a destination with every alias on this path.
+const chigiri = WORLD_CAST_ROSTER.find(
+  (person) => person.id === "chigiri" && person.to === "/riders/leddic",
+);
+const chigiriTarget = chigiri && {
+  names: [chigiri.name, "千桐"],
+  hash: "partner-record",
+  snippet: `${chigiri.name}｜${chigiri.role}`,
+};
+
 const DOSSIER_DOCUMENTS: readonly SearchCatalogueDocument[] = [
   {
     id: "manager-zeus",
@@ -256,6 +267,7 @@ const DOSSIER_DOCUMENTS: readonly SearchCatalogueDocument[] = [
   },
   {
     id: "rider-leddic",
+    namedTarget: chigiriTarget,
     title: "仮面ライダーレディック",
     category: "riders",
     description: "規格外の幸運で、核心へ辿り着く警部補。",
@@ -574,6 +586,7 @@ export const SEARCH_DOCUMENTS: readonly SearchCatalogueDocument[] = [
     to: person.to ?? "/world",
     hash: person.to ? "dossier-profile" : "wa-person-" + person.id,
     secondary: Boolean(person.to),
+    ...(person === chigiri ? { namedTarget: chigiriTarget } : {}),
   })),
   ...DREAM_CAST_ROSTER.map((person): SearchCatalogueDocument => ({
     id: "dream-person-" + person.id,

@@ -176,7 +176,9 @@ export function TeloborosSaga() {
         <i className="tb-trail" aria-hidden="true"><i /></i>
       </header>
       <SideMenuLayer context="teloboros" open={menuOpen} onOpenChange={setMenuOpen} />
-      <Hero key={`${visit?.key ?? ""}:${initialForm ?? form}`} form={form} choose={chooseForm} />
+      {/* Bind the first visit without replacing the SSR heading a keyboard skip
+          may already have focused. Later chapters share the resolved visit key. */}
+      <Hero key={`${visit?.key ?? historyKey ?? ""}:${initialForm ?? form}`} form={form} choose={chooseForm} />
       <div className="tb-reading-band">
         <QuasarLimb dip="down" tone="night" />
         <SagaChapterMap className="tb-chapter-map tb-inner" label="エスクエーサーの章案内" chapters={chapters} />
