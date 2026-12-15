@@ -33,9 +33,9 @@ test("the app uses memory-safe embedded archives and recreates the iframe when s
   // 2026-11-23 (ring system): both documents link archive-ring.css / .js
   // before the labels sheet, which re-versions them again (ring1).
   // 2026-11-23: bumped with the archive motion profile change (phones equal PC).
-  // Both embedded documents use the comparison layer with matching sprint units.
-  assert.match(route, /saga-form-archive-embedded\.html\?v=20261211-compare/);
-  assert.match(route, /realm-form-archive-embedded\.html\?v=20261211-compare/);
+  // Both documents deliver artwork retries and fragment history restoration together.
+  assert.match(route, /saga-form-archive-embedded\.html\?v=20261215-recovery/);
+  assert.match(route, /realm-form-archive-embedded\.html\?v=20261215-recovery/);
   assert.match(route, /<iframe[\s\S]*?key=\{`\$\{archive\}:\$\{transitionGeneration\}`\}/);
   assert.doesNotMatch(route, /-standalone\.html/);
   // A history step to another form of the same archive reopens it (reopen).
@@ -83,7 +83,9 @@ test("embedded archives externalize base64 images and load the mobile stability 
     assert.match(html, /archive-mobile-stability\.css/);
     // The comparison anchor needs the detail section's actual height.
     assert.match(html, /archive-mobile-stability\.css\?v=20261205-anchor-reveal/);
-    assert.match(html, /archive-scroll-stability\.js\?v=20261204-ready/);
+    assert.match(html, /archive-scroll-stability\.js\?v=20261215-history/);
+    assert.equal(html.match(/archive-art-recovery\.js\?v=1/g)?.length, 1);
+    assert.equal(html.match(/archive-art-recovery\.css\?v=1/g)?.length, 1);
     assert.match(html, /data-archive-ready-signal/);
     assert.match(html, /saga-archive:ready/);
     assert.ok(statSync(file).size < 1_000_000, `${file.pathname} should stay below 1 MB`);

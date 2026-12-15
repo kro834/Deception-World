@@ -19,6 +19,191 @@ async function drawn(page, count, at = progress) {
 }
 
 
+async function checkBeatTargets() {
+  const page = await browser.newPage({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  try {
+    await page.goto(url + "?rider=rexonance&at=0.5");
+    await drawn(page, 1, "0.5");
+    // Landing on the dial starts its entrance. Sample the actual button boxes
+    // before a click can auto-wait for the animation to finish.
+    const sample = await page.locator(".lab-ring").evaluate(async (dial) => {
+      const buttons = [...dial.querySelectorAll("button")];
+      const bounds = () => buttons.map((button) => button.getBoundingClientRect());
+      dial.scrollIntoView({ block: "center", behavior: "instant" });
+      const start = performance.now();
+      const initial = bounds();
+      let smallest = Infinity;
+      let movement = 0;
+      let frames = 0;
+      do {
+        await new Promise(requestAnimationFrame);
+        for (const [index, box] of bounds().entries()) {
+          smallest = Math.min(smallest, box.width, box.height);
+          const first = initial[index];
+          movement = Math.max(movement, Math.abs(box.x - first.x), Math.abs(box.y - first.y));
+        }
+        frames++;
+      } while (performance.now() - start < 650 || frames < 3);
+      return { smallest, movement, frames };
+    });
+    assert.ok(sample.smallest >= 44 && sample.movement <= 1, JSON.stringify(sample));
+    await page.getByRole("button", { name: "完成", exact: true }).tap();
+    assert.equal(await page.getByRole("slider", { name: "変身の進行" }).inputValue(), "1");
+    console.log("Passed landscape phase targets throughout dial entry.", sample);
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkNaturalLoop() {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(url + "?rider=rexonance&at=0.985&speed=1&loop=1");
+    await drawn(page, 1, "0.985");
+    const stage = page.locator(".lab-engine");
+    await stage.evaluate((engine) => {
+      engine.addEventListener("rexonance:assembly-leave", (event) => {
+        const committed = engine.closest(".transformation-lab").style.getPropertyValue("--lab-progress");
+        queueMicrotask(() => {
+          engine.dataset.testLoopExit = JSON.stringify({ committed, accepted: event.defaultPrevented });
+        });
+      }, { once: true });
+    });
+    await page.getByRole("button", { name: "再生", exact: true }).click();
+    const acknowledgement = page.locator(".lab-engine[data-test-loop-exit]");
+    await acknowledgement.waitFor();
+    assert.deepEqual(JSON.parse(await acknowledgement.getAttribute("data-test-loop-exit")), {
+      committed: "1",
+      accepted: true,
+    }, "the real stage must accept the loop exit over the committed final pose");
+    await page.waitForFunction(() => {
+      const at = Number(document.querySelector(".lab-engine").dataset.rznDrawnAt);
+      return at > 0.01 && at < 0.25 && document.querySelector(".lab-transport button").textContent === "一時停止";
+    }, null, { timeout: 5000 });
+    console.log("Passed automatic loop wrap with the real Rexonance exit over the committed final frame.");
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkReplayDirection() {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(url + "?rider=rexonance&at=1&speed=0.25");
+    await drawn(page, 1, "1");
+    // Control only when the stage answers. The real transport, its playback
+    // frames, the scrubber and the URL still run through the mounted lab.
+    const stage = page.locator(".lab-engine");
+    await stage.evaluate((engine) => {
+      engine.dataset.testAcceptedLeaves = "0";
+      engine.addEventListener("rexonance:assembly-leave", (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        engine.dataset.testAcceptedLeaves = String(Number(engine.dataset.testAcceptedLeaves) + 1);
+        engine.addEventListener("test:finish-lab-leave", (answer) => event.detail.done(answer.detail), { once: true });
+      }, { capture: true });
+    });
+    const finishLeave = (ok = true) => stage.evaluate((engine, accepted) => {
+      engine.dispatchEvent(new CustomEvent("test:finish-lab-leave", { detail: accepted }));
+    }, ok);
+    const transport = page.locator(".lab-transport").first();
+    const play = transport.locator("button").first();
+    const reverse = transport.getByRole("button", { name: "逆再生", exact: true });
+    const slider = page.getByRole("slider");
+    const seek = page.getByRole("group", { name: "変身の段階" });
+
+    await play.click();
+    assert.equal(await slider.inputValue(), "1", "the accepted leave holds the completed frame");
+    await reverse.click();
+    await finishLeave();
+    await page.waitForFunction(() => Number(document.querySelector(".lab-seek input").value) < 1);
+    assert.ok(Number(await slider.inputValue()) > 0.9, "reverse moves from the finished suit, even after a late exit");
+    assert.equal(await play.textContent(), "一時停止");
+    await play.click();
+    const paused = Number(await slider.inputValue());
+    await page.waitForFunction((at) => {
+      const query = new URL(location.href).searchParams;
+      // The native slider snaps to 0.001, while a link preserves the full playhead.
+      return query.get("direction") === "reverse" && Math.abs(Number(query.get("at")) - at) <= 0.0005;
+    }, paused);
+
+    await reverse.click();
+    await seek.getByRole("button", { name: "完成", exact: true }).click();
+    await play.click();
+    assert.equal(await play.textContent(), "一時停止", "a requested replay can be stopped before the stage answers");
+    await play.click();
+    await finishLeave();
+    assert.equal(await play.textContent(), "再生");
+    assert.equal(await slider.inputValue(), "1", "pause keeps the held frame after a late exit");
+
+    await play.click();
+    const rewind = transport.getByRole("button", { name: "最初へ", exact: true });
+    await rewind.click();
+    await rewind.click();
+    assert.equal(await slider.inputValue(), "1", "repeated rewind uses the exit already in progress");
+    await finishLeave();
+    await page.waitForFunction(() => document.querySelector(".lab-seek input").value === "0");
+    assert.equal(await play.textContent(), "再生", "rewind replaces the queued playback");
+    await seek.getByRole("button", { name: "完成", exact: true }).click();
+    await play.click();
+    await seek.getByRole("button", { name: "頭部", exact: true }).click();
+    await finishLeave();
+    assert.equal(await slider.inputValue(), "0.82", "a selected beat supersedes the pending replay");
+    assert.equal(await play.textContent(), "再生");
+
+    await seek.getByRole("button", { name: "完成", exact: true }).click();
+    await play.click();
+    await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { value: true, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await finishLeave();
+    await page.evaluate(() => {
+      delete document.hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    assert.equal(await slider.inputValue(), "1", "the hidden tab saves the held frame");
+    assert.equal(await play.textContent(), "再生", "reporting visible again cannot restart a dismissed replay");
+    assert.equal(new URL(page.url()).searchParams.get("at"), "1");
+
+    await play.click();
+    assert.equal(await play.textContent(), "一時停止");
+    await finishLeave(false);
+    assert.equal(await slider.inputValue(), "1", "an aborted stage keeps the completed frame");
+    assert.equal(await play.textContent(), "再生", "a stage can dismiss a replay without leaving the control pending");
+
+    const loop = transport.getByRole("button", { name: "ループ", exact: true });
+    await slider.fill("0.998");
+    await loop.click();
+    const playToLoopExit = async () => {
+      const previous = await stage.getAttribute("data-test-accepted-leaves");
+      await play.click();
+      await page.waitForFunction((count) => {
+        return document.querySelector(".lab-engine")?.dataset.testAcceptedLeaves !== count;
+      }, previous);
+    };
+    await playToLoopExit();
+    await play.click();
+    await finishLeave();
+    await page.waitForFunction(() => document.querySelector(".lab-seek input").value === "0");
+    assert.equal(await play.textContent(), "再生", "pausing lets the loop's current exit finish without resuming");
+
+    await slider.fill("0.998");
+    await playToLoopExit();
+    await loop.click();
+    await finishLeave();
+    assert.equal(await slider.inputValue(), "1", "disabling the loop cancels its pending wrap");
+    assert.equal(await play.textContent(), "再生");
+    console.log("Passed direction, pause, rewind, seek, tab hiding, and loop cancellation during suit exit.");
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkSlowFormLink() {
   const page = await browser.newPage({
     viewport: { width: 320, height: 740 },
@@ -66,6 +251,9 @@ async function checkSlowFormLink() {
 }
 
 try {
+  await checkBeatTargets();
+  await checkNaturalLoop();
+  await checkReplayDirection();
   await checkSlowFormLink();
   const page = await browser.newPage({
     viewport: { width: 768, height: 1024 },

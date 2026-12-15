@@ -107,7 +107,7 @@ export function LabStage({
   useEffect(() => {
     readyCallback.current = onReady;
   }, [onReady]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     playhead.current = progress;
     host.current?.dispatchEvent(new Event("rexonance:assembly-frame"));
   }, [progress]);

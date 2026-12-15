@@ -70,6 +70,16 @@ test("the episode shelf lists published metadata and points 最新話 to its new
   assert.ok(searchLibrary("来訪 ヴァルグ", "page").some((entry) => entry.path === "/world/ep/05"));
 });
 
+test("library recognises printed references without matching a digit in another record", () => {
+  for (const q of ["第六話", "第６話", "エピソード6", "ＥＰ．０６", "EP 6", "EP.06「REXONANCE」"])
+    assert.deepEqual(searchLibrary(q).map((entry) => entry.id), ["world-ep-06"], q);
+  for (const q of ["CASE 05", "ケース５", "CASE.5", "ＣＡＳＥ ５「叛く」"])
+    assert.deepEqual(searchLibrary(q).map((entry) => entry.id), ["dream-case-5"], q);
+  assert.deepEqual(searchLibrary("CASE 20"), []);
+  assert.deepEqual(searchLibrary("第5話 ヴァルグ").map((entry) => entry.id), ["world-ep-05"]);
+  assert.deepEqual(searchLibrary("第5話", "person"), []);
+});
+
 test("the people shelf finds the published rider dossiers by their civilian identities", () => {
   const names = [
     ["シエル", "saga"], ["月城 悠真", "saga"], ["ベル・アレイン", "realm"],

@@ -88,12 +88,18 @@ const LAB_RIDER_OPTIONS = LAB_RIDERS.map((rider) => [rider, LAB_NAMES[rider]] as
 const LAB_COMPARE_OPTIONS = [["", "比較しない"] as const, ...LAB_RIDER_OPTIONS];
 const LAB_SPEED_OPTIONS = [0.25, 0.5, 1, 1.5, 2].map((speed) => [speed, `${speed}×`] as const);
 
+type LeaveRequest = {
+  kind: "replay" | "rewind" | "loop";
+  finish: () => void;
+};
+
 export function TransformationLab() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const [state, setState] = useState<LabState>(() => parseLabState(""));
   const [hydrated, setHydrated] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [replayWaiting, setReplayWaiting] = useState(false);
   const { direction, side } = state;
   const [firstReady, setFirstReady] = useState(false);
   const [secondReady, setSecondReady] = useState(false);
@@ -111,9 +117,6 @@ export function TransformationLab() {
   const copied = copyResult?.state === state && copyResult.ok;
   const copyFailed = copyResult?.state === state && !copyResult.ok;
   const current = useRef(state);
-  useLayoutEffect(() => {
-    current.current = state;
-  }, [state]);
   useEffect(() => {
     const media = matchMedia("(max-width: 680px)");
     const sync = () => {
@@ -135,11 +138,47 @@ export function TransformationLab() {
   // share a single clock, so a side-specific exit never takes over.
   const stages = useRef<HTMLDivElement>(null);
   const [leave] = useState(() => createLabLeave());
-  const leaveThen = useCallback((then: () => void) => {
+  const pendingLeave = useRef<LeaveRequest | null>(null);
+  const awaitingLoopEndpoint = useRef(false);
+  const clearLeave = useCallback(() => {
+    awaitingLoopEndpoint.current = false;
+    pendingLeave.current = null;
+    setReplayWaiting(false);
+  }, []);
+  const cancelLeave = useCallback(() => {
+    clearLeave();
+    leave.cancel();
+  }, [clearLeave, leave]);
+  const leaveThen = useCallback((kind: LeaveRequest["kind"], finish: () => void) => {
     if (current.current.compare) return false;
+    // A new rewind or replay can use the same exit, even before the completed
+    // frame is committed. Only the latest continuation runs when it ends.
+    pendingLeave.current = { kind, finish };
+    setReplayWaiting(kind === "replay");
+    if (awaitingLoopEndpoint.current) return true;
     const stage = stages.current?.querySelector<HTMLElement>(".lab-side-a .lab-engine") ?? null;
-    return leave.ask(stage, then);
-  }, [leave]);
+    const finishLeave = () => {
+      const request = pendingLeave.current;
+      clearLeave();
+      request?.finish();
+    };
+    const abortLeave = () => {
+      clearLeave();
+      setPlaying(false);
+    };
+    if (leave.ask(stage, finishLeave, abortLeave)) return true;
+    clearLeave();
+    return false;
+  }, [clearLeave, leave]);
+  useLayoutEffect(() => {
+    current.current = state;
+    if (state.progress !== 1 || !awaitingLoopEndpoint.current) return;
+    // LabStage has published the exact endpoint to the engine in its layout
+    // effect. Only now may the exit sample hold that frame on its own clock.
+    awaitingLoopEndpoint.current = false;
+    const request = pendingLeave.current;
+    if (request && !leaveThen(request.kind, request.finish)) request.finish();
+  }, [state, leaveThen]);
   useEffect(() => () => leave.cancel(), [leave]);
   // One write per seek input flooded WebKit's history (see createLabUrlWriter).
   const urlWriter = useRef<ReturnType<typeof createLabUrlWriter> | null>(null);
@@ -164,29 +203,23 @@ export function TransformationLab() {
       // replay. Opening the menu dismisses both, not just the running clock.
       opening.current = false;
       stopPlayback.current?.();
-      leave.cancel();
+      cancelLeave();
       setPlaying(false);
     }
     setMenuOpen(open);
-  }, [leave]);
+  }, [cancelLeave]);
   useEffect(() => {
     const writer = createLabUrlWriter(window.history);
     labPath.current = location.pathname;
     urlWriter.current = writer;
     const restore = () => {
-      if (!atLab()) {
-        // Back/Forward to another page: stop here, keep the lab as it stands.
-        writer.cancel();
-        leave.cancel();
-        opening.current = false;
-        setPlaying(false);
-        return;
-      }
       writer.cancel();
-      leave.cancel();
-      setState(parseLabState(location.search));
-      setPlaying(false);
+      stopPlayback.current?.();
+      cancelLeave();
       opening.current = false;
+      setPlaying(false);
+      // Back/Forward to another page: stop here, keep the lab as it stands.
+      if (atLab()) setState(parseLabState(location.search));
     };
     restore();
     const asked = new URLSearchParams(location.search);
@@ -210,28 +243,31 @@ export function TransformationLab() {
     const onLink = (event: MouseEvent) => {
       if (event.target instanceof Element && event.target.closest("a[href]")) saveMoment();
     };
-    const saveWhenHidden = () => {
-      if (!document.hidden) return;
+    const saveAndPause = () => {
       // A comparison can still be loading, or a replay waiting for the suit to leave.
       opening.current = false;
-      leave.cancel();
+      stopPlayback.current?.();
+      cancelLeave();
       setPlaying(false);
       saveMoment();
     };
+    const saveWhenHidden = () => {
+      if (document.hidden) saveAndPause();
+    };
     document.addEventListener("visibilitychange", saveWhenHidden);
-    window.addEventListener("pagehide", saveMoment);
+    window.addEventListener("pagehide", saveAndPause);
     document.addEventListener("click", onLink, true);
     window.addEventListener("popstate", restore);
     return () => {
       document.removeEventListener("visibilitychange", saveWhenHidden);
-      window.removeEventListener("pagehide", saveMoment);
+      window.removeEventListener("pagehide", saveAndPause);
       document.removeEventListener("click", onLink, true);
       window.removeEventListener("popstate", restore);
       // The router has already moved on; a late write would rename its page.
       writer.cancel();
       urlWriter.current = null;
     };
-  }, [leave, atLab]);
+  }, [cancelLeave, atLab]);
   useEffect(() => {
     if (!hydrated || playing || !atLab()) return;
     const url = new URL(location.href);
@@ -249,28 +285,29 @@ export function TransformationLab() {
       const { progress, speed, rider, form, compare, compareForm } = current.current;
       const next = advanceLab(progress, elapsed, speed, direction, rider, form, compare, compareForm);
       current.current = { ...current.current, progress: next };
-      setState(current.current);
-      if (next === (direction > 0 ? 1 : 0)) {
-        if (current.current.loop) {
-          const wrap = () => {
-            current.current = { ...current.current, progress: direction > 0 ? 0 : 1 };
-            setState(current.current);
-          };
-          // The loop's wrap over the finished suit: the suit leaves first,
-          // the playhead held at the end; then the loop goes round (if it
-          // was paused meanwhile, the stage still ends at the start).
-          if (
-            direction > 0 &&
-            leaveThen(() => {
-              wrap();
-              if (stopped) return;
-              previous = 0;
-              frame = requestAnimationFrame(tick);
-            })
-          )
-            return;
-          wrap();
-        } else {
+      const atEnd = next === (direction > 0 ? 1 : 0);
+      if (atEnd && current.current.loop) {
+        const wrap = () => {
+          current.current = { ...current.current, progress: direction > 0 ? 0 : 1 };
+          setState(current.current);
+        };
+        if (direction > 0 && rider === "rexonance" && !compare) {
+          // The stage leaves over the completed suit. A pause during the
+          // exit still lets it settle at the start without resuming playback.
+          awaitingLoopEndpoint.current = true;
+          leaveThen("loop", () => {
+            wrap();
+            if (stopped) return;
+            previous = 0;
+            frame = requestAnimationFrame(tick);
+          });
+          setState(current.current);
+          return;
+        }
+        wrap();
+      } else {
+        setState(current.current);
+        if (atEnd) {
           setPlaying(false);
           return;
         }
@@ -295,9 +332,10 @@ export function TransformationLab() {
     setPlaying(true);
   }, [ready]);
   const change = (patch: Partial<LabState>) => {
-    // The reader's hand on the playhead or the stage ends a leave in play.
-    if ("progress" in patch || "rider" in patch || "compare" in patch) leave.cancel();
+    // A pinned moment or a change to the stage supersedes any queued playback.
     opening.current = false;
+    stopPlayback.current?.();
+    cancelLeave();
     setPlaying(false);
     setCopyResult(null);
     setState((value) => {
@@ -310,25 +348,52 @@ export function TransformationLab() {
   };
   const play = () => {
     opening.current = false;
+    if (pendingLeave.current?.kind === "replay") {
+      cancelLeave();
+      return;
+    }
     if (playing) {
+      stopPlayback.current?.();
       setPlaying(false);
       return;
     }
-    if (state.progress === (direction > 0 ? 1 : 0)) {
+    const { direction, progress } = current.current;
+    if (progress === (direction > 0 ? 1 : 0)) {
       const restart = () => {
         setState((value) => ({ ...value, progress: direction > 0 ? 0 : 1 }));
         setPlaying(true);
       };
       // From the end, forward: the suit leaves first, then it plays again.
-      if (direction > 0 && leaveThen(restart)) return;
+      if (direction > 0 && leaveThen("replay", restart)) return;
+      cancelLeave();
       restart();
       return;
     }
+    cancelLeave();
     setPlaying(true);
+  };
+  const changeDirection = () => {
+    opening.current = false;
+    const resume = pendingLeave.current?.kind === "replay";
+    cancelLeave();
+    setState((value) => ({ ...value, direction: value.direction === 1 ? -1 : 1 }));
+    // A reader who reverses a pending replay is still asking the lab to play.
+    // It can now start from the completed suit without waiting for its exit.
+    if (resume) setPlaying(true);
+  };
+  const changeLoop = () => {
+    opening.current = false;
+    if (current.current.loop && pendingLeave.current?.kind === "loop") {
+      cancelLeave();
+      setPlaying(false);
+    }
+    setState((value) => ({ ...value, loop: !value.loop }));
   };
   /** 最初へ: over a finished suit the suit leaves first, then the start. */
   const rewind = () => {
-    if (state.progress >= LAB_LEAVE_FROM && leaveThen(() => change({ progress: 0 }))) {
+    opening.current = false;
+    stopPlayback.current?.();
+    if (current.current.progress >= LAB_LEAVE_FROM && leaveThen("rewind", () => change({ progress: 0 }))) {
       setPlaying(false);
       return;
     }
@@ -337,7 +402,7 @@ export function TransformationLab() {
   const copy = async () => {
     opening.current = false;
     stopPlayback.current?.();
-    leave.cancel();
+    cancelLeave();
     // A frame can update current before React commits it. Freeze that one
     // moment for the paused stage, the link and the copy confirmation.
     const snapshot = current.current;
@@ -460,21 +525,19 @@ export function TransformationLab() {
           </div>
           <div className="lab-controls">
             <div className="lab-transport">
-              <button onClick={play} disabled={!ready && !playing}>
-                {playing ? "一時停止" : "再生"}
+              <button onClick={play} disabled={!ready && !playing && !replayWaiting}>
+                {playing || replayWaiting ? "一時停止" : "再生"}
               </button>
               <button
                 aria-pressed={direction < 0}
-                onClick={() => {
-                  setState((value) => ({ ...value, direction: value.direction === 1 ? -1 : 1 }));
-                }}
+                onClick={changeDirection}
               >
                 逆再生
               </button>
               <button onClick={rewind}>最初へ</button>
               <button
                 aria-pressed={state.loop}
-                onClick={() => setState((value) => ({ ...value, loop: !value.loop }))}
+                onClick={changeLoop}
               >
                 ループ
               </button>
@@ -543,7 +606,10 @@ export function TransformationLab() {
                 label="速度"
                 value={state.speed}
                 options={LAB_SPEED_OPTIONS}
-                onChange={(speed) => setState((value) => ({ ...value, speed }))}
+                onChange={(speed) => {
+                  opening.current = false;
+                  setState((value) => ({ ...value, speed }));
+                }}
               />
               <button onClick={copy}>{copied ? "コピーしました" : "この瞬間のURLをコピー"}</button>
             </div>

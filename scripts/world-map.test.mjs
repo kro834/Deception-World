@@ -203,6 +203,19 @@ test("EP06 scene 11 links its three named people in both directions without merg
   assert.ok(absent);
   assert.ok(!graph.mapNeighbors(absent.id).has("dossier:cipher"));
 });
+
+test("map chapter and event searches accept the same numbers as the episode covers", () => {
+  const ids = (q, kind) => Array.from(graph.filterMapNodes(q, kind), (n) => n.id);
+  for (const q of ["EP.06", "EP 6", "第６話", "第六話", "エピソード６"])
+    assert.deepEqual(ids(q, "chapter"), ["chapter:06"], q);
+  assert.deepEqual(ids("CASE 05", "chapter"), ["dream-chapter:5"]);
+  assert.deepEqual(ids("ケース０", "all"), ["dream-chapter:0"]);
+  assert.deepEqual(ids("EP.06 供給大動脈", "event"), ["event:06:6", "event:06:7"]);
+  assert.deepEqual(ids("EP 6", "person"), []);
+  assert.deepEqual(ids("EP.99", "all"), []);
+  assert.deepEqual(ids("最新話", "chapter"), [`chapter:${load("src/lib/episode-route-meta.ts").LATEST_PUBLISHED_EPISODE.no}`]);
+});
+
 test("a long shared query is cut without splitting a surrogate pair", () => {
   const cut = graph.validateMapSearch({ q: `${"a".repeat(119)}\u{1F600}b` }).q;
   assert.equal(cut, "a".repeat(119));

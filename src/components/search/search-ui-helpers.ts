@@ -1,5 +1,16 @@
 import type { SearchDocument, SearchResult } from "./search-engine";
 
+/** The quick palette shows two lines. Retain nearby punctuation when
+ * possible, but never let a long lead-in push the hit past the clamp.
+ * Use source offsets throughout, including half-width voiced kana. */
+export function quickSnippetStart(text: string, first: number): number {
+  if (first <= 7) return 0;
+  const lead = text.slice(first - 7, first);
+  const boundary = lead.search(/[^。！？、\n]*$/);
+  if (boundary > 0) return first - lead.length + boundary;
+  return /[「『（(【]$/.test(lead) ? first - 1 : first;
+}
+
 /** Where a record lives, as a short label beside its kind. */
 export function placeLabel(document: SearchDocument): string {
   const { to } = document;

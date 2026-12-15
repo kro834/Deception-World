@@ -4,6 +4,10 @@ import { checkedUrl } from "./browser-guard.mjs";
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 async function verify(engine) {
+  // macOS WebKit uses Option+Tab for native buttons and links. Keep Tab
+  // and Shift+Tab unchanged on the Linux CI runners and in Chromium.
+  const controlTab = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  const backTab = "Shift+" + controlTab;
   const browser = await (engine === "webkit"
     ? webkit.launch()
     : chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" }));
@@ -191,12 +195,12 @@ async function verify(engine) {
         await reachable("input:focus");
         await page.keyboard.press("ArrowUp");
         await reachable("#qs-all[aria-selected=true]");
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(controlTab);
         await reachable(".quick-search-clear:focus");
-        await page.keyboard.press("Tab");
+        await page.keyboard.press(controlTab);
         await reachable(".quick-search-full:focus");
-        await page.keyboard.press("Shift+Tab");
-        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press(backTab);
+        await page.keyboard.press(backTab);
         // Check in a single frame: the caret and its selected link must both be reachable.
         await reachable('input:focus[aria-activedescendant="qs-all"]', "#qs-all[aria-selected=true]");
         // A swipe to the bottom must not tuck the last link under the focused field.
@@ -243,7 +247,7 @@ async function verify(engine) {
         await keyboard(200, 24);
         for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
         await reachable("#qs-all[aria-selected=true]");
-        for (const key of ["Tab", "Tab", "Shift+Tab", "Shift+Tab"])
+        for (const key of [controlTab, controlTab, backTab, backTab])
           await page.keyboard.press(key);
         await reachable('input:focus[aria-activedescendant="qs-all"]', "#qs-all[aria-selected=true]");
         assert.equal(await input.inputValue(), "zeus");

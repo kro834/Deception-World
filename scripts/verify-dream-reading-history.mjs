@@ -24,7 +24,7 @@ async function snapshot(page, selector, label) {
       } else if (performance.now() - since >= 300) {
         const bar = document.querySelector(".dream-chapter-nav").getBoundingClientRect();
         return {
-          top, y: scrollY, key, hash: location.hash, origin: performance.timeOrigin,
+          top, y: scrollY, key, hash: location.hash, documentId: node.ownerDocument.__dreamHistoryId,
           margin: parseFloat(getComputedStyle(node).scrollMarginTop),
           open: node.closest("details").open,
           visible: bottom > top && top >= bar.bottom - 1 && top < innerHeight - 32,
@@ -39,7 +39,7 @@ async function snapshot(page, selector, label) {
   return point;
 }
 
-async function searchRecord(page, origin, query, selector) {
+async function searchRecord(page, documentId, query, selector) {
   await page.keyboard.press("Control+k");
   const dialog = page.locator("dialog.quick-search[open]");
   await dialog.getByRole("combobox").fill(query);
@@ -47,14 +47,14 @@ async function searchRecord(page, origin, query, selector) {
   await dialog.waitFor({ state: "hidden" });
   await page.waitForURL(`**${path}${selector}`);
   const hit = await snapshot(page, selector, "search");
-  assert.equal(hit.origin, origin, `${selector} stays in the mounted document`);
+  assert.equal(hit.documentId, documentId, `${selector} stays in the mounted document`);
   assert.ok(hit.key && hit.open && hit.visible, `open the matching record ${selector}`);
   assert.ok(Math.abs(hit.top - hit.margin) <= 4, `align ${selector} below the header`);
   return hit;
 }
 
-async function search(page, origin) {
-  const hit = await searchRecord(page, origin, "ロストナイトメア ベルベットルーム", paragraph);
+async function search(page, documentId) {
+  const hit = await searchRecord(page, documentId, "ロストナイトメア ベルベットルーム", paragraph);
   assert.ok(hit.focused, "focus the matching paragraph");
   return hit;
 }
@@ -76,7 +76,7 @@ async function revisit(page, selector, saved, action = "Back") {
   await page.waitForURL(`**${path}${saved.hash}`);
   const returned = await snapshot(page, selector, action);
   assert.equal(returned.key, saved.key, `${action} to ${saved.hash} restores its entry`);
-  assert.equal(returned.origin, saved.origin, `${action} to ${saved.hash} keeps the document`);
+  assert.equal(returned.documentId, saved.documentId, `${action} to ${saved.hash} keeps the document`);
   // Opening an earlier chapter changes the page height above this paragraph.
   assert.ok(returned.open && returned.visible && Math.abs(returned.top - saved.top) <= 4,
     `${action} to ${selector} at ${saved.top}px, received ${returned.top}px`);
@@ -97,16 +97,16 @@ async function checkVisits(page, steps) {
   assert.deepEqual(failures, [], "Dream chapter history");
 }
 
-async function checkTitleChain(page, origin, saved) {
+async function checkTitleChain(page, documentId, saved) {
   // CASE 0 opens above both prior entries. Back must restore the CASE 4
   // heading and then the original paragraph, even though both moved down.
-  const middle = await searchRecord(page, origin, "CASE 4 来たる", "#dream-case-4");
-  const last = await searchRecord(page, origin, "CASE 0 交わる", "#dream-case-0");
+  const middle = await searchRecord(page, documentId, "CASE 4 来たる", "#dream-case-4");
+  const last = await searchRecord(page, documentId, "CASE 0 交わる", "#dream-case-0");
   assert.equal(new Set([saved.key, middle.key, last.key]).size, 3, "three distinct visits");
   await checkVisits(page, [["#dream-case-4", middle], [other, saved]]);
 }
 
-async function checkMixedHistory(page, origin, skip) {
+async function checkMixedHistory(page, documentId, skip) {
   const opener = '#dream-case-2 .dream-reader-pagination a[href="#dream-case-3"]';
   const heading = "#dream-case-3 > summary";
   const start = await center(page, opener, true);
@@ -114,9 +114,9 @@ async function checkMixedHistory(page, origin, skip) {
   await page.keyboard.press("Enter");
   await page.waitForURL(`**${path}#dream-case-3`);
   const middle = await snapshot(page, heading, "next chapter");
-  assert.equal(middle.origin, origin);
+  assert.equal(middle.documentId, documentId);
   assert.ok(middle.open && middle.visible && middle.focused);
-  const hit = await searchRecord(page, origin, "CASE 0 交わる", "#dream-case-0");
+  const hit = await searchRecord(page, documentId, "CASE 0 交わる", "#dream-case-0");
   assert.equal(new Set([start.key, middle.key, hit.key]).size, 3);
   const steps = [];
   if (!skip) steps.push([heading, middle]);
@@ -133,19 +133,25 @@ async function checkDreamReadingHistory(page, _profile, scenario) {
     document.documentElement.dataset.scrollMotionReady === "true" &&
     !document.documentElement.matches("[data-loading], [data-route-scroll-settling]") &&
     document.querySelector(".dream-reading-entry button:enabled"));
-  const origin = await page.evaluate(() => performance.timeOrigin);
+  // WebKit can round the same time origin to adjacent milliseconds. A marker
+  // on this Document survives fragment navigation but cannot survive a reload.
+  const documentId = await page.evaluate(() => {
+    const id = crypto.randomUUID();
+    Object.defineProperty(document, "__dreamHistoryId", { value: id });
+    return id;
+  });
   assert.equal(await page.locator("#dream-case-0[open]").count(), 0);
   if (chapter) {
     await page.locator("#dream-case-2[open]").waitFor();
-    if (mixed) return checkMixedHistory(page, origin, scenario === "skip");
+    if (mixed) return checkMixedHistory(page, documentId, scenario === "skip");
     const saved = await center(page, other);
-    if (scenario === "chain") return checkTitleChain(page, origin, saved);
-    await search(page, origin);
+    if (scenario === "chain") return checkTitleChain(page, documentId, saved);
+    await search(page, documentId);
     assert.equal(await page.locator("#dream-case-2[open]").count(), 1);
     await revisit(page, other, saved);
     return;
   }
-  const hit = await search(page, origin);
+  const hit = await search(page, documentId);
   if (scenario === "keyboard") {
     const saved = await center(page, next);
     await page.locator(next).press("Enter");
@@ -166,7 +172,7 @@ async function checkDreamReadingHistory(page, _profile, scenario) {
   await page.locator("#dream-case-0 > summary").click();
   await page.locator("#dream-case-0:not([open])").waitFor();
   const length = await page.evaluate(() => history.length);
-  const repeated = await search(page, origin);
+  const repeated = await search(page, documentId);
   assert.equal(repeated.key, hit.key, "same paragraph keeps its entry");
   assert.equal(await page.evaluate(() => history.length), length);
 }

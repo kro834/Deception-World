@@ -3,15 +3,37 @@ import { useRouter } from "@tanstack/react-router";
 import { nameWords } from "@/lib/name-breaks";
 import { isConstrainedConnection } from "@/lib/asset-loader";
 import type { MatchRange, SearchResult } from "./search-engine";
-import { resultHref } from "./search-ui-helpers";
+import { quickSnippetStart, resultHref } from "./search-ui-helpers";
 
 /** Text with its matched ranges marked. */
-export function Highlighted({ text, ranges }: { text: string; ranges: readonly MatchRange[] }) {
+export function Highlighted({
+  text,
+  ranges,
+  compact = false,
+}: {
+  text: string;
+  ranges: readonly MatchRange[];
+  compact?: boolean;
+}) {
   if (!ranges.length) return <>{text}</>;
   const parts: ReactNode[] = [];
-  let at = 0;
-  for (const [start, end] of ranges) {
-    if (start > at) parts.push(text.slice(at, start));
+  // A second, distant match can otherwise be outside the two-line palette.
+  // Preserve source order and mark gaps with an ellipsis, just as in search.
+  let shown = ranges;
+  if (compact && ranges.length > 1 && ranges[ranges.length - 1][1] - ranges[0][0] > 16) {
+    const seen = new Set<string>();
+    const distinct = ranges.filter(([from, to]) => {
+      const match = text.slice(from, to);
+      if (seen.has(match)) return false;
+      seen.add(match);
+      return true;
+    });
+    if (distinct.length > 1) shown = distinct;
+  }
+  let at = compact ? (shown === ranges ? quickSnippetStart(text, ranges[0][0]) : shown[0][0]) : 0;
+  if (at > 0) parts.push("…");
+  for (const [start, end] of shown) {
+    if (start > at) parts.push(shown !== ranges && start - at > 3 ? "…" : text.slice(at, start));
     parts.push(
       <mark key={start} className="search-spectrum-mark">
         {text.slice(start, end)}

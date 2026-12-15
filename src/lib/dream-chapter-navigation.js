@@ -1,5 +1,22 @@
 import { parseDreamReaderHash } from "./dream-reader-hash.js";
 
+// A 90% opening scale can put the last paragraph over a screen away from
+// where the browser measures it. Finish only the paper's entrance when
+// jumping to a paragraph. Manual chapter openings keep the full spring.
+function settleParagraphPaper(target) {
+  const paper = target.closest(".dream-story-case-body");
+  for (const animation of paper?.getAnimations?.() ?? []) {
+    if (animation.animationName !== "ring-expand-child" && animation.animationName !== "dream-case-open")
+      continue;
+    if (animation.playState === "finished") continue;
+    try {
+      animation.finish();
+    } catch {
+      // An interrupted animation may no longer have a finite end time.
+    }
+  }
+}
+
 /** Open a chapter before native fragment scrolling measures its position. */
 export function mountDreamChapterNavigation(root, onChange, environment = window, router) {
   if (!root) return () => {};
@@ -81,14 +98,19 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
         ? /^dream-chronicle-case-([0-5])$/.exec(target.closest("details")?.id || "")?.[1]
         : null;
     if (event && !eventCase) return null;
-    return { target, no: match?.[1] ?? paragraph?.caseNo ?? eventCase ?? null };
+    return { target, paragraph, no: match?.[1] ?? paragraph?.caseNo ?? eventCase ?? null };
   };
   const sync = (hash = environment.location.hash, openTarget = true) => {
     if (openTarget) syncedHash = hash;
     const location = readTarget(hash);
     if (location && openTarget) {
       const fold = location.target.closest("details");
-      if (fold && root.contains(fold)) fold.open = true;
+      if (fold && root.contains(fold)) {
+        fold.open = true;
+        // Also runs for a second search for the same URL after manual close,
+        // where the hash-dependent layout effect does not run again.
+        if (location.paragraph) settleParagraphPaper(location.target);
+      }
     }
     onChange({
       current: location?.no ?? null,

@@ -1,6 +1,7 @@
 import { SITE_PAGE_ENTRIES } from "./site-page-registry.ts";
 import { DREAM_CHAPTERS } from "./dream-chapter-index.ts";
 import { EPISODE_ROUTE_META, LATEST_PUBLISHED_EPISODE } from "./episode-route-meta.ts";
+import { matchesStoryReference, recordQueryWords } from "./record-query.ts";
 
 export type LibraryKind = "page" | "person" | "chapter";
 export type LibraryEntry = {
@@ -134,15 +135,28 @@ export function normalizeLibraryQuery(value: string): string {
     .replace(/[ァ-ヶ]/g, (letter) => String.fromCharCode(letter.charCodeAt(0) - 0x60))
     .replace(/[\s・／/–—_-]+/g, "");
 }
+const libraryText = new WeakMap<LibraryEntry, string>();
+function searchText(entry: LibraryEntry) {
+  let key = libraryText.get(entry);
+  if (key === undefined) {
+    key = normalizeLibraryQuery([entry.title, entry.description, ...entry.aliases].join(" "));
+    libraryText.set(entry, key);
+  }
+  return key;
+}
+
 export function searchLibrary(query: string, kind: LibraryKind | "all" = "all"): LibraryEntry[] {
-  const terms = query.trim().split(/\s+/).map(normalizeLibraryQuery).filter(Boolean);
+  const terms = recordQueryWords(query).map(({ text, reference }) => ({
+    text: normalizeLibraryQuery(text),
+    reference,
+  }));
   return LIBRARY_ENTRIES.filter(
     (entry) =>
       (kind === "all" || entry.kind === kind) &&
-      terms.every((term) =>
-        normalizeLibraryQuery(
-          [entry.title, entry.description, ...entry.aliases].join(" "),
-        ).includes(term),
+      terms.every(({ text, reference }) =>
+        reference
+          ? matchesStoryReference(reference, entry.path, entry.hash)
+          : searchText(entry).includes(text),
       ),
   );
 }

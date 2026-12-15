@@ -2277,6 +2277,18 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-titl
   margin-bottom: clamp(18px, 2vw, 28px);
 }
 
+/* Keep the seek track clear of the expanded Safari toolbar on entry.
+   Reclaim space above the stage, preserving its canvas and touch targets. */
+@media (max-width: 680px) and (orientation: portrait) {
+  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-title {
+    margin-block: 12px 10px;
+    row-gap: 3px;
+  }
+  .transformation-lab .lab-setup {
+    margin-bottom: 10px;
+  }
+}
+
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-title h1 {
   font-feature-settings: "palt", "kern";
   letter-spacing: 0.02em;
@@ -2352,6 +2364,27 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-cont
   border-color: transparent;
   background: none;
   box-shadow: none;
+}
+
+/* A moving button can leave the pointer between down and up on WebKit.
+   Turn the needle and light the stages in sequence, keeping each hit area
+   at its final position and size from the first visible frame. */
+@keyframes lab-stage-light {
+  from { opacity: 0.65; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ring-ready]:not([data-world-effects="economy"]) .transformation-lab .lab-ring.ring-enter[data-ring-in] {
+    animation: none;
+
+    & > .lab-ring-core {
+      animation-name: ring-archive-pop, ring-orbit-turn;
+    }
+
+    & > .ring-orbit-item > button {
+      animation-name: lab-stage-light;
+    }
+  }
 }
 
 /* One control deck. */
