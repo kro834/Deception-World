@@ -471,7 +471,7 @@ html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] >
 
     html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > figure {
       grid-area: 1 / 2 / 3 / 3;
-      align-self: center;
+      align-self: start;
       width: 100%;
       height: auto;
       aspect-ratio: 3 / 4;
@@ -480,7 +480,7 @@ html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] >
 
     html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > #stages .rxs-stage-panel > div {
       grid-area: 2 / 1;
-      align-self: center;
+      align-self: start;
       padding: 32px 0;
       max-width: none;
     }
