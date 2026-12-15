@@ -21,7 +21,27 @@ const hashFor = (id, occurrence = 1) =>
   `#discussion-picture-${id.slice("image:".length)}~${occurrence}`;
 const registryScript = /\/image-assets\.generated(?:-[\w-]+)?\.(?:js|ts)(?:\?|$)/;
 
-async function checkDeferredModule(name, script) {
+// Resolve the actual dynamic imports from the loaded shell. Shared dependencies
+// must remain available while the editor or account entry is stalled.
+async function deferredEntry(page, name) {
+  const shells = await page.evaluate(() => performance.getEntriesByType("resource")
+    .map((entry) => entry.name)
+    .filter((url) => /\/discussion-shell(?:-[\w-]+\.js|\.tsx)(?:\?|$)/.test(url)));
+  assert.equal(shells.length, 1, "one discussion shell must load");
+  const response = await page.request.get(shells[0]);
+  assert.ok(response.ok(), "the discussion shell must be readable");
+  const source = await response.text();
+  const imports = [...source.matchAll(/\bimport\(\s*(["'`])([^"'`]+)\1\s*\)/g)]
+    .map((match) => new URL(match[2], shells[0]).href);
+  const pattern = name === "editor"
+    ? /\/discussion(?:-[\w-]+\.js|\.tsx)(?:\?|$)/
+    : /\/client(?:-[\w-]+\.js|\.ts)(?:\?|$)/;
+  const matches = imports.filter((url) => pattern.test(url));
+  assert.equal(matches.length, 1, `one dynamic ${name} entry must be present`);
+  return matches[0];
+}
+
+async function checkDeferredModule(name) {
   // The cover and its close control stay interactive even if the editor
   // module is delayed, fails to load, or resolves after the reader leaves.
   const context = await browser.newContext({
@@ -37,12 +57,8 @@ async function checkDeferredModule(name, script) {
     let fail = false;
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await context.route(script, async (route) => {
-      imports++;
-      if (imports === 1) await stalled.promise;
-      if (fail) return route.fulfill({ status: 503, body: "offline" });
-      return route.continue();
-    });
+    const requested = new Set();
+    page.on("request", (request) => requested.add(request.url()));
     await context.route("**/api/**", async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -55,10 +71,20 @@ async function checkDeferredModule(name, script) {
     });
     await page.goto(new URL("/world/ep/06", base).href);
     await page.waitForFunction(() => document.documentElement.dataset.worldPageVisible === "true");
+    const entry = await deferredEntry(page, name);
+    assert.ok(!requested.has(entry), `do not preload the off-screen ${name} entry`);
+    const entryUrl = new URL(entry);
+    // Retries add a cache-busting query to the same entry.
+    await context.route((url) => url.origin === entryUrl.origin && url.pathname === entryUrl.pathname, async (route) => {
+      imports++;
+      if (imports === 1) await stalled.promise;
+      if (fail) return route.fulfill({ status: 503, body: "offline" });
+      return route.continue();
+    });
     const cover = page.locator(".discussion-trigger--cover").first();
     await cover.waitFor();
     assert.equal(imports, 0, "do not load the off-screen post form");
-    const started = page.waitForRequest(script);
+    const started = page.waitForRequest((request) => request.url() === entry);
     await cover.tap();
     await started;
     const dialog = page.locator(".discussion-dialog[open]");
@@ -96,8 +122,8 @@ async function checkDeferredModule(name, script) {
 }
 
 try {
-  await checkDeferredModule("editor", /\/assets\/discussion-(?!shell-|anchor-)[\w-]+\.js(\?|$)|\/discussion\/discussion\.tsx(\?|$)/);
-  await checkDeferredModule("account", /\/assets\/client-[\w-]+\.js(\?|$)|\/lib\/auth\/client\.ts(\?|$)/);
+  await checkDeferredModule("editor");
+  await checkDeferredModule("account");
   for (const path of ["/world", dossier]) {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
