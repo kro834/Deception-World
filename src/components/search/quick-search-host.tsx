@@ -11,7 +11,7 @@ import {
   quickSearchBlocked,
 } from "./quick-search-shortcut";
 import { acquireQuickSearchViewport, watchQuickSearchDeparture } from "./quick-search-viewport";
-import { isSearchCompositionKey } from "./search-ui-helpers";
+import { isSearchCompositionKey, serializeSearchForm } from "./search-ui-helpers";
 import { warmQuickSearchCatalogue } from "./use-quick-search-catalogue";
 
 import quickSearchCssUrl from "../../styles-quick-search.css?url";
@@ -41,12 +41,15 @@ function QuickSearchUnavailable({ open, pathname, takeSeed, onClose, session }: 
       onClose();
       return;
     }
+    const form = field.form;
+    form?.addEventListener("formdata", serializeSearchForm);
     const releaseViewport = acquireQuickSearchViewport(dialog);
     composingRef.current = false;
     compositionEndedRef.current = -Infinity;
     field.value = takeSeed().text;
     field.focus({ preventScroll: true });
     const dispose = () => {
+      form?.removeEventListener("formdata", serializeSearchForm);
       releaseViewport();
       if (dialog.open) dialog.close();
     };

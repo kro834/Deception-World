@@ -654,7 +654,7 @@ export const SEARCH_DOCUMENTS: readonly SearchCatalogueDocument[] = [
       hash: dreamEpisodeParagraphId(episode.no, index),
       label: `段落 ${index + 1}`,
     })),
-    keywords: ["DREAM CHAPTER", "ドリームチャプター", episode.reading],
+    keywords: ["DREAM CHAPTER", "ドリームチャプター", episode.reading, episode.motto],
     to: "/dream-chapter",
     hash: "dream-case-" + episode.no,
   })),

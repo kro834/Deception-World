@@ -220,6 +220,16 @@ test("world records and six Dream chapters use the published text without invent
   assert.equal(SEARCH_DOCUMENTS.filter((doc) => doc.id.startsWith("dream-case-")).length, dream.DREAM_CASES.length);
 });
 
+test("search keeps title and subtitle constraints in copied navigation labels", () => {
+  const ids = (q) => searchDocuments(SEARCH_DOCUMENTS, q).map((result) => result.document.id);
+  assert.deepEqual(ids("CASE 6「零れる」— Resist Despair."), ["dream-case-6"]);
+  assert.deepEqual(ids("CASE 2「開ける」本編を開く"), ["dream-case-2"]);
+  assert.deepEqual(ids("EP.07「RAGNAROK」を開く"), ["world-episode-07"]);
+  assert.deepEqual(ids("CASE 6「零れる」— A Mismatched Subtitle."), []);
+  assert.deepEqual(ids("CASE 5「零れる」— Resist Despair."), []);
+  assert.deepEqual(ids("EP.99「RAGNAROK」を開く"), []);
+});
+
 test("new continuation scenes open their published paragraphs", () => {
   for (const [query, id, hash] of [
     ["EP.07 結晶バッテリー", "world-episode-07", "ep-scene-07"],
