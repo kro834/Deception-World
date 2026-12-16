@@ -65,6 +65,7 @@ export type MapNode = {
   href: string;
   subtitle: string;
   excerpt?: string;
+  motto?: string;
   dossierTitle?: string;
 };
 export type MapEdge = { from: string; to: string; label: string; evidence: string };
@@ -115,6 +116,7 @@ export const WORLD_MAP_NODES: readonly MapNode[] = [
     title: `CASE ${c.no} / ${c.title}`,
     kind: "chapter" as const,
     subtitle: "ドリームチャプター",
+    motto: c.motto,
     href: `/dream-chapter#dream-case-${c.no}`,
   })),
   ...WORLD_CAST_ROSTER.filter((p) => publicName(p.name)).map((p) => ({
@@ -380,7 +382,7 @@ function searchableNodeText(node: MapNode) {
   // Search-only: these public names belong to the existing Cipher dossier.
   // Do not create another person or infer appearances from an alias.
   const names = node.id === "dossier:cipher" ? CIPHER_CIVILIAN_ALIASES.join(" ") : "";
-  const text = `${node.title} ${node.subtitle} ${node.excerpt ?? ""} ${node.dossierTitle ?? ""} ${names}`
+  const text = `${node.title} ${node.subtitle} ${node.motto ?? ""} ${node.excerpt ?? ""} ${node.dossierTitle ?? ""} ${names}`
     .normalize("NFKC")
     .toLocaleLowerCase("ja");
   mapSearchText.set(node, text);

@@ -204,6 +204,16 @@ test("EP06 scene 11 links its three named people in both directions without merg
   assert.ok(!graph.mapNeighbors(absent.id).has("dossier:cipher"));
 });
 
+test("world map keeps title and subtitle constraints in copied navigation labels", () => {
+  const ids = (q) => Array.from(graph.filterMapNodes(q, "chapter"), (node) => node.id);
+  assert.deepEqual(ids("CASE 6「零れる」— Resist Despair."), ["dream-chapter:6"]);
+  assert.deepEqual(ids("CASE 2「開ける」本編を開く"), ["dream-chapter:2"]);
+  assert.deepEqual(ids("EP.07「RAGNAROK」を開く"), ["chapter:07"]);
+  assert.deepEqual(ids("CASE 6「零れる」— A Mismatched Subtitle."), []);
+  assert.deepEqual(ids("CASE 5「零れる」— Resist Despair."), []);
+  assert.deepEqual(ids("EP.99「RAGNAROK」を開く"), []);
+});
+
 test("map chapter and event searches accept the same numbers as the episode covers", () => {
   const ids = (q, kind) => Array.from(graph.filterMapNodes(q, kind), (n) => n.id);
   for (const q of ["EP.06", "EP 6", "第６話", "第六話", "エピソード６"])

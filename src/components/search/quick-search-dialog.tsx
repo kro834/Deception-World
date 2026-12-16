@@ -26,7 +26,7 @@ import {
 } from "./search-engine";
 import { clearRecentSearches, rememberSearch, useRecentSearches } from "./search-recent";
 import { Highlighted, HighlightedName, ResultOption } from "./search-ui";
-import { isSearchCompositionKey, placeLabel, stepActive } from "./search-ui-helpers";
+import { fullSearchHref, isSearchCompositionKey, placeLabel, stepActive } from "./search-ui-helpers";
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
 import { useOpenResult } from "./use-open-result";
 import { useRecentSearchFocus } from "./use-recent-search-focus";
@@ -673,10 +673,10 @@ export default function QuickSearchDialog({
                 }
                 const href =
                   option.kind === "all"
-                    ? `/search?q=${encodeURIComponent(trimmed)}`
+                    ? fullSearchHref(trimmed)
                     : option.kind === "link"
                       ? option.to
-                      : `/search?q=${encodeURIComponent(option.query)}`;
+                      : fullSearchHref(option.query);
                 return (
                   <a
                     key={option.id}
@@ -774,7 +774,7 @@ export default function QuickSearchDialog({
           </p>
           <a
             className="quick-search-full"
-            href={query ? `/search?q=${encodeURIComponent(query)}` : "/search"}
+            href={fullSearchHref(query)}
             onClick={
               failed ? undefined : linkClick((fromKeyboard) => openAllResults(query, fromKeyboard))
             }

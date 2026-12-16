@@ -70,6 +70,16 @@ test("the episode shelf lists published metadata and points 最新話 to its new
   assert.ok(searchLibrary("来訪 ヴァルグ", "page").some((entry) => entry.path === "/world/ep/05"));
 });
 
+test("library keeps title and subtitle constraints in copied navigation labels", () => {
+  const ids = (q) => searchLibrary(q).map((entry) => entry.id);
+  assert.deepEqual(ids("CASE 6「零れる」— Resist Despair."), ["dream-case-6"]);
+  assert.deepEqual(ids("CASE 2「開ける」本編を開く"), ["dream-case-2"]);
+  assert.deepEqual(ids("EP.07「RAGNAROK」を開く"), ["world-ep-07"]);
+  assert.deepEqual(ids("CASE 6「零れる」— A Mismatched Subtitle."), []);
+  assert.deepEqual(ids("CASE 5「零れる」— Resist Despair."), []);
+  assert.deepEqual(ids("EP.99「RAGNAROK」を開く"), []);
+});
+
 test("library recognises printed references without matching a digit in another record", () => {
   for (const q of ["第六話", "第６話", "エピソード6", "ＥＰ．０６", "EP 6", "EP.06「REXONANCE」"])
     assert.deepEqual(searchLibrary(q).map((entry) => entry.id), ["world-ep-06"], q);

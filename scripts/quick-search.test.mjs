@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { defaultParseSearch } from "@tanstack/react-router";
+import { validateSearchState } from "../src/components/search/search-state.ts";
 import ts from "typescript";
 import * as quickSearchViewport from "../src/components/search/quick-search-viewport.ts";
 import {
@@ -890,6 +892,23 @@ for (const [query, target] of [
     });
   }
 }
+
+test("new-tab search links preserve literal input through the router parser", () => {
+  for (const query of ["3.0", '"ゼウス"', "[7]", "星+月"]) {
+    const dialog = quickSearchFixture();
+    const check = ({ props: { href } }) => {
+      const url = new URL(href, "https://example.test");
+      assert.equal(url.pathname, "/search");
+      assert.equal(validateSearchState(defaultParseSearch(url.search)).q, query);
+    };
+    dialog.setRecent([query]);
+    check(dialog.find((node) => node.props?.id === "qs-recent-0"));
+    dialog.searchResults.set(query, dialog.searchResults.get("ゼウス"));
+    dialog.type(query);
+    check(dialog.find((node) => node.props?.id === "qs-all"));
+    check(dialog.find((node) => node.props?.className === "quick-search-full"));
+  }
+});
 
 test("modified all-results links preserve native navigation and leave the dialog open", () => {
   for (const modifier of ["metaKey", "ctrlKey", "shiftKey", "altKey"]) {

@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { defaultParseSearch } from "@tanstack/react-router";
+import { validateSearchState } from "../src/components/search/search-state.ts";
 import ts from "typescript";
 import * as quickSearchViewport from "../src/components/search/quick-search-viewport.ts";
-import { isSearchCompositionKey } from "../src/components/search/search-ui-helpers.ts";
+import * as searchHelpers from "../src/components/search/search-ui-helpers.ts";
 import {
   isQuickSearchShortcut,
   isTypingTarget,
@@ -68,7 +70,7 @@ function hostFixture() {
       },
     },
     require(name) {
-      if (name === "./search-ui-helpers") return { isSearchCompositionKey };
+      if (name === "./search-ui-helpers") return searchHelpers;
       if (name === "./quick-search-viewport") return quickSearchViewport;
       if (name === "./use-quick-search-catalogue")
         return { warmQuickSearchCatalogue: () => catalogueRequests++ };
@@ -494,7 +496,7 @@ async function unavailableForm() {
       if (name === "./quick-search-events")
         return { loadQuickSearchForOpen: () => Promise.reject(new Error("offline")) };
       if (name === "./quick-search-shortcut") return { quickSearchBlocked, QUICK_SEARCH_QUERY_LIMIT };
-      if (name === "./search-ui-helpers") return { isSearchCompositionKey };
+      if (name === "./search-ui-helpers") return searchHelpers;
       if (name === "./quick-search-viewport")
         return {
           ...quickSearchViewport,
@@ -514,7 +516,7 @@ async function unavailableForm() {
   const row = form.children.find((child) => child.props.className === "quick-search-field");
   const input = row.props.children.props;
   const doc = { documentElement: { hasAttribute: () => false }, querySelector: () => null };
-  const field = { focus: () => (doc.activeElement = field) };
+  const field = { form: new EventTarget(), focus: () => (doc.activeElement = field) };
   input.ref.current = field;
   dialog.ref.current = {
     ownerDocument: doc,
@@ -539,6 +541,26 @@ async function unavailableForm() {
     advance: (ms) => (now += ms),
   };
 }
+
+test("native fallback preserves literal queries without changing the field or intercepting GET", async () => {
+  const { field, form, dispose } = await unavailableForm();
+  assert.equal(form.onSubmit, undefined);
+  const collect = (query) => {
+    field.value = query;
+    const formData = new FormData();
+    formData.set("q", query);
+    field.form.dispatchEvent(Object.assign(new Event("formdata"), { formData }));
+    assert.equal(field.value, query);
+    return new URLSearchParams(formData);
+  };
+  for (const query of ["3.0", '"ゼウス"', "[7]", "星+月"]) {
+    const params = collect(query);
+    assert.deepEqual([...params.keys()], ["q"]);
+    assert.equal(validateSearchState(defaultParseSearch("?" + params)).q, query);
+  }
+  dispose();
+  assert.equal(collect("[7]").get("q"), "[7]", "the listener is removed on close");
+});
 
 test("fallback Escape clears once and then closes without waiting for native cancel", async () => {
   const { field, key, closes, dispose } = await unavailableForm();

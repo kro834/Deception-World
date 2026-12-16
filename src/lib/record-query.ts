@@ -12,11 +12,12 @@ export function recordQueryWords(query: string): RecordQueryWord[] {
     .trim()
     .replace(/(^|\s)第\s*(\d{1,2}|[一二三四五六七八九十])\s*話/g, "$1第$2話")
     .replace(/(^|\s)(ep(?:isode)?|case|エピソード|えぴそーど|ケース|けーす)\.?\s+(?=\d)/g, "$1$2")
-    // Both the printed title and a copied library shelf label.
+    // Copied links can end in を開く / 本編を開く or append an English
+    // motto after a dash. Keep the title and motto as required search terms.
     .replace(
-      /(^|\s)([^\s「『]+)(?:\s*[「『]([^」』]+)[」』](?=\s|$)|\s+\/\s+)/g,
+      /(^|\s)([^\s「『]+)(?:\s*[「『]([^」』]+)[」』](?:(?:本編)?を開く$|\s*[—–-]|(?=\s|$))|\s+\/\s+)/g,
       (match, space, label, title) =>
-        referenceFor(label) ? space + label + " " + (title ?? "") : match,
+        referenceFor(label) ? space + label + " " + (title ?? "") + " " : match,
     )
     .split(/\s+/)
     .filter(Boolean);

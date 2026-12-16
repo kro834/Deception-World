@@ -1,4 +1,19 @@
+import { defaultStringifySearch } from "@tanstack/react-router";
 import type { SearchDocument, SearchResult } from "./search-engine";
+
+// TanStack interprets JSON-looking values when opening a URL. Use its
+// string escaping for native links and the fallback GET, just like navigate().
+export function fullSearchHref(q: string): string {
+  return q ? "/search" + defaultStringifySearch({ q }) : "/search";
+}
+
+export function serializeSearchForm({ formData }: FormDataEvent): void {
+  const q = formData.get("q");
+  if (typeof q !== "string") return;
+  // A native GET applies percent encoding itself. Keep the visible input intact.
+  const value = new URLSearchParams(defaultStringifySearch({ q })).get("q");
+  if (value !== null) formData.set("q", value);
+}
 
 /** The quick palette shows two lines. Retain nearby punctuation when
  * possible, but never let a long lead-in push the hit past the clamp.
