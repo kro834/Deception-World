@@ -52,6 +52,9 @@ if (suite) {
   selected.unshift(check);
 }
 if (profiles[shard]) selected.unshift(rx);
+// The deadline job times each attempt by itself when only some shards rerun.
+const attempt = process.env.GITHUB_RUN_ATTEMPT;
+assert.match(attempt, /^[1-9]\d*$/);
 const output = join(process.env.RUNNER_TEMP, "browser-results");
 mkdirSync(output, { recursive: true });
 const base = localUrl(process.env.BASE_URL);
@@ -87,14 +90,14 @@ try {
         const end = Date.now();
         const report = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
         assert.deepEqual(report.results.map(r => [r.name, r.status]), partition.map(name => [name, "PASS"]));
-        appendFileSync(process.env.GITHUB_OUTPUT, `${suite.key}${slot % 2}=${start},${end}\n`);
+        appendFileSync(process.env.GITHUB_OUTPUT, `${suite.key}${slot % 2}=${start},${end},${attempt}\n`);
         console.log("PASS", partition, start, end);
       }
       if (check === rx) {
         const end = Date.now();
         const label = "PASS chromium/" + profiles[shard] + ":";
         assert.ok(readFileSync(log, "utf8").includes(label), label);
-        appendFileSync(process.env.GITHUB_OUTPUT, `rx${shard}=${start},${end}\n`);
+        appendFileSync(process.env.GITHUB_OUTPUT, `rx${shard}=${start},${end},${attempt}\n`);
         console.log(label, start, end);
       }
       console.log("PASS", check.id);
