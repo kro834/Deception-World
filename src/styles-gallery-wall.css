@@ -8,8 +8,9 @@
    top of it. Under it runs one rail: the number on the left, the actions on
    the right, 44px or more to the finger.
 
-   The wall's measures (gaps, 44px rail, the three widths) are the ones
-   src/components/gallery/gallery-hang.ts plans with. Change both together.
+   src/components/gallery/gallery-hang.ts plans the wall and sends each print's
+   width and the gaps as custom properties. The 44px rail and the three widths
+   below are the ones it plans with: change both together.
    ================================================================ */
 
 /* ---------------------------------------------------------------
@@ -580,11 +581,11 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
   & .gallery-grid {
     /* The last button reaches past the print, so that the heart itself ends
        on the print's edge; never past the gap beside it. */
-    --rail-out: 12px;
+    --rail-out: min(12px, var(--hang-desktop-gap));
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 26px 22px;
+    gap: var(--hang-desktop-row) var(--hang-desktop-gap);
   }
 
   & .gallery-grid::after {
@@ -615,7 +616,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
     z-index: 1;
     padding: 0;
     border: 0;
-    border-radius: 3px !important;
+    border-radius: 2px !important;
     background: #070b14;
     box-shadow: 0 16px 28px -20px rgb(0 0 0 / 0.95);
   }
@@ -852,7 +853,8 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
 @media (max-width: 1020px) {
   html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
     & .gallery-grid {
-      gap: 18px 16px;
+      --rail-out: min(12px, var(--hang-tablet-gap));
+      gap: var(--hang-tablet-row) var(--hang-tablet-gap);
     }
 
     & .gallery-work {
@@ -865,8 +867,8 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
 @media (max-width: 540px) {
   html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
     & .gallery-grid {
-      --rail-out: 10px;
-      gap: 12px 10px;
+      --rail-out: min(12px, var(--hang-phone-gap));
+      gap: var(--hang-phone-row) var(--hang-phone-gap);
     }
 
     & .gallery-work {

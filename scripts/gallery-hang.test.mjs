@@ -5,6 +5,8 @@ import { GALLERY_ARTWORKS } from "../src/components/gallery/gallery-data.ts";
 import {
   GALLERY_RAIL,
   GALLERY_WALLS,
+  createGalleryHanger,
+  galleryHangGaps,
   hangGallery,
   planGalleryWall,
 } from "../src/components/gallery/gallery-hang.ts";
@@ -39,8 +41,11 @@ function pixels(value, measure) {
 }
 
 /** Lay the cards out as a wrapping flex row does, and return each print's box. */
-function layOut(works, styles, name, measure) {
-  const wall = GALLERY_WALLS[name];
+function layOut(works, styles, gaps, name, measure) {
+  const wall = {
+    gap: Number.parseFloat(gaps[`--hang-${name}-gap`]),
+    row: Number.parseFloat(gaps[`--hang-${name}-row`]),
+  };
   const boxes = [];
   let line = { top: 0, x: 0, height: 0, items: 0 };
   for (const [index, style] of styles.entries()) {
@@ -89,7 +94,7 @@ test("groups fill the measure, never overlap or overflow, and every rail holds i
       for (const [name, wall] of Object.entries(GALLERY_WALLS)) {
         const plan = planGalleryWall(works, name, density);
         for (const measure of [wall.narrow, wall.narrow + 37.3, wall.measure, WIDEST[name]]) {
-          const boxes = layOut(works, styles, name, measure);
+          const boxes = layOut(works, styles, galleryHangGaps(density), name, measure);
           const where = `${label} ${density} ${name} ${measure}`;
           for (const [index, group] of plan.entries()) {
             const own = boxes.slice(group.start, group.end);
@@ -125,17 +130,32 @@ test("the wall's rhythm: neighbours differ, and landscapes stack beside portrait
   const [compact, standard, spacious] = ["compact", "standard", "spacious"].map(
     (density) => planGalleryWall(GALLERY_ARTWORKS, "desktop", density).length,
   );
-  assert.ok(compact < standard && standard < spacious, "the reader's 余白 choice still changes the wall");
+  assert.ok(compact < standard && standard < spacious, "the reader's 標準・コンパクト・ゆったり still changes the wall");
   assert.ok(
     planGalleryWall(GALLERY_ARTWORKS, "phone", "spacious").every((group) => group.end - group.start === 1),
   );
 });
 
 test("the stylesheet uses the gaps, the rail and the widths the plan was made for", () => {
-  for (const { gap, row } of Object.values(GALLERY_WALLS)) assert.ok(css.includes(`gap: ${row}px ${gap}px;`));
+  for (const name of Object.keys(GALLERY_WALLS))
+    assert.ok(css.includes(`gap: var(--hang-${name}-row) var(--hang-${name}-gap);`));
   assert.match(css, /@media \(max-width: 1020px\) \{[^@]*var\(--hang-tablet\)/);
   assert.match(css, /@media \(max-width: 540px\) \{[^@]*var\(--hang-phone\)/);
   assert.match(css, new RegExp(`& \\.gallery-work-hint \\{[^}]*height: ${GALLERY_RAIL}px;`));
   assert.match(css, /& \.gallery-favorite-toggle,[^{]*\{[^}]*width: 44px;[^}]*min-height: 44px;/);
   assert.match(css, /& \.discussion-trigger--gallery-card > span \{[^}]*inline-size: 44px;[^}]*block-size: 44px;/);
+});
+
+test("planning again keeps the prints that did not move, so late posts and titles redraw few cards", () => {
+  const hang = createGalleryHanger();
+  const first = hang(GALLERY_ARTWORKS, "standard");
+  const same = hang([...GALLERY_ARTWORKS], "standard");
+  assert.ok(first.every((style, index) => style === same[index]));
+  const posted = hang([...GALLERY_ARTWORKS, { width: 1024, height: 1536 }, { width: 1536, height: 1024 }], "standard");
+  const kept = first.filter((style, index) => style === posted[index]).length;
+  assert.ok(kept >= first.length * 0.75, `two posts at the end keep ${kept} of ${first.length} prints`);
+  const titled = hang(GALLERY_ARTWORKS.map((work, index) => ({ ...work, titled: index === 18 })), "standard");
+  const stayed = first.filter((style, index) => JSON.stringify(style) === JSON.stringify(titled[index])).length;
+  assert.ok(stayed >= first.length * 0.5, `one title keeps ${stayed} of ${first.length} prints`);
+  assert.notDeepEqual(hang(GALLERY_ARTWORKS, "compact"), first);
 });

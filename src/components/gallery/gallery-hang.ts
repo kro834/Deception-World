@@ -41,7 +41,7 @@ type Wall = {
 /** Height of the caption rail under every print. */
 export const GALLERY_RAIL = 44;
 
-// The three walls and their gaps match styles-gallery-wall.css.
+// styles-gallery-wall.css uses the phone wall up to 540px, the tablet's to 1020px.
 export const GALLERY_WALLS = {
   phone: { measure: 358, narrow: 288, gap: 10, row: 12, tile: 110, size: 236, low: 150, tall: 480, pace: 0.5, stack: 1.2, most: 3 },
   tablet: { measure: 764, narrow: 501, gap: 16, row: 18, tile: 132, size: 330, low: 190, tall: 560, pace: 0.3, stack: 0.35, most: 5 },
@@ -51,14 +51,32 @@ export const GALLERY_WALLS = {
 export type GalleryWall = keyof typeof GALLERY_WALLS;
 const NAMES = Object.keys(GALLERY_WALLS) as GalleryWall[];
 
-/** The reader's 余白 choice scales the preferred print; a spacious phone shows one work at a time. */
+/** The reader's 標準・コンパクト・ゆったり: the preferred print and the space around it. */
 function wallFor(name: GalleryWall, density: GalleryDensity): Wall {
   const wall = GALLERY_WALLS[name];
+  const spaced = (scale: number) => ({
+    gap: Math.round(wall.gap * scale),
+    row: Math.round(wall.row * scale),
+  });
   if (density === "compact")
-    return { ...wall, size: wall.size * 0.74, low: wall.low * 0.6, tall: wall.tall * 0.74 };
+    return { ...wall, ...spaced(0.7), size: wall.size * 0.74, low: wall.low * 0.6, tall: wall.tall * 0.74 };
   if (density === "spacious")
-    return { ...wall, size: wall.size * 1.42, most: name === "phone" ? 1 : wall.most };
+    // A spacious phone shows one work at a time.
+    return { ...wall, ...spaced(1.5), size: wall.size * 1.42, most: name === "phone" ? 1 : wall.most };
   return wall;
+}
+
+/** The gaps of every wall, for the grid itself. */
+export function galleryHangGaps(density: GalleryDensity): CSSProperties {
+  return Object.fromEntries(
+    NAMES.flatMap((name) => {
+      const { gap, row } = wallFor(name, density);
+      return [
+        [`--hang-${name}-gap`, `${gap}px`],
+        [`--hang-${name}-row`, `${row}px`],
+      ];
+    }),
+  );
 }
 
 /** Number of works in each column: [1, 2] is one print beside a stack. */
@@ -178,7 +196,7 @@ export function planGalleryWall(works: HangWork[], name: GalleryWall, density: G
 }
 
 const length = (share: number, shift: number) =>
-  `calc(${(share * 100).toFixed(3)}% ${shift < 0 ? "-" : "+"} ${Math.abs(shift).toFixed(2)}px)`;
+  `calc(${Number((share * 100).toFixed(3))}% ${shift < 0 ? "-" : "+"} ${Number(Math.abs(shift).toFixed(1))}px)`;
 
 /** Custom properties for every work: its width on each wall, and its offsets when it hangs lower. */
 export function hangGallery(works: HangWork[], density: GalleryDensity): CSSProperties[] {
@@ -212,4 +230,24 @@ export function hangGallery(works: HangWork[], density: GalleryDensity): CSSProp
     }
   }
   return styles as CSSProperties[];
+}
+
+/**
+ * The same plan for a page that plans again and again: a print whose place did
+ * not change gets its previous object back, so its card does not render anew
+ * when posts arrive or a title appears elsewhere on the wall.
+ */
+export function createGalleryHanger() {
+  let hung = new Map<string, CSSProperties>();
+  return (works: HangWork[], density: GalleryDensity) => {
+    const next = new Map<string, CSSProperties>();
+    const styles = hangGallery(works, density).map((style) => {
+      const key = JSON.stringify(style);
+      const kept = next.get(key) ?? hung.get(key) ?? style;
+      next.set(key, kept);
+      return kept;
+    });
+    hung = next;
+    return styles;
+  };
 }

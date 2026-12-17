@@ -23,7 +23,7 @@ import {
 } from "react";
 import { Heart } from "lucide-react";
 import type { GalleryDensity } from "./gallery-display-preferences";
-import { hangGallery } from "./gallery-hang";
+import { createGalleryHanger, galleryHangGaps } from "./gallery-hang";
 import { useGallerySelectionMotion } from "./gallery-selection-motion";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { gallerySelectFocus } from "./gallery-select-focus";
@@ -1545,14 +1545,15 @@ export function GalleryPage() {
   const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
   // The wall is planned from the aspect ratios alone. Only a title's presence
   // matters to it, so editing a title leaves every print where it hangs.
+  const [hangWorks] = useState(createGalleryHanger);
   const titledWorks = works.filter((work) => titles[work.id]).map((work) => work.id).join();
   const hangs = useMemo(() => {
     const titled = new Set(titledWorks.split(","));
-    return hangGallery(
+    return hangWorks(
       works.map(({ id, width, height }) => ({ width, height, titled: titled.has(id) })),
       display.preferences.density,
     );
-  }, [works, titledWorks, display.preferences.density]);
+  }, [hangWorks, works, titledWorks, display.preferences.density]);
   const cards = useMemo(() => works.map((work, index) => (
     <GalleryGridCard
       key={work.id}
@@ -2047,6 +2048,7 @@ export function GalleryPage() {
           <div
             className="gallery-grid"
             data-gallery-density={display.preferences.density}
+            style={galleryHangGaps(display.preferences.density)}
             ref={gridRef}
           >
             {cards}
