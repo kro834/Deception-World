@@ -259,6 +259,8 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
   const cracked = [make(W / 2, H / 2), make(W / 2, H / 2)];
   const broken = make(1, 1);
   let shards = [];
+  // The break still to be planned and painted, after the registration.
+  let unbroken = null;
   // The fire: a field of heat on the cells' grid and the rows above the
   // figure that it rises into, stepped every frame. The burning armour
   // feeds it; the heat climbs, wavers sideways and cools as it goes, so the
@@ -436,7 +438,10 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       fireGL.dispose();
       fireGL = null;
     }
-    breakArmour(standard, solid, reach);
+    unbroken = () => {
+      unbroken = null;
+      breakArmour(standard, solid, reach);
+    };
     // The armour's cells, on its outline (open above or beside) or inside
     // (the plates are cut from inside where there is any).
     const edges = [];
@@ -740,6 +745,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         return;
       }
       if (standard !== from || max !== to) register(standard, max);
+      unbroken?.();
       const poseChanged = u !== pose.progress;
       if (poseChanged) updatePose(u);
       ctx.globalAlpha = 1;
@@ -1123,11 +1129,16 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
     // fire when the scene leaves MAX, retaining the registered suits.
     resetHeat: quench,
     /** Registers the two suits ahead of the play (idle time): its first
-     * frame then reads nothing back. */
-    prepare(standard, max) {
-      if (!standard || !max || (standard === from && max === to)) return;
-      register(standard, max);
-      if (!layer) return;
+     * frame then reads nothing back. `inSteps`: only a share of it in this
+     * call; true while there is more to do. */
+    prepare(standard, max, inSteps = false) {
+      if (!standard || !max) return false;
+      if (standard !== from || max !== to) {
+        register(standard, max);
+        if (inSteps && unbroken) return true;
+      } else if (!unbroken) return false;
+      unbroken?.();
+      if (!layer) return false;
       layer.globalCompositeOperation = "source-over";
       layer.drawImage(standard, 0, 0, W, H);
       layer.drawImage(max, 0, 0, W, H);
@@ -1142,6 +1153,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       for (const canvas of cracked) layer.drawImage(canvas, 0, 0);
       layer.drawImage(broken, 0, 0);
       layer.clearRect(0, 0, W, H);
+      return false;
     },
     dispose() {
       fireGL?.dispose();
@@ -1162,6 +1174,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       ])
         c.width = c.height = 0;
       shards = [];
+      unbroken = null;
       from = to = null;
       plateCount = sparkCount = 0;
     },

@@ -52,6 +52,6 @@ export function createRexonanceMaxBlast(
     flashes?: boolean,
   ): void;
   resetHeat(): void;
-  prepare(standard: CanvasImageSource, max: CanvasImageSource): void;
+  prepare(standard: CanvasImageSource, max: CanvasImageSource, inSteps?: boolean): boolean;
   dispose(): void;
 };

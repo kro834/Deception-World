@@ -674,3 +674,28 @@ test("MAX's movie clips name the new beats in plain Japanese", () => {
   const blast = max.at(-1);
   assert.ok(blast.from <= MAX_SCROLL_BLAST[0] && blast.to >= MAX_SCROLL_BLAST[1]);
 });
+
+test("MAX's painter can be readied in two idle slices, and a draw in between finishes it", () => {
+  const whole = recordingDocument();
+  const stepped = recordingDocument();
+  const standard = {};
+  const max = {};
+  const a = createRexonanceMaxBlast(whole.document, SIZE, CORE, true);
+  const b = createRexonanceMaxBlast(stepped.document, SIZE, CORE, true);
+  const count = (from) => from.calls.filter((c) => c.method === "stroke").length;
+  assert.equal(a.prepare(standard, max), false);
+  assert.equal(b.prepare(standard, max, true), true, "the suits are registered, the break is left");
+  assert.ok(count(stepped) < count(whole));
+  assert.equal(b.prepare(standard, max, true), false);
+  assert.equal(count(stepped), count(whole), "the same break");
+  const { made } = stepped;
+  const before = { ...made };
+  assert.equal(b.prepare(standard, max, true), false);
+  assert.deepEqual(made, before, "nothing twice");
+  const c = recordingDocument();
+  const early = createRexonanceMaxBlast(c.document, SIZE, CORE, true);
+  early.prepare(standard, max, true);
+  early.draw(sink().ctx, 0.6, standard, max, 1, BOUNDS);
+  assert.equal(count(c), count(whole));
+  for (const blast of [a, b, early]) blast.dispose();
+});

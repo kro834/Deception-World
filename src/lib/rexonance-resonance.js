@@ -1722,7 +1722,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // end the frame is MAX's exact art.
   const maxSelected = () =>
     directRexonance && runway.dataset.form === "max" && Boolean(config.forms.max);
-  let maxBlast = null;
+  // (Being made in idle time: `warmedMax`.)
+  let maxBlast = null, warmedMax = null;
   // Where the two changes stand on the page: their own clock, which the lab's
   // direct playhead does without.
   const formPlay =
@@ -1769,8 +1770,14 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       const art = directArt.get(key)?.[key];
       if (!art) return;
       if (key === "max" && !maxBlast) {
-        maxBlast = createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
-        maxBlast.prepare(images.figure, art);
+        warmedMax ??= createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
+        // (Its second half in an idle slice of its own.)
+        if (warmedMax.prepare(images.figure, art, true)) {
+          warmBurn(key);
+          return;
+        }
+        maxBlast = warmedMax;
+        warmedMax = null;
       } else if (key === "ultra" && !ultraBurn) {
         ultraBurn = createRexonanceUltraBurn(document, config.size, config.core, coarse.matches);
         ultraBurn.prepare(images.figure, art);
@@ -4448,7 +4455,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     }
     // MAX: the finished standard suit burns in green fire and explodes apart.
     if (maxArt && turn > MAX_SCROLL_BLAST[0] && images.figure) {
-      maxBlast ??= createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
+      maxBlast ??=
+        warmedMax ?? createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
+      warmedMax = null;
       context.globalCompositeOperation = "source-over";
       const flash = !formPlay || formPlay.flash;
       maxBlast.draw(context, span(turn, MAX_SCROLL_BLAST), images.figure, maxArt, flameClock, null, flash);
@@ -5486,7 +5495,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     ultraBurn?.dispose();
     ultraBurn = null;
     maxBlast?.dispose();
-    maxBlast = null;
+    warmedMax?.dispose();
+    maxBlast = warmedMax = null;
     wire?.release();
     wire = null;
     releasePrimers();
