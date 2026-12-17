@@ -11,8 +11,11 @@ import {
   MAX_BLAST,
   createRexonanceMaxBlast,
   maxBlastChar,
+  maxBlastCracks,
+  maxBlastDraw,
   maxBlastFire,
   maxBlastFlash,
+  maxBlastGlowing,
   maxBlastHeat,
   maxBlastLit,
   maxBlastReach,
@@ -31,6 +34,8 @@ import {
   ULTRA_SCROLL_BURN,
 } from "../src/lib/rexonance-resonance.js";
 import { REXONANCE_MOVIE_CLIPS } from "../src/lib/rexonance-movie-clips.ts";
+import { planShards, shardOutline, shardSites } from "../src/lib/rexonance-max-shards.js";
+import { MAX_FIRE_FRAGMENT } from "../src/lib/rexonance-max-fire-shader.js";
 import { createRexonanceUltraBurn } from "../src/lib/rexonance-ultra-burn.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -212,6 +217,74 @@ test("the play's beats: kindle, the whole figure burns, white heat, the blast, M
   assert.equal(maxBlastHeat(B.quiet), 0);
 });
 
+test("the build-up: the reactor draws the fire in, the charred armour cracks, MAX glows from the blast", () => {
+  const B = MAX_BLAST;
+  // Drawn in only once the whole figure has burnt, all of it by the blast.
+  assert.ok(B.draw[0] > B.front[1] && B.draw[1] <= B.burst);
+  assert.equal(maxBlastDraw(B.draw[0]), 0);
+  assert.ok(maxBlastDraw(B.burst - 0.001) > 0.99);
+  assert.equal(maxBlastDraw(B.burst), 0, "let go at the blast");
+  // (The shader keeps the same beats.)
+  assert.ok(MAX_FIRE_FRAGMENT.includes(`u < ${B.burst} ? smoothstep(${B.draw[0]}, ${B.draw[1]}, u)`));
+  assert.ok(MAX_FIRE_FRAGMENT.includes(`(u - ${B.burst}) / 0.17`));
+  // The cracks run from the reactor outward, in armour already charred.
+  assert.ok(B.cracks[0] >= B.front[1] && B.cracks[1] <= B.burst);
+  assert.equal(maxBlastCracks(B.cracks[0], 0), 0);
+  for (let u = B.cracks[0]; u < B.cracks[1]; u += 0.01)
+    assert.ok(maxBlastCracks(u, 0) >= maxBlastCracks(u, 1));
+  assert.equal(maxBlastCracks(B.burst, 1), 1);
+  // MAX is at his own colours well before the exact art.
+  assert.equal(maxBlastGlowing(B.reveal[0] - 0.001), 0);
+  assert.equal(maxBlastGlowing(B.reveal[0]), 1);
+  assert.equal(maxBlastGlowing(B.glow[1]), 0);
+  assert.ok(B.glow[1] < B.clear[1]);
+});
+
+test("the old armour breaks into shards of itself: every piece from its own place, none lost, none moved at rest", () => {
+  const size = { width: 571, height: 1040 };
+  const core = [284.2, 275.3];
+  const cols = 108;
+  const rows = 197;
+  // A body: wider at the shoulders, two legs.
+  const solid = (i) => {
+    const x = (((i % cols) + 0.5) * size.width) / cols;
+    const y = ((Math.floor(i / cols) + 0.5) * size.height) / rows;
+    return Math.abs(x - 285) < (y < 500 ? 190 : 130) && (y < 620 || Math.abs(x - 285) > 35);
+  };
+  for (const coarse of [false, true]) {
+    const plan = planShards(size, core, cols, rows, solid, coarse);
+    assert.deepEqual(plan, planShards(size, core, cols, rows, solid, coarse), "the same break every time");
+    assert.ok(plan.pieces.length >= (coarse ? 40 : 70) && plan.pieces.length <= (coarse ? 90 : 140), `${plan.pieces.length}`);
+    // The pieces are Voronoi cells: together they cover the armour once.
+    const area = (shape) => {
+      let sum = 0;
+      for (let k = 0; k < shape.length; k += 2) {
+        const n = (k + 2) % shape.length;
+        sum += shape[k] * shape[n + 1] - shape[n] * shape[k + 1];
+      }
+      return Math.abs(sum) / 2;
+    };
+    const sites = shardSites(size, core, coarse);
+    const box = [-60, -60, size.width + 60, size.height + 60];
+    let whole = 0;
+    for (let i = 0; i < sites.length / 2; i += 1) whole += area(shardOutline(sites, i, box));
+    assert.ok(Math.abs(whole - 691 * 1160) < 1, "no gap and no overlap");
+    const inside = (x, y) => plan.pieces.some((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h);
+    for (let i = 0; i < cols * rows; i += 7)
+      if (solid(i)) assert.ok(inside((((i % cols) + 0.5) * size.width) / cols, ((Math.floor(i / cols) + 0.5) * size.height) / rows));
+    for (const [k, p] of plan.pieces.entries()) {
+      // Each keeps its own place on the sheet…
+      assert.ok(p.sx >= 0 && p.sy >= 0 && p.sx + p.tw <= plan.width && p.sy + p.th <= plan.height);
+      for (const o of plan.pieces.slice(k + 1))
+        assert.ok(p.sx + p.tw <= o.sx || o.sx + o.tw <= p.sx || p.sy + p.th <= o.sy || o.sy + o.th <= p.sy);
+      // …and leaves away from the reactor, never through MAX.
+      if (Math.hypot(p.cx - core[0], p.cy - core[1]) > 160)
+        assert.ok(p.dx * (p.cx - core[0]) + p.dy * (p.cy - core[1]) > 0);
+    }
+    assert.ok(plan.width * plan.height <= 1.3e6, "a small sheet");
+  }
+});
+
 test("the fire is Rexonance's forest green: never gold, never lime, pale only at its core", () => {
   const rgb = (t) => maxFlameColour(t).match(/\d+/g).slice(0, 3).map(Number);
   for (let t = 0; t <= 1.0001; t += 0.05) {
@@ -374,7 +447,10 @@ test("changing either suit at the same MAX progress invalidates the old mask geo
     calls.length = 0;
     blast.draw(ctx, 0.6, standard, max, 1, BOUNDS);
     // The reveal mask erases the old armour and seats MAX through the same canvas.
-    const masks = calls.filter((c) => c.method === "drawImage" && c.mode === "destination-in");
+    // (At the figure's size: the cracks are cut on sheets of half of it.)
+    const masks = calls.filter(
+      (c) => c.method === "drawImage" && c.mode === "destination-in" && c.args[3] === SIZE.width,
+    );
     assert.equal(masks.length, 4, "char, glow, then two reveal passes");
     const mask = masks.at(-1).args[0];
     assert.equal(masks.at(-2).args[0], mask);
