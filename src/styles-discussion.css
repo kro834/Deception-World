@@ -586,6 +586,26 @@
   margin-block-start: 1rem;
 }
 
+/* Every card ends up with its two counts and the sign-in line (32px, then 44px
+   between 0.75rem margins). Their room is kept from the start: the card stood
+   at its heading until the reader came to it, then grew 69px, lost 21px and
+   grew 68px, moving what stands below it at the end of every page. */
+.discussion-page {
+  --disc-answer: calc(76px + 1.5rem);
+}
+
+.discussion-page > h2:last-child {
+  margin-block-end: var(--disc-answer);
+}
+
+.site-discussion .discussion-page > h2:last-child {
+  margin-block-end: calc(1rem + var(--disc-answer));
+}
+
+.discussion-page > .discussion-content {
+  min-block-size: var(--disc-answer);
+}
+
 .discussion-picture-index {
   margin-block-start: 0.85rem;
 }
