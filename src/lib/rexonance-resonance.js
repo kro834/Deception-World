@@ -5047,6 +5047,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         if (!playing && !burningAt(lastProgress)) return;
         stepChange(lastProgress, progress, elapsed);
         const ended = playing && !formPlay.playing;
+        // (Out of sight it waits: nothing to draw.)
+        if (!ended && !burningAt(lastProgress)) return;
         // At rest the fire keeps flowing (the HUD, the governor and the
         // calm timer stay as the last moving frame left them). A change is
         // the scene's finest moment: never at the resting fire's half rate.
