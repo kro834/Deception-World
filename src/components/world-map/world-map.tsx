@@ -670,9 +670,9 @@ export function WorldMap({
     event: { clientX: number; clientY: number; detail: number; target: EventTarget },
     own: string,
   ) => {
-    if (event.detail === 0 || !(event.target as Element).classList?.contains("wm-node-hit")) {
-      return own;
-    }
+    // Only the dial's round targets can overlap. A desktop row is its own
+    // record's from end to end, however close another row's disc may be.
+    if (event.detail === 0 || !(event.target as Element).matches("circle.wm-node-hit")) return own;
     let best = own;
     let bestDistance = Infinity;
     landMap(svgRef.current);
@@ -1622,7 +1622,11 @@ export function WorldMap({
                     </button>
                   </div>
                   {groups.length > 1 && (
-                    <div className="wm-neighbor-pages wm-neighbor-groups">
+                    <div
+                      className="wm-neighbor-pages wm-neighbor-groups"
+                      role="group"
+                      aria-label="図に表示する接続"
+                    >
                       {groups.map((group) => {
                         const first = neighborhood.indexOf(group.nodes[0]);
                         return (

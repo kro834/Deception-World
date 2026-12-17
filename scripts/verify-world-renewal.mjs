@@ -153,6 +153,19 @@ try {
   };
   const overlaps = await page.locator(".wm-canvas svg").evaluate(drawnOverlaps);
   assert.deepEqual(overlaps, [], "default graph labels overlap");
+  // A row is its own record's from end to end, even where the curved orbit
+  // brings another row's disc closer (2026-12-17).
+  const row = page.locator('.wm-node[data-node-id="form:saga:multi"]');
+  await row.locator("rect").evaluate((rect) => rect.scrollIntoView({ block: "center", behavior: "instant" }));
+  const far = await row.locator("rect").evaluate((rect) => {
+    const box = rect.getBoundingClientRect();
+    return { x: box.left + 3, y: box.bottom - 1.5 };
+  });
+  await page.mouse.click(far.x, far.y);
+  await page.waitForFunction(() => document.querySelector(".wm-node.is-selected")?.dataset.nodeId !== "person:yuma");
+  assert.equal(await page.locator(".wm-node.is-selected").getAttribute("data-node-id"), "form:saga:multi");
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector(".wm-node.is-selected")?.dataset.nodeId === "person:yuma");
   await page.setViewportSize({ width: 1014, height: 768 });
   const edgeLabels = page.locator(".wm-canvas[data-compact=false] svg");
   await page.waitForFunction(() => {
