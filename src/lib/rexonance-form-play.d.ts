@@ -25,5 +25,6 @@ export function createFormPlay(options: {
     rate?: number,
   ): number;
   approach(at: number, seen: boolean): void;
+  owes(form: string | undefined): boolean;
   reset(): void;
 };

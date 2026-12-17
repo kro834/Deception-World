@@ -140,15 +140,25 @@ test("a long task slows it; its flash shines once a second at most, never in rev
   assert.equal(play.flash, true);
 });
 
-test("before the scene can draw: the standard suit seen is the change owed, the end reached is not", () => {
+test("before the scene can draw: the suit seen under the kindle is the change owed, until it is left behind", () => {
   const inside = make();
   inside.approach(0.4, true);
   inside.approach(0.95, true);
   assert.equal(inside.step("max", 0.95, 16, true, true), 0);
   assert.equal(inside.playing, true);
+  // Flung to the runway's end meanwhile, it is still owed; left behind, not.
+  const flung = make();
+  flung.approach(0.4, true);
+  flung.approach(1, true);
+  assert.equal(flung.owes("max"), true);
+  assert.equal(flung.owes("standard"), false, "only MAX and ULTRA change here");
+  assert.equal(flung.step("max", 1, 16, true, true), 0);
+  assert.equal(flung.playing, true);
   const past = make();
   past.approach(0.4, true);
+  past.approach(1, false);
   past.approach(1, true);
+  assert.equal(past.owes("max"), false);
   assert.equal(past.step("max", 1, 16, true, true), 1);
   const unseen = make();
   unseen.approach(0, false);

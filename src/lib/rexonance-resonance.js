@@ -5275,7 +5275,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // finished still exactly as before.
   const standIn = () => {
     if (live || !motionAllowed()) return;
-    if (!nearPast) showLoading();
+    // (A reader flung through it from above is past its end too: MAX or
+    // ULTRA does not stand there before its change has played.)
+    if (!nearPast || formPlay?.owes(runway.dataset.form)) showLoading();
     else if (runway.dataset.rznState === "loading") restHud();
   };
   // The field's score from the plan's beats: the four DEUS！ groups, the

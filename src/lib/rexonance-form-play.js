@@ -121,11 +121,16 @@ export function createFormPlay({ kindle, end, forms }) {
       return u;
     },
     /** Before the scene can draw (its assets still on the way): a reader who
-     * sees the suit under the kindle is owed the change; one who has reached
-     * the runway's end meanwhile already sees the finished form. */
+     * sees the suit under the kindle is owed the change, however far the
+     * scroll has run when it can; one who has left it behind is not. */
     approach(at, seen) {
-      if (at >= 1) state = UNSEEN;
-      else if (at <= kindle && seen) state = READY;
+      if (!seen) state = UNSEEN;
+      else if (at <= kindle) state = READY;
+    },
+    /** The change into `form` is owed: the finished form is not to be shown
+     * ahead of it. */
+    owes(form) {
+      return state === READY && Boolean(forms[form]);
     },
     /** What came before is not known any more (the scene went still). */
     reset() {
