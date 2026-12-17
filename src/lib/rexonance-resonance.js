@@ -143,6 +143,9 @@ export function mountRexonanceResonance(page, environment = window) {
       name,
       environment.setTimeout(() => {
         timers.delete(name);
+        // A played hit lets its element go: the P14 comparison replaces its
+        // read-outs with each baseline, and the map kept every old one.
+        if (!timers.size) flags.delete(element);
         if (!disposed) element.removeAttribute(name);
       }, ms),
     );
