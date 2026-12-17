@@ -20,6 +20,14 @@ test("DW Relay is a small, self-hosted WOFF2 display asset", () => {
     assert.doesNotMatch(css, /@font-face/, path);
     assert.match(css, /"DW Relay", var\(--/, path);
   }
+  // Saga Cinema's own face, for the same reason.
+  assert.match(
+    faces,
+    /font-family: "Saga Michroma";\s*src: url\("\/saga-cinema-assets\/michroma-latin\.woff2"\) format\("woff2"\);\s*font-display: swap;/,
+  );
+  const cinema = read("src/components/saga-cinema/saga-cinema.css");
+  assert.doesNotMatch(cinema, /@font-face/);
+  assert.match(cinema, /--saga-tech:'Saga Michroma'/);
   assert.ok(!read("src/styles-opening-fonts.css").includes(facePath));
 });
 
