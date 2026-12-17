@@ -481,6 +481,8 @@ export function WorldMap({
       const height = Math.round(box.height);
       const { size: last, node, q, kind, view } = graph.current;
       if (!width || !height || (last.width === width && last.height === height)) return;
+      // A flight under way is aimed at the old size's places.
+      landMap(svg);
       const fit = fitToCanvas(view, { width, height });
       if (fit !== view) setCamera({ node, view: fit });
       const active = document.activeElement;

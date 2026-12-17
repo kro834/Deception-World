@@ -165,6 +165,7 @@ try {
   await page.waitForFunction(() => document.querySelector(".wm-node.is-selected")?.dataset.nodeId !== "person:yuma");
   assert.equal(await page.locator(".wm-node.is-selected").getAttribute("data-node-id"), "form:saga:multi");
   await page.goBack();
+  // The flight back is still under way here: a new size must land it.
   await page.waitForFunction(() => document.querySelector(".wm-node.is-selected")?.dataset.nodeId === "person:yuma");
   await page.setViewportSize({ width: 1014, height: 768 });
   const edgeLabels = page.locator(".wm-canvas[data-compact=false] svg");
