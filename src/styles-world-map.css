@@ -646,6 +646,10 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
   cursor: default;
 }
 
+.wm-neighbor-pages:not(.wm-neighbor-groups) > button {
+  block-size: 44px;
+}
+
 /* The dial's groups: each turns it to that group's first record. */
 .wm-page .wm-neighbor-groups {
   display: flex;
