@@ -88,7 +88,10 @@ test("other routes reuse the five corrected faces already in the core snapshot",
   assert.match(deferred, /import localCoreFaces from "@\/styles-font-subsets-core\.css\?url"/);
   assert.match(deferred, /useDeferredFaces\(coreFaces, localCoreFaces\)/);
   assert.match(deferred, /useDeferredFaces\(displayFaces, localDisplayFaces\)/);
-  assert.deepEqual(faceBlocks(metric), expected, "the twin sheet is the snapshot's non-Noto faces, verbatim");
+  // The site's own DW Relay follows them (dw-relay.test.mjs).
+  const twin = faceBlocks(metric);
+  assert.match(twin.pop(), /font-family: "DW Relay";/);
+  assert.deepEqual(twin, expected, "the twin sheet is the snapshot's non-Noto faces, verbatim");
 });
 
 test("Zen Kaku Gothic New is served from this origin with the same overrides on every face", () => {

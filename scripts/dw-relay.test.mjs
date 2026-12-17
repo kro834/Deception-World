@@ -10,10 +10,15 @@ test("DW Relay is a small, self-hosted WOFF2 display asset", () => {
   assert.equal(font.toString("ascii", 0, 4), "wOF2");
   assert.equal(font.readUInt32BE(8), font.length);
   assert.ok(font.length <= 4096);
+  // One declaration, in a sheet every route keeps. In a route's own sheet it
+  // arrived on the page being left and laid all of that page out again.
+  const faces = read("src/styles-site-metric-faces.css");
+  assert.equal(faces.split(facePath).length, 2);
+  assert.match(faces, /font-family: "DW Relay";[\s\S]*?font-display: swap;[\s\S]*?unicode-range: U\+0020-007E;/);
   for (const path of ["src/styles-command-deck-works.css", "src/styles-world-artwork-stage.css"]) {
     const css = read(path);
-    assert.equal(css.split(facePath).length, 2, path);
-    assert.match(css, /font-family: "DW Relay";[\s\S]*?font-display: swap;[\s\S]*?unicode-range: U\+0020-007E;/);
+    assert.doesNotMatch(css, /@font-face/, path);
+    assert.match(css, /"DW Relay", var\(--/, path);
   }
   assert.ok(!read("src/styles-opening-fonts.css").includes(facePath));
 });
