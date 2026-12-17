@@ -83,6 +83,19 @@ test("the next-episode teaser switches stills and the last page holds empty fram
   assert.doesNotMatch(page, /<video|youtube|iframe/i);
 });
 
+test("the gallery prints no caption text under its stills; the teaser keeps its labels", () => {
+  // Owner (2026-12-17): 画像集の説明文を廃止. The labels stay as accessible names only.
+  const gallery = /<GlimpseSwitcher\s+key=\{page\.no\}[\s\S]*?\/>/.exec(page)?.[0] ?? "";
+  assert.match(gallery, /glimpses=\{page\.stills\}/);
+  assert.match(gallery, /showLabel=\{false\}/);
+  const teaser = /<GlimpseSwitcher\s+key=\{next\.no\}[\s\S]*?\/>/.exec(page)?.[0] ?? "";
+  assert.match(teaser, /glimpses=\{episodeGlimpses\(next\)\}/);
+  assert.doesNotMatch(teaser, /showLabel/);
+  assert.match(page, /\{showLabel \? current\.label : null\}/);
+  // A single still has no counter either, so its caption bar is not rendered at all.
+  assert.match(page, /\{showTabs \|\| showLabel \? \(\s*<p className=\{`ep-glimpse-caption/);
+});
+
 test("the route serves /world/ep/NN outside the World layout and rejects unknown numbers", () => {
   const route = read("../src/routes/world_.ep.$no.tsx");
   assert.match(route, /createFileRoute\("\/world_\/ep\/\$no"\)/);

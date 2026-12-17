@@ -65,17 +65,21 @@ function EpisodeTitle({ page }: { page: EpisodePageData }) {
 
 /**
  * Switch stills through thumbnail tabs, the arrow keys, or the side buttons.
+ * `showLabel={false}` prints no caption text under the picture: the labels stay
+ * as the tabs' and the picture's accessible names only.
  */
 function GlimpseSwitcher({
   glimpses,
   label,
   fullFrame = false,
+  showLabel = true,
   discussionEnabled = false,
   initialIndex = 0,
 }: {
   glimpses: readonly EpisodeGlimpse[];
   label: string;
   fullFrame?: boolean;
+  showLabel?: boolean;
   discussionEnabled?: boolean;
   initialIndex?: number;
 }) {
@@ -148,8 +152,8 @@ function GlimpseSwitcher({
   const count = glimpses.length;
   const showTabs = count > 1 || !fullFrame;
   // The step buttons and a swipe change the picture while focus stays where
-  // it was, so the new picture is announced: its label and its place, the
-  // words already on the page. Tabs announce themselves and write nothing here.
+  // it was, so the new picture is announced: its label and its place.
+  // Tabs announce themselves and write nothing here.
   const [announced, setAnnounced] = useState("");
   const go = (next: number) => {
     const target = (next + count) % count;
@@ -237,14 +241,16 @@ function GlimpseSwitcher({
           loading="lazy"
           decoding="async"
         />
-        <p className={`ep-glimpse-caption${imageDiscussion ? " discussion-still-caption" : ""}`}>
-          {showTabs ? (
-            <span>
-              {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-            </span>
-          ) : null}
-          {current.label}
-        </p>
+        {showTabs || showLabel ? (
+          <p className={`ep-glimpse-caption${imageDiscussion ? " discussion-still-caption" : ""}`}>
+            {showTabs ? (
+              <span>
+                {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+              </span>
+            ) : null}
+            {showLabel ? current.label : null}
+          </p>
+        ) : null}
         {imageDiscussion && (
           <ImageDiscussion
             key={imageDiscussion.anchor}
@@ -730,6 +736,7 @@ export function EpisodePage({ no }: { no: string }) {
             initialIndex={saved?.galleryIndex}
             label={`EP.${page.no}の画像集`}
             fullFrame
+            showLabel={false}
             discussionEnabled={no === "06"}
           />
         </section>
