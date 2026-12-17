@@ -76,6 +76,79 @@ async function backAfterCommit(page) {
   assert.equal(await page.evaluate(() => history.state.__TSR_key), key);
 }
 
+const quiet = (page) =>
+  page.waitForFunction(
+    () =>
+      history.state?.__TSR_key &&
+      !document.querySelector(
+        "html[data-loading], html[data-route-cover], html[data-route-scroll-settling], .load-gate",
+      ),
+  );
+
+async function follow(page, href, keyboard = false) {
+  await openMenu(page);
+  await showMenuRow(page, `a[href="${href}"]`);
+  const row = page.locator(`#site-side-panel a[href="${href}"]:visible`).first();
+  if (keyboard) await row.press("Enter");
+  else await row.click();
+}
+
+/** 2026-12-17: reload another page, then go Back. This document has loaded none
+ * of the returned page: the episode opened at its top, and the World at its
+ * footer, carried there by scroll anchoring as 27,000 px mounted above it. */
+async function backToColdPage(page, path, y) {
+  await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded" });
+  await quiet(page);
+  const read = () =>
+    page.evaluate(() => ({
+      y: Math.round(scrollY),
+      height: document.documentElement.scrollHeight,
+      loading: !!document.querySelector("[data-annex-pending]"),
+    }));
+  const rest = async () => {
+    let last = await read();
+    for (let still = 0, left = 80; still < 4 && left > 0; left -= 1) {
+      await page.waitForTimeout(150);
+      const now = await read();
+      still = !now.loading && now.y === last.y && now.height === last.height ? still + 1 : 0;
+      last = now;
+    }
+    return last;
+  };
+  // (The page can still be held at its opening screen: until it takes.)
+  await page.waitForFunction((top) => {
+    scrollTo({ top, behavior: "instant" });
+    return Math.abs(scrollY - top) < 2;
+  }, y);
+  const left = await rest();
+  assert.ok(left.y > 1000, `${path} was read away from its top (${left.y})`);
+  await follow(page, "/library");
+  await page.waitForURL("**/library");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await quiet(page);
+  await page.goBack({ waitUntil: "commit" });
+  await page.waitForURL(new URL(path, base).href);
+  const back = await rest();
+  assert.ok(Math.abs(back.y - left.y) <= 4, `${path}: read to ${left.y}, returned to ${back.y}`);
+  return { path, read: left.y, returned: back.y };
+}
+
+/** A World entry whose chapter mounts after the page still takes the keyboard. */
+async function keyboardToLateEntry(page) {
+  const href = "/world#wa-person-azato";
+  await page.goto(new URL("/library", base).href, { waitUntil: "domcontentloaded" });
+  await quiet(page);
+  await follow(page, href, true);
+  await page.waitForURL(`**${href}`);
+  await page.waitForFunction(() => {
+    const entry = document.getElementById("wa-person-azato");
+    return entry && entry === document.activeElement;
+  });
+  const top = await page.evaluate(() => document.activeElement.getBoundingClientRect().top);
+  assert.ok(top >= 0 && top < page.viewportSize().height, `the focused entry is on screen (${top})`);
+  return { href, top: Math.round(top) };
+}
+
 try {
   for (const viewport of [
     { name: "desktop", width: 1280, height: 800 },
@@ -151,6 +224,23 @@ try {
       viewport: viewport.name,
       check: "same-page menu aligns the section without a cover",
       top: landing,
+    });
+
+    for (const [path, y] of [
+      ["/world/ep/07", 2500],
+      ["/world", 11_000],
+      ["/world", 30_000],
+    ]) {
+      results.push({
+        viewport: viewport.name,
+        check: "Back after a reload returns to the reading place",
+        ...(await backToColdPage(page, path, y)),
+      });
+    }
+    results.push({
+      viewport: viewport.name,
+      check: "keyboard focus reaches a World entry that mounts after the page",
+      ...(await keyboardToLateEntry(page)),
     });
     await context.close();
   }
