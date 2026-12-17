@@ -114,11 +114,19 @@ export const DOSSIER_STYLESHEET_LINKS: RouteStylesheetLink[] = [
 
 // Episode feature pages share the dossier header and its chrome. The
 // character-file reading sheets and record popups are separate destinations.
+// The ring, stage, tablet and zenith sheets scope every rule to
+// [data-family="dossier"], which an episode page (family "utility") never
+// is: they would only delay its first paint. A dossier opened from an
+// episode page links them itself, in the dossier's own order.
 export const EPISODE_STYLESHEET_LINKS = DOSSIER_STYLESHEET_LINKS.filter(
   ({ href }) =>
     href !== pickupCinemaCssUrl &&
     href !== personReadingCssUrl &&
-    href !== dossierReadingCssUrl,
+    href !== dossierReadingCssUrl &&
+    href !== ringDossierCssUrl &&
+    href !== stageDossierCssUrl &&
+    href !== tabletDossierCssUrl &&
+    href !== dossierZenithCssUrl,
 );
 
 // A stylesheet stays in the document after its route is left, and a new one

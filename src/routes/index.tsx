@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { loadDashboard } from "@/components/command-deck/command-deck-loader";
+import { HomeSideMenu } from "@/components/command-deck/home-side-menu";
 import { serverDashboard } from "@/components/command-deck/command-deck-ssr";
 import { DeferredDisplayFonts } from "@/components/site-display-fonts";
 import { importWithRetry } from "@/lib/chunk-retry.js";
@@ -131,21 +132,34 @@ function Home() {
       {opensWith(search) ? (
         <TitleSequence />
       ) : (
-        <>
-          <DeferredDisplayFonts />
-          <CommandDeck
-            documentLead={search.view !== "works"}
-            onReplay={() => {
-              try {
-                window.sessionStorage.setItem("dw-opening-replay", "1");
-              } catch {
-                // Without session storage the title already plays on every visit.
-              }
-              void navigate({ search: { opening: true } });
-            }}
-          />
-        </>
+        <Dashboard
+          documentLead={search.view !== "works"}
+          onReplay={() => {
+            try {
+              window.sessionStorage.setItem("dw-opening-replay", "1");
+            } catch {
+              // Without session storage the title already plays on every visit.
+            }
+            void navigate({ search: { opening: true } });
+          }}
+        />
       )}
     </Suspense>
+  );
+}
+
+// Owner (2026-12-17, O3): the dashboard carries the site's side menu. It
+// mounts with the dashboard only, so the opening before it is untouched, and
+// its code follows the dashboard's first paint (home-side-menu.tsx).
+function Dashboard({ documentLead, onReplay }: { documentLead: boolean; onReplay: () => void }) {
+  return (
+    <>
+      <DeferredDisplayFonts />
+      <HomeSideMenu>
+        {(menuTrigger) => (
+          <CommandDeck documentLead={documentLead} onReplay={onReplay} menuTrigger={menuTrigger} />
+        )}
+      </HomeSideMenu>
+    </>
   );
 }

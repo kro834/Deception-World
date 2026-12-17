@@ -289,7 +289,8 @@ test("the surge layer: one way out of a leave, and nothing of it left behind", (
   );
   assert.match(
     read("src/styles-rexonance-zenith.css"),
-    /> :is\(\.rzn-canvas, \.rzn-field\) \{\s*transition: opacity 240ms/,
+    // Owner 2026-12-17 (O5): the fade carries its menu gate on the canvases.
+    /> :is\(\.rzn-canvas, \.rzn-field\):not\(\[inert\], \[inert\] \*\) \{\s*transition: opacity 240ms/,
   );
   assert.match(
     surge,

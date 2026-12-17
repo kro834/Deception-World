@@ -889,8 +889,8 @@ html[data-world-effects="economy"] .discussion-content [role="alert"] {
   }
 }
 
-html:is([data-loading], [data-side-menu-open], [data-dialog-open])
-  :is(.discussion-mark-layer, .discussion-poster-mark) {
+html:is([data-loading], [data-dialog-open]) :is(.discussion-mark-layer, .discussion-poster-mark),
+html :is(.discussion-mark-layer, .discussion-poster-mark):is([inert], [inert] *) {
   visibility: hidden;
 }
 

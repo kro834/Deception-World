@@ -1384,74 +1384,60 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
    motion. Band rules, brackets and note ticks stay static. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page[data-motion-ready="true"]
-      .rxs-section-heading {
+      .rxs-section-heading:not([inert], [inert] *) {
       view-timeline: --sc-chapter block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page[data-motion-ready="true"]
-      .rxs-footer {
+      .rxs-footer:not([inert], [inert] *) {
       view-timeline: --sc-end block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page[data-motion-ready="true"]
       .rxs-system-grid
-      article {
+      article:not([inert], [inert] *) {
       view-timeline: --sc-tile block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page[data-motion-ready="true"]
       .rxs-section-heading
-      > p::before {
+      > p:not([inert], [inert] *)::before {
       transform-origin: 100% 50%;
       animation: sc-draw cubic-bezier(0.65, 0, 0.35, 1) both;
       animation-timeline: --sc-chapter;
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page[data-motion-ready="true"]
       .rxs-section-heading
-      > p::after {
+      > p:not([inert], [inert] *)::after {
       transform-origin: 0 50%;
       animation: sc-draw cubic-bezier(0.65, 0, 0.35, 1) both;
       animation-timeline: --sc-chapter;
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page[data-motion-ready="true"]
-      .rxs-footer::before {
+      .rxs-footer:not([inert], [inert] *)::before {
       transform-origin: 0 50%;
       animation: sc-draw cubic-bezier(0.65, 0, 0.35, 1) both;
       animation-timeline: --sc-end;
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page[data-motion-ready="true"]
       .rxs-system-grid
       article
       header
-      span {
+      span:not([inert], [inert] *) {
       animation: sc-step cubic-bezier(0.16, 1, 0.3, 1) both;
       animation-timeline: --sc-tile;
       animation-range: entry 0% entry 90%;

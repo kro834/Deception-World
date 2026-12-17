@@ -390,6 +390,10 @@ for (const [engine, type, device] of browsers) {
             null,
             { timeout: 3000 },
           );
+          // C1 (2026-12-17): a press in the first 350ms the menu is on
+          // screen is a double tap's second tap and starts no swipe. A
+          // reader's closing swipe comes after it has seen the menu.
+          await page.waitForTimeout(400);
           const panel = page.locator("#site-side-panel");
           const box = await panel.boundingBox();
           const landscape = viewport.name.includes("landscape");

@@ -6,8 +6,10 @@
 // the Chrome channel for Playwright; a source path limits it to that set, a
 // variant's own path to that one file). A variant with `from` is drawn from
 // that larger supplied file of the same picture instead of the set's source.
-// The variants and their slots are listed in src/lib/thumbnail-images.ts.
+// The variants and their slots are listed in src/lib/thumbnail-images.ts
+// (the side menu's own copies in src/lib/atlas-scene-image.ts).
 import { readFileSync, writeFileSync } from "node:fs";
+import { ATLAS_IMAGE_SETS } from "../src/lib/atlas-scene-image.ts";
 import {
   CIEL_BUTTON_IMAGE,
   EPISODE_THUMBNAILS,
@@ -24,6 +26,7 @@ const sets = [
   [CIEL_BUTTON_IMAGE, 0.9],
   ...Object.values(LAUNCHER_TILE_IMAGES).map((set) => [set, 0.84]),
   ...Object.values(ZEUS_BUTTON_IMAGES).map((set) => [set, 0.86]),
+  ...ATLAS_IMAGE_SETS.map((set) => [set, 0.84]),
 ];
 const only = process.argv[2];
 for (const [set, quality] of sets) {

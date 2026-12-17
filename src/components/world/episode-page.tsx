@@ -65,17 +65,21 @@ function EpisodeTitle({ page }: { page: EpisodePageData }) {
 
 /**
  * Switch stills through thumbnail tabs, the arrow keys, or the side buttons.
+ * `showLabel={false}` prints no caption text under the picture: the labels stay
+ * as the tabs' and the picture's accessible names only.
  */
 function GlimpseSwitcher({
   glimpses,
   label,
   fullFrame = false,
+  showLabel = true,
   discussionEnabled = false,
   initialIndex = 0,
 }: {
   glimpses: readonly EpisodeGlimpse[];
   label: string;
   fullFrame?: boolean;
+  showLabel?: boolean;
   discussionEnabled?: boolean;
   initialIndex?: number;
 }) {
@@ -147,15 +151,20 @@ function GlimpseSwitcher({
   }, [discussionEnabled, glimpses]);
   const count = glimpses.length;
   const showTabs = count > 1 || !fullFrame;
-  const go = (next: number) => setIndex((next + count) % count);
+  // The step buttons and a swipe change the picture while focus stays where
+  // it was, so the new picture is announced: its label and its place.
+  // Tabs announce themselves and write nothing here.
+  const [announced, setAnnounced] = useState("");
+  const go = (next: number) => {
+    const target = (next + count) % count;
+    setIndex(target);
+    setAnnounced(`${glimpses[target].label} ${target + 1} / ${count}`);
+  };
   const stageRef = useRef<HTMLDivElement>(null);
   useEffect(
-    () =>
-      watchArtworkStage(
-        stageRef.current,
-        count > 1 ? (step) => setIndex((index + step + count) % count) : null,
-      ),
-    [count, index],
+    () => watchArtworkStage(stageRef.current, count > 1 ? (step) => go(index + step) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- go is rebuilt on every render from these.
+    [count, glimpses, index],
   );
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -232,14 +241,16 @@ function GlimpseSwitcher({
           loading="lazy"
           decoding="async"
         />
-        <p className={`ep-glimpse-caption${imageDiscussion ? " discussion-still-caption" : ""}`}>
-          {showTabs ? (
-            <span>
-              {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-            </span>
-          ) : null}
-          {current.label}
-        </p>
+        {showTabs || showLabel ? (
+          <p className={`ep-glimpse-caption${imageDiscussion ? " discussion-still-caption" : ""}`}>
+            {showTabs ? (
+              <span>
+                {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+              </span>
+            ) : null}
+            {showLabel ? current.label : null}
+          </p>
+        ) : null}
         {imageDiscussion && (
           <ImageDiscussion
             key={imageDiscussion.anchor}
@@ -269,6 +280,11 @@ function GlimpseSwitcher({
           </>
         ) : null}
       </div>
+      {count > 1 ? (
+        <p className="ep-visually-hidden" aria-live="polite" aria-atomic="true">
+          {announced}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -537,7 +553,7 @@ export function EpisodePage({ no }: { no: string }) {
           />
         </figure>
         <div className="ep-hero-copy">
-          <p className="ep-kicker">
+          <p className="ep-kicker" lang="en">
             DECEPTION WORLD <span aria-hidden="true">/</span> EPISODE {page.no}
           </p>
           <h1 id="episode-title" tabIndex={-1} data-skip-native-target="">
@@ -602,7 +618,7 @@ export function EpisodePage({ no }: { no: string }) {
         aria-labelledby="ep-story-title"
       >
         <div className="ep-section-heading">
-          <span>STORY</span>
+          <span aria-hidden="true">STORY</span>
           <h2 id="ep-story-title">あらすじ</h2>
         </div>
         {page.synopsis.length ? (
@@ -650,7 +666,7 @@ export function EpisodePage({ no }: { no: string }) {
         aria-labelledby="ep-guide-title"
       >
         <div className="ep-section-heading">
-          <span>GUIDE</span>
+          <span aria-hidden="true">GUIDE</span>
           <h2 id="ep-guide-title">解説</h2>
         </div>
         <div className="ep-guide">
@@ -720,6 +736,7 @@ export function EpisodePage({ no }: { no: string }) {
             initialIndex={saved?.galleryIndex}
             label={`EP.${page.no}の画像集`}
             fullFrame
+            showLabel={false}
             discussionEnabled={no === "06"}
           />
         </section>
@@ -733,7 +750,7 @@ export function EpisodePage({ no }: { no: string }) {
         aria-labelledby="ep-next-title"
       >
         <div className="ep-section-heading">
-          <span>NEXT EPISODE</span>
+          <span aria-hidden="true">NEXT EPISODE</span>
           <h2 id="ep-next-title">次回予告</h2>
         </div>
         {next ? (

@@ -147,8 +147,14 @@ test("the launcher opens with no words seen through the head's fade; the first k
     chrome,
     /function settleClearOfHeadFade\(panel: HTMLElement, keep: HTMLElement \| null, clearance: number\)/,
   );
-  assert.match(chrome, /const SIDE_MENU_HEAD_INK_PX = 12;/);
-  assert.match(chrome, /const SIDE_MENU_HEAD_FADE_PX = 29;/);
+  // 2026-12-17 (B1): the orbit's head is a 0px anchor, so the fade is the
+  // header band's own foot (styles-ring-chrome.css: the band runs 4px past
+  // the panel's scroll padding and fades over its last 8px), measured from
+  // the band's edge: solid ink to 4px above it, clear 4px below it.
+  assert.match(chrome, /const SIDE_MENU_HEAD_INK_PX = -4;/);
+  assert.match(chrome, /const SIDE_MENU_HEAD_FADE_PX = 4;/);
+  assert.match(chrome, /edge: top \+ padding, band: padding > 0/);
+  assert.match(chrome, /parseFloat\(window\.getComputedStyle\(panel\)\.scrollPaddingTop\)/);
   // Only ever back up, and never past the reader's own row.
   assert.match(chrome, /shift > 0 && shift <= panel\.scrollTop && shift <= room/);
   assert.match(

@@ -1153,12 +1153,12 @@ html[data-family="special"]
     /* ---------- The cold open: layers at their own rates ---------- */
     /* Desktop: the stage holds the screen while 01 and 02 run beside it,
        so the layers drift through the hero's whole held range. */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       > .rsn-depth
-      > i {
+      > i:not([inert], [inert] *) {
       animation-duration: auto;
       animation-timing-function: linear;
       animation-fill-mode: both;
@@ -1166,95 +1166,95 @@ html[data-family="special"]
       animation-range: contain 0% contain 100%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       > .rsn-depth
-      > .rsn-shaft {
+      > .rsn-shaft:not([inert], [inert] *) {
       animation-name: rsn-shaft-a;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       > .rsn-depth
-      > .rsn-shaft:nth-child(2) {
+      > .rsn-shaft:nth-child(2):not([inert], [inert] *) {
       animation-name: rsn-shaft-b;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       > .rsn-depth
-      > .rsn-shaft:nth-child(3) {
+      > .rsn-shaft:nth-child(3):not([inert], [inert] *) {
       animation-name: rsn-shaft-c;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       > .rsn-depth
-      > .rsn-wave {
+      > .rsn-wave:not([inert], [inert] *) {
       animation-name: rsn-wave-1;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       > .rsn-depth
-      > .rsn-wave:nth-child(5) {
+      > .rsn-wave:nth-child(5):not([inert], [inert] *) {
       animation-name: rsn-wave-2;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       > .rsn-depth
-      > .rsn-wave:nth-child(6) {
+      > .rsn-wave:nth-child(6):not([inert], [inert] *) {
       animation-name: rsn-wave-3;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       > .rsn-depth
-      > .rsn-burst {
+      > .rsn-burst:not([inert], [inert] *) {
       animation-name: none;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       > .rsn-depth
-      > .rsn-shard {
+      > .rsn-shard:not([inert], [inert] *) {
       animation-name: rsn-shard-a;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       > .rsn-depth
-      > .rsn-shard:nth-child(2n) {
+      > .rsn-shard:nth-child(2n):not([inert], [inert] *) {
       animation-name: rsn-shard-b;
     }
 
     /* The camera pushes in on the armour while it holds the stage; the
        arrival's iris and the motion sheet's recede keep their places in
        the list (the recede on the image's own, now named, timeline). */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
-      > img {
+      > img:not([inert], [inert] *) {
       animation:
         rxp-iris 900ms var(--rxp-resolve) backwards,
         mx-recede linear both,
@@ -1271,14 +1271,12 @@ html[data-family="special"]
        scrolled back and forth past each part, so the scroll-scrubbed rings
        are gone there; the cold open's one burst stays). */
     @media (min-width: 1100px) {
-      html[data-family="special"]:not([data-world-effects="economy"]):not(
-          [data-side-menu-open]
-        ):not([data-dialog-open])
+      html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
         body
         .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
         .rxs-hero-visual
         > .rsn-depth
-        > .rsn-wave:nth-child(n) {
+        > .rsn-wave:nth-child(n):not([inert], [inert] *) {
         animation: none;
       }
     }
@@ -1286,24 +1284,20 @@ html[data-family="special"]
     /* Narrow layouts: the stage scrolls away above the copy; the layers
        part as it leaves. */
     @media (max-width: 1099.98px) {
-      html[data-family="special"]:not([data-world-effects="economy"]):not(
-          [data-side-menu-open]
-        ):not([data-dialog-open])
+      html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
         body
         .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
         .rxs-hero-visual
         > .rsn-depth
-        > i {
+        > i:not([inert], [inert] *) {
         animation-range: exit 0% exit 100%;
       }
 
-      html[data-family="special"]:not([data-world-effects="economy"]):not(
-          [data-side-menu-open]
-        ):not([data-dialog-open])
+      html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
         body
         .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
         .rxs-hero-visual
-        > img {
+        > img:not([inert], [inert] *) {
         animation-range:
           normal,
           exit 0% exit 100%,
@@ -1312,10 +1306,10 @@ html[data-family="special"]
     }
 
     /* ---------- Chapters: the prism line and the numeral ---------- */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      > .rxs-section::before {
+      > .rxs-section:not([inert], [inert] *)::before {
       transform-origin: 0 50%;
       animation-name: rsn-draw;
       animation-duration: auto;
@@ -1325,11 +1319,11 @@ html[data-family="special"]
       animation-range: entry 5% entry 55%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-section
-      > .rxs-section-heading::after {
+      > .rxs-section-heading:not([inert], [inert] *)::after {
       animation-name: rsn-emit;
       animation-duration: auto;
       animation-timing-function: var(--rsn-out);
@@ -1339,12 +1333,12 @@ html[data-family="special"]
     }
 
     /* The chapter title is cut in from depth and settles. */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-section
       > .rxs-section-heading
-      > h2 {
+      > h2:not([inert], [inert] *) {
       transform-origin: 0 70%;
       animation-name: rsn-cut-in;
       animation-duration: auto;
@@ -1357,13 +1351,13 @@ html[data-family="special"]
     /* ---------- 01: the cuts arrive, hold, and give way ---------- */
     /* Forwards fill: before its range the figure rests in place, so a
        clipping audit of a cut not yet reached reads it whole. */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #performance
       .rxs-headline-metrics
       article
-      > strong {
+      > strong:not([inert], [inert] *) {
       /* owner request 2026-10-16: the cut figures are set in the forged face; the field anchors on the new digit centre */
       transform-origin: var(--rsn-figure-origin, 0.9em) 55%;
       animation-name: rsn-figure-in;
@@ -1374,12 +1368,12 @@ html[data-family="special"]
       animation-range: entry 25% entry 100%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #performance
       .rxs-headline-metrics
-      article::before {
+      article:not([inert], [inert] *)::before {
       animation-name: rsn-draw;
       animation-duration: auto;
       animation-timing-function: var(--rsn-out);
@@ -1388,14 +1382,14 @@ html[data-family="special"]
       animation-range: entry 0% entry 60%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #performance
       .rxs-headline-metrics
       article
       > .rsn-field
-      > i:not(:nth-child(4)) {
+      > i:not(:nth-child(4)):not([inert], [inert] *) {
       animation-name: rsn-field-open;
       animation-duration: auto;
       animation-timing-function: var(--rsn-out);
@@ -1404,37 +1398,37 @@ html[data-family="special"]
       animation-range: entry 30% entry 100%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #performance
       .rxs-headline-metrics
       article
       > .rsn-field
-      > i:nth-child(2) {
+      > i:nth-child(2):not([inert], [inert] *) {
       animation-range: entry 40% entry 100%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #performance
       .rxs-headline-metrics
       article
       > .rsn-field
-      > i:nth-child(3) {
+      > i:nth-child(3):not([inert], [inert] *) {
       animation-range: entry 50% entry 100%;
     }
 
     /* On narrow touch screens the next card enters while the reaction
        figure is still being read. Let it scroll away at full opacity. */
     @media (pointer: fine), (min-width: 761px) and (min-height: 501px), (min-width: 981px) {
-      html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+      html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
         body
         .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
         > #performance
         .rxs-headline-metrics
-        > article:first-child {
+        > article:first-child:not([inert], [inert] *) {
         transform-origin: 50% 30%;
         animation-name: rsn-recede;
         animation-duration: auto;
@@ -1448,10 +1442,10 @@ html[data-family="special"]
     }
 
     /* The instruments rise into place on their own timelines. */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      :is(.rxs-comparison, .rxs-p14-comparator).rxs-reveal {
+      :is(.rxs-comparison, .rxs-p14-comparator).rxs-reveal:not([inert], [inert] *) {
       animation-name: rsn-plate-in;
       animation-duration: auto;
       animation-timing-function: var(--rsn-out);
@@ -1470,12 +1464,12 @@ html[data-family="special"]
       view-timeline: --rsn-row block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #performance
       .rxs-comparison-metrics
-      .rxs-bars {
+      .rxs-bars:not([inert], [inert] *) {
       transform-origin: 0 50%;
       animation-name: rsn-fill;
       animation-duration: auto;
@@ -1486,11 +1480,11 @@ html[data-family="special"]
     }
 
     /* ---------- 02: the chip turns in 3-D and catches the light ---------- */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-p14-overview
-      figure {
+      figure:not([inert], [inert] *) {
       transform-origin: 50% 70%;
       animation-name: rsn-chip-turn;
       animation-duration: auto;
@@ -1500,12 +1494,12 @@ html[data-family="special"]
       animation-range: entry 0% exit 100%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-p14-overview
       figure
-      > .rsn-glint {
+      > .rsn-glint:not([inert], [inert] *) {
       animation-name: rsn-glint;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1514,10 +1508,10 @@ html[data-family="special"]
       animation-range: entry 35% cover 52%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      .rxs-p14-overview::before {
+      .rxs-p14-overview:not([inert], [inert] *)::before {
       animation-name: rsn-ring-out;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1527,11 +1521,11 @@ html[data-family="special"]
     }
 
     /* ---------- 04: the core rings out between the facets ---------- */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #system
-      .rxs-system-grid::before {
+      .rxs-system-grid:not([inert], [inert] *)::before {
       animation-name: rsn-core-open;
       animation-duration: auto;
       animation-timing-function: var(--rsn-out);
@@ -1541,12 +1535,12 @@ html[data-family="special"]
     }
 
     /* ---------- The end card: the last wave ---------- */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-footer
       > .rsn-coda
-      > i {
+      > i:not([inert], [inert] *) {
       animation-name: rsn-coda;
       animation-duration: auto;
       animation-timing-function: var(--rsn-out);
@@ -1555,21 +1549,21 @@ html[data-family="special"]
       animation-range: entry 0% entry 80%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-footer
       > .rsn-coda
-      > i:nth-child(2) {
+      > i:nth-child(2):not([inert], [inert] *) {
       animation-range: entry 10% entry 90%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-footer
       > .rsn-coda
-      > i:nth-child(3) {
+      > i:nth-child(3):not([inert], [inert] *) {
       animation-range: entry 20% entry 100%;
     }
   }
@@ -1673,22 +1667,22 @@ html[data-family="special"]
 
 @media (prefers-reduced-motion: no-preference) {
   /* The lock: the counter punches once from depth and settles. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     [data-rsn-count][data-rsn-state="lock"]
-    > .rsn-count {
+    > .rsn-count:not([inert], [inert] *) {
     animation: rsn-punch 520ms var(--rsn-hit) both;
   }
 
   /* While the figure counts, its field draws in (the charge)... */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     .rxs-headline-metrics
     article
     > strong[data-rsn-state="count"]
-    ~ .rsn-field {
+    ~ .rsn-field:not([inert], [inert] *) {
     /* the field charges and shocks about the beacon's centre */
     transform-origin: calc(100% - var(--rsn-ring-edge) - var(--rsn-ring-r)) calc(var(--rsn-ring-edge) + var(--rsn-ring-r));
     animation: rsn-charge 900ms cubic-bezier(0.5, 0, 0.9, 0.4) both;
@@ -1696,112 +1690,112 @@ html[data-family="special"]
 
   /* ...and on the lock it bursts once from the figure: a white ring flies out,
      the field shudders outward and settles, a streak crosses the frame. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     .rxs-headline-metrics
     article[data-rsn-hit]
     > .rsn-field
-    > i:nth-child(4) {
+    > i:nth-child(4):not([inert], [inert] *) {
     animation: rsn-burst 1100ms var(--rsn-out) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     .rxs-headline-metrics
     article[data-rsn-hit]
-    > .rsn-field {
+    > .rsn-field:not([inert], [inert] *) {
     /* the field charges and shocks about the beacon's centre */
     transform-origin: calc(100% - var(--rsn-ring-edge) - var(--rsn-ring-r)) calc(var(--rsn-ring-edge) + var(--rsn-ring-r));
     animation: rsn-shock 760ms var(--rsn-hit) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     .rxs-headline-metrics
     article[data-rsn-hit]
-    > .rsn-field::after {
+    > .rsn-field:not([inert], [inert] *)::after {
     animation: rsn-streak 640ms var(--rsn-out) both;
   }
 
   /* The readouts and the processors light their own rule. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-    :is(.rxs-p14-copy dl > div, .rxs-specs > div)[data-rsn-hit]::after {
+    :is(.rxs-p14-copy dl > div, .rxs-specs > div)[data-rsn-hit]:not([inert], [inert] *)::after {
     animation: rsn-tick 900ms var(--rsn-out) both;
   }
 
   /* The cold open's hit: once the cover has handed over and the figure
      stands, the core bursts and the title catches one refraction band. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"][data-rsn-arrive]
     .rxs-hero-visual
     > .rsn-depth
-    > .rsn-burst {
+    > .rsn-burst:not([inert], [inert] *) {
     animation: rsn-core-burst-a 1300ms var(--rsn-out) 820ms both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"][data-rsn-arrive]
     .rxs-hero-visual
     > .rsn-depth
-    > .rsn-burst:nth-child(8) {
+    > .rsn-burst:nth-child(8):not([inert], [inert] *) {
     animation-delay: 980ms;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"][data-rsn-arrive]
     > .rxs-hero
-    h1::after {
+    h1:not([inert], [inert] *)::after {
     animation: rsn-title-sweep 900ms var(--rsn-snap) 900ms both;
   }
 
   /* 03: the transformation. The form's light rings out from its core,
      one refraction band crosses it and the figure rises from depth and
      settles, timed to the card's entrance (the rest guard's delay). */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     #rxs-stage-panel[data-entrance][data-rsn-form]
     figure
     > .rsn-form
-    > i {
+    > i:not([inert], [inert] *) {
     animation: rsn-form-ring 980ms var(--rsn-out) var(--rxp-entrance-delay, 0ms) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     #rxs-stage-panel[data-entrance][data-rsn-form]
     figure
     > .rsn-form
-    > i:nth-child(2) {
+    > i:nth-child(2):not([inert], [inert] *) {
     animation-delay: calc(var(--rxp-entrance-delay, 0ms) + 110ms);
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     #rxs-stage-panel[data-entrance][data-rsn-form]
     figure
     > .rsn-form
-    > i:nth-child(3) {
+    > i:nth-child(3):not([inert], [inert] *) {
     animation-delay: calc(var(--rxp-entrance-delay, 0ms) + 220ms);
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     #rxs-stage-panel[data-entrance][data-rsn-form]
     figure
     > .rsn-form
-    > i:nth-child(4) {
+    > i:nth-child(4):not([inert], [inert] *) {
     animation: rsn-form-band 720ms var(--rsn-snap) calc(var(--rxp-entrance-delay, 0ms) + 60ms) both;
   }
 
@@ -1809,12 +1803,12 @@ html[data-family="special"]
      composes with the motion sheet's scroll settle (scale) on the same
      image, which keeps its place in the list. A quiet change never dims
      the art (the rest guard's flash budget). */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     #rxs-stage-panel[data-entrance="card"][data-rsn-form]
     figure
-    > img {
+    > img:not([inert], [inert] *) {
     animation: rsn-form-rise 820ms var(--rsn-hit) var(--rxp-entrance-delay, 0ms) both;
   }
 
@@ -1822,24 +1816,24 @@ html[data-family="special"]
      copy start the verifies measure, never moves). The Premiere's own
      entrance stays first in the list, so clearing the flag never replays
      it. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     #rxs-stage-panel[data-entrance="card"][data-rsn-form]
     > div
-    > small {
+    > small:not([inert], [inert] *) {
     transform-origin: 0 0;
     animation:
       rxp-resolve 360ms var(--rxp-strike) calc(var(--rxp-entrance-delay, 0ms) + 40ms) backwards,
       rsn-badge 560ms var(--rsn-hit) calc(var(--rxp-entrance-delay, 0ms) + 40ms) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     #rxs-stage-panel[data-entrance="quiet"][data-rsn-form]
     > div
-    > small {
+    > small:not([inert], [inert] *) {
     transform-origin: 0 0;
     animation:
       rxp-measure 240ms linear backwards,
@@ -1850,12 +1844,12 @@ html[data-family="special"]
 /* With scroll timelines the figure's own scroll settle joins the rise. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       #rxs-stage-panel[data-entrance="card"][data-rsn-form]
       figure
-      > img {
+      > img:not([inert], [inert] *) {
       animation:
         mx-settle linear both,
         rsn-form-rise 820ms var(--rsn-hit) var(--rxp-entrance-delay, 0ms) both;
@@ -1898,56 +1892,56 @@ html[data-family="special"]
    ================================================================ */
 @supports not ((animation-timeline: view()) and (animation-range: entry 0% entry 100%)) {
   @media (prefers-reduced-motion: no-preference) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-section
       > .rxs-section-heading[data-rsn-in]
-      > h2 {
+      > h2:not([inert], [inert] *) {
       transform-origin: 0 70%;
       animation: rsn-cut-in 900ms linear both;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-section
-      > .rxs-section-heading[data-rsn-in]::after {
+      > .rxs-section-heading[data-rsn-in]:not([inert], [inert] *)::after {
       animation: rsn-emit 1200ms var(--rsn-out) 200ms both;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-p14-overview[data-rsn-in]
-      figure {
+      figure:not([inert], [inert] *) {
       transform-origin: 50% 70%;
       animation: rsn-chip-land 1100ms var(--rsn-out) both;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-p14-overview[data-rsn-in]
       figure
-      > .rsn-glint {
+      > .rsn-glint:not([inert], [inert] *) {
       animation: rsn-glint 900ms linear 300ms both;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #system
-      .rxs-system-grid[data-rsn-in]::before {
+      .rxs-system-grid[data-rsn-in]:not([inert], [inert] *)::before {
       animation: rsn-core-open 1400ms var(--rsn-out) both;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-footer[data-rsn-in]
       > .rsn-coda
-      > i {
+      > i:not([inert], [inert] *) {
       animation: rsn-coda 1400ms var(--rsn-out) both;
     }
   }

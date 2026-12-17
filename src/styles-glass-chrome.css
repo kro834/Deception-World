@@ -48,10 +48,12 @@ html[data-glass-ready][data-press-ready]:not([data-button-style="liquid"])
   --dw-press-scale: 1.07;
   --dw-press-light: 1.16;
 }
+/* The side menu's controls sink slightly, like its orbit rows (the house
+   press, styles-press-feedback.css); the glass only lights them. */
 html[data-glass-ready][data-press-ready]:not([data-button-style="liquid"])
   #site-side-panel
   :is(a[href], button) {
-  --dw-press-scale: 1.035;
+  --dw-press-scale: 0.965;
   --dw-press-light: 1.12;
 }
 

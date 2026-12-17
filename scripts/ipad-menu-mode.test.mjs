@@ -860,7 +860,12 @@ test("root has one controller and sidebar toggle is accessible and hydration-saf
   assert.match(component, /useSyncExternalStore/);
   assert.match(component, /aria-pressed=\{enabled\}/);
   assert.match(component, /aria-describedby=\{descriptionId\}/);
-  assert.match(component, /className="side-panel-link-button ipad-menu-toggle"/);
+  // 2026-12-17 (owner: 「サイドメニューを…ブラッシュアップして」 → 「全てやって」):
+  // one switch row for every setting, so the toggle wears the shared switch
+  // class (as the glass switch does) and is a direct row of the list.
+  assert.match(component, /className="side-panel-zeus-toggle ipad-menu-toggle"/);
+  assert.match(component, /<em>\{enabled \? "ON" : "OFF"\}<\/em>\s*<u \/>/);
+  assert.doesNotMatch(component, /<div className="ipad-menu-setting">/);
   assert.match(component, /iPad省スペースメニュー/);
   assert.match(component, /このiPadに保存されます。/);
   assert.match(component, /iPadでは自動でオンになります。/);

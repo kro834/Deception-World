@@ -962,55 +962,43 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
   @media (prefers-reduced-motion: no-preference) {
     /* Named timelines (the elevation's --sc-chapter, --sc-tile and --sc-end
        are reused). */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-headline-metrics
-      article {
+      article:not([inert], [inert] *) {
       view-timeline: --exo-metric block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
-      .rxs-p14-overview {
+      .rxs-p14-overview:not([inert], [inert] *) {
       view-timeline: --exo-core block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
-      .exs-p14-comparison {
+      .exs-p14-comparison:not([inert], [inert] *) {
       view-timeline: --exo-p14 block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-stage-panel
-      figure {
+      figure:not([inert], [inert] *) {
       view-timeline: --exo-stage block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
-      .rxs-specs {
+      .rxs-specs:not([inert], [inert] *) {
       view-timeline: --exo-specs block;
     }
 
     /* Every round: the label drops in, the numeral is thrown at the reader
        and lands. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
-      .rxs-section-heading::after {
+      .rxs-section-heading:not([inert], [inert] *)::after {
       animation-name: exo-drop;
       animation-duration: auto;
       animation-timing-function: var(--exo-out);
@@ -1019,11 +1007,9 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 0% entry 40%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
-      .rxs-section-heading::before {
+      .rxs-section-heading:not([inert], [inert] *)::before {
       animation-name: exo-numeral;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1034,21 +1020,17 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
 
     /* The one-two: the headline's first line from the left, the second
        from the right, a beat later. The line box itself holds still. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
-      :is(.rxs-section-heading h2, .rxs-footer h2) {
+      :is(.rxs-section-heading h2, .rxs-footer h2):not([inert], [inert] *) {
       animation: none;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-section-heading
       h2
-      > .exo-line:first-child {
+      > .exo-line:first-child:not([inert], [inert] *) {
       animation-name: exo-jab-l;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1057,13 +1039,11 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 5% entry 45%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-section-heading
       h2
-      > .exo-line:last-child {
+      > .exo-line:last-child:not([inert], [inert] *) {
       animation-name: exo-jab-r;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1072,13 +1052,11 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 20% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-footer
       h2
-      > .exo-line:first-child {
+      > .exo-line:first-child:not([inert], [inert] *) {
       animation-name: exo-jab-l;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1087,13 +1065,11 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 5% entry 45%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-footer
       h2
-      > .exo-line:last-child {
+      > .exo-line:last-child:not([inert], [inert] *) {
       animation-name: exo-jab-r;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1104,13 +1080,11 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
 
     /* 01: the punch lands at full size and the burst goes off behind it;
        the hundred metres arrive from the right with their streaks. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-headline-metrics
       article:first-child
-      strong {
+      strong:not([inert], [inert] *) {
       transform-origin: 0 100%;
       animation-name: exo-slam;
       animation-duration: auto;
@@ -1120,12 +1094,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 0% entry 55%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-headline-metrics
-      .exo-burst {
+      .exo-burst:not([inert], [inert] *) {
       animation-name: exo-burst;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1134,13 +1106,11 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 25% entry 75%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-headline-metrics
       article:nth-child(2)
-      strong {
+      strong:not([inert], [inert] *) {
       animation-name: exo-dash;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1149,12 +1119,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 0% entry 50%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-headline-metrics
-      .exo-speed {
+      .exo-speed:not([inert], [inert] *) {
       transform-origin: 0 50%;
       animation-name: exo-streak;
       animation-duration: auto;
@@ -1166,12 +1134,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
 
     /* 02: the core's brackets clamp shut like a vise; the readout strikes
        in, figure by figure. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-p14-overview
-      figure::after {
+      figure:not([inert], [inert] *)::after {
       animation-name: exo-clamp;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1180,12 +1146,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 10% entry 55%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-p14-copy
-      .exo-read {
+      .exo-read:not([inert], [inert] *) {
       animation-name: exo-jab-l;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1194,21 +1158,17 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 20% entry 55%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-p14-copy
-      .exo-read:nth-child(2) {
+      .exo-read:nth-child(2):not([inert], [inert] *) {
       animation-range: entry 28% entry 63%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-p14-copy
-      .exo-read:nth-child(3) {
+      .exo-read:nth-child(3):not([inert], [inert] *) {
       animation-name: exo-jab-in;
       animation-range: entry 36% entry 71%;
     }
@@ -1216,12 +1176,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
     /* The two P14 cards meet in the middle; the expansion's rays fan open
        from their edge, the fixation's funnel onto one point, and the lock
        closes on it last. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .exs-p14-comparison
-      article:first-child {
+      article:first-child:not([inert], [inert] *) {
       animation-name: exo-jab-l;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1230,12 +1188,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 0% entry 45%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .exs-p14-comparison
-      article:last-child {
+      article:last-child:not([inert], [inert] *) {
       animation-name: exo-jab-r;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1244,12 +1200,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 10% entry 55%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .exs-p14-comparison
-      article:first-child::after {
+      article:first-child:not([inert], [inert] *)::after {
       animation-name: exo-fan;
       animation-duration: auto;
       animation-timing-function: var(--exo-out);
@@ -1258,12 +1212,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 15% entry 75%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .exs-p14-comparison
-      article:last-child::after {
+      article:last-child:not([inert], [inert] *)::after {
       animation-name: exo-funnel;
       animation-duration: auto;
       animation-timing-function: var(--exo-out);
@@ -1272,12 +1224,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 25% entry 80%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .exs-p14-comparison
-      .exo-lock {
+      .exo-lock:not([inert], [inert] *) {
       animation-name: exo-lock;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1286,12 +1236,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 55% entry 95%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .exs-p14-comparison
-      > .exo-arrow {
+      > .exo-arrow:not([inert], [inert] *) {
       animation-name: exo-punch;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1301,12 +1249,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
     }
 
     /* 03: the stage panel's brackets clamp onto the figure. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-stage-panel
-      .exo-frame {
+      .exo-frame:not([inert], [inert] *) {
       animation-name: exo-clamp;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1317,12 +1263,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
 
     /* 04: a three-hit combo. Each plate lands with a hit-stop in reading
        order, and its outlined number is thrown in after it. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-system-grid
-      article {
+      article:not([inert], [inert] *) {
       animation-name: exo-combo;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1331,30 +1275,24 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 0% entry 55%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-system-grid
-      article:nth-child(2) {
+      article:nth-child(2):not([inert], [inert] *) {
       animation-range: entry 8% entry 63%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-system-grid
-      article:nth-child(3) {
+      article:nth-child(3):not([inert], [inert] *) {
       animation-range: entry 16% entry 71%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-system-grid
-      .exo-number {
+      .exo-number:not([inert], [inert] *) {
       animation-name: exo-numeral;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1365,13 +1303,11 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
 
     /* The two processors strike in, and the coupling between them is drawn
        from its node. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-specs
       > div
-      strong {
+      strong:not([inert], [inert] *) {
       transform-origin: 50% 100%;
       animation-name: exo-slam;
       animation-duration: auto;
@@ -1381,12 +1317,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 0% entry 55%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-specs
-      > .exo-joint {
+      > .exo-joint:not([inert], [inert] *) {
       animation-name: exo-couple;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1396,12 +1330,10 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
     }
 
     /* The doors step into the ring one after another. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-footer
-      > :is(.exo-door, .rxs-footer-return) {
+      > :is(.exo-door, .rxs-footer-return):not([inert], [inert] *) {
       animation-name: exo-jab-l;
       animation-duration: auto;
       animation-timing-function: var(--exo-hit);
@@ -1410,21 +1342,17 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
       animation-range: entry 10% entry 50%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-footer
-      > :is(.exo-door, .rxs-footer-return):nth-of-type(2) {
+      > :is(.exo-door, .rxs-footer-return):nth-of-type(2):not([inert], [inert] *) {
       animation-range: entry 18% entry 58%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       .rxs-footer
-      > :is(.exo-door, .rxs-footer-return):nth-of-type(3) {
+      > :is(.exo-door, .rxs-footer-return):nth-of-type(3):not([inert], [inert] *) {
       animation-range: entry 26% entry 66%;
     }
   }
@@ -1440,7 +1368,7 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.exs-page #exs-stage-panel 
 /* Under a scroll lock (the side menu, a dialog, a cover) the page rests
    drawn: the shared motion sheet's anonymous rules would otherwise take
    these elements back and replay them. */
-html[data-side-menu-open]
+html
   .rxs-page.rxs-page.exs-page
   :is(
     .rxs-section-heading h2,
@@ -1458,12 +1386,15 @@ html[data-side-menu-open]
     .rxs-specs > div strong,
     .rxs-specs > .exo-joint,
     .rxs-footer > :is(.exo-door, .rxs-footer-return)
-  ),
-html[data-side-menu-open]
+  ):is([inert], [inert] *),
+html
   .rxs-page.rxs-page.exs-page
-  :is(.rxs-section-heading, .rxs-p14-overview figure, .exs-p14-comparison article)::after,
-html[data-side-menu-open] .rxs-page.rxs-page.exs-page :is(.rxs-section-heading)::before,
-html[data-side-menu-open] .rxs-page.rxs-page.exs-page .rxs-stage-panel .exo-frame {
+  :is(.rxs-section-heading, .rxs-p14-overview figure, .exs-p14-comparison article):is(
+    [inert],
+    [inert] *
+  )::after,
+html .rxs-page.rxs-page.exs-page :is(.rxs-section-heading):is([inert], [inert] *)::before,
+html .rxs-page.rxs-page.exs-page .rxs-stage-panel .exo-frame:is([inert], [inert] *) {
   animation: none;
 }
 

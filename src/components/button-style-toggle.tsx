@@ -112,9 +112,9 @@ export function ButtonStyleToggle() {
         </button>
       )}
       {on && (
-        <fieldset aria-label="ガラスの見え方" className="side-panel-glass-variant">
+        <fieldset aria-label="ガラスの見え方" className="side-panel-glass-variant side-panel-segmented">
           <legend>ガラスの見え方</legend>
-          <div className="side-panel-glass-segments">
+          <div className="side-panel-glass-segments side-panel-segments">
             {VARIANTS.map(([value, label]) => (
               <button
                 key={value}

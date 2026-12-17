@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 /* World refine (styles-world-refine.css): the /world page from the hero to
    the footer as one edition. The sheet is paint and layout only, scoped to
@@ -69,14 +70,20 @@ const selectorsOf = (selector) => {
 };
 
 const ROOT = "main.site-shell.film-edition.mirage-edition";
-// The full scroll-linked gate (the header locator's timelines).
+// The full scroll-linked gate (the header locator's timelines). Owner
+// 2026-12-17 (O5): its menu part sits on the styled element
+// (:not([inert], [inert] *)), except on the page root itself (main, which is
+// on the menu's path and never inert), which keeps :not([data-side-menu-open]).
 const GATE =
+  'html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])';
+const ROOT_GATE =
   'html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not([data-dialog-open])';
 const scoped = (part) =>
   part.startsWith(ROOT) ||
   part.startsWith(`html:not([data-world-effects="economy"]) ${ROOT}`) ||
   part.startsWith(`html[data-world-effects="economy"] ${ROOT}`) ||
-  part.startsWith(`${GATE} ${ROOT}`);
+  (part.startsWith(`${GATE} ${ROOT}`) && menuGated(part)) ||
+  part === `${ROOT_GATE} ${ROOT}`;
 
 test("the refine sheet sits after the pickup cinema sheet and before the Mirage sheet, followed only by hero stage", () => {
   assert.match(route, /import worldRefineCssUrl from "@\/styles-world-refine\.css\?url";/);
@@ -179,11 +186,8 @@ test("still paint: no loops, no blur, no images; motion only behind both gates",
     }
     if (/animation-timeline/.test(rule.body)) {
       for (const part of selectorsOf(rule.selector)) {
-        assert.match(
-          part,
-          /:not\(\[data-side-menu-open\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\)/,
-          part,
-        );
+        assert.match(part, /:not\(\[data-loading\]\):not\(\[data-dialog-open\]\)/, part);
+        assert.ok(menuGated(part), part);
       }
     }
   }
@@ -328,7 +332,10 @@ test("the annex locator is one appended block, gated, silent and opacity-only", 
       rule.selector,
     );
     for (const part of selectorsOf(rule.selector)) {
-      assert.ok(part.startsWith(`${GATE} ${ROOT}`), part);
+      assert.ok(
+        (part.startsWith(`${GATE} ${ROOT}`) && menuGated(part)) || part === `${ROOT_GATE} ${ROOT}`,
+        part,
+      );
       // By id or the header's own boxes: never an annex class.
       assert.doesNotMatch(part, /\.wa-/, part);
     }
@@ -371,14 +378,14 @@ test("the annex locator is one appended block, gated, silent and opacity-only", 
     ["#episode-notes", "--wr-loc-06"],
     ["#quotes", "--wr-loc-end"],
   ]) {
-    const rule = block.rules.find((r) => r.selector.endsWith(`${ROOT} ${id}`));
+    const rule = block.rules.find((r) => withoutMenuGate(r.selector).endsWith(`${ROOT} ${id}`));
     assert.ok(rule, id);
     assert.match(rule.body, new RegExp(`view-timeline: ${name} block;`), id);
   }
   assert.ok(
     block.rules.some(
       (r) =>
-        r.selector === `${GATE} ${ROOT}` &&
+        r.selector === `${ROOT_GATE} ${ROOT}` &&
         /timeline-scope: --wr-loc-04, --wr-loc-05, --wr-loc-06, --wr-loc-end;/.test(r.body),
     ),
   );

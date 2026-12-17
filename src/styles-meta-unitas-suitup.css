@@ -221,62 +221,52 @@ html[data-family="special"]
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.mus-page:not([data-route-covered])
     .rzn-suitup[data-rzn-state="live"][data-rzn-arming="under"]
     > .rzn-frame
-    > :is(.rzn-canvas, .rzn-field) {
+    > :is(.rzn-canvas, .rzn-field):not([inert], [inert] *) {
     opacity: 0;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.mus-page:not([data-route-covered])
     .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming])
     > .rzn-frame
-    > :is(.rzn-canvas, .rzn-field) {
+    > :is(.rzn-canvas, .rzn-field):not([inert], [inert] *) {
     transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
   @starting-style {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.mus-page:not([data-route-covered])
       .rzn-suitup[data-rzn-state="live"]
       > .rzn-frame
-      > .rzn-field {
+      > .rzn-field:not([inert], [inert] *) {
       opacity: 0;
     }
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.mus-page:not([data-route-covered])
     .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming])
     > .rzn-frame
-    > .rzn-under {
+    > .rzn-under:not([inert], [inert] *) {
     display: block;
     opacity: 0;
     transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.mus-page:not([data-route-covered])
     .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming])
     > .rzn-frame
-    > .rzn-driver-standin {
+    > .rzn-driver-standin:not([inert], [inert] *) {
     display: block;
     opacity: 0;
     transition: opacity 80ms linear 160ms;
@@ -902,13 +892,11 @@ html[data-family="special"]
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.mus-page:not([data-route-covered])
     .rzn-suitup[data-rzn-state="live"]
-    .rzn-stamp {
+    .rzn-stamp:not([inert], [inert] *) {
     transition:
       opacity 160ms ease-out,
       scale 260ms cubic-bezier(0.18, 1.5, 0.32, 1);
@@ -924,24 +912,20 @@ html[data-family="special"]
       view-timeline: --rzn-run block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.mus-page:not([data-route-covered])
       .rzn-suitup[data-rzn-state]
-      .rzn-rail {
+      .rzn-rail:not([inert], [inert] *) {
       display: block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.mus-page:not([data-route-covered])
       .rzn-suitup[data-rzn-state]
       .rzn-rail
-      > i {
+      > i:not([inert], [inert] *) {
       animation: rzn-rail linear both;
       animation-timeline: --rzn-run;
       animation-range: contain 0% contain 100%;
@@ -1271,13 +1255,14 @@ html[data-family="special"]
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.mus-page:not([data-route-covered])
     .rzn-suitup[data-rzn-state="live"]
-    :is(.rzn-light, .rzn-aura, .rzn-crown, .rzn-lines, .rzn-readout, .rzn-nanites, .rzn-parts) {
+    :is(.rzn-light, .rzn-aura, .rzn-crown, .rzn-lines, .rzn-readout, .rzn-nanites, .rzn-parts):not(
+      [inert],
+      [inert] *
+    ) {
     transition:
       opacity 240ms ease-out,
       scale 420ms ease-out;
@@ -2147,12 +2132,12 @@ html[data-family="special"] body .rxs-page.mus-page .rzn-suitup .rzn-kicker > sp
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     html[data-family="special"]:not([data-world-effects="economy"]):not([data-rzn-constrained]):not(
-        [data-side-menu-open]
-      ):not([data-dialog-open])
+        [data-dialog-open]
+      )
       body
       .rxs-page.mus-page:not([data-route-covered])
       .rzn-suitup[data-rzn-state]
-      > .rzn-frame::before {
+      > .rzn-frame:not([inert], [inert] *)::before {
       animation: mus-hud-lock linear both;
       animation-timeline: --rzn-run;
       animation-range: entry 8% entry 100%;

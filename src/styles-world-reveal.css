@@ -98,22 +98,18 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 
 @supports (animation-timeline: view()) and (animation-range: cover 0% cover 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      [data-text-reveal] {
+      [data-text-reveal]:not([inert], [inert] *) {
       --tr-from: 4svh;
       --tr-span: 16svh;
       --tr-fade: 6svh;
       view-timeline: --tr block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      [data-text-reveal="copy"] {
+      [data-text-reveal="copy"]:not([inert], [inert] *) {
       --tr-span: 18svh;
       --tr-fade: 4svh;
     }
@@ -123,49 +119,41 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
        still whole at 74%. Its span stays under the measured top-to-top
        distance between the two paragraphs in each width band (phones
        11.5-17svh, 561-1099px 6.6-11.9svh, wider 8.3-15.7svh). */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .story-copy
       > p[data-text-reveal="copy"]
-      + p[data-text-reveal="copy"] {
+      + p[data-text-reveal="copy"]:not([inert], [inert] *) {
       --tr-from: 12svh;
       --tr-span: 10svh;
     }
 
     @media (min-width: 561px) and (max-width: 1099px) {
-      html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-          [data-dialog-open]
-        )
+      html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
         .site-shell.film-edition.mirage-edition
         .story-copy
         > p[data-text-reveal="copy"]
-        + p[data-text-reveal="copy"] {
+        + p[data-text-reveal="copy"]:not([inert], [inert] *) {
         --tr-from: 16.5svh;
         --tr-span: 5.5svh;
       }
     }
 
     @media (min-width: 1100px) {
-      html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-          [data-dialog-open]
-        )
+      html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
         .site-shell.film-edition.mirage-edition
         .story-copy
         > p[data-text-reveal="copy"]
-        + p[data-text-reveal="copy"] {
+        + p[data-text-reveal="copy"]:not([inert], [inert] *) {
         --tr-from: 15svh;
         --tr-span: 7svh;
       }
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       [data-text-reveal]
-      .tr-c {
+      .tr-c:not([inert], [inert] *) {
       /* One animation per character carries both the ink and the cursor
          (2026-10-01): the owner's longer STORY copy took the page from 230
          to 307 typed characters, and two animations each (614) cost more
@@ -201,11 +189,9 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
       /* A topbar jump to RIDERS or RECORDS lands the heading at 83-86% of a
          short landscape screen, below the 74% line: headings there are lit
          by 11svh instead of 26svh, and still write themselves. */
-      html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-          [data-dialog-open]
-        )
+      html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
         .site-shell.film-edition.mirage-edition
-        [data-text-reveal="heading"] {
+        [data-text-reveal="heading"]:not([inert], [inert] *) {
         --tr-from: 1svh;
         --tr-span: 7svh;
         --tr-fade: 3svh;
@@ -218,12 +204,10 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
    false, so an engine without one of them simply keeps the reveal. Each
    selector repeats its animation rule so it outranks it. */
 @media (prefers-contrast: more), (forced-colors: active), (prefers-reduced-transparency: reduce) {
-  html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-      [data-dialog-open]
-    )
+  html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
     .site-shell.film-edition.mirage-edition
     [data-text-reveal]
-    .tr-c {
+    .tr-c:not([inert], [inert] *) {
     animation: none;
     color: inherit;
   }

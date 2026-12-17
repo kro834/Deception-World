@@ -291,19 +291,15 @@ html[data-dream-chapter="true"] body .zeus-button-aura {
        the hero leaves. The art keeps its finite settle beside the drift;
        the copy block and the logo never move (their stacking would bring
        back the logo's black matte). */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-hero {
+      .dream-hero:not([inert], [inert] *) {
       view-timeline: --ts-stage block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-hero-art {
+      .dream-hero-art:not([inert], [inert] *) {
       animation:
         ts-settle 9s cubic-bezier(0.25, 0.1, 0.25, 1) both,
         ts-stage-art linear both;
@@ -311,12 +307,10 @@ html[data-dream-chapter="true"] body .zeus-button-aura {
       animation-range: normal, exit 0% exit 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-hero
-      :is(.dream-hero-title, .dream-hero-catch) {
+      :is(.dream-hero-title, .dream-hero-catch):not([inert], [inert] *) {
       animation: ts-stage-title linear both;
       animation-timeline: --ts-stage;
       animation-range: exit 0% exit 100%;
@@ -324,19 +318,15 @@ html[data-dream-chapter="true"] body .zeus-button-aura {
 
     /* The act numeral drifts up behind its title while the heading crosses
        the screen. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-section-heading[data-ts-numeral] {
+      .dream-section-heading[data-ts-numeral]:not([inert], [inert] *) {
       view-timeline: --ts-act block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-section-heading[data-ts-numeral]::after {
+      .dream-section-heading[data-ts-numeral]:not([inert], [inert] *)::after {
       animation: ts-stage-ghost linear both;
       animation-timeline: --ts-act;
       animation-range: entry 0% exit 100%;
@@ -344,64 +334,54 @@ html[data-dream-chapter="true"] body .zeus-button-aura {
 
     /* Arches, slips, plates and notes settle in as they enter, each a beat
        after its neighbour. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       :is(
         .dream-character-grid > article,
         .dream-dolminence-grid > article,
         .dream-faction,
         .dream-case-notes > li
-      ) {
+      ):not([inert], [inert] *) {
       view-timeline: --ts-in block;
       animation: ts-stage-in linear both;
       animation-timeline: --ts-in;
       animation-range: entry 0% entry 48%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       :is(
         .dream-character-grid > article:nth-child(2),
         .dream-dolminence-grid > article:nth-child(2),
         .dream-faction:nth-child(2),
         .dream-case-notes > li:nth-child(2n)
-      ) {
+      ):not([inert], [inert] *) {
       animation-range: entry 12% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       :is(
         .dream-character-grid > article:nth-child(3),
         .dream-dolminence-grid > article:nth-child(3),
         .dream-faction:nth-child(3)
-      ) {
+      ):not([inert], [inert] *) {
       animation-range: entry 24% entry 72%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-dolminence-grid
-      > article:nth-child(4) {
+      > article:nth-child(4):not([inert], [inert] *) {
       animation-range: entry 36% entry 84%;
     }
 
     /* The tanzaku hang: each strip drops onto its string, swinging a
        degree either way, three beats across the band. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-quote-band
-      > li {
+      > li:not([inert], [inert] *) {
       view-timeline: --ts-in block;
       transform-origin: 50% 0;
       animation: ts-stage-hang linear both;
@@ -409,40 +389,32 @@ html[data-dream-chapter="true"] body .zeus-button-aura {
       animation-range: entry 0% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-quote-band
-      > li:nth-child(2n) {
+      > li:nth-child(2n):not([inert], [inert] *) {
       animation-name: ts-stage-hang-right;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-quote-band
-      > li:nth-child(3n + 2) {
+      > li:nth-child(3n + 2):not([inert], [inert] *) {
       animation-range: entry 10% entry 70%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-quote-band
-      > li:nth-child(3n) {
+      > li:nth-child(3n):not([inert], [inert] *) {
       animation-range: entry 20% entry 80%;
     }
 
     /* 終 is stamped rather than risen: it presses down into place on the
        timeline the elevation sheet already names for it. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-footer-end {
+      .dream-footer-end:not([inert], [inert] *) {
       animation-name: ts-stamp;
       animation-timing-function: cubic-bezier(0.2, 0.7, 0.1, 1);
       animation-range: entry 10% entry 100%;

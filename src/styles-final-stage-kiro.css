@@ -880,22 +880,18 @@ html .fst-page.fst-page .rxs-footer h2::after {
 
   @media (prefers-reduced-motion: no-preference) {
     /* The map recedes with the logo. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
-      .fsk-map {
+      .fsk-map:not([inert], [inert] *) {
       animation: fsk-recede linear both;
       animation-timeline: --fsk-map;
       animation-range: exit 0% exit 100%;
     }
 
     /* The route comes down to the station as the section's top enters. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
-      .rxs-section::after {
+      .rxs-section:not([inert], [inert] *)::after {
       animation: fsk-draw-y var(--fsk-ease) both;
       animation-timeline: --fst-section;
       animation-range: entry 0% entry 55%;
@@ -903,45 +899,37 @@ html .fst-page.fst-page .rxs-footer h2::after {
 
     /* The sign flaps down in four ticks; its ring turns a half circle in
        four; the lamp comes on. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .rxs-section-heading
-      > p {
+      > p:not([inert], [inert] *) {
       animation: fsk-flap steps(4, jump-end) both;
       animation-timeline: --fsk-sign;
       animation-range: entry 0% entry 70%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .rxs-section-heading
-      > p::before {
+      > p:not([inert], [inert] *)::before {
       animation: fsk-tick steps(4, jump-end) both;
       animation-timeline: --fsk-sign;
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
-      .rxs-section-heading::before {
+      .rxs-section-heading:not([inert], [inert] *)::before {
       animation: fsk-lamp var(--fsk-ease) both;
       animation-timeline: --fsk-sign;
       animation-range: entry 0% entry 100%;
     }
 
     /* Each paragraph's station lights as it is reached. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .fst-story-copy
-      p::before {
+      p:not([inert], [inert] *)::before {
       animation: fsk-station steps(3, jump-end) both;
       animation-timeline: --fsk-para;
       animation-range: entry 0% entry 60%;
@@ -949,34 +937,28 @@ html .fst-page.fst-page .rxs-footer h2::after {
 
     /* The gate's shutter lifts as the card arrives; the clock behind the
        copy turns in eight ticks over the card's whole pass. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
-      .fst-pickup-visual::before {
+      .fst-pickup-visual:not([inert], [inert] *)::before {
       animation: fsk-shutter linear both;
       animation-timeline: --fsk-gate;
       animation-range: entry 12% entry 96%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
-      .fst-pickup-copy::before {
+      .fst-pickup-copy:not([inert], [inert] *)::before {
       animation: fsk-gauge steps(8, jump-end) both;
       animation-timeline: --fsk-gate;
       animation-range: entry 0% exit 100%;
     }
 
     /* The terminus lights. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .rxs-footer
       > div
-      p::before {
+      p:not([inert], [inert] *)::before {
       animation: fsk-station steps(3, jump-end) both;
       animation-timeline: --fsk-end;
       animation-range: entry 0% entry 80%;

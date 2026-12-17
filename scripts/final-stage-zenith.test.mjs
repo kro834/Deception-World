@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 /* 2026-10-21/22 ZENITH: Final Stage, the final cut
    (src/styles-final-stage-zenith.css over STAGE). These pin its safety
@@ -80,8 +81,10 @@ const declarations = (body, property) =>
 const SCOPED =
   /^html\[data-family="special"\](?::not\(\[[\w-]+(?:="[\w-]+")?\]\))* body \.rxs-page\.rxs-page\.fst-page(?:\[data-motion-ready="true"\])?(?=[\s>:]|$)/;
 const ECONOMY_GATE = /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\)/;
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.fst-page\[data-motion-ready="true"\]/;
+  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.fst-page\[data-motion-ready="true"\]/;
 
 test("ZENITH loads on Final Stage only, over STAGE and before the cinematic sheet", async () => {
   const route = await read("src/routes/final-stage.tsx");
@@ -119,7 +122,7 @@ test("its one !important restores an inline name word inside the record's gradie
   const important = rules.filter(({ body }) => body.includes("!important"));
   assert.equal(important.length, 1);
   const [{ selector, body }] = important;
-  assert.match(selector, /\.fst-pickup-heading h2 b \.name-word--protected$/);
+  assert.match(withoutMenuGate(selector), /\.fst-pickup-heading h2 b \.name-word--protected$/);
   assert.equal(body.replace(/;$/, ""), "display: inline !important");
 });
 
@@ -146,7 +149,7 @@ test("motion is scroll-linked on named timelines or a press, gated, and never lo
       context.some((at) => /^@supports \(animation-timeline: view\(\)\)/.test(at)),
       selector,
     );
-    for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
     assert.match(
       declarations(body, "animation-timeline").at(-1),
       /^--(?:fsk-end|fsz-card|fst-section)$/,
@@ -186,7 +189,7 @@ test("the phone chapter strip keeps its focus rings and the record tabs the 44px
   const { rules } = parse(await read(SHEET));
   // An overflow box on the strip clipped each link's outline (3px outside it).
   const strip = rules.filter(({ selector }) =>
-    /> \.rxs-local-nav nav(?:::[\w-]+)?$/.test(selector),
+    /> \.rxs-local-nav nav(?:::[\w-]+)?$/.test(withoutMenuGate(selector)),
   );
   assert.ok(strip.length > 0);
   for (const { selector, body } of strip) {
@@ -196,7 +199,7 @@ test("the phone chapter strip keeps its focus rings and the record tabs the 44px
     }
   }
   // Content-sized tabs, never narrower than a touch target.
-  const tabs = rules.filter(({ selector }) => /> button\[role="tab"\]$/.test(selector));
+  const tabs = rules.filter(({ selector }) => /> button\[role="tab"\]$/.test(withoutMenuGate(selector)));
   assert.ok(tabs.some(({ body }) => declarations(body, "min-width").length > 0));
   for (const { selector, body } of tabs) {
     for (const value of declarations(body, "min-width")) {
@@ -268,7 +271,7 @@ test("a call breaks only between its shouts, with the data's characters unchange
     /\{callShouts\(call\)\.map\(\(shout, part\) => \(\s*<span key=\{part\}>\{shout\}<\/span>/,
   );
   const { rules } = parse(await read(SHEET));
-  const nowrap = rules.find(({ selector }) => /\.fst-calls b > span > span$/.test(selector));
+  const nowrap = rules.find(({ selector }) => /\.fst-calls b > span > span$/.test(withoutMenuGate(selector)));
   assert.ok(nowrap && declarations(nowrap.body, "white-space").includes("nowrap"));
 });
 
@@ -276,7 +279,7 @@ test("on phones the end card keeps the Zeus corner clear and the strip's ring in
   const { rules } = parse(await read(SHEET));
   const footer = rules.find(
     ({ selector, context }) =>
-      /> \.fst-footer$/.test(selector) && context.includes("@media (max-width: 480px)"),
+      /> \.fst-footer$/.test(withoutMenuGate(selector)) && context.includes("@media (max-width: 480px)"),
   );
   assert.ok(footer);
   const [padding] = declarations(footer.body, "padding-bottom");
@@ -284,7 +287,7 @@ test("on phones the end card keeps the Zeus corner clear and the strip's ring in
   const floor = Number(padding.match(/calc\((\d+)px \+ env\(safe-area-inset-bottom/)?.[1] ?? 0);
   assert.ok(floor >= 82, padding);
   const ring = rules.find(({ selector }) =>
-    /> \.rxs-local-nav nav a:focus-visible$/.test(selector),
+    /> \.rxs-local-nav nav a:focus-visible$/.test(withoutMenuGate(selector)),
   );
   assert.ok(ring && ring.context.includes("@media (max-width: 599.98px)"));
   assert.equal(declarations(ring.body, "outline-offset").at(-1), "-3px");
@@ -303,11 +306,11 @@ test("the records' eyebrows wrap at their seam and the cast still fills its pass
   // had sized it 336px wide), and the tear sits on the seam it marks.
   const still = rules.find(
     ({ selector, context }) =>
-      /\.fst-cast-detail > figure$/.test(selector) &&
+      /\.fst-cast-detail > figure$/.test(withoutMenuGate(selector)) &&
       context.includes("@media (max-width: 480px), (max-width: 760px) and (orientation: portrait)"),
   );
   assert.ok(still && declarations(still.body, "width").includes("100%"));
-  const tears = rules.filter(({ selector }) => /#characters \.fsl-tear$/.test(selector));
+  const tears = rules.filter(({ selector }) => /#characters \.fsl-tear$/.test(withoutMenuGate(selector)));
   assert.equal(tears.length, 2);
   for (const { body } of tears)
     assert.match(declarations(body, "inset")[0], /^(?:0 auto 0 -1px|-1px 0 auto)$/);

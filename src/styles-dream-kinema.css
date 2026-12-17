@@ -886,12 +886,10 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: --kn-leaf) and (animation-range: entry 0% entry 100%) {
     /* Each act's 幟 hangs from its rod as the heading rises. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-section-heading[data-ts-numeral]
-      > .dream-act-mark {
+      > .dream-act-mark:not([inert], [inert] *) {
       transform-origin: 50% 0;
       animation: kn-hang linear both;
       animation-timeline: --ts-act;
@@ -899,19 +897,15 @@
     }
 
     /* Each annex hangs its 栞 the same way. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-annex-heading {
+      .dream-annex-heading:not([inert], [inert] *) {
       view-timeline: --kn-leaf block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-annex-heading::before {
+      .dream-annex-heading:not([inert], [inert] *)::before {
       transform-origin: 50% 0;
       animation: kn-hang linear both;
       animation-timeline: --kn-leaf;
@@ -919,20 +913,16 @@
     }
 
     /* 目次: its title hangs as the card arrives. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-contents {
+      .dream-contents:not([inert], [inert] *) {
       view-timeline: --kn-contents block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-contents
-      h2 {
+      h2:not([inert], [inert] *) {
       transform-origin: 50% 0;
       animation: kn-hang linear both;
       animation-timeline: --kn-contents;
@@ -940,33 +930,27 @@
     }
 
     /* 第一幕: the key visual's gilt corners lock onto the art. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-poster-stage {
+      .dream-poster-stage:not([inert], [inert] *) {
       view-timeline: --kn-billboard block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-poster-current::before {
+      .dream-poster-current:not([inert], [inert] *)::before {
       animation: kn-lock linear both;
       animation-timeline: --kn-billboard;
       animation-range: entry 15% cover 40%;
     }
 
     /* 第二幕: the 幟 unfurl down their poles beside the arches. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-character-grid
       > article
       .dream-character-copy
-      b {
+      b:not([inert], [inert] *) {
       transform-origin: 50% 0;
       animation: kn-unfurl linear both;
       animation-timeline: --ts-in;
@@ -976,24 +960,20 @@
     /* An opened chapter can be many screens tall. Its entry progress
        must not keep the whole reading sheet dim until its top scrolls away.
        Retain the named view timeline for the child's scale-only seal. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-story-cases
-      > li:has(> .dream-story-case[open]) {
+      > li:has(> .dream-story-case[open]):not([inert], [inert] *) {
       animation-name: none;
     }
 
     /* 第四幕: each CASE numeral is pressed as its slip rises. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-story-cases
       > li
       .dream-story-case-number
-      b {
+      b:not([inert], [inert] *) {
       animation: kn-case-press linear both;
       animation-timeline: --ts-rise;
       animation-range: entry 40% entry 100%;
@@ -1001,12 +981,10 @@
 
     /* 出来事: the seals are stamped down the spine as each event reaches
        the reading line. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-chronicle-item
-      > .dream-archive-seal {
+      > .dream-archive-seal:not([inert], [inert] *) {
       view-timeline: --kn-seal block;
       view-timeline-inset: 0 18%;
       animation: kn-stamp linear both;
@@ -1016,67 +994,55 @@
 
     /* 舞台: the place name is brushed down its column. (The 青海波 at the
        foot stays drawn: fifteen more composited layers for a 12px band.) */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-atlas-grid
-      article {
+      article:not([inert], [inert] *) {
       view-timeline: --kn-board block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-atlas-grid
-      h3 {
+      h3:not([inert], [inert] *) {
       animation: kn-brush linear both;
       animation-timeline: --kn-board;
       animation-range: entry 5% entry 55%;
     }
 
     /* 繋がり: the two threads draw from the names into the knot. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-relations-tie {
+      .dream-relations-tie:not([inert], [inert] *) {
       view-timeline: --kn-tie block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-relations-knot
-      > i {
+      > i:not([inert], [inert] *) {
       transform-origin: 0 0;
       animation: kn-tie linear both;
       animation-timeline: --kn-tie;
       animation-range: entry 15% entry 70%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-relations-knot
       > i
       + b
-      + i {
+      + i:not([inert], [inert] *) {
       transform-origin: 100% 100%;
     }
 
     /* 武装: the closed group drawers pull out of the cabinet as they reach
        the screen, over their first 120px. An open drawer stays put: it
        would be promoted whole, two thousand pixels of entries. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
       .dream-arsenal-groups
-      > .dream-archive-fold:not([open]) {
+      > .dream-archive-fold:not([open]):not([inert], [inert] *) {
       view-timeline: --kn-drawer block;
       animation: kn-drawer linear both;
       animation-timeline: --kn-drawer;

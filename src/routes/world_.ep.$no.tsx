@@ -1,6 +1,10 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { EpisodePage } from "@/components/world/episode-page";
-import { episodeRouteMeta, isEpisodePageNo } from "@/lib/episode-route-meta";
+import {
+  LATEST_PUBLISHED_EPISODE,
+  episodeRouteMeta,
+  isEpisodePageNo,
+} from "@/lib/episode-route-meta";
 import { EPISODE_STYLESHEET_LINKS, createWorldHead } from "@/lib/world-head";
 import episodePageCssUrl from "@/styles-episode-page.css?url";
 import discussionStyles from "@/styles-discussion.css?url";
@@ -31,9 +35,12 @@ export const Route = createFileRoute("/world_/ep/$no")({
       { rel: "stylesheet" as const, href: turnCardCssUrl },
       ...(params.no === "06" ? [{ rel: "stylesheet" as const, href: discussionStyles }] : []),
     ];
+    // The newest episode has no preview to promise yet.
+    const contents =
+      page.no === LATEST_PUBLISHED_EPISODE.no ? "のあらすじと解説。" : "のあらすじ、解説、次回予告。";
     return createWorldHead({
       title: `EP.${page.no}「${page.title}」｜Deception World`,
-      description: `Deception World EP.${page.no}「${page.title}」のあらすじ、解説、次回予告。`,
+      description: `Deception World EP.${page.no}「${page.title}」${contents}`,
       image: page.src,
       stylesheetLinks,
     });

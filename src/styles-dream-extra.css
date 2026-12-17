@@ -1313,19 +1313,15 @@
    while the menu, the route gate or a file is open. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: --ts-archive) and (animation-range: entry 0% entry 100%) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-chronicle-list {
+      .dream-chronicle-list:not([inert], [inert] *) {
       view-timeline: --ts-archive block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      .dream-chronicle-list::before {
+      .dream-chronicle-list:not([inert], [inert] *)::before {
       transform-origin: top;
       animation: ts-archive-spine linear both;
       animation-timeline: --ts-archive;

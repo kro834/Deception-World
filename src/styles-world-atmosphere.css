@@ -165,6 +165,6 @@ html[data-world-effects="economy"]
 html[data-world-effects="economy"] .world-atmosphere,
 html[data-loading] .world-atmosphere,
 html[data-dialog-open] .world-atmosphere,
-html[data-side-menu-open] .world-atmosphere {
+html .world-atmosphere:is([inert], [inert] *) {
   visibility: hidden;
 }

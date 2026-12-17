@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import postcss from "postcss";
+import { everyMenuGated } from "./helpers/menu-gate.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const sheet = postcss.parse(read("src/styles-rexonance-motion-20261021.css"));
@@ -122,13 +123,14 @@ test("a split title drifts in place of the scroll's cut-in, under the same gates
   assert.ok(drift, "the drift rule exists");
   for (const gate of [
     ':not([data-world-effects="economy"])',
-    ":not([data-side-menu-open])",
     ":not([data-dialog-open])",
     ":not([data-route-covered])",
     '[data-motion-ready="true"]',
   ]) {
     assert.ok(drift.selector.includes(gate), gate);
   }
+  // Owner 2026-12-17 (O5): the menu gate sits on each split title itself.
+  assert.ok(everyMenuGated(drift.selector), "the menu gate");
   assert.match(drift.selector, /> \.rxs-section\s+> \.rxs-section-heading\s+> h2\[data-rxk-split\]/);
   assert.match(drift.selector, /> \.rxs-footer\s+> div\s+> h2\[data-rxk-split\]/);
   let node = drift.parent;
@@ -141,7 +143,8 @@ test("a split title drifts in place of the scroll's cut-in, under the same gates
   assert.ok(gates.some((gate) => /prefers-reduced-motion: no-preference/.test(gate)));
   // RESONANCE's cut-in is the rule it must outrank.
   const resonance = read("src/styles-rexonance-resonance.css");
-  assert.match(resonance, /> \.rxs-section\s+> \.rxs-section-heading\s+> h2 \{\s+transform-origin: 0 70%;\s+animation-name: rsn-cut-in;/);
+  // Owner 2026-12-17 (O5): the cut-in carries its menu gate on the title.
+  assert.match(resonance, /> \.rxs-section\s+> \.rxs-section-heading\s+> h2:not\(\[inert\], \[inert\] \*\) \{\s+transform-origin: 0 70%;\s+animation-name: rsn-cut-in;/);
 });
 
 test("lettered calls wrap only where their words did and keep a text-clipped paint in flight", () => {

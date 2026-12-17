@@ -1814,25 +1814,25 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-footer > a.r
   /* The route home draws down as the last board comes into view, on the
      board's own timeline (--fsk-end, styles-final-stage-kiro.css). */
   @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.fst-page[data-motion-ready="true"]
       > .fst-footer
-      > div::before {
+      > div:not([inert], [inert] *)::before {
       animation: fsz-route-draw linear both;
       animation-timeline: --fsk-end;
       animation-range: entry 0% entry 90%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.fst-page[data-motion-ready="true"]
       > .fst-footer
-      > div::after {
+      > div:not([inert], [inert] *)::after {
       animation: fsz-lamp-light linear both;
       animation-timeline: --fsk-end;
       animation-range: entry 60% entry 100%;
@@ -1840,12 +1840,12 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-footer > a.r
 
     /* The join's lamp comes on as the hairline opens, on the section's
        own timeline (it replaces kiro's route drop on this box). */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.fst-page[data-motion-ready="true"]
-      > .rxs-section::after {
+      > .rxs-section:not([inert], [inert] *)::after {
       animation: fsz-lamp-light linear both;
       animation-timeline: --fst-section;
       animation-range: entry 0% entry 40%;
@@ -1858,18 +1858,18 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-footer > a.r
       view-timeline: --fsz-card block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.fst-page[data-motion-ready="true"]
-      > .fst-footer::before,
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+      > .fst-footer:not([inert], [inert] *)::before,
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.fst-page[data-motion-ready="true"]
-      > .fst-footer::after {
+      > .fst-footer:not([inert], [inert] *)::after {
       animation: fsz-bar-close cubic-bezier(0.45, 0, 0.2, 1) both;
       animation-timeline: --fsz-card;
       animation-range: entry 40% entry 100%;

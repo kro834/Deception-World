@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { menuGated } from "./helpers/menu-gate.mjs";
 
 /* The Overdrive edition of /extreme-saga (rx3, 2026-10-03):
    src/styles-extreme-overdrive.css plus textless ornaments, headline line
@@ -84,8 +85,10 @@ const declarations = (body, property) =>
 const { rules, keyframes } = parse(source);
 const timed = (body) =>
   declarations(body, "animation-timeline").some((value) => !/^(?:auto|none)$/.test(value));
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  /^html:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) \.rxs-page\.rxs-page\.exs-page\[data-motion-ready="true"\]/;
+  /^html:not\(\[data-world-effects="economy"\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) \.rxs-page\.rxs-page\.exs-page\[data-motion-ready="true"\]/;
 
 test("the sheet loads on /extreme-saga only, after the edition and before the cinematic sheet", () => {
   assert.match(
@@ -221,7 +224,7 @@ test("scroll-linked motion rides named timelines behind the full gate", () => {
     );
     assert.ok(context.includes("@media (prefers-reduced-motion: no-preference)"), selector);
     const timelines = declarations(body, "animation-timeline");
-    for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
     if (!timelines.length) continue;
     linked += 1;
     for (const timeline of splitTopLevel(timelines.at(-1))) assert.match(timeline, /^--[\w-]+$/);
@@ -243,10 +246,19 @@ test("scroll-linked motion rides named timelines behind the full gate", () => {
 });
 
 test("under a scroll lock the choreographed page rests drawn", () => {
-  for (const flag of ["data-side-menu-open", "data-dialog-open", "data-loading"]) {
+  // Owner 2026-12-17 (O5): under the side menu the rest is keyed on the page
+  // branch the menu makes inert (:is([inert], [inert] *) on each element),
+  // no longer on html[data-side-menu-open].
+  const MENU_REST = ":is([inert], [inert] *)";
+  const restsUnderMenu = (selector) =>
+    selector.startsWith("html .rxs-page.rxs-page.exs-page") &&
+    splitTopLevel(selector).every((part) => part.replace(/::(?:before|after)$/, "").endsWith(MENU_REST));
+  for (const flag of ["side menu", "data-dialog-open", "data-loading"]) {
     const rest = rules.filter(
       ({ selector, body }) =>
-        selector.startsWith(`html[${flag}] .rxs-page.rxs-page.exs-page`) &&
+        (flag === "side menu"
+          ? restsUnderMenu(selector)
+          : selector.startsWith(`html[${flag}] .rxs-page.rxs-page.exs-page`)) &&
         /animation:\s*none/.test(body),
     );
     assert.equal(rest.length, 1, flag);

@@ -3152,13 +3152,11 @@ html[data-world-effects="economy"]
     /* The first screen of scroll pushes the camera in toward the face (the
        arrival never touches `scale`), and turns the crown a few degrees. The
        aura's dashed ring turns with the whole file. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-profile
       .manager-portrait-frame
-      > img {
+      > img:not([inert], [inert] *) {
       animation:
         sv-unveil 900ms var(--sv-bloom) var(--sv-arrive) backwards,
         sv-depth linear both;
@@ -3168,12 +3166,10 @@ html[data-world-effects="economy"]
         0 100vh;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-profile
-      .manager-portrait-column::before {
+      .manager-portrait-column:not([inert], [inert] *)::before {
       animation:
         sv-crown 720ms var(--sv-out) calc(var(--sv-arrive) + 40ms) both,
         sv-turn linear both;
@@ -3183,129 +3179,105 @@ html[data-world-effects="economy"]
         0 100vh;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       .sovereign-aura
-      > i:nth-child(1) {
+      > i:nth-child(1):not([inert], [inert] *) {
       animation: sv-orbit-a linear both;
       animation-timeline: --sv-page;
     }
 
     /* The dossier's own timelines, named on the subjects themselves. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-index
-      .manager-section-index {
+      .manager-section-index:not([inert], [inert] *) {
       view-timeline: --sv-index block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-index
       .manager-section-index
-      > span {
+      > span:not([inert], [inert] *) {
       animation: sv-numeral steps(6, jump-end) both;
       animation-timeline: --sv-index;
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-index
-      .manager-section-index::after {
+      .manager-section-index:not([inert], [inert] *)::after {
       animation: sv-draw-x cubic-bezier(0.77, 0, 0.18, 1) both;
       animation-timeline: --sv-index;
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-index
-      .dossier-contents {
+      .dossier-contents:not([inert], [inert] *) {
       view-timeline: --sv-contents block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-index
-      .dossier-contents::after {
+      .dossier-contents:not([inert], [inert] *)::after {
       animation: sv-lock steps(4, jump-end) both;
       animation-timeline: --sv-contents;
       animation-range: entry 0% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-index
-      .manager-copy-section {
+      .manager-copy-section:not([inert], [inert] *) {
       view-timeline: --sv-chapter block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-index
-      .manager-copy-section::before {
+      .manager-copy-section:not([inert], [inert] *)::before {
       overflow-anchor: none;
       animation: sv-lock steps(4, jump-end) both;
       animation-timeline: --sv-chapter;
       animation-range: entry 0% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-index
       .manager-copy-heading
-      > span {
+      > span:not([inert], [inert] *) {
       animation: sv-numeral steps(6, jump-end) both;
       animation-timeline: --sv-chapter;
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-index
       .manager-copy-heading
-      > span::after {
+      > span:not([inert], [inert] *)::after {
       animation: sv-draw-x cubic-bezier(0.77, 0, 0.18, 1) both;
       animation-timeline: --sv-chapter;
       animation-range: entry 10% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       > .manager-pagination
-      .dossier-index-return {
+      .dossier-index-return:not([inert], [inert] *) {
       view-timeline: --sv-return block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       > .manager-pagination
-      .dossier-index-return::after {
+      .dossier-index-return:not([inert], [inert] *)::after {
       animation: sv-lock steps(4, jump-end) both;
       animation-timeline: --sv-return;
       animation-range: entry 0% entry 60%;
@@ -3315,21 +3287,17 @@ html[data-world-effects="economy"]
   /* Phones: the status, the quotes and the facts lie below the portrait;
      their brackets lock on as each plate enters. */
   @media (prefers-reduced-motion: no-preference) and (max-width: 760px) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-profile
-      :is(.sovereign-status, .manager-quotes, .manager-facts) {
+      :is(.sovereign-status, .manager-quotes, .manager-facts):not([inert], [inert] *) {
       view-timeline: --sv-plate block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-profile
-      :is(.sovereign-status, .manager-quotes, .manager-facts)::after {
+      :is(.sovereign-status, .manager-quotes, .manager-facts):not([inert], [inert] *)::after {
       animation: sv-lock steps(4, jump-end) both;
       animation-timeline: --sv-plate;
       animation-range: entry 0% entry 60%;

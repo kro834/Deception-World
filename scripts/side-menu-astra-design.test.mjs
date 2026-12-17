@@ -60,3 +60,39 @@ test("desktop orbital curve alignment includes group kickers and preserves iPhon
   assert.doesNotMatch(stripped, /w13-orbit-link-cascade|w13-orbit-panel-bloom/);
   assert.doesNotMatch(stripped, /translate:\s*4px -2px;/);
 });
+
+// Owner, 2026-12-17 (「全てやって」), under the 2026-10-23 / 2026-11-20 rule
+// (no secondary labels; the layout explains itself): the STORIES dock lost
+// its English heading, its three descriptors and its English tail. Its three
+// links, their words and the landmark's name stay; one rail with a node per
+// row carries the order instead.
+test("the chronology dock keeps its three ways in and explains them by layout alone", () => {
+  const dock = worldChrome.match(/<nav className="command-atlas-chrono-dock[\s\S]*?<\/nav>/)?.[0] ?? "";
+  assert.match(dock, /aria-label="正史時系列と最新章への直行"/);
+  assert.doesNotMatch(dock, /CHRONOLOGY|LATEST(?!_PUBLISHED)|Resist Despair|<small>|command-atlas-chrono-heading/);
+  assert.deepEqual(
+    [...dock.matchAll(/<strong>([^<]+)<\/strong>/g)].map((match) => match[1]),
+    ["CASE 6「零れる」", "アザト事変 記録照合", "{LATEST_PUBLISHED_EPISODE.label}を開く"],
+  );
+  assert.deepEqual(
+    [...dock.matchAll(/data-chrono-tone="([a-z]+)"/g)].map((match) => match[1]),
+    ["dream", "azato", "arrival"],
+  );
+  assert.deepEqual(
+    [...dock.matchAll(/hash="([^"]+)"/g)].map((match) => match[1]),
+    ["dream-case-6", "wa-person-azato"],
+  );
+  assert.match(dock, /to=\{LATEST_PUBLISHED_EPISODE\.href\}/);
+  // The rail and its nodes are paint that takes no input, joined across rows.
+  assert.match(
+    stripped,
+    /\.command-atlas-chrono-step::before,\s*\.command-atlas-chrono-step::after \{[^}]*pointer-events: none;/,
+  );
+  assert.match(stripped, /\.command-atlas-chrono-step::before \{[^}]*bottom: calc\(-1px - var\(--chrono-gap, 8px\)\);/);
+  assert.match(stripped, /\.command-atlas-chrono-step:first-child::before \{\s*top: 50%;/);
+  assert.match(stripped, /\.command-atlas-chrono-step:last-child::before \{\s*bottom: 50%;/);
+  assert.match(stripped, /> \.command-atlas-chrono-dock \{[^}]*gap: var\(--chrono-gap\);/);
+  assert.doesNotMatch(stripped, /command-atlas-chrono-heading|command-atlas-chrono-step > small/);
+  // A hovered row no longer slides off its rail.
+  assert.doesNotMatch(stripped, /\.command-atlas-chrono-step:hover:not\(:active\) \{\s*translate:/);
+});

@@ -455,6 +455,12 @@
   background: rgb(var(--dg-key-rgb) / 0.1);
 }
 
+/* The open side menu makes the page inert (world-chrome.tsx): the rail,
+   which outranks the page's own bars, must not paint over the menu. */
+.dg-rail:not(.dg-rail-static):is([inert], [inert] *) {
+  display: none;
+}
+
 .dg-rail.dg-rail-static {
   position: relative;
   z-index: auto;

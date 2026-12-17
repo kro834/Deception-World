@@ -86,11 +86,11 @@ html[data-family="dossier"]
 
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
+    html:not([data-world-effects="economy"]):not([data-loading]):not(
         [data-dialog-open]
       )[data-family="dossier"]
       main.manager-page.manager-page.manager-page.manager-page.manager-page:not(.is-sovereign)
-      > .dossier-reader::after {
+      > .dossier-reader:not([inert], [inert] *)::after {
       opacity: 0.96;
       transform-origin: left center;
       animation: crt-reading-progress linear both;
