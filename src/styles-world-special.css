@@ -547,10 +547,10 @@ html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition 
   }
 
   /* While the menu is open, the rail steps away. */
-  html[data-family="world"][data-side-menu-open]:root
+  html[data-family="world"]:root
     body
     main.site-shell.film-edition.mirage-edition
-    > .ws-rail {
+    > .ws-rail:is([inert], [inert] *) {
     opacity: 0;
   }
 

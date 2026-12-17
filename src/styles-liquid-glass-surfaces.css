@@ -212,15 +212,16 @@ html[data-button-style="liquid"]
 }
 
 /* ---------------------------------------------------------------
-   Panels: the side menu's sections, the command deck's panels and the
-   dossier's fact plate. The same light, no bezel, a panel's radius.
+   Panels: the command deck's panels and the dossier's fact plate. The
+   same light, no bezel, a panel's radius. The side menu's dial and its
+   このページ group are not panels any more (the round orbital dial of
+   2026-11-23 has no square slab behind it, and the rows carry their own
+   plates), so neither is listed.
    --------------------------------------------------------------- */
 html[data-button-style="liquid"]
   body
   :is(
     /* lgs:panels */
-    .command-atlas-index,
-    .side-panel-group[data-atlas-group="sections"],
     .command-deck-chapter-links,
     .command-deck-footer
     /* /lgs:panels */
@@ -425,8 +426,6 @@ html[data-button-style="liquid"][data-world-effects="economy"]
       .world-column-dialog,
       .quick-search-panel,
       .site-announcement-hub,
-      .command-atlas-index,
-      .side-panel-group[data-atlas-group="sections"],
       .command-deck-chapter-links,
       .command-deck-footer,
       .manager-facts,

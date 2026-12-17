@@ -34,7 +34,9 @@ test("the menu opens with the reader's own dossier row in view", () => {
   assert.match(
     openEffect,
     // Owner (2026-10-27): current local chapter takes precedence over the site launcher.
-    /panel\.scrollTop = 0;[\s\S]*?const current = preferredMenuRow\(panel, isSpecialSite \|\| Boolean\(menuPage\)\);\s*if \(current\) \{\s*const clearance = parseFloat\(window\.getComputedStyle\(panel\)\.paddingBottom\) \|\| 24;\s*const overflow =\s*current\.getBoundingClientRect\(\)\.bottom \+ clearance - panel\.getBoundingClientRect\(\)\.bottom;\s*if \(overflow > 0\) panel\.scrollTop \+= overflow;\s*\}/,
+    // 2026-12-17 (B1): the row is measured where it comes to rest, not at
+    // the first frame of its opening motion (32px low on a phone).
+    /panel\.scrollTop = 0;[\s\S]*?const current = preferredMenuRow\(panel, isSpecialSite \|\| Boolean\(menuPage\)\);\s*if \(current\) \{\s*const clearance = parseFloat\(window\.getComputedStyle\(panel\)\.paddingBottom\) \|\| 24;\s*const overflow =\s*restingBox\(current, panel\)\.bottom \+ clearance - panel\.getBoundingClientRect\(\)\.bottom;\s*if \(overflow > 0\) panel\.scrollTop \+= overflow;\s*\}/,
   );
   assert.doesNotMatch(openEffect, /current\.scrollIntoView/);
   // Site destinations are common to every page. The local chapter index is
@@ -74,7 +76,9 @@ test("the back gesture closes the menu through a feature-detected CloseWatcher",
   assert.match(openEffect, /\.CloseWatcher;/);
   assert.match(
     openEffect,
-    /if \(typeof Watcher === "function"\) \{\s*try \{\s*watcher = new Watcher\(\);\s*watcher\.onclose = \(\) => \{\s*sideMenuRestoreFocusRef\.current = false;\s*onOpenChange\?\.\(false\);\s*\};\s*\} catch \{\s*watcher = null;\s*\}/,
+    // Owner, 2026-12-17 (O4): the back gesture hands focus back to the menu
+    // button without a ring, as every close by touch does.
+    /if \(typeof Watcher === "function"\) \{\s*try \{\s*watcher = new Watcher\(\);\s*watcher\.onclose = \(\) => \{\s*sideMenuRestoreFocusRef\.current = false;\s*sideMenuQuietReturnRef\.current = true;\s*onOpenChange\?\.\(false\);\s*\};\s*\} catch \{\s*watcher = null;\s*\}/,
   );
   assert.match(cleanup, /^return \(\) => \{\s*watcher\?\.destroy\(\);/);
   // No history entries: the menu never pushes a state to catch Back.
@@ -112,7 +116,8 @@ test("a touch swipe to the right closes the menu, and only a clear one", () => {
   // over the finger's last ~100ms, not averaged from touchdown.
   assert.match(
     chrome,
-    /if \(\s*dx > SIDE_MENU_SWIPE_CLOSE_PX \|\|\s*\(dx > SIDE_MENU_SWIPE_FLICK_MIN_PX && speed > SIDE_MENU_SWIPE_CLOSE_PX_PER_MS\)\s*\) \{\s*sideMenuRestoreFocusRef\.current = false;\s*close\(\);/,
+    // Owner, 2026-12-17 (O4): a swipe close hands focus back to the menu button quietly.
+    /if \(\s*dx > SIDE_MENU_SWIPE_CLOSE_PX \|\|\s*\(dx > SIDE_MENU_SWIPE_FLICK_MIN_PX && speed > SIDE_MENU_SWIPE_CLOSE_PX_PER_MS\)\s*\) \{\s*sideMenuRestoreFocusRef\.current = false;\s*sideMenuQuietReturnRef\.current = true;\s*close\(\);/,
   );
   assert.match(
     chrome,

@@ -33,7 +33,7 @@ function walk(node, predicate) {
   return null;
 }
 
-function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {}) {
+function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600, clock = null } = {}) {
   const effects = [];
   const cleanups = [];
   const changes = [];
@@ -159,7 +159,13 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
     return null;
   };
   window.sessionStorage = { getItem: () => null };
-  window.getComputedStyle = () => ({ paddingBottom: "24px", visibility: "visible" });
+  // The orbit's header band is the panel's scroll padding (2026-12-17, B1).
+  window.getComputedStyle = () => ({
+    paddingBottom: "24px",
+    scrollPaddingTop: "84px",
+    visibility: "visible",
+  });
+  if (clock) window.performance = { now: () => clock.now, timeOrigin: 0 };
   window.requestAnimationFrame = () => 1;
   window.cancelAnimationFrame = () => {};
   window.clearTimeout = clearTimeout;
@@ -215,6 +221,8 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600 } = {
     window,
     menuProps: walk(tree, (node) => node.props?.id === "site-side-panel").props,
     replayLink: walk(tree, (node) => node.props?.search?.opening === true).props,
+    closeProps: closeButton.props,
+    scrimProps: walk(tree, (node) => node.props?.className === "side-panel-scrim").props,
     announcementProps: walk(tree, (node) => node.props?.id === "site-announcement-dialog").props,
     announcementTrigger: walk(
       tree,
@@ -342,12 +350,64 @@ test("keyboard closing restores the trigger after a pointer-opened menu", () => 
   assert.equal(menu.document.documentElement.dataset.sideMenuOpen, undefined);
 });
 
-test("pointer closing does not force a keyboard focus ring on the trigger", () => {
+// Owner, 2026-12-17 (O4): a close by touch hands focus back to the menu
+// button, so VoiceOver keeps the reader's place, replacing the old blur. The
+// ring stays off after a tap: focusVisible: false, rings only on :focus-visible.
+test("pointer closing returns focus to the trigger without a keyboard focus ring", () => {
   const menu = mountMenu();
   menu.closeBy(1);
-  assert.notEqual(menu.document.activeElement, menu.opener);
-  assert.equal(menu.opener.focusOptions, undefined);
+  assert.equal(menu.document.activeElement, menu.opener);
+  assert.equal(menu.opener.focusOptions.preventScroll, true);
+  assert.equal(menu.opener.focusOptions.focusVisible, false);
   assert.equal(menu.document.documentElement.dataset.sideMenuOpen, undefined);
+});
+
+// C1 (2026-12-17): the second tap of a double tap on the menu button lands
+// on the close button that sits where the button was, or on the scrim, and
+// closed the menu it had just opened.
+test("a double tap's second tap closes nothing; a reader's later tap does", () => {
+  const clock = { now: 1000 };
+  const menu = mountMenu({ clock });
+  const tap = (props, press, click) => {
+    menu.menuProps.onPointerDownCapture({ timeStamp: press });
+    props.onClick({ detail: 1, timeStamp: click, currentTarget: menu.close });
+  };
+  // Stamped before the menu was on screen (queued behind a busy opening),
+  // and 300ms after it: both are the same double tap.
+  tap(menu.closeProps, 900, 1290);
+  tap(menu.closeProps, 1300, 1360);
+  menu.scrimProps.onPointerDownCapture({ timeStamp: 1120 });
+  menu.scrimProps.onClick({ detail: 1, timeStamp: 1180 });
+  assert.deepEqual(menu.changes, []);
+  // A keyboard press is never held back.
+  menu.closeProps.onClick({ detail: 0, timeStamp: 1100, currentTarget: menu.close });
+  assert.deepEqual(menu.changes, [false]);
+  // Nor is a click with no press of its own (assistive technology).
+  menu.closeProps.onClick({ detail: 1, timeStamp: 1150, currentTarget: menu.close });
+  assert.deepEqual(menu.changes, [false, false]);
+  // Past the settle time, a tap closes as before.
+  tap(menu.closeProps, 1400, 1460);
+  menu.scrimProps.onPointerDownCapture({ timeStamp: 1500 });
+  menu.scrimProps.onClick({ detail: 1, timeStamp: 1540 });
+  assert.deepEqual(menu.changes, [false, false, false, false]);
+  menu.unmount();
+});
+
+test("a double tap's second tap starts no swipe", () => {
+  const clock = { now: 1000 };
+  const menu = mountMenu({ clock });
+  const swipe = (start) => {
+    const pointer = { pointerId: 3, pointerType: "touch", isPrimary: true, clientX: 50, clientY: 200 };
+    menu.menuProps.onPointerDown({ ...pointer, timeStamp: start });
+    menu.menuProps.onPointerMove({ ...pointer, clientX: 160, timeStamp: start + 40 });
+    menu.menuProps.onPointerUp({ ...pointer, clientX: 170, timeStamp: start + 60 });
+  };
+  swipe(1200);
+  assert.equal(menu.panel.style.translate, undefined);
+  assert.deepEqual(menu.changes, []);
+  swipe(1400);
+  assert.deepEqual(menu.changes, [false]);
+  menu.unmount();
 });
 
 test("closing during route settling releases the menu lock without changing the cover", () => {
@@ -434,10 +494,13 @@ test("a current dossier file keeps priority over a section marker", () => {
 
 test("a group that fits still opens with its heading below the sticky panel head", () => {
   const menu = mountMenu({ locationTop: 320, groupHeight: 180 });
-  // Owner (2026-10-21): the kicker now clears the head's 32px ink fade (36px under its
-  // rule, 84 + 36 = 120), where 8px left RIDERS / SPECIAL hidden inside the fade.
-  assert.equal(menu.panel.scrollTop, 80);
-  assert.equal(menu.locationRow.getBoundingClientRect().top, 240);
+  // Owner (2026-10-21): the kicker clears the head's fade. 2026-12-17 (B1):
+  // the orbit's head is a 0px anchor and its header band is the panel's
+  // scroll padding (84px here, notch included); the group rests one row gap
+  // under the band, 84 + 8 = 92, where the head's own 0 + 36 left the kicker
+  // under the band on a phone.
+  assert.equal(menu.panel.scrollTop, 108);
+  assert.equal(menu.locationRow.getBoundingClientRect().top, 212);
   menu.unmount();
 });
 
@@ -520,10 +583,11 @@ test("rotation drops the captured menu offset and ignores the stale touch releas
     isPrimary: true,
     clientX: 50,
     clientY: 200,
-    timeStamp: 10,
+    // A reader's swipe, past the double-tap settle time (C1, 2026-12-17).
+    timeStamp: 1010,
   };
   menu.menuProps.onPointerDown(pointer);
-  menu.menuProps.onPointerMove({ ...pointer, clientX: 115, timeStamp: 60 });
+  menu.menuProps.onPointerMove({ ...pointer, clientX: 115, timeStamp: 1060 });
   assert.equal(menu.panel.style.translate, "65px 0");
   assert.equal(menu.panel.hasPointerCapture(7), true);
   menu.window.innerWidth = 1194;
@@ -531,7 +595,7 @@ test("rotation drops the captured menu offset and ignores the stale touch releas
   assert.equal(menu.panel.style.translate, undefined);
   assert.equal(menu.panel.style.transition, undefined);
   assert.equal(menu.panel.hasPointerCapture(7), false);
-  menu.menuProps.onPointerUp({ ...pointer, clientX: 250, timeStamp: 80 });
+  menu.menuProps.onPointerUp({ ...pointer, clientX: 250, timeStamp: 1080 });
   assert.deepEqual(menu.changes, []);
   menu.unmount();
 });

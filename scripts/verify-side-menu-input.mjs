@@ -118,6 +118,40 @@ async function checkListScroll(page) {
   assert.equal(page.url(), url);
 }
 
+// C1 (2026-12-17): a double tap on the menu button. Its second tap lands
+// where the button was, on the close button of the menu it has just opened
+// (or the scrim while the sheet slides in), and closed it again. The menu
+// stays open; a reader's later tap on the close button closes it and (O4,
+// owner 2026-12-17) hands focus back to the menu button without a ring.
+async function checkDoubleTap(page, trigger) {
+  const box = await page.locator(trigger).boundingBox();
+  const x = Math.round(box.x + box.width / 2);
+  const y = Math.round(box.y + box.height / 2);
+  for (const gap of [120, 300]) {
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(gap);
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(800);
+    assert.equal(
+      await page.locator("#site-side-panel").getAttribute("data-open"),
+      "true",
+      `a double tap ${gap}ms apart leaves the menu open`,
+    );
+    await page.locator(`${panel} .side-panel-close`).tap();
+    await page.waitForFunction(
+      (selector) =>
+        document.activeElement === document.querySelector(selector) &&
+        !document.documentElement.hasAttribute("data-side-menu-open"),
+      trigger,
+    );
+    assert.equal(
+      await page.locator(trigger).evaluate((button) => button.matches(":focus-visible")),
+      false,
+      "a tap leaves no focus ring on the menu button",
+    );
+  }
+}
+
 async function checkSwipeRecovery(page) {
   // Reuse the touch-enabled 390 × 844 viewport. Start above the bottom dial
   // and cross the 72 CSS px close threshold on each identical right swipe.
@@ -320,6 +354,8 @@ async function verify(browser, engine) {
   const hasWatcher = await page.evaluate(() => typeof window.CloseWatcher === "function");
   await dismissNotice();
   console.log(`PASS ${engine} touch dismissal and keyboard Escape (CloseWatcher=${hasWatcher})`);
+  await checkDoubleTap(page, trigger);
+  console.log(`PASS ${engine} a double tap leaves the menu open; a tap on close returns focus quietly`);
 
   // A second down without an intervening up produces a real repeating key.
   const hold = async (key, afterFirstPress) => {
@@ -391,6 +427,9 @@ async function verify(browser, engine) {
   if (engine === "chrome") {
     await page.locator(trigger).tap();
     await page.locator(`${panel}:focus`).waitFor();
+    // C1 (2026-12-17): a press in the first 350ms the menu is on screen is a
+    // double tap's second tap and starts no swipe. A reader's swipe comes later.
+    await page.waitForTimeout(450);
     await checkSwipeRecovery(page);
     console.log("PASS chrome second finger cancels the drag and the next single swipe closes");
   }

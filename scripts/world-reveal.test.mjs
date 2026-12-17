@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 const read = async (path) =>
   (await readFile(new URL(`../${path}`, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
@@ -10,8 +11,10 @@ const readCss = async () => stripComments(await read("src/styles-world-reveal.cs
 // The reveal's own gate: everything Mirage switches off except rail locks,
 // under which the reveal holds still (see the body clip rule). An open dialog
 // is html[data-dialog-open] (src/lib/dialog-open-flag.js), not :has().
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const GATE =
-  'html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not([data-dialog-open]) .site-shell.film-edition.mirage-edition';
+  'html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open]) .site-shell.film-edition.mirage-edition';
 const flat = (text) =>
   text.replace(/\s+/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").trim();
 
@@ -117,8 +120,8 @@ test("reveal motion is scroll-linked, gated and bound to named timelines", async
     );
     const timeline = body.match(/animation-timeline:\s*([^;]+)/)?.[1].trim();
     for (const part of splitSelectors(selector)) {
-      assert.ok(part.startsWith(GATE), `${part} lacks the reveal gate`);
-      assert.match(part, /\[data-text-reveal(?:="copy")?\](?: \.tr-c)?$/, part);
+      assert.ok(part.startsWith(GATE) && menuGated(part), `${part} lacks the reveal gate`);
+      assert.match(withoutMenuGate(part), /\[data-text-reveal(?:="copy")?\](?: \.tr-c)?$/, part);
     }
     if (timeline) assert.equal(timeline, "--tr", selector);
   }
@@ -131,8 +134,11 @@ test("reveal motion is scroll-linked, gated and bound to named timelines", async
   const SHORT = "@media (orientation: landscape) and (max-height: 520px)";
   const shortHeadings = rules.filter(({ context }) => context.includes(SHORT));
   assert.equal(shortHeadings.length, 1);
-  assert.ok(shortHeadings[0].selector.startsWith(GATE), shortHeadings[0].selector);
-  assert.match(shortHeadings[0].selector, /\[data-text-reveal="heading"\]$/);
+  assert.ok(
+    shortHeadings[0].selector.startsWith(GATE) && menuGated(shortHeadings[0].selector),
+    shortHeadings[0].selector,
+  );
+  assert.match(withoutMenuGate(shortHeadings[0].selector), /\[data-text-reveal="heading"\]$/);
   const shortVars = Object.fromEntries(
     [...shortHeadings[0].body.matchAll(/(--tr-(?:from|span|fade)):\s*([\d.]+)svh;/g)].map(
       ([, name, value]) => [name, Number(value)],
@@ -173,7 +179,7 @@ test("the reveal finishes at 26svh: headings and copy are whole with their top a
   );
   assert.ok(base, "the view-timeline rule");
   const heading = readVars(base);
-  const copyRule = rules.find(({ selector }) => selector.endsWith('[data-text-reveal="copy"]'));
+  const copyRule = rules.find(({ selector }) => withoutMenuGate(selector).endsWith('[data-text-reveal="copy"]'));
   assert.ok(copyRule, "the copy rule");
   // Copy inherits --tr-from from the base rule.
   const copy = { ...heading, ...readVars(copyRule) };
@@ -210,7 +216,7 @@ test("rail locks clip <body> on /world so the reveal holds still under them", as
   assert.deepEqual(lockClip.context, []);
   // The finale stage clips without being a scroll container, so the finale
   // headline's view timeline binds to the document (hidden fallback first).
-  const stage = clip.find(({ selector }) => selector.endsWith(".finale-sticky"));
+  const stage = clip.find(({ selector }) => withoutMenuGate(selector).endsWith(".finale-sticky"));
   assert.equal(flat(stage.body), "overflow: hidden; overflow: clip;");
   assert.deepEqual(stage.context, []);
   // Other panels are left alone.
@@ -312,7 +318,8 @@ test("the production CSS keeps each character's range, so the cursor shows", asy
   const minified = code
     .toString()
     .split("}")
-    .filter((part) => /\.tr-c\{/.test(part) && /tr-ink/.test(part));
+    // Owner 2026-12-17 (O5): the character spans carry the menu gate.
+    .filter((part) => /\.tr-c:not\(\[inert\],\[inert\] \*\)\{/.test(part) && /tr-ink/.test(part));
   assert.equal(minified.length, typing.length, "minified typing rules");
   for (const rule of minified) {
     const durations = [...rule.matchAll(/animation-duration:([^;]+)/g)].map((match) => match[1]);
@@ -327,12 +334,13 @@ test("Mirage hands the revealed blocks over instead of stacking a second entranc
     /:is\(\.story-heading h2, \.section-title h2, \.records-heading h2\)/,
   );
   assert.doesNotMatch(mirage, /:is\(\.story-copy > p, \.section-title > p\)/);
+  // Owner 2026-12-17 (O5): with their menu gate on the elements.
   assert.match(
     mirage,
-    /:is\(\.story-copy > \.story-lead-sequel, \.section-title > \.eyebrow\) \{\s*animation: mr-rise-soft/,
+    /:is\(\.story-copy > \.story-lead-sequel, \.section-title > \.eyebrow\):not\(\[inert\], \[inert\] \*\) \{\s*animation: mr-rise-soft/,
   );
   // The archive title is not revealed, so it keeps its wipe.
-  assert.match(mirage, /\.threat-copy\s+h3 \{\s*animation: mr-wipe/);
+  assert.match(mirage, /\.threat-copy\s+h3:not\(\[inert\], \[inert\] \*\) \{\s*animation: mr-wipe/);
   assert.match(mirage, /@keyframes mr-wipe \{/);
 });
 
@@ -448,15 +456,15 @@ test("STORY types as one terminal: the second paragraph waits for the first care
       ),
     );
   const copy = readVars(
-    rules.find(({ selector }) => selector.endsWith('[data-text-reveal="copy"]')),
+    rules.find(({ selector }) => withoutMenuGate(selector).endsWith('[data-text-reveal="copy"]')),
   );
   const second = rules.filter(({ selector }) =>
-    selector.endsWith('.story-copy > p[data-text-reveal="copy"] + p[data-text-reveal="copy"]'),
+    withoutMenuGate(selector).endsWith('.story-copy > p[data-text-reveal="copy"] + p[data-text-reveal="copy"]'),
   );
   // Phones, 561-1099px and wider: one rule each, behind the same gate.
   assert.equal(second.length, 3);
   for (const rule of second) {
-    assert.ok(rule.selector.startsWith(GATE), rule.selector);
+    assert.ok(rule.selector.startsWith(GATE) && menuGated(rule.selector), rule.selector);
     assert.ok(rule.context.includes("@media (prefers-reduced-motion: no-preference)"));
     const vars = { ...copy, ...readVars(rule) };
     // Still whole with its top at 74%.

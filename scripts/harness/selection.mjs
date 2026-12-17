@@ -11,9 +11,9 @@ const extraTest = "src/components/saga-cinema/saga-cinema-data.test.mjs";
 // repository. Anchoring them to a stem boundary avoids matching asset IDs.
 const areaStems = {
   opening:
-    /^(?:a-opening|cinematic|opening|command-deck|home-directory|ring-home|pwa|grok-pwa|favicon|app-icon|logo-title|atlas-scene-image)(?:[./-]|$)/,
+    /^(?:a-opening|cinematic|opening|command-deck|home-directory|home-menu|ring-home|pwa|grok-pwa|favicon|app-icon|logo-title|atlas-scene-image)(?:[./-]|$)/,
   navigation:
-    /^(?:b-routing|load-gate|loading-gate|load-error|load-while-document-active|not-found|error-component|route|router|skip-link|side-menu|iphone-edge-menu|menu|compact-menu|orbit-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
+    /^(?:b-routing|load-gate|loading-gate|load-error|load-while-document-active|not-found|error-component|route|router|skip-link|side-menu|home-menu|iphone-edge-menu|menu|compact-menu|orbit-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
   world:
     /^(?:c-world|e2-world|stage-world|tablet-world|world|world_\.ep|ring-world|rising|mirage|pickup|re-dive|quote-transcript|episode|turn-card|turn-track|cast-side|cast-turn|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal|anime-ui|film-motion|film-direction|motion-edition|orbit-wheel|other-artwork|ready-poster-loader|selection-arrival)(?:[./-]|$)/,
   dossiers:

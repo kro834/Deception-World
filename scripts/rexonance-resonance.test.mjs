@@ -16,6 +16,7 @@ import {
   ASSEMBLY_BEATS,
   ULTRA_SCROLL_BURN,
 } from "../src/lib/rexonance-resonance.js";
+import { menuGated } from "./helpers/menu-gate.mjs";
 
 /* 2026-10-10 rx11: Rexonance, RESONANCE — the page made dynamic
    (src/styles-rexonance-resonance.css, src/lib/rexonance-resonance.js).
@@ -895,8 +896,10 @@ test("gold converges while scroll rests, reverse work stays bounded, touch art r
 const REDUCED = /prefers-reduced-motion:\s*no-preference/;
 const SUPPORTS =
   /^@supports \(animation-timeline: view\(\)\) and \(animation-range: entry 0% entry 100%\)$/;
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.rxs-rexonance-page:not\(\[data-route-covered\]\)\[data-motion-ready="true"\]/;
+  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.rxs-rexonance-page:not\(\[data-route-covered\]\)\[data-motion-ready="true"\]/;
 
 test("loading gates are local to the Rexonance page, not the document root", () => {
   assert.doesNotMatch(css, /data-loading/);
@@ -986,7 +989,7 @@ test("scroll-linked motion rides named timelines, behind the full gate, with no 
       context.some((at) => REDUCED.test(at)),
       selector,
     );
-    for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
     for (const timeline of splitTopLevel(declaration(body, "animation-timeline") ?? "")) {
       assert.match(timeline, /^(?:--[\w-]+|auto)$/, `${selector}: ${timeline}`);
     }
@@ -1030,7 +1033,7 @@ test("time-based hits are gated, keyed to transient flags, finite and quick", ()
       selector,
     );
     for (const part of splitTopLevel(selector)) {
-      assert.match(part, FULL_GATE, part);
+      assert.ok(FULL_GATE.test(part) && menuGated(part), part);
       assert.match(part, /\[data-rsn-(?:state|hit|arrive|form|in)/, part);
     }
     for (const layer of splitTopLevel(declaration(body, "animation") ?? "")) {

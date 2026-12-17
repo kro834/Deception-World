@@ -4,6 +4,7 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import React from "react";
 import ts from "typescript";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 /* 2026-10-16 rx18: Rexonance, FORGE — the special site's type and chrome
    (src/styles-rexonance-forge.css, public/fonts/rexonance-*.woff2). The
@@ -148,8 +149,10 @@ const SUPPORTS_CLIP =
   /^@supports \(\(background-clip: text\) or \(-webkit-background-clip: text\)\)$/;
 const SCOPE =
   /^html\[data-family="special"\](?::not\(\[[^\]]+\]\))* body \.rxs-page\.rxs-page\.rxs-rexonance-page(?![\w-])/;
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.rxs-rexonance-page:not\(\[data-route-covered\]\)\[data-motion-ready="true"\]/;
+  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.rxs-rexonance-page:not\(\[data-route-covered\]\)\[data-motion-ready="true"\]/;
 const FORGE_FONT = "/fonts/rexonance-forge-20261016.woff2";
 const OUTLINE_FONT = "/fonts/rexonance-forge-outline-20261016.woff2";
 const ETCH_FONT = "/fonts/rexonance-etch-20261016.woff2";
@@ -318,7 +321,7 @@ test("rules that paint a counted figure without a state stay below RESONANCE's c
   for (const { selector } of sheet.rules) {
     for (const part of splitTopLevel(selector)) {
       if (/data-rsn-state/.test(part)) continue;
-      if (!counted.some((pattern) => pattern.test(part)) && !/\.rsn-count$/.test(part)) continue;
+      if (!counted.some((pattern) => pattern.test(part)) && !/\.rsn-count$/.test(withoutMenuGate(part))) continue;
       checked += 1;
       assert.ok(below(specificity(part), [1, 7, 0]), `${part}: ${specificity(part)}`);
     }
@@ -502,7 +505,7 @@ test("time-based beats are gated, keyed to RESONANCE's transient flags, finite a
       selector,
     );
     for (const part of splitTopLevel(selector)) {
-      assert.match(part, FULL_GATE, part);
+      assert.ok(FULL_GATE.test(part) && menuGated(part), part);
       assert.match(part, /\[data-rsn-arrive\]|\[data-rsn-hit\]/, part);
     }
     const arrival = /\[data-rsn-arrive\]/.test(selector);
@@ -520,7 +523,7 @@ test("time-based beats are gated, keyed to RESONANCE's transient flags, finite a
         assert.equal(delay, 0, `${selector}: ${layer}`);
         assert.ok(duration <= HIT_MS - LOCK_MS, `${selector}: ${layer}`);
         assert.match(
-          selector,
+          withoutMenuGate(selector),
           /\[data-rsn-hit\] > \[data-rsn-count\]\[data-rsn-state="done"\] > \.rsn-count$/,
         );
       }
@@ -531,7 +534,7 @@ test("time-based beats are gated, keyed to RESONANCE's transient flags, finite a
   // Nine motes, one per letter, staggered by order.
   for (let index = 1; index <= 9; index += 1) {
     const mote = sheet.rules.find(({ selector }) =>
-      selector.endsWith(`> .rxf-mark > i:nth-child(${index})`),
+      withoutMenuGate(selector).endsWith(`> .rxf-mark > i:nth-child(${index})`),
     );
     assert.equal(declaration(mote.body, "--rxf-i"), String(index - 1));
   }
@@ -550,7 +553,7 @@ test("the molten lock is a paint state on RESONANCE's clock, as its counter is",
     ),
   );
   assert.match(
-    selector,
+    withoutMenuGate(selector),
     /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\) body \.rxs-page\.rxs-page\.rxs-rexonance-page > :is\(#performance, #p14, #system\) \[data-rsn-count\]:is\(\[data-rsn-state="lock"\], \[data-rsn-state="done"\]\) > \.rsn-count$/,
   );
 });
@@ -559,7 +562,7 @@ test("the seam's chip rides RESONANCE's draw: the same timeline, range and easin
   // owner request 2026-10-16: FORGE (rx18)
   const draw = parse(resonance).rules.find(
     ({ selector, body }) =>
-      /> \.rxs-section::before$/.test(selector) && /animation-name: rsn-draw/.test(body),
+      /> \.rxs-section::before$/.test(withoutMenuGate(selector)) && /animation-name: rsn-draw/.test(body),
   );
   assert.ok(draw, "RESONANCE's seam draw");
   const scroll = sheet.rules.filter(scrollLinked);
@@ -574,8 +577,8 @@ test("the seam's chip rides RESONANCE's draw: the same timeline, range and easin
     selector,
   );
   for (const part of splitTopLevel(selector)) {
-    assert.match(part, FULL_GATE, part);
-    assert.match(part, /> \.rxs-section::after$/, part);
+    assert.ok(FULL_GATE.test(part) && menuGated(part), part);
+    assert.match(withoutMenuGate(part), /> \.rxs-section::after$/, part);
   }
   assert.equal(declaration(body, "animation-name"), "rxf-run");
   assert.equal(declaration(body, "animation-duration"), "auto");

@@ -809,74 +809,56 @@ main.site-shell.film-edition.mirage-edition .story-layout .story-heading .eyebro
       timeline-scope: --wr-loc-04, --wr-loc-05, --wr-loc-06, --wr-loc-end;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
-      #cast-roster {
+      #cast-roster:not([inert], [inert] *) {
       view-timeline: --wr-loc-04 block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
-      #world-brief {
+      #world-brief:not([inert], [inert] *) {
       view-timeline: --wr-loc-05 block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
-      #episode-notes {
+      #episode-notes:not([inert], [inert] *) {
       view-timeline: --wr-loc-06 block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
-      #quotes {
+      #quotes:not([inert], [inert] *) {
       view-timeline: --wr-loc-end block;
     }
 
     /* Each chapter's scrollport is the reading line itself. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
-      :is(#cast-roster, #world-brief, #episode-notes, #quotes) {
+      :is(#cast-roster, #world-brief, #episode-notes, #quotes):not([inert], [inert] *) {
       view-timeline-inset: max(92px, min(200px, 22%)) calc(100% - max(92px, min(200px, 22%)));
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
       .topbar
       nav
-      > a[href="#records"] {
+      > a[href="#records"]:not([inert], [inert] *) {
       anchor-name: --wr-loc-records;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
       .topbar
-      nav::before,
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+      nav:not([inert], [inert] *)::before,
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
       .topbar
-      nav::after,
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+      nav:not([inert], [inert] *)::after,
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
-      .topbar-actions::before {
+      .topbar-actions:not([inert], [inert] *)::before {
       position: absolute;
       top: anchor(top);
       bottom: anchor(bottom);
@@ -899,24 +881,20 @@ main.site-shell.film-edition.mirage-edition .story-layout .story-heading .eyebro
       pointer-events: none;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
       .topbar
-      nav::before {
+      nav:not([inert], [inert] *)::before {
       content: "04 CAST FILES" / "";
       animation: wr-loc-on linear;
       animation-range: cover 0% cover 100%;
       animation-timeline: --wr-loc-04;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
       .topbar
-      nav::after {
+      nav:not([inert], [inert] *)::after {
       content: "05 WORLD FILES" / "";
       animation: wr-loc-on linear;
       animation-range: cover 0% cover 100%;
@@ -925,11 +903,9 @@ main.site-shell.film-edition.mirage-edition .story-layout .story-heading .eyebro
 
     /* 06 runs over three sections (06.1-06.3): lit from the episode lines
        on, and put out once 名台詞 has passed the line. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
-      .topbar-actions::before {
+      .topbar-actions:not([inert], [inert] *)::before {
       content: "06 ARCHIVE LOG" / "";
       animation:
         wr-loc-on linear forwards,
@@ -944,23 +920,17 @@ main.site-shell.film-edition.mirage-edition .story-layout .story-heading .eyebro
   /* Forced colours drop the painted underline: the chip is underlined as
      the current link is there (styles-world-mirage.css). */
   @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) and (forced-colors: active) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
       .topbar
-      nav::before,
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+      nav:not([inert], [inert] *)::before,
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
       .topbar
-      nav::after,
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+      nav:not([inert], [inert] *)::after,
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
-      .topbar-actions::before {
+      .topbar-actions:not([inert], [inert] *)::before {
       text-decoration: underline 2px;
       text-underline-offset: 6px;
     }
@@ -970,29 +940,23 @@ main.site-shell.film-edition.mirage-edition .story-layout .story-heading .eyebro
      the menu trigger ("05 WO[menu]LES"), so the chip shows the chapter
      number alone, in the nav's own numbering, and clears the trigger. */
   @media (min-width: 1024px) and (max-width: 1279px) and (prefers-reduced-motion: no-preference) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
       .topbar
-      nav::before {
+      nav:not([inert], [inert] *)::before {
       content: "04" / "";
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
       .topbar
-      nav::after {
+      nav:not([inert], [inert] *)::after {
       content: "05" / "";
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.site-shell.film-edition.mirage-edition
-      .topbar-actions::before {
+      .topbar-actions:not([inert], [inert] *)::before {
       content: "06" / "";
     }
   }

@@ -166,18 +166,18 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page {
    gates as the rules they replace, one step more specific. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-section
       > .rxs-section-heading
-      > h2[data-rxk-split],
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+      > h2[data-rxk-split]:not([inert], [inert] *),
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-footer
       > div
-      > h2[data-rxk-split] {
+      > h2[data-rxk-split]:not([inert], [inert] *) {
       animation-name: rxk-drift;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -186,12 +186,12 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page {
       animation-range: entry 0% entry 100%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-footer
       > div
-      > h2[data-rxk-split] {
+      > h2[data-rxk-split]:not([inert], [inert] *) {
       animation-timeline: --sc-end;
       animation-range: entry 0% entry 60%;
     }
@@ -498,10 +498,14 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page {
     transition: opacity 240ms ease;
   }
 
-  html[data-family="special"]:is([data-side-menu-open], [data-dialog-open], [data-loading])
+  html[data-family="special"]:is([data-dialog-open], [data-loading])
     body
     .rxs-page.rxs-page.rxs-rexonance-page
-    > .rxk-rail {
+    > .rxk-rail,
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.rxs-rexonance-page
+    > .rxk-rail:is([inert], [inert] *) {
     opacity: 0;
   }
 

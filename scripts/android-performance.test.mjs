@@ -216,8 +216,10 @@ test("the Android lite tier touches only the floor, halo, curtains, bracket over
     // 2026-11-23 (owner: phones equal PC in high quality mode): the
     // clip-path stand-ins are gone (the PC reveals are
     // compositor-only now; android-gpu-budget.test.mjs guards that). The
-    // iris stays at rest, as part of the tile-memory budget.
-    ".finale-sticky::before {animation}",
+    // iris stays at rest, as part of the tile-memory budget. Owner
+    // 2026-12-17 (O5): its menu gate sits on the element (inert), as on
+    // the scroll rule it refines.
+    ".finale-sticky:not([inert], [inert] *)::before {animation}",
   ]);
   // The boot, the key art and the typed headings and copy are the same on every renderer.
   const boot = strip(

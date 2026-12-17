@@ -111,7 +111,7 @@ const SITE_ANNOUNCEMENTS = [
     eyebrow: "Take back the SAKU. → EP.05 ARRIVAL",
     lede: "本編一年前の夢境戦役からアザト事変、そして『来訪』へ至る正史導線を統合。",
     body: "『ドリームチャプター』CASE 1〜CASE 5（Take back the SAKU.）の記録を大幅ブラッシュアップしました。あわせて本編『ディセプションワールド』では、アザト事変の経緯からEP.01〜EP.05『来訪』特設ページまでを時系列順に辿れます。",
-    note: "メニュー内の「物語」および「資料室・世界関係図」から各時代の記録へ直接移動できます。",
+    note: "メニュー内の「物語」および「資料室・しおり」「世界関係図」から各時代の記録へ直接移動できます。",
   },
   {
     id: "rexonance-saga-release",
@@ -212,7 +212,7 @@ const YOAKE_MAMORI_LINK = {
 // tied to the open menu; file portraits use their small launcher candidate.
 const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
   world: { title: "DECEPTION WORLD", image: "/episode-03-deception-world-delivery-600.webp" },
-  archive: { title: "FORM ARCHIVE", image: "/archive-media/thumbs/realm-royal.webp" },
+  archive: { title: "FORM ARCHIVE", image: "/rider-realm-royal-240.webp" },
   cinema: { title: "SAGA CINEMA", image: "/episode-03-deception-world-delivery-600.webp" },
   movie: { title: "DREAM CHAPTER", image: "/dream-chapter-poster-05-delivery.webp" },
   gallery: { title: "GALLERY", image: "/gallery/g03-480.webp" },
@@ -236,6 +236,11 @@ function AtlasSceneBadge({ src }: { src: string }) {
   return <img {...atlasSceneImage(src)} alt="" decoding="async" />;
 }
 
+// A 資料 card's picture, at the card's real width (src/lib/atlas-scene-image.ts).
+function AtlasRecordImage({ src }: { src: string }) {
+  return <img {...atlasSceneImage(src, "record")} alt="" loading="lazy" decoding="async" />;
+}
+
 // The image is decorative because its link already names the destination.
 // The caller mounts it only for the open dial region.
 function MenuPortrait({ src }: { src: string | undefined }) {
@@ -247,8 +252,8 @@ function MenuPortrait({ src }: { src: string | undefined }) {
 
 // The orbital navigator (2026-11-23, owner: 「m1 d1で。」). The menu's seven
 // regions are planets on one dial; the region at the focus point shows its
-// groups. A region owns one or more of the atlas groups below; every group,
-// row and string of the menu is unchanged.
+// groups. A region owns one or more of the atlas groups below: 人物 holds
+// RIDERS, RIKUEI, RELATED and UNMANAGED, set apart by a gap, never a label.
 const ORBIT_REGIONS = [
   ["find", "資料"],
   ["sections", "ページ内"],
@@ -270,6 +275,9 @@ const ORBIT_DRAG_SLOP_DEG = 4;
 // closer to the planets than this, and never pulled in further than MAX.
 const ORBIT_HUG_MIN_GAP_PX = 96;
 const ORBIT_HUG_MAX_PX = 96;
+// An outer column's row and an inner one this close above or below it (one
+// row gap) stand beside each other: the outer one never steps in further.
+const ORBIT_HUG_BESIDE_PX = 6;
 // The side layout's media query (styles-ring-chrome.css, section 3).
 const ORBIT_SIDE_LAYOUT =
   "(min-width: 1020px), (min-width: 640px) and (max-height: 560px), " +
@@ -294,53 +302,138 @@ const SIDE_MENU_SWIPE_CLOSE_PX = 72;
 const SIDE_MENU_SWIPE_FLICK_MIN_PX = 24;
 const SIDE_MENU_SWIPE_CLOSE_PX_PER_MS = 0.5;
 const SIDE_MENU_SWIPE_SAMPLE_MS = 100;
-// The menu opens scrolled to the current group's kicker: this far under the
-// sticky head's rule, clear of the 32px ink fade below it (chrome-elevation).
+// A double tap on the menu button (2026-12-17, C1): the second tap lands on
+// whatever the opening menu has just put under it, the close button that sits
+// on the button's place, the scrim or the sheet, and closed the menu again.
+// A press that began this soon after the menu came on screen is that second
+// tap, never a reader who has seen the menu: it closes nothing and starts no
+// swipe. Keyboard presses (detail 0) are never held back.
+const SIDE_MENU_OPEN_SETTLE_MS = 350;
+// A press and the click it makes are this close in time; a click without a
+// press of its own (assistive technology) is never held back.
+const SIDE_MENU_PRESS_CLICK_MS = 1000;
+
+// The page's clock (performance.now()). A test double of `window` may have
+// none; it then reads 0.
+function pageNow() {
+  const clock = window.performance;
+  return typeof clock?.now === "function" ? clock.now() : 0;
+}
+
+// An input event's time on the page's clock: when the finger came down, not
+// when a busy page got round to the event. An engine that still stamps events
+// with the epoch is brought onto that clock.
+function inputTime(event: { timeStamp: number }) {
+  const now = pageNow();
+  const stamp = event.timeStamp;
+  if (!Number.isFinite(stamp) || stamp <= 0) return now;
+  return stamp > now + 60_000 ? stamp - (window.performance?.timeOrigin ?? 0) : stamp;
+}
+// The menu opens scrolled to the current group's kicker. The side layout has
+// no header band: there it rests this far under the panel's top, where it
+// always has (the orbit head is a 0px anchor at that top). Under a phone's
+// header band it rests one row gap (8px) below the band's edge, where the
+// list's first row rests unscrolled, clear of the band's foot.
 const SIDE_MENU_GROUP_CLEARANCE_PX = 36;
-// The head's ink fade (chrome-elevation / stage-shell): solid ink for its
-// first 12px, then a 20px fall to clear. Words seen through that fall read as
-// cut, not as passing under the head; its last 3px are as good as clear.
-const SIDE_MENU_HEAD_INK_PX = 12;
-const SIDE_MENU_HEAD_FADE_PX = 29;
+const SIDE_MENU_BAND_CLEARANCE_PX = 8;
+// The header band's soft foot (styles-ring-chrome.css: a band 4px taller than
+// the scroll padding, its ink fading out over its last 8px): solid ink to 4px
+// above the band's edge, clear 4px below it. Words seen through that foot
+// read as cut, not as passing under the head.
+const SIDE_MENU_HEAD_INK_PX = -4;
+const SIDE_MENU_HEAD_FADE_PX = 4;
+
+/* Where the menu's rows pass under its head (2026-12-17, B1/E-F2). The orbit
+   head is a 0px sticky anchor, so its own box is no edge: measured from it, a
+   phone opened with the reader's row or its kicker under the band. On a phone
+   or portrait tablet the header band is the panel's scroll padding
+   (--orbit-header, notch included). The side layout has no band: its rows
+   meet the panel's top edge (the scroll padding it inherits from the old head
+   only keeps keyboard focus clear of the close button). */
+function menuHeadEdge(panel: HTMLElement) {
+  const top = panel.getBoundingClientRect().top;
+  if (orbitMedia(ORBIT_SIDE_LAYOUT)) return { edge: top, band: false };
+  const padding = parseFloat(window.getComputedStyle(panel).scrollPaddingTop) || 0;
+  return { edge: top + padding, band: padding > 0 };
+}
+
+// Where a group's top comes to rest when the menu scrolls to it.
+function menuKickerLine(panel: HTMLElement) {
+  const { edge, band } = menuHeadEdge(panel);
+  return edge + (band ? SIDE_MENU_BAND_CLEARANCE_PX : SIDE_MENU_GROUP_CLEARANCE_PX);
+}
+
+/* The opening measures its rows before their motion has run: on a phone each
+   row still waits at its first keyframe, 32px low and shrunk, so its box on
+   screen is not where it comes to rest. Offsets ignore transforms; this reads
+   the resting box from them, in viewport coordinates. An element outside the
+   panel's offset tree (a test double) keeps the box on screen. */
+function restingBox(element: HTMLElement, panel: HTMLElement) {
+  let top = 0;
+  let node: Element | null = element;
+  while (node && node !== panel && typeof (node as HTMLElement).offsetTop === "number") {
+    top += (node as HTMLElement).offsetTop;
+    node = (node as HTMLElement).offsetParent;
+  }
+  if (node !== panel) {
+    const shown = element.getBoundingClientRect();
+    return { top: shown.top, bottom: shown.bottom };
+  }
+  top += panel.getBoundingClientRect().top + panel.clientTop - panel.scrollTop;
+  return { top, bottom: top + element.offsetHeight };
+}
 
 /* An opening never leaves a line of words in the head's fade. On a menu
    barely taller than the screen (an iPad, a laptop) the kicker step stops at
    the end of the scroll, mid-row: SECTIONS or a row's labels half under the
    head. It steps back up to the nearest spot where no line shows through the
    fall, as long as the reader's own row stays in view; failing that it stays.
+   The side layout has no fall: there a line is cut only by the panel's top.
+   Each line is read where it comes to rest, its row's opening motion undone.
    One text pass per opening, no layout writes but the scroll. */
 function settleClearOfHeadFade(panel: HTMLElement, keep: HTMLElement | null, clearance: number) {
   const doc = panel.ownerDocument;
   const head = panel.querySelector(".side-panel-head");
   if (!head || typeof doc?.createTreeWalker !== "function" || typeof doc.createRange !== "function")
     return;
-  const edge = head.getBoundingClientRect().bottom;
+  const { edge, band } = menuHeadEdge(panel);
+  const ink = band ? SIDE_MENU_HEAD_INK_PX : 0;
+  const fade = band ? SIDE_MENU_HEAD_FADE_PX : 0;
   const lines: { top: number; bottom: number }[] = [];
+  const resting = new Map<Element, (y: number) => number>();
   const walker = doc.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
   const range = doc.createRange();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (!node.nodeValue?.trim() || head.contains(node)) continue;
+    const row = node.parentElement?.closest(".side-panel-links > *, .command-atlas-scene");
+    let rest = row ? resting.get(row) : undefined;
+    if (row instanceof HTMLElement && !rest) {
+      const shown = row.getBoundingClientRect();
+      const box = restingBox(row, panel);
+      const scale = shown.height > 0 ? (box.bottom - box.top) / shown.height : 1;
+      rest = (y: number) => box.top + (y - shown.top) * scale;
+      resting.set(row, rest);
+    }
     range.selectNodeContents(node);
     for (const rect of Array.from(range.getClientRects())) {
-      if (rect.width > 0 && rect.height > 0) lines.push({ top: rect.top, bottom: rect.bottom });
+      if (rect.width > 0 && rect.height > 0) {
+        lines.push(
+          rest
+            ? { top: rest(rect.top), bottom: rest(rect.bottom) }
+            : { top: rect.top, bottom: rect.bottom },
+        );
+      }
     }
   }
   // Scrolling up by `shift` moves every line down by it.
   const sliced = (shift: number) =>
-    lines.some(
-      (line) =>
-        line.bottom + shift > edge + SIDE_MENU_HEAD_INK_PX &&
-        line.top + shift < edge + SIDE_MENU_HEAD_FADE_PX,
-    );
+    lines.some((line) => line.bottom + shift > edge + ink && line.top + shift < edge + fade);
   if (!sliced(0)) return;
   const room = keep
-    ? panel.getBoundingClientRect().bottom - clearance - keep.getBoundingClientRect().bottom
+    ? panel.getBoundingClientRect().bottom - clearance - restingBox(keep, panel).bottom
     : Infinity;
   const shifts = lines
-    .flatMap((line) => [
-      edge + SIDE_MENU_HEAD_FADE_PX - line.top,
-      edge + SIDE_MENU_HEAD_INK_PX - line.bottom,
-    ])
+    .flatMap((line) => [edge + fade - line.top, edge + ink - line.bottom])
     .filter((shift) => shift > 0 && shift <= panel.scrollTop && shift <= room)
     .sort((a, b) => a - b);
   const clear = shifts.find((shift) => !sliced(shift));
@@ -690,7 +783,14 @@ export function SideMenuLayer({
   const announcementReturnIdRef = useRef<AnnouncementId | null>(null);
   const announcementOpenedByKeyboardRef = useRef(false);
   const sideMenuRestoreFocusRef = useRef(false);
+  // Owner, 2026-12-17 (O4): a close by touch or mouse (the close button, the
+  // scrim, a swipe, the back gesture) hands focus back to the menu button
+  // too, so a VoiceOver reader keeps their place, without lighting its ring.
+  const sideMenuQuietReturnRef = useRef(false);
   const sideMenuOpenerRef = useRef<HTMLButtonElement | null>(null);
+  // When the open menu was first on screen, and the latest press on it (C1).
+  const sideMenuShownAtRef = useRef(Number.POSITIVE_INFINITY);
+  const sideMenuPressAtRef = useRef<number | null>(null);
   const swipeRef = useRef<{
     id: number;
     x: number;
@@ -718,6 +818,8 @@ export function SideMenuLayer({
   const router = useRouter();
   // The dossier the reader is on is marked in the menu (aria-current).
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // Owner 2026-12-17 (O3): "/" has the menu too; there トップ is the current page.
+  const topCurrent = pathname === "/" ? ("page" as const) : undefined;
   const locationHash = useRouterState({ select: (state) => state.location.hash });
   const menuPage = getMenuPageContext(pathname);
   const [availableSectionIds, setAvailableSectionIds] = useState<readonly string[] | null>(null);
@@ -813,10 +915,12 @@ export function SideMenuLayer({
       event.currentTarget.setPointerCapture(event.pointerId);
     }
     // Animate the dial while dragging, then seat the destination group once.
+    // The angle is the dial's own (D3, 2026-12-17): only its seven planets
+    // read it, so a drag frame restyles them alone, not the whole menu.
     if (orbitDragFrameRef.current) return;
     orbitDragFrameRef.current = window.requestAnimationFrame(() => {
       orbitDragFrameRef.current = 0;
-      panelRef.current?.style.setProperty(
+      orbitDialRef.current?.style.setProperty(
         "--orbit-turn",
         String(state.turn - state.rotation / ORBIT_STEP_DEG),
       );
@@ -834,7 +938,7 @@ export function SideMenuLayer({
     const turn = Math.round(commit ? state.turn - state.rotation / ORBIT_STEP_DEG : state.turn);
     if (state.moved) {
       panelRef.current?.removeAttribute("data-orbit-dragging");
-      panelRef.current?.style.setProperty("--orbit-turn", String(turn));
+      dial?.style.setProperty("--orbit-turn", String(turn));
       setOrbitTurn(turn);
     }
     // Pressing another tab moves mouse focus even when a short drag or
@@ -934,8 +1038,30 @@ export function SideMenuLayer({
     const dial = orbitDialRef.current;
     if (!panel || !dial || !isOpen) return;
     let placed = new Set<HTMLElement>();
+    let level: HTMLElement[] = [];
     const place = () => {
-      if (!orbitMedia(ORBIT_SIDE_LAYOUT)) {
+      const side = orbitMedia(ORBIT_SIDE_LAYOUT);
+      // A circular tablist: its orientation is the way the next planet lies
+      // from the focus point, beside it under the thumb and below it in the
+      // side layout. Both arrow pairs turn it either way.
+      const orientation = side ? "vertical" : "horizontal";
+      if (dial.getAttribute("aria-orientation") !== orientation)
+        dial.setAttribute("aria-orientation", orientation);
+      // 人物 in the side layout (B2, 2026-12-17): RIDERS and the column beside
+      // it (RIKUEI, then RELATED and UNMANAGED) start level, rather than the
+      // riders centred against the taller column.
+      const people =
+        side && panel.dataset.orbitRegion === "riders"
+          ? Array.from(
+              panel.querySelectorAll<HTMLElement>(
+                ':scope > [data-atlas-group="riders"], :scope > [data-atlas-group="rikuei"]',
+              ),
+            )
+          : [];
+      for (const group of level) if (!people.includes(group)) group.style.removeProperty("align-self");
+      for (const group of people) if (group.style.alignSelf !== "start") group.style.alignSelf = "start";
+      level = people;
+      if (!side) {
         for (const row of placed) row.style.removeProperty("--orbit-hug");
         placed.clear();
         return;
@@ -948,22 +1074,47 @@ export function SideMenuLayer({
         ),
       ).filter((row) => row.getClientRects().length > 0 && row.getBoundingClientRect().height > 4);
       const box = dial.getBoundingClientRect();
+      const centreX = box.left + box.width / 2;
       const centre = box.top + box.height / 2;
-      // The rows hug the circle that passes through their column's edge.
-      const edge = visible[0]?.closest<HTMLElement>(".side-panel-group")?.getBoundingClientRect().left;
-      const radius = Math.max(
-        box.width / 2 + ORBIT_HUG_MIN_GAP_PX,
-        (edge ?? 0) - (box.left + box.width / 2),
-      );
-      const positions = visible.map((row) => {
-        const rect = row.getBoundingClientRect();
-        const y = Math.min(radius - 1, Math.abs(rect.top + rect.height / 2 - centre));
-        const hug = radius - Math.sqrt(radius ** 2 - y ** 2);
-        return `${(-Math.min(hug, ORBIT_HUG_MAX_PX)).toFixed(1)}px`;
+      // A row spans its group's column. Its height is read where it comes to
+      // rest, so a row still springing in is not mistaken for a shorter one.
+      const edges = new Map<Element, number>();
+      const rows = visible.map((row) => {
+        const group = row.closest<HTMLElement>(".side-panel-group");
+        let edge = group ? edges.get(group) : undefined;
+        if (group && edge === undefined) {
+          edge = Math.round(group.getBoundingClientRect().left);
+          edges.set(group, edge);
+        }
+        const { top, bottom } = restingBox(row, panel);
+        return { row, edge: edge ?? Math.round(row.getBoundingClientRect().left), top, bottom };
       });
-      for (const [index, row] of visible.entries()) {
-        if (row.style.getPropertyValue("--orbit-hug") !== positions[index])
-          row.style.setProperty("--orbit-hug", positions[index]);
+      // Each column hugs its own circle, concentric with the dial, through
+      // that column's edge: the curve is the one approved (2026-11-23) for
+      // the first column, and the second keeps to its own, never to the first
+      // column's tighter one (which slid it into the riders). A row never
+      // steps further in than a row of the column inside it that stands
+      // beside it, so the columns keep at least their gap.
+      const shifts = new Map<HTMLElement, number>();
+      let inner: typeof rows = [];
+      for (const edge of [...new Set(rows.map((row) => row.edge))].sort((a, b) => a - b)) {
+        const column = rows.filter((row) => row.edge === edge);
+        const radius = Math.max(box.width / 2 + ORBIT_HUG_MIN_GAP_PX, edge - centreX);
+        for (const { row, top, bottom } of column) {
+          const y = Math.min(radius - 1, Math.abs((top + bottom) / 2 - centre));
+          let shift = -Math.min(radius - Math.sqrt(radius ** 2 - y ** 2), ORBIT_HUG_MAX_PX);
+          for (const near of inner) {
+            if (near.bottom + ORBIT_HUG_BESIDE_PX > top && near.top - ORBIT_HUG_BESIDE_PX < bottom)
+              shift = Math.max(shift, shifts.get(near.row) ?? 0);
+          }
+          shifts.set(row, shift);
+        }
+        inner = column;
+      }
+      for (const { row } of rows) {
+        const position = `${(shifts.get(row) ?? 0).toFixed(1)}px`;
+        if (row.style.getPropertyValue("--orbit-hug") !== position)
+          row.style.setProperty("--orbit-hug", position);
       }
       const next = new Set(visible);
       for (const row of placed) if (!next.has(row)) row.style.removeProperty("--orbit-hug");
@@ -984,6 +1135,7 @@ export function SideMenuLayer({
       window.removeEventListener("resize", onScroll);
       panel.removeEventListener("scroll", onScroll);
       for (const row of placed) row.style.removeProperty("--orbit-hug");
+      for (const group of level) group.style.removeProperty("align-self");
     };
   }, [isOpen, orbitRegion, availableSectionIds]);
   // A jump scrolls this dialog only. Keyboard users land on the destination's
@@ -991,12 +1143,10 @@ export function SideMenuLayer({
   const jumpAtlasGroup = (group: string, keyboard: boolean) => {
     const panel = panelRef.current;
     const target = panel?.querySelector<HTMLElement>(`[data-atlas-group="${group}"]`);
-    const head = panel?.querySelector<HTMLElement>(".side-panel-head");
-    if (!panel || !target || !head) return;
-    panel.scrollTop +=
-      target.getBoundingClientRect().top -
-      head.getBoundingClientRect().bottom -
-      SIDE_MENU_GROUP_CLEARANCE_PX;
+    if (!panel || !target) return;
+    // The group comes to rest where the opening puts it: below the header
+    // band on a phone, not under it (B1, 2026-12-17).
+    panel.scrollTop += target.getBoundingClientRect().top - menuKickerLine(panel);
     if (keyboard) {
       const control = Array.from(
         target.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
@@ -1132,6 +1282,39 @@ export function SideMenuLayer({
     };
   }, [isOpen, pathname, isSpecialSite, menuPage, availableSectionIds, reDiveReached]);
   const close = () => onOpenChange?.(false);
+  // C1: the menu is on screen from the first frame after it opens, which a
+  // busy opening can push well past the tap. Each opening starts with no press.
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    sideMenuPressAtRef.current = null;
+    sideMenuQuietReturnRef.current = false;
+    sideMenuShownAtRef.current = pageNow();
+    const frame =
+      typeof window.requestAnimationFrame === "function"
+        ? window.requestAnimationFrame(() => {
+            sideMenuShownAtRef.current = pageNow();
+          })
+        : 0;
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      sideMenuShownAtRef.current = Number.POSITIVE_INFINITY;
+    };
+  }, [isOpen]);
+  const noteMenuPress = (event: PointerEvent<HTMLElement>) => {
+    sideMenuPressAtRef.current = inputTime(event);
+  };
+  // A press that began before the menu had been on screen for
+  // SIDE_MENU_OPEN_SETTLE_MS (C1). Read once per click.
+  const pressCameTooSoon = (event: MouseEvent<HTMLElement>) => {
+    const press = sideMenuPressAtRef.current;
+    sideMenuPressAtRef.current = null;
+    return (
+      event.detail !== 0 &&
+      press !== null &&
+      press < sideMenuShownAtRef.current + SIDE_MENU_OPEN_SETTLE_MS &&
+      inputTime(event) - press < SIDE_MENU_PRESS_CLICK_MS
+    );
+  };
   const selectedAnnouncement: SiteAnnouncement | null =
     SITE_ANNOUNCEMENTS.find((notice) => notice.id === selectedAnnouncementId) ?? null;
 
@@ -1189,26 +1372,25 @@ export function SideMenuLayer({
     // row visible even when its whole SECTIONS group cannot fit in landscape.
     // The chapter being read wins over the duplicate site launcher. Without
     // a local chapter, a dossier still opens on its own file as before.
+    // The row is measured where it comes to rest, not at the first frame of
+    // its opening motion (32px low on a phone).
     const current = preferredMenuRow(panel, isSpecialSite || Boolean(menuPage));
     if (current) {
       const clearance = parseFloat(window.getComputedStyle(panel).paddingBottom) || 24;
       const overflow =
-        current.getBoundingClientRect().bottom + clearance - panel.getBoundingClientRect().bottom;
+        restingBox(current, panel).bottom + clearance - panel.getBoundingClientRect().bottom;
       if (overflow > 0) panel.scrollTop += overflow;
     }
-    // Then the menu opens on the group the reader is in, its kicker (RIDERS,
-    // SPECIAL, STORIES) in full under the sticky head: the head's ink runs on
-    // 32px below its rule (the fade a row passes under), so the kicker lands
-    // below that fade, never half inside it. Scrolling further only ever
-    // moves the current row up, so it stays in view; a group taller than the
-    // screen from its kicker to that row keeps the row where it is and lets
-    // the kicker pass under the head instead (the kicker is never pulled
-    // back down).
+    // Then the menu opens on the group the reader is in, its cover or kicker
+    // (RIDERS, SPECIAL, STORIES) in full below the header band (menuKickerLine:
+    // the band is the panel's scroll padding, notch included, not the 0px
+    // head), never half inside its fade. Scrolling further only ever moves the
+    // current row up, so it stays in view; a group taller than the screen from
+    // its kicker to that row keeps the row where it is and lets the kicker pass
+    // under the head instead (the kicker is never pulled back down).
     const group = current?.closest<HTMLElement>(".side-panel-group");
-    const head = panel.querySelector(".side-panel-head");
-    if (group && head) {
-      const top = head.getBoundingClientRect().bottom + SIDE_MENU_GROUP_CLEARANCE_PX;
-      const below = group.getBoundingClientRect().top - top;
+    if (group) {
+      const below = group.getBoundingClientRect().top - menuKickerLine(panel);
       if (below > 0) panel.scrollTop += below;
     }
     if (current) {
@@ -1253,14 +1435,13 @@ export function SideMenuLayer({
         watcher = new Watcher();
         watcher.onclose = () => {
           sideMenuRestoreFocusRef.current = false;
+          sideMenuQuietReturnRef.current = true;
           onOpenChange?.(false);
         };
       } catch {
         watcher = null;
       }
     }
-    root.dataset.sideMenuOpen = "true";
-    const releaseViewportScrollLock = acquireViewportScrollLock();
     let followFocusedRow = true;
     let alignFrame = 0;
     let alignTimer = 0;
@@ -1272,6 +1453,9 @@ export function SideMenuLayer({
       if (followFocusedRow && !swipeRef.current && !orbitPointerRef.current)
         revealFocusedMenuRow(panel);
     };
+    // Reads the viewport size, so it starts before the page-wide writes below
+    // (D1, 2026-12-17): read after them, it forced a whole-page style pass of
+    // its own, and the frame then restyled the page again for the inert flags.
     const stopSwipeLifecycle = watchSideMenuSwipeLifecycle(() => {
       finishOrbitDrag(false);
       const pointerId = swipeRef.current?.id;
@@ -1364,6 +1548,11 @@ export function SideMenuLayer({
       focusTarget?.focus({ preventScroll: true });
     };
     focusFrame = window.requestAnimationFrame(focusPanel);
+    // Everything that restyles the whole page happens here, together and
+    // after every read: the open flag, the scroll lock and the inert page.
+    // The next frame restyles the page once for all three.
+    root.dataset.sideMenuOpen = "true";
+    const releaseViewportScrollLock = acquireViewportScrollLock();
     // Tab already stays inside the menu; the page behind it leaves the
     // accessibility tree too, so a screen reader cannot wander out. Every
     // branch beside the panel's path up to <body> goes inert, except the
@@ -1426,15 +1615,16 @@ export function SideMenuLayer({
       watcher?.destroy();
       relinquish(background.takeRecords());
       background.disconnect();
+      // A row that leaves for another page (or place) lets the page it opens
+      // take focus; every other close hands it back to the menu button.
       if (
         !sideMenuRestoreFocusRef.current &&
+        !sideMenuQuietReturnRef.current &&
         document.activeElement instanceof HTMLElement &&
         panel.contains(document.activeElement)
       ) {
         document.activeElement.blur();
       }
-      // Released before focus returns: an inert opener cannot take it.
-      for (const element of inerted) element.inert = false;
       window.cancelAnimationFrame(focusFrame);
       stopRealignment();
       panel.removeEventListener("keydown", stopRealignment, true);
@@ -1443,6 +1633,10 @@ export function SideMenuLayer({
       document.removeEventListener("touchmove", containBackgroundScroll, true);
       document.removeEventListener("wheel", containBackgroundScroll, true);
       document.removeEventListener("focusin", containBackgroundFocus, true);
+      // The page-wide releases together, as on opening (D1): the inert page,
+      // the scroll lock and the open flag. Released before focus returns: an
+      // inert opener cannot take it.
+      for (const element of inerted) element.inert = false;
       releaseViewportScrollLock();
       // LoadGate hands back the scroll lock when settling starts. Its
       // remaining timer only clears the cover flag, so a later close owns this one.
@@ -1451,8 +1645,15 @@ export function SideMenuLayer({
       }
       if (sideMenuRestoreFocusRef.current) {
         previousFocus?.focus({ preventScroll: true });
+      } else if (sideMenuQuietReturnRef.current) {
+        // Owner, 2026-12-17 (O4): a close by touch hands focus back to the
+        // menu button, so VoiceOver keeps the reader's place, and lights no
+        // ring after a tap: focusVisible: false where the engine has it; the
+        // ring itself is drawn only on :focus-visible.
+        previousFocus?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
       }
       sideMenuRestoreFocusRef.current = false;
+      sideMenuQuietReturnRef.current = false;
       sideMenuOpenerRef.current = null;
     };
   }, [controlled, isOpen, onOpenChange, context, isSpecialSite, menuPage]);
@@ -1613,6 +1814,8 @@ export function SideMenuLayer({
   const onPanelPointerDown = (event: PointerEvent<HTMLElement>) => {
     sideMenuRestoreFocusRef.current = false;
     if (!controlled || !isOpen || event.pointerType !== "touch" || !event.isPrimary) return;
+    // A double tap's second tap starts no swipe (C1).
+    if (inputTime(event) < sideMenuShownAtRef.current + SIDE_MENU_OPEN_SETTLE_MS) return;
     swipeRef.current = {
       id: event.pointerId,
       x: event.clientX,
@@ -1668,6 +1871,7 @@ export function SideMenuLayer({
       (dx > SIDE_MENU_SWIPE_FLICK_MIN_PX && speed > SIDE_MENU_SWIPE_CLOSE_PX_PER_MS)
     ) {
       sideMenuRestoreFocusRef.current = false;
+      sideMenuQuietReturnRef.current = true;
       close();
     }
   };
@@ -1760,10 +1964,19 @@ export function SideMenuLayer({
         className="side-panel-scrim"
         data-open={String(isOpen)}
         aria-hidden="true"
+        onPointerDownCapture={noteMenuPress}
         onPointerDown={() => {
           sideMenuRestoreFocusRef.current = false;
         }}
-        onClick={controlled ? close : undefined}
+        onClick={
+          controlled
+            ? (event) => {
+                if (pressCameTooSoon(event)) return;
+                sideMenuQuietReturnRef.current = true;
+                close();
+              }
+            : undefined
+        }
       />
       <aside
         ref={panelRef}
@@ -1772,7 +1985,6 @@ export function SideMenuLayer({
         data-command-atlas="true"
         data-orbit-menu="true"
         data-orbit-region={orbitRegion}
-        style={{ ["--orbit-turn" as string]: orbitTurn }}
         data-react-controlled={controlled ? "true" : undefined}
         data-open={String(isOpen)}
         role="dialog"
@@ -1782,6 +1994,7 @@ export function SideMenuLayer({
         aria-label="サイトメニュー"
         tabIndex={-1}
         inert={controlled ? !isOpen : undefined}
+        onPointerDownCapture={noteMenuPress}
         onPointerDown={onPanelPointerDown}
         onPointerMove={onPanelPointerMove}
         onPointerUp={onPanelPointerUp}
@@ -1805,7 +2018,11 @@ export function SideMenuLayer({
             onClick={
               controlled
                 ? (event) => {
+                    // A double tap on the menu button lands its second tap
+                    // here, where the button was (C1).
+                    if (pressCameTooSoon(event)) return;
                     sideMenuRestoreFocusRef.current = event.detail === 0;
+                    sideMenuQuietReturnRef.current = event.detail !== 0;
                     if (event.detail !== 0) event.currentTarget.blur();
                     close();
                   }
@@ -1828,13 +2045,17 @@ export function SideMenuLayer({
           </div>
           {/* The dial: a tablist of seven planets. Drag, wheel, arrows and
               Home/End turn it; each planet's angle is one transform read
-              from --orbit-turn, so the turn runs on the compositor. */}
+              from the dial's own --orbit-turn, so the turn runs on the
+              compositor and restyles the planets alone. Its orientation
+              (set with the layout below) is the way the next planet lies
+              from the focus point: beside it under the thumb, below it in
+              the side layout; both arrow pairs turn it either way. */}
           <nav
             ref={orbitDialRef}
             className="command-atlas-index"
             aria-label="メニューの領域"
             role="tablist"
-            aria-orientation="horizontal"
+            style={{ ["--orbit-turn" as string]: orbitTurn }}
             onPointerDown={onOrbitPointerDown}
             onPointerMove={onOrbitPointerMove}
             onPointerUp={onOrbitPointerEnd}
@@ -1907,14 +2128,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={pathname === "/transformation-lab" ? "page" : undefined}
             >
-              {isOpen ? (
-                <img
-                  src="/rider-saga-rexonance-thumbnail-20260827-240.webp"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : null}
+              {isOpen ? <AtlasRecordImage src="/rider-saga-rexonance-thumbnail-20260827-240.webp" /> : null}
               <span>
                 変身・
                 <wbr />
@@ -1966,14 +2180,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={pathname === "/form-archive" ? "page" : undefined}
             >
-              {isOpen ? (
-                <img
-                  src="/archive-media/thumbs/realm-royal.webp"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : null}
+              {isOpen ? <AtlasRecordImage src="/rider-realm-royal-240.webp" /> : null}
               <span>
                 フォーム
                 <wbr />
@@ -2164,9 +2371,11 @@ export function SideMenuLayer({
         >
           <p>SPECIAL</p>
           {/* The order (owner, 2026-10-23: 「ファーフロムは一番最後です。」):
-              エクスプリーム, レクソナンス, イリュージョンクルム, メタ・ウニタス, テロボロス,
-              then ファーフロム, a little larger (styles-stage-shell.css). Each
-              tile is its form's art and its name. */}
+              エクスプリーム, レクソナンス, イリュージョンクルム, メタ・ウニタス,
+              S-Quasar (レクソナンスサーガ エスクエーサー), then ファーフロム, a
+              little larger: in the orbit its row spans the region and its
+              poster is taller (styles-ring-chrome.css). Each tile is its
+              form's art and its name. */}
           <div className="side-panel-links dg-focus-scope" data-special-tiles="">
             <GuardedLink
               to="/extreme-saga"
@@ -2335,8 +2544,10 @@ export function SideMenuLayer({
               <span>ファイナルステージ</span>
             </GuardedLink>
           </div>
+          {/* Owner, 2026-12-17 (the 2026-10-23 / 2026-11-20 rule): no heading
+              or descriptors. The three ways in stand in canon order on one
+              rail (styles-ring-chrome.css), so the layout says the rest. */}
           <nav className="command-atlas-chrono-dock dg-focus-scope" aria-label="正史時系列と最新章への直行">
-            <span className="command-atlas-chrono-heading">CHRONOLOGY &amp; LATEST</span>
             <GuardedLink
               to="/dream-chapter"
               hash="dream-case-6"
@@ -2345,8 +2556,7 @@ export function SideMenuLayer({
               className="command-atlas-chrono-step"
               data-chrono-tone="dream"
             >
-              <small>本編一年前・夢境戦役</small>
-              <strong>CASE 6「零れる」— Resist Despair.</strong>
+              <strong>CASE 6「零れる」</strong>
             </GuardedLink>
             <GuardedLink
               to="/world"
@@ -2356,7 +2566,6 @@ export function SideMenuLayer({
               className="command-atlas-chrono-step"
               data-chrono-tone="azato"
             >
-              <small>本編前夜・碧栄壊滅の真相</small>
               <strong>アザト事変 記録照合</strong>
             </GuardedLink>
             <GuardedLink
@@ -2367,7 +2576,6 @@ export function SideMenuLayer({
               className="command-atlas-chrono-step"
               data-chrono-tone="arrival"
             >
-              <small>本編現在軸・最新話特設</small>
               <strong>{LATEST_PUBLISHED_EPISODE.label}を開く</strong>
             </GuardedLink>
           </nav>
@@ -2528,7 +2736,7 @@ export function SideMenuLayer({
             <IpadMenuToggle />
             <ButtonStyleToggle />
             <RenderQualityControl />
-            <GuardedLink to="/" assets={[]} beforeNavigate={close}>
+            <GuardedLink to="/" assets={[]} beforeNavigate={close} aria-current={topCurrent}>
               <span>トップ</span>
             </GuardedLink>
             <Link

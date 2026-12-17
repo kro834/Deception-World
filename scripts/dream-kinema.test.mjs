@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { menuGated } from "./helpers/menu-gate.mjs";
 
 /* Dream Kinema edition (rx3 dream, 2026-10-03): src/styles-dream-kinema.css,
    linked after the extra sheet and before the cinematic skin. The world guide
@@ -83,7 +84,9 @@ const declaration = (body, property) =>
 
 const FINITE_GATE = 'html:not([data-world-effects="economy"]) .dream-page.dream-page';
 const FULL_GATE =
-  'html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not([data-dialog-open]) .dream-page.dream-page';
+  'html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open]) .dream-page.dream-page';
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const REDUCED = "@media (prefers-reduced-motion: no-preference)";
 const SUPPORTS = "@supports (animation-timeline: --kn-leaf) and (animation-range: entry 0% entry 100%)";
 
@@ -186,7 +189,7 @@ test("scroll-linked motion runs on named timelines under the full gate", () => {
   const names = new Set();
   for (const { selector, body, context } of linked) {
     assert.deepEqual(context, [REDUCED, SUPPORTS], selector);
-    assert.ok(selector.startsWith(FULL_GATE), selector);
+    assert.ok(selector.startsWith(FULL_GATE) && menuGated(selector), selector);
     const timeline = declaration(body, "animation-timeline");
     assert.match(timeline, /^--(?:kn-[\w-]+|ts-act|ts-in|ts-rise)$/, selector);
     assert.match(body, /animation: kn-[\w-]+ linear both;/, selector);
@@ -203,7 +206,7 @@ test("scroll-linked motion runs on named timelines under the full gate", () => {
   const declared = rules.filter(({ body }) => declaration(body, "view-timeline"));
   for (const { selector, body, context } of declared) {
     assert.deepEqual(context, [REDUCED, SUPPORTS], selector);
-    assert.ok(selector.startsWith(FULL_GATE), selector);
+    assert.ok(selector.startsWith(FULL_GATE) && menuGated(selector), selector);
     assert.match(declaration(body, "view-timeline"), /^--kn-[\w-]+ block$/, selector);
   }
   assert.doesNotMatch(css, /animation-timeline:\s*(?:view|scroll)\(/);

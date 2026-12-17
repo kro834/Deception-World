@@ -1647,14 +1647,14 @@ html[data-family="special"]
    ================================================================ */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       > #performance
       .rxs-headline-metrics
-      > article::after {
+      > article:not([inert], [inert] *)::after {
       transform-origin: 50% 100%;
       animation: dxs-ex-charge cubic-bezier(0.2, 0.8, 0.2, 1) both;
       animation-timeline: view(block);

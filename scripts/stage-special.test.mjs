@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { everyMenuGated } from "./helpers/menu-gate.mjs";
 
 /* STAGE (rx10): the special sites as three trailers. A shared grammar
    (src/styles-stage-special.css) and one scene sheet per site, linked
@@ -128,10 +129,12 @@ test("motion is transform and opacity only, finite, and fully gated", async () =
         /:not\(\[data-world-effects="economy"\]\)/,
         `${path}: ${rule.trim().slice(0, 80)}`,
       );
-      assert.match(rule, /:not\(\[data-side-menu-open\]\)/, path);
+      // Owner 2026-12-17 (O5): the menu gate sits on each animated element.
+      assert.ok(everyMenuGated(rule.slice(0, rule.lastIndexOf("{")).split("{").pop()), path);
       // Rexonance mirrors the same loading lock locally; other trailers retain the root gate.
       assert.match(rule, path === SHEETS.rexonance ? /:not\(\[data-route-covered\]\)/ : /:not\(\s*\[data-loading\]\s*\)/, path);
-      assert.match(rule, /:not\(\[data-dialog-open\]\)/, path);
+      // Whitespace inside :not() is prettier's wrap of the long root compound.
+      assert.match(rule, /:not\(\s*\[data-dialog-open\]\s*\)/, path);
       const opened = before.lastIndexOf("@media (prefers-reduced-motion: no-preference)");
       assert.ok(
         opened > before.lastIndexOf("@keyframes"),

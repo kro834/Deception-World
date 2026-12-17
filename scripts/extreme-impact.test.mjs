@@ -8,6 +8,7 @@ import {
   mountExtremeImpact,
   parseTally,
 } from "../src/lib/extreme-impact.js";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 /* IMPACT (rx11) on /extreme-saga: src/styles-extreme-impact.css, the hit
    engine src/lib/extreme-impact.js and the hidden drawings and tallies in
@@ -95,8 +96,10 @@ const declarations = (body, property) =>
 const { rules, keyframes } = parse(source);
 const SCOPE =
   /^html(?:\[data-press-ready\])?\[data-family="special"\](?::not\(\[[^\]]+\]\)|\[[^\]]+\])* body \.rxs-page\.rxs-page\.exs-page(?:[\s[>:.#]|$)/;
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.exs-page\[data-motion-ready="true"\]/;
+  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.exs-page\[data-motion-ready="true"\]/;
 const KEYS = /\[data-exi-(?:hit|landed|impact|pop|arrival)="true"\]/;
 const timed = (body) =>
   declarations(body, "animation-timeline").some((value) =>
@@ -186,7 +189,7 @@ test("keyframes are its own, move only opacity and transforms, end, and turn opa
       for (const layer of splitTopLevel(value))
         if (/\bexo-cut\b/.test(layer)) {
           assert.match(layer, /\bbackwards$/, layer);
-          assert.match(selector, /#exs-stage-panel > figure\[data-exi-impact="true"\] > img$/);
+          assert.match(withoutMenuGate(selector), /#exs-stage-panel > figure\[data-exi-impact="true"\] > img$/);
         }
   }
 });
@@ -205,7 +208,7 @@ test("time-based beats play from one-shot keys behind every gate and end by 2 s"
     if (!timeLayers.length) continue;
     assert.ok(context.includes("@media (prefers-reduced-motion: no-preference)"), selector);
     for (const part of splitTopLevel(selector)) {
-      assert.match(part, FULL_GATE, part);
+      assert.ok(FULL_GATE.test(part) && menuGated(part), part);
       assert.match(part, KEYS, part);
     }
     const durations = declarations(body, "animation-duration").at(-1);
@@ -239,7 +242,7 @@ test("scroll-linked motion rides named timelines behind the full gate, with auto
       selector,
     );
     assert.ok(context.includes("@media (prefers-reduced-motion: no-preference)"), selector);
-    for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
     const timelines = declarations(body, "animation-timeline");
     if (!timelines.length) continue;
     linked += 1;
@@ -275,7 +278,7 @@ test("the one-two plays on its hits: the punch stage holds no runway", () => {
     const rule = rules.find(
       ({ selector, body }) =>
         selector.includes('article:nth-child(2)[data-exi-hit="true"]') &&
-        selector.endsWith(target) &&
+        withoutMenuGate(selector).endsWith(target) &&
         declarations(body, "animation").some((value) => value.startsWith(`${name} `)),
     );
     assert.ok(rule, target);
@@ -290,11 +293,11 @@ test("the one-two plays on its hits: the punch stage holds no runway", () => {
     /data-exi-hit=""\s+data-exi-line="mid"\s+data-exi-chain="380"\s*>\s*<i className="exi-streaks"/,
   );
   const standDown = rules.find(({ selector }) =>
-    selector.endsWith('article:nth-child(2):not([data-exi-hit="true"]) > strong'),
+    withoutMenuGate(selector).endsWith('article:nth-child(2):not([data-exi-hit="true"]) > strong'),
   );
   assert.ok(standDown);
   assert.match(standDown.body, /^\s*animation: none;\s*$/);
-  assert.match(standDown.selector, FULL_GATE);
+  assert.ok(FULL_GATE.test(standDown.selector) && menuGated(standDown.selector), standDown.selector);
 });
 
 test("unreached arrivals are held back only while the engine is armed", () => {
@@ -306,7 +309,7 @@ test("unreached arrivals are held back only while the engine is armed", () => {
   for (const { selector, context } of holds) {
     assert.ok(context.includes("@media (prefers-reduced-motion: no-preference)"), selector);
     for (const part of splitTopLevel(selector)) {
-      assert.match(part, FULL_GATE, part);
+      assert.ok(FULL_GATE.test(part) && menuGated(part), part);
       assert.match(part, /\[data-exi-armed="true"\]/, part);
     }
   }

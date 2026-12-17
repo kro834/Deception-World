@@ -3217,7 +3217,9 @@ html[data-family]
    6. Motion (opening the launcher, hovering a tile)
    ================================================================ */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family]:not([data-world-effects="economy"]) body #site-side-panel.side-panel {
+  /* Every rendering quality slides the sheet on this one short timing:
+     lightweight used to fall back to the world sheet's 0.46s spring. */
+  html[data-family] body #site-side-panel.side-panel {
     transition:
       translate 0.3s var(--sh-ease),
       visibility 0.3s;

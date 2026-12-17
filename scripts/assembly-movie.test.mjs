@@ -1291,7 +1291,9 @@ test("placement rules: hidden in the still tiers and with the menu or a dialog o
   assert.match(css, /\.rzn-movie\[data-load="static"\],\s*html\[data-family="special"\]\[data-world-effects="economy"\][^{]*\.rzn-movie \{\s*display: none;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*html\[data-family="special"\][^{]*\.rzn-movie \{\s*display: none;/);
   assert.match(css, /@media \(forced-colors: active\) \{\s*html\[data-family="special"\][^{]*\.rzn-movie \{\s*display: none;/);
-  assert.match(css, /html\[data-side-menu-open\][^{]*\.rzn-movie,\s*html\[data-dialog-open\][^{]*\.rzn-movie \{\s*visibility: hidden;/);
+  // Owner 2026-12-17 (O5): under the menu the control steps back with the
+  // page branch the menu makes inert, not with html[data-side-menu-open].
+  assert.match(css, /html body[^{,]*\.rzn-movie:is\(\[inert\], \[inert\] \*\),\s*html\[data-dialog-open\][^{]*\.rzn-movie \{\s*visibility: hidden;/);
   assert.match(css, /\.rzn-movie :is\(button, input\):focus-visible \{\s*outline: 2px solid var\(--mc-lit\);/);
   assert.match(css, /\.rzn-movie\[data-site="far-from"\] \{[^}]*--mc-accent: #7fe6ff;/);
   assert.match(css, /\.rzn-movie\[data-site="rexonance"\] \{[^}]*--mc-accent: rgb\(121 232 255\);/);

@@ -1774,32 +1774,26 @@ html[data-mode="world"] .fst-page .fst-pickup-dialog .form-pickup-close:focus-vi
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page[data-motion-ready="true"]
-      .rxs-section::before {
+      .rxs-section:not([inert], [inert] *)::before {
       animation: fst-draw-x cubic-bezier(0.77, 0, 0.18, 1) both;
       animation-timeline: --fst-section;
       animation-range: entry 0% entry 40%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page[data-motion-ready="true"]
-      :is(.fst-story-layout, .fst-cast-console)::after {
+      :is(.fst-story-layout, .fst-cast-console):not([inert], [inert] *)::after {
       animation: fst-lock steps(4, jump-end) both;
       animation-timeline: --fst-plate;
       animation-range: entry 0% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page[data-motion-ready="true"]
       .fst-story-index
-      span {
+      span:not([inert], [inert] *) {
       animation: fst-numeral steps(6, jump-end) both;
       animation-timeline: --fst-mark;
       animation-range: entry 0% entry 100%;

@@ -373,18 +373,22 @@ html[data-world-effects="economy"]
    stands down while the menu, the route gate or a dossier is open. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .dream-page.dream-page
-      :is(.dream-story-cases > li, .dream-credits > div, .dream-footer-end) {
+      :is(.dream-story-cases > li, .dream-credits > div, .dream-footer-end):not(
+        [inert],
+        [inert] *
+      ) {
       view-timeline: --ts-rise block;
       animation-timeline: --ts-rise;
     }
 
-    html:is([data-side-menu-open], [data-loading], [data-dialog-open])
+    html:is([data-loading], [data-dialog-open])
       .dream-page.dream-page
-      :is(.dream-story-cases > li, .dream-credits > div, .dream-footer-end) {
+      :is(.dream-story-cases > li, .dream-credits > div, .dream-footer-end),
+    html
+      .dream-page.dream-page
+      :is(.dream-story-cases > li, .dream-credits > div, .dream-footer-end):is([inert], [inert] *) {
       animation: none;
     }
   }

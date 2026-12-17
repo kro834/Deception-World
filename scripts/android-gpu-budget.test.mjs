@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 // The Android lite tier keeps /world under the tile budget of Android GPUs at
 // DPR 3-3.5 (measured: 145-204 MB of active tiles before, 70-120 MB after).
@@ -80,8 +81,13 @@ const htmlQualifiers = (selector) => {
   return current ? [...parts, current] : parts;
 };
 
+// Owner 2026-12-17 (O5): a page rule's menu gate sits on its subject
+// (:not([inert], [inert] *)); match rules by the element they style.
 const androidRule = (rules, target) =>
-  rules.find(({ selector }) => selector.startsWith(ANDROID_FULL) && selector.endsWith(target));
+  rules.find(
+    ({ selector }) =>
+      selector.startsWith(ANDROID_FULL) && withoutMenuGate(selector).endsWith(target),
+  );
 
 test("the Mirage Android tier is scoped to capable Android and appended last", async () => {
   const css = await read("src/styles-world-mirage.css");
@@ -201,7 +207,7 @@ test("Android animates no clip-path reveal and no iris", async () => {
   const refined = all.find(
     ({ selector, body }) =>
       !selector.startsWith(ANDROID_FULL) &&
-      selector.endsWith(target) &&
+      withoutMenuGate(selector).endsWith(target) &&
       /animation-timeline/.test(body),
   );
   assert.ok(refined, target);
@@ -210,6 +216,8 @@ test("Android animates no clip-path reveal and no iris", async () => {
   const android = htmlQualifiers(rule.selector);
   for (const gate of gates) assert.ok(android.includes(gate), `${target} lacks ${gate}`);
   assert.ok(android.includes("[data-android-renderer]"), target);
+  // Both stand down under the open menu (O5: on the subject, not on <html>).
+  assert.ok(menuGated(refined.selector) && menuGated(rule.selector), target);
 
   // Every scroll-linked Mirage reveal that Android now runs moves only
   // opacity and transforms, so none of them needs the main thread.
@@ -224,7 +232,7 @@ test("Android animates no clip-path reveal and no iris", async () => {
     const reveal = all.find(
       ({ selector, body }) =>
         !selector.startsWith(ANDROID_FULL) &&
-        selector.endsWith(target) &&
+        withoutMenuGate(selector).endsWith(target) &&
         /animation-timeline/.test(body),
     );
     assert.ok(reveal, target);

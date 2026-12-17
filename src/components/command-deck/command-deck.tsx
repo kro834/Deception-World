@@ -717,7 +717,16 @@ function consumeInitialRootDocumentEntry(): boolean {
 }
 
 /** All navigation and artwork are server-rendered; the canvas layers only add light and depth. */
-export function CommandDeck({ onReplay, documentLead = false }: { onReplay?: () => void; documentLead?: boolean }) {
+export function CommandDeck({
+  onReplay,
+  documentLead = false,
+  menuTrigger,
+}: {
+  onReplay?: () => void;
+  documentLead?: boolean;
+  /** The site menu's trigger, last in the bar (owner 2026-12-17, O3). */
+  menuTrigger?: ReactNode;
+}) {
   const [sceneIndex, setSceneIndex] = useState(0);
   const [interactive, setInteractive] = useState(false);
   const swipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
@@ -1083,6 +1092,7 @@ export function CommandDeck({ onReplay, documentLead = false }: { onReplay?: () 
             <span>オープニング</span>
           </a>
         </nav>
+        {menuTrigger ? <div className="command-deck-menu">{menuTrigger}</div> : null}
       </header>
 
       <main id="command-deck-main" className="command-deck-main dg-focus-scope" tabIndex={-1}>

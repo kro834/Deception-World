@@ -16,31 +16,59 @@ const tree = ts.createSourceFile(
   ts.ScriptKind.TSX,
 );
 let jump;
+// 2026-12-17 (B1): the jump measures from the header band (menuKickerLine),
+// so the real helpers and their constants run here too.
+const helpers = new Map();
+const HELPERS = [
+  "ORBIT_SIDE_LAYOUT",
+  "orbitMedia",
+  "SIDE_MENU_GROUP_CLEARANCE_PX",
+  "SIDE_MENU_BAND_CLEARANCE_PX",
+  "menuHeadEdge",
+  "menuKickerLine",
+];
 function visit(node) {
   if (ts.isVariableDeclaration(node) && node.name.getText(tree) === "jumpAtlasGroup")
     jump = node.initializer;
+  if (
+    (ts.isVariableStatement(node) &&
+      HELPERS.includes(node.declarationList.declarations[0]?.name.getText(tree))) ||
+    (ts.isFunctionDeclaration(node) && HELPERS.includes(node.name?.getText(tree)))
+  ) {
+    const name = ts.isFunctionDeclaration(node)
+      ? node.name.getText(tree)
+      : node.declarationList.declarations[0].name.getText(tree);
+    helpers.set(name, node.getText(tree).replace(/^const /, "var "));
+  }
   ts.forEachChild(node, visit);
 }
 visit(tree);
 assert.ok(jump, "the atlas jump is present");
-const compiled = ts.transpileModule(`globalThis.jumpAtlasGroup = ${jump.getText(tree)};`, {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
-}).outputText;
+assert.deepEqual([...helpers.keys()].sort(), [...HELPERS].sort(), "the band helpers are present");
+const compiled = ts.transpileModule(
+  `${HELPERS.map((name) => helpers.get(name)).join("\n")}\nglobalThis.jumpAtlasGroup = ${jump.getText(tree)};`,
+  { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
+).outputText;
 
+// A phone's bottom layout: the header band (the panel's scroll padding)
+// ends at 168, and a group rests one row gap below it, at 176. The side
+// layout has no band: a group rests 36px under the panel's top (140).
 function fixture({
   missing = false,
   empty = false,
   height = 740,
   controlOffset = 70,
   hiddenFirst = false,
+  side = false,
 } = {}) {
   const focusCalls = [];
   const panel = {
     scrollTop: 100,
-    getBoundingClientRect: () => ({ bottom: height }),
+    getBoundingClientRect: () => ({ top: side ? 140 : 0, bottom: height }),
     querySelector(selector) {
+      // The orbit's head is a 0px anchor at the panel's top.
       if (selector === ".side-panel-head")
-        return { getBoundingClientRect: () => ({ bottom: 140 }) };
+        return { getBoundingClientRect: () => ({ bottom: side ? 140 : 0 }) };
       return missing ? null : target;
     },
   };
@@ -57,7 +85,13 @@ function fixture({
       return [control];
     },
   };
-  const context = { panelRef: { current: panel }, SIDE_MENU_GROUP_CLEARANCE_PX: 36 };
+  const context = {
+    panelRef: { current: panel },
+    window: {
+      matchMedia: () => ({ matches: side }),
+      getComputedStyle: () => ({ scrollPaddingTop: side ? "88px" : "168px" }),
+    },
+  };
   vm.runInNewContext(compiled, context);
   return {
     panel,
@@ -70,6 +104,13 @@ function fixture({
 
 test("pointer atlas jump scrolls only its dialog and keeps focus untouched", () => {
   const state = fixture();
+  state.jump(false);
+  assert.equal(state.target.getBoundingClientRect().top, 176);
+  assert.equal(state.focusCalls.length, 0);
+});
+
+test("a jump in the side layout rests under the panel's top, not its scroll padding", () => {
+  const state = fixture({ side: true });
   state.jump(false);
   assert.equal(state.target.getBoundingClientRect().top, 176);
   assert.equal(state.focusCalls.length, 0);

@@ -3,3 +3,82 @@
 @import "./styles-ring-home.css";
 @import "./styles-command-deck-works.css";
 @import "./styles-home-directory.css";
+
+/* ================================================================
+   "/": the dashboard's bar takes the site's menu (owner 2026-12-17, O3)
+
+   The shared header grammar (owner 2026-11-20, 「メニューボタンの位置と
+   ヘッダーの高さをページ間でそろえる」; styles-stage-shell.css section 9 and
+   styles-chrome-unify.css): one full-width bar, 64px on phones and 76px
+   from 720px (--dw-header-h, styles-ring.css), and the menu's trigger one
+   gutter in from the right edge, centred above the bar's 1px rule
+   (13.5 / 7.5 for the 48px square). The world map's bar is the model: it
+   runs out through the page's side padding.
+
+   The brand and the dashboard's own three links keep their place, size and
+   order; the links end where the trigger's lane begins. Below 390px the
+   four do not fit beside the trigger, so the brand keeps its DW mark and
+   its name stays the link's accessible name (aria-label), as the bars of
+   the other pages do on a narrow phone.
+
+   The trigger's look is the shared one, generated below from the shared
+   cascade (scripts/home-menu-css.mjs). Layout only here: no paint, no
+   motion.
+   ================================================================ */
+
+.command-deck {
+  /* The shared bar gutter (styles-stage-shell.css --sh-gutter). */
+  --home-bar-gutter: max(clamp(16px, 4vw, 72px), env(safe-area-inset-right, 0px));
+  --home-bar-lane: 48px;
+}
+
+.command-deck .command-deck-header {
+  position: relative;
+  box-sizing: border-box;
+  width: auto;
+  min-height: var(--dw-header-h, 64px);
+  margin-inline: calc(-1 * max(var(--deck-gutter), env(safe-area-inset-left, 0px)))
+    calc(-1 * max(var(--deck-gutter), env(safe-area-inset-right, 0px)));
+  padding-inline: max(var(--deck-gutter), env(safe-area-inset-left, 0px))
+    calc(var(--home-bar-gutter) + var(--home-bar-lane));
+}
+
+/* The lane above the rule; the trigger sits at its end, centred in it
+   (48px, or the 44px of a sideways phone, as on the other bars). */
+.command-deck .command-deck-header > .command-deck-menu {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--home-bar-gutter);
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  width: var(--home-bar-lane);
+  height: calc(var(--dw-header-h, 64px) - 1px);
+}
+
+@media (max-width: 389.98px) {
+  .command-deck .command-deck-header .command-deck-brand > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The iPhone's sideways bar (src/lib/phone-landscape-menu.js) pads every
+   menu bar by 12px; the dashboard's bar keeps its brand on the dashboard's
+   gutter and the trigger's lane clear (the safe areas still win). */
+html:root[data-phone-landscape-menu="true"]
+  body
+  .command-deck
+  > header.command-deck-header[data-phone-landscape-header] {
+  padding-inline: max(var(--deck-gutter), env(safe-area-inset-left, 0px))
+    calc(var(--home-bar-gutter) + var(--home-bar-lane));
+}
+
+/* The site menu's trigger in the bar: the shared trigger's rules, generated
+   here at build time by scripts/home-menu-css.mjs (the marker below is
+   replaced; it must stay last). */
+/* dw-home-menu-trigger */
