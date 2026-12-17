@@ -156,7 +156,7 @@ import chromeUnifyCss from "../styles-chrome-unify.css?url";
 import { DEVICE_PROFILE_SCRIPT } from "@/lib/device-profile-gate";
 import { IPAD_STANDALONE_VIEWPORT_SCRIPT } from "@/lib/ipad-standalone-viewport";
 import { getViewportChrome, getViewportChromeColor } from "@/lib/viewport-chrome";
-import { getRouteFamily } from "@/lib/route-family";
+import { getRouteFamily, startsInWorldMode } from "@/lib/route-family";
 import {
   DREAM_FONTS_URL,
   siteFontLinks,
@@ -785,8 +785,24 @@ function RootDocument() {
   });
   const chrome = getViewportChrome(pathname);
   const family = getRouteFamily(pathname);
+  // A missing record shows the 404, which never enters World mode.
+  const found = useRouterState({
+    select: ({ matches }) => !matches.some((match) => match.status === "notFound" || match._notFound),
+  });
+  // In the server's markup only: from hydration on, useWorldMode() owns the
+  // attribute, and "prepaint" tells it that this page brought it.
+  const worldMode =
+    import.meta.env.SSR && found && startsInWorldMode(pathname)
+      ? { "data-mode": "world", "data-mode-origin": "prepaint" }
+      : undefined;
   return (
-    <html lang="ja" data-viewport-chrome={chrome} data-family={family} suppressHydrationWarning>
+    <html
+      lang="ja"
+      data-viewport-chrome={chrome}
+      data-family={family}
+      {...worldMode}
+      suppressHydrationWarning
+    >
       <head>
         <HeadContent />
         {pathname === "/dream-chapter" && <DreamFontLinks />}

@@ -10,7 +10,7 @@
 
 /* The map is readable before useWorldMode runs. Keep the document scrollable
    during that first paint without overriding the menu or route locks. */
-html:not([data-mode="world"], [data-loading], [data-rail-lock]) body:has(main.wm-page) {
+html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data-rail-lock]) body:has(main.wm-page) {
   height: auto;
   overflow-x: hidden;
   overflow-y: auto;
@@ -603,7 +603,7 @@ html:not([data-mode="world"], [data-loading], [data-rail-lock]) body:has(main.wm
   cursor: grabbing;
 }
 
-html:not([data-mode="world"]) .wm-page .wm-canvas svg,
+html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
 .wm-canvas svg[data-page-scroll="true"] {
   touch-action: pan-y pinch-zoom;
 }
