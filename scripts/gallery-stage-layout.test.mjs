@@ -8,7 +8,7 @@ const page = readFileSync(
   "utf8",
 );
 const css = readFileSync(
-  new URL("../src/styles-gallery-artwork-stage.css", import.meta.url),
+  new URL("../src/styles-gallery-wall.css", import.meta.url),
   "utf8",
 );
 const file = ts.createSourceFile(
@@ -49,21 +49,26 @@ test("title and save feedback reserve separate scrollable slots even when their 
   assert.match(feedback.getText(file), /featureError &&/);
   assert.match(feedback.getText(file), /role="status"/);
   assert.match(feedback.getText(file), /role="alert"/);
+  // 2026-12-17: the caption shares the rail under the print and the feedback
+  // one line under the actions. Both keep a fixed height whatever they hold,
+  // so a late title or a saved choice never moves the wall below.
+  const flat = css.replace(/\s+/g, " ");
   for (const [selector, height] of [
-    [".gallery-feature figcaption", 84],
-    [".gallery-stage-feedback", 54],
+    ["& .gallery-feature > figcaption", "var(--stage-rail)"],
+    ["& .gallery-stage-feedback", "48px"],
   ]) {
-    const rule = css
-      .replace(/\s+/g, " ")
-      .match(
-        new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*\\{([^}]+)\\}"),
-      )?.[1];
+    const rule = flat.match(
+      new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " \\{([^}]+)\\}"),
+    )?.[1];
     assert.ok(rule, selector);
     for (const prop of ["height", "min-height", "max-height"])
-      assert.match(rule, new RegExp(`(?:^|[;\\s])${prop}: ${height}px;`));
+      assert.ok(rule.includes(` ${prop}: ${height};`), `${selector} ${prop}`);
     assert.match(rule, /box-sizing: border-box/);
     assert.match(rule, /overflow: auto/);
   }
+  const rails = [...flat.matchAll(/--stage-rail: ([^;]+);/g)].map((match) => match[1]);
+  assert.ok(rails.length >= 3);
+  for (const rail of rails) assert.match(rail, /^(?:4[4-9]|[5-9]\d)px$/, "a fixed rail, tall enough to touch");
   assert.doesNotMatch(
     css,
     /artwork-stage__information\s*\{[^}]*height:/,

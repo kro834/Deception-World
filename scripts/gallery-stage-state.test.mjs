@@ -7,20 +7,71 @@ import {
   rememberGalleryStagePreview,
   resolveGalleryStageArtwork,
 } from "../src/components/gallery/gallery-stage-state.ts";
+import { galleryStageSizes } from "../src/components/gallery/gallery-image-delivery.ts";
 
-test("rail sizing covers square and 4:3 crops and only offers grid candidates after the first print", () => {
-  const wide = galleryCandidateSizes(1536, 1024);
-  const tall = galleryCandidateSizes(1024, 1536);
-  assert.ok(wide.includes("(max-width: 400px) calc((20vw - 17.6px) * 1.5000)"));
-  assert.ok(wide.includes("(max-width: 900px) calc((18.76vw - 13.6px) * 1.1250)"));
-  assert.ok(tall.includes("(max-width: 900px) calc((18.76vw - 13.6px) * 1.0000)"));
-  // The short two-column layout is only 92–102px wide. At 2.5x a
-  // portrait fits the 288w print but a 2:1 cover crop needs the next step.
-  const shortRow = /\(max-width: 1020px\) max\(108px, \(6.4vw - 2px\) \* ([\d.]+)\)/;
-  const demand = (sizes, w) =>
-    2.5 * Math.max(108, (0.064 * w - 2) * Number(sizes.match(shortRow)[1]));
-  assert.ok(demand(tall, 1020) <= 288);
-  assert.ok(demand(galleryCandidateSizes(2, 1), 901) > 288);
+/** Read a `sizes` list at a viewport, as the browser does. */
+function readSizes(sizes, width, height) {
+  const entries = [];
+  let depth = 0;
+  let from = 0;
+  for (let at = 0; at <= sizes.length; at++) {
+    if (sizes[at] === "(") depth++;
+    else if (sizes[at] === ")") depth--;
+    else if ((sizes[at] === "," && !depth) || at === sizes.length) {
+      entries.push(sizes.slice(from, at).trim());
+      from = at + 1;
+    }
+  }
+  for (const entry of entries) {
+    const [, limit, length] = entry.match(/^(?:\(max-width: (\d+)px\) )?([^]+)$/);
+    if (limit && width > Number(limit)) continue;
+    const unit = { px: 1, vw: width / 100, svh: height / 100 };
+    return Function(
+      `"use strict"; return ${length
+        .replace(/([\d.]+)(px|vw|svh)/g, (_, value, name) => String(value * unit[name]))
+        .replace(/\bcalc\(/g, "(")
+        .replace(/\b(min|max)\(/g, "Math.$1(")}`,
+    )();
+  }
+}
+
+// The stage and its filmstrip as styles-gallery-wall.css lays them out. The
+// shell is the page's own measure at each width.
+const shell = (w) => (w <= 400 ? w - 32 : w <= 700 ? w - 40 : w <= 1020 ? Math.min(w - 56, 900) : Math.min(w - 80, 1320));
+const desktopWindow = (h) => Math.max(360, Math.min(0.62 * h, h - 304, 680));
+const VIEWPORTS = [
+  [320, 568], [375, 667], [390, 844], [430, 932], [540, 900], [541, 900], [700, 900], [820, 1180],
+  [844, 390], [1020, 800], [1024, 768], [1099, 900], [1100, 800], [1280, 720], [1440, 900], [1920, 1200],
+];
+const SHAPES = [[1024, 1536], [1080, 1920], [1200, 1200], [1536, 1024], [1920, 1080], [2000, 1000]];
+
+test("the stage asks for exactly the width its print is shown at", () => {
+  for (const [w, h] of VIEWPORTS)
+    for (const [width, height] of SHAPES) {
+      const ratio = width / height;
+      const painted =
+        w <= 540
+          ? Math.min(w, 0.76 * h * ratio)
+          : w <= 1099
+            ? Math.min(shell(w), 0.68 * h * ratio)
+            : Math.min(shell(w) - 144, desktopWindow(h) * ratio);
+      const asked = readSizes(galleryStageSizes(width, height), w, h);
+      assert.ok(Math.abs(asked - painted) < 0.5, `${w}x${h} ${width}x${height}: ${asked} for ${painted}`);
+    }
+});
+
+test("rail sizing covers every cropped tile and only offers grid candidates after the first print", () => {
+  for (const [w, h] of VIEWPORTS)
+    for (const [width, height] of SHAPES) {
+      const ratio = width / height;
+      const gap = Math.min(10, Math.max(6, w / 100));
+      const tile = w <= 1099 ? (shell(w) - 4 * gap) / 5 : 132;
+      const tall = w <= 540 ? tile : w <= 1099 ? tile * 0.75 : (desktopWindow(h) - 32) / 5 - 20;
+      const needed = Math.max(tile, tall * ratio);
+      const asked = readSizes(galleryCandidateSizes(width, height), w, h);
+      assert.ok(asked >= needed - 0.5, `${w}x${h} ${width}x${height}: ${asked} covers ${needed}`);
+      assert.ok(asked <= Math.max(tile * 1.12, 110 * ratio + 1, needed * 1.12), `${w}x${h}: ${asked} for ${needed}`);
+    }
   const page = readFileSync(
     new URL("../src/components/gallery/gallery-page.tsx", import.meta.url),
     "utf8",

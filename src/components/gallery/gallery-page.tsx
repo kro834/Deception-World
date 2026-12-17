@@ -21,7 +21,9 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from "react";
+import { Heart } from "lucide-react";
 import type { GalleryDensity } from "./gallery-display-preferences";
+import { hangGallery } from "./gallery-hang";
 import { useGallerySelectionMotion } from "./gallery-selection-motion";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { gallerySelectFocus } from "./gallery-select-focus";
@@ -159,9 +161,10 @@ const isServerSnapshot = () => false;
 // A viewer navigation does not change the cards behind it. A single favorite
 // or title change should still update the affected card immediately.
 const GalleryGridCard = memo(function GalleryGridCard({
-  work, firstThumbnail, density, title, favorite, returnTarget, openWork, changeFavorite,
+  work, hang, firstThumbnail, density, title, favorite, returnTarget, openWork, changeFavorite,
 }: {
   work: GalleryCollectionArtwork;
+  hang: CSSProperties;
   firstThumbnail: boolean;
   density: GalleryDensity;
   title: string | undefined;
@@ -218,8 +221,9 @@ const GalleryGridCard = memo(function GalleryGridCard({
   return (
     <figure
       className={`gallery-work${work.width > work.height ? " gallery-work-wide" : ""}`}
-      style={{ ["--gallery-ar" as string]: (work.width / work.height).toFixed(3) }}
+      style={{ ["--gallery-ar" as string]: (work.width / work.height).toFixed(3), ...hang }}
       data-gallery-artwork={work.id}
+      data-gallery-post={work.category === "community" ? "" : undefined}
     >
       {discussionTarget ? (
         <div className="discussion-gallery-card">
@@ -245,7 +249,8 @@ const GalleryGridCard = memo(function GalleryGridCard({
           aria-label={`${numberFor(work)}を${favorite ? "お気に入りから解除" : "お気に入りに追加"}`}
           onClick={() => changeFavorite(work.id)}
         >
-          {favorite ? "♥ お気に入り" : "♡ お気に入り"}
+          {/* 2026-12-17: the heart alone; the button's name above keeps the words. */}
+          <Heart size={20} strokeWidth={1.8} aria-hidden="true" />
         </button>
       </figcaption>
     </figure>
@@ -1538,10 +1543,21 @@ export function GalleryPage() {
   };
 
   const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
+  // The wall is planned from the aspect ratios alone. Only a title's presence
+  // matters to it, so editing a title leaves every print where it hangs.
+  const titledWorks = works.filter((work) => titles[work.id]).map((work) => work.id).join();
+  const hangs = useMemo(() => {
+    const titled = new Set(titledWorks.split(","));
+    return hangGallery(
+      works.map(({ id, width, height }) => ({ width, height, titled: titled.has(id) })),
+      display.preferences.density,
+    );
+  }, [works, titledWorks, display.preferences.density]);
   const cards = useMemo(() => works.map((work, index) => (
     <GalleryGridCard
       key={work.id}
       work={work}
+      hang={hangs[index]}
       firstThumbnail={index === 0}
       density={display.preferences.density}
       title={titles[work.id]}
@@ -1550,7 +1566,7 @@ export function GalleryPage() {
       openWork={openWork}
       changeFavorite={changeFavorite}
     />
-  )), [works, display.preferences.density, titles, favoriteIds, discussionReturnCard, openWork, changeFavorite]);
+  )), [works, hangs, display.preferences.density, titles, favoriteIds, discussionReturnCard, openWork, changeFavorite]);
 
   const exhibition = (
     <div

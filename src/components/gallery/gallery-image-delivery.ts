@@ -64,18 +64,18 @@ export function galleryFitSizes(width: number, height: number) {
 export function galleryStageSizes(width: number, height: number) {
   // Also serialized by gallery-hero-preload.ts. Keep this self-contained so
   // the parser and the adopted image use exactly the same request.
+  // The windows are the ones in styles-gallery-wall.css: edge to edge on a
+  // phone, the page's measure up to 1099px, then beside the filmstrip. Each is
+  // also bound by its height, which a tall print reaches first.
   const ratio = width / height;
-  const heightLimit = `${(68 * ratio).toFixed(3)}svh, ${(640 * ratio).toFixed(3)}px`;
-  // The one-column stage includes page gutters, the frame and two mats.
-  // Above 900px the caption takes max(300px, 0.38fr). Bound the artwork
-  // column by both cases and the 1320px gallery shell.
+  const tall = (size: number, unit: string) => `${(size * ratio).toFixed(3)}${unit}`;
+  const desktop = `min(${tall(62, "svh")}, ${tall(100, "svh")} - ${tall(304, "px")}, ${tall(680, "px")})`;
   return [
-    `(max-width: 400px) min(calc(100vw - 70px), ${heightLimit})`,
-    `(max-width: 540px) min(calc(100vw - 78px), ${heightLimit})`,
-    `(max-width: 700px) min(calc(100vw - 82px), ${heightLimit})`,
-    `(max-width: 900px) min(calc(100vw - 98px), calc(97vw - 74px), ${heightLimit})`,
-    `(max-width: 1020px) min(calc(93.4vw - 358px), calc(598px - 6.6vw), ${heightLimit})`,
-    `min(calc(93.4vw - 382px), calc(69vw - 81px), 883px, ${heightLimit})`,
+    `(max-width: 540px) min(100vw, ${tall(76, "svh")})`,
+    `(max-width: 700px) min(calc(100vw - 40px), ${tall(68, "svh")})`,
+    `(max-width: 1020px) min(calc(100vw - 56px), 900px, ${tall(68, "svh")})`,
+    `(max-width: 1099px) min(calc(100vw - 80px), ${tall(68, "svh")})`,
+    `min(calc(100vw - 224px), 1176px, max(${tall(360, "px")}, ${desktop}))`,
   ].join(", ");
 }
 

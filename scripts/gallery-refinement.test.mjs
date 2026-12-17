@@ -253,7 +253,12 @@ test("the direct gallery response delivers its complete initial stylesheet befor
     "styles-gallery-selection-motion.css",
     "styles-gallery-present.css",
   ]);
-  assert.deepEqual(stage, ["styles-gallery-artwork-stage.css", "styles-command-gallery.css"]);
+  // 2026-12-17: the featured stage and the wall in their current form.
+  assert.deepEqual(stage, [
+    "styles-gallery-artwork-stage.css",
+    "styles-command-gallery.css",
+    "styles-gallery-wall.css",
+  ]);
   const initialCss = [
     "styles-gallery.css",
     ...foundation,
