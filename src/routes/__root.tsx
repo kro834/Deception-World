@@ -110,6 +110,7 @@ import { watchPhraseFit } from "@/lib/phrase-fit.js";
 import { releasePendingImages } from "@/lib/release-pending-images.js";
 import { startPerfHud } from "@/lib/perf-hud-gate.js";
 import { SIDE_MENU_EARLY_INPUT_SCRIPT } from "@/lib/side-menu-early-input.js";
+import { EARLY_PRESS_SCRIPT } from "@/lib/early-press.js";
 import { initialHashScrollScript } from "@/lib/route-initial-hash-scroll.js";
 import { STARTUP_RECOVERY_SCRIPT } from "@/lib/startup-recovery.js";
 import { CAST_SIDE_SCRIPT } from "@/lib/cast-side";
@@ -470,6 +471,8 @@ export const Route = createRootRoute({
       ...(import.meta.env.SSR
         ? [
             { children: SIDE_MENU_EARLY_INPUT_SCRIPT },
+            // After the menu's own script, which stops the presses it keeps.
+            { children: EARLY_PRESS_SCRIPT },
             { children: STARTUP_RECOVERY_SCRIPT },
             { children: initialHashScrollScript() },
           ]
