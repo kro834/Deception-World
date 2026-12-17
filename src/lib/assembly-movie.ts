@@ -396,10 +396,13 @@ export function mountAssemblyMovie(
     rafId = 0;
     lastStamp = 0;
   };
+  // Rexonance's change into MAX or ULTRA runs on a clock of its own past the
+  // scroll's end: the movie plays, and can be paused, until it is out.
+  const changing = () => rexonance && "rznChanging" in runway.dataset;
   const pause = () => {
     if (state !== "playing") return;
     stop();
-    setState(progress >= 1 ? "ended" : "paused");
+    setState(progress >= 1 && !changing() ? "ended" : "paused");
   };
   const tick = (stamp: number) => {
     rafId = 0;
@@ -425,6 +428,10 @@ export function mountAssemblyMovie(
     const [a, b] = FAR_FROM_FORM_WINDOW;
     syncFilmFrame(runway.dataset.form !== "standard" && progress >= a && progress < b ? progress : null);
     syncSeek(progress);
+    if (progress >= clipEnd && changing()) {
+      rafId = environment.requestAnimationFrame(tick);
+      return;
+    }
     if (progress >= clipEnd) {
       stop();
       setState(progress >= 1 ? "ended" : "paused");
@@ -454,7 +461,7 @@ export function mountAssemblyMovie(
   const here = () => {
     measure();
     const at = readProgress();
-    return at >= 1 ? 0 : at;
+    return at >= 1 && !changing() ? 0 : at;
   };
 
   /* ---------------- a 再生 waiting for the scene ---------------- */

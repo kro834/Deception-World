@@ -22,6 +22,9 @@ export const FORM_PLAY = Object.freeze({
   /** Scrolled back into it, it waits this long at rest before it goes on
    * (ms). */
   hold: 260,
+  /** A wobble of the finger is no scroll back: the scroll may return by this
+   * much (px) before it takes the change with it. */
+  slack: 28,
   /** The longest step one frame may take it on by (ms): a long task slows
    * it, and never skips its blast. */
   step: 100,
@@ -38,6 +41,16 @@ export const FORM_PLAY = Object.freeze({
   rewind: 900,
 });
 
+/** Where a runway's change stands on the runway's own scale (`at`; 0: none),
+ * for the layer over its scene: what that still shows of the standard suit
+ * goes with the change, not with where the scroll rests. */
+const turns = new WeakMap();
+export function formTurn(runway) {
+  let turn = turns.get(runway);
+  if (!turn) turns.set(runway, (turn = { at: 0 }));
+  return turn;
+}
+
 const UNSEEN = 0;
 const READY = 1;
 const PLAYING = 2;
@@ -48,12 +61,16 @@ const OUT = 3;
  * runway, what a backward scroll scrubs), `ms` (its length), `kept` (from
  * here, in its own progress, the form has broken through: no way back but
  * the scroll's), `quiet` (nothing of it shows any more) and, where it has
- * one, `flash` (the moment of its flash). Allocation-free once made. */
+ * one, `flash` (the moment of its flash). Allocation-free once made.
+ */
 export function createFormPlay({ kindle, end, forms }) {
   let state = UNSEEN;
   let key = null;
   let u = 0;
   let last = 0;
+  // The scroll as the change feels it, its wobble taken out.
+  let felt = 0;
+  let slack = 0;
   let hold = 0;
   let watched = false;
   let sinceFlash = Infinity;
@@ -67,6 +84,10 @@ export function createFormPlay({ kindle, end, forms }) {
   const advance = (form, at, dt, view, ready, rate) => {
     const picked = key !== null && key !== form;
     const moved = at - last;
+    // (The slack runs out towards the kindle: a scroll back ends there, with
+    // nothing of the change left to cut.)
+    const before = felt;
+    felt = Math.max(at, Math.min(felt, at + Math.min(slack, Math.max(0, at - kindle) / 2)));
     key = form;
     last = at;
     sinceFlash += dt;
@@ -86,13 +107,13 @@ export function createFormPlay({ kindle, end, forms }) {
       hold = 0;
       return go(watched && ready && rate > 0 ? PLAYING : READY, 0);
     }
-    if (moved < 0) {
+    if (felt < before) {
       // Scrubbed back by the share of the window's way back to the kindle
       // the scroll has taken: from past the window exactly as the window
       // itself reads; from inside it, where the change may be further on
       // than the scroll, without a jump. Nothing of it is left at the kindle.
       const [from, to] = plan.span;
-      const share = (Math.min(at, to) - from) / (Math.min(at - moved, to) - from);
+      const share = (Math.min(felt, to) - from) / (Math.min(before, to) - from);
       if (share < 1) {
         flash = false;
         hold = FORM_PLAY.hold;
@@ -113,9 +134,9 @@ export function createFormPlay({ kindle, end, forms }) {
       hold -= dt;
       return u;
     }
-    const before = u;
+    const was = u;
     u = Math.min(1, u + (Math.min(dt, FORM_PLAY.step) * rate) / plan.ms);
-    if (before < plan.flash && u >= plan.flash) {
+    if (was < plan.flash && u >= plan.flash) {
       flash = sinceFlash >= FORM_PLAY.flashes;
       if (flash) sinceFlash = 0;
     }
@@ -147,8 +168,10 @@ export function createFormPlay({ kindle, end, forms }) {
     /** One frame: `form` the selected form, `at` the runway's progress, `dt`
      * the frame's time (ms), `view` the share of the figure on screen (0 to
      * 1, of what this screen can show), `ready` whether the form's art and
-     * its painter are, `rate` its speed (0: held). Answers its progress. */
-    step(form, at, dt, view, ready, rate = 1) {
+     * its painter are, `rate` its speed (0: held), `loose` how far the scroll
+     * may wobble back (on the runway's scale). Answers its progress. */
+    step(form, at, dt, view, ready, rate = 1, loose = 0) {
+      slack = loose;
       advance(form, at, dt, view, ready, rate);
       const moment = forms[form]?.flash;
       const shines = moment === undefined || (u < moment ? sinceFlash >= FORM_PLAY.flashes : flash);
@@ -169,7 +192,7 @@ export function createFormPlay({ kindle, end, forms }) {
     /** What came before is not known any more (the scene went still). */
     reset() {
       key = null;
-      last = hold = 0;
+      last = felt = hold = 0;
       watched = false;
       go(UNSEEN, 0);
     },

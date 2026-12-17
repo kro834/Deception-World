@@ -369,6 +369,40 @@ test("再生 plays the suit-up from the runway's start to its end over the movie
   assert.equal(t.control.dataset.shown, undefined);
 });
 
+test("Rexonance's movie is over with MAX's or ULTRA's change, and can be paused until then", () => {
+  for (const id of ["assembly-runway", "far-from-assembly-runway"]) {
+    const t = environment();
+    t.runway.id = id;
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    try {
+      t.observers[0].callback([{ isIntersecting: true }]);
+      t.play.fire("click");
+      // (The scene's own flag while the change is under way.)
+      t.runway.dataset.rznChanging = "";
+      for (let i = 0; i < 60 * 24 + 5; i++) t.tick();
+      assert.ok(Math.abs(t.progress() - 1) < 1e-9);
+      if (id !== "assembly-runway") {
+        assert.equal(t.control.dataset.state, "ended", "no other page waits");
+        continue;
+      }
+      assert.equal(t.control.dataset.state, "playing");
+      t.play.fire("click");
+      assert.equal(t.control.dataset.state, "paused");
+      assert.equal(t.frames.size, 0);
+      t.play.fire("click");
+      assert.equal(t.control.dataset.state, "playing", "it goes on, not over again");
+      t.tick();
+      assert.ok(Math.abs(t.progress() - 1) < 1e-9);
+      delete t.runway.dataset.rznChanging;
+      t.tick();
+      assert.equal(t.control.dataset.state, "ended");
+      assert.equal(t.frames.size, 0);
+    } finally {
+      dispose();
+    }
+  }
+});
+
 test("Rexonance resumes where the reader scrolled back after the movie ended", () => {
   for (const action of ["wheel", "touch", "key", "scrollbar"]) {
     const t = environment();

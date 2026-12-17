@@ -11,6 +11,7 @@ import {
   assemblyGoldPlanSteps,
   ULTRA_SCROLL_BURN,
 } from "../src/lib/rexonance-resonance.js";
+import { FORM_PLAY, formTurn } from "../src/lib/rexonance-form-play.js";
 import {
   REXONANCE_SUIT_MARKS,
   REXONANCE_SUIT_PIECES,
@@ -2718,6 +2719,28 @@ test("a flick that sweeps the figure away does not spend MAX's or ULTRA's change
   }
 });
 
+test("the layer over the scene learns where the change stands, so the standard suit's last light goes with it", async (test) => {
+  let q = 0.85;
+  const t = await directScene(test, "max", "scroll", () => q);
+  t.requests[0].onload();
+  await settleImages();
+  for (let i = 0; i < 45 && t.frames.size; i++) t.flush();
+  assert.equal(formTurn(t.runway).at, 0);
+  // At rest just past the kindle, where that light is still up on the scroll.
+  q = 0.905;
+  t.listeners.get("window:scroll")();
+  await playOut(t);
+  assert.ok(formTurn(t.runway).at >= ASSEMBLY_BEATS.form[1]);
+  q = 0.88;
+  t.listeners.get("window:scroll")();
+  for (let i = 0; i < 45 && t.frames.size; i++) t.flush();
+  assert.equal(formTurn(t.runway).at, 0, "back under it the standard suit has its light");
+  assert.match(
+    readFileSync(new URL("../src/components/rexonance-saga/rexonance-suit-surge.tsx", import.meta.url), "utf8"),
+    /const skinQ = Math\.max\(q, turn\.at\);[\s\S]*SKIN_SCROLL, skinQ\)/,
+  );
+});
+
 test("on a screen too short for the whole figure the change still plays", async (test) => {
   let q = 0.85;
   const t = await directScene(test, "max", "scroll", () => q);
@@ -2755,9 +2778,13 @@ test("held inside the change, the fire flows only while its flames are alive; le
     scrollTo(1);
     await playOut(t);
     assert.equal(t.runway.dataset.rznFormComplete, "true");
-    // Paused (the movie's 一時停止) at moments a backward scrub reads exactly.
+    // Paused (the movie's 一時停止) at moments a backward scrub reads: the
+    // scroll goes a finger's wobble further than the moment it asks for.
+    const slack = FORM_PLAY.slack / (2700 - 837);
+    const backTo = (moment) =>
+      scrollTo(Math.max(moment - slack, 0.9 + (2 * (moment - 0.9)) / 3));
     rate = 0;
-    scrollTo(0.971); // The flames have died, but the change is not yet out.
+    backTo(0.971); // The flames have died, but the change is not yet out.
     t.near(false);
     t.tick(300);
     assert.equal(t.timers.size, 0);
@@ -2766,17 +2793,22 @@ test("held inside the change, the fire flows only while its flames are alive; le
     assert.ok(t.timers.size, "the missed calm repaint is scheduled on re-entry");
     t.tick(300); // the calm repaint
     assert.equal(t.frames.size, 0, form + " settles after the last flame");
-    if (form === "ultra") {
-      scrollTo(0.968);
+    if (form === "max") {
+      backTo(0.9696);
+      assert.equal(t.frames.size, 0, "only the progress-driven glow remains");
+    } else {
+      backTo(0.9682);
+      assert.equal(t.frames.size, 0, "only the progress-driven glow remains");
+      backTo(0.968);
       assert.ok(t.frames.size, "the last visible embers still move");
     }
-    scrollTo(0.94);
+    backTo(0.94);
     assert.ok(t.frames.size, form + " flows, held");
     assert.equal(t.runway.dataset.rznPhase, "evolve");
     advance(600);
     assert.ok(t.frames.size, form + " is held for as long as it is paused");
     if (form === "max") {
-      scrollTo(0.903);
+      backTo(0.903);
       assert.equal(t.frames.size, 0, "the reactor has kindled but the heat is not moving yet");
     }
     rate = 1;

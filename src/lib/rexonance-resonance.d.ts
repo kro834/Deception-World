@@ -396,7 +396,7 @@ export interface RexonanceAssemblyConfig {
   covered?: (progress: number, runway: HTMLElement) => boolean;
   /** How fast MAX's or ULTRA's change plays on its own clock
    * (rexonance-form-play.js): 1 its own pace, 0 held where it is. */
-  changeRate?: (runway: HTMLElement) => number;
+  changeRate?: () => number;
   figure: string;
   undersuit: string;
   size: { readonly width: number; readonly height: number };

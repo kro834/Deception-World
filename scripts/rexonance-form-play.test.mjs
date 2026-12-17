@@ -185,6 +185,29 @@ test("a pick inside the window changes into the form picked; past it the page pl
   assert.equal(play.playing, false);
 });
 
+test("a wobble of the finger takes nothing back; a real scroll back does, to nothing at the kindle", () => {
+  const loose = 0.012;
+  for (const [at, wobble] of [[0.92, 0.0026], [0.945, 0.0088], [0.97, 0.0088]]) {
+    const play = make();
+    play.step("max", 0.89, 16, 1, true, 1, loose);
+    play.step("max", at, 16, 1, true, 1, loose);
+    for (let i = 0; i < 50; i += 1) play.step("max", at - (i % 2 ? 0 : wobble), 20, 1, true, 1, loose);
+    near(play.progress, 1, `wobbling by ${wobble} at ${at} it still plays to its end`);
+    assert.equal(play.glare, 1);
+  }
+  const back = make();
+  back.step("max", 0.89, 16, 1, true, 1, loose);
+  back.step("max", 1, 16, 1, true, 1, loose);
+  for (let i = 0; i < 60; i += 1) back.step("max", 1, 20, 1, true, 1, loose);
+  let last = back.progress;
+  for (let at = 1; at > 0.9; at -= 0.0005) {
+    const u = back.step("max", at, 16, 1, true, 1, loose);
+    assert.ok(u <= last && last - u < 0.02, `one way and without a jump at ${at}`);
+    last = u;
+  }
+  assert.ok(last < 0.02, "nothing is left to cut at the kindle");
+});
+
 test("the movie's speed is its speed", () => {
   for (const rate of [0.5, 1, 2]) {
     const play = make();

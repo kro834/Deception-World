@@ -1,5 +1,6 @@
 export const FORM_PLAY: {
   readonly hold: number;
+  readonly slack: number;
   readonly step: number;
   readonly flashes: number;
   readonly dazzle: number;
@@ -14,6 +15,7 @@ export type FormPlan = {
   readonly quiet: number;
   readonly flash?: number;
 };
+export function formTurn(runway: HTMLElement): { at: number };
 export function createFormPlay(options: {
   kindle: number;
   end: number;
@@ -31,6 +33,7 @@ export function createFormPlay(options: {
     view: number,
     ready: boolean,
     rate?: number,
+    loose?: number,
   ): number;
   approach(at: number, seen: boolean): void;
   owes(form: string | undefined): boolean;

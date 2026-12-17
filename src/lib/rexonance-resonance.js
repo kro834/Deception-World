@@ -2,7 +2,7 @@ import { loadDirectFormSheets, createRexonanceDirectAssembly, createRexonanceWea
 import { ULTRA_BURN, createRexonanceUltraBurn, ultraBurnEmbers } from "./rexonance-ultra-burn.js";
 import { MAX_BLAST, createRexonanceMaxBlast, maxBlastFire } from "./rexonance-max-blast.js";
 import { ultraInrushHud } from "./rexonance-ultra-inrush.js";
-import { createFormPlay } from "./rexonance-form-play.js";
+import { FORM_PLAY, createFormPlay, formTurn } from "./rexonance-form-play.js";
 import { usesTouchBudget } from "./rendering-profile.js";
 import { refinedNaniteKit } from "./nanite-surface-assets.js";
 import {
@@ -4982,12 +4982,15 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // screen: a frame each, at rest too.
   let changing = false;
   let held = false;
+  const noted = formTurn(runway);
   const stepChange = (shown, progress, dt) => {
     if (!formPlay) return;
     const form = runway.dataset.form;
     if (!(ultraSelected() || maxSelected())) {
       formPlay.step(form, shown, dt, 0, false);
       changing = held = false;
+      noted.at = 0;
+      delete runway.dataset.rznChanging;
       return;
     }
     // (Pinned, it is as much on screen as it can be; at the runway's ends it
@@ -4996,8 +4999,15 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     // Its art, and the burn's painter made and registered off the frame.
     const painter = form === "max" ? maxBlast : ultraBurn;
     const ready = Boolean(painter && directArt.get(form)?.[form] && images?.figure);
-    const rate = config.changeRate?.(runway) ?? 1;
-    formPlay.step(form, shown, dt, share, ready, rate);
+    // (Only over the change is there a pace to ask for.)
+    const rate = shown > ULTRA_SCROLL_BURN[0] && formPlay.progress < 1 ? (config.changeRate?.() ?? 1) : 1;
+    formPlay.step(form, shown, dt, share, ready, rate, travel > 0 ? FORM_PLAY.slack / travel : 0);
+    const under = formPlay.playing;
+    if (under !== "rznChanging" in runway.dataset) {
+      if (under) runway.dataset.rznChanging = "";
+      else delete runway.dataset.rznChanging;
+    }
+    noted.at = formPlay.progress > 0 ? turnAt(shown) : 0;
     held = formPlay.playing && !(rate > 0);
     changing = formPlay.playing && share > 0 && (!held || flamesAt(turnAt(shown)));
   };
@@ -5555,7 +5565,11 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     buffers = null;
     view = null;
     head.reset();
-    formPlay?.reset();
+    if (formPlay) {
+      formPlay.reset();
+      noted.at = 0;
+      delete runway.dataset.rznChanging;
+    }
     changing = held = false;
     force = false;
   };

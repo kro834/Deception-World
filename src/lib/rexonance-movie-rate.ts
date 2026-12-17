@@ -3,55 +3,69 @@
    and for as long as the page stands where the movie left it, they are the
    movie's: its speed, and held while the reader has paused it (the fire flows
    on, as it does over any paused moment). The reader's own scroll takes them
-   back at their own pace. */
-
-type Left = { y: number; held: boolean };
-const left = new WeakMap<Element, Left>();
+   back at their own pace. The page has one such movie; it is read when it
+   changes, never on a frame. */
 
 /** The page may settle by this much (px) without the reader scrolling. */
 export const MOVIE_LEFT_TOLERANCE = 2;
 
-const speedOf = (control: Element) =>
-  Number(
-    control.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.dataset.speed,
-  ) || 1;
+type Movie = { playing: boolean; speed: number; left: number | null; held: boolean };
+let movie: Movie | null = null;
 
-/** Notes where the movie leaves the page, and whether by the reader's press. */
+/** Follows the movie's control: whether it plays, its speed, where it leaves
+ * the page, and whether by the reader's press. */
 export function watchMovieRate(control: HTMLElement, environment: Window = window) {
+  const speed = () =>
+    Number(
+      control.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.dataset.speed,
+    ) || 1;
+  const own: Movie = {
+    playing: control.dataset.state === "playing",
+    speed: speed(),
+    left: null,
+    held: false,
+  };
+  movie = own;
   let pressed = false;
-  let was = control.dataset.state;
   const press = (event: Event) => {
     pressed = Boolean(
       (event.target as Element | null)?.closest?.(".rzn-movie-play, .rzn-movie-mini"),
     );
   };
+  let state = control.dataset.state;
   const observer = new MutationObserver(() => {
-    const state = control.dataset.state;
-    if (was === "playing" && (state === "paused" || state === "ended"))
-      left.set(control, { y: environment.scrollY, held: pressed && state === "paused" });
-    else if (state !== was) left.delete(control);
-    was = state;
+    own.speed = speed();
+    const now = control.dataset.state;
+    if (now === state) return;
+    const stopped = state === "playing" && (now === "paused" || now === "ended");
+    own.left = stopped ? environment.scrollY : null;
+    own.held = stopped && pressed;
+    own.playing = now === "playing";
+    state = now;
     pressed = false;
   });
   control.addEventListener("click", press, true);
-  observer.observe(control, { attributes: true, attributeFilter: ["data-state"] });
+  observer.observe(control, {
+    attributes: true,
+    attributeFilter: ["data-state", "aria-checked"],
+    subtree: true,
+  });
   return () => {
     control.removeEventListener("click", press, true);
     observer.disconnect();
-    left.delete(control);
+    if (movie === own) movie = null;
   };
 }
 
 /** The rate now: the movie's speed, 0 while it is held, 1 on the reader's own
  * scroll. */
-export function movieRate(control: HTMLElement | null | undefined, scrollY: number) {
-  if (!control) return 1;
-  if (control.dataset.state === "playing") return speedOf(control);
-  const at = left.get(control);
-  if (!at) return 1;
-  if (Math.abs(scrollY - at.y) > MOVIE_LEFT_TOLERANCE) {
-    left.delete(control);
+export function movieRate(scrollY: number) {
+  if (!movie) return 1;
+  if (movie.playing) return movie.speed;
+  if (movie.left === null) return 1;
+  if (Math.abs(scrollY - movie.left) > MOVIE_LEFT_TOLERANCE) {
+    movie.left = null;
     return 1;
   }
-  return at.held ? 0 : speedOf(control);
+  return movie.held ? 0 : movie.speed;
 }

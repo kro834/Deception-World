@@ -29,7 +29,6 @@ function control() {
     release,
     listeners,
     page,
-    speed: (value) => (speed = value),
     /** The controller's own change of state (no press). */
     turn: (state) => {
       element.dataset.state = state;
@@ -41,14 +40,19 @@ function control() {
       element.dataset.state = state;
       changed();
     },
-    rate: () => movieRate(element, page.scrollY),
+    /** A speed chosen in the sheet. */
+    choose: (value) => {
+      speed = value;
+      changed();
+    },
+    rate: () => movieRate(page.scrollY),
   };
 }
 
 test("the change runs at the movie's speed while it plays, and to its end where the movie left the page", () => {
   const c = control();
   assert.equal(c.rate(), 1, "untouched, its own pace");
-  c.speed("2");
+  c.choose("2");
   assert.equal(c.rate(), 1, "a speed chosen is not a movie playing");
   c.press("playing");
   assert.equal(c.rate(), 2);
@@ -65,7 +69,7 @@ test("the change runs at the movie's speed while it plays, and to its end where 
 test("the reader's own scroll after the movie runs it at its own pace", () => {
   for (const end of ["ended", "paused"]) {
     const c = control();
-    c.speed("0.5");
+    c.choose("0.5");
     c.press("playing");
     c.page.scrollY = 4000;
     c.turn(end);
@@ -80,7 +84,7 @@ test("the reader's own scroll after the movie runs it at its own pace", () => {
 
 test("a pause holds the change; playing on and scrolling away let it go", () => {
   const c = control();
-  c.speed("1.5");
+  c.choose("1.5");
   c.press("playing");
   c.page.scrollY = 3800;
   c.press("paused");
@@ -92,5 +96,5 @@ test("a pause holds the change; playing on and scrolling away let it go", () => 
   assert.equal(c.rate(), 1);
   c.release();
   assert.equal(c.listeners.size, 0);
-  assert.equal(movieRate(null, 0), 1);
+  assert.equal(movieRate(0), 1, "the page left, no movie");
 });

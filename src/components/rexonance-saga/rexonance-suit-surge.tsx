@@ -57,6 +57,7 @@ import type { RexonanceScrollSwarm } from "@/lib/rexonance-scroll-swarm";
 import type { SkinCells, SkinField, SkinFrame, SkinRenderer } from "@/lib/rexonance-suit-skin";
 import { LEAVE_FADE_MS, LEAVE_FROM, LEAVE_SLACK, SuitLeave, isSeek } from "@/lib/rexonance-suit-leave";
 import { rexonanceSuitSource } from "@/lib/rexonance-suit-warmup";
+import { formTurn } from "@/lib/rexonance-form-play.js";
 import { releasePendingImage } from "@/lib/release-pending-images";
 import type { CrescendoEngine, CrescendoFrame } from "@/lib/rexonance-suit-crescendo";
 import { REXONANCE_FORM_FIGURES } from "@/lib/rexonance-forms";
@@ -1023,6 +1024,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     let visible = false;
     let shown = -1;
     let lastQ = -1;
+    let lastSkinQ = -1;
+    const turn = formTurn(runway);
     let lastStamp = 0;
     let lastDraw = -Infinity;
     let lastFinaleAt = -Infinity;
@@ -1165,7 +1168,11 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       const grown = skin as Skin | null;
       const skinLive = Boolean(grown && !grown.renderer.lost);
       flagSkin(skinLive);
-      const moving = lastQ < 0 || Math.abs(q - lastQ) > 0.00005;
+      // The standard suit's last light leaves with MAX's or ULTRA's change,
+      // wherever under it the scroll rests.
+      const skinQ = Math.max(q, turn.at);
+      const moving = lastQ < 0 || Math.abs(q - lastQ) > 0.00005 || skinQ !== lastSkinQ;
+      lastSkinQ = skinQ;
       // A seek (the scrubber, a jump): the cells in the air were the old
       // playhead's.
       if (isSeek(lastQ, q)) grown?.cells.clear();
@@ -1287,7 +1294,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         grown && skinLive
           ? leaving
             ? grown.lib.skinRetractFrame(grown.frame, leave.ms)
-            : grown.lib.skinFrame(grown.frame, grown.lib.SKIN_SCROLL, q)
+            : grown.lib.skinFrame(grown.frame, grown.lib.SKIN_SCROLL, skinQ)
           : null;
       const shellOn = Boolean(growing?.shell);
       engine.quiet = shellOn;
