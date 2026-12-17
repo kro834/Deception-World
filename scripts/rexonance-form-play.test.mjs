@@ -194,27 +194,44 @@ test("the movie's speed is its speed", () => {
   }
 });
 
-test("a long task slows it; its flash shines once a second at most, never in reverse", () => {
+test("a long task slows it; its glare shines once a second at most, never in reverse", () => {
   const play = make();
   play.step("max", 0.89, 16, 1, true);
   play.step("max", 1, 16, 1, true);
   near(play.step("max", 1, 4000, 1, true), FORM_PLAY.step / 1000);
   rest(play, 1, 500);
   assert.ok(play.progress >= 0.58);
-  assert.equal(play.flash, true);
-  // Scrubbed back over the blast and let go: it blows apart without the flash.
+  assert.equal(play.glare, 1, "the first blast in full");
+  // Scrubbed back over the blast and let go: the white heat before it and the
+  // blast itself stay dim for the rest of that second.
   play.step("max", 0.93, 16, 1, true);
   assert.ok(play.progress < 0.58);
-  assert.equal(play.flash, false);
-  rest(play, 0.93, 400);
-  assert.ok(play.progress > 0.58 || rest(play, 0.93, 200) > 0.58);
-  assert.equal(play.flash, false);
-  // Much later it may shine again.
+  assert.equal(play.glare, 0, "at once");
+  let most = 0;
+  while (play.progress < 0.7) {
+    play.step("max", 0.93, 20, 1, true);
+    most = Math.max(most, play.glare);
+  }
+  assert.equal(most, 0);
+  // Much later it may shine again, the heat before it first.
   rest(play, 0.93, 2000);
   play.step("max", 0.8, 16, 1, true);
   play.step("max", 0.95, 16, 1, true);
-  rest(play, 0.95, 700);
-  assert.equal(play.flash, true);
+  rest(play, 0.95, 500);
+  assert.equal(play.glare, 1);
+  rest(play, 0.95, 200);
+  assert.equal(play.glare, 1);
+});
+
+test("a wobble of the finger long before the blast takes nothing from it", () => {
+  const play = make();
+  play.step("max", 0.89, 16, 1, true);
+  play.step("max", 0.95, 16, 1, true);
+  rest(play, 0.95, 200);
+  play.step("max", 0.9498, 16, 1, true);
+  rest(play, 0.9498, 1000);
+  assert.ok(play.progress > 0.58);
+  assert.equal(play.glare, 1);
 });
 
 test("before the scene can draw: the suit seen under the kindle is the change owed", () => {

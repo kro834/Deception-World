@@ -715,8 +715,9 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
      * from the blast. `clock`: seconds (the flames' own motion); `bounds`:
      * the canvas's reach about the figure ([left, top, right, bottom],
      * figure px), inside which the flames, the glows and the ring stay;
-     * `flashes`: false, its flash stays dark (one shone a moment ago). */
-    draw(ctx, u, standard, max, clock = 0, bounds = null, flashes = true) {
+     * `glare`: how much of its flash and white heat shows (0 to 1; one shone
+     * a moment ago). */
+    draw(ctx, u, standard, max, clock = 0, bounds = null, glare = 1) {
       reachL = bounds ? bounds[0] : -Infinity;
       reachT = bounds ? bounds[1] : -Infinity;
       reachR = bounds ? bounds[2] : Infinity;
@@ -750,7 +751,8 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       if (poseChanged) updatePose(u);
       ctx.globalAlpha = 1;
       const shade = maxBlastShade(u);
-      const glowing = maxBlastGlowing(u);
+      const white = 0.15 + 0.85 * glare;
+      const glowing = maxBlastGlowing(u) * white;
       const drawn = maxBlastDraw(u);
       if (u >= MAX_BLAST.reveal[1] || pose.whole) {
         ctx.globalCompositeOperation = "destination-out";
@@ -832,7 +834,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         }
       }
       // The reactor kindles, and swells white-hot before the blast.
-      const swell = maxBlastSwell(u);
+      const swell = maxBlastSwell(u) * glare;
       ctx.globalCompositeOperation = "screen";
       const kindle = smooth(span(u, MAX_BLAST.ignite)) * (1 - 0.5 * smooth(span(u, [0.12, 0.3])));
       if (kindle + swell > 0.004 && u < MAX_BLAST.burst) {
@@ -972,7 +974,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       if (drawn > 0.004) {
         const r = H * (0.05 + 0.15 * drawn * drawn);
         ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = drawn;
+        ctx.globalAlpha = drawn * white;
         glow(ctx, GLOW_X + GLOW, core[0], core[1], r, r);
         ctx.globalAlpha = 0.6 * drawn;
         glow(ctx, GLOW_X, core[0], core[1], r * 2.6, r * 2.6);
@@ -981,7 +983,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       // armour's shards and plates and the sparks thrown out.
       if (u >= MAX_BLAST.burst && u < MAX_BLAST.debris[1]) {
         const t = (u - MAX_BLAST.burst) / (MAX_BLAST.debris[1] - MAX_BLAST.burst);
-        const flash = flashes ? maxBlastFlash(u) : 0;
+        const flash = maxBlastFlash(u) * glare;
         ctx.globalCompositeOperation = "lighter";
         if (flash > 0.004) {
           // (A pale core over the figure, in a wide forest-green bloom.)

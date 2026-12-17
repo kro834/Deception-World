@@ -486,7 +486,7 @@ test("the scroll burns inside the form beat and is out before the exact ULTRA ar
   // (`turn`: where the change stands, on the page's own clock for it.)
   assert.match(scene, /finalArt && turn >= B\.form\[1\]/);
   assert.match(scene, /ultraArt && turn > ULTRA_SCROLL_BURN\[0\] && images\.figure/);
-  assert.match(scene, /ultra: \{ span: ULTRA_SCROLL_BURN, ms: FORM_PLAY_MS\.ultra \}/);
+  assert.match(scene, /ultra: \{\s*span: ULTRA_SCROLL_BURN,\s*ms: FORM_PLAY_MS\.ultra,\s*kept: ULTRA_BURN\.front\[1\] \+ ULTRA_BURN\.lag \+ ULTRA_BURN\.reveal,\s*quiet: ULTRA_BURN\.quiet,/);
   assert.ok(FORM_PLAY_MS.ultra >= 2500 && FORM_PLAY_MS.ultra <= 4500);
   assert.doesNotMatch(scene, /rexonance-ultra-assembly/);
   // ULTRA's completion light blooms in with the fire, whole by its end (the

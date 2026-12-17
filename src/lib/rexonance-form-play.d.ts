@@ -2,6 +2,7 @@ export const FORM_PLAY: {
   readonly hold: number;
   readonly step: number;
   readonly flashes: number;
+  readonly dazzle: number;
   readonly enter: number;
   readonly leave: number;
   readonly rewind: number;
@@ -22,7 +23,7 @@ export function createFormPlay(options: {
   readonly playing: boolean;
   readonly open: boolean;
   readonly finished: boolean;
-  readonly flash: boolean;
+  readonly glare: number;
   step(
     form: string | undefined,
     at: number,

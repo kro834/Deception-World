@@ -4471,8 +4471,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         warmedMax ?? createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
       warmedMax = null;
       context.globalCompositeOperation = "source-over";
-      const flash = !formPlay || formPlay.flash;
-      maxBlast.draw(context, span(turn, MAX_SCROLL_BLAST), images.figure, maxArt, flameClock, null, flash);
+      const glare = formPlay?.glare ?? 1;
+      maxBlast.draw(context, span(turn, MAX_SCROLL_BLAST), images.figure, maxArt, flameClock, null, glare);
       context.globalAlpha = 1;
       context.globalCompositeOperation = "source-over";
     }

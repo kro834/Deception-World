@@ -25,8 +25,10 @@ export const FORM_PLAY = Object.freeze({
   /** The longest step one frame may take it on by (ms): a long task slows
    * it, and never skips its blast. */
   step: 100,
-  /** A flash waits at least this long after the last one (ms). */
+  /** A flash waits at least this long after the last one (ms); the glare it
+   * belongs to comes back over this much. */
   flashes: 1000,
+  dazzle: 400,
   /** The share of the figure (of what this screen can show of it) on screen
    * for the change to start, and under which it is no longer watched. It
    * leaves head first, under the page's header: past these its face is gone. */
@@ -56,9 +58,68 @@ export function createFormPlay({ kindle, end, forms }) {
   let watched = false;
   let sinceFlash = Infinity;
   let flash = true;
+  let glare = 1;
   const go = (next, at) => {
     state = next;
     u = at;
+    return u;
+  };
+  const advance = (form, at, dt, view, ready, rate) => {
+    const picked = key !== null && key !== form;
+    const moved = at - last;
+    key = form;
+    last = at;
+    sinceFlash += dt;
+    watched = view >= (watched ? FORM_PLAY.leave : FORM_PLAY.enter);
+    const plan = forms[form];
+    if (!plan) return go(UNSEEN, 0);
+    if (!(at > kindle)) {
+      // Under it the standard suit stands; a reader who sees that is owed
+      // the change, and one who was owed it still is.
+      return go(view > 0 || state === READY || state === PLAYING ? READY : UNSEEN, 0);
+    }
+    // Another form picked over the suit that is still changing: its own
+    // change. (Past the window the page plays the pick itself.)
+    if (picked) state = view > 0 && at < end ? READY : UNSEEN;
+    if (state === UNSEEN) return go(OUT, 1);
+    if (state === READY) {
+      hold = 0;
+      return go(watched && ready && rate > 0 ? PLAYING : READY, 0);
+    }
+    if (moved < 0) {
+      // Scrubbed back by the share of the window's way back to the kindle
+      // the scroll has taken: from past the window exactly as the window
+      // itself reads; from inside it, where the change may be further on
+      // than the scroll, without a jump. Nothing of it is left at the kindle.
+      const [from, to] = plan.span;
+      const share = (Math.min(at, to) - from) / (Math.min(at - moved, to) - from);
+      if (share < 1) {
+        flash = false;
+        hold = FORM_PLAY.hold;
+        go(PLAYING, u * Math.max(0, share));
+      }
+      return u;
+    }
+    if (state === OUT) return u;
+    if (!watched && u < plan.kept) {
+      // Swept past: the fire falls back, out of sight at once, and the
+      // change is owed again from its beginning.
+      const next = view > 0 ? u - Math.min(dt, FORM_PLAY.step) / FORM_PLAY.rewind : 0;
+      return next > 0 ? go(PLAYING, next) : go(READY, 0);
+    }
+    if (!(view > 0)) return go(OUT, 1);
+    if (moved > 0) hold = 0;
+    if (hold > 0) {
+      hold -= dt;
+      return u;
+    }
+    const before = u;
+    u = Math.min(1, u + (Math.min(dt, FORM_PLAY.step) * rate) / plan.ms);
+    if (before < plan.flash && u >= plan.flash) {
+      flash = sinceFlash >= FORM_PLAY.flashes;
+      if (flash) sinceFlash = 0;
+    }
+    if (u >= 1) state = OUT;
     return u;
   };
   return {
@@ -78,70 +139,20 @@ export function createFormPlay({ kindle, end, forms }) {
     get finished() {
       return state === OUT || (state === PLAYING && u >= forms[key].quiet);
     },
-    /** Its flash may show (one a second at most, never scrubbed back). */
-    get flash() {
-      return flash;
+    /** How much of its flash, and of the white heat round it, may show: at
+     * most one glare a second, and none scrubbed back (0 to 1). */
+    get glare() {
+      return glare;
     },
     /** One frame: `form` the selected form, `at` the runway's progress, `dt`
      * the frame's time (ms), `view` the share of the figure on screen (0 to
      * 1, of what this screen can show), `ready` whether the form's art and
      * its painter are, `rate` its speed (0: held). Answers its progress. */
     step(form, at, dt, view, ready, rate = 1) {
-      const picked = key !== null && key !== form;
-      const moved = at - last;
-      key = form;
-      last = at;
-      sinceFlash += dt;
-      watched = view >= (watched ? FORM_PLAY.leave : FORM_PLAY.enter);
-      const plan = forms[form];
-      if (!plan) return go(UNSEEN, 0);
-      if (!(at > kindle)) {
-        // Under it the standard suit stands; a reader who sees that is owed
-        // the change, and one who was owed it still is.
-        return go(view > 0 || state === READY || state === PLAYING ? READY : UNSEEN, 0);
-      }
-      // Another form picked over the suit that is still changing: its own
-      // change. (Past the window the page plays the pick itself.)
-      if (picked) state = view > 0 && at < end ? READY : UNSEEN;
-      if (state === UNSEEN) return go(OUT, 1);
-      if (state === READY) {
-        hold = 0;
-        return go(watched && ready && rate > 0 ? PLAYING : READY, 0);
-      }
-      if (moved < 0) {
-        // Scrubbed back by the share of the window's way back to the kindle
-        // the scroll has taken: from past the window exactly as the window
-        // itself reads; from inside it, where the change may be further on
-        // than the scroll, without a jump. Nothing of it is left at the kindle.
-        const [from, to] = plan.span;
-        const share = (Math.min(at, to) - from) / (Math.min(at - moved, to) - from);
-        if (share < 1) {
-          flash = false;
-          hold = FORM_PLAY.hold;
-          go(PLAYING, u * Math.max(0, share));
-        }
-        return u;
-      }
-      if (state === OUT) return u;
-      if (!watched && u < plan.kept) {
-        // Swept past: the fire falls back, out of sight at once, and the
-        // change is owed again from its beginning.
-        const next = view > 0 ? u - Math.min(dt, FORM_PLAY.step) / FORM_PLAY.rewind : 0;
-        return next > 0 ? go(PLAYING, next) : go(READY, 0);
-      }
-      if (!(view > 0)) return go(OUT, 1);
-      if (moved > 0) hold = 0;
-      if (hold > 0) {
-        hold -= dt;
-        return u;
-      }
-      const before = u;
-      u = Math.min(1, u + (Math.min(dt, FORM_PLAY.step) * rate) / plan.ms);
-      if (before < plan.flash && u >= plan.flash) {
-        flash = sinceFlash >= FORM_PLAY.flashes;
-        if (flash) sinceFlash = 0;
-      }
-      if (u >= 1) state = OUT;
+      advance(form, at, dt, view, ready, rate);
+      const moment = forms[form]?.flash;
+      const shines = moment === undefined || (u < moment ? sinceFlash >= FORM_PLAY.flashes : flash);
+      glare = shines ? Math.min(1, glare + dt / FORM_PLAY.dazzle) : 0;
       return u;
     },
     /** Before the scene can draw (its assets still on the way): a reader who

@@ -591,10 +591,10 @@ test("the scroll: the standard suit-up, then the blast in the form beat, MAX's e
   // scroll does; in the lab the playhead itself.
   assert.match(scene, /const turn = turnAt\(progress\);/);
   assert.match(scene, /directRexonance && !config\.directProgress\s*\? createFormPlay\(/);
-  assert.match(scene, /max: \{ span: MAX_SCROLL_BLAST, ms: FORM_PLAY_MS\.max, flash: MAX_BLAST\.burst \}/);
+  assert.match(scene, /max: \{\s*span: MAX_SCROLL_BLAST,\s*ms: FORM_PLAY_MS\.max,\s*flash: MAX_BLAST\.burst,\s*kept: MAX_BLAST\.burst,\s*quiet: MAX_BLAST\.quiet,/);
   assert.ok(FORM_PLAY_MS.max >= 2500 && FORM_PLAY_MS.max <= 4500);
   assert.match(scene, /maxArt && turn > MAX_SCROLL_BLAST\[0\] && images\.figure/);
-  assert.match(scene, /maxBlast\.draw\(context, span\(turn, MAX_SCROLL_BLAST\), images\.figure, maxArt, flameClock, null, flash\)/);
+  assert.match(scene, /maxBlast\.draw\(context, span\(turn, MAX_SCROLL_BLAST\), images\.figure, maxArt, flameClock, null, glare\)/);
   // (Made and registered in idle time before the blast, like ULTRA's burn.)
   assert.match(scene, /maxArt && !maxBlast && !maxWarming && images\.figure && progress > ULTRA_BURN_WARM/);
   assert.match(scene, /maxBlast\?\.dispose\(\)/);
