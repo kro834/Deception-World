@@ -1,10 +1,10 @@
 import {
   lazy,
   Suspense,
-  useCallback,
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ComponentType,
   type ReactNode,
 } from "react";
@@ -77,8 +77,9 @@ const LazyLegacyDataRetirement = optionalLazy(
 import { AppGuards as RouteAppGuards } from "@/components/route-scroll-guards";
 import { LoadGateProvider } from "@/components/shared-navigation-shell";
 import {
+  createZeusButtonSettings,
   sharedZeusButtonContext,
-  ZEUS_BUTTON_ENABLED_KEY,
+  type SharedZeusButtonSettings,
   type ZeusButtonSettings,
 } from "@/lib/zeus-button-context";
 
@@ -363,46 +364,37 @@ function IpadMenuMode() {
   );
 }
 
-function ZeusButtonProvider({ children }: { children: ReactNode }) {
+function ZeusButtonHost({ shared }: { shared: SharedZeusButtonSettings }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [enabled, setEnabledState] = useState(true);
-  useEffect(() => {
-    try {
-      setEnabledState(window.localStorage.getItem(ZEUS_BUTTON_ENABLED_KEY) !== "false");
-    } catch {
-      setEnabledState(true);
-    }
-    // The switch flipped in another tab applies here too.
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== null && event.key !== ZEUS_BUTTON_ENABLED_KEY) return;
-      setEnabledState(event.newValue !== "false");
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-  const setEnabled = useCallback((next: boolean) => {
-    setEnabledState(next);
-    try {
-      window.localStorage.setItem(ZEUS_BUTTON_ENABLED_KEY, String(next));
-    } catch {
-      /* Session state still applies when localStorage is unavailable. */
-    }
-  }, []);
-  const settings = useMemo(() => ({ enabled, setEnabled }), [enabled, setEnabled]);
+  const enabled = useSyncExternalStore(
+    shared.subscribe,
+    () => shared.enabled,
+    () => true,
+  );
+  const settings = useMemo(() => ({ enabled, setEnabled: shared.setEnabled }), [enabled, shared]);
+  if (pathname === "/") return null;
+  return (
+    <OptionalPartBoundary resetKey={pathname}>
+      <Suspense fallback={null}>
+        <LazyZeusButtonHost externalSettings={settings}>{null}</LazyZeusButtonHost>
+      </Suspense>
+    </OptionalPartBoundary>
+  );
+}
+
+// The context value stays the same object for the whole visit; the switch's
+// state is read through it (src/lib/zeus-button-context.ts says why).
+function ZeusButtonProvider({ children }: { children: ReactNode }) {
+  const [shared] = useState(createZeusButtonSettings);
+  useEffect(() => shared.watch(), [shared]);
   const Context = sharedZeusButtonContext;
   const content = (
     <>
       {children}
-      {pathname !== "/" && (
-        <OptionalPartBoundary resetKey={pathname}>
-          <Suspense fallback={null}>
-            <LazyZeusButtonHost externalSettings={settings}>{null}</LazyZeusButtonHost>
-          </Suspense>
-        </OptionalPartBoundary>
-      )}
+      <ZeusButtonHost shared={shared} />
     </>
   );
-  return Context ? <Context.Provider value={settings}>{content}</Context.Provider> : content;
+  return Context ? <Context.Provider value={shared}>{content}</Context.Provider> : content;
 }
 
 // A missing record says so in the tab and to screen readers, as its heading

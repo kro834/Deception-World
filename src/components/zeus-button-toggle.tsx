@@ -1,11 +1,18 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { sharedZeusButtonContext, type ZeusButtonSettings } from "@/lib/zeus-button-context";
 
 const ZeusButtonContext = sharedZeusButtonContext ?? createContext<ZeusButtonSettings | null>(null);
+const unchanging = () => () => {};
 
 export function ZeusButtonToggle() {
-  const settings = useContext(ZeusButtonContext);
-  if (!settings) return null;
+  const shared = useContext(ZeusButtonContext);
+  const enabled = useSyncExternalStore(
+    shared?.subscribe ?? unchanging,
+    () => shared?.enabled ?? true,
+    () => true,
+  );
+  if (!shared) return null;
+  const settings = { enabled, setEnabled: shared.setEnabled };
   return (
     <button
       type="button"

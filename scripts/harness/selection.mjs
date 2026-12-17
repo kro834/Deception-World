@@ -467,7 +467,7 @@ const browserSuites = [
     id: "world-reading-recovery",
     browsers: ["chromium"],
     match:
-      /\/(?:use-world-cast-directory|rider-return-state|world-annex(?:-early-input|-sections)?|world-home)\.tsx?$/,
+      /\/(?:use-world-cast-directory|rider-return-state|world-annex(?:-early-input|-sections)?|world-home|zeus-button-context)\.tsx?$/,
     requiresProductionBuild: true,
     localOnly: true,
   },
