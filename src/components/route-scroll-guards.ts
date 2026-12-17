@@ -10,7 +10,7 @@ import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { isScrollIntent, scheduleDossierFrame, SCROLL_KEYS } from "@/lib/dossier-anchor-frame";
 import { isWorldReadingSection } from "@/lib/world-reading-section";
 import { parseDreamReaderHash } from "@/lib/dream-reader-hash.js";
-import { watchReturnedPages } from "@/lib/route-return-position";
+import { holdsReturnedFoot, watchReturnedPages } from "@/lib/route-return-position";
 import { readRiderReturn, retireUnrelatedRiderReturn } from "./world/rider-return-state";
 
 // Capture the initiating card even if this is the first press and its
@@ -379,7 +379,8 @@ function restoreReloadPosition(
     if (
       window.location.href !== target.href ||
       window.history.state?.__TSR_key !== target.key ||
-      performance.now() - started > RELOAD_RESTORE_MS
+      performance.now() - started > RELOAD_RESTORE_MS ||
+      holdsReturnedFoot()
     ) {
       stop();
       return;
@@ -654,7 +655,7 @@ export function AppGuards() {
     return restoreReloadPosition(reloadTarget, DETAIL_ROUTE.test(window.location.pathname));
   }, [reloadTarget]);
 
-  // Back/Forward to a page whose chunks this document has not loaded yet. The
+  // Back/Forward to a page that is not whole yet, and a reload at its foot. The
   // button a dossier was opened from is a more exact landmark than its offset.
   useEffect(
     () =>
@@ -664,8 +665,9 @@ export function AppGuards() {
           return () => stops.forEach((stop) => stop());
         },
         skip: () => readRiderReturn()?.viewportFraction != null,
+        reloaded: reloadTarget !== null,
       }),
-    [router],
+    [router, reloadTarget],
   );
 
   // A dossier's arrival is clock-timed: the first scroll settles what is

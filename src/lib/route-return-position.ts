@@ -1,22 +1,29 @@
-/* Back/Forward to a page this document has not loaded yet: the reader reloaded
-   another page, or a phone dropped the tab and rebuilt it, and then went Back.
-   The router puts the saved offset back once, when the page first renders, and
-   with its chunks cold that page is still short. An episode was an empty screen
-   (2500 landed at 0). /world had only the headings of its annex, so 11000 and
-   30000 both fell on the footer, which the browser's scroll anchoring then
-   followed down past 27,000 px of chapters mounting above it.
+/* Back/Forward to a page that is not whole yet when the router puts the saved
+   offset back. It does that once, as the page first renders, and the offset is
+   clamped to the page as it then stands. Two parts of a page can be missing:
 
-   The offset alone cannot tell such a page from a finished one: 11000 is a valid
-   place on the short page too. So the height the page had is kept with it. While
-   a returned page is still shorter than when it was left, the offset is put back
-   each time it grows, until it is whole again or the reader takes over. A page
-   that comes back whole (every return within one document) is left alone. */
+   Its own content, when this document has not loaded it: the reader reloaded
+   another page, or a phone dropped the tab and rebuilt it, and then went Back.
+   An episode was an empty screen (2500 landed at 0). /world had only the
+   headings of its annex, so 11000 and 30000 both fell on the footer, which the
+   browser's scroll anchoring then followed down past 27,000 px of chapters
+   mounting above it. While the content is still shorter than when it was left,
+   the offset is put back each time it grows.
+
+   The comments below it, on every page and every return: they mount once the
+   page has arrived, and their thread once they are on screen. A reader at the
+   foot of a page came back 335 px short on a phone, with the link they had
+   followed off the screen. The page is held as long as it was meanwhile.
+
+   The page is never moved once the reader takes over. One that comes back
+   whole under a reader who was not at its foot is left alone. */
 type HistoryEntry = { state: { __TSR_key?: string } };
 type Change = { fromLocation?: HistoryEntry; toLocation: HistoryEntry };
 type ReturnRouter = {
   subscribe: (event: "onBeforeLoad" | "onRendered", listener: (change: Change) => void) => () => void;
 };
-type LeftPlace = { x: number; y: number; width: number; height: number; unsettled?: boolean };
+/** `end` is where the page's own content ended, the comments not included. */
+type LeftPlace = { x: number; y: number; width: number; end: number; unsettled?: boolean };
 
 // The router keeps its own offsets across a reload in the same way.
 export const LEFT_PLACES_KEY = "dw-left-places-v1";
@@ -27,9 +34,9 @@ function readLeftPlaces(): Map<string, LeftPlace> {
   const places = new Map<string, LeftPlace>();
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(LEFT_PLACES_KEY) ?? "[]");
-    for (const [key, x, y, width, height] of saved) {
-      if (typeof key === "string" && [x, y, width, height].every(Number.isFinite))
-        places.set(key, { x, y, width, height });
+    for (const [key, x, y, width, end] of saved) {
+      if (typeof key === "string" && [x, y, width, end].every(Number.isFinite))
+        places.set(key, { x, y, width, end });
     }
   } catch {
     // Blocked or damaged storage: the places last as long as this document.
@@ -37,8 +44,36 @@ function readLeftPlaces(): Map<string, LeftPlace> {
   return places;
 }
 
+// By layout, not by its box on screen: an entrance can still be moving it.
+function contentEnd() {
+  for (const main of document.querySelectorAll<HTMLElement>("main")) {
+    // React keeps a page it is replacing in the document, hidden.
+    if (!main.getClientRects().length) continue;
+    let end = main.offsetHeight;
+    for (let box: HTMLElement | null = main; box; box = box.offsetParent as HTMLElement | null)
+      end += box.offsetTop;
+    return end;
+  }
+  return 0;
+}
+
 // A few lines' difference is the page's own. A missing part is far more.
-const cameBackShort = (height: number, place: LeftPlace) => height < place.height * 0.99;
+const cameBackShort = (end: number, place: LeftPlace) => end < place.end * 0.99;
+
+// The height <html> is held at, and the style it was held with. A dialog that
+// opened meanwhile puts that style back as it closes (dream-screening-room).
+let held = 0;
+let heldStyle = "";
+function hold(height: number) {
+  const { style } = document.documentElement;
+  if (height) style.minHeight = `${height}px`;
+  else if (heldStyle && style.minHeight === heldStyle) style.minHeight = "";
+  if (height) heldStyle = style.minHeight;
+  held = height;
+}
+
+/** The foot of a returned page is in place, measured from its own end. */
+export const holdsReturnedFoot = () => held > 0;
 
 export function watchReturnedPages(
   router: ReturnRouter,
@@ -46,17 +81,19 @@ export function watchReturnedPages(
     watchInput: (onInput: () => void) => () => void;
     /** A more exact landmark than the offset owns this arrival. */
     skip: () => boolean;
+    /** This document's first entry was reloaded, and keeps its place. */
+    reloaded?: boolean;
   },
 ) {
   if (typeof ResizeObserver !== "function") return () => {};
   const root = document.documentElement;
   const places = readLeftPlaces();
   let current: string | undefined = window.history.state?.__TSR_key;
-  let pending: { key: string; stop: () => void } | undefined;
+  let pending: { key: string; following: boolean; top?: number; stop: () => void } | undefined;
 
   const leave = (key: string | undefined) => {
     if (!key) return;
-    if (pending?.key === key) {
+    if (pending?.key === key && pending.following && pending.top === undefined) {
       // Left again before it was whole. Where it stands now is not where the
       // reader had read to, so the earlier place stays the true one.
       const place = places.get(key);
@@ -66,33 +103,69 @@ export function watchReturnedPages(
     places.delete(key);
     const { scrollX: x, scrollY: y, innerWidth: width } = window;
     if (y <= 0) return;
-    places.set(key, { x, y, width, height: root.scrollHeight });
+    places.set(key, { x, y, width, end: contentEnd() });
     if (places.size > LEFT_PLACES_LIMIT) places.delete(places.keys().next().value!);
   };
 
-  const restore = (key: string, place: LeftPlace) => {
-    const started = performance.now();
+  const arrive = (key: string) => {
+    pending?.stop();
+    hold(0);
+    const place = places.get(key);
+    // After a rotation the same offset is another place.
+    if (!place || place.width !== window.innerWidth || options.skip()) return;
+    // The end of the content was on screen: what lay below it is what is late.
+    const foot = place.end > place.y && place.end < place.y + window.innerHeight;
+    if (!foot && !place.unsettled && !cameBackShort(contentEnd(), place)) return;
+    place.unsettled = false;
+
+    const put = (top: number) => {
+      if (Math.abs(window.scrollY - top) > 2)
+        window.scrollTo({ top, left: place.x, behavior: "instant" });
+    };
     const check = () => {
-      if (
-        window.history.state?.__TSR_key !== key ||
-        performance.now() - started > RETURN_WAIT_MS
-      )
-        return stop();
-      const height = root.scrollHeight;
-      if (height - window.innerHeight >= place.y - 1 && Math.abs(window.scrollY - place.y) > 2)
-        window.scrollTo({ top: place.y, left: place.x, behavior: "instant" });
-      if (height >= place.height - 1) stop();
+      if (window.history.state?.__TSR_key !== key) return stop();
+      const end = contentEnd();
+      if (!foot) {
+        if (root.scrollHeight - window.innerHeight >= place.y - 1) put(place.y);
+        // As tall as it was, no more: text can stand taller until its font is in.
+        if (Math.abs(end - place.end) <= 1) stop();
+        return;
+      }
+      if (!entry.following) {
+        // Let go under the reader's finger, it would move the page.
+        if (Math.max(end, document.body.offsetHeight) >= held - 1) stop();
+        return;
+      }
+      // Measured from the end of the content, so a record folded again above it,
+      // or a skipped section's estimate, does not carry the reader away. Once per
+      // end: a section's own landing may move the page after this.
+      const top = place.y + end - place.end;
+      if (top <= 0 || top === entry.top) return;
+      entry.top = top;
+      hold(top + window.innerHeight);
+      put(top);
     };
     const observer = new ResizeObserver(check);
-    const stopInput = options.watchInput(() => stop());
+    const timer = window.setTimeout(() => stop(), RETURN_WAIT_MS);
+    const stopInput = options.watchInput(() => {
+      entry.following = false;
+      if (foot) check();
+      else stop();
+    });
     const stop = () => {
       observer.disconnect();
+      window.clearTimeout(timer);
       stopInput();
-      if (pending?.stop === stop) pending = undefined;
+      if (pending !== entry) return;
+      pending = undefined;
+      hold(0);
     };
-    pending = { key, stop };
-    // (It also reports once for the height the page has now.)
-    observer.observe(document.body);
+    const entry: NonNullable<typeof pending> = { key, following: true, stop };
+    pending = entry;
+    // Now, in the same task as the router's own restore, so the page is never
+    // painted at the clamped offset.
+    check();
+    if (pending === entry) observer.observe(document.body);
   };
 
   const stopLeaving = router.subscribe("onBeforeLoad", ({ fromLocation, toLocation }) => {
@@ -102,26 +175,20 @@ export function watchReturnedPages(
   const stopArriving = router.subscribe("onRendered", ({ fromLocation, toLocation }) => {
     const key = toLocation.state.__TSR_key;
     current = key;
-    if (!key || key === fromLocation?.state.__TSR_key) return;
-    pending?.stop();
-    const place = places.get(key);
-    // After a rotation the same offset is another place.
-    if (!place || place.width !== window.innerWidth || options.skip()) return;
-    if (!place.unsettled && !cameBackShort(root.scrollHeight, place)) return;
-    place.unsettled = false;
-    restore(key, place);
+    if (key && key !== fromLocation?.state.__TSR_key) arrive(key);
   });
   const onPageHide = () => {
     leave(current);
     pending?.stop();
     try {
-      const saved = [...places].map(([key, { x, y, width, height }]) => [key, x, y, width, height]);
+      const saved = [...places].map(([key, { x, y, width, end }]) => [key, x, y, width, end]);
       window.sessionStorage.setItem(LEFT_PLACES_KEY, JSON.stringify(saved));
     } catch {
       // Private or full storage: the next document starts without them.
     }
   };
   window.addEventListener("pagehide", onPageHide);
+  if (options.reloaded && current) arrive(current);
   return () => {
     stopLeaving();
     stopArriving();
