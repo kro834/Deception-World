@@ -171,6 +171,20 @@ function rowPortrait(node: MapNode) {
 
 type LinkGroup = MapGroup & { links: { edge: MapEdge; other: MapNode }[] };
 
+/** The picture a 26-64px disc needs. The forms have the archive's own 240px
+ * chips; a 480px card file would weigh five times as much here. */
+function discImage(node: MapNode) {
+  const art = rowPortrait(node)?.src;
+  if (!art) return undefined;
+  return art.startsWith("/archive-media/thumbs/") ? { src: art } : recordImage(art, "row");
+}
+
+/** An SVG image takes one file: the one the lists load for the same record. */
+function discFile(node: MapNode) {
+  const image = discImage(node);
+  return image && "srcSet" in image ? image.srcSet?.split(/[\s,]/)[0] || image.src : image?.src;
+}
+
 /** A connection's tone, by its kind of link. */
 const LINK_TONE: Record<string, string> = {
   変身者: "form",
@@ -214,12 +228,12 @@ function WorkSigil({ node }: { node: MapNode }) {
 }
 
 function IndexSigil({ node }: { node: MapNode }) {
-  const art = rowPortrait(node)?.src;
+  const art = discImage(node);
   return (
     <i className="wm-index-sigil" data-kind={node.kind} aria-hidden="true">
       {art ? (
         <img
-          {...recordImage(art, "row")}
+          {...art}
           alt=""
           loading="lazy"
           decoding="async"
@@ -568,8 +582,6 @@ export function WorldMap({
       }
     });
   }, [points, turning]);
-  // A turn belongs to one neighbourhood at one size.
-  useEffect(() => () => setTurn(null), [dialKey]);
   const spin = useRef<{
     pointerId: number;
     x: number;
@@ -580,6 +592,34 @@ export function WorldMap({
     speed: number;
   } | null>(null);
   const spun = useRef(false);
+  // A turn belongs to one neighbourhood at one size.
+  useEffect(
+    () => () => {
+      spin.current = null;
+      setTurn(null);
+    },
+    [dialKey],
+  );
+
+  // The neighbours' pictures wait until the graph is in view and the page has
+  // settled; until then their discs wear the kinds' marks, as they do before
+  // hydration.
+  const [pictured, setPictured] = useState(false);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || pictured) return;
+    let timer = 0;
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      seen.disconnect();
+      timer = window.setTimeout(() => setPictured(true), 250);
+    });
+    seen.observe(svg);
+    return () => {
+      seen.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [isMap, pictured]);
 
   // One change of centre, played once over the committed graph.
   const scene = useRef<MapScene | null>(null);
@@ -1450,7 +1490,7 @@ export function WorldMap({
 
                   {points.map((p, i) => {
                     const { label } = p;
-                    const art = rowPortrait(p)?.src;
+                    const art = i === 0 || pictured ? discFile(p) : undefined;
                     const row = !compact && i > 0;
                     const reach = p.r + 8 + label.width;
                     return (
@@ -1514,7 +1554,7 @@ export function WorldMap({
                             className="wm-node-art"
                             aria-hidden="true"
                             pointerEvents="none"
-                            href={recordImage(art, "row").src}
+                            href={art}
                             x={1.5 - p.r}
                             y={1.5 - p.r}
                             width={p.r * 2 - 3}
