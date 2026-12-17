@@ -133,6 +133,68 @@ async function backToColdPage(page, path, y) {
   return { path, read: left.y, returned: back.y };
 }
 
+/** 2026-12-17: the comments below a page mount once it has arrived. A reader who
+ * followed the link at its foot came back 335 px short on a phone, with that link
+ * off the screen, and stayed there. `end` is where the page's own content ends on
+ * the screen, by layout: an entrance still moves its box on the first frames. */
+async function returnToTheFoot(page, path, next) {
+  await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded" });
+  await quiet(page);
+  await page.locator(".site-discussion").waitFor({ state: "attached" });
+  const install = () =>
+    page.evaluate(() => {
+      window.__foot = () => {
+        const main = [...document.querySelectorAll("main")].find((node) => node.getClientRects().length);
+        if (!main) return null;
+        let end = main.offsetHeight - scrollY;
+        for (let box = main; box; box = box.offsetParent) end += box.offsetTop;
+        return { end: Math.round(end), title: main.querySelector("h1")?.textContent };
+      };
+    });
+  await install();
+  const rest = async (toEnd) => {
+    for (let last = "", still = 0, left = 80; still < 5 && left > 0; left -= 1) {
+      const now = await page.evaluate((down) => {
+        if (down) scrollTo({ top: 1e7, behavior: "instant" });
+        return `${Math.round(scrollY)} ${document.documentElement.scrollHeight}`;
+      }, toEnd);
+      still = now === last ? still + 1 : 0;
+      last = now;
+      await page.waitForTimeout(150);
+    }
+    return page.evaluate(() => window.__foot());
+  };
+  const left = await rest(true);
+  const near = (now, how) =>
+    assert.ok(Math.abs(now.end - left.end) <= 4, `${path}: left with its end at ${left.end}, ${how} at ${now.end}`);
+  // A raw press on the part of the card that shows: locator.click() would scroll the page first.
+  const card = await page.locator(`main a[href="${next}"]:visible`).last().boundingBox();
+  await page.mouse.click(card.x + card.width / 2, card.y + card.height - 40);
+  await page.waitForURL(`**${next}`);
+  await quiet(page);
+  await page.waitForFunction((title) => window.__foot()?.title !== title, left.title);
+  await page.evaluate((title) => {
+    // A frame callback runs before that frame is laid out: the next one sees
+    // the page as the first frame painted it.
+    const look = (seen) => {
+      if (seen) window.__firstFrame = window.__foot();
+      else requestAnimationFrame(() => look(window.__foot()?.title === title));
+    };
+    look(false);
+  }, left.title);
+  await page.goBack({ waitUntil: "commit" });
+  await page.waitForURL(new URL(path, base).href);
+  const back = await rest();
+  near(await page.evaluate(() => window.__firstFrame), "shown again first");
+  near(back, "returned to");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await quiet(page);
+  await install();
+  const reloaded = await rest();
+  near(reloaded, "reloaded to");
+  return { path, left: left.end, back: back.end, reloaded: reloaded.end };
+}
+
 /** A World entry whose chapter mounts after the page still takes the keyboard. */
 async function keyboardToLateEntry(page) {
   const href = "/world#wa-person-azato";
@@ -237,6 +299,11 @@ try {
         ...(await backToColdPage(page, path, y)),
       });
     }
+    results.push({
+      viewport: viewport.name,
+      check: "Back and a reload return to the foot of a page before its comments are there",
+      ...(await returnToTheFoot(page, "/riders/saga", "/riders/realm")),
+    });
     results.push({
       viewport: viewport.name,
       check: "keyboard focus reaches a World entry that mounts after the page",
