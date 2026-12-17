@@ -133,6 +133,52 @@ async function backToColdPage(page, path, y) {
   return { path, read: left.y, returned: back.y };
 }
 
+/** 2026-12-17: the router files an offset only for a page that scrolled after its
+ * own first render. Scrolled while the app was still loading, the first page of a
+ * visit on a phone, it came back to its top, on Back and on a reload alike. */
+async function readBeforeTheApp(page, path, how) {
+  const app = Promise.withResolvers();
+  const hold = async (route) => {
+    if (route.request().resourceType() === "script") await app.promise;
+    await route.continue();
+  };
+  await page.route("**/*", hold);
+  await page.goto(new URL(path, base).href, { waitUntil: "commit" });
+  await page.waitForFunction(
+    () =>
+      document.querySelector("main")?.getClientRects().length &&
+      document.documentElement.scrollHeight > innerHeight + 1500,
+  );
+  const y = () => page.evaluate(() => Math.round(scrollY));
+  await page.mouse.move(200, 400);
+  for (let left = 60; left > 0 && (await y()) < 600; left -= 1) {
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(60);
+  }
+  const read = await y();
+  assert.ok(read >= 600, `${path} scrolls before the app is there (${read})`);
+  app.resolve();
+  await quiet(page);
+  await page.locator(".site-discussion").waitFor({ state: "attached" });
+  await page.unroute("**/*", hold);
+  assert.equal(await y(), read, `${path} stays where it was read to as the app takes over`);
+  if (how === "reload") await page.reload({ waitUntil: "domcontentloaded" });
+  else {
+    // The header's own link, pressed raw: nothing here may scroll the page.
+    const link = await page.getByRole("link", { name: "エピソード一覧へ戻る" }).first().boundingBox();
+    await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
+    await page.waitForURL("**/world#*");
+    await quiet(page);
+    await page.goBack({ waitUntil: "commit" });
+    await page.waitForURL(new URL(path, base).href);
+  }
+  await quiet(page);
+  await page.locator(".site-discussion").waitFor({ state: "attached" });
+  await page.waitForTimeout(600);
+  assert.ok(Math.abs((await y()) - read) <= 4, `${path}: read to ${read}, ${how} gives ${await y()}`);
+  return { path, how, read, returned: await y() };
+}
+
 /** 2026-12-17: the comments below a page mount once it has arrived. A reader who
  * followed the link at its foot came back 335 px short on a phone, with that link
  * off the screen, and stayed there. `end` is where the page's own content ends on
@@ -297,6 +343,13 @@ try {
         viewport: viewport.name,
         check: "Back after a reload returns to the reading place",
         ...(await backToColdPage(page, path, y)),
+      });
+    }
+    for (const how of ["Back", "reload"]) {
+      results.push({
+        viewport: viewport.name,
+        check: "a page scrolled before the app was there keeps its place",
+        ...(await readBeforeTheApp(page, "/world/ep/07", how)),
       });
     }
     results.push({
