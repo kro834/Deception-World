@@ -33,6 +33,9 @@ function setup({ delayBack = false } = {}) {
   const subscribers = new Set();
   const rendered = new Set();
   const calls = [];
+  // Traversals asked for and not landed yet, once `ui.hold()` is called.
+  let flight;
+  const traverse = (go) => (flight ? flight.push(go) : go());
   const notify = (type) => subscribers.forEach((callback) => callback({ action: { type } }));
   const history = {
     get location() {
@@ -54,17 +57,20 @@ function setup({ delayBack = false } = {}) {
       calls.push("back");
       if (index === 0) return;
       const complete = () => {
+        if (index === 0) return;
         index -= 1;
         notify("BACK");
       };
       if (delayBack) pendingBack = complete;
-      else complete();
+      else traverse(complete);
     },
     forward() {
       calls.push("forward");
-      if (index === entries.length - 1) return;
-      index += 1;
-      notify("FORWARD");
+      traverse(() => {
+        if (index === entries.length - 1) return;
+        index += 1;
+        notify("FORWARD");
+      });
     },
     subscribe(callback) {
       subscribers.add(callback);
@@ -108,6 +114,9 @@ function setup({ delayBack = false } = {}) {
     get index() {
       return index;
     },
+    /** From here a traversal lands only when the browser gets to it. */
+    hold: () => (flight = []),
+    land: () => flight.shift()?.(),
     /** A traversal the reader makes (Back/Forward button, iOS edge swipe). */
     browserBack: () => history.back(),
     browserForward: () => history.forward(),
@@ -385,6 +394,33 @@ test("a link followed from inside the dialog leaves the entry for the watcher to
   ui.browserForward(); // From the page beneath: go on to the link's destination.
   assert.equal(ui.index, 2);
   assert.deepEqual(ui.calls, ["forward", "forward"]);
+  stop();
+});
+
+/* 2026-12-17: a Back pressed straight after a link inside a dossier. The page it
+   left is still shown and steps off the dialog's entry; that step takes its time,
+   the page mounts again on the same entry, and stepped once more: out of the site. */
+test("one Back is one step, however late it lands", () => {
+  const ui = setup();
+  let stop = ui.watchDreamDialogEntries(ui.router);
+  const release = ui.claimDreamDialogEntry(ui.router);
+  release("navigation");
+  ui.history.push("/characters/yoake-mamori", {});
+  ui.calls.length = 0;
+  ui.hold();
+  ui.browserBack();
+  ui.land();
+  assert.equal(ui.index, 1, "on the dialog's own entry");
+  assert.deepEqual(ui.calls, ["back", "back"], "the reader's, and the watcher's step off it");
+  stop();
+  stop = ui.watchDreamDialogEntries(ui.router);
+  assert.equal(ui.calls.length, 2, "mounting again asks for nothing more");
+  ui.land();
+  assert.equal(ui.index, 0, "the page the dossier was opened from");
+  // Landed: the next arrival on such an entry is stepped off again.
+  ui.browserForward();
+  ui.land();
+  assert.equal(ui.calls.length, 4);
   stop();
 });
 

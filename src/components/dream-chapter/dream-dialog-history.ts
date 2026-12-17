@@ -50,6 +50,28 @@ function usable(history: Partial<DreamHistory> | undefined): history is DreamHis
   );
 }
 
+// The key of the entry a step is leaving. A traversal lands later (284 ms, seen),
+// and until then that entry still reads as an arrival: a Back pressed straight
+// after a dossier's link was stepped on once by the page still shown and once
+// more as it mounted again, two entries, out of the site (2026-12-17).
+let leaving: unknown = null;
+function stepOff(history: DreamHistory, way: "back" | "forward") {
+  const key = stateOf(history)?.__TSR_key;
+  if (key === leaving) return;
+  leaving = key;
+  const done = () => {
+    clearTimeout(timer);
+    stop();
+    if (leaving === key) leaving = null;
+  };
+  // A step that never lands must not hold the entry for good.
+  const timer = setTimeout(done, DIALOG_REENTRY_TIMEOUT_MS);
+  const stop = history.subscribe(() => {
+    if (stateOf(history)?.__TSR_key !== key) done();
+  });
+  history[way]();
+}
+
 type RenderedEvent = { toLocation?: { href?: string; state?: unknown } } | undefined;
 
 let holdRelease: (() => void) | null = null;
@@ -247,7 +269,7 @@ export function claimDreamDialogEntry(router: RouterLike, opener?: HTMLElement |
         router,
         (arrived) => arrived !== token && entryToken(history) !== token,
       );
-      history.back();
+      stepOff(history, "back");
     }, 0);
   };
 }
@@ -265,7 +287,7 @@ export function claimDreamDialogEntry(router: RouterLike, opener?: HTMLElement |
 export function watchDreamDialogEntries(router: RouterLike) {
   const history = router.history;
   if (!usable(history) || typeof history.subscribe !== "function") return () => {};
-  if (claims === 0 && entryToken(history)) history.back();
+  if (claims === 0 && entryToken(history)) stepOff(history, "back");
   let previousKey = stateOf(history)?.__TSR_key;
   return history.subscribe(({ action }) => {
     const cameFrom = previousKey;
@@ -274,7 +296,6 @@ export function watchDreamDialogEntries(router: RouterLike) {
     const token = entryToken(history);
     if (!token || token === ownToken) return;
     const fromBeneath = pushedFrom.has(token) && pushedFrom.get(token) === cameFrom;
-    if (fromBeneath && !closedTokens.has(token)) history.forward();
-    else history.back();
+    stepOff(history, fromBeneath && !closedTokens.has(token) ? "forward" : "back");
   });
 }
