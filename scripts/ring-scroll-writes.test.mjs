@@ -168,6 +168,24 @@ test("a scroll reads one offset, writes progress immediately, and leaves offscre
   rings.dispose();
 });
 
+// 2026-12-17: the share had four decimals, so every frame of a scroll wrote it
+// and repainted the header: 119 of 120 frames of World's annex had no other
+// reason to paint.
+test("the menu ring is written when its arc moves by a step it can show, not on every frame", () => {
+  const rings = setup();
+  const values = () => rings.progress.writes.filter(([key]) => key === "--ring-p").map(([, value]) => value);
+  // The page scrolls 1000px: a step of the ring is 2px of it.
+  for (let top = 100; top <= 110; top += 0.25) rings.scroll(top);
+  assert.deepEqual(values(), ["0.0000", "0.1000", "0.1020", "0.1040", "0.1060", "0.1080", "0.1100"]);
+  // It is never further from the reader than half a step, and full at the end.
+  for (const top of [0, 1, 333, 500.9, 998, 999.5, 1000]) {
+    rings.scroll(top);
+    assert.ok(Math.abs(Number(rings.progress.values.get("--ring-p")) - top / 1000) <= 0.001 + 1e-9, String(top));
+  }
+  assert.equal(rings.progress.values.get("--ring-p"), "1.0000");
+  rings.dispose();
+});
+
 test("a moving ring clears its offset on exit; a re-entering ring starts at rest", () => {
   const rings = setup();
   rings.intersect(rings.near, true);

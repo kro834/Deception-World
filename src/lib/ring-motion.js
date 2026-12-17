@@ -138,6 +138,10 @@ const IN = "data-ring-in";
 const ENTER = ".ring-enter";
 const SCROLL_ATTR = "data-ring-scroll";
 const SCROLL = `[${SCROLL_ATTR}]`;
+// The steps of a progress ring: a 500th of the menu button's 48px ring is
+// 0.3px, under one pixel of a 3x screen. Every step repaints the header, so a
+// finer one painted every frame of a scroll for an arc that did not move.
+const RING_STEPS = 500;
 const BOUNCE_SELECTOR = ".ring-bounce";
 const SAFETY_MS = 2500;
 const GLASS = ".ring-glass";
@@ -410,7 +414,8 @@ export function watchRingMotion(doc = document) {
     rings ??= Array.from(doc.querySelectorAll(SCROLL));
     if (!rings.length) return undefined;
     const max = Math.max(0, root.scrollHeight - root.clientHeight);
-    const value = (max > 0 ? Math.min(1, Math.max(0, top / max)) : 0).toFixed(4);
+    const share = max > 0 ? Math.min(1, Math.max(0, top / max)) : 0;
+    const value = (Math.round(share * RING_STEPS) / RING_STEPS).toFixed(4);
     for (const ring of rings) {
       const style = /** @type {HTMLElement} */ (ring).style;
       if (style.getPropertyValue("--ring-p") !== value) style.setProperty("--ring-p", value);
