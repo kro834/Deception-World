@@ -96,8 +96,9 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
   & .artwork-stage .artwork-stage__aperture {
     box-sizing: content-box;
     grid-area: 1 / 1 / 2 / -1;
-    justify-self: stretch;
-    width: auto;
+    /* Definite: from an auto width WebKit narrows the window to the print's
+       ratio when the height limit applies. */
+    width: 100%;
     height: auto;
     max-height: var(--stage-window);
     aspect-ratio: var(--gallery-feature-ratio, 1.5);

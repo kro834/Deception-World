@@ -66,6 +66,11 @@ test("title and save feedback reserve separate scrollable slots even when their 
     assert.match(rule, /box-sizing: border-box/);
     assert.match(rule, /overflow: auto/);
   }
+  // From an auto width WebKit narrows a ratio window once its height is limited.
+  assert.match(
+    flat,
+    /& \.artwork-stage \.artwork-stage__aperture \{[^}]* width: 100%;[^}]*max-height: var\(--stage-window\);[^}]*aspect-ratio: var\(--gallery-feature-ratio/,
+  );
   const rails = [...flat.matchAll(/--stage-rail: ([^;]+);/g)].map((match) => match[1]);
   assert.ok(rails.length >= 3);
   for (const rail of rails) assert.match(rail, /^(?:4[4-9]|[5-9]\d)px$/, "a fixed rail, tall enough to touch");

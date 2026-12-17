@@ -23,9 +23,19 @@ export function useGalleryTitleRoom(
       below.forEach((card, index) => card?.style.setProperty("--hang-title", `${heights[index]}px`));
     };
     fit();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    // Next frame: moving prints changes the page's height, which other
+    // observers of outer elements may not hear about inside this delivery.
+    let frame = 0;
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(fit);
+          });
     captions.forEach((caption) => observer?.observe(caption));
     return () => {
+      cancelAnimationFrame(frame);
       observer?.disconnect();
       below.forEach((card) => card?.style.removeProperty("--hang-title"));
     };
