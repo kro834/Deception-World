@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { getRouteFamily } from "../src/lib/route-family.js";
+import { getPresentedPathname, getRouteFamily } from "../src/lib/route-family.js";
 import {
   getViewportChrome,
   getViewportChromeColor,
@@ -49,6 +49,32 @@ test("case-insensitive routes keep their first-paint family and viewport chrome"
     assert.equal(getViewportChrome(route), chrome, route);
     assert.equal(getViewportChromeColor(route), getViewportChromeColor(route.toLowerCase()), route);
   }
+});
+
+test("the page being left keeps its own family until the next one is on screen", () => {
+  const match = (routeId, pathname) => ({ routeId, pathname });
+  const root = match("__root__", "/");
+  // The router moves `location` at the request and `matches` in the commit.
+  const leaving = {
+    location: { pathname: "/search" },
+    matches: [root, match("/world", "/world")],
+  };
+  assert.equal(getRouteFamily(getPresentedPathname(leaving)), "world");
+  const arrived = { ...leaving, matches: [root, match("/search", "/search")] };
+  assert.equal(getRouteFamily(getPresentedPathname(arrived)), "library");
+  // A file is its own address, not its route; a layout above it does not count.
+  const file = [root, match("/riders", "/riders"), match("/riders/$riderId", "/riders/saga")];
+  assert.equal(
+    getPresentedPathname({ location: { pathname: "/riders/saga" }, matches: file }),
+    "/riders/saga",
+  );
+  // No route: the root alone, so the address says what it is.
+  for (const matches of [[root], []])
+    assert.equal(getPresentedPathname({ location: { pathname: "/nowhere" }, matches }), "/nowhere");
+  assert.match(
+    source("src/routes/__root.tsx"),
+    /const pathname = useRouterState\(\{ select: getPresentedPathname \}\);\n[\s\S]{0,400}?const chrome = getViewportChrome\(pathname\);\n\s*const family = getRouteFamily\(pathname\);/,
+  );
 });
 
 test("first paint and route navigation use one root cover, without client effects or portals", () => {

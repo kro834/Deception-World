@@ -1,3 +1,15 @@
+/** The path of the page on screen. The router moves `location` as soon as
+ * another page is asked for and swaps `matches` in the commit that shows it.
+ * Read from the request, <html data-family> put the next page's family on the
+ * page being left: the World's 5,500 elements were restyled and laid out again
+ * for a page that was about to go, and showed it. An address no route knows
+ * matches the root alone, so it keeps the address.
+ * @param {{ location: { pathname: string }, matches: readonly { routeId: string, pathname: string }[] }} state */
+export function getPresentedPathname({ location, matches }) {
+  const page = matches.at(-1);
+  return !page || page.routeId === "__root__" ? location.pathname : page.pathname;
+}
+
 /** Which family of pages a path belongs to. Resolved from the route on the
  * server too, so <html data-family> is right before paint and a family's
  * stylesheet can scope itself even after the visitor's earlier pages have

@@ -8,6 +8,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
+import { preload } from "react-dom";
 import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { scheduleGalleryStickerWarmup } from "@/lib/gallery-sticker-warmup";
 import { DeferredCoreFonts, DeferredDisplayFonts } from "@/components/site-display-fonts";
@@ -114,6 +115,7 @@ import { EARLY_PRESS_SCRIPT } from "@/lib/early-press.js";
 import { initialHashScrollScript } from "@/lib/route-initial-hash-scroll.js";
 import { STARTUP_RECOVERY_SCRIPT } from "@/lib/startup-recovery.js";
 import { CAST_SIDE_SCRIPT } from "@/lib/cast-side";
+import { getPresentedPathname } from "@/lib/route-family";
 import androidPerformanceCss from "../styles-android-performance.css?url";
 import ios18PerformanceCss from "../styles-ios18-performance.css?url";
 import ios27EnhancementsCss from "../styles-ios27-enhancements.css?url";
@@ -645,9 +647,17 @@ export const Route = createRootRoute({
 // The published Japanese glyphs are served locally. Request the supplemental
 // faces after hydration so a slow external stylesheet cannot hold the cover.
 // The local sheet comes last for the same priority on direct and in-app visits.
-function DreamFontLinks() {
+// On an in-app visit both are fetched as soon as Dream is asked for, and linked
+// in the commit that shows it: seventy faces arriving on the page being left
+// laid all of that page out again, behind the cover.
+function DreamFontLinks({ shown }: { shown: boolean }) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
+  if (!shown) {
+    preload(DREAM_FONTS_URL, { as: "style" });
+    preload(fontSubsetsDreamCss, { as: "style" });
+    return null;
+  }
   return (
     <>
       {hydrated ? (
@@ -782,7 +792,13 @@ function RootDocument() {
   useEffect(() => {
     document.dispatchEvent(new Event("deception-world:startup-ready"));
   }, []);
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // The page on screen, not the one just asked for: the family, the edge colour
+  // and the comments change in the commit that shows the new page.
+  const pathname = useRouterState({ select: getPresentedPathname });
+  const dreamShown = pathname === "/dream-chapter";
+  const dreamAsked = useRouterState({
+    select: (state) => state.location.pathname === "/dream-chapter",
+  });
   const deferredDisplayFonts = useRouterState({
     select: ({ matches }) => matches.some((match) => defersDisplayFonts(match.routeId)),
   });
@@ -808,7 +824,7 @@ function RootDocument() {
     >
       <head>
         <HeadContent />
-        {pathname === "/dream-chapter" && <DreamFontLinks />}
+        {(dreamShown || dreamAsked) && <DreamFontLinks shown={dreamShown} />}
       </head>
       <body className="antialiased">
         <SkipLink />

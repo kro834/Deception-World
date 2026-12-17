@@ -92,8 +92,16 @@ test("each subset sheet is linked after the base sheet of the same faces (later 
   assert.ok(core < at('[{ rel: "stylesheet", href: fontSubsetsDisplayCss }]'));
   // The display subsets only where the display faces exist (not on the title).
   assert.match(root, /=== "\/"\)\s*\?\s*\[\]\s*:\s*\[\{ rel: "stylesheet", href: fontSubsetsDisplayCss \}\]/);
-  assert.match(root, /<head>[\s\S]*?pathname === "\/dream-chapter" && <DreamFontLinks \/>[\s\S]*?<\/head>/);
-  const dream = root.slice(root.indexOf("function DreamFontLinks()"), root.indexOf("function RootDocument()"));
+  assert.match(root, /const dreamShown = pathname === "\/dream-chapter";/);
+  assert.match(root, /<head>[\s\S]*?\(dreamShown \|\| dreamAsked\) && <DreamFontLinks shown=\{dreamShown\} \/>[\s\S]*?<\/head>/);
+  const dream = root.slice(root.indexOf("function DreamFontLinks("), root.indexOf("function RootDocument()"));
+  // Both sheets are fetched from the request on, and only linked with the page:
+  // on the page being left they would lay all of it out again. Preloaded, not
+  // linked with media="not all": Chrome fetches such a sheet last of all.
+  assert.match(
+    dream,
+    /if \(!shown\) \{\s*preload\(DREAM_FONTS_URL, \{ as: "style" \}\);\s*preload\(fontSubsetsDreamCss, \{ as: "style" \}\);\s*return null;/,
+  );
   assert.match(dream, /useState\(false\)[\s\S]*?useEffect\(\(\) => setHydrated\(true\)/);
   assert.match(dream, /hydrated \? \([\s\S]*?href=\{DREAM_FONTS_URL\}[\s\S]*?<noscript>[\s\S]*?href=\{DREAM_FONTS_URL\}[\s\S]*?<\/noscript>[\s\S]*?href=\{fontSubsetsDreamCss\}/);
 });
