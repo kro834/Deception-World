@@ -600,6 +600,13 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
     margin: var(--hang-desktop-y, 0px) var(--hang-desktop-end, 0px) 0 var(--hang-desktop-x, 0px);
   }
 
+  /* An arrived card keeps no transform, and so no stacking context of its own:
+     with one, Chromium stops holding the reader's place when a late title adds
+     a line further up the wall. */
+  & .gallery-work[data-gallery-enter="true"] {
+    animation-fill-mode: backwards;
+  }
+
   /* The print. */
   & .gallery-work-open {
     position: relative;

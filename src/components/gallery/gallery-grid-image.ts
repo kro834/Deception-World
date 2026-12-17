@@ -7,7 +7,8 @@ import type { GalleryDensity } from "./gallery-display-preferences.ts";
 // Older engines keep conservative viewport fallbacks. Compact intentionally
 // retains the standard fallback: flex growth can make an individual compact
 // work wider than a column estimate would suggest. No source is downsampled.
-const STANDARD_PORTRAIT = "(max-width: 700px) 46vw, (max-width: 1020px) 30vw, 22vw";
+// A portrait can hang alone on a phone (gallery-hang.ts), at the full measure.
+const STANDARD_PORTRAIT = "(max-width: 700px) 92vw, (max-width: 1020px) 30vw, 22vw";
 const STANDARD_LANDSCAPE = "(max-width: 700px) 92vw, (max-width: 1020px) 60vw, 44vw";
 const SPACIOUS = "(max-width: 700px) 92vw, (max-width: 1020px) 75vw, 60vw";
 

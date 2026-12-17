@@ -24,7 +24,6 @@ const sets = {
   portraits: GALLERY_ARTWORKS.filter((work) => work.category === "portraits"),
   one: GALLERY_ARTWORKS.slice(0, 1),
   two: GALLERY_ARTWORKS.slice(17, 19),
-  titled: GALLERY_ARTWORKS.map((work, index) => ({ ...work, titled: index % 3 !== 1 })),
   posts: [
     ...GALLERY_ARTWORKS.slice(0, 9),
     { width: 400, height: 4000 },
@@ -35,9 +34,11 @@ const sets = {
   ],
 };
 
-function pixels(value, measure) {
-  const [, share, sign, shift] = value.match(/^calc\((-?[\d.]+)% ([+-]) ([\d.]+)px\)$/);
-  return (Number(share) / 100) * measure + Number(`${sign}${shift}`);
+function pixels(value, measure, title = 0) {
+  const [, share, sign, shift] = value.match(
+    /^(?:calc\()?calc\((-?[\d.]+)% ([+-]) ([\d.]+)px\)(?: \+ var\(--hang-title, 0px\)\))?$/,
+  );
+  return (Number(share) / 100) * measure + Number(`${sign}${shift}`) + title;
 }
 
 /** Lay the cards out as a wrapping flex row does, and return each print's box. */
@@ -77,7 +78,6 @@ test("every wall hangs every work once, in order, with the first row level", () 
           let item = group.start;
           for (const count of group.shape) {
             if (count === 2) {
-              assert.ok(!works[item].titled, "a title never meets the print below it");
               assert.ok(ratio(works[item]) >= 1.2 && ratio(works[item + 1]) >= 1.2, "only landscapes are stacked");
             }
             item += count;
@@ -146,7 +146,7 @@ test("the stylesheet uses the gaps, the rail and the widths the plan was made fo
   assert.match(css, /& \.discussion-trigger--gallery-card > span \{[^}]*inline-size: 44px;[^}]*block-size: 44px;/);
 });
 
-test("planning again keeps the prints that did not move, so late posts and titles redraw few cards", () => {
+test("planning again keeps the prints that did not move, so late posts redraw few cards", () => {
   const hang = createGalleryHanger();
   const first = hang(GALLERY_ARTWORKS, "standard");
   const same = hang([...GALLERY_ARTWORKS], "standard");
@@ -154,8 +154,31 @@ test("planning again keeps the prints that did not move, so late posts and title
   const posted = hang([...GALLERY_ARTWORKS, { width: 1024, height: 1536 }, { width: 1536, height: 1024 }], "standard");
   const kept = first.filter((style, index) => style === posted[index]).length;
   assert.ok(kept >= first.length * 0.75, `two posts at the end keep ${kept} of ${first.length} prints`);
-  const titled = hang(GALLERY_ARTWORKS.map((work, index) => ({ ...work, titled: index === 18 })), "standard");
-  const stayed = first.filter((style, index) => JSON.stringify(style) === JSON.stringify(titled[index])).length;
-  assert.ok(stayed >= first.length * 0.5, `one title keeps ${stayed} of ${first.length} prints`);
   assert.notDeepEqual(hang(GALLERY_ARTWORKS, "compact"), first);
+});
+
+test("a title only takes room: the lower print of a stack, and no other, moves down by it", () => {
+  const styles = hangGallery(GALLERY_ARTWORKS, "standard");
+  for (const name of Object.keys(GALLERY_WALLS)) {
+    const lower = new Set();
+    for (const group of planGalleryWall(GALLERY_ARTWORKS, name, "standard")) {
+      let at = group.start;
+      for (const count of group.shape) {
+        if (count === 2) lower.add(at + 1);
+        at += count;
+      }
+    }
+    for (const [index, style] of styles.entries())
+      assert.equal(
+        Object.entries(style).some(([key, value]) => key.startsWith(`--hang-${name}`) && value.includes("--hang-title")),
+        lower.has(index),
+        `${name} ${index}`,
+      );
+  }
+  const page = readFileSync(new URL("../src/components/gallery/gallery-page.tsx", import.meta.url), "utf8");
+  assert.match(page, /hangWorks\(works, display\.preferences\.density\)/, "the plan never sees the titles");
+  assert.match(page, /useGalleryTitleRoom\(gridRef, works, titles\);/);
+  // Chromium holds the reader's place through that only while the cards above
+  // keep no transform after their arrival.
+  assert.match(css, /& \.gallery-work\[data-gallery-enter="true"\] \{\s*animation-fill-mode: backwards;/);
 });

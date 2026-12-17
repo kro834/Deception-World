@@ -34,7 +34,7 @@ test("justified gallery images use actual width with density-aware, shape-safe f
           ? "auto, (max-width: 700px) 92vw, (max-width: 1020px) 75vw, 60vw"
           : width > height
             ? "auto, (max-width: 700px) 92vw, (max-width: 1020px) 60vw, 44vw"
-            : "auto, (max-width: 700px) 46vw, (max-width: 1020px) 30vw, 22vw",
+            : "auto, (max-width: 700px) 92vw, (max-width: 1020px) 30vw, 22vw",
       );
     }
   }

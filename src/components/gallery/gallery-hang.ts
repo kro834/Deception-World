@@ -15,7 +15,7 @@ import type { GalleryDensity } from "./gallery-display-preferences.ts";
  * scale. The cards stay direct children of one wrapping flex row: the lower
  * print of a stack is pulled back under the upper one by its own margins.
  */
-export type HangWork = { width: number; height: number; titled?: boolean };
+export type HangWork = { width: number; height: number };
 
 type Wall = {
   /** Measure the plan is judged at, and the narrowest one it serves, in CSS pixels. */
@@ -125,13 +125,12 @@ function solve(ratios: number[], start: number, shape: Shape, wall: Wall) {
 }
 
 /** What a group costs the wall, or null when it cannot hang there. */
-function weigh(works: HangWork[], ratios: number[], start: number, shape: Shape, wall: Wall) {
+function weigh(ratios: number[], start: number, shape: Shape, wall: Wall) {
   const alone = shape.length === 1;
   let at = start;
   for (const count of shape) {
-    // A title under the upper print would meet the lower one, and a portrait
-    // in a stack would be a sliver.
-    if (count === 2 && (works[at].titled || ratios[at] < 1.2 || ratios[at + 1] < 1.2)) return null;
+    // A portrait in a stack would be a sliver.
+    if (count === 2 && (ratios[at] < 1.2 || ratios[at + 1] < 1.2)) return null;
     at += count;
   }
   const { height, share, shift } = solve(ratios, start, shape, wall);
@@ -163,7 +162,7 @@ function plan(works: HangWork[], wall: Wall): HangGroup[] {
         // The first row is found by its shared top edge when its pictures are
         // requested early, so it holds no stack.
         if (start === 0 && shape.length !== count) continue;
-        const set = weigh(works, ratios, start, shape, wall);
+        const set = weigh(ratios, start, shape, wall);
         if (!set) continue;
         let before: Step | null = null;
         let total = set.cost;
@@ -223,7 +222,10 @@ export function hangGallery(works: HangWork[], density: GalleryDensity): CSSProp
           const lower = styles[at + 1];
           lower[`--hang-${name}`] = length(part, rest);
           lower[`--hang-${name}-x`] = length(-part, -rest - wall.gap);
-          lower[`--hang-${name}-y`] = length(part / ratios[at], rest / ratios[at] + GALLERY_RAIL + wall.row);
+          // A public title under the upper print pushes the lower one down by
+          // its own height (use-gallery-title-room.ts).
+          lower[`--hang-${name}-y`] =
+            `calc(${length(part / ratios[at], rest / ratios[at] + GALLERY_RAIL + wall.row)} + var(--hang-title, 0px))`;
         }
         at += count;
       }
@@ -235,7 +237,7 @@ export function hangGallery(works: HangWork[], density: GalleryDensity): CSSProp
 /**
  * The same plan for a page that plans again and again: a print whose place did
  * not change gets its previous object back, so its card does not render anew
- * when posts arrive or a title appears elsewhere on the wall.
+ * when posts arrive.
  */
 export function createGalleryHanger() {
   let hung = new Map<string, CSSProperties>();
