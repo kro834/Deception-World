@@ -48,16 +48,6 @@
   }
 }
 
-@layer base {
-  @media (scripting: none) {
-    /* A streamed document normally moves this segment with React's inline
-       script. In a script-free World visit the completed server page is here. */
-    div[hidden][id^="S:"]:has(> main.site-shell > #cast-roster) {
-      display: block !important;
-    }
-  }
-}
-
 /* Only a measured single-column term can reuse its real content-box height on a
    later scroll. No section, disclosure, sticky ancestor or quote rail is
    contained. Unsupported engines and new cards retain ordinary layout. */

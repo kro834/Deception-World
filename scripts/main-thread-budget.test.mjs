@@ -139,3 +139,27 @@ test("a flag set after hydration is never in a rule that names every element", (
   walk("");
   assert.deepEqual(found, []);
 });
+
+test("a route's own sheet brings no cascade layer", () => {
+  // Its arrival makes Blink lay out all of the page being left: 8,113 objects,
+  // 650 to 1,030 ms at 4x CPU, when an episode was opened from the World. All
+  // seven copies were the no-script rule that styles.css has for every route.
+  const layered = [];
+  for (const file of readdirSync(new URL("../src/", import.meta.url))) {
+    if (!/^styles-.*\.css$/.test(file)) continue;
+    postcss.parse(read(`src/${file}`)).walkAtRules("layer", () => layered.push(file));
+  }
+  // Not yet: the map's and the gallery's, and S-Quasar's, whose faces cost the same.
+  const left = [
+    "styles-gallery-image-fallback.css",
+    "styles-gallery-viewer.css",
+    "styles-teloboros-assembly.css",
+    "styles-world-map.css",
+  ];
+  assert.deepEqual(layered.filter((file) => !left.includes(file)), []);
+  // The one rule shows any route's streamed page: its <main>, or the Gallery's.
+  assert.match(
+    read("src/styles.css"),
+    /@layer base \{[\s\S]*?@media \(scripting: none\) \{[^@]*?html:not\(\[data-family="opening"\]\) body > div\[hidden\]\[id\^="S:"\]:has\(> main, > \.world > main, main#main\) \{\s*display: block !important;/,
+  );
+});

@@ -1260,16 +1260,11 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r) body main.ma
   }
 }
 
-/* Without scripts the completed dossier stays in React's hidden stream
-   segment. Match the base layer of the [hidden] rule and keep the native
-   reader links in place of the scripted tabs. */
+/* Without scripts keep the native reader links in place of the scripted tabs.
+   (styles.css shows the completed page, which stays in React's hidden stream
+   segment. Not here: a cascade layer in a route's own sheet makes the browser
+   lay out all of the page being left once more.) */
 @media (scripting: none) {
-  @layer base {
-    html[data-family="dossier"] div[hidden][id^="S:"]:has(> main.manager-page > #dossier-profile) {
-      display: block !important;
-    }
-  }
-
   html[data-family="dossier"] main.manager-page:has(> #dossier-profile) > .dossier-orbit {
     display: none;
   }
