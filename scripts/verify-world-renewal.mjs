@@ -20,12 +20,15 @@ async function verifyCompactMap(page) {
   assert.ok(await svg.locator(".wm-node").last().evaluate((node) => document.activeElement === node));
   const total = await page.locator(".wm-detail li").count();
   const next = page.getByRole("button", { name: "次の接続", exact: true });
-  assert.ok(total > 4, "the selected record exercises multiple graph pages");
+  assert.ok(total > 7, "the selected record exercises multiple graph pages");
+  // The dial holds seven records (2026-12-17). Its last turn is full too, so it
+  // can repeat some: each page must show exactly the records its status names.
   const seen = new Set();
-  for (let start = 0; start < total; start += 4) {
+  const order = [];
+  for (let start = 0; seen.size < total; start = Math.min(start + 7, total - 7)) {
     await page
       .getByRole("status", { name: "" })
-      .filter({ hasText: `接続 ${start + 1}–` })
+      .filter({ hasText: `接続 ${start + 1}–${start + 7} / ${total}` })
       .waitFor();
     const points = await svg.locator(".wm-node:not(.is-selected)").evaluateAll((nodes) =>
       nodes.map((node) => {
@@ -46,8 +49,8 @@ async function verifyCompactMap(page) {
         };
       }),
     );
-    assert.equal(points.length, Math.min(4, total - start));
-    for (const point of points) {
+    assert.equal(points.length, 7);
+    for (const [index, point] of points.entries()) {
       assert.equal(point.label, point.title, `complete form or record name: ${point.title}`);
       if (point.title.includes("エクスプリームサーガ"))
         assert.ok(
@@ -55,7 +58,11 @@ async function verifyCompactMap(page) {
           point.lines.join(" / "),
         );
       assert.ok(point.fits && point.font >= 12, `readable at 320px: ${point.title}`);
-      assert.ok(!seen.has(point.id), point.id);
+      if (start + index < order.length) assert.equal(point.id, order[start + index]);
+      else {
+        assert.ok(!seen.has(point.id), point.id);
+        order.push(point.id);
+      }
       seen.add(point.id);
     }
     if (seen.size < total) await next.click();

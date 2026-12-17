@@ -2543,6 +2543,18 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
   margin-top: 16px;
 }
 
+/* Filtered over the graph, the works scroll together in one shelf. */
+.wm-page > .wm-index[data-filtered="true"] .wm-index-group[data-kind="event"] {
+  max-height: clamp(28rem, 60svh, 44rem);
+  overflow-y: auto;
+}
+
+.wm-page .wm-index[data-filtered="true"] .wm-index-group[data-kind="event"] .wm-index-grid {
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+}
+
 .wm-index-work-head {
   display: flex;
   align-items: center;

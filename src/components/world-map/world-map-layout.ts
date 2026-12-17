@@ -60,14 +60,16 @@ export function groupRecords(nodes: readonly MapNode[]): MapGroup[] {
   return [...groups.values()];
 }
 
-/** A label's words: the archive's name seams, the フォーム and
- * ラスト seams and hyphens.
- * Each word keeps its trailing space, so joining them gives the title back. */
+/** Where a title may break: the archive's name seams, three the records need
+ * beside them, and hyphens. */
 export const nameSeams = (title: string) =>
   withWordBreaks(title)
-    .replace(/フォーム|(?<=ラスト)ヴィンクルム/gu, "\u200b$&")
+    .replace(/フォーム|(?<=ラスト)ヴィンクルム|(?<=負った)者共/gu, "\u200b$&")
     .replace(/-/g, "-\u200b");
-const labelWords = (title: string) => nameSeams(title).match(/[^\s\u200b]+\s*|\s+/gu) ?? [];
+/** A label's words. Each keeps its trailing space, so joining them gives the
+ * title back; an event's dot stays with its number (REXONANCE / · 03). */
+const labelWords = (title: string) =>
+  nameSeams(title).match(/· \d+|[^\s\u200b]+\s*|\s+/gu) ?? [];
 
 const labelMeasure = (text: string) =>
   Array.from(text.trimEnd()).reduce(
@@ -236,6 +238,7 @@ function wingLayout(nodes: readonly MapNode[], { width, height }: GraphSize) {
       r: hubR,
       side: 0,
       row: 0,
+      no: sceneOf(selected)?.no,
       edge: "",
       opacity: 1,
       label: {
@@ -416,7 +419,7 @@ export const dialLabelY = (r: number, lines: number, above: boolean) =>
 export const dialSpoke = (x: number, y: number) =>
   y <= 20
     ? `M0 0L${x} ${y}`
-    : `M0 0C${fixed(x * 0.9)} ${fixed(y * 0.05)} ${fixed(x * 0.2)} ${fixed(y * 0.85)} ${x} ${y}`;
+    : `M0 0C${fixed(x * 0.8)} ${fixed(y * 0.05)} ${fixed(x * 0.2)} ${fixed(y * 0.85)} ${x} ${y}`;
 
 function dialLayout(nodes: readonly MapNode[], size: GraphSize, turn: number) {
   const [selected, ...neighbors] = nodes;
@@ -430,6 +433,7 @@ function dialLayout(nodes: readonly MapNode[], size: GraphSize, turn: number) {
       r: hubR,
       side: 0,
       row: 0,
+      no: sceneOf(selected)?.no,
       edge: "",
       opacity: 1,
       label: {
@@ -451,6 +455,7 @@ function dialLayout(nodes: readonly MapNode[], size: GraphSize, turn: number) {
         r: dial.r,
         side: Math.sign(x),
         row: 0,
+        no: sceneOf(node)?.no,
         opacity,
         edge: dialSpoke(x, y),
         label: {
