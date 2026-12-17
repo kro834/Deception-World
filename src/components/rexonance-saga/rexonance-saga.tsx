@@ -4,6 +4,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { RexonanceCallSequence } from "./rexonance-call-sequence";
 import { RexonanceAperture } from "./rexonance-aperture";
 import { REXONANCE_MOVIE_CLIPS } from "@/lib/rexonance-movie-clips";
+import { movieRate } from "@/lib/rexonance-movie-rate";
 import { AssemblyMovie } from "./rexonance-assembly-movie";
 import { REXONANCE_CHAPTER_EVENT, requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
 import { ScrollSkinCanvas, ScrollSurgeCanvas, useScrollSurge } from "./rexonance-suit-surge";
@@ -503,15 +504,10 @@ const SUIT_UP: RexonanceAssemblyConfig = {
   // REXONANCE DEUS！: one line a beat.
   callLines: [0, 1, 2, 3, 4],
   covered: (_progress, runway) => "rznCovered" in runway.dataset,
-  // MAX's and ULTRA's changes keep a clock of their own; once the movie
-  // (rexonance-assembly-movie.tsx, beside the runway) is in use it runs at
-  // the speed chosen there, past the movie's own end too.
+  // MAX's and ULTRA's changes keep a clock of their own, the movie's while it
+  // has the page (rexonance-movie-rate.ts).
   changeRate: (runway) =>
-    Number(
-      runway.parentElement?.querySelector<HTMLElement>(
-        '.rzn-movie:not([data-state="idle"]) [role="radio"][aria-checked="true"]',
-      )?.dataset.speed,
-    ) || 1,
+    movieRate(runway.parentElement?.querySelector<HTMLElement>(".rzn-movie"), window.scrollY),
 };
 // One HUD line per line of the call (owner, 2026-11-23); repeated chant
 // text still splits into individual visual units within its line.

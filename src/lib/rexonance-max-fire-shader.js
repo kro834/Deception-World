@@ -193,6 +193,12 @@ void main() {
                 * (1.0 - smoothstep(0.4, 1.0, since));
     heat *= inside * (1.0 - 0.96 * surface.a) * (1.0 + 0.34 * stage.w);
     heat = max(heat, shell * (1.12 - 0.5 * surface.a * since));
+    // It burns out in tongues well before the sheet ends, rounded above: its
+    // outline is the flames', never the sheet's.
+    vec2 room = vec2(min(uv.x, 1.0 - uv.x) * 1.37, uv.y * 1.12 * shape.w);
+    vec2 near = max(vec2(0.0), 1.0 - room / vec2(mix(0.40, 0.36, uv.y), 0.42));
+    float border = length(near) + 0.95 * plume * near.x + 0.55 * curl - 0.45 * twist;
+    heat *= 1.0 - smoothstep(0.24, 0.90, border);
   }
 
   float density = max(1.11 * root, heat + 0.76 * twist + fine + 0.22 * plume);

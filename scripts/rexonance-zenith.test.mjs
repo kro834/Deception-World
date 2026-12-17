@@ -9,6 +9,7 @@ import {
   mountRexonanceAssembly,
   planAssembly,
   assemblyGoldPlanSteps,
+  ULTRA_SCROLL_BURN,
 } from "../src/lib/rexonance-resonance.js";
 import {
   REXONANCE_SUIT_MARKS,
@@ -1016,7 +1017,7 @@ const engineConfig = {
   glow: [],
 };
 
-test("a one-pixel scrub across the MAX or ULTRA handoff updates both canvas and HUD in either direction", async () => {
+test("a one-pixel scrub across the MAX or ULTRA kindle updates both canvas and HUD in either direction", async () => {
   const forms = { max: "/max.webp", ultra: "/ultra.webp" };
   for (const form of Object.keys(forms)) {
     const t = environment();
@@ -1032,14 +1033,21 @@ test("a one-pixel scrub across the MAX or ULTRA handoff updates both canvas and 
       t.flush();
       await until(() => t.frames.size && t.decodedSources.includes(forms[form]), "form ready");
       t.flush();
+      // (Their change runs on its own clock: finished, they read finished all
+      // the way down to the kindle, across the scroll's own handoff too.)
       const lastPixel = Math.ceil(ASSEMBLY_BEATS.form[1] * travel);
-      for (pixels of [lastPixel - 1, lastPixel, lastPixel - 1]) {
+      const kindlePixel = ULTRA_SCROLL_BURN[0] * travel;
+      for (pixels of [lastPixel - 1, lastPixel, lastPixel - 1, kindlePixel, kindlePixel + 1, kindlePixel]) {
         t.drawCalls.length = 0;
         t.listeners.get("window:scroll")();
-        for (let i = 0; i < 45 && t.frames.size; i++) t.flush();
+        // (Risen past the kindle again, it plays again: to its end.)
+        for (let i = 0; i < 400 && (t.frames.size || i < 45); i++) {
+          t.flush();
+          if (!t.frames.size) await settleImages();
+        }
         assert.equal(t.frames.size, 0, "the completed burn settles");
-        const complete = pixels >= lastPixel;
-        assert.equal(t.runway.dataset.rznPhase, complete ? "complete" : "evolve", form);
+        const complete = pixels > kindlePixel;
+        assert.equal(t.runway.dataset.rznPhase, complete ? "complete" : "ignite", form);
         assert.equal(t.runway.dataset.rznFormComplete === "true", complete, form);
         assert.ok(t.drawCalls.some((call) => call.target === t.canvas.testCanvasId), form);
       }
@@ -2460,7 +2468,7 @@ test("failed optional form loading can retry instead of staying permanently busy
 
 // Hold just the optional paintings. Once the base scene is live, advance its
 // timers independently of its frames: a resting scroll sends no more events.
-async function directScene(test, form, rider = "scroll", progress = 1) {
+async function directScene(test, form, rider = "scroll", progress = 1, extra = {}) {
   const t = environment();
   const { env, runway, frames, flush } = t;
   const requests = [];
@@ -2494,6 +2502,7 @@ async function directScene(test, form, rider = "scroll", progress = 1) {
     progress: typeof progress === "function" ? progress : () => progress,
     directProgress: rider !== "scroll",
     forms: { ...suit.forms, max: "/max.webp", ultra: "/ultra.webp" },
+    ...extra,
   };
   let release = mountRexonanceAssembly(runway, config, env);
   const dispose = () => {
@@ -2604,6 +2613,9 @@ test("risen past the kindle, MAX's and ULTRA's fire waits for its sheet, plays t
     advance(WHOLE);
     assert.equal(t.frames.size, 0, form + " goes out by itself");
     assert.ok(exactArt(), form + " stands in its exact art");
+    assert.equal(t.runway.dataset.rznPhase, "complete", "and reads so where it rests");
+    assert.equal(t.percent.textContent, "100");
+    assert.equal(t.runway.dataset.rznFormComplete, "true");
     // Leave before the one calm repaint and return to the same position.
     t.near(false);
     t.tick(300);
@@ -2635,6 +2647,147 @@ test("risen past the kindle, MAX's and ULTRA's fire waits for its sheet, plays t
   }
 });
 
+// Plays on until the form stands finished; answers how many frames it took.
+// (Its painter is made in idle time, and the change waits for it.)
+const playOut = async (t) => {
+  let played = 0;
+  for (let i = 0; i < 4000 && t.runway.dataset.rznFormComplete !== "true"; i += 1) {
+    if (t.frames.size) {
+      t.flush();
+      played += 1;
+    } else await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  while (t.frames.size && played < 1200) {
+    t.flush();
+    played += 1;
+  }
+  return played;
+};
+
+// The pinned frame, scrolled off upward by a share of its height.
+const scrolledFrame = (t) => {
+  const box = t.runway.querySelector(".rzn-frame");
+  let top = 63;
+  box.getBoundingClientRect = () => ({ top, height: 837, bottom: top + 837 });
+  return (off) => {
+    top = 63 - off * 837;
+    t.listeners.get("window:scroll")();
+  };
+};
+
+test("a flick that sweeps the figure away does not spend MAX's or ULTRA's change; coming back shows it whole", async (test) => {
+  for (const form of ["max", "ultra"]) {
+    let q = 0.85;
+    const t = await directScene(test, form, "scroll", () => q);
+    const sweep = scrolledFrame(t);
+    const advance = (most) => {
+      for (let i = 0; i < most && t.frames.size; i++) t.flush();
+    };
+    const standsFinished = () =>
+      t.runway.dataset.rznFormComplete === "true" && t.drawCalls.at(-1).source === `/${form}.webp`;
+    t.requests[0].onload();
+    await settleImages();
+    sweep(0);
+    advance(45);
+    // A natural flick: over the window in a few frames, and on past the end
+    // until under half of the frame is left.
+    q = 1;
+    for (const off of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.55, 0.58, 0.6]) {
+      sweep(off);
+      for (let i = 0; i < 3; i++) t.flush();
+    }
+    advance(600);
+    assert.equal(t.frames.size, 0, `${form}: swept past, nothing goes on burning`);
+    assert.equal(standsFinished(), false, `${form}: it has not played to nobody`);
+    assert.equal(t.runway.dataset.rznFormComplete, undefined);
+    // Back without its face is not yet a look at it…
+    sweep(0.25);
+    advance(600);
+    assert.equal(standsFinished(), false);
+    // …back on the figure, the whole change plays, and then it stands.
+    sweep(0);
+    const played = await playOut(t);
+    assert.ok(played > 150, `${form}: the whole change (${played} frames)`);
+    assert.ok(standsFinished(), form);
+    assert.equal(t.frames.size, 0);
+    // Finished, it stays so, however often it is passed.
+    sweep(0.6);
+    sweep(0);
+    advance(600);
+    assert.ok(standsFinished(), form);
+  }
+});
+
+test("on a screen too short for the whole figure the change still plays", async (test) => {
+  let q = 0.85;
+  const t = await directScene(test, "max", "scroll", () => q);
+  t.env.innerHeight = 300;
+  const sweep = scrolledFrame(t);
+  const advance = (most) => {
+    for (let i = 0; i < most && t.frames.size; i++) t.flush();
+  };
+  t.requests[0].onload();
+  await settleImages();
+  sweep(0);
+  advance(45);
+  q = 1;
+  sweep(0);
+  assert.ok((await playOut(t)) > 150);
+  assert.equal(t.runway.dataset.rznFormComplete, "true");
+});
+
+test("held inside the change, the fire flows only while its flames are alive; let go, it plays to its end", async (test) => {
+  for (const form of ["max", "ultra"]) {
+    let q = 0.85;
+    let rate = 1;
+    const t = await directScene(test, form, "scroll", () => q, { changeRate: () => rate });
+    const advance = (most = 45) => {
+      for (let i = 0; i < most && t.frames.size; i++) t.flush();
+    };
+    const scrollTo = (next) => {
+      q = next;
+      t.listeners.get("window:scroll")();
+      advance();
+    };
+    t.requests[0].onload();
+    await settleImages();
+    advance();
+    scrollTo(1);
+    await playOut(t);
+    assert.equal(t.runway.dataset.rznFormComplete, "true");
+    // Paused (the movie's 一時停止) at moments a backward scrub reads exactly.
+    rate = 0;
+    scrollTo(0.971); // The flames have died, but the change is not yet out.
+    t.near(false);
+    t.tick(300);
+    assert.equal(t.timers.size, 0);
+    t.near(true);
+    advance();
+    assert.ok(t.timers.size, "the missed calm repaint is scheduled on re-entry");
+    t.tick(300); // the calm repaint
+    assert.equal(t.frames.size, 0, form + " settles after the last flame");
+    if (form === "ultra") {
+      scrollTo(0.968);
+      assert.ok(t.frames.size, "the last visible embers still move");
+    }
+    scrollTo(0.94);
+    assert.ok(t.frames.size, form + " flows, held");
+    assert.equal(t.runway.dataset.rznPhase, "evolve");
+    advance(600);
+    assert.ok(t.frames.size, form + " is held for as long as it is paused");
+    if (form === "max") {
+      scrollTo(0.903);
+      assert.equal(t.frames.size, 0, "the reactor has kindled but the heat is not moving yet");
+    }
+    rate = 1;
+    t.listeners.get("window:scroll")();
+    advance(600);
+    assert.equal(t.frames.size, 0, form + " goes on to its end");
+    assert.equal(t.runway.dataset.rznFormComplete, "true");
+    assert.equal(t.drawCalls.at(-1).source, `/${form}.webp`);
+  }
+});
+
 test("MAX or ULTRA come upon past the kindle stands in its exact art, without a change to wait for", async (test) => {
   for (const form of ["max", "ultra"])
     for (const at of [0.94, 1]) {
@@ -2644,7 +2797,7 @@ test("MAX or ULTRA come upon past the kindle stands in its exact art, without a 
       for (let i = 0; i < 45 && t.frames.size; i++) t.flush();
       assert.equal(t.frames.size, 0, `${form} ${at}`);
       assert.equal(t.drawCalls.at(-1).source, `/${form}.webp`);
-      assert.equal(t.runway.dataset.rznFormComplete, at === 1 ? "true" : undefined);
+      assert.equal(t.runway.dataset.rznFormComplete, "true");
     }
 });
 

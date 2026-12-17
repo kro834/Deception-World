@@ -2,25 +2,32 @@ export const FORM_PLAY: {
   readonly hold: number;
   readonly step: number;
   readonly flashes: number;
+  readonly enter: number;
+  readonly leave: number;
+  readonly rewind: number;
+};
+export type FormPlan = {
+  readonly span: readonly [number, number];
+  readonly ms: number;
+  readonly kept: number;
+  readonly quiet: number;
+  readonly flash?: number;
 };
 export function createFormPlay(options: {
   kindle: number;
   end: number;
-  forms: Readonly<
-    Record<
-      string,
-      { readonly span: readonly [number, number]; readonly ms: number; readonly flash?: number }
-    >
-  >;
+  forms: Readonly<Record<string, FormPlan>>;
 }): {
   readonly progress: number;
   readonly playing: boolean;
+  readonly open: boolean;
+  readonly finished: boolean;
   readonly flash: boolean;
   step(
     form: string | undefined,
     at: number,
     dt: number,
-    seen: boolean,
+    view: number,
     ready: boolean,
     rate?: number,
   ): number;

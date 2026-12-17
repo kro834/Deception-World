@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, type RefObject } from "react";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import type { AssemblyMovieClip } from "@/lib/rexonance-movie-clips";
 import { createOnlineReload } from "@/lib/reload-when-online";
+import { watchMovieRate } from "@/lib/rexonance-movie-rate";
 
 /* The auto transformation movie's control (owner, 2026-10-23: 「自動変身
    ムービーも速度調整機能付きでつけて。レクソナンスにもこの機能は実装。」),
@@ -78,6 +79,10 @@ export function AssemblyMovie({
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const router = useRouter();
+  // Its pause and its speed reach MAX's and ULTRA's changes too.
+  useEffect(() => {
+    if (site === "rexonance" && ref.current) return watchMovieRate(ref.current);
+  }, [site]);
   useEffect(() => {
     if (site !== "rexonance") return;
     // The menu and search navigate through the router. Neither a pushState
