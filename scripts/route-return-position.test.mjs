@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   holdsReturnedFoot,
   LEFT_PLACES_KEY,
+  reloadedPlace,
   watchReturnedPages,
 } from "../src/lib/route-return-position.ts";
 
@@ -136,6 +137,9 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
       emit("onRendered", { fromLocation: entry(from), toLocation: entry(to) });
       clamp();
     },
+    /** The router renders the entry it is already on. */
+    rendered: (name) =>
+      emit("onRendered", { fromLocation: entry(name), toLocation: entry(name) }),
     /** Late parts mount; `anchored` is where the browser's scroll anchoring leaves the page. */
     grow({ contents = page.main, below = page.below }, anchored = window.scrollY) {
       Object.assign(page, { main: contents, below });
@@ -223,6 +227,34 @@ test("a reader who was not at the foot of a whole page is the router's alone", (
     ui.grow({ contents: 43_000 }, 30_400);
     assert.deepEqual(ui.scrolls, []);
   }
+});
+
+// The router files an offset only for a page that scrolled after its own first render.
+test("a page scrolled only while the app was loading is not given back at its top", () => {
+  const ui = tab();
+  ui.read(42_109, 2400, COMMENTS);
+  ui.go("a", "b", { contents: 11_000 });
+  ui.go("b", "a", { contents: 42_109, restored: 0 });
+  assert.equal(ui.window.scrollY, 2400);
+  assert.equal(ui.scrolls.length, 1);
+  assert.ok(ui.settled(), "once, and nothing is left watching");
+});
+
+test("a reload finds the same place, also when the router's first render goes to the top", () => {
+  const storage = new Map();
+  const before = tab(storage);
+  assert.equal(reloadedPlace(), undefined, "a first visit has none");
+  before.read(42_109, 2400, COMMENTS);
+  before.pagehide();
+  const ui = tab(storage, { reloaded: true });
+  assert.deepEqual(reloadedPlace(), { scrollX: 0, scrollY: 2400 });
+  ui.page.main = 42_109;
+  ui.rendered("a"); // its first render answers the same entry it started on
+  assert.equal(ui.window.scrollY, 2400);
+  // Only that one: a later render of the same entry is the reader's page.
+  ui.window.scrollY = 9000;
+  ui.rendered("a");
+  assert.equal(ui.window.scrollY, 9000);
 });
 
 const phone = { width: 390, height: 844 };

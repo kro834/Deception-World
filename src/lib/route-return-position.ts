@@ -16,7 +16,10 @@
    followed off the screen. The page is held as long as it was meanwhile.
 
    The page is never moved once the reader takes over. One that comes back
-   whole under a reader who was not at its foot is left alone. */
+   whole under a reader who was not at its foot is where the router put it,
+   unless the router does not know: it files an offset only if the page scrolled
+   after its own first render. A reader who scrolled while the app was still
+   loading (the first page of a visit, on a phone) came back to the top. */
 type HistoryEntry = { state: { __TSR_key?: string } };
 type Change = { fromLocation?: HistoryEntry; toLocation: HistoryEntry };
 type ReturnRouter = {
@@ -42,6 +45,13 @@ function readLeftPlaces(): Map<string, LeftPlace> {
     // Blocked or damaged storage: the places last as long as this document.
   }
   return places;
+}
+
+/** Where the entry a reload opens was left, for an offset the router never saw. */
+export function reloadedPlace() {
+  if (typeof window === "undefined") return undefined;
+  const place = readLeftPlaces().get(window.history.state?.__TSR_key);
+  return place && { scrollX: place.x, scrollY: place.y };
 }
 
 // By layout, not by its box on screen: an entrance can still be moving it.
@@ -115,13 +125,13 @@ export function watchReturnedPages(
     if (!place || place.width !== window.innerWidth || options.skip()) return;
     // The end of the content was on screen: what lay below it is what is late.
     const foot = place.end > place.y && place.end < place.y + window.innerHeight;
-    if (!foot && !place.unsettled && !cameBackShort(contentEnd(), place)) return;
-    place.unsettled = false;
-
     const put = (top: number) => {
       if (Math.abs(window.scrollY - top) > 2)
         window.scrollTo({ top, left: place.x, behavior: "instant" });
     };
+    if (!foot && !place.unsettled && !cameBackShort(contentEnd(), place)) return put(place.y);
+    place.unsettled = false;
+
     const check = () => {
       if (window.history.state?.__TSR_key !== key) return stop();
       const end = contentEnd();
@@ -172,10 +182,13 @@ export function watchReturnedPages(
     const key = fromLocation?.state.__TSR_key;
     if (key !== toLocation.state.__TSR_key) leave(key);
   });
+  let { reloaded } = options;
   const stopArriving = router.subscribe("onRendered", ({ fromLocation, toLocation }) => {
     const key = toLocation.state.__TSR_key;
     current = key;
-    if (key && key !== fromLocation?.state.__TSR_key) arrive(key);
+    // The router's own first render may have sent a reloaded page to its top.
+    if (key && (reloaded || key !== fromLocation?.state.__TSR_key)) arrive(key);
+    reloaded = false;
   });
   const onPageHide = () => {
     leave(current);
@@ -188,7 +201,7 @@ export function watchReturnedPages(
     }
   };
   window.addEventListener("pagehide", onPageHide);
-  if (options.reloaded && current) arrive(current);
+  if (reloaded && current) arrive(current);
   return () => {
     stopLeaving();
     stopArriving();

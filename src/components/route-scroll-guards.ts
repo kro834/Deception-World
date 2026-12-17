@@ -10,7 +10,7 @@ import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { isScrollIntent, scheduleDossierFrame, SCROLL_KEYS } from "@/lib/dossier-anchor-frame";
 import { isWorldReadingSection } from "@/lib/world-reading-section";
 import { parseDreamReaderHash } from "@/lib/dream-reader-hash.js";
-import { holdsReturnedFoot, watchReturnedPages } from "@/lib/route-return-position";
+import { holdsReturnedFoot, reloadedPlace, watchReturnedPages } from "@/lib/route-return-position";
 import { readRiderReturn, retireUnrelatedRiderReturn } from "./world/rider-return-state";
 
 // Capture the initiating card even if this is the first press and its
@@ -523,7 +523,7 @@ export function AppGuards() {
   const savedWindow = useElementScrollRestoration({
     getElement: () => (typeof window === "undefined" ? undefined : window),
   });
-  const [reloadTarget] = useState(() => reloadPosition(savedWindow));
+  const [reloadTarget] = useState(() => reloadPosition(savedWindow ?? reloadedPlace()));
   const reloadArrival = useRef(reloadTarget !== null);
   const locationHash = useRouterState({ select: (state) => state.location.hash });
   const previousPathname = useRef<string | null>(null);
