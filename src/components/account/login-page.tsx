@@ -1,6 +1,13 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, LogOut } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import { authClient, GROK_PROVIDERS, signIn, signOut } from "@/lib/auth/client";
 import { SITE_PASSWORD_MAX, SITE_PASSWORD_MIN } from "@/lib/auth/email-password";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -147,9 +154,20 @@ export function Login() {
             この環境ではログインを利用できません。
           </p>
         ) : isPending ? (
-          <p className="dw-account-status" role="status">
-            ログイン状態を確認しています。
-          </p>
+          // As tall as the choices that nearly always follow: the card is
+          // centred, so it would otherwise grow and move when they arrive.
+          <div
+            className="dw-account-checking"
+            style={
+              loginMode === "broker"
+                ? ({ "--dw-acc-choices": GROK_PROVIDERS.length } as CSSProperties)
+                : undefined
+            }
+          >
+            <p className="dw-account-status" role="status">
+              ログイン状態を確認しています。
+            </p>
+          </div>
         ) : sessionError ? (
           <div className="dw-account-actions">
             <p className="dw-account-error" role="alert">
