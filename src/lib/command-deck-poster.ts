@@ -83,15 +83,23 @@ export function observeCommandDeckLead(image: HTMLImageElement) {
   const view = image.ownerDocument.defaultView;
   if (!view?.ResizeObserver) return;
   const { width, height } = COMMAND_DECK_LEAD_POSTER;
-  const observer = new view.ResizeObserver(([entry]) => {
-    const box = entry.contentRect;
-    const slot = Math.min(box.width, (box.height * width) / height);
+  let slot = 0;
+  let timer = 0;
+  const upgrade = () => {
     if (!slot || !image.complete || !image.naturalWidth || !image.currentSrc) return;
     const current = prints.find(([path]) => image.currentSrc.endsWith(path));
     const need = Math.min(width, Math.ceil(slot * view.devicePixelRatio));
     if (!current || current[1] >= need) return;
     const sources = printSources(need);
     if (image.srcset !== sources) image.srcset = sources;
+  };
+  // Turning a tablet lays the page out with the new height and the old width
+  // for a moment. An upgrade is never taken back, so wait for the size to hold.
+  const observer = new view.ResizeObserver(([entry]) => {
+    const box = entry.contentRect;
+    slot = Math.min(box.width, (box.height * width) / height);
+    view.clearTimeout(timer);
+    timer = view.setTimeout(upgrade, 150);
   });
   // A load can precede the resize notification on rotation. Ask for fresh
   // geometry even if a request was pending at the last measurement.
@@ -103,6 +111,7 @@ export function observeCommandDeckLead(image: HTMLImageElement) {
   image.addEventListener("load", remeasure);
   return () => {
     observer.disconnect();
+    view.clearTimeout(timer);
     image.removeEventListener("load", remeasure);
   };
 }
