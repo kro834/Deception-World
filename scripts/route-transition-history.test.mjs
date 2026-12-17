@@ -415,6 +415,7 @@ function mount(
       if (name === "@/lib/asset-loader")
         return { preloadAssets: warmAssets ?? (async () => undefined) };
       if (name === "@/lib/dossier-arrival-follow") return { settleArrivalsOnScroll: () => {} };
+      if (name === "@/lib/route-return-position") return { watchReturnedPages: () => {} };
       if (name === "@/lib/world-reading-section") return { isWorldReadingSection };
       if (name === "@/lib/dream-reader-hash.js") return { parseDreamReaderHash };
       if (name === "@/lib/chunk-retry.js") return { failedChunkUrl, loaderChunkUrl };

@@ -10,6 +10,7 @@ import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { isScrollIntent, scheduleDossierFrame, SCROLL_KEYS } from "@/lib/dossier-anchor-frame";
 import { isWorldReadingSection } from "@/lib/world-reading-section";
 import { parseDreamReaderHash } from "@/lib/dream-reader-hash.js";
+import { watchReturnedPages } from "@/lib/route-return-position";
 import { readRiderReturn, retireUnrelatedRiderReturn } from "./world/rider-return-state";
 
 // Capture the initiating card even if this is the first press and its
@@ -652,6 +653,20 @@ export function AppGuards() {
     if (!reloadTarget) return;
     return restoreReloadPosition(reloadTarget, DETAIL_ROUTE.test(window.location.pathname));
   }, [reloadTarget]);
+
+  // Back/Forward to a page whose chunks this document has not loaded yet. The
+  // button a dossier was opened from is a more exact landmark than its offset.
+  useEffect(
+    () =>
+      watchReturnedPages(router, {
+        watchInput: (onInput) => {
+          const stops = [watchReadingInput(onInput), watchSkipActivation(onInput)];
+          return () => stops.forEach((stop) => stop());
+        },
+        skip: () => readRiderReturn()?.viewportFraction != null,
+      }),
+    [router],
+  );
 
   // A dossier's arrival is clock-timed: the first scroll settles what is
   // still below the first screen (src/lib/dossier-arrival-follow.ts).
