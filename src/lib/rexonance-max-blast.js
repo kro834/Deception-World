@@ -605,8 +605,9 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
      * already drawn at 0, 0, W, H of `ctx` (figure space): MAX replaces it
      * from the blast. `clock`: seconds (the flames' own motion); `bounds`:
      * the canvas's reach about the figure ([left, top, right, bottom],
-     * figure px), inside which the flames, the glows and the ring stay. */
-    draw(ctx, u, standard, max, clock = 0, bounds = null) {
+     * figure px), inside which the flames, the glows and the ring stay;
+     * `flashes`: false, its flash stays dark (one shone a moment ago). */
+    draw(ctx, u, standard, max, clock = 0, bounds = null, flashes = true) {
       reachL = bounds ? bounds[0] : -Infinity;
       reachT = bounds ? bounds[1] : -Infinity;
       reachR = bounds ? bounds[2] : Infinity;
@@ -839,7 +840,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       // armour's plates and the sparks thrown out.
       if (u >= MAX_BLAST.burst && u < MAX_BLAST.debris[1]) {
         const t = (u - MAX_BLAST.burst) / (MAX_BLAST.debris[1] - MAX_BLAST.burst);
-        const flash = maxBlastFlash(u);
+        const flash = flashes ? maxBlastFlash(u) : 0;
         ctx.globalCompositeOperation = "lighter";
         if (flash > 0.004) {
           // (A pale core over the figure, in a wide forest-green bloom.)

@@ -2574,22 +2574,36 @@ test("deferred burn setup never paints offscreen or touches a reused Lab runway"
   }
 });
 
-test("a resting MAX or ULTRA keeps the fire moving only while its sheet is here and its flames are alive", async (test) => {
+test("risen past the kindle, MAX's and ULTRA's fire waits for its sheet, plays to its end at rest and stands still", async (test) => {
   for (const form of ["max", "ultra"]) {
-    let q = 0.94;
+    let q = 0.85;
     const t = await directScene(test, form, "scroll", () => q);
-    const advance = () => {
-      for (let i = 0; i < 45 && t.frames.size; i++) t.flush();
+    const advance = (most = 45) => {
+      for (let i = 0; i < most && t.frames.size; i++) t.flush();
     };
+    const scrollTo = (next) => {
+      q = next;
+      t.listeners.get("window:scroll")();
+      advance();
+    };
+    // Longer than either change, at the 16.7 ms a frame counts here.
+    const WHOLE = 400;
+    const exactArt = () => t.drawCalls.at(-1).source === `/${form}.webp`;
     advance();
+    scrollTo(0.94);
     assert.equal(t.frames.size, 0, form + " cannot burn while the painting is pending");
     t.requests[0].onload();
     await settleImages();
     advance();
-    assert.ok(t.frames.size, form + " starts flowing on load, without a scroll");
-    q = 0.971; // The flames have died, but both progress windows are still open.
-    t.listeners.get("window:scroll")();
+    // (Its painter is made in idle time.)
+    await until(() => t.frames.size, form + " painter ready");
     advance();
+    assert.ok(t.frames.size, form + " starts flowing on load, without a scroll");
+    assert.equal(t.runway.dataset.rznPhase, "evolve");
+    // At rest it plays on to its end: the exact art, and nothing more to draw.
+    advance(WHOLE);
+    assert.equal(t.frames.size, 0, form + " goes out by itself");
+    assert.ok(exactArt(), form + " stands in its exact art");
     // Leave before the one calm repaint and return to the same position.
     t.near(false);
     t.tick(300);
@@ -2599,26 +2613,39 @@ test("a resting MAX or ULTRA keeps the fire moving only while its sheet is here 
     assert.ok(t.timers.size, "the missed calm repaint is scheduled on re-entry");
     t.tick(300); // the calm repaint
     assert.equal(t.frames.size, 0, form + " settles after the last flame");
-    q = form === "max" ? 0.9696 : 0.9682;
-    t.listeners.get("window:scroll")();
-    advance();
-    assert.equal(t.frames.size, 0, "only the progress-driven glow remains");
-    if (form === "max") {
-      q = 0.903;
-      t.listeners.get("window:scroll")();
-      advance();
-      assert.equal(t.frames.size, 0, "the reactor has kindled but the heat is not moving yet");
-    } else {
-      q = 0.968;
-      t.listeners.get("window:scroll")();
-      advance();
-      assert.ok(t.frames.size, "the last visible embers still move");
-    }
-    q = 0.94;
-    t.listeners.get("window:scroll")();
-    advance();
+    assert.ok(exactArt());
+    // Scrolled back into it, it goes on from there to its end again.
+    scrollTo(0.92);
     assert.ok(t.frames.size, form + " flows again on the way back");
+    advance(WHOLE);
+    assert.equal(t.frames.size, 0);
+    assert.ok(exactArt());
+    // Back under the kindle the standard suit stands, without a flame.
+    t.drawCalls.length = 0;
+    scrollTo(0.88);
+    assert.ok(!exactArt());
+    // At the runway's end in one scroll: the whole change, then finished.
+    scrollTo(1);
+    assert.ok(t.frames.size, form + " is not skipped by a flick to the end");
+    assert.equal(t.runway.dataset.rznFormComplete, undefined);
+    advance(WHOLE);
+    assert.equal(t.frames.size, 0);
+    assert.equal(t.runway.dataset.rznFormComplete, "true");
+    assert.ok(exactArt());
   }
+});
+
+test("MAX or ULTRA come upon past the kindle stands in its exact art, without a change to wait for", async (test) => {
+  for (const form of ["max", "ultra"])
+    for (const at of [0.94, 1]) {
+      const t = await directScene(test, form, "scroll", at);
+      t.requests[0].onload();
+      await settleImages();
+      for (let i = 0; i < 45 && t.frames.size; i++) t.flush();
+      assert.equal(t.frames.size, 0, `${form} ${at}`);
+      assert.equal(t.drawCalls.at(-1).source, `/${form}.webp`);
+      assert.equal(t.runway.dataset.rznFormComplete, at === 1 ? "true" : undefined);
+    }
 });
 
 test("direct art retries MAX and ULTRA at rest and paints the chosen original without a scroll", async (test) => {

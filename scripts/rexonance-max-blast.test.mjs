@@ -25,6 +25,7 @@ import {
 import { MAX_ENTRY, ULTRA_ENTRY, createRexonanceDirectAssembly } from "../src/lib/rexonance-direct-assembly.js";
 import {
   ASSEMBLY_BEATS,
+  FORM_PLAY_MS,
   MAX_SCROLL_AURA,
   MAX_SCROLL_BLAST,
   ULTRA_SCROLL_BURN,
@@ -509,8 +510,15 @@ test("the scroll: the standard suit-up, then the blast in the form beat, MAX's e
   // MAX is no longer the direct renderer's radial reveal in the scroll.
   assert.match(scene, /return directRexonance && key === "excelsior" && config\.forms\[key\];/);
   assert.match(scene, /const maxSelected = \(\) =>\s*directRexonance && runway\.dataset\.form === "max"/);
-  assert.match(scene, /maxArt && progress > MAX_SCROLL_BLAST\[0\] && images\.figure/);
-  assert.match(scene, /maxBlast\.draw\(context, span\(progress, MAX_SCROLL_BLAST\), images\.figure, maxArt, flameClock\)/);
+  // It is drawn where the change stands (`turn`): on the page its own clock
+  // (rexonance-form-play.js), so it is seen whole and ends whatever the
+  // scroll does; in the lab the playhead itself.
+  assert.match(scene, /const turn = turnAt\(progress\);/);
+  assert.match(scene, /directRexonance && !config\.directProgress\s*\? createFormPlay\(/);
+  assert.match(scene, /max: \{ span: MAX_SCROLL_BLAST, ms: FORM_PLAY_MS\.max, flash: MAX_BLAST\.burst \}/);
+  assert.ok(FORM_PLAY_MS.max >= 2500 && FORM_PLAY_MS.max <= 4500);
+  assert.match(scene, /maxArt && turn > MAX_SCROLL_BLAST\[0\] && images\.figure/);
+  assert.match(scene, /maxBlast\.draw\(context, span\(turn, MAX_SCROLL_BLAST\), images\.figure, maxArt, flameClock, null, flash\)/);
   // (Made and registered in idle time before the blast, like ULTRA's burn.)
   assert.match(scene, /maxArt && !maxBlast && !maxWarming && images\.figure && progress > ULTRA_BURN_WARM/);
   assert.match(scene, /maxBlast\?\.dispose\(\)/);

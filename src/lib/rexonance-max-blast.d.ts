@@ -43,6 +43,7 @@ export function createRexonanceMaxBlast(
     max: CanvasImageSource | null,
     clock?: number,
     bounds?: ArrayLike<number> | null,
+    flashes?: boolean,
   ): void;
   resetHeat(): void;
   prepare(standard: CanvasImageSource, max: CanvasImageSource): void;

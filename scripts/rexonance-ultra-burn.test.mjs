@@ -27,7 +27,12 @@ import {
   ULTRA_ENTRY_MORE,
   createRexonanceDirectAssembly,
 } from "../src/lib/rexonance-direct-assembly.js";
-import { ASSEMBLY_BEATS, ULTRA_SCROLL_AURA, ULTRA_SCROLL_BURN } from "../src/lib/rexonance-resonance.js";
+import {
+  ASSEMBLY_BEATS,
+  FORM_PLAY_MS,
+  ULTRA_SCROLL_AURA,
+  ULTRA_SCROLL_BURN,
+} from "../src/lib/rexonance-resonance.js";
 import { RAMP_CLEAN, RAMP_SOOTY } from "../src/lib/rexonance-fire/fire-tuning.js";
 import { REXONANCE_MOVIE_CLIPS } from "../src/lib/rexonance-movie-clips.ts";
 import {
@@ -478,13 +483,16 @@ test("the scroll burns inside the form beat and is out before the exact ULTRA ar
   assert.match(scene, /createRexonanceUltraBurn\(document, config\.size, config\.core, coarse\.matches\)/);
   // (MAX's exact art lands the same way: rexonance-max-blast.test.mjs.)
   assert.match(scene, /const finalArt = ultraArt \?\? maxArt;/);
-  assert.match(scene, /finalArt && progress >= B\.form\[1\]/);
-  assert.match(scene, /ultraArt && progress > ULTRA_SCROLL_BURN\[0\] && images\.figure/);
+  // (`turn`: where the change stands, on the page's own clock for it.)
+  assert.match(scene, /finalArt && turn >= B\.form\[1\]/);
+  assert.match(scene, /ultraArt && turn > ULTRA_SCROLL_BURN\[0\] && images\.figure/);
+  assert.match(scene, /ultra: \{ span: ULTRA_SCROLL_BURN, ms: FORM_PLAY_MS\.ultra \}/);
+  assert.ok(FORM_PLAY_MS.ultra >= 2500 && FORM_PLAY_MS.ultra <= 4500);
   assert.doesNotMatch(scene, /rexonance-ultra-assembly/);
   // ULTRA's completion light blooms in with the fire, whole by its end (the
   // other forms' completion light is untouched).
   assert.ok(ULTRA_SCROLL_AURA[0] > ULTRA_SCROLL_BURN[0] && ULTRA_SCROLL_AURA[1] <= ASSEMBLY_BEATS.form[1]);
-  assert.match(scene, /ultraArt \? Math\.round\(50 \* smooth\(span\(progress, ULTRA_SCROLL_AURA\)\)\) : 0/);
+  assert.match(scene, /ultraArt \? Math\.round\(50 \* smooth\(span\(turn, ULTRA_SCROLL_AURA\)\)\) : 0/);
   assert.match(scene, /setProperty\?\.\("--rzn-ultra-kindle"/);
   const css = read("src/styles-rexonance-zenith.css");
   const rules = css.match(/[^{}]*\{[^{}]*--rzn-ultra-kindle[^{}]*\}/g) ?? [];
