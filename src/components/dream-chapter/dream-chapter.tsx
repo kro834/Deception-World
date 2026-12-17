@@ -598,7 +598,7 @@ function CharacterDialog({
     if (!dialog || !character) return;
     linkDismissed.current = false;
     // Back closes only this file (owner, 2026-12-12); claimed before the lock.
-    const releaseEntry = claimDreamDialogEntry(router);
+    const releaseEntry = claimDreamDialogEntry(router, openedByKeyboard ? trigger : null);
     if (!dialog.open) dialog.showModal();
     const unlockViewport = lockDreamViewport();
     const stopSettling = settlePickupScroll(
@@ -922,7 +922,7 @@ function DolminenceDialog({
     if (!dialog || !record) return;
     linkDismissed.current = false;
     // Back closes only this file (owner, 2026-12-12); claimed before the lock.
-    const releaseEntry = claimDreamDialogEntry(router);
+    const releaseEntry = claimDreamDialogEntry(router, openedByKeyboard ? trigger : null);
     if (!dialog.open) dialog.showModal();
     const unlockViewport = lockDreamViewport();
     const stopSettling = settlePickupScroll(
