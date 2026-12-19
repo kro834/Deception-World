@@ -6,6 +6,7 @@ import { chromium, webkit } from "playwright";
 import sharp from "sharp";
 import { TELOBOROS_RX_FIGURE, TELOBOROS_RX_UNDERSUIT } from "../src/lib/teloboros-rx-suit.ts";
 import { checkedUrl } from "./browser-guard.mjs";
+import { runBrowserEngines } from "./helpers/browser-engines.mjs";
 
 const url = new URL("/rexonance-saga-s-quasar", checkedUrl(process.env.BASE_URL || "http://127.0.0.1:4273")).href;
 const preview = new URL(url);
@@ -324,7 +325,7 @@ async function checkChapterHash(browser, profile, name) {
   }
 }
 
-for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["webkit", webkit, 390, 844]]) {
+async function verifyAssembly([name, engine, width, height]) {
   const browser = await engine.launch(name === "chrome" ? { channel: "chrome", args: ["--disable-back-forward-cache"] } : {});
   try {
     const profile = { viewport: { width, height }, hasTouch: true, isMobile: true };
@@ -738,3 +739,8 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await browser.close();
   }
 }
+
+await runBrowserEngines(
+  [["chrome", chromium, 320, 568], ["webkit", webkit, 390, 844]],
+  verifyAssembly,
+);
