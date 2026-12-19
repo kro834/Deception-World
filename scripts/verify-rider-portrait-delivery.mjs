@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { stat } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { chromium, devices, webkit } from "playwright";
 import sharp from "sharp";
 import {
@@ -111,7 +112,7 @@ try {
           const variants = RIDER_PORTRAIT_IMAGES[source].variants;
           const picked = variants.find(({ path }) => path === image.effective);
           assert.ok(picked, image.effective);
-          const meta = await sharp(publicFile(image.effective).pathname).metadata();
+          const meta = await sharp(fileURLToPath(publicFile(image.effective))).metadata();
           assert.ok(image.width > 0 && image.height > 0, `${id} has a painted frame`);
           if (ipad) assert.equal(image.fit, "contain");
           const fit = ipad && image.fit === "contain" ? Math.min : Math.max;

@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { readLocalHistoryReturn, rememberLocalHistoryReturn } from "@/lib/local-history-return";
 import { readDeckSelection, saveDeckSelection } from "@/lib/command-deck-selection";
+import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import {
   COMMAND_DECK_LEAD_POSTER,
   commandDeckArtworkSizes,
@@ -797,6 +798,10 @@ export function CommandDeck({
     }
   }, [rememberSelection, show]);
 
+  // A newer selection can supersede a poster whose request has never settled.
+  // Stop only the discarded print, keeping the visible and fading frames live.
+  useEffect(() => watchRemovedImages(rootRef.current), []);
+
   useEffect(() => {
     setInteractive(true);
     // Arrived from the title's 作品を選ぶ by keyboard: its link is gone.
@@ -1013,7 +1018,12 @@ export function CommandDeck({
     if (!start || start.pointerId !== event.pointerId) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
-    if (Math.abs(dx) >= 36 && Math.abs(dx) > 1.5 * Math.abs(dy)) turnArt(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) >= 36 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+      // This gesture changes the poster without a click or a focus change.
+      // Only a completed swipe supersedes a pending menu, never a scroll.
+      document.dispatchEvent(new CustomEvent("deception-world:deck-poster-swipe"));
+      turnArt(dx < 0 ? 1 : -1);
+    }
   };
   const moveWorkTab = (event: KeyboardEvent<HTMLAnchorElement>, index: number) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)

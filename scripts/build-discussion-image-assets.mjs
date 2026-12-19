@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
+import { EPISODE_TEASER_PRINTS } from "../src/lib/episode-teaser-images.ts";
 import {
   EPISODE_THUMBNAILS,
   LAUNCHER_TILE_IMAGES,
@@ -25,6 +26,7 @@ import { META_UNITAS_ARTWORK } from "../src/lib/meta-unitas-saga-artwork.ts";
 import { INDEX_ART_IMAGES } from "../src/lib/record-images.ts";
 import { FORM_RECORD_IMAGES } from "../src/lib/record-form-images.ts";
 import { GALLERY_WORK_IDS } from "../src/lib/gallery-route-search.ts";
+import { tourCoverPrints } from "../src/components/gallery-tours/tour-data.ts";
 import { discussionEpisodeImage } from "../src/lib/discussion/contract.ts";
 import { discussionGalleryTarget } from "../src/lib/discussion/registry.ts";
 import { archiveForms, REXONANCE_REPLACEMENTS } from "./build-archive-thumbs.mjs";
@@ -125,6 +127,9 @@ for (const sets of [
 ])
   relatedImageSets(sets);
 
+// Login returns match a missing teaser by its tab before mounting the panel.
+for (const [source, print] of EPISODE_TEASER_PRINTS) sameArtwork(source, print);
+
 for (const { archive, art, id, thumb } of archiveForms())
   sameArtwork(REXONANCE_REPLACEMENTS[`${archive}:${id}`] ?? art, thumb);
 
@@ -144,6 +149,9 @@ const galleryHashes = new Map();
 for (const item of gallery.items) {
   if (!galleryIds.has(item.id)) continue;
   const target = discussionGalleryTarget(item.id);
+  for (const print of tourCoverPrints(item.id)) {
+    if (isPublishedFile(print.path)) explicitTargets.set(print.path, target);
+  }
   if (!galleryHashes.has(item.sourceSha256)) galleryHashes.set(item.sourceSha256, target);
   for (const { path, sha256 } of item.variants) {
     if (!isPublishedFile(path)) continue;

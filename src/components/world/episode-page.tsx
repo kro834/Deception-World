@@ -1,4 +1,5 @@
 import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion-shell";
+import { retireEpisodePictureReturn } from "@/components/discussion/discussion-anchor";
 import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discussion/contract";
 import {
   Fragment,
@@ -28,6 +29,7 @@ import { episodeThumbnail } from "@/lib/thumbnail-images";
 import { dossierImage } from "@/lib/dossier-images";
 import { watchArtworkStage } from "@/lib/artwork-stage-gestures";
 import { useImageRecovery } from "@/lib/image-recovery";
+import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import { castTurn, type CastPair } from "@/lib/cast-side-pairs";
 import { CastTurnCard } from "@/components/turn-card/turn-face";
 import { CastTurnEdge } from "@/components/turn-card/turn-edges";
@@ -120,10 +122,12 @@ function GlimpseSwitcher({
     const preview = () => {
       if (!thumb.naturalWidth || picture.naturalWidth) return;
       stage.style.setProperty("--ep-preview", 'url("' + thumb.currentSrc + '")');
+      stage.style.setProperty("--ep-preview-position", picture.style.objectPosition);
       stage.dataset.preview = "";
     };
     const clear = () => {
       stage.style.removeProperty("--ep-preview");
+      stage.style.removeProperty("--ep-preview-position");
       delete stage.dataset.preview;
     };
     preview();
@@ -151,13 +155,17 @@ function GlimpseSwitcher({
   }, [discussionEnabled, glimpses]);
   const count = glimpses.length;
   const showTabs = count > 1 || !fullFrame;
+  const chooseStill = (next: number) => {
+    retireEpisodePictureReturn(window);
+    setIndex(next);
+  };
   // The step buttons and a swipe change the picture while focus stays where
   // it was, so the new picture is announced: its label and its place.
   // Tabs announce themselves and write nothing here.
   const [announced, setAnnounced] = useState("");
   const go = (next: number) => {
     const target = (next + count) % count;
-    setIndex(target);
+    chooseStill(target);
     setAnnounced(`${glimpses[target].label} ${target + 1} / ${count}`);
   };
   const stageRef = useRef<HTMLDivElement>(null);
@@ -180,7 +188,7 @@ function GlimpseSwitcher({
     if (next == null) return;
     event.preventDefault();
     const target = (next + count) % count;
-    setIndex(target);
+    chooseStill(target);
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[target]?.focus();
   };
 
@@ -204,11 +212,17 @@ function GlimpseSwitcher({
               aria-controls={`${baseId}-panel`}
               tabIndex={i === index ? 0 : -1}
               className={i === index ? "is-active" : undefined}
-              onClick={() => setIndex(i)}
+              onClick={(event) => event.isTrusted ? chooseStill(i) : setIndex(i)}
             >
               <img
                 src={glimpse.thumbnail ?? glimpse.src}
                 {...(glimpse.thumbnail ? {} : lightStill(glimpse.src))}
+                onError={!fullFrame && glimpse.thumbnail ? (event) => {
+                  const tab = event.currentTarget;
+                  if (tab.isConnected && navigator.onLine !== false &&
+                      tab.getAttribute("src")?.split("?")[0] === glimpse.thumbnail)
+                    tab.src = lightStill(glimpse.src).srcSet ?? glimpse.src;
+                } : undefined}
                 alt=""
                 width={glimpse.width}
                 height={glimpse.height}
@@ -484,6 +498,9 @@ export function EpisodePage({ no }: { no: string }) {
   const castId = useId();
   const castGroup = useTurnGroup<HTMLUListElement>();
   const mainRef = useRef<HTMLElement>(null);
+  // A switch removes the previous still immediately, including while offline.
+  // The page itself also survives navigation to the following episode.
+  useEffect(() => watchRemovedImages(mainRef.current), []);
   // The current still and its rail can fail independently of the covers.
   useImageRecovery(mainRef, ".ep-hero-art img, .ep-neighbour-art img, .ep-glimpse img");
   const router = useRouter();
@@ -541,7 +558,7 @@ export function EpisodePage({ no }: { no: string }) {
           <img
             key={page.key.src}
             src={page.key.src}
-            {...episodeThumbnail(page.key.src)}
+            {...episodeThumbnail(page.key.src, "hero")}
             sizes={episodeHeroSizes(page.key)}
             alt={page.key.alt}
             width={page.key.width}

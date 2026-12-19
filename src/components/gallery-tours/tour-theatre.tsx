@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { watchArtworkStage } from "@/lib/artwork-stage-gestures";
+import { releasePendingImage } from "@/lib/release-pending-images.js";
 import type { GalleryArtwork } from "../gallery/gallery-data";
 import { getTourArtwork } from "./tour-data";
 import type { GalleryTour } from "./tour-data";
 
 type ArtworkStatus = "loading" | "ready" | "error";
+const ARTWORK_RESPONSE_LIMIT_MS = 30_000;
 
 /** Each frame owns its loading state, including cached loads and manual retries. */
 function TourArtwork({
@@ -18,11 +20,19 @@ function TourArtwork({
   const [status, setStatus] = useState<ArtworkStatus>("loading");
   const [attempt, setAttempt] = useState(0);
   const imageRef = useRef<HTMLImageElement>(null);
+  const recoveryRef = useRef<HTMLDivElement>(null);
+  const deadlineRef = useRef(0);
   const source = attempt
     ? `${artwork.full}${artwork.full.includes("?") ? "&" : "?"}tour-retry=${attempt}`
     : artwork.full;
   const updateStatus = useCallback(
     (next: ArtworkStatus) => {
+      if (deadlineRef.current) window.clearTimeout(deadlineRef.current);
+      deadlineRef.current = 0;
+      const recovery = recoveryRef.current;
+      if (next === "ready" && recovery?.contains(recovery.ownerDocument.activeElement)) {
+        recovery.closest<HTMLElement>("#gallery-tour-stage")?.focus({ preventScroll: true });
+      }
       setStatus(next);
       onStatus(next);
     },
@@ -31,7 +41,23 @@ function TourArtwork({
 
   useEffect(() => {
     const image = imageRef.current;
-    if (image?.complete) updateStatus(image.naturalWidth > 0 ? "ready" : "error");
+    if (!image) return;
+    if (image.complete) {
+      updateStatus(image.naturalWidth > 0 ? "ready" : "error");
+      return;
+    }
+    // A new frame must clear readiness from a prior visit to this work.
+    updateStatus("loading");
+    const deadline = window.setTimeout(() => {
+      if (imageRef.current !== image) return;
+      // Keep the request alive: a late original can still replace the preview.
+      updateStatus(image.complete && image.naturalWidth > 0 ? "ready" : "error");
+    }, ARTWORK_RESPONSE_LIMIT_MS);
+    deadlineRef.current = deadline;
+    return () => {
+      window.clearTimeout(deadline);
+      if (deadlineRef.current === deadline) deadlineRef.current = 0;
+    };
   }, [source, updateStatus]);
 
   return (
@@ -60,8 +86,12 @@ function TourArtwork({
         height={artwork.height}
         decoding="async"
         draggable={false}
-        onLoad={() => updateStatus("ready")}
-        onError={() => updateStatus("error")}
+        onLoad={(event) => {
+          if (imageRef.current === event.currentTarget) updateStatus("ready");
+        }}
+        onError={(event) => {
+          if (imageRef.current === event.currentTarget) updateStatus("error");
+        }}
       />
       {status === "loading" && (
         <p className="gallery-tour-image-message" role="status">
@@ -69,7 +99,7 @@ function TourArtwork({
         </p>
       )}
       {status === "error" && (
-        <div className="gallery-tour-image-message" role="alert">
+        <div ref={recoveryRef} className="gallery-tour-image-message" role="alert">
           <p>作品を読み込めませんでした。時間をおいて、もう一度お試しください。</p>
           <button
             className="gallery-tour-theatre-button"
@@ -221,7 +251,7 @@ export function GalleryTourTheatre({
     next.decoding = "async";
     next.fetchPriority = "low";
     next.src = nextSource;
-    return () => next.removeAttribute("src");
+    return () => releasePendingImage(next);
   }, [advancing, nextSource]);
 
   useEffect(() => {

@@ -353,6 +353,78 @@ async function verifyEpisodeGalleryKeyboard(page, nextControlKey) {
   assert.ok(stage.y + stage.height <= strip.y);
 }
 
+async function verifyTeaserPrints(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 3,
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  const portrait = "/rider-ruler-enigma.webp";
+  const print = "/episodes/previews/rider-ruler-enigma-288.webp";
+  const brokenPrint = "/episodes/previews/rider-ruler-polaris-288.webp";
+  const large = Promise.withResolvers();
+  const fallback = Promise.withResolvers();
+  let fullRequests = 0;
+  try {
+    await page.route("**/rider-ruler-*.webp*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === portrait) {
+        fullRequests++;
+        await large.promise;
+      } else if (url.pathname === brokenPrint) {
+        await fallback.promise;
+        return route.abort("failed");
+      }
+      await route.continue();
+    });
+    await page.goto(new URL("/world/ep/03#ep-next", base).href, { waitUntil: "domcontentloaded" });
+    await waitForEpisode(page, "03");
+    const next = page.locator("#ep-next");
+    const tabs = next.getByRole("tab");
+    const panel = next.getByRole("tabpanel");
+    await expect(tabs).toHaveCount(7);
+    await tabs.nth(2).scrollIntoViewIfNeeded();
+    const thumb = tabs.nth(2).locator("img");
+    await expect(thumb).toHaveAttribute("src", print);
+    await thumb.evaluate((node) => node.decode());
+    assert.equal(fullRequests, 0, "a teaser tab must not fetch the full portrait");
+    fallback.resolve();
+    await expect(tabs.nth(3).locator("img")).toHaveAttribute("src", "/rider-ruler-polaris.webp");
+    await tabs.nth(3).locator("img").evaluate((node) => node.decode());
+    await tabs.nth(2).tap();
+    const art = panel.locator("img");
+    await expect(art).toHaveAttribute("src", portrait);
+    await expect(panel).toHaveAttribute("data-preview", "");
+    const checkFit = () => panel.evaluate((node) => {
+      const preview = getComputedStyle(node, "::before");
+      const full = getComputedStyle(node.querySelector("img"));
+      return {
+        image: preview.backgroundImage,
+        position: preview.backgroundPosition === full.objectPosition,
+        size: preview.backgroundSize === full.objectFit,
+      };
+    });
+    for (const [width, height] of [[390, 844], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      const visible = await checkFit();
+      assert.ok(visible.image.includes(print) && visible.position && visible.size, JSON.stringify(visible));
+    }
+    large.resolve();
+    await expect(art).toHaveJSProperty("complete", true);
+    await art.evaluate((node) => node.decode());
+    await expect(panel).not.toHaveAttribute("data-preview", "");
+    assert.equal(fullRequests, 1);
+    assert.equal(await art.evaluate((node) => new URL(node.currentSrc).pathname), portrait);
+  } finally {
+    large.resolve();
+    fallback.resolve();
+    await page.close();
+  }
+}
+
 async function verifyStillRecovery(browser) {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
@@ -442,6 +514,8 @@ for (const [engine, options, widths] of [
     await verifyReadingScale(browser, base, waitForEpisode);
     if (process.argv.includes("--scale-only")) continue;
     await verifyStillRecovery(browser);
+    await verifyTeaserPrints(browser);
+    console.log(`${engine.name()} EP.03: small teaser tabs, recovery, full portrait and rotation`);
     console.log(`${engine.name()} EP.06: still and thumbnail recovery, slow switch and phone rotation`);
     await verifyPhoneEpisodeBadge(browser);
     console.log(`${engine.name()} EP.01: portrait menu title and quotes fit the badge`);

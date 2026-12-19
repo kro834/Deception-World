@@ -17,6 +17,9 @@ async function fixture(t, mode) {
       this.attributes = new Map();
       this.removed = [];
       this.srcAssignments = [];
+      this.decodes = 0;
+      if (mode === "network" || mode === "source-error") this.complete = false;
+      if (mode === "cached") this.complete = true;
       this.naturalWidth = 1000;
       if (mode === "events") this.decode = undefined;
       images.push(this);
@@ -37,6 +40,8 @@ async function fixture(t, mode) {
       this.srcAssignments.push(value);
       this.attributes.set("src", value);
       if (mode === "events") queueMicrotask(() => this.onload?.());
+      if (mode === "source-error") this.onerror?.();
+      if (mode === "cached") queueMicrotask(() => this.onload?.());
     }
     get src() {
       return this.attributes.get("src") || "";
@@ -48,12 +53,14 @@ async function fixture(t, mode) {
     }
     removeAttribute(name) {
       this.removed.push(name);
+      if (name === "srcset") this.srcAtSetRemoval = this.src;
       this.attributes.delete(name);
     }
     decode() {
+      this.decodes++;
       if (mode === "sync-throw") throw new Error("decoder threw before returning a promise");
       if (mode === "failure") return Promise.reject(new Error("decoder failed"));
-      if (mode === "pending")
+      if (mode === "pending" || mode === "cached")
         return new Promise((resolve) => {
           finishDecode = resolve;
         });
@@ -64,6 +71,63 @@ async function fixture(t, mode) {
   const loader = await import(`../src/lib/asset-loader.ts?responsive-cleanup=${mode}`);
   return { loader, images, finishDecode: () => finishDecode() };
 }
+
+test("a slow response is never decoded before load, even when its natural width is known", async (t) => {
+  const f = await fixture(t, "network");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const start = async () => {
+    const pending = f.loader.preloadAssets([source], () => {});
+    await new Promise((resolve) => setImmediate(resolve));
+    return { image: f.images.at(-1), pending };
+  };
+  const first = await start();
+  const lateLoad = first.image.onload;
+  assert.equal(first.image.decodes, 0);
+  assert.equal(f.loader.warmedSource(source), selected, "the cover can use the in-flight candidate");
+  assert.equal(f.loader.assetsWarmed([source]), false);
+  t.mock.timers.tick(f.loader.ASSET_REQUEST_TIMEOUT_MS);
+  await first.pending;
+  assert.deepEqual(first.image.srcAssignments, [source, ""], "end the native request explicitly");
+  assert.equal(first.image.srcAtSetRemoval, "", "never expose the fallback when dropping srcset");
+  assert.equal(first.image.srcset, "");
+  assert.equal(first.image.sizes, "");
+  assert.equal(first.image.onload, null);
+  assert.equal(first.image.onerror, null);
+  assert.equal(f.loader.warmedSource(source), source);
+  const retry = await start();
+  lateLoad();
+  assert.notEqual(first.image, retry.image);
+  assert.equal(first.image.decodes, 0, "the retired load cannot start a decode");
+  assert.equal(retry.image.decodes, 0);
+  assert.equal(f.loader.warmedSource(source), selected);
+  retry.image.complete = true;
+  retry.image.onload();
+  await retry.pending;
+  assert.equal(retry.image.decodes, 1);
+  assert.equal(retry.image.srcAtSetRemoval, selected);
+  assert.equal(f.loader.assetsWarmed([source]), true);
+});
+
+test("a complete cached candidate and its load event share one decode", async (t) => {
+  const f = await fixture(t, "cached");
+  const pending = f.loader.preloadAssets([source], () => {});
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.images[0].decodes, 1);
+  assert.equal(f.loader.assetsWarmed([source]), false, "decode must finish before delivery");
+  f.finishDecode();
+  await pending;
+  assert.equal(f.images[0].decodes, 1);
+  assert.equal(f.loader.warmedSource(source), selected);
+  assert.equal(f.loader.assetsWarmed([source]), true);
+});
+
+test("an error during source assignment cannot register a stale candidate", async (t) => {
+  const f = await fixture(t, "source-error");
+  await f.loader.preloadAssets([source], () => {});
+  assert.equal(f.images[0].decodes, 0);
+  assert.equal(f.loader.warmedSource(source), source);
+  assert.equal(f.loader.assetsWarmed([source]), false);
+});
 
 for (const mode of ["decode", "events"]) {
   test(`a successful ${mode} warm-up releases viewport attributes but retains its chosen file`, async (t) => {

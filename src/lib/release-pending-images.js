@@ -10,8 +10,10 @@ export function releasePendingImage(image) {
   if (!image || image.complete !== false) return;
   image.onload = null;
   image.onerror = null;
-  image.removeAttribute("srcset");
+  // WebKit can immediately fetch src when it stops considering srcset.
+  // Retire the fallback first, even on a detached image.
   image.src = "";
+  image.removeAttribute("srcset");
 }
 
 /** Every unfinished <img> in a removed tree (never a connected one: a
@@ -19,4 +21,30 @@ export function releasePendingImage(image) {
 export function releasePendingImages(root) {
   if (!root || root.isConnected || typeof root.querySelectorAll !== "function") return;
   for (const image of root.querySelectorAll("img")) releasePendingImage(image);
+}
+
+/** A frame or gallery can be replaced without leaving the route. Observe just
+ * its stable container. By delivery time moved pictures are connected again. */
+export function watchRemovedImages(root) {
+  const Observer = root?.ownerDocument?.defaultView?.MutationObserver;
+  if (!Observer) return;
+  const release = (records) => {
+    for (const { removedNodes } of records) {
+      for (const node of removedNodes) {
+        if (node.nodeType !== 1 || node.isConnected) continue;
+        if (node.localName === "img") releasePendingImage(node);
+        else if (node.childElementCount) releasePendingImages(node);
+      }
+    }
+  };
+  const observer = new Observer(release);
+  observer.observe(root, { childList: true, subtree: true });
+  return () => {
+    // A final swap and unmount can share a task. Disconnect drops queued
+    // records, and the discarded frame is no longer under the removed root.
+    const pending = observer.takeRecords();
+    observer.disconnect();
+    release(pending);
+    releasePendingImages(root);
+  };
 }

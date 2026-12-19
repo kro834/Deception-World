@@ -44,7 +44,7 @@ type RecoveringImage = Pick<
   | "removeAttribute"
 >;
 
-type RecoveryRoot = Pick<HTMLElement, "addEventListener" | "removeEventListener"> & {
+type RecoveryRoot = Node & {
   querySelectorAll(selector: string): Iterable<RecoveringImage> | ArrayLike<RecoveringImage>;
 };
 
@@ -71,6 +71,19 @@ export function watchImageRecovery(
 ): () => void {
   const retried = new WeakMap<RecoveringImage, string>();
   const pending = new Map<RecoveringImage, { matches: () => boolean; cancel: () => void }>();
+  // Online retries have a short timer. An offline wait can last the entire
+  // visit: discard old slides and closed exhibit frames as soon as they leave.
+  let removals: MutationObserver | undefined;
+  function waitForNetwork(run: () => void) {
+    view.addEventListener("online", run);
+    const Observer = root.ownerDocument?.defaultView?.MutationObserver;
+    if (removals || !Observer) return;
+    removals = new Observer((records) => {
+      if (!records.some((record) => record.removedNodes.length)) return;
+      for (const [image, job] of pending) if (!image.isConnected) job.cancel();
+    });
+    removals.observe(root, { childList: true, subtree: true });
+  }
   const recover = (image: RecoveringImage, pendingAtHydration = false) => {
     const previous = pending.get(image);
     if (previous?.matches()) return;
@@ -96,6 +109,10 @@ export function watchImageRecovery(
       if (timer !== undefined) view.clearTimeout(timer);
       view.removeEventListener("online", run);
       pending.delete(image);
+      if (!pending.size) {
+        removals?.disconnect();
+        removals = undefined;
+      }
     };
     function run() {
       settle();
@@ -120,10 +137,10 @@ export function watchImageRecovery(
     }
     function schedule(wait: number) {
       pending.set(image, { matches, cancel: settle });
-      if (view.navigator.onLine === false) view.addEventListener("online", run);
+      if (view.navigator.onLine === false) waitForNetwork(run);
       else timer = view.setTimeout(() => {
         timer = undefined;
-        if (view.navigator.onLine === false) view.addEventListener("online", run);
+        if (view.navigator.onLine === false) waitForNetwork(run);
         else run();
       }, wait);
     }

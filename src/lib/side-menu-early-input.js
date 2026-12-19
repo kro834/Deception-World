@@ -22,7 +22,14 @@ export function installSideMenuEarlyInput(environment = globalThis.window) {
     usable(input.opener);
   const clear = () => {
     pending = null;
+    environment.removeEventListener("focusin", onFocus, true);
+    environment.removeEventListener("keydown", onOpenerKey, true);
     environment.removeEventListener("keydown", onEscape);
+  };
+  // A Tab key alone can be handled or cancelled. Only an actual change
+  // of focus supersedes the request, even if focus later comes back.
+  const onFocus = (event) => {
+    if (event.isTrusted && event.target !== pending?.opener) clear();
   };
   const onVisibility = () => {
     if (environment.document.hidden) clear();
@@ -35,7 +42,13 @@ export function installSideMenuEarlyInput(environment = globalThis.window) {
     !event.metaKey &&
     !event.shiftKey;
   const onEscape = (event) => {
-    if (event.key === "Escape" && !event.isComposing && plainInput(event)) clear();
+    if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229 && plainInput(event))
+      clear();
+  };
+  // React may stop a key at the hydrating root. Capture only the pending
+  // opener's own Escape. Other controls still get to handle it first.
+  const onOpenerKey = (event) => {
+    if (event.target === pending?.opener) onEscape(event);
   };
   const capture = (event) => {
     if (event.button !== 0 || !plainInput(event)) return;
@@ -52,7 +65,8 @@ export function installSideMenuEarlyInput(environment = globalThis.window) {
       url: environment.location.href,
       keyboard: event.detail === 0,
     };
-    // Listen only while the request is pending. Let other controls handle Escape first.
+    environment.addEventListener("focusin", onFocus, true);
+    environment.addEventListener("keydown", onOpenerKey, true);
     environment.addEventListener("keydown", onEscape);
   };
   const stop = () => {

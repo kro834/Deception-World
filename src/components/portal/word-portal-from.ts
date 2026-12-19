@@ -2,7 +2,7 @@
 // its destination's route cover holds (as the site's own dossier links pass them).
 import { documentArt, pathArt } from "@/lib/record-art";
 import { RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "@/components/world/dossier-nav";
-import { WORLD_EPISODE_NOTES } from "@/components/world/world-annex-data";
+import { episodeRouteMeta } from "@/lib/episode-route-meta";
 import type { WordPortalTerm } from "@/lib/word-portal-terms";
 
 /** The record a name is read in: the return ring's picture and name. */
@@ -10,7 +10,7 @@ export type WordPortalFrom = { art?: string; pos?: string; label: string };
 
 /** The source record of an episode's synopsis. */
 export function wordPortalEpisodeFrom(no: string): WordPortalFrom {
-  const note = WORLD_EPISODE_NOTES.find((item) => item.no === no);
+  const note = episodeRouteMeta(no);
   const art = documentArt({ id: `world-episode-${no}`, category: "story", to: "/world" }, 0);
   return { art: art.src, pos: art.pos, label: note ? `EP.${no} ${note.title}` : `EP.${no}` };
 }

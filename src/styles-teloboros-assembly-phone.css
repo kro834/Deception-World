@@ -110,9 +110,20 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 10px;
-    height: 44px;
+    height: 48px;
   }
   .tb-page #assembly .tb-assembly__actions { display: contents; }
+  /* A failed player leaves its own slot available for the retry notice.
+     No extra line below the console, so the figure doesn't change height. */
+  .tb-page #assembly .tb-assembly__status:not(:empty) {
+    grid-area: 1 / 1;
+    width: 10.5em;
+    margin: 0;
+    line-height: 1.25;
+    letter-spacing: 0;
+    white-space: pre-line;
+    text-wrap: balance;
+  }
   .tb-page #assembly .tb-assembly__actions button[data-assembly-play] {
     grid-column: 1;
     grid-row: 1;
@@ -149,7 +160,6 @@
   @media (prefers-reduced-motion: reduce) {
     .tb-page #assembly .tb-assembly__scroll-hint { display: none; }
   }
-  .tb-page #assembly .tb-assembly__status { font-size: 11px; }
 }
 /* The narrowest phones (320): the kicker's rule gives way to the form pick,
    and the rows close up so the suit stands at 260 px. */
@@ -174,7 +184,8 @@
 @media (max-height: 540px) and (orientation: landscape) {
   /* The notch and the Dynamic Island: the stage keeps clear of both sides. */
   .tb-page #assembly .tb-assembly__sticky {
-    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+    grid-template-columns: minmax(min(252px, 60%), .95fr) minmax(0, 1.05fr);
+    grid-template-rows: minmax(0, 1fr) auto;
     gap: 0 16px;
     padding: 12px max(20px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   }
@@ -196,10 +207,83 @@
     letter-spacing: 0;
   }
   .tb-page #assembly .tb-assembly__phases button > span:first-child { font-size: 11px; line-height: 1; }
-  .tb-page #assembly .tb-assembly__readout p { font-size: 13px; line-height: 1.45; min-height: calc(2 * 1.45em); }
+  /* The zoom button is over the figure now. Keeping its portrait inset
+     here squeezed the description down to four glyphs a line in WebKit. */
+  .tb-page #assembly .tb-assembly__readout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-inline-end: 0;
+    gap: 8px;
+  }
+  .tb-page #assembly .tb-assembly__readout p {
+    max-width: none;
+    font-size: 13px;
+    line-height: 1.45;
+    min-height: calc(2 * 1.45em);
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
   .tb-page #assembly .tb-assembly__percent output { font-size: 26px; }
   .tb-page #assembly .tb-assembly__actions button { font-size: 12px; }
   .tb-page #assembly .tb-assembly__scroll-hint { font-size: 11px; }
+  /* Bring the magnifier over to the seek row beside the instrument.
+     In this layout an overlay at the foot of the figure hides a boot. */
+  .tb-page #assembly .tb-assembly__console { padding: 6px 10px 0; }
+  .tb-page #assembly .tb-assembly__zoom {
+    z-index: 4;
+    inset-inline-start: auto;
+    inset-inline-end: calc(100% + 26px);
+    bottom: 48px;
+    width: 104px;
+    justify-content: center;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .tb-page #assembly .tb-assembly__seek { min-height: 48px; }
+  .tb-page #assembly[data-render="canvas"] .tb-assembly__seek { width: calc(100% - 116px); }
+  /* When playback is unavailable, the seek and the remaining action
+     share one row. The other row holds the retry message. */
+  .tb-page #assembly[data-enhanced="true"] .tb-assembly__controls:has(.tb-assembly__status:not(:empty)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+  }
+  .tb-page #assembly .tb-assembly__seek input { min-width: 0; }
+  .tb-page #assembly .tb-assembly__status:not(:empty) {
+    grid-column: 1 / -1;
+    display: grid;
+    align-content: center;
+    margin: 0;
+    min-height: 48px;
+    line-height: 1.4;
+    white-space: pre-line;
+  }
+}
+/* Keep the two-column instrument and the whole suit inside a 320px-high
+   viewport. Reserve enough room for the last phase without moving the suit. */
+@media (max-height: 360px) and (orientation: landscape) {
+  .tb-page #assembly .tb-assembly__sticky { padding-block: 6px max(6px, env(safe-area-inset-bottom)); }
+  .tb-page #assembly .tb-assembly__eyebrow { margin-bottom: 2px; line-height: 1.25; }
+  .tb-page #assembly h2 { font-size: 26px; margin-bottom: 4px; }
+  .tb-page #assembly .tb-assembly__forms { display: flex; width: fit-content; padding: 2px; }
+  .tb-page #assembly .tb-assembly__phases { margin-top: 5px; }
+  .tb-page #assembly .tb-assembly__console { padding-top: 5px; }
+  .tb-page #assembly .tb-assembly__readout p { font-size: 12px; line-height: 1.35; min-height: calc(3 * 1.35em); }
+  .tb-page #assembly .tb-assembly__percent output { font-size: 22px; }
+  .tb-page #assembly .tb-assembly__actions { gap: 5px; }
+}
+
+/* The site's 0.955 press feedback must leave a target of at least 44px
+   even while the next tap is landing. Keep the effect on the button. */
+@media (pointer: coarse), (max-width: 700px), (max-height: 540px) and (orientation: landscape) {
+  .tb-page #assembly.tb-assembly :is(.tb-assembly__forms, .tb-assembly__phases, .tb-assembly__actions) button,
+  .tb-page #assembly .tb-assembly__zoom {
+    min-height: 48px;
+  }
+  .tb-page #assembly .tb-assembly__actions { min-height: 48px; }
+  .tb-page #assembly .tb-assembly__actions button[data-assembly-play] { min-width: 48px; }
 }
 
 /* ---------- Touch tablets (an iPad either way up) ---------- */

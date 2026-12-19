@@ -23,6 +23,33 @@ export const ILLUSIONCULUM_FORM_IGNITION_MS = 2000;
 /** The runway engine's backing-store budget (rexonance-resonance.js). */
 const RUNWAY_PIXEL_BUDGET = 2_600_000;
 
+// A loaded image is drawable without decode(). Keep synchronous decoder
+// errors on the same failure path as a rejected promise.
+function decodeLoaded(image: HTMLImageElement): Promise<void> {
+  if (!image.naturalWidth) return Promise.reject(new Error("Empty Illusionculum image"));
+  try {
+    return image.decode?.() ?? Promise.resolve();
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
+
+// A decode requested before load keeps a detached transfer alive in
+// Chromium. The existing teardown can cancel a plain pending image.
+function decodeCutout(image: HTMLImageElement) {
+  if (image.complete) return decodeLoaded(image);
+  return new Promise<void>((resolve, reject) => {
+    image.onload = () => {
+      image.onload = image.onerror = null;
+      resolve(decodeLoaded(image));
+    };
+    image.onerror = () => {
+      image.onload = image.onerror = null;
+      reject(new Error("Illusionculum cutout failed"));
+    };
+  });
+}
+
 const ramp = (from: number, to: number, u: number) => {
   const t = Math.max(0, Math.min(1, (u - from) / (to - from)));
   return t * t * (3 - 2 * t);
@@ -48,26 +75,33 @@ export function mountIllusionculumFormIgnition(
   // A new picture that failed to load: the overlay (opaque, over the panel)
   // must not stay on the panel for good, so the hand-off stops waiting.
   let failed = false;
+  let handOffTimer: ReturnType<typeof setTimeout> | undefined;
+  const stopWaiting = () => {
+    clearTimeout(handOffTimer);
+    destination.removeEventListener("load", checkDestination);
+    destination.removeEventListener("error", destinationFailed);
+  };
   const destinationReady = () =>
     failed ||
     Boolean(decoded && destination.complete && destination.naturalWidth && decoded === destination.currentSrc);
   const handOff = () => {
     if (disposed || handedOff || !ended || !destinationReady()) return;
     handedOff = true;
+    stopWaiting();
     onFinish();
   };
   const checkDestination = () => {
     if (!destination.complete || !destination.naturalWidth) return;
     const source = destination.currentSrc;
     const settle = () => {
-      if (disposed || source !== destination.currentSrc) return;
+      if (disposed || handedOff || source !== destination.currentSrc) return;
       decoded = source;
       handOff();
     };
     // decode() can reject for a picture that is loaded all the same (a
     // browser quirk, not a missing file): it is drawable, so it holds the
     // frame; a source swapped meanwhile waits for its own load.
-    void destination.decode().then(settle, () => {
+    void decodeLoaded(destination).then(settle, () => {
       if (destination.complete && destination.naturalWidth) settle();
     });
   };
@@ -87,6 +121,9 @@ export function mountIllusionculumFormIgnition(
     release?.();
     release = undefined;
     handOff();
+    // The cutouts' own deadline ends at the first frame. Bound the separate
+    // wait for a load/decode that never settles, without shortening the burn.
+    if (!handedOff) handOffTimer = setTimeout(destinationFailed, 3200);
   };
 
   const context = canvas.getContext("2d");
@@ -148,7 +185,7 @@ export function mountIllusionculumFormIgnition(
       releasePendingImage(from);
       releasePendingImage(to);
     };
-    Promise.all([from.decode(), to.decode()]).then(() => {
+    Promise.all([decodeCutout(from), decodeCutout(to)]).then(() => {
       if (disposed || ended) return;
       window.clearTimeout(deadline);
       // The old form's field: built once (cached for later switches) before
@@ -160,8 +197,7 @@ export function mountIllusionculumFormIgnition(
 
   return () => {
     disposed = true;
-    destination.removeEventListener("load", checkDestination);
-    destination.removeEventListener("error", destinationFailed);
+    stopWaiting();
     release?.();
   };
 }
@@ -186,25 +222,27 @@ export function mountIllusionculumRunwayIgnition(
   let ended = false;
   let frame = 0;
   const context = canvas.getContext("2d");
+  if (!context) {
+    onFinish();
+    return () => {};
+  }
   const from = new Image();
   const to = new Image();
   from.src = fromSrc;
   to.src = toSrc;
+  let startedAt: number | undefined;
   const finish = () => {
     if (ended) return;
     ended = true;
     window.cancelAnimationFrame(frame);
     window.clearTimeout(deadline);
-    delete runway.dataset.icsBurning;
+    releasePendingImage(from);
+    releasePendingImage(to);
+    if (startedAt !== undefined) delete runway.dataset.icsBurning;
     if (!disposed) onFinish();
   };
   const deadline = window.setTimeout(finish, 3200);
-  if (!context) {
-    finish();
-    return () => {};
-  }
   const coarse = usesTouchBudget(window.matchMedia("(pointer: coarse)").matches);
-  let startedAt = 0;
   let width = 0;
   let height = 0;
   let heightShare = 0.84;
@@ -213,7 +251,7 @@ export function mountIllusionculumRunwayIgnition(
   let bottom = 0.05;
   const tick = (now: number) => {
     if (disposed || ended) return;
-    if (!startedAt) startedAt = now;
+    startedAt ??= now;
     const u = Math.min(1, Math.max(0, (now - startedAt) / ILLUSIONCULUM_FORM_IGNITION_MS));
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -261,6 +299,9 @@ export function mountIllusionculumRunwayIgnition(
   };
   const start = () => {
     if (disposed || ended || runway.dataset.icsBurning) return;
+    // Only the wait for both sheets is bounded. A late arrival still gets
+    // the full burn from its first frame, just like a cached pair.
+    window.clearTimeout(deadline);
     buildIllusionculumFireBody(previous, from, document);
     runway.dataset.icsBurning = "true";
     tick(performance.now());
@@ -269,11 +310,9 @@ export function mountIllusionculumRunwayIgnition(
   // complete now and the burn takes the frame before the engine's next
   // draw shows the new form.
   if (from.complete && from.naturalWidth && to.complete && to.naturalWidth) start();
-  else Promise.all([from.decode(), to.decode()]).then(start, finish);
+  else Promise.all([decodeCutout(from), decodeCutout(to)]).then(start, finish);
   return () => {
     disposed = true;
     finish();
-    releasePendingImage(from);
-    releasePendingImage(to);
   };
 }

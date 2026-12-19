@@ -179,6 +179,10 @@ async function decodeImageAsset(url: string, signal: AbortSignal, priority: Asse
         // Chromium releases its viewport listener without a fallback request.
         // Removing every source instead leaves its native Image listener alive.
         image.src = selected;
+      } else if (image.complete === false) {
+        // As in releasePendingImage: an empty source ends native waiting
+        // in Chromium. Set it before WebKit can fall back to the full art.
+        image.src = "";
       } else image.removeAttribute?.("src");
       image.removeAttribute?.("srcset");
       image.removeAttribute?.("sizes");
@@ -191,17 +195,16 @@ async function decodeImageAsset(url: string, signal: AbortSignal, priority: Asse
       abort();
       return;
     }
-    signal.addEventListener("abort", abort, { once: true });
-    image.onerror = () => finish(false);
-    if (typeof image.decode !== "function") image.onload = () => finish(image.naturalWidth > 0);
-    const responsive = responsiveImage(url);
-    if (responsive.srcSet) {
-      if (responsive.sizes) image.sizes = responsive.sizes;
-      image.srcset = responsive.srcSet;
-    }
-    image.src = url;
-    choosing.set(url, image);
-    if (typeof image.decode === "function") {
+    // Starting decode during a stalled transfer can keep a native image
+    // alive after its URL is cleared. Let load start the decode instead.
+    let decoding = false;
+    const decodeLoaded = () => {
+      if (settled || decoding) return;
+      if (typeof image.decode !== "function") {
+        finish(image.naturalWidth > 0);
+        return;
+      }
+      decoding = true;
       try {
         void image.decode().then(
           () => finish(image.naturalWidth > 0),
@@ -213,7 +216,20 @@ async function decodeImageAsset(url: string, signal: AbortSignal, priority: Asse
         // otherwise a failed image can still be picked by an entry cover.
         finish(false);
       }
+    };
+    signal.addEventListener("abort", abort, { once: true });
+    image.onerror = () => finish(false);
+    image.onload = decodeLoaded;
+    choosing.set(url, image);
+    const responsive = responsiveImage(url);
+    if (responsive.srcSet) {
+      if (responsive.sizes) image.sizes = responsive.sizes;
+      image.srcset = responsive.srcSet;
     }
+    image.src = url;
+    // A complete cache hit needn't wait for a second task. An image backed
+    // only by a decoder may not expose a network-completion flag at all.
+    if (image.complete !== false && typeof image.decode === "function") decodeLoaded();
   });
 }
 

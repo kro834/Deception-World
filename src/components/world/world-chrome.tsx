@@ -450,10 +450,11 @@ function focusSelectedOrbitTab(dial: HTMLElement) {
 
 // Keep keyboard focus clear of the fixed header and dial, including after
 // a resize. Respect the panel's own scroll padding and leave the page alone.
-function revealFocusedMenuRow(panel: HTMLElement) {
+function revealFocusedMenuRow(panel: HTMLElement, headOnly = false) {
   const item = panel.ownerDocument.activeElement;
   if (
-    !item?.matches(":focus-visible") ||
+    !(item instanceof HTMLElement) ||
+    !item.matches(":focus-visible") ||
     !panel.contains(item) ||
     !item.closest(".side-panel-group") ||
     !item.getClientRects().length
@@ -463,9 +464,16 @@ function revealFocusedMenuRow(panel: HTMLElement) {
   const viewport = panel.getBoundingClientRect();
   const top = viewport.top + (parseFloat(style.scrollPaddingTop) || 0);
   const bottom = viewport.bottom - (parseFloat(style.scrollPaddingBottom) || 0);
-  const row = item.getBoundingClientRect();
-  if (row.top < top) panel.scrollTop -= Math.ceil(top - row.top);
-  else if (row.bottom > bottom) {
+  // Focus can arrive while the entrance animation translates the row. Use
+  // the position it will keep, so the correction does not hide it on settle.
+  const row = restingBox(item, panel);
+  if (row.top < top) {
+    // Share the spare height between both edges, without scrolling a row
+    // that is only just covered all the way down to the dial.
+    const room = Math.max(0, bottom - top - (row.bottom - row.top));
+    const clearance = headOnly ? Math.min(SIDE_MENU_BAND_CLEARANCE_PX, room / 2) : 0;
+    panel.scrollTop -= Math.ceil(top + clearance - row.top);
+  } else if (!headOnly && row.bottom > bottom) {
     panel.scrollTop += Math.ceil(Math.min(row.bottom - bottom, row.top - top));
   }
 }
@@ -1504,6 +1512,27 @@ export function SideMenuLayer({
       if (panel.contains(event.target)) {
         followFocusedRow = true;
         revealFocusedMenuRow(panel);
+        const focusedRow = event.target;
+        if (
+          focusedRow instanceof HTMLElement &&
+          focusedRow.closest(".side-panel-group") &&
+          orbitMedia("(orientation: landscape) and (max-height: 560px)") &&
+          !orbitMedia(ORBIT_SIDE_LAYOUT)
+        ) {
+          // On short landscape WebKit viewports, the row can still move
+          // under the header after focusin. Recheck once unless the reader moved on.
+          stopRealignment();
+          alignFrame = window.requestAnimationFrame(() => {
+            alignFrame = window.requestAnimationFrame(() => {
+              if (
+                followFocusedRow &&
+                document.activeElement === focusedRow &&
+                !swipeRef.current &&
+                !orbitPointerRef.current
+              ) revealFocusedMenuRow(panel, true);
+            });
+          });
+        }
         return;
       }
       const announcementDialog = announcementRef.current;

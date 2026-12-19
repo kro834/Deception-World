@@ -169,6 +169,14 @@ const ZEUS_AVOID_SELECTOR = [
   // Pro) and its 自動切替 switch (iPad mini).
   ".chapter-reel > button",
   ".saga-cinema .auto-play",
+  // The open poster viewer has its own controls, not the chapter reel.
+  '.saga-cinema .gallery-dialog[open] .gallery-dots > button',
+  '.saga-cinema .gallery-dialog[open] .gallery-arrow',
+  '.saga-cinema .gallery-dialog[open] .gallery-bottom > a',
+  // Keep both the single diagram and its comparison readable on phones.
+  ".exd-stage .exd-canvas-16x9",
+  ".exd-mini-pill",
+  ".exd-range-bar input",
   ".rxs-comparison-selector select",
   ".rxs-p14-range-labels button",
   "#rxs-p14-baseline",

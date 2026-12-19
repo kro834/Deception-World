@@ -2,6 +2,7 @@
  * seek, play, phases, close-up, forms, the still tiers) over Rexonance's
  * suit-up engine (src/lib/teloboros-rx-engine.ts). Every visible point is a
  * function of progress, never accumulated frame state. */
+import { keepRetriedImport } from "../../lib/chunk-retry.js";
 import { PLAYHEAD, ScrollPlayhead } from "../../lib/scroll-playhead.js";
 import { startUltraStars, ultraStarsAllowed } from "./teloboros-ultra.ts";
 import { createAssemblyMorph } from "./teloboros-assembly-morph.ts";
@@ -106,8 +107,13 @@ export function assemblyEngineProgress(progress: number, form: AssemblyForm) {
   return 0.915 + (p - ULTRA_UPGRADE_BEGIN) * (0.975 - 0.915) / (ULTRA_UPGRADE_END - ULTRA_UPGRADE_BEGIN);
 }
 
+// A rejected engine URL can stay rejected for the document's lifetime.
+// Reuse the recovered module across visits, never the old scene or pose.
+const loadEngine = keepRetriedImport(() => import("../../lib/teloboros-rx-engine.ts"));
+
 type Renderer = {
   prepare(): void;
+  retryImport(online?: boolean): void;
   draw(progress: number, reduced: boolean, detail: boolean): void;
   resize(): void;
   invalidate(): void;
@@ -167,6 +173,7 @@ function makeEngineRenderer(
   let ready = false;
   let failed = false;
   let holdStill = false;
+  let retryRequired = false;
   const sync = () => {
     // Max is the base suit. Only Ultra needs the separately fetched sheet,
     // and its previous paint must not start the clock while a retry is pending.
@@ -176,12 +183,18 @@ function makeEngineRenderer(
       host.dataset.rznLoad === "ready" && host.dataset.rznState === "live" &&
       host.dataset.rznDrawnAt !== undefined && !host.dataset.rznArming &&
       (!holdStill || host.dataset.form !== "ultra" || acceptsPose(Number(host.dataset.rznDrawnAt)));
+    // The still may already be visible after a timeout. Only a rejected
+    // import can offer a manual retry, even though both states are "error".
+    if (status && (nextFailed || failed)) {
+      const message = retryRequired ? "装着演出を読み込めません。\n形態を選んで再試行"
+        : formLoad === "error" && host.dataset.rznLoad === "ready"
+        ? "装着演出を読み込めません。\n「ウルトラ」で再試行" : "";
+      if (status.textContent !== message) status.textContent = message;
+    }
     if (ready === nextReady && failed === nextFailed) return;
     // The still can finish decoding after a retry has already begun.
     if (nextFailed) holdStill = true;
     if (nextFailed || (nextReady && holdStill)) painted = NaN;
-    if (status) status.textContent = formLoad === "error" && host.dataset.rznLoad === "ready"
-      ? "装着演出を読み込めません。「ウルトラ」で再試行" : "";
     ready = nextReady;
     failed = nextFailed;
     onChange(ready, failed);
@@ -199,6 +212,7 @@ function makeEngineRenderer(
   // route cover is up (the entry's own engine is preparing under it).
   let idle = 0;
   let loading = false;
+  let reconnected = false;
   // A chunk that never answers leaves the owner's art, not the stand-ins.
   let stalled = 0;
   const start = () => {
@@ -206,10 +220,18 @@ function makeEngineRenderer(
     if (released || loading || dispose) return;
     if (obscured()) return;
     loading = true;
+    reconnected = false;
     stalled = window.setTimeout(() => {
       if (!released && !dispose) host.dataset.rznLoad = "error";
     }, 15000);
-    void import("../../lib/teloboros-rx-engine.ts").then(
+    // Only a rejection gets one fresh URL. A slow request may still arrive
+    // after the still takes over, and must not start a duplicate download.
+    void loadEngine({
+      attempts: 2,
+      base: import.meta.url,
+      timeoutMs: 0,
+      isCancelled: () => released || obscured(),
+    }).then(
       (engine) => {
         window.clearTimeout(stalled);
         if (released) return;
@@ -244,11 +266,16 @@ function makeEngineRenderer(
     ).catch(() => {
       window.clearTimeout(stalled);
       loading = false;
-      if (!released) host.dataset.rznLoad = "error";
+      if (released) return;
+      retryRequired = !obscured() && !reconnected;
+      host.dataset.rznLoad = "error";
+      sync();
+      // The final offline rejection can arrive just after the online event.
+      if (reconnected) schedule();
     });
   };
   const schedule = () => {
-    if (released || loading || dispose || idle || obscured()) return;
+    if (released || loading || dispose || idle || retryRequired || obscured()) return;
     idle =
       typeof window.requestIdleCallback === "function"
         ? window.requestIdleCallback(start, { timeout: 2500 })
@@ -350,6 +377,13 @@ function makeEngineRenderer(
   resize();
   return {
     prepare: schedule,
+    retryImport(online = false) {
+      if (online && loading && !dispose) reconnected = true;
+      if (!retryRequired) return;
+      retryRequired = false;
+      sync();
+      schedule();
+    },
     draw,
     resize,
     invalidate: () => { painted = NaN; },
@@ -739,6 +773,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   }));
   forms.forEach((button) => listen(button, "click", () => {
     const form = button.dataset.assemblyForm as AssemblyForm;
+    renderer?.retryImport();
     if (form === selected && form === "ultra") {
       renderer?.retryStill();
       if (engineFailed && host.dataset.rznFormLoad === "error")
@@ -798,6 +833,7 @@ export function mountTeloborosAssembly(root: HTMLElement, options: { form: Assem
   });
   listen(window, "resize", () => { needsResize = true; head.reset(); visibility(); });
   listen(document, "visibilitychange", visibility);
+  listen(window, "online", () => renderer?.retryImport(true));
   listen(window, "pageshow", () => { pageHidden = false; needsResize = true; visibility(); });
   listen(window, "pagehide", () => {
     pageHidden = true;

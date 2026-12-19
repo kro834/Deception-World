@@ -59,6 +59,9 @@ function fixture(t) {
     "gallery-viewer-polish",
     "world-reading-recovery",
     "world-theme-video",
+    "world-theme-landing",
+    "word-portal",
+    "ex-saga-driver",
     "world-reading-history",
     "dossier-reading-history",
     "dream-reading-history",
@@ -71,6 +74,7 @@ function fixture(t) {
     "exhibition-discovery",
     "exhibition-tours",
     "saga-cinema-transition",
+    "artwork-recovery-layout",
     "quick-search-recovery",
     "archive-query-hydration",
     "orbit-menu-dossier",
@@ -122,6 +126,8 @@ test("recovery scenarios follow the specific controls and use the loopback previ
   for (const [file, id] of [
     ["src/components/world/world-annex-early-input.ts", "world-reading-recovery"],
     ["src/components/cinematic/theme-video.tsx", "world-theme-video"],
+    ["src/components/cinematic/theme-video.tsx", "world-theme-landing"],
+    ["src/styles-theme-video.css", "world-theme-landing"],
     ["src/components/world/world-annex-sections.tsx", "world-theme-video"],
     ["src/components/world/dossier-orbit.tsx", "dossier-reading-history"],
     ["src/lib/world-reading-section.ts", "world-reading-history"],
@@ -433,6 +439,112 @@ test("browser plans distinguish configurable channels from pinned Chrome and Web
         [id === "saga-cinema-transition" ? "PW_ENGINE" : "PW_BROWSER"]: "chromium",
       });
     }
+  }
+});
+
+test("theme navigation covers both engines including WebKit's fragment focus", (t) => {
+  const { root } = fixture(t);
+  const plan = planChecks({ root, files: ["src/styles-theme-video.css"] });
+  const rows = plan.checks.filter((check) => check.args.includes("scripts/verify-world-theme-landing.mjs"));
+  assert.deepEqual(rows.map((check) => check.id), ["verify-world-theme-landing", "verify-world-theme-landing-webkit"]);
+  assert.deepEqual(rows.map((check) => check.env.PW_ENGINE), ["chromium", "webkit"]);
+  assert.ok(rows.every((check) => check.localOnly && check.requiresProductionBuild));
+});
+
+test("portal text and hit targets follow changes to the shared terms and dossiers", (t) => {
+  const { root } = fixture(t);
+  const script = "scripts/verify-word-portal.mjs";
+  for (const file of [
+    script,
+    "scripts/build-word-portal-world.mjs",
+    "src/lib/word-portal-world.generated.ts",
+    "src/lib/word-portal-dossier.ts",
+    "src/components/portal/word-portal-text.tsx",
+    "src/styles-word-portal.css",
+  ]) {
+    const plan = planChecks({ root, files: [file] });
+    const rows = plan.checks.filter((check) => check.args.includes(script));
+    assert.deepEqual(rows.map((check) => check.env.PW_ENGINE), ["chromium", "webkit"], file);
+    assert.ok(rows.every((check) => check.localOnly && check.requiresProductionBuild));
+    assert.ok(rows.every((check) => check.env.PHASES === "A"));
+    assert.ok(!plan.warnings.some((warning) => warning.includes(script)), file);
+  }
+  const unrelated = planChecks({ root, files: ["src/components/world/world-chrome.tsx"] });
+  assert.ok(!unrelated.checks.some((check) => check.args.includes(script)));
+});
+
+test("cinema and tour recovery run locally in both engines on changes to their controls", (t) => {
+  const { root } = fixture(t);
+  const script = "scripts/verify-artwork-recovery-layout.mjs";
+  for (const file of [
+    script,
+    "scripts/build-gallery-tour-covers.mjs",
+    "public/gallery/tours/g113-704.webp",
+    "public/gallery/tours/g113-640.webp",
+    "src/components/gallery-tours/tour-data.ts",
+    "src/components/gallery-tours/tour-entrance.tsx",
+    "src/components/gallery-tours/tours-page.tsx",
+    "src/components/gallery-tours/tour-theatre.tsx",
+    "src/styles-gallery-tour-theatre.css",
+    "src/components/saga-cinema/saga-cinema.tsx",
+    "src/components/saga-cinema/saga-cinema.css",
+    "src/components/zeus-button.tsx",
+    "src/lib/release-pending-images.js",
+  ]) {
+    const plan = planChecks({ root, files: [file] });
+    const recovery = plan.checks.filter((check) => check.args.includes(script));
+    assert.deepEqual(recovery.map((check) => check.env.PW_ENGINE), ["chromium", "webkit"], file);
+    assert.ok(recovery.every((check) => check.localOnly && check.requiresProductionBuild), file);
+    if (file === "scripts/build-gallery-tour-covers.mjs" || file.startsWith("public/gallery/tours/")) {
+      assert.deepEqual(plan.probeRoutes, ["/gallery-tours"]);
+      assert.deepEqual(plan.warnings, []);
+    }
+    if (file === script) {
+      assert.deepEqual(plan.probeRoutes, ["/gallery-tours", "/saga-cinema"]);
+      assert.deepEqual(plan.warnings, []);
+    }
+  }
+  const unrelated = planChecks({ root, files: ["src/routes/world.tsx"] });
+  assert.ok(!unrelated.checks.some((check) => check.args.includes(script)));
+});
+
+test("EX-SD11 plate changes select both local browser checks, including generated previews", (t) => {
+  const { root, write } = fixture(t);
+  write("scripts/verify-form-signatures.mjs");
+  const script = "scripts/verify-ex-saga-driver.mjs";
+  for (const file of [
+    script,
+    "scripts/build-ex-saga-driver-previews.mjs",
+    "src/components/ex-saga-driver/ex-saga-driver.tsx",
+    "src/components/ex-saga-driver/ex-saga-driver-previews.generated.css",
+    "src/styles-ex-saga-driver.css",
+  ]) {
+    const plan = planChecks({ root, files: [file] });
+    const checks = plan.checks.filter((check) => check.args.includes(script));
+    assert.deepEqual(checks.map((check) => check.env.PW_ENGINE), ["chromium", "webkit"], file);
+    assert.ok(checks.every((check) => check.localOnly && check.requiresProductionBuild));
+    assert.ok(plan.probeRoutes.includes("/ex-saga-driver"), file);
+    assert.deepEqual(plan.warnings, [], file);
+  }
+});
+
+test("an episode cover-only change checks the episode and probes that exact route", (t) => {
+  const { root } = fixture(t);
+  for (const episode of ["06", "07"]) {
+    const plan = planChecks({ root, files: [`public/episodes/${episode}/cover-1344.webp`] });
+    assert.deepEqual(plan.probeRoutes, [`/world/ep/${episode}`]);
+    assert.ok(plan.checks.some((check) => check.id === "verify-episode-reading"));
+    assert.deepEqual(plan.warnings, []);
+  }
+});
+
+test("teaser tabs trigger the seven-tab and comment return episode checks", (t) => {
+  const { root } = fixture(t);
+  for (const file of ["src/lib/episode-teaser-images.ts", "public/episodes/previews/rider-cipher-288.webp"]) {
+    const plan = planChecks({ root, files: [file] });
+    assert.deepEqual(plan.probeRoutes, ["/world/ep/03", "/world/ep/06"]);
+    assert.ok(plan.checks.some((check) => check.id === "verify-episode-reading"));
+    assert.deepEqual(plan.warnings, []);
   }
 });
 

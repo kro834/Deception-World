@@ -145,6 +145,51 @@ test("an offline failure waits for the network to come back", () => {
   assert.equal(view.online.size, 0);
 });
 
+test("offline retries release removed frames before reconnecting, preserving newly attached ones", () => {
+  const view = fakeView({ onLine: false });
+  const root = fakeRoot();
+  let active = false;
+  let notify;
+  class Observer {
+    constructor(callback) {
+      notify = callback;
+    }
+    observe(target, options) {
+      assert.equal(target, root);
+      assert.deepEqual(options, { childList: true, subtree: true });
+      active = true;
+    }
+    disconnect() {
+      active = false;
+    }
+  }
+  root.ownerDocument = { defaultView: { MutationObserver: Observer } };
+  const cleanup = watchImageRecovery(root, "img", view);
+  assert.equal(active, false, "a healthy page has no extra observer");
+  const current = fakeImage({ src: "/now.webp" });
+  root.fail(current);
+  for (let i = 0; i < 10; i++) {
+    const previous = fakeImage({ src: "/old.webp" });
+    root.fail(previous);
+    assert.equal(active, true);
+    previous.isConnected = false;
+    notify([{ removedNodes: [previous] }]);
+    assert.equal(view.online.size, 1, "only the visible picture waits for connectivity");
+  }
+  notify([{ removedNodes: [current] }]);
+  assert.equal(view.online.size, 1, "a moved picture still belongs to the live document");
+  view.goOnline();
+  assert.equal(current.getAttribute("src"), "/now.webp?retry=1");
+  assert.equal(active, false);
+  assert.equal(view.online.size, 0);
+  view.navigator.onLine = false;
+  root.fail(fakeImage({ src: "/next.webp" }));
+  assert.equal(active, true);
+  cleanup();
+  assert.equal(active, false);
+  assert.equal(view.online.size, 0);
+});
+
 test("a new responsive choice cancels the smaller candidate's stale retry", () => {
   const srcset = "/small.webp 360w, /large.webp 720w";
   for (const state of ["loading", "ready", "failed"]) {
@@ -403,9 +448,12 @@ test("the dossier, episode and exhibition pictures are under recovery", () => {
   const shelf = read("src/components/exhibition/exhibition-artwork-browser.tsx");
   assert.match(shelf, /useImageRecovery\(shelfRef\)/);
   assert.match(shelf, /ref=\{shelfRef\}\s+className="exhibition-shelf"/);
+  const finalStage = read("src/components/final-stage/final-stage.tsx");
+  assert.match(finalStage, /useLayoutEffect\(\(\) => \{\s*const region = royalArmourRef\.current;\s*if \(!royalOpen \|\| !region\) return;\s*return watchImageRecovery\(region, "img", window\);\s*\}, \[royalOpen\]\)/);
+  assert.match(finalStage, /useEffect\(\(\) => \{\s*if \(!royalOpen\) return;\s*return watchRemovedImages\(royalArmourRef\.current\);\s*\}, \[royalOpen\]\)/);
+  assert.match(finalStage, /ref=\{royalArmourRef\}\s+id="fst-royal-armour"[^>]*>\s*<SubHeading[^>]*>\s*\{royalOpen && \(\s*<RoyalExhibitLoader/);
   const exhibit = read("src/components/final-stage/royal-exhibit.tsx");
-  assert.match(exhibit, /useImageRecovery\(lensesRef\)/);
-  assert.match(exhibit, /ref=\{lensesRef\}\s+className=\{compare \? "rr-exhibit-lenses/);
+  assert.doesNotMatch(exhibit, /(?:use|watch)ImageRecovery\s*\(/, "the exhibit region already covers its lenses");
   // The original in the exhibition room keeps its own message and button.
   const room = read("src/routes/exhibition.tsx");
   assert.doesNotMatch(room, /useImageRecovery/);

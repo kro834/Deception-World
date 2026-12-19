@@ -14,6 +14,8 @@ import { dossierImage } from "@/lib/dossier-images";
 import { DisplayName } from "@/components/name-text";
 import { rexonanceImage } from "@/lib/rexonance-images";
 import { FORM_RECORD_IMAGES } from "@/lib/record-form-images";
+import { watchImageRecovery } from "@/lib/image-recovery";
+import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import {
   readLocalHistoryReturn,
   rememberLocalHistoryReturn,
@@ -412,6 +414,18 @@ export function FinalStage() {
   }
   const [motionReady, setMotionReady] = useState(false);
   const pageRef = useRef<HTMLElement | null>(null);
+  const royalArmourRef = useRef<HTMLDivElement>(null);
+  // The loading plate, exhibit portrait and lenses all live inside this region.
+  useLayoutEffect(() => {
+    const region = royalArmourRef.current;
+    if (!royalOpen || !region) return;
+    return watchImageRecovery(region, "img", window);
+  }, [royalOpen]);
+  // Release removed requests after the dialog's contents have left the DOM.
+  useEffect(() => {
+    if (!royalOpen) return;
+    return watchRemovedImages(royalArmourRef.current);
+  }, [royalOpen]);
 
   // FAR FROM SAGA is this page's door (2026-10-24): once the page has
   // settled, its entry's chunk and images warm at low priority when idle,
@@ -594,30 +608,41 @@ export function FinalStage() {
     if (!page) return;
     let frame = 0;
     let lastProgress = -1;
+    let pastHero = Infinity;
     const update = () => {
       frame = 0;
-      const viewportHeight = window.visualViewport?.height || window.innerHeight || 1;
+      const visualHeight = window.visualViewport?.height;
+      const viewportHeight = visualHeight || window.innerHeight || 1;
       const progress = Math.min(1, Math.max(0, window.scrollY / viewportHeight));
+      // Cache the end even if the last fraction is too small to repaint.
+      // Without a viewport resize signal keep measuring on each frame.
+      pastHero = visualHeight && progress === 1 ? visualHeight : Infinity;
       if (Math.abs(progress - lastProgress) < 0.002) return;
       lastProgress = progress;
       page.style.setProperty("--rxs-hero-progress", progress.toFixed(3));
     };
     const onScroll = () => {
       if (!frame && document.visibilityState === "visible") {
+        if (pastHero !== Infinity && window.scrollY >= pastHero) return;
         frame = window.requestAnimationFrame(update);
       }
     };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") onScroll();
+    const onViewportChange = () => {
+      pastHero = Infinity;
+      if (frame && document.visibilityState !== "visible") {
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      onScroll();
     };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.visualViewport?.addEventListener("resize", onScroll, { passive: true });
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.visualViewport?.addEventListener("resize", onViewportChange, { passive: true });
+    document.addEventListener("visibilitychange", onViewportChange);
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.visualViewport?.removeEventListener("resize", onScroll);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.visualViewport?.removeEventListener("resize", onViewportChange);
+      document.removeEventListener("visibilitychange", onViewportChange);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [motionReady]);
@@ -1103,7 +1128,13 @@ export function FinalStage() {
             </div>
           </div>
 
-          <div id="fst-royal-armour" role="region" aria-label="装甲部位展示" tabIndex={-1}>
+          <div
+            ref={royalArmourRef}
+            id="fst-royal-armour"
+            role="region"
+            aria-label="装甲部位展示"
+            tabIndex={-1}
+          >
             <SubHeading title="装甲部位展示" />
             {royalOpen && (
               <RoyalExhibitLoader

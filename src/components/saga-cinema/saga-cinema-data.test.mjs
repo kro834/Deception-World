@@ -37,6 +37,7 @@ function fakeClock() {
 function fixture({ decoded = true, width = 853, legacy = false, stalled = false, clock = fakeClock() } = {}) {
   const images = [];
   class Image {
+    decodes = 0;
     constructor() {
       this.naturalWidth = width;
       images.push(this);
@@ -44,10 +45,10 @@ function fixture({ decoded = true, width = 853, legacy = false, stalled = false,
     }
     set src(value) {
       this.source = value;
-      if (legacy) queueMicrotask(() => (decoded ? this.onload() : this.onerror()));
+      if (!stalled) queueMicrotask(() => (legacy && !decoded ? this.onerror() : this.onload()));
     }
     decode() {
-      if (stalled) return new Promise(() => {});
+      this.decodes++;
       return decoded ? Promise.resolve() : Promise.reject(new Error("Offline"));
     }
   }
@@ -152,4 +153,64 @@ test("a slow poster releases its deadline and can continue loading for the next 
   assert.equal(stalled.images[0].source, stalled.SAGA_CINEMA_FILMS[0].image);
   assert.equal(stalled.clock.scheduled.size, 0);
   assert.deepEqual(stalled.clock.cleared, [timerId]);
+});
+
+test("a pending transfer does not begin a decode that could outlive a cancelled request", async () => {
+  const data = fixture({ stalled: true });
+  let shown = false;
+  const ready = data.loadCinemaPoster(0).then(() => { shown = true; });
+  const image = data.images[0];
+  assert.equal(image.decodes, 0);
+  const pixels = Promise.withResolvers();
+  image.decode = () => {
+    image.decodes++;
+    return pixels.promise;
+  };
+  image.onload();
+  await new Promise(setImmediate);
+  assert.equal(image.decodes, 1);
+  assert.equal(shown, false, "a loaded but undecoded poster must stay out of view");
+  pixels.resolve();
+  await ready;
+  assert.equal(shown, true);
+  assert.equal(data.clock.scheduled.size, 0);
+});
+
+test("rapid chapter changes share only each pending poster and its deadline", async () => {
+  for (const legacy of [false, true]) {
+    const data = fixture({ legacy });
+    await Promise.all(Array.from({ length: 24 }, (_, i) => data.loadCinemaPoster(i % 3)));
+    assert.equal(data.images.length, 3);
+    assert.equal(data.clock.scheduled.size, 0);
+    assert.equal(data.clock.cleared.length, 3);
+    await data.loadCinemaPoster(0);
+    assert.equal(data.images.length, 4, "a finished decode is not held by the site");
+
+    const failed = fixture({ legacy, decoded: false });
+    await Promise.all([0, 0].map((index) => assert.rejects(failed.loadCinemaPoster(index))));
+    assert.equal(failed.images.length, 1);
+    await assert.rejects(failed.loadCinemaPoster(0));
+    assert.equal(failed.images.length, 2, "a new choice can retry after failure");
+  }
+});
+
+test("after timeout only a fresh try retires the old download and a late event cannot retire the new one", async () => {
+  const data = fixture({ legacy: true, stalled: true });
+  const first = data.loadCinemaPoster(1);
+  const original = data.images[0];
+  original.complete = false;
+  const late = original.onload;
+  data.clock.fire(1);
+  await assert.rejects(first, /Poster unavailable/);
+  assert.equal(original.source, data.SAGA_CINEMA_FILMS[1].image);
+  const retry = data.loadCinemaPoster(1);
+  assert.equal(data.images.length, 2);
+  assert.equal(original.source, "");
+  late();
+  await new Promise(setImmediate);
+  const joined = data.loadCinemaPoster(1);
+  assert.equal(data.images.length, 2);
+  data.images[1].onload();
+  await Promise.all([retry, joined]);
+  assert.equal(data.clock.scheduled.size, 0);
 });

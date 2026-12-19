@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
+import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
+import sharp from "sharp";
+import targets from "../src/lib/discussion/image-assets.generated.ts";
 import {
   GALLERY_TOURS,
   getGalleryTour,
   getTourArtwork,
   getTourStopIndex,
   normalizeTourSearch,
+  tourCoverPrints,
+  tourFrameSources,
 } from "../src/components/gallery-tours/tour-data.ts";
 
 test("every curated tour has a reachable cover and a complete sequence of existing artworks", () => {
@@ -29,6 +34,41 @@ test("every curated tour has a reachable cover and a complete sequence of existi
       assert.ok(artwork.full && artwork.medium && artwork.thumb, stop.artworkId);
       assert.ok(stop.note.trim().length > 0, stop.artworkId);
     }
+  }
+});
+
+test("both tour frames offer the same intermediate print without changing the original gallery", async () => {
+  const file = (src) => new URL("../public" + src, import.meta.url);
+  for (const { coverId } of GALLERY_TOURS) {
+    const work = getTourArtwork(coverId);
+    const prints = tourCoverPrints(coverId);
+    const original = work.srcSet;
+    const offered = tourFrameSources(work, coverId);
+    assert.deepEqual(
+      prints.map(({ width }) => width),
+      coverId === "g113" ? [640, 704] : [704],
+    );
+    for (const photo of prints) {
+      const bytes = readFileSync(file(photo.path));
+      const image = await sharp(bytes).metadata();
+      assert.equal(image.format, "webp");
+      assert.equal(image.width, photo.width);
+      assert.equal(image.height, Math.round((work.height * image.width) / work.width));
+      assert.ok(bytes.length < statSync(file(work.medium)).size);
+      assert.equal(targets[photo.path], "image:gallery-" + coverId);
+      assert.equal(targets[photo.path], targets[work.full]);
+      assert.ok(offered.srcSet.includes(photo.path + " " + photo.width + "w"));
+      assert.ok(!work.srcSet.includes(photo.path));
+    }
+    for (const candidate of original.split(", ")) assert.ok(offered.srcSet.includes(candidate));
+    assert.equal(work.srcSet, original);
+  }
+  const first = getTourArtwork(GALLERY_TOURS[0].coverId);
+  assert.deepEqual(tourFrameSources(first, "g79"), tourFrameSources(first, first.id));
+  for (const id of ["g79", "g89"]) {
+    const recent = getTourArtwork(id);
+    assert.deepEqual(tourCoverPrints(id), []);
+    assert.equal(tourFrameSources(recent, id).srcSet, recent.srcSet);
   }
 });
 

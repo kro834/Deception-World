@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
+import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import { GalleryTourEntrance } from "./tour-entrance";
 import { GalleryTourTheatre } from "./tour-theatre";
 import { GALLERY_TOURS, getGalleryTour, getTourStopIndex } from "./tour-data";
@@ -102,6 +103,7 @@ export function GalleryToursPage({
   const [progress, setProgress] = useState<TourProgress>({});
   const [storageMessage, setStorageMessage] = useState("");
   const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => watchRemovedImages(mainRef.current), []);
   const focusAfterNavigation = useRef(false);
   const returnTourIdRef = useRef<string | null>(null);
   const nextTourButton = useRef<HTMLButtonElement>(null);

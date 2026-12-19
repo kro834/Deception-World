@@ -10,7 +10,7 @@ import { dossierImage } from "@/lib/dossier-images";
 import { pathArt } from "@/lib/record-art";
 import { wordPortalRouteHash, type WordPortalTerm } from "@/lib/word-portal-terms";
 import { FORM_RECORD_IMAGES } from "@/lib/record-form-images";
-import { WORLD_GLOSSARY, WORLD_LOCATIONS } from "@/components/world/world-annex-data";
+import { WORD_PORTAL_PLATES } from "@/lib/word-portal-plates.generated";
 
 export type WordPortalHeadArt = { src: string; srcSet?: string; sizes?: string; pos: string };
 export type WordPortalHead = {
@@ -70,12 +70,7 @@ function plateHead(term: WordPortalHeadTerm): WordPortalHead | undefined {
       tone: WORLD_TONE,
     };
   }
-  const text =
-    term.kind === "place"
-      ? WORLD_LOCATIONS.find((place) => place.name === term.name)?.text
-      : term.kind === "term"
-        ? WORLD_GLOSSARY.find((entry) => entry.term === term.name)?.body[0]
-        : undefined;
+  const text = WORD_PORTAL_PLATES.get(term.key);
   if (!text) return undefined;
   return { key: term.key, name: term.name, plate: true, text, quotes: [], tone: WORLD_TONE };
 }

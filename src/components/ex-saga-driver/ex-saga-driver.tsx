@@ -1,5 +1,7 @@
-import { Fragment, type CSSProperties, type KeyboardEvent, useId, useRef, useState } from "react";
+import { Fragment, type CSSProperties, type KeyboardEvent, type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
 import { GuardedLink } from "@/components/load-gate";
+import { imageRetrySource, useImageRecovery } from "@/lib/image-recovery";
+import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import {
@@ -17,6 +19,42 @@ import {
 } from "./ex-saga-driver-data";
 
 type StageViewMode = "inspect" | "compare";
+
+// An image can finish before hydration or after a retry. Keep its own
+// preview visible until the matching full-size plate is available.
+function syncPlate(image: HTMLImageElement | null) {
+  image?.toggleAttribute("data-exd-pending", !image.complete || !image.naturalWidth);
+}
+
+function onPlateChange(event: SyntheticEvent<HTMLImageElement>) {
+  syncPlate(event.currentTarget);
+}
+
+// The crossfade keeps a plate mounted. If its one automatic retry failed,
+// React still sees an unchanged src prop when the reader picks it again.
+// Only that explicit selection starts a new attempt at the original URL.
+function reselectPlate(
+  stage: HTMLElement | null,
+  id: ExSagaDriverStateId,
+  side?: "left" | "right",
+) {
+  const selector = side
+    ? `.exd-split-img.is-${side}`
+    : `.exd-stage-plate[data-exd-plate="${id}"] .exd-stage-img`;
+  const image = stage?.querySelector<HTMLImageElement>(selector);
+  if (!image?.complete || image.naturalWidth > 0) return;
+  const src = EX_SAGA_DRIVER_STATES[id].imageSrc;
+  if (image.getAttribute("src") === imageRetrySource(src, 1)) image.setAttribute("src", src);
+}
+
+const plateProps = {
+  width: 1672,
+  height: 941,
+  decoding: "async",
+  ref: syncPlate,
+  onLoad: onPlateChange,
+  onError: onPlateChange,
+} as const;
 
 interface SpiralParticle {
   readonly cx: string;
@@ -135,6 +173,7 @@ export function ExSagaDriverPage() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeStateId, setActiveStateId] = useState<ExSagaDriverStateId>("rexonance");
+  const [inspected, setInspected] = useState<ExSagaDriverStateId[]>(["rexonance"]);
   const [stageMode, setStageMode] = useState<StageViewMode>("inspect");
   const [showHotspots, setShowHotspots] = useState(false);
   const [selectedHotspotIndex, setSelectedHotspotIndex] = useState(0);
@@ -155,6 +194,14 @@ export function ExSagaDriverPage() {
   const evalPanelId = `${baseId}-eval-panel`;
 
   const activeState = EX_SAGA_DRIVER_STATES[activeStateId];
+  const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => watchRemovedImages(stageRef.current), []);
+  // Keep previously inspected images for the crossfade. Only the selected
+  // original and the two live comparison plates are eligible for retry.
+  useImageRecovery(
+    stageRef,
+    stageMode === "inspect" ? `.exd-stage-img[src="${activeState.imageSrc}"]` : ".exd-split-img",
+  );
   const activeHotspot =
     activeState.hotspots[selectedHotspotIndex] ?? activeState.hotspots[0];
   const compareLeft = EX_SAGA_DRIVER_STATES[compareLeftId];
@@ -167,6 +214,8 @@ export function ExSagaDriverPage() {
     EX_SAGA_EFFORT_TIERS[4];
 
   const selectState = (nextId: ExSagaDriverStateId) => {
+    reselectPlate(stageRef.current, nextId);
+    setInspected((ids) => ids.includes(nextId) ? ids : [...ids, nextId]);
     setActiveStateId(nextId);
     setSelectedHotspotIndex(0);
   };
@@ -406,7 +455,7 @@ export function ExSagaDriverPage() {
             </div>
 
             <div className="exd-wide">
-              <div className="exd-stage" data-ambient={activeStateId}>
+              <div ref={stageRef} className="exd-stage" data-ambient={activeStateId}>
                 <div className="exd-stage-toolbar">
                   <div
                     className="exd-pill-group"
@@ -483,18 +532,24 @@ export function ExSagaDriverPage() {
                           const item = EX_SAGA_DRIVER_STATES[stateId];
                           const isCurrent = stateId === activeStateId;
                           return (
-                            <img
+                            <div
                               key={stateId}
-                              src={item.imageSrc}
-                              alt={isCurrent ? item.imageAlt : ""}
-                              aria-hidden={!isCurrent}
-                              width={1672}
-                              height={941}
-                              loading={stateId === "rexonance" ? "eager" : "lazy"}
-                              decoding="async"
-                              className="exd-stage-img"
+                              className="exd-stage-plate"
+                              data-exd-plate={stateId}
                               data-visible={isCurrent}
-                            />
+                            >
+                              {inspected.includes(stateId) && (
+                                <img
+                                  {...plateProps}
+                                  src={item.imageSrc}
+                                  alt={isCurrent ? item.imageAlt : ""}
+                                  aria-hidden={!isCurrent}
+                                  loading={isCurrent ? "eager" : "lazy"}
+                                  className="exd-stage-img"
+                                  data-visible={isCurrent}
+                                />
+                              )}
+                            </div>
                           );
                         })}
 
@@ -539,7 +594,10 @@ export function ExSagaDriverPage() {
                                 type="button"
                                 className="exd-mini-pill"
                                 aria-pressed={compareLeftId === id}
-                                onClick={() => setCompareLeftId(id)}
+                                onClick={() => {
+                                  reselectPlate(stageRef.current, id, "left");
+                                  setCompareLeftId(id);
+                                }}
                               >
                                 {EX_SAGA_DRIVER_STATES[id].tabTitle}
                               </button>
@@ -555,7 +613,10 @@ export function ExSagaDriverPage() {
                                 type="button"
                                 className="exd-mini-pill"
                                 aria-pressed={compareRightId === id}
-                                onClick={() => setCompareRightId(id)}
+                                onClick={() => {
+                                  reselectPlate(stageRef.current, id, "right");
+                                  setCompareRightId(id);
+                                }}
                               >
                                 {EX_SAGA_DRIVER_STATES[id].tabTitle}
                               </button>
@@ -568,22 +629,24 @@ export function ExSagaDriverPage() {
                         className="exd-canvas-16x9 exd-split-viewport"
                         style={{ "--exd-split": `${splitPercent}%` } as CSSProperties}
                       >
-                        <img
-                          src={compareRight.imageSrc}
-                          alt={compareRight.imageAlt}
-                          width={1672}
-                          height={941}
-                          decoding="async"
-                          className="exd-split-img is-right"
-                        />
-                        <img
-                          src={compareLeft.imageSrc}
-                          alt={compareLeft.imageAlt}
-                          width={1672}
-                          height={941}
-                          decoding="async"
-                          className="exd-split-img is-left"
-                        />
+                        <div className="exd-split-plate is-right" data-exd-plate={compareRightId}>
+                          <img
+                            key={compareRightId}
+                            {...plateProps}
+                            src={compareRight.imageSrc}
+                            alt={compareRight.imageAlt}
+                            className="exd-split-img is-right"
+                          />
+                        </div>
+                        <div className="exd-split-plate is-left" data-exd-plate={compareLeftId}>
+                          <img
+                            key={compareLeftId}
+                            {...plateProps}
+                            src={compareLeft.imageSrc}
+                            alt={compareLeft.imageAlt}
+                            className="exd-split-img is-left"
+                          />
+                        </div>
                         <div className="exd-split-line" aria-hidden="true">
                           <span className="exd-split-knob">↔</span>
                         </div>

@@ -452,6 +452,44 @@ test("Escape cancels a pending keyboard opening without consuming the key or ste
   assert.deepEqual(ui.changes, [true]);
 });
 
+test("Escape on the waiting opener survives hydration stopping propagation at the root", () => {
+  for (const [overrides, cancelled] of [
+    [{}, true],
+    [{ target: {} }, false],
+    [{ defaultPrevented: true }, false],
+    [{ isTrusted: false }, false],
+    [{ isComposing: true }, false],
+    [{ keyCode: 229 }, false],
+    [{ ctrlKey: true }, false],
+    [{ metaKey: true }, false],
+    [{ altKey: true }, false],
+    [{ shiftKey: true }, false],
+  ]) {
+    const f = fixture();
+    runInNewContext(SIDE_MENU_EARLY_INPUT_SCRIPT, { window: f.win });
+    f.nativeClick({ detail: 0 });
+    const event = { key: "Escape", target: f.opener, isTrusted: true, ...overrides };
+    // The still-hydrating root stops this key before it reaches the button.
+    for (const { listener, capture } of f.listeners.get("keydown") ?? []) {
+      if (capture) listener(event);
+    }
+    assert.equal(f.win.__dwSideMenuEarlyInput.claim(f.opener) === null, cancelled, JSON.stringify(overrides));
+    assert.equal(f.listeners.get("keydown")?.length ?? 0, 0);
+  }
+});
+
+test("the pending menu yields to a new focus even if Tab later returns to the trigger", () => {
+  for (const moved of [false, true]) {
+    const f = fixture();
+    runInNewContext(SIDE_MENU_EARLY_INPUT_SCRIPT, { window: f.win });
+    f.nativeClick({ detail: 0 });
+    f.win.dispatchEvent({ type: "focusin", target: f.button(), isTrusted: moved });
+    f.win.dispatchEvent({ type: "focusin", target: f.opener, isTrusted: true });
+    assert.equal(f.win.__dwSideMenuEarlyInput.claim(f.opener) === null, moved);
+    assert.equal(f.listeners.get("focusin")?.length ?? 0, 0);
+  }
+});
+
 test("Escape releases a pending tap and a fresh keyboard activation can still be claimed once", () => {
   const f = fixture();
   const owner = installSideMenuEarlyInput(f.win);
@@ -470,6 +508,7 @@ test("other keys and synthetic, handled, composing or modified Escape leave the 
     { isTrusted: false },
     { defaultPrevented: true },
     { isComposing: true },
+    { keyCode: 229 },
     ...["altKey", "ctrlKey", "metaKey", "shiftKey"].map((key) => ({ [key]: true })),
   ]) {
     const f = fixture();

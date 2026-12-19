@@ -236,6 +236,30 @@ function PictureMarks({
 
 type OpenPicture = Pick<Picture, "target" | "title" | "anchor">;
 
+// A fresh document shows the first still, even when the login link came
+// from another tab. Only a thumbnail belonging to this episode can reveal
+// the missing picture. The normal scan then opens its actual comment button.
+async function episodePictureTab(episode: Element, anchor: string, pictures: readonly Picture[]) {
+  const match = /^([\w-]+)~([1-9]\d*)$/.exec(anchor.slice(IMAGE_ANCHOR.length));
+  if (!match || !pictures.length) return;
+  const target = `image:${match[1]}`;
+  for (const strip of episode.querySelectorAll(".ep-glimpse-strip[role=tablist]")) {
+    const panel = strip.parentElement?.querySelector(".ep-glimpse-stage");
+    if (!panel || panel.closest(NO_MARK)) continue;
+    // The cover and a gallery still can refer to the same work. Match its
+    // occurrence in document order, just as the picture index does.
+    const earlier = pictures.filter((item) =>
+      item.target === target && isCurrentPicture(item) &&
+      (item.image.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING),
+    );
+    if (earlier.length + 1 !== Number(match[2])) continue;
+    for (const tab of strip.querySelectorAll<HTMLButtonElement>('button[role=tab][aria-selected="false"]')) {
+      const image = tab.querySelector("img");
+      if (image && (await discussionImageTarget(sourceOf(image)).catch(() => null)) === target) return tab;
+    }
+  }
+}
+
 function SiteDiscussion({ pathname }: { pathname: string }) {
   const target = discussionPageTarget(pathname);
   const pictures = useSitePictures(pathname);
@@ -262,7 +286,9 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
 
   useEffect(() => {
     let live = true;
+    let pending: AbortController | undefined;
     const restore = async () => {
+      pending?.abort();
       const anchor = window.location.hash.slice(1);
       if (anchor === restoredHash.current) return;
       if (!anchor.startsWith(IMAGE_ANCHOR)) {
@@ -278,6 +304,29 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
       if (!picture && document.querySelector("main.manager-page")) {
         restoredHash.current = "";
         setActive(null);
+        const episode = document.querySelector("main.episode-page");
+        if (episode) {
+          // A new selection wins even when the registry is still loading.
+          const request = new AbortController();
+          pending = request;
+          const cancel = () => {
+            if (window.location.hash === `#${anchor}`) restoredHash.current = anchor;
+            request.abort();
+          };
+          const options = { signal: request.signal, capture: true };
+          window.addEventListener("pointerdown", cancel, options);
+          window.addEventListener("keydown", (event) => {
+            // A modifier by itself or text composition isn't a new choice.
+            if (event.isComposing || event.keyCode === 229 ||
+              /^(Shift|Control|Alt|AltGraph|Meta|CapsLock|NumLock|ScrollLock|Fn|Process|Dead)$/.test(event.key))
+              return;
+            cancel();
+          }, options);
+          window.addEventListener("wheel", cancel, { ...options, passive: true });
+          const tab = await episodePictureTab(episode, anchor, pictures);
+          if (live && !request.signal.aborted && window.location.hash === `#${anchor}` &&
+              tab?.isConnected && tab.getAttribute("aria-selected") === "false") tab.click();
+        }
         return;
       }
       const id = anchor.slice(IMAGE_ANCHOR.length).replace(/~\d+$/, "");
@@ -286,7 +335,9 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
       if (!live || window.location.hash !== `#${anchor}`) return;
       restoredHash.current = anchor;
       picture?.image.scrollIntoView({ block: "center", behavior: "instant" });
-      open(picture ?? { target: imageTarget, title: "画像", anchor }, null);
+      const selected = picture?.image.closest(".ep-glimpse")
+        ?.querySelector<HTMLElement>('.ep-glimpse-strip [role=tab][aria-selected="true"]');
+      open(picture ?? { target: imageTarget, title: "画像", anchor }, selected ?? null);
     };
     // Hash return needs the current page's image snapshot when one exists.
     const frame = window.requestAnimationFrame(() => void restore());
@@ -294,6 +345,7 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
     window.addEventListener("hashchange", onHashChange);
     return () => {
       live = false;
+      pending?.abort();
       window.cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", onHashChange);
     };
@@ -355,9 +407,9 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
           key={active.anchor}
           {...active}
           onClose={(restoreFocus = true) => {
-            // Closing replaces the URL without a hashchange. The same return
-            // link must be usable again after that replacement.
-            restoredHash.current = "";
+            // A normal close clears its URL without a hashchange. Closing a
+            // different thread must not re-arm a return the reader cancelled.
+            if (restoredHash.current === active.anchor) restoredHash.current = "";
             setActive(null);
             const previous = trigger.current;
             trigger.current = null;

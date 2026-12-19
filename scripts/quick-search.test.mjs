@@ -1344,6 +1344,12 @@ test("the opening, load covers, open dialogs and the open side menu block it", (
     documentElement: { hasAttribute: (name) => attributes.includes(name) },
     querySelector: (selector) => (selectors.some((item) => selector.includes(item)) ? {} : null),
   });
+  // "/" can now be the dashboard, the opening or a pending view swap.
+  assert.equal(quickSearchBlocked(doc({ selectors: [".command-deck"] }), "/"), false);
+  for (const selector of [".cine-stage", "dialog[open]", '#site-side-panel[data-open="true"]']) {
+    assert.ok(quickSearchBlocked(doc({ selectors: [".command-deck", selector] }), "/"), selector);
+  }
+  assert.ok(quickSearchBlocked(doc({ selectors: [".command-deck"], attributes: ["data-loading"] }), "/"));
   assert.ok(quickSearchBlocked(doc(), "/"));
   assert.ok(!quickSearchBlocked(doc(), "/world"));
   assert.ok(quickSearchBlocked(doc({ attributes: ["data-loading"] }), "/world"));

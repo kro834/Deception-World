@@ -131,6 +131,61 @@ test("a short landscape viewport reveals the link below the scene before moving 
   assert.equal(state.focusCalls.length, 1);
 });
 
+test("keyboard focus uses the row's settled position during its entrance", () => {
+  const declarations = new Map();
+  function find(node) {
+    if (ts.isFunctionDeclaration(node) && ["restingBox", "revealFocusedMenuRow"].includes(node.name?.text))
+      declarations.set(node.name.text, node.getText(tree));
+    ts.forEachChild(node, find);
+  }
+  find(tree);
+  assert.equal(declarations.size, 2);
+  const compiledReveal = ts.transpileModule(
+    `${helpers.get("SIDE_MENU_BAND_CLEARANCE_PX")}\n${declarations.get("restingBox")}\n${declarations.get("revealFocusedMenuRow")}\nglobalThis.reveal = revealFocusedMenuRow;`,
+    { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
+  ).outputText;
+  class Row {
+    offsetTop = 177;
+    offsetHeight = 46;
+    matches() { return true; }
+    closest() { return {}; }
+    getClientRects() { return [{}]; }
+    getBoundingClientRect() { return { top: 211, bottom: 257 }; }
+  }
+  const row = new Row();
+  let viewportHeight = 320;
+  const panel = {
+    scrollTop: 0,
+    clientTop: 0,
+    ownerDocument: { activeElement: row },
+    contains: (item) => item === row,
+    getBoundingClientRect: () => ({ top: 0, bottom: viewportHeight }),
+  };
+  row.offsetParent = panel;
+  const context = {
+    HTMLElement: Row,
+    window: { getComputedStyle: () => ({ scrollPaddingTop: "58px", scrollPaddingBottom: "199px" }) },
+  };
+  vm.runInNewContext(compiledReveal, context);
+  context.reveal(panel);
+  assert.equal(panel.scrollTop, 102, "the 34px entrance translation must not be added to the scroll");
+
+  // A WebKit re-open left the first row under the 58px header after focusin.
+  panel.scrollTop = 132;
+  context.reveal(panel, true);
+  assert.equal(panel.scrollTop, 111, "the late correction leaves at least 8px on both edges");
+
+  viewportHeight = 500;
+  panel.scrollTop = 120;
+  context.reveal(panel, true);
+  assert.equal(panel.scrollTop, 111, "a 1px overlap uses only the 8px header clearance");
+
+  viewportHeight = 320;
+  panel.scrollTop = 0;
+  context.reveal(panel, true);
+  assert.equal(panel.scrollTop, 0, "the header recheck never pulls a lower row back into view");
+});
+
 test("a missing context group does not scroll or move focus", () => {
   const state = fixture({ missing: true });
   state.jump(true);

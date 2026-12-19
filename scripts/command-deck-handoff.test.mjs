@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 import * as poster from "../src/lib/command-deck-poster.ts";
+import * as pendingImages from "../src/lib/release-pending-images.js";
 import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
 
 const source = readFileSync(new URL("../src/components/command-deck/command-deck.tsx", import.meta.url), "utf8");
@@ -92,6 +93,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
       removeEventListener: (name) => documentHandlers.delete(name),
     },
     require(name) {
+      if (name === "@/lib/release-pending-images.js") return pendingImages;
       if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
       if (name === "react") return {
         useRef: (current) => (refs[refIndex++] ??= { current }),
@@ -284,6 +286,7 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
   };
   swipe(pointer(120, 120), pointer(65, 120));
   assert.equal(ui.posterFrames.frames.pending.index, 1);
+  assert.deepEqual(ui.cancellations, ["deception-world:deck-poster-swipe"]);
   ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
   await flush();
   panel = findPanel();
@@ -304,6 +307,8 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
   panel.props.onPointerDown(pointer(121, 125, { isPrimary: false, pointerId: 10 }));
   panel.props.onPointerUp(pointer(35, 120));
   assert.equal(ui.saved.length, 2);
+  assert.deepEqual(ui.cancellations, Array(2).fill("deception-world:deck-poster-swipe"),
+    "only completed horizontal swipes take over a pending menu");
   const strip = find(find(ui.tree, (node) => node.props?.variant === "home").props.controls, (node) => node.props?.className === "command-deck-art-strip");
   strip.props.children[2].props.onClick();
   ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
@@ -499,6 +504,7 @@ function deckPauseRuntime({ hidden = false, reduced = false, economy = false, dr
       }
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
       if (name === "@/lib/command-deck-poster") return poster;
+      if (name === "@/lib/release-pending-images.js") return pendingImages;
       if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), launcherTile: (value) => value };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
       if (name === "@/components/screening-ended") return { ScreeningEndedBadge() {}, isScreeningEnded: () => false };

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
 import { FINAL_STAGE_NATIVE_WIDTHS, rexonanceImage } from "../src/lib/rexonance-images.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -95,6 +96,73 @@ test("Final Stage parallax only updates meaningful visible frames", () => {
   assert.match(component, /Math\.abs\(progress - lastProgress\) < 0\.002/);
   assert.match(component, /document\.visibilityState === "visible"/);
   assert.match(component, /visibilitychange/);
+});
+
+test("Final Stage stops scheduling progress beyond the hero and resumes after a resize or return", () => {
+  const start = component.indexOf('  useEffect(() => {\n    if (!motionReady || window.matchMedia');
+  const end = component.indexOf("}, [motionReady]);", start);
+  assert.ok(start >= 0 && end > start);
+  const source = component.slice(start, end + "}, [motionReady]);".length);
+  const frames = new Map();
+  const writes = [];
+  const document = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  const viewport = new EventTarget();
+  let height = 1000;
+  let reads = 0;
+  let sequence = 0;
+  Object.defineProperty(viewport, "height", { get: () => { reads++; return height; } });
+  const window = Object.assign(new EventTarget(), {
+    visualViewport: viewport,
+    matchMedia: () => ({ matches: false }),
+    scrollY: 999,
+    requestAnimationFrame(callback) { frames.set(++sequence, callback); return sequence; },
+    cancelAnimationFrame(id) { frames.delete(id); },
+  });
+  let release;
+  runInNewContext(source, {
+    useEffect(setup) { release = setup(); },
+    motionReady: true,
+    pageRef: { current: { style: { setProperty: (name, value) => writes.push([name, value]) } } },
+    window, document,
+  });
+  const scroll = (y) => { window.scrollY = y; window.dispatchEvent(new Event("scroll")); };
+  const flush = () => {
+    assert.equal(frames.size, 1);
+    const [draw] = frames.values();
+    frames.clear();
+    draw();
+  };
+  scroll(1000);
+  flush();
+  const afterEdge = reads;
+  for (let i = 0; i < 600; i++) scroll(1001 + i);
+  assert.equal(frames.size, 0, "no hero frames while reading the rest of the page");
+  assert.equal(reads, afterEdge);
+  height = 2000;
+  viewport.dispatchEvent(new Event("resize"));
+  flush();
+  scroll(2500);
+  flush();
+  scroll(3000);
+  assert.equal(frames.size, 0);
+  scroll(1500);
+  scroll(1000);
+  flush();
+  scroll(400);
+  document.visibilityState = "hidden";
+  document.dispatchEvent(new Event("visibilitychange"));
+  scroll(0);
+  assert.equal(frames.size, 0);
+  document.visibilityState = "visible";
+  document.dispatchEvent(new Event("visibilitychange"));
+  flush();
+  assert.deepEqual(writes, ["0.999", "0.800", "1.000", "0.500", "0.000"]
+    .map((value) => ["--rxs-hero-progress", value]));
+  scroll(10);
+  release();
+  viewport.dispatchEvent(new Event("resize"));
+  scroll(20);
+  assert.equal(frames.size, 0);
 });
 
 test("Final Stage stylesheet keeps responsive orientation and reduced-motion rules", () => {

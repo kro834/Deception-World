@@ -23,7 +23,7 @@ import { FormArrival, FormGate } from "./form-signature-gate";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { WordPortalText } from "@/components/portal/word-portal-text";
 import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
-import { wordPortalDossierPart } from "@/lib/word-portal-records";
+import { wordPortalDossierPart } from "@/lib/word-portal-dossier";
 import {
   formGate,
   measureGateScene,

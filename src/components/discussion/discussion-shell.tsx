@@ -5,7 +5,7 @@ import { useRouter } from "@tanstack/react-router";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import type { DiscussionTarget } from "@/lib/discussion/contract";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock";
-import { discussionAnchor } from "./discussion-anchor";
+import { clearDiscussionHash, discussionAnchor, retireEpisodePictureReturn } from "./discussion-anchor";
 import { watchDiscussionViewport } from "./discussion-viewport";
 
 const loadThread = () => import("./discussion");
@@ -127,13 +127,6 @@ export function PageDiscussion({ target, title }: { target: DiscussionTarget; ti
   );
 }
 
-function clearDiscussionHash(anchor: string) {
-  if (window.location.hash !== `#${anchor}`) return;
-  const url = new URL(window.location.href);
-  url.hash = "";
-  window.history.replaceState(window.history.state, "", url);
-}
-
 export function DiscussionDialog({
   target,
   title,
@@ -197,7 +190,7 @@ export function DiscussionDialog({
     dialogRef.current?.close();
     // The opener can take focus during onClose. Restore the page first.
     releaseViewportRef.current?.();
-    clearDiscussionHash(anchor);
+    clearDiscussionHash(anchor, window);
     onClose();
   };
 
@@ -320,7 +313,10 @@ export function ImageDiscussion({
         data-discussion-labeled={showLabel ? "" : undefined}
         aria-label={`${title}のコメントを開く`}
         title={`${title}のコメントを開く`}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          if (placement === "cover" || placement === "still") retireEpisodePictureReturn(window);
+          setOpen(true);
+        }}
       >
         <span>
           <MessageCircle size={18} aria-hidden="true" />

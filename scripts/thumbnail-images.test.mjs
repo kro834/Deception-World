@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
+import sharp from "sharp";
 import discussionAssets from "../src/lib/discussion/image-assets.generated.ts";
+import { EPISODE_TEASER_PRINTS, episodeTeaserThumbnail } from "../src/lib/episode-teaser-images.ts";
 import {
   EPISODE_THUMBNAILS,
   MANAGER_THUMBNAILS,
@@ -9,12 +11,43 @@ import {
   ZEUS_BUTTON_SIZES,
   CIEL_BUTTON_IMAGE,
   CIEL_BUTTON_SIZES,
+  briefStageArt,
   episodeThumbnail,
   managerThumbnail,
 } from "../src/lib/thumbnail-images.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const file = (path) => new URL(`../public${path}`, import.meta.url);
+
+test("each published teaser portrait has one small tab print under the same discussion target", async () => {
+  const pages = read("src/components/world/episode-pages-data.ts");
+  const cast = [...pages.matchAll(/^ {4}cast: \[([\s\S]*?)^ {4}\],/gm)].slice(1);
+  const sources = new Set(cast.flatMap(([, section]) =>
+    [...section.matchAll(/src: "(\/[^"]+)"/g)].map(([, src]) => src),
+  ));
+  assert.equal(sources.size, 15);
+  assert.equal(new Set(EPISODE_TEASER_PRINTS.values()).size, EPISODE_TEASER_PRINTS.size);
+  for (const source of EPISODE_TEASER_PRINTS.keys()) assert.ok(sources.has(source), source);
+  for (const source of sources) {
+    const tab = episodeTeaserThumbnail(source);
+    assert.ok(tab && tab !== source, source);
+    assert.ok(discussionAssets[source], source);
+    assert.equal(discussionAssets[tab], discussionAssets[source], tab);
+    const [master, print] = await Promise.all([source, tab].map((path) =>
+      sharp(readFileSync(file(path))).metadata(),
+    ));
+    assert.ok(Math.min(print.width, print.height) >= 94 * 3, tab);
+    assert.ok(statSync(file(tab)).size < statSync(file(source)).size, tab);
+    if (EPISODE_TEASER_PRINTS.has(source)) {
+      assert.equal(print.width, 288);
+      assert.equal(print.height, Math.round(master.height * print.width / master.width), tab);
+      assert.deepEqual(print.icc, master.icc, tab);
+      for (const field of ["exif", "xmp", "iptc", "tifftagPhotoshop"]) assert.equal(print[field], undefined);
+    }
+  }
+  assert.equal(episodeTeaserThumbnail("/episode-07-ragnarok.webp"), undefined);
+  assert.equal(episodeTeaserThumbnail("/unpublished.jpeg"), undefined);
+});
 
 // Width of a WebP (lossy VP8, lossless VP8L or extended VP8X).
 function webpWidth(bytes) {
@@ -48,6 +81,54 @@ test("every candidate is a WebP of the width its descriptor states, smaller than
     // The largest candidate keeps the resolution the slot loaded before.
     const zeus = set === CIEL_BUTTON_IMAGE || Object.values(ZEUS_BUTTON_IMAGES).includes(set);
     assert.ok(set.variants.at(-1).width >= (zeus ? 360 : 540), set.variants.at(-1).path);
+  }
+});
+
+const detailedEpisodeCovers = [
+  { stem: "/episode-06-rexonance", fullWidth: 1672, hero: "/episodes/06/cover-1344.webp" },
+  { stem: "/episode-07-ragnarok", fullWidth: 1536, hero: "/episodes/07/cover-1344.webp" },
+];
+
+test("only the episode detail cover gets the intermediate mobile width", () => {
+  const episodePage = read("src/components/world/episode-page.tsx");
+  assert.match(
+    episodePage,
+    /className="ep-hero-art"[\s\S]*?src=\{page\.key\.src\}\s*\{\.\.\.episodeThumbnail\(page\.key\.src, "hero"\)\}\s*sizes=\{episodeHeroSizes\(page\.key\)\}/,
+  );
+  assert.match(episodePage, /className="ep-neighbour-art"[\s\S]*?episodeThumbnail\(page\.key\.src\)/);
+
+  for (const { stem, fullWidth, hero } of detailedEpisodeCovers) {
+    const source = `${stem}.webp`;
+    const small = `${stem}-600.webp 600w, ${stem}-900.webp 900w`;
+    const full = `${source} ${fullWidth}w`;
+    assert.equal(episodeThumbnail(source).srcSet, `${small}, ${full}`);
+    assert.equal(briefStageArt(source, 1.5).srcSet, `${small}, ${full}`);
+    assert.equal(episodeThumbnail(source, "hero").srcSet, `${small}, ${hero} 1344w, ${full}`);
+  }
+});
+
+test("the episode detail cover candidates keep their original artwork discussion targets", () => {
+  for (const { stem, hero } of detailedEpisodeCovers) {
+    const source = `${stem}.webp`;
+    const target = discussionAssets[source];
+    assert.ok(target, source);
+    assert.equal(discussionAssets[hero], target);
+  }
+  assert.equal(discussionAssets["/episode-06-rexonance.webp"], "image:ep06-cover");
+});
+
+test("the intermediate episode covers retain the source aspect ratio and colour profile", async () => {
+  for (const { stem, hero } of detailedEpisodeCovers) {
+    const [source, delivery] = await Promise.all([
+      sharp(readFileSync(file(`${stem}.webp`))).metadata(),
+      sharp(readFileSync(file(hero))).metadata(),
+    ]);
+    assert.equal(delivery.width, 1344, stem);
+    assert.equal(delivery.height, Math.round((source.height * delivery.width) / source.width), stem);
+    assert.equal(delivery.space, source.space, stem);
+    assert.deepEqual(delivery.icc, source.icc, stem);
+    for (const field of ["exif", "xmp", "iptc", "tifftagPhotoshop"])
+      assert.equal(delivery[field], undefined, `${stem} ${field}`);
   }
 });
 

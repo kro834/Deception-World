@@ -3,7 +3,9 @@
 export function createIllusionculumImageLoader(environment = globalThis) {
   const pending = new Map();
   const queue = [];
-  let active = 0;
+  const active = new Set();
+  const decoding = new Set();
+  let wakeTimer;
   let disposed = false;
   const timers = {
     set: environment.setTimeout?.bind(environment) ?? setTimeout,
@@ -57,6 +59,9 @@ export function createIllusionculumImageLoader(environment = globalThis) {
     });
   const read = async (job) => {
     const signal = job.controller.signal;
+    // createImageBitmap cannot be aborted. While a timed-out conversion
+    // drains, use the existing Image path instead of stacking more decoders.
+    if ([...decoding].some((other) => other.settled)) return fallback(job.src, signal);
     if (
       typeof environment.createImageBitmap === "function" &&
       typeof environment.fetch === "function"
@@ -68,10 +73,17 @@ export function createIllusionculumImageLoader(environment = globalThis) {
           credentials: "same-origin",
           signal,
         });
+        if (signal.aborted) throw cancelError();
         if (!response.ok) throw new Error("Illusionculum image fetch failed");
         const blob = await response.blob();
         if (signal.aborted) throw cancelError();
-        const bitmap = await environment.createImageBitmap(blob);
+        decoding.add(job);
+        let bitmap;
+        try {
+          bitmap = await environment.createImageBitmap(blob);
+        } finally {
+          decoding.delete(job);
+        }
         if (signal.aborted || disposed || job.settled) {
           bitmap.close?.();
           throw cancelError();
@@ -85,10 +97,10 @@ export function createIllusionculumImageLoader(environment = globalThis) {
     return fallback(job.src, signal);
   };
   const pump = () => {
-    while (!disposed && active < 2 && queue.length) {
+    while (!disposed && active.size < 2 && queue.length) {
       const job = queue.shift();
       if (job.settled) continue;
-      active += 1;
+      active.add(job);
       void read(job)
         .then(
           (source) => {
@@ -98,8 +110,7 @@ export function createIllusionculumImageLoader(environment = globalThis) {
           (error) => job.finish(error),
         )
         .finally(() => {
-          active -= 1;
-          pump();
+          if (active.delete(job)) pump();
         });
     }
   };
@@ -120,7 +131,26 @@ export function createIllusionculumImageLoader(environment = globalThis) {
             reject(error);
           } else resolve(source);
         };
-        job.timer = timers.set(() => job.finish(new Error("Illusionculum image timeout")), 8000);
+        job.timer = timers.set(() => {
+          // Free this slot for a fresh attempt even when the old API never
+          // settles. Do not start the rest of an expiring batch here.
+          if (!active.delete(job)) {
+            const index = queue.indexOf(job);
+            if (index >= 0) queue.splice(index, 1);
+          }
+          job.finish(new Error("Illusionculum image timeout"));
+          // Let simultaneous deadlines run first. A later selection in the
+          // queue still has time left and must not wait for another input.
+          if (!queue.length) {
+            timers.clear(wakeTimer);
+            wakeTimer = undefined;
+          } else if (wakeTimer === undefined) {
+            wakeTimer = timers.set(() => {
+              wakeTimer = undefined;
+              pump();
+            }, 0);
+          }
+        }, 8000);
       });
       pending.set(src, job);
       queue.push(job);
@@ -130,6 +160,7 @@ export function createIllusionculumImageLoader(environment = globalThis) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      timers.clear(wakeTimer);
       for (const job of pending.values()) job.finish(cancelError());
       queue.length = 0;
     },

@@ -553,21 +553,14 @@ export function WordPortalHost() {
       pathOf: (el) => termOf(el)?.to ?? null,
     });
     controllerRef.current = controller;
-    const scan = () => {
-      for (const el of document.querySelectorAll<HTMLAnchorElement>("a.wp-term"))
-        controller.attach(el);
-    };
     for (const el of wordPortalTerms()) controller.attach(el);
-    scan();
     const stopTerms = onWordPortalTerms((el, added) =>
       added ? controller.attach(el) : controller.detach(el),
     );
-    const stopScan = router.subscribe("onResolved", () => window.requestAnimationFrame(scan));
     setWordPortalHostReady(true);
     return () => {
       setWordPortalHostReady(false);
       stopTerms();
-      stopScan();
       controller.destroy();
       controllerRef.current = null;
     };

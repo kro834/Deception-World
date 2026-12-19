@@ -433,8 +433,17 @@ html[data-family="gallery"]
 }
 
 .gallery-tour-image-message a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   color: var(--gallery-tour-text);
   text-underline-offset: 4px;
+}
+
+/* A timed-out original can leave its preview beneath the error message. */
+.gallery-tour-image-message[role="alert"] {
+  background: rgb(8 15 26 / 94%);
 }
 
 .gallery-tour-transport {

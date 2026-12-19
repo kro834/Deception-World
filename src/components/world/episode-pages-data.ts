@@ -1,4 +1,5 @@
 import { MANAGER_ASSETS } from "@/lib/asset-loader";
+import { episodeTeaserThumbnail } from "../../lib/episode-teaser-images.ts";
 import { WORLD_EPISODE_NOTES, type WorldAnnexLine } from "./world-annex-data.ts";
 
 // EP feature pages (/world/ep/01 …). Laid out after a broadcast series'
@@ -609,7 +610,15 @@ export function episodeNeighbours(no: string) {
 
 /** The teaser stills of an episode: its key art first, then its pickups. */
 export function episodeGlimpses(page: EpisodePageRecord): readonly EpisodeGlimpse[] {
-  return [{ ...page.key, label: `EP.${page.no} キービジュアル` }, ...page.cast];
+  // The key art is already loaded in the panel. Only the other tabs need
+  // their own prints, so reading a preview doesn't fetch every portrait.
+  return [
+    { ...page.key, label: `EP.${page.no} キービジュアル` },
+    ...page.cast.map((member) => ({
+      ...member,
+      thumbnail: member.thumbnail ?? episodeTeaserThumbnail(member.src),
+    })),
+  ];
 }
 
 export function episodePagePath(no: string) {

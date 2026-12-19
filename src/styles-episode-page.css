@@ -1278,14 +1278,19 @@ main.manager-page.episode-page::before {
   }
 }
 
-.episode-page .ep-gallery .ep-glimpse-stage[data-preview]::before {
+.episode-page .ep-glimpse-stage[data-preview]::before {
   content: "";
   grid-area: 1 / 1 / 2 / 2;
   background: var(--ep-preview) center / contain no-repeat;
   pointer-events: none;
 }
 
-.episode-page .ep-gallery .ep-glimpse-stage[data-preview] > img {
+.episode-page .ep-next .ep-glimpse-stage[data-preview]::before {
+  background-position: var(--ep-preview-position, center);
+  background-size: cover;
+}
+
+.episode-page .ep-glimpse-stage[data-preview] > img {
   grid-area: 1 / 1 / 2 / 2;
   opacity: 0;
 }
@@ -1474,6 +1479,10 @@ main.manager-page.episode-page::before {
     height: 100%;
     aspect-ratio: auto;
     object-fit: contain;
+  }
+
+  .episode-page .ep-next .ep-glimpse-stage[data-preview]::before {
+    background-size: contain;
   }
 
   .episode-page .ep-glimpse:not(.is-placeholder) .ep-glimpse-caption {

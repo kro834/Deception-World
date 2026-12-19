@@ -72,6 +72,82 @@ async function checkVisitObservers(page, assembly) {
   await page.locator(".tb-hero[data-sq-live]").waitFor({ state: "detached" });
 }
 
+// A short landscape screen leaves no room to scroll a clipped control
+// into view: the entire instrument is pinned to the viewport.
+async function checkLandscapeRetry(browser, profile, name) {
+  const page = await previewPage(browser, { ...profile, viewport: { width: 568, height: 320 } });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  let refused = 0;
+  let reconnect = false;
+  await page.route(/\/assets\/teloboros-rx-engine-[\w-]+\.js(?:\?|$)/, (route) => {
+    if (reconnect) return route.fallback();
+    refused++;
+    return route.abort("failed");
+  });
+  const checkPanel = () => page.evaluate(() => {
+    const panel = document.querySelector("#assembly .tb-assembly__sticky");
+    const clipped = [];
+    for (const element of panel.querySelectorAll(
+      "button, input, [data-assembly-description], [data-assembly-status], .tb-assembly__percent, .tb-assembly__figure",
+    )) {
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      const control = element.matches("button, input");
+      if (box.top < 0 || box.left < 0 || box.bottom > innerHeight || box.right > innerWidth ||
+          (control && (box.width < 44 || box.height < 44))) {
+        clipped.push({ label: element.textContent || element.className, box: box.toJSON() });
+      }
+    }
+    return clipped;
+  });
+  const tap = async (button) => {
+    const point = await button.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      return node.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+    });
+    assert.ok(point, name + " the next tap must reach the button without scrolling");
+    await page.touchscreen.tap(point.x, point.y);
+  };
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    const stage = page.locator('#assembly[data-enhanced="true"]');
+    await stage.waitFor({ state: "attached" });
+    await page.waitForFunction(() =>
+      !document.documentElement.matches("[data-loading], [data-route-cover], [data-route-scroll-settling]"));
+    await stage.evaluate((section) => scrollTo({
+      top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant",
+    }));
+    const notice = stage.getByRole("status").filter({ hasText: /形態.*再試行/ });
+    await notice.waitFor();
+    assert.equal(refused, 2, "one automatic retry before asking for a new choice");
+    assert.deepEqual(await checkPanel(), [], name + " retry notice and whole figure fit");
+    reconnect = true;
+    await tap(stage.locator('[data-assembly-form="max"]'));
+    await notice.waitFor({ state: "hidden" });
+    await page.locator('#assembly[data-render="canvas"]').waitFor();
+    const zoom = stage.locator("[data-assembly-zoom]");
+    await tap(zoom);
+    await page.locator('#assembly[data-view="detail"]').waitFor();
+    await tap(zoom);
+    await page.locator('#assembly[data-view="full"]').waitFor();
+    await tap(stage.locator('[data-assembly-phase="4"]'));
+    await page.locator('#assembly[data-phase="4"]').waitFor();
+    assert.deepEqual(await checkPanel(), [], name + " last description and controls fit");
+    const play = stage.locator("[data-assembly-play]");
+    await tap(play);
+    await page.locator('#assembly[data-mode="play"]').waitFor();
+    await tap(play);
+    await page.locator('#assembly[data-mode="manual"]').waitFor();
+    assert.deepEqual(await checkPanel(), [], name + " paused controls fit");
+    assert.deepEqual(errors, []);
+    console.log(name + " 568x320: engine recovery, phase, play and pause with direct taps");
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkTouchReturns(browser, profile, name) {
   const page = await previewPage(browser, profile);
   const errors = [];
@@ -632,6 +708,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await checkDocumentReturn(browser, profile, name);
     await checkChapterHash(browser, profile, name);
     await checkPortraitRecovery(browser, profile, name);
+    await checkLandscapeRetry(browser, profile, name);
 
     const staticPage = await previewPage(browser, { ...profile, javaScriptEnabled: false });
     // "load", not "domcontentloaded": without scripts the stylesheets can still be

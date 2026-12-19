@@ -33,6 +33,12 @@ test("disclosure rows and the new controls are stepped off as whole boxes", () =
     // 2026-10-02: Rexonance's P14 baseline pills and readout (rx-audit O3).
     '".rxs-p14-range-labels button"',
     '".rxs-p14-comparator output"',
+    "'.saga-cinema .gallery-dialog[open] .gallery-dots > button'",
+    "'.saga-cinema .gallery-dialog[open] .gallery-arrow'",
+    "'.saga-cinema .gallery-dialog[open] .gallery-bottom > a'",
+    '".exd-stage .exd-canvas-16x9"',
+    '".exd-mini-pill"',
+    '".exd-range-bar input"',
     '".dossier-reader-links a"',
     '".hero-actions .primary-action"',
   ]) {

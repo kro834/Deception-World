@@ -195,7 +195,6 @@ export function createWordPortalController(
   let leaveTimer = 0;
   let suppressClickUntil = 0;
   let enterAt = 0;
-  const attached = new WeakSet<HTMLAnchorElement>();
   const terms = new Set<HTMLAnchorElement>();
 
   const now = () => performance.now();
@@ -929,10 +928,8 @@ export function createWordPortalController(
   }
 
   function attach(el: HTMLAnchorElement) {
-    if (el.closest(WORD_PORTAL_NEVER)) return;
+    if (terms.has(el) || el.closest(WORD_PORTAL_NEVER)) return;
     terms.add(el);
-    if (attached.has(el)) return;
-    attached.add(el);
     el.addEventListener("pointerdown", onPointerDown, { passive: true });
     el.addEventListener("pointermove", onPointerMove, { passive: true });
     el.addEventListener("pointermove", onPointerMoveMouse, { passive: true });
@@ -949,9 +946,7 @@ export function createWordPortalController(
   }
 
   function detach(el: HTMLAnchorElement) {
-    terms.delete(el);
-    if (!attached.has(el)) return;
-    attached.delete(el);
+    if (!terms.delete(el)) return;
     el.removeEventListener("pointerdown", onPointerDown);
     el.removeEventListener("pointermove", onPointerMove);
     el.removeEventListener("pointermove", onPointerMoveMouse);
@@ -973,6 +968,22 @@ export function createWordPortalController(
     if (dwellTerm === el) cancelDwell();
   }
 
+  // The first scan can reach a deferred section before its React refs mount.
+  // Leaving it unread means there will never be a ref cleanup for those
+  // anchors. Reconcile only after the route commits, preserving moved terms.
+  function scan() {
+    for (const el of terms) if (!el.isConnected) detach(el);
+    for (const el of document.querySelectorAll<HTMLAnchorElement>("a.wp-term")) attach(el);
+  }
+  scan();
+  let scanFrame: number | undefined;
+  const stopScan = opts.subscribeResolved(() => {
+    scanFrame ??= window.requestAnimationFrame(() => {
+      scanFrame = undefined;
+      scan();
+    });
+  });
+
   return {
     headChanged() {
       if (!term || phase === "closed") return;
@@ -982,6 +993,8 @@ export function createWordPortalController(
     attach,
     detach,
     destroy() {
+      stopScan();
+      if (scanFrame !== undefined) window.cancelAnimationFrame(scanFrame);
       window.removeEventListener("pointermove", onMouseTrack, true);
       for (const el of [...terms]) detach(el);
       cancelPress();
