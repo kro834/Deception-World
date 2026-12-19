@@ -21,6 +21,7 @@ test("disclosure rows and the new controls are stepped off as whole boxes", () =
     '".dream-story-case > summary"',
     // 2026-09-30: Dream's phone PROFILE switch.
     '".dream-roster-switch"',
+    '".dream-roster-toolbar :is(button, select)"',
     // 2026-10-02 Track D: the Dream archive's revealed fold rows (dreamx/d-ui).
     "'[data-dream-visible=\"true\"] .dream-archive-fold > summary'",
     '".wa-open"',
@@ -197,6 +198,8 @@ test("the audit's controls are stepped off as whole boxes", () => {
     '".ics-table-scroll"',
     '".mus-table-wrap"',
     '".lab-transport button"',
+    '".lab-zoom button"',
+    '".lab-mobile-switch button"',
     '".lab-seek"',
     '".exhibition-shelf-filters :is(input, select, button)"',
     '".wm-detail :is(a, button)"',
@@ -228,6 +231,7 @@ test("the audit's spec text and captions count as words", () => {
     '".rxs-page :is(.ffs-metric, .ffs-text-rows) :is(header, p, strong)"',
     '".rxs-page :is(.ics-note, .ffs-note, .ics-lead-line, .mus-lead)"',
     '".lab-stage-status"',
+    '".dream-roster :is(.dream-roster-affiliation, .dream-roster-profile, .dream-roster-death, blockquote)"',
     '".tl-part-record p"',
     '".tl-part-record-heading"',
     '".lab-field-label"',

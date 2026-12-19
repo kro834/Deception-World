@@ -822,13 +822,19 @@ export function GalleryPage() {
           getComputedStyle(node).visibility !== "hidden",
       );
       if (!controls.length) return;
-      const activeIndex = controls.indexOf(document.activeElement as HTMLElement);
-      const nextIndex =
-        activeIndex < 0
-          ? event.shiftKey
-            ? controls.length - 1
-            : 0
-          : (activeIndex + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+      const focused = document.activeElement;
+      const activeIndex = controls.indexOf(focused as HTMLElement);
+      // On retry the button disappears and the viewport receives focus.
+      // Continue from that position in the dialog, including in reverse.
+      let nextIndex = activeIndex < 0 ? 0 : activeIndex + (event.shiftKey ? -1 : 1);
+      if (activeIndex < 0 && focused && focused !== dialog && dialog.contains(focused)) {
+        const after = controls.findIndex(
+          (control) => focused.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        nextIndex = after < 0 ? controls.length : after;
+      }
+      if (activeIndex < 0 && event.shiftKey) nextIndex--;
+      nextIndex = (nextIndex + controls.length) % controls.length;
       event.preventDefault();
       controls[nextIndex].focus({ preventScroll: true });
       revealGalleryControl(controls[nextIndex]);

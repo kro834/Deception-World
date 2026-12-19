@@ -3,6 +3,16 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  defaultParseSearch,
+} from "@tanstack/react-router";
+import * as scenePaths from "../src/lib/episode-scene-paths.ts";
+import { readEpisodeSceneDocumentVisit } from "../src/lib/episode-scene-early-return.ts";
+import { guardedHref } from "../src/lib/guarded-href.ts";
 import * as worldReading from "../src/lib/world-reading-section.ts";
 
 function compile(path) {
@@ -195,4 +205,171 @@ test("Escape remains safe before a details element has been attached", () => {
     preventDefault: () => assert.fail("unattached disclosure must not consume Escape"),
     stopPropagation: () => assert.fail("unattached disclosure must not stop propagation"),
   });
+});
+
+const referenceSource = compile("src/components/world/episode-scene-navigation.tsx");
+const returnSource = compile("src/components/library/scene-return-navigation.tsx");
+const episodePath = "/world/ep/05";
+const sceneHash = "ep-scene-04";
+
+function loadSceneComponent(source, imports) {
+  const exports = {};
+  const jsx = (type, props) => ({ type, props });
+  runInNewContext(source, {
+    URL, exports,
+    require(name) {
+      if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "fragment" };
+      if (name === "@/lib/episode-scene-paths") return scenePaths;
+      if (name === "@/lib/record-arrival") return { watchRecordArrival() {} };
+      if (name === "@/lib/inquiry-guides") return guides;
+      if (name.endsWith("?url")) return { default: "/scene-return.css" };
+      if (Object.hasOwn(imports, name)) return imports[name];
+      throw new Error(`Unexpected dependency: ${name}`);
+    },
+  });
+  return exports;
+}
+
+function sceneDeparture(search, { path = episodePath, entry = path, hash = "", doubleTap = false } = {}) {
+  const source = { pathname: entry, search: "", hash, state: { __TSR_index: 4 } };
+  let navigation;
+  const { EpisodeSceneReferences } = loadSceneComponent(referenceSource, {
+    "@tanstack/react-router": {
+      defaultParseSearch,
+      useRouter: () => ({
+        history: { location: source },
+        navigate: (options) => { navigation = options; },
+      }),
+    },
+    "@/lib/guarded-href": { guardedHref },
+    "./episode-scenes": {},
+  });
+  const scene = { id: sceneHash, number: 4, dossiers: [], mapNode: `event:${path.slice(-2)}:3` };
+  const tree = EpisodeSceneReferences({ scene, path, initiallyOpen: true });
+  const [anchor] = nodes(tree, (node) => node.type === "a");
+  source.search = search;
+  anchor.props.onClick({ button: 0, detail: 0, preventDefault() {} });
+  assert.ok(navigation, `the first activation must navigate from ${entry}`);
+  if (doubleTap) {
+    const first = navigation;
+    source.pathname = first.to;
+    source.search = "?node=event:05:3";
+    source.hash = "#wm-selected-record";
+    let cancelled = false;
+    anchor.props.onClick({ button: 0, detail: 1, preventDefault() { cancelled = true; } });
+    assert.equal(cancelled, true);
+    assert.equal(navigation, first, "the stale scene link must not start a second trip");
+  }
+  assert.equal(navigation.search.node, scene.mapNode);
+  assert.deepEqual(Object.keys(navigation.search), ["node"]);
+  return {
+    href: anchor.props.href,
+    pathname: navigation.to,
+    hash: navigation.hash,
+    search: { ...navigation.search, guide: "forms", unrelated: "same-page-only" },
+    state: { __TSR_key: "entry", __TSR_index: 5, ...navigation.state },
+  };
+}
+
+function mountSceneReturn(location, visit) {
+  const root = createRootRoute();
+  const routeTree = root.addChildren([
+    createRoute({ getParentRoute: () => root, path: "/world-map" }),
+    createRoute({ getParentRoute: () => root, path: "/world/ep/$no" }),
+  ]);
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [location.href] }),
+  });
+  let back = 0;
+  let effect;
+  let native;
+  let hook = 0;
+  const { SceneReturnNavigation } = loadSceneComponent(returnSource, {
+    react: {
+      useState: () => (++hook === 1 ? [undefined, () => {}] : [native, (value) => { native = value; }]),
+      useEffect: (callback) => { effect = callback; },
+    },
+    "@tanstack/react-router": {
+      Link,
+      useRouter: () => ({ history: { back: () => back++ } }),
+      useRouterState: ({ select }) => select({ location }),
+    },
+    "@/lib/episode-scene-early-return": { claimEpisodeSceneDocumentVisit: () => visit },
+  });
+  SceneReturnNavigation();
+  effect();
+  hook = 0;
+  const [link] = nodes(SceneReturnNavigation(), (node) => node.type === Link);
+  const href = link && router.buildLocation(link.props).href;
+  return { link, href, back: () => back };
+}
+
+test("two presses while the map loads retain the original scene, entry and guide", () => {
+  const location = sceneDeparture("?guide=chronology", { hash: `#${sceneHash}`, doubleTap: true });
+  const journey = scenePaths.readEpisodeSceneJourney(location);
+  assert.equal(journey.sourceIndex, 4);
+  assert.equal(journey.sourceHasSceneHash, true);
+  assert.equal(journey.origin.guide, "chronology");
+});
+
+test("a case-insensitive episode URL can open its map once and link back to the canonical scene", () => {
+  for (const entry of ["/World/EP/05", "/world/ep/05/"]) {
+    const location = sceneDeparture("?guide=chronology", { entry, hash: `#${sceneHash}`, doubleTap: true });
+    const journey = scenePaths.readEpisodeSceneJourney(location);
+    assert.equal(journey.sourceHasSceneHash, true);
+    assert.equal(journey.origin.pathname, episodePath);
+    assert.equal(mountSceneReturn(location).href, `${episodePath}?guide=chronology#${sceneHash}`);
+    // Native Back restores the exact URL originally supplied by the reader.
+    const back = mount({ pathname: entry, search: { guide: "chronology" }, hash: sceneHash });
+    assert.equal(back.tree?.type, "details", "the original spelling must retain its guide");
+    assert.equal(mount({ pathname: entry, search: { guide: "forms" }, hash: sceneHash }).tree, null);
+  }
+});
+
+test("an episode scene returns to its explicit inquiry guide and only that query", () => {
+  for (const [path, search, expected] of [
+    [episodePath, "?guide=chronology&other=omit", "?guide=chronology"],
+    [episodePath, "?guide=%22chronology%22", "?guide=chronology"],
+    [episodePath, "?guide=chronology&guide=chronology", ""],
+    [episodePath, "?guide=%5B%22chronology%22%5D", ""],
+    [episodePath, "?guide=keepers", ""],
+    [episodePath, "?guide=unlisted", ""],
+    [episodePath, "?other=omit", ""],
+    ["/world/ep/06", "?guide=chronology", ""],
+  ]) {
+    const state = mountSceneReturn(sceneDeparture(search, { path }));
+    assert.equal(state.href, `${path}${expected}#${sceneHash}`, search);
+    state.link.props.onClick({ button: 0, detail: 0, preventDefault: assert.fail });
+    assert.equal(state.back(), 0);
+  }
+
+  const anchored = mountSceneReturn(sceneDeparture("?guide=chronology", { hash: `#${sceneHash}` }));
+  assert.equal(anchored.href, `${episodePath}?guide=chronology#${sceneHash}`);
+  anchored.link.props.onClick({ button: 0, metaKey: true, preventDefault: assert.fail });
+  assert.equal(anchored.back(), 0);
+  let cancelled = false;
+  anchored.link.props.onClick({ button: 0, preventDefault: () => { cancelled = true; } });
+  assert.equal(cancelled, true);
+  assert.equal(anchored.back(), 1);
+});
+
+test("a native scene visit offers the same guide link only on its own document entry", () => {
+  const host = "https://deception.invalid";
+  const source = `${host}${episodePath}?guide=chronology&extra=omit`;
+  const pathname = "/world-map";
+  const hash = "wm-selected-record";
+  const search = "?node=event%3A05%3A3";
+  const href = `${pathname}${search}#${hash}`;
+  const destination = host + href;
+  const visit = readEpisodeSceneDocumentVisit(
+    JSON.stringify({ source, destination, hash: sceneHash, created: 100 }),
+    destination, source, "entry", 101,
+  );
+  const location = {
+    href, pathname, hash, search: defaultParseSearch(search), state: { __TSR_key: "entry" },
+  };
+  assert.equal(mountSceneReturn(location, visit).href, `${episodePath}?guide=chronology#${sceneHash}`);
+  assert.equal(mountSceneReturn({ ...location, state: { __TSR_key: "elsewhere" } }, visit).href, undefined);
+  assert.equal(mountSceneReturn({ ...location, href: href.replace("05", "06") }, visit).href, undefined);
 });

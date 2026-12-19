@@ -322,6 +322,44 @@ test("a direct link reveals the selected chip once, inside the rail on either ax
   }
 });
 
+test("a late font can widen a preceding Realm tier after load without stealing a new gesture", async () => {
+  for (const interrupter of [null, "pointerdown", "wheel", "keydown", "touchstart", "pagehide"]) {
+    const page = bridgeHarness({
+      kind: "realm",
+      prefix: "realm--",
+      ids: ["stella", "royal", "royal-nehan"],
+      selected: "royal-nehan",
+      hash: "#form=royal-nehan",
+    });
+    let finishFonts;
+    page.document.fonts = { ready: new Promise((done) => { finishFonts = done; }) };
+    const { rail } = mockRail(page, { x: 14 });
+    const moves = [];
+    // On a 390px phone the rail is 370px wide. Its last snapped position
+    // sits 14px short of scrollWidth; the last chip ends 12px before that.
+    rail.scrollWidth = 1154;
+    rail.scrollTo = ({ left }) => {
+      rail.scrollLeft = Math.min(left, rail.scrollWidth - rail.clientWidth - 14);
+      moves.push(rail.scrollLeft);
+    };
+    const chip = page.chips.at(-1);
+    chip.getBoundingClientRect = () => {
+      const right = 10 + rail.scrollWidth - rail.scrollLeft - 26;
+      return { left: right - 108, right, top: 920, bottom: 1055, width: 108, height: 135 };
+    };
+    page.flush();
+    assert.deepEqual(moves, [770]);
+    if (interrupter) page.window.dispatchEvent({ type: interrupter });
+    rail.scrollWidth += 24;
+    finishFonts();
+    await page.document.fonts.ready;
+    await Promise.resolve();
+    page.flush();
+    assert.deepEqual(moves, interrupter ? [770] : [770, 794], interrupter ?? "font settled");
+    if (!interrupter) assert.ok(chip.getBoundingClientRect().right <= 10 + rail.clientWidth);
+  }
+});
+
 test("only an honoured non-default form may move an untouched, clipped rail", () => {
   for (const [hash, selected, layout] of [
     ["#form=multi", "multi"],

@@ -75,6 +75,9 @@ test("library keeps title and subtitle constraints in copied navigation labels",
   assert.deepEqual(ids("CASE 6「零れる」— Resist Despair."), ["dream-case-6"]);
   assert.deepEqual(ids("CASE 2「開ける」本編を開く"), ["dream-case-2"]);
   assert.deepEqual(ids("EP.07「RAGNAROK」を開く"), ["world-ep-07"]);
+  assert.deepEqual(ids("『RAGNAROK』"), ["world-ep-07"]);
+  assert.deepEqual(ids("CASE 5：『叛く』"), ["dream-case-5"]);
+  assert.deepEqual(ids("CASE 6：『零れる』— Resist Despair."), ["dream-case-6"]);
   assert.deepEqual(ids("CASE 6「零れる」— A Mismatched Subtitle."), []);
   assert.deepEqual(ids("CASE 5「零れる」— Resist Despair."), []);
   assert.deepEqual(ids("EP.99「RAGNAROK」を開く"), []);

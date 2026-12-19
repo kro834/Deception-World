@@ -87,6 +87,26 @@ const shot = async (page, name) => {
   await page.screenshot({ path: `${out}/${name}.png` });
 };
 
+// The link creates a new list entry. A later Forward reaches that *same*
+// entry, even though its index is higher than the record's.
+async function checkReadingHistory(page, kind, cardId) {
+  const source = page.url();
+  const key = await page.evaluate(() => history.state.__TSR_key);
+  for (let visit = 0; visit < 2; visit++) {
+    await page.goBack();
+    await page.waitForURL("**/managers/zeus**");
+    await settled(page);
+    const link = page.locator(`.record-return-navigation[data-return-source="${kind}"] a`);
+    await link.waitFor({ state: "visible" });
+    assert.equal(new URL(await link.getAttribute("href"), page.url()).hash, `#${cardId}`);
+    await page.goForward();
+    await page.waitForURL(source);
+    await settled(page);
+    assert.equal(await page.evaluate(() => history.state.__TSR_key), key);
+    await page.waitForFunction((id) => document.activeElement?.id === id, cardId);
+  }
+}
+
 try {
   for (const viewport of [
     { width: 390, height: 844 },
@@ -135,6 +155,7 @@ try {
       "late effects retain return focus",
     );
     await shot(page, `${viewport.width}-library-return`);
+    if (viewport.width === 390) await checkReadingHistory(page, "library", cardId);
 
     // Store and filter actual bookmarks in this isolated context, never a server.
     console.log(`CHECK ${engine}/${viewport.width}: saved shelf`);
@@ -225,6 +246,7 @@ try {
     assert.equal(new URL(page.url()).searchParams.get("category"), "people");
     await page.waitForFunction((id) => document.activeElement?.id === id, resultId);
     await shot(page, `${viewport.width}-search-return`);
+    if (viewport.width === 390) await checkReadingHistory(page, "search", resultId);
 
     // TanStack protects JSON-looking string queries with quotes in the URL.
     // The arrival observer must parse those exactly as the router does.

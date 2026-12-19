@@ -143,6 +143,7 @@ const ZEUS_AVOID_SELECTOR = [
   ".dream-story-case > summary",
   // Dream's phone PROFILE switch on the cast tiles (a button, same role).
   ".dream-roster-switch",
+  ".dream-roster-toolbar :is(button, select)",
   // 2026-10-02 Track D: the Dream archive's fold rows (CASE, CIRCLE, group, speaker and
   // leaf summaries), only once their list has been revealed: an unrevealed fold is off
   // screen anyway, and matching it would force the layout of its skipped annex on every
@@ -245,6 +246,8 @@ const ZEUS_AVOID_SELECTOR = [
   ".ics-table-scroll",
   ".mus-table-wrap",
   ".lab-transport button",
+  ".lab-zoom button",
+  ".lab-mobile-switch button",
   ".lab-seek",
   ".fst-page .rxs-local-nav nav a",
   ".wm-index-heading a",
@@ -381,6 +384,7 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // 2026-11-23 iOS sweep: Dream's hero headline (a p, under the display
   // floor), whose last words the button covered on an iPhone 18 Pro.
   ".dream-hero-catch > span",
+  ".dream-roster :is(.dream-roster-affiliation, .dream-roster-profile, .dream-roster-death, blockquote)",
   // Same sweep: the tours entrance's artwork caption (iPad Air landscape).
   ".gallery-tour-opening-artwork figcaption",
   ".ep-glimpse-caption",

@@ -42,9 +42,14 @@
   --fa-accent: #a48bff;
 }
 
-/* This route's main stays fixed to the viewport. Reserve that viewport in
-   body flow so the shared discussion footer follows the archive instead of
-   landing at y=0 over the switcher. */
+/* The frame has its own scroll. WebKit may also move the outer document
+   while focusing a result in the frame. Put the viewport-sized archive
+   and the discussion in the same coordinate system, so the footer can
+   never slide over a selector or its reset button. */
+main.form-archive-page {
+  position: absolute;
+}
+
 body:has(> main.form-archive-page) {
   padding-block-start: 100vh;
   padding-block-start: 100dvh;

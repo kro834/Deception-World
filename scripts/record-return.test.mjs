@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
-import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
+import { createMemoryHistory, defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 import * as state from "../src/lib/record-return-state.ts";
 import * as returnKeys from "../src/lib/reading-return-keys.js";
 import { isSearchCategory } from "../src/lib/search-categories.ts";
@@ -467,11 +467,15 @@ test("in-flight state is never persisted, ordinary pending expires at 15 seconds
 
 test("the return component schedules the active lifetime and binds effects to capture identity rather than timestamp", () => {
   const h = openingHarness();
+  const router = { history: createMemoryHistory({ initialEntries: ["/search"] }) };
+  const traversal = {};
+  const document = new EventTarget();
   const timers = [];
   const effects = [];
   const exports = {};
   runInNewContext(compile("src/components/library/record-return-navigation.tsx"), {
     exports,
+    document,
     Date: { now: h.now },
     window: {
       setTimeout(callback, delay) {
@@ -483,13 +487,14 @@ test("the return component schedules the active lifetime and binds effects to ca
     require(name) {
       if (name === "react")
         return {
+          useRef: () => traversal,
           useEffect(callback, dependencies) {
             effects.push({ callback, dependencies });
           },
           useSyncExternalStore: () => h.state.getRecordReturn(),
         };
       if (name === "@tanstack/react-router")
-        return { useRouterState: ({ select }) => select({ location: sourceLocation }) };
+        return { useRouter: () => router, useRouterState: ({ select }) => select({ location: sourceLocation }) };
       if (name === "@/lib/record-return-state") return h.state;
       if (name === "@/lib/inquiry-guides") return { getInquiryGuide, getInquiryStop };
       if (name === "@/components/load-gate") return {};
@@ -501,24 +506,56 @@ test("the return component schedules the active lifetime and binds effects to ca
   });
   const first = h.state.captureRecordReturn(input, true);
   exports.RecordReturnNavigation();
-  effects[0].callback();
+  const unsubscribe = effects[0].callback();
   effects[1].callback();
+  effects[2].callback();
   assert.equal(timers[0].delay, state.RECORD_RETURN_LIFETIME);
   const second = h.state.captureRecordReturn(input, true);
   exports.RecordReturnNavigation();
   assert.equal(first.createdAt, second.createdAt);
-  assert.notEqual(effects[0].dependencies[1], effects[2].dependencies[1]);
-  assert.equal(effects[1].dependencies[0], first);
-  assert.equal(effects[3].dependencies[0], second);
+  assert.notEqual(effects[1].dependencies[1], effects[4].dependencies[1]);
+  assert.equal(effects[2].dependencies[0], first);
+  assert.equal(effects[5].dependencies[0], second);
   h.at(now + 16_000);
   timers[0].callback();
   assert.equal(h.state.getRecordReturn(), second);
-  effects[2].callback();
-  effects[3].callback();
+  effects[4].callback();
+  effects[5].callback();
   assert.equal(timers[1].delay, state.RECORD_RETURN_LIFETIME - 16_000);
   h.at(now + state.RECORD_RETURN_LIFETIME);
   timers[1].callback();
   assert.equal(h.state.getRecordReturn(), null);
+  const history = router.history;
+  history.push("/world");
+  assert.equal(traversal.current, undefined);
+  history.back();
+  assert.ok(traversal.current && traversal.current === history.location.state.__TSR_key);
+  history.forward();
+  assert.equal(traversal.current, history.location.state.__TSR_key);
+  history.replace("/search");
+  assert.equal(traversal.current, undefined);
+  unsubscribe();
+  history.back();
+  assert.equal(traversal.current, undefined, "the old owner no longer records arrivals");
+  history.destroy();
+
+  h.state.captureRecordReturn(input);
+  h.state.reconcileRecordReturn(input.target);
+  h.state.beginRecordReturn();
+  const pending = h.state.getRecordReturn();
+  assert.equal(pending.phase, "returning");
+  exports.RecordReturnNavigation();
+  const cleanup = effects.at(-1).callback();
+  document.dispatchEvent(new Event("deception-world:cancel-route-transition"));
+  assert.equal(h.state.getRecordReturn().phase, "reading");
+  cleanup();
+  h.state.beginRecordReturn();
+  h.state.cancelRecordReturn(pending);
+  assert.equal(h.state.getRecordReturn().phase, "returning", "an old cancellation cannot undo a new press");
+  h.state.cancelRecordReturn(h.state.getRecordReturn());
+  assert.equal(h.state.advanceRecordReturn(
+    h.state.getRecordReturn(), sourceLocation, h.now(), false, false,
+  ).context, null);
 });
 
 test("a new visit to the source list ends the journey; only Back or the return link restores", () => {
@@ -559,6 +596,56 @@ test("a new visit to the source list ends the journey; only Back or the return l
   back.state.reconcileRecordReturn(at(input.target, 4));
   assert.equal(back.state.reconcileRecordReturn(at(sourceLocation, 3)).scroll, false);
   assert.equal(back.state.getRecordReturn().phase, "source");
+});
+
+test("Forward to the results preserves the next Back, but a new push to the same URL does not", () => {
+  const history = createMemoryHistory({ initialEntries: ["/search"] });
+  const h = openingHarness();
+  let traversed;
+  const off = history.subscribe(({ action, location }) => {
+    traversed = ["BACK", "FORWARD", "GO"].includes(action.type)
+      ? location.state.__TSR_key
+      : undefined;
+  });
+  const arrive = (location, key = traversed) =>
+    h.state.reconcileRecordReturn({ ...location, state: history.location.state }, key);
+  try {
+    h.state.captureRecordReturn(input);
+    arrive(sourceLocation);
+    history.push(input.target.pathname);
+    arrive(input.target);
+    h.state.beginRecordReturn();
+    history.push("/search");
+    assert.equal(arrive(sourceLocation).scroll, true);
+    for (const forward of [() => history.forward(), () => history.go(1)]) {
+      history.back();
+      arrive(input.target);
+      assert.equal(h.state.getRecordReturn().phase, "reading");
+      forward();
+      assert.ok(traversed);
+      assert.equal(arrive(sourceLocation).scroll, false);
+      assert.equal(h.state.getRecordReturn().phase, "source");
+    }
+    const staleKey = traversed;
+    history.back();
+    arrive(input.target);
+    history.push("/search");
+    assert.equal(arrive(sourceLocation, staleKey), undefined);
+    assert.equal(h.state.getRecordReturn(), null);
+  } finally {
+    off();
+    history.destroy();
+  }
+});
+
+test("typing a previously read address does not reattach an earlier list or its query", () => {
+  const listed = { ...context(), phase: "source" };
+  const visit = (current, traversal) =>
+    state.advanceRecordReturn(current, input.target, now + 1, false, traversal).context;
+  assert.equal(visit(listed, false), null);
+  assert.equal(visit(listed, true).phase, "reading", "Forward is the old reading entry");
+  assert.equal(visit(context(), false).phase, "reading", "a new result click captures its own origin");
+  assert.equal(visit({ ...listed, phase: "reading" }, false).phase, "reading", "reload retains the visit");
 });
 
 test("session parsing rejects malformed and expired data, retaining safe reload state", () => {
@@ -1210,10 +1297,10 @@ test("return control stays contextual and yields its position to an active inqui
     runInNewContext(compile("src/components/library/record-return-navigation.tsx"), {
       exports,
       require(name) {
-        if (name === "react") return { useEffect() {}, useSyncExternalStore: () => context };
+        if (name === "react") return { useEffect() {}, useRef: () => ({}), useSyncExternalStore: () => context };
         if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "fragment" };
         if (name === "@tanstack/react-router")
-          return { useRouterState: ({ select }) => select({ location }) };
+          return { useRouter: () => ({}), useRouterState: ({ select }) => select({ location }) };
         if (name === "@/components/load-gate") return { GuardedLink: "guarded-link" };
         if (name === "@/lib/inquiry-guides") return { getInquiryGuide, getInquiryStop };
         if (name === "@/lib/record-return-state") return state;

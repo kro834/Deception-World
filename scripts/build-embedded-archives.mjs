@@ -15,7 +15,7 @@ const stabilityScript = '<script src="/archive-scroll-stability.js?v=20261215-hi
 const zeusBridgeScript = '<script src="/archive-zeus-bridge.js?v=20261126-compare" defer></script>';
 // Carries the reader's form and compared pair between the page URL and this
 // sandboxed frame (the page passes them in the frame's #fragment).
-const stateBridgeScript = '<script src="/archive-state-bridge.js?v=20261213-rail" defer></script>';
+const stateBridgeScript = '<script src="/archive-state-bridge.js?v=20261220-fonts" defer></script>';
 const artRecoveryAssets =
   '<link rel="stylesheet" href="/archive-art-recovery.css?v=1">\n<script src="/archive-art-recovery.js?v=1" defer></script>';
 const discussionBridgeAssets =

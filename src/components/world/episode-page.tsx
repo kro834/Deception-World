@@ -12,7 +12,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
-import { useRouter, useRouterState } from "@tanstack/react-router";
+import { useElementScrollRestoration, useRouter, useRouterState } from "@tanstack/react-router";
 import { episodeReadingHistory } from "@/lib/episode-reading-history";
 import { EPISODE_CHAPTERS } from "@/lib/menu-page-context";
 import { withWordBreaks } from "@/lib/name-breaks";
@@ -32,6 +32,7 @@ import { watchArtworkStage } from "@/lib/artwork-stage-gestures";
 import { useImageRecovery } from "@/lib/image-recovery";
 import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import { castTurn, type CastPair } from "@/lib/cast-side-pairs";
+import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { CastTurnCard } from "@/components/turn-card/turn-face";
 import { CastTurnEdge } from "@/components/turn-card/turn-edges";
 import { useTurnGroup } from "@/components/turn-card/use-turn-group";
@@ -347,6 +348,9 @@ function EpisodeStory({
   const [openAtArrival] = useState(initiallyOpen);
   const story = useRef<HTMLDivElement>(null);
   const location = useRouterState({ select: (state) => state.location });
+  const savedWindowY = useElementScrollRestoration({
+    getElement: () => (typeof window === "undefined" ? undefined : window),
+  })?.scrollY;
   const scenes = useMemo(
     () => paragraphs.map((text, index) => episodeScene(no, index, text)),
     [no, paragraphs],
@@ -354,7 +358,6 @@ function EpisodeStory({
   const portal = wordPortalRecord(paragraphs);
   const path = episodePagePath(no);
   const { hash, state } = location;
-  const hasReadingSnapshot = initiallyOpen || sceneIndexOpen || Boolean(openReferences?.length);
 
   useLayoutEffect(() => {
     releaseEpisodeSceneEarlyLink();
@@ -366,20 +369,25 @@ function EpisodeStory({
     if (!target || !story.current?.contains(target)) return;
     const fold = target.closest("details");
     const wasFolded = fold?.open === false;
+    // The router already lands visible fragments. Only a closed fold or an
+    // explicit return from a scene's record needs help from the story.
+    if (!wasFolded && !state.episodeSceneFocus) return;
+    if (preserveInitialHashScroll()) return;
     if (wasFolded) fold.open = true;
+    // Keep the router's window offset even when the story was left in its
+    // default layout and there is no disclosure snapshot for the entry.
+    if (Number.isFinite(savedWindowY)) return;
     if (state.episodeSceneFocus) openEpisodeSceneReferences(story.current, hash);
-    // Keep the router's native Back offset when the saved layout is already
-    // available. New and previously folded anchors need explicit alignment.
-    if (hasReadingSnapshot && !wasFolded && !state.episodeSceneFocus) return;
     // The browser may have measured this fragment while its story fold was
     // closed. Recheck after the current router commit applies its scroll.
     const frame = requestAnimationFrame(() => {
       if (window.location.pathname !== path || window.location.hash !== `#${hash}`) return;
+      if (state.__TSR_key && window.history.state?.__TSR_key !== state.__TSR_key) return;
       target.scrollIntoView({ block: "start", behavior: "instant" });
       if (state.episodeSceneFocus) target.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [hash, hasReadingSnapshot, path, state.__TSR_key, state.episodeSceneFocus]);
+  }, [hash, path, savedWindowY, state.__TSR_key, state.episodeSceneFocus]);
 
   const renderScene = (scene: (typeof scenes)[number]) => (
     <Fragment key={scene.id}>

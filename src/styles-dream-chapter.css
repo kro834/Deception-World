@@ -16,6 +16,18 @@ html[data-dream-chapter="true"] {
   scroll-padding-top: 0;
 }
 
+/* Match native focus and fragment scrolling to the programme's motion
+   setting. A leftover smooth scroll could carry the next chapter key
+   under the header after the preview had already changed. */
+html[data-dream-chapter="true"]:is(
+  [data-world-effects="economy"],
+  [data-world-effects="static"],
+  [data-world-effects="saver"],
+  [data-motion-enabled="false"]
+) {
+  scroll-behavior: auto;
+}
+
 html[data-dream-chapter="true"] body {
   background: var(--dream-ink);
 }

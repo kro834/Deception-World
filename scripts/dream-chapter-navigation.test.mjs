@@ -9,7 +9,7 @@ function setup(hash = "#cases", router) {
   let frameId = 0;
   let focus = 0;
   const landings = [];
-  const chapters = Array.from({ length: 6 }, (_, no) => ({
+  const chapters = Array.from({ length: 7 }, (_, no) => ({
     id: `dream-case-${no}`,
     dataset: { caseNo: String(no) },
     open: false,
@@ -77,10 +77,12 @@ function setup(hash = "#cases", router) {
     cancelAnimationFrame: (id) => frames.delete(id),
   };
   let latest;
+  const visits = [];
   const cleanup = mountDreamChapterNavigation(
     root,
-    (value) => {
+    (value, landed) => {
       latest = value;
+      if (landed) visits.push(value.current);
     },
     environment,
     router,
@@ -103,6 +105,7 @@ function setup(hash = "#cases", router) {
     });
   return {
     chapters,
+    visits,
     targets,
     landings,
     chronicle,
@@ -120,6 +123,19 @@ function setup(hash = "#cases", router) {
     frames,
   };
 }
+
+test("reselecting the current chapter is a visit but toggling another fold is not", () => {
+  const h = setup("#dream-case-6");
+  assert.deepEqual(h.visits, ["6"]);
+  h.chapters[2].open = true;
+  h.rootListeners.get("toggle")({ target: { matches: () => true } });
+  assert.deepEqual(h.visits, ["6"]);
+  h.click("#dream-case-6");
+  assert.deepEqual(h.visits, ["6", "6"]);
+  h.click("#dream-case-0");
+  assert.deepEqual(h.visits, ["6", "6", "0"]);
+  h.cleanup();
+});
 
 function routedReader({ lateNative = false } = {}) {
   let history;

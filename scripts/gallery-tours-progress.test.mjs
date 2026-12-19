@@ -6,7 +6,9 @@ import {
   readTourProgress,
   readTourProgressState,
   saveTourProgress,
+  recoverTourProgress,
   clearTourProgress,
+  wasTourPositionReset,
 } from "../src/components/gallery-tours/tour-progress.ts";
 
 const first = GALLERY_TOURS[0];
@@ -166,4 +168,43 @@ test("blocked reads and writes surface failures without reporting an unsaved cha
     );
     assert.equal(blockedWrite.entries.get(TOUR_PROGRESS_KEY), original);
   }
+});
+
+
+test("recovery saves the visit without discarding other tours", () => {
+  const storage = storageHarness(JSON.stringify({ [second.id]: entry(second) }));
+  const recovered = recoverTourProgress(storage, first.id, first.stops[0].artworkId, 2000);
+  assert.deepEqual(recovered, { [second.id]: entry(second), [first.id]: entry(first, 0, 2000) });
+  assert.deepEqual(readTourProgress(storage), recovered);
+});
+
+test("a reset from another tab cancels only that tour's pending position", () => {
+  const event = {
+    key: TOUR_PROGRESS_KEY,
+    oldValue: JSON.stringify({ [first.id]: entry(first), [second.id]: entry(second) }),
+    newValue: JSON.stringify({ [second.id]: entry(second) }),
+  };
+  assert.equal(wasTourPositionReset(event, first.id), true);
+  assert.equal(wasTourPositionReset(event, second.id), false);
+  assert.equal(wasTourPositionReset({ ...event, key: "unrelated" }, first.id), false);
+  assert.equal(wasTourPositionReset({ ...event, oldValue: "invalid" }, first.id), false);
+  assert.equal(wasTourPositionReset({ key: null, oldValue: null, newValue: null }, first.id), true);
+});
+
+test("recovery preserves newer or simultaneous visits from another tab", () => {
+  for (const timestamp of [2000, 2001]) {
+    const current = { [first.id]: entry(first, 1, timestamp), [second.id]: entry(second) };
+    const storage = storageHarness(JSON.stringify(current));
+    assert.deepEqual(recoverTourProgress(storage, first.id, first.stops[0].artworkId, 2000), current);
+    assert.deepEqual(storage.writes, []);
+  }
+});
+
+test("failed recovery leaves the existing data untouched and throws", () => {
+  const storage = storageHarness(JSON.stringify({ [second.id]: entry(second) }));
+  const before = storage.getItem(TOUR_PROGRESS_KEY);
+  storage.setItem = () => { throw new Error("Denied"); };
+  assert.throws(() => recoverTourProgress(storage, first.id, first.stops[0].artworkId, 2000));
+  assert.equal(storage.getItem(TOUR_PROGRESS_KEY), before);
+  assert.throws(() => recoverTourProgress({ getItem() { throw new Error("Denied"); } }, first.id, first.stops[0].artworkId, 2000));
 });

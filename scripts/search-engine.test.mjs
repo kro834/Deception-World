@@ -253,6 +253,24 @@ test("a body hit opens the dossier chapter it was found in; a name hit opens the
   assert.equal(name.section, undefined);
 });
 
+test("multiple dossier body words prefer the paragraph they share and keep its original text", () => {
+  const shared = "㍑の箱を調べ、北塔と月光の記録を見つけた。";
+  const record = {
+    ...people[0],
+    body: `第一章\n北塔で記録した。\n南門へ向かった。\n第二章\n${shared}`,
+  };
+  const [hit] = searchDocuments([record], "北塔 月光");
+  assert.equal(hit.hash, "character-section-02");
+  assert.equal(hit.snippet, shared);
+  assert.deepEqual(hit.snippetRanges.map(([start, end]) => hit.snippet.slice(start, end)), [
+    "北塔", "月光",
+  ]);
+  for (const query of ["北塔", "北塔 北塔", "北塔 南門"]) {
+    const [fallback] = searchDocuments([record], query);
+    assert.equal(fallback.hash, "character-section-01", query);
+  }
+});
+
 test("highlight ranges are source offsets, merged, and survive width folding", () => {
   assert.deepEqual(findMatchRanges("仮面ライダーヴァンダール", ["ばんだーる", "ゔぁんだーる"]), [[6, 12]]);
   assert.deepEqual(findMatchRanges("ｾﾞｳｽとゼウス", ["ぜうす"]), [[0, 4], [5, 8]]);

@@ -9,7 +9,9 @@ import { GALLERY_TOURS, getGalleryTour, getTourStopIndex } from "./tour-data";
 import {
   clearTourProgress,
   readTourProgressState,
+  recoverTourProgress,
   saveTourProgress,
+  wasTourPositionReset,
   TOUR_PROGRESS_KEY,
   type TourProgress,
 } from "./tour-progress";
@@ -100,9 +102,20 @@ export function GalleryToursPage({
   useWorldMode();
   const { history } = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [progress, setProgress] = useState<TourProgress>({});
+  const [progress, renderProgress] = useState<TourProgress>({});
+  const lastRead = useRef<TourProgress>({});
+  const setProgress = useCallback((next: TourProgress) => {
+    lastRead.current = next;
+    renderProgress(next);
+  }, []);
   const [storageMessage, setStorageMessage] = useState("");
   const mainRef = useRef<HTMLElement>(null);
+  const pendingProgress = useRef<{
+    tourId: string;
+    workId: string;
+    visitedAt: number;
+    hadPosition: boolean;
+  } | null>(null);
   useEffect(() => watchRemovedImages(mainRef.current), []);
   const focusAfterNavigation = useRef(false);
   const returnTourIdRef = useRef<string | null>(null);
@@ -184,9 +197,24 @@ export function GalleryToursPage({
   useEffect(() => {
     const read = () => {
       try {
-        const result = readTourProgressState(window.localStorage);
-        if (!result.available) throw new Error("Progress storage unavailable");
-        setProgress(result.progress);
+        const pending = pendingProgress.current;
+        const position = activePositionRef.current;
+        if (pending && pending.tourId === position.tourId && pending.workId === position.workId) {
+          setProgress(
+            recoverTourProgress(
+              window.localStorage,
+              pending.tourId,
+              pending.workId,
+              pending.visitedAt,
+              pending.hadPosition,
+            ),
+          );
+        } else {
+          const result = readTourProgressState(window.localStorage);
+          if (!result.available) throw new Error("Progress storage unavailable");
+          setProgress(result.progress);
+        }
+        pendingProgress.current = null;
         setStorageMessage("");
       } catch {
         setStorageMessage(
@@ -198,7 +226,11 @@ export function GalleryToursPage({
     const sync = (event: StorageEvent) => {
       if (event.key !== TOUR_PROGRESS_KEY && event.key !== null) return;
       try {
-        if (event.storageArea === window.localStorage) read();
+        if (event.storageArea === window.localStorage) {
+          const pending = pendingProgress.current;
+          if (pending && wasTourPositionReset(event, pending.tourId)) pendingProgress.current = null;
+          read();
+        }
       } catch {
         setStorageMessage(
           "このブラウザーでは再開位置を保存できません。ツアーはそのまま鑑賞できます。",
@@ -215,7 +247,7 @@ export function GalleryToursPage({
       window.removeEventListener("storage", sync);
       window.removeEventListener("pageshow", restored);
     };
-  }, []);
+  }, [setProgress]);
 
   useEffect(() => {
     const previousId = previousTourId.current;
@@ -283,21 +315,30 @@ export function GalleryToursPage({
         return;
       // The last stop's button mounts only after its artwork is ready.
       focusNextTourOnReturn();
+      const visitedAt = Date.now();
       try {
-        setProgress(saveTourProgress(window.localStorage, tourId, id));
+        setProgress(saveTourProgress(window.localStorage, tourId, id, visitedAt));
+        pendingProgress.current = null;
         setStorageMessage("");
       } catch {
+        pendingProgress.current = {
+          tourId,
+          workId: id,
+          visitedAt,
+          hadPosition: Object.hasOwn(lastRead.current, tourId),
+        };
         setStorageMessage(
           "このブラウザーでは再開位置を保存できません。ツアーはそのまま鑑賞できます。",
         );
       }
     },
-    [tourId, focusNextTourOnReturn],
+    [tourId, focusNextTourOnReturn, setProgress],
   );
 
   function resetTour(id: string) {
     try {
       setProgress(clearTourProgress(window.localStorage, id));
+      if (pendingProgress.current?.tourId === id) pendingProgress.current = null;
       setStorageMessage("このツアーの再開位置をリセットしました。");
     } catch {
       setStorageMessage("再開位置をリセットできませんでした。もう一度お試しください。");

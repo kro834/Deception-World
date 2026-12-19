@@ -245,6 +245,19 @@ for (const engine of ["chromium", "webkit"]) {
               .locator(".gallery-image-viewport")
               .evaluate((node) => node === document.activeElement),
           );
+          // Focus starts on a programmatically focusable image. Walk the
+          // neighbouring controls before returning focus to await the retry.
+          const heldViewport = recoveryPage.locator(".gallery-image-viewport");
+          for (const [key, selector] of [
+            ["Tab", '.gallery-viewer-stage button[aria-label$="のコメントを開く"]'],
+            ["Shift+Tab", ".gallery-viewer-tools > summary"],
+          ]) {
+            await recoveryPage.keyboard.press(key);
+            assert.ok(await recoveryPage.locator(selector).first().evaluate(
+              (node) => node === document.activeElement,
+            ), `${key} continues from the retry viewport`);
+            await heldViewport.focus();
+          }
           release();
           await retry.waitFor();
           assert.ok(await retry.evaluate((node) => node === document.activeElement));

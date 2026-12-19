@@ -435,7 +435,7 @@ export function TransformationLab() {
         <header className="lab-header">
           <div className="lab-topbar">
             <GuardedLink to="/world" assets={[]}>
-              DECEPTION WORLD
+              <span className="lab-home-name">DECEPTION WORLD</span>
             </GuardedLink>
             <SideMenuTrigger open={menuOpen} onOpenChange={changeMenuOpen} />
           </div>

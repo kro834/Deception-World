@@ -54,15 +54,26 @@ function testPosterFrames(index = 0) {
   };
 }
 
-function runtime({ reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage } = {}) {
+function runtime({ reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage, documentLead = false } = {}) {
   const mounted = [], deadlines = new Map();
   const paint = deferred(), route = deferred(), cleanups = [], starts = [], navigations = [], warmups = [], cancellations = [];
   const saved = [], backgroundImages = [], priorities = [], promoted = [];
   let assetWork;
   const readiness = deferred(), assigned = [];
   const windowHandlers = new Map(), documentHandlers = new Map();
-  class LinkElement { closest() { return this; } blur() {} }
-  const link = new LinkElement();
+  class TestElement {
+    constructor(selector, parent = null) {
+      this.selector = selector;
+      this.parent = parent;
+    }
+    closest(selector) {
+      if (selector === this.selector) return this;
+      return this.parent?.closest(selector) ?? null;
+    }
+    blur() {}
+  }
+  const link = new TestElement("a[href]");
+  const menuTrigger = new TestElement(".command-deck-menu button.side-panel-trigger");
   const values = [], refs = [];
   const posterFrames = testPosterFrames(3 * scene);
   let allow = true, failure = false, warmThrows = false, decoded = true, constrained = false, stateIndex, refIndex, effectIndex;
@@ -76,7 +87,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
   };
   const exports = {};
   runInNewContext(code, {
-    exports, CustomEvent, Element: LinkElement,
+    exports, CustomEvent, Element: TestElement,
     Image: class { constructor() { backgroundImages.push(this); } },
     window: {
       innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }),
@@ -153,7 +164,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
     stateIndex = 0;
     refIndex = 0;
     effectIndex = 0;
-    tree = exports.CommandDeck({});
+    tree = exports.CommandDeck({ documentLead });
     return tree;
   };
   render();
@@ -175,7 +186,13 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
     render, posterFrames, anchor, entry, starts, navigations, warmups,
     paint, route, logoRect, cancellations, saved, backgroundImages, readiness, assigned,
     fire: (name) => windowHandlers.get(name)?.({ type: name }),
-    otherLink: () => documentHandlers.get("click")?.({ target: new LinkElement(), button: 0 }),
+    otherLink: (extra = {}) => documentHandlers.get("click")?.({
+      target: new TestElement("a[href]"), button: 0, ...extra,
+    }),
+    openMenu: (detail) => documentHandlers.get("click")?.({
+      target: detail === 0 ? menuTrigger : new TestElement("svg", menuTrigger),
+      button: 0, detail,
+    }),
     set matches(value) { matches = value; },
     set decoded(value) { decoded = value; }, set constrained(value) { constrained = value; },
     set allow(value) { allow = value; }, set failure(value) { failure = value; }, set warmThrows(value) { warmThrows = value; },
@@ -810,6 +827,84 @@ test("pinning the World cover never exposes a 100vw slot or the old fallback", (
   ui.unmount();
 });
 
+test("hydrating the document lead does not reapply the sources already settled before window.load", () => {
+  const ui = runtime({ documentLead: true });
+  const lead = artworkControls(ui).current.props.children;
+  const src = "https://local.test/deception-world-poster-delivery.webp";
+  const leadAttributes = { src: lead.props.src, sizes: lead.props.sizes, srcset: `${poster.COMMAND_DECK_LEAD_POSTER.src} 1024w` };
+  const coverAttributes = { src };
+  const writes = [];
+  const image = (attributes) => ({
+    hasAttribute: (name) => name in attributes,
+    getAttribute: (name) => attributes[name] ?? null,
+    setAttribute(name, value) { writes.push([name, value]); attributes[name] = value; },
+    removeAttribute(name) { if (name in attributes) writes.push([name]); delete attributes[name]; },
+  });
+  const cover = image(coverAttributes);
+  const commit = (element, node) => element.type(element.props).props.ref(node);
+  commit(lead, image(leadAttributes));
+  commit(workCoverElement(ui), cover);
+  lead.props.onLoad({ currentTarget: { currentSrc: src } });
+  commit(workCoverElement(ui), cover);
+  assert.deepEqual(writes, []);
+  assert.equal(coverAttributes.src, src);
+
+  workCover(ui).onError();
+  commit(workCoverElement(ui), cover);
+  assert.equal(coverAttributes.src, "/work-posters/world-1-384.webp", "the failed shared cover can still fall back");
+  assert.match(coverAttributes.srcset, /world-1-384\.webp 384w/);
+  ui.unmount();
+});
+
+test("the server cover shares the completed print during initial load only", () => {
+  const preview = "/work-posters/world-1-112.webp";
+  const sources = poster.COMMAND_DECK_LEAD_POSTER.srcSet;
+  const makeDocument = ({ complete, readyState = "interactive", coverSrcSet = null }) => {
+    const lead = { complete, naturalWidth: complete ? 512 : 0, currentSrc: "", srcset: sources };
+    const cover = {
+      src: preview,
+      getAttribute(name) { return name === "src" ? this.src : coverSrcSet; },
+    };
+    const view = new EventTarget();
+    const document = Object.assign(new EventTarget(), {
+      readyState,
+      defaultView: view,
+      querySelector: (selector) => selector.startsWith("#command-deck-tab-world") ? cover : lead,
+    });
+    return { lead, cover, view, document };
+  };
+  const currentSource = (path) => `https://local.test${path}`;
+  for (const entry of sources.split(", ")) {
+    const [path] = entry.split(" ");
+    const { lead, cover, document } = makeDocument({ complete: false });
+    poster.shareCommandDeckDocumentLead(document);
+    document.dispatchEvent(new Event("load"));
+    assert.equal(cover.src, preview, "a different image finishing cannot select a print");
+    Object.assign(lead, { complete: true, naturalWidth: 512, currentSrc: currentSource(path) });
+    document.dispatchEvent(new Event("load"));
+    assert.equal(cover.src, lead.currentSrc, `the cover uses the selected ${entry}`);
+    lead.currentSrc = currentSource(poster.COMMAND_DECK_LEAD_POSTER.src);
+    document.dispatchEvent(new Event("load"));
+    assert.equal(cover.src, currentSource(path), "subsequent loads belong to the mounted deck");
+  }
+
+  for (const [options, expected] of [
+    [{ complete: true }, currentSource(poster.COMMAND_DECK_LEAD_POSTER.src)],
+    [{ complete: true, readyState: "complete" }, preview],
+    [{ complete: true, coverSrcSet: sources }, preview],
+    [{ complete: false }, preview],
+  ]) {
+    const { lead, cover, document, view } = makeDocument(options);
+    lead.currentSrc = currentSource(poster.COMMAND_DECK_LEAD_POSTER.src);
+    poster.shareCommandDeckDocumentLead(document);
+    view.dispatchEvent(new Event("load"));
+    lead.complete = true;
+    lead.naturalWidth = 512;
+    document.dispatchEvent(new Event("load"));
+    assert.equal(cover.src, expected);
+  }
+});
+
 test("the World tab shares the pending preview and then the actual selected lead file", async () => {
   const ui = runtime();
   assert.equal(workCover(ui).src, "/work-posters/world-1-112.webp");
@@ -1016,6 +1111,57 @@ test("cancelled cold clicks do not enter World after the runtime arrives", async
     assert.deepEqual(ui.assigned, [], event);
     ui.unmount();
   }
+});
+
+test("a newer menu activation cancels cold World entry on readiness or fallback", async () => {
+  for (const [detail, input] of [[1, "pointer"], [0, "keyboard"]]) {
+    for (const ready of [true, false]) {
+      const label = `${input}, ${ready ? "controller ready" : "native fallback"}`;
+      const ui = runtime({ cold: true });
+      ui.click();
+      ui.openMenu(detail);
+      ui.readiness.resolve(ready);
+      ui.paint.resolve();
+      await flush();
+      assert.equal(ui.starts.length, 0, label);
+      assert.equal(ui.navigations.length, 0, label);
+      assert.deepEqual(ui.assigned, [], label);
+      ui.unmount();
+    }
+  }
+});
+
+test("a fresh keyboard entry works after cancelling a cold entry with the menu", async () => {
+  const ui = runtime({ cold: true });
+  ui.click();
+  ui.openMenu(1);
+  ui.readiness.resolve(true);
+  await flush();
+  assert.equal(ui.starts.length, 0);
+
+  ui.click({ detail: 0 });
+  ui.paint.resolve();
+  await flush();
+  assert.equal(ui.starts.length, 1);
+  assert.equal(ui.navigations.length, 1);
+  assert.equal(ui.navigations[0].focusDestination, true);
+  ui.route.resolve();
+  await flush();
+  ui.unmount();
+});
+
+test("a modified link activation leaves a pending World entry alone", async () => {
+  const ui = runtime({ cold: true });
+  ui.click();
+  ui.otherLink({ ctrlKey: true });
+  ui.readiness.resolve(true);
+  ui.paint.resolve();
+  await flush();
+  assert.equal(ui.starts.length, 1);
+  assert.equal(ui.navigations.length, 1);
+  ui.route.resolve();
+  await flush();
+  ui.unmount();
 });
 
 test("a failed cold runtime keeps the World door usable as a native navigation", async () => {

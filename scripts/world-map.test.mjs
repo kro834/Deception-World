@@ -231,6 +231,24 @@ test("a long shared query is cut without splitting a surrogate pair", () => {
   assert.equal(cut, "a".repeat(119));
   assert.equal(graph.validateMapSearch({ q: `${"a".repeat(118)}\u{1F600}b` }).q.length, 120);
 });
+
+test("timeline uses each search word, including the secondary line printed in the heading", () => {
+  const eras = (query, kind = "all") =>
+    graph.filterMapTimelineEras(query, kind, graph.filterMapNodes(query, kind));
+  const ids = (query, kind) => eras(query, kind).map(({ id }) => id);
+  assert.deepEqual(ids("続章 ストーンヘンジ"), ["era-main-ep-06"]);
+  assert.deepEqual(ids("ストーンヘンジ　続章"), ["era-main-ep-06"]);
+  assert.deepEqual(ids("ｍｙｔｈｏｓ"), ["era-myth-isaku"]);
+  assert.deepEqual(ids("MYTHOS", "person"), []);
+  assert.deepEqual(ids("EP.06", "chapter"), ["era-main-ep-06"]);
+  assert.deepEqual(ids("EP.07 ストーンヘンジ", "chapter"), []);
+  assert.deepEqual(ids("EP.99"), []);
+  assert.deepEqual(ids(""), graph.WORLD_MAP_TIMELINE_ERAS.map(({ id }) => id));
+  const battle = eras("").find(({ id }) => id === "era-main-ep5-arrival");
+  assert.equal(battle.fronts.length, 4);
+  assert.ok(battle.fronts.every(({ nodes }) => nodes.length > 0));
+});
+
 test("plain numeric World Map URLs and ?view=timeline round-trip without accepting duplicate values", () => {
   const lookup = (url) => mapRoute.validateSearch(defaultParseSearch(url));
   const selection = { q: "6", kind: "event", node: "chapter:06", view: "list" };
@@ -251,8 +269,59 @@ test("plain numeric World Map URLs and ?view=timeline round-trip without accepti
   const matches = graph.filterMapNodes(q, kind);
   assert.ok(matches.length > 0 && matches.length < graph.filterMapNodes("", kind).length);
   assert.equal(lookup("?q=0").q, "0");
-  for (const url of ["?q=6&q=7", "?q=%5B6%5D", "?q=%7B%22k%22%3A6%7D", "?q=true", "?q=1e999"])
+  assert.equal(graph.readMapQuery(defaultParseSearch("?q=0").q), "0");
+  for (const url of ["?q=6&q=7", "?q=%5B6%5D", "?q=%7B%22k%22%3A6%7D", "?q=true", "?q=1e999"]) {
     assert.equal(lookup(url).q, undefined, url);
+    assert.equal(graph.validateMapSearch(defaultParseSearch(url)).q, "", url);
+  }
+});
+
+test("a numeric search restores its saved graph page after rebuilding the document", () => {
+  const api = {};
+  const window = { history: {}, addEventListener() {}, removeEventListener() {} };
+  new Function("window", "document", "require", "exports", mapHistoryModule)(
+    window, { activeElement: null }, () => graph, api,
+  );
+  const entry = (key, query) => ({
+    pathname: "/world-map",
+    href: "/world-map" + query,
+    search: defaultParseSearch(query),
+    searchStr: query,
+    hash: "",
+    state: { __TSR_key: key },
+  });
+  const from = entry("reloaded", "?q=0&view=list");
+  const to = entry("saved", "?q=0");
+  const callbacks = {};
+  const listen = (name, callback) => {
+    callbacks[name] = callback;
+    return () => delete callbacks[name];
+  };
+  const router = {
+    history: { location: from, subscribe: (callback) => listen("history", callback) },
+    state: { resolvedLocation: from },
+    subscribe: listen,
+  };
+  const saved = {
+    key: "saved", page: 1, size: { width: 350, height: 420 },
+    view: { x: 28, y: -7, zoom: 1.3 }, occurrence: 0,
+  };
+  const applied = [];
+  const stop = api.watchMapHistory(router, {
+    graph: { current: { ...saved, q: "0", kind: "all", node: "person:yuma", page: 0 } },
+    pendingQuery() {},
+    cancelRequests() {},
+    apply(snapshot) { applied.push(snapshot); },
+  });
+  window.history.state = { ...to.state, worldMapPosition: saved };
+  callbacks.history({ action: { type: "BACK" }, location: to });
+  callbacks.onBeforeRouteMount({ fromLocation: from, toLocation: to });
+  stop();
+  const { page, view, size } = saved;
+  assert.deepEqual(applied, [{
+    q: "0", kind: "all", node: "person:yuma", page, view, size,
+    recordOrigin: { node: "person:yuma", occurrence: 0 },
+  }]);
 });
 
 test("reselecting a World Map control never adds a phantom Back entry at a short or shared URL", () => {

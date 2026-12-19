@@ -140,6 +140,41 @@ test("storage recovery clears the unavailable message and cleanup removes the li
   assert.equal(view.listeners.has("storage"), false);
 });
 
+test("a page restored before a reset notification never recreates the deleted position", () => {
+  for (const mode of ["first", "unchanged", "reset", "late-reset", "newer"]) {
+    const view = mount();
+    const { tour, storage, listeners } = view;
+    const theatre = view.tree.props.children.find((node) => node.type === "main")
+      .props.children.props.children[0];
+    const old = tour.stops[1].artworkId;
+    const current = tour.stops[0].artworkId;
+    const other = data.GALLERY_TOURS[1];
+    let raw = null, writes = 0;
+    storage.getItem = () => raw;
+    storage.setItem = (_, value) => { writes++; raw = value; };
+    progress.saveTourProgress(storage, other.id, other.stops[0].artworkId, 1);
+    if (mode !== "first") progress.saveTourProgress(storage, tour.id, old, 1);
+    const cleanup = view.effect();
+    view.block(true);
+    theatre.props.onArtworkReady(current);
+    view.block(false);
+    const before = raw;
+    if (mode.includes("reset")) progress.clearTourProgress(storage, tour.id);
+    if (mode === "newer") progress.saveTourProgress(storage, tour.id, old, Date.now() + 1000);
+    writes = 0;
+    listeners.get("pageshow")({ persisted: true });
+    if (mode === "late-reset")
+      listeners.get("storage")({
+        key: progress.TOUR_PROGRESS_KEY, storageArea: storage, oldValue: before, newValue: raw,
+      });
+    const saved = progress.readTourProgress(storage);
+    assert.equal(saved[other.id]?.workId, other.stops[0].artworkId);
+    assert.equal(saved[tour.id]?.workId, mode.includes("reset") ? undefined : mode === "newer" ? old : current, mode);
+    assert.equal(writes, Number(mode === "first" || mode === "unchanged"), mode);
+    cleanup();
+  }
+});
+
 test("storage sync ignores other keys and storage areas and contains throwing getters", () => {
   const view = mount();
   view.effect();

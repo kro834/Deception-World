@@ -760,8 +760,11 @@
   overflow: hidden;
 }
 .lab-viewport {
-  transform: scale(1);
-  transform-origin: 50% 45%;
+  /* Interpolate position and scale in the same coordinate space. Changing
+     origin mid-flight used to kick the previous pose outside the frame.
+     The offset is (1 - scale) × the original focal height. */
+  transform-origin: 50% 0;
+  transform: translateY(0%) scale(1);
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]):not([data-rzn-constrained]) .lab-viewport {
@@ -773,17 +776,23 @@
   width: 100%;
   height: 100%;
 }
+.lab-engine:not([data-zoom="full"]) .rzn-canvas {
+  /* One backing size across close-ups. Panning should never reallocate
+     the drawing surface between head, reactor and legs. */
+  --rzn-optical-scale: 2.8;
+}
 .lab-engine[data-zoom="head"] .lab-viewport {
-  transform: scale(2.8);
-  transform-origin: 50% 22%;
+  transform: translateY(-39.6%) scale(2.8);
+}
+.lab-stage[data-rider="meta-unitas"] .lab-engine[data-zoom="head"] .lab-viewport {
+  /* Keep the rim of the halo above the crown in the frame. */
+  transform: translateY(-34.2%) scale(2.8);
 }
 .lab-engine[data-zoom="reactor"] .lab-viewport {
-  transform: scale(2.6);
-  transform-origin: 50% 39%;
+  transform: translateY(-62.4%) scale(2.6);
 }
 .lab-engine[data-zoom="legs"] .lab-viewport {
-  transform: scale(1.8);
-  transform-origin: 50% 82%;
+  transform: translateY(-65.6%) scale(1.8);
 }
 .lab-static {
   position: absolute;
@@ -2277,16 +2286,73 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-titl
   margin-bottom: clamp(18px, 2vw, 28px);
 }
 
-/* Keep the seek track clear of the expanded Safari toolbar on entry.
-   Reclaim space above the stage, preserving its canvas and touch targets. */
+/* Fit the part controls with the portrait stage. The title shares the
+   top bar between the DW mark and the menu. Both targets and the actual
+   projection keep their size. At text zoom the header can grow vertically. */
 @media (max-width: 680px) and (orientation: portrait) {
+  .transformation-lab .lab-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .transformation-lab .lab-header > :is(.lab-topbar, .lab-title) {
+    grid-area: 1 / 1;
+  }
+  .transformation-lab .lab-header :is(.lab-home-name, .lab-title p) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
   html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-title {
-    margin-block: 12px 10px;
-    row-gap: 3px;
+    min-width: 0;
+    z-index: 1;
+    align-items: center;
+    justify-content: center;
+    margin: env(safe-area-inset-top, 0px) 54px 0;
+    padding: 8px 0;
+    text-align: center;
+    background: none;
+    border: 0;
+  }
+  .transformation-lab .lab-title h1 {
+    font-size: clamp(0.9375rem, 4.55vw, 1.3125rem);
+    overflow-wrap: anywhere;
   }
   .transformation-lab .lab-setup {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
+  .transformation-lab .lab-mobile-switch {
+    margin-bottom: 8px;
+  }
+}
+
+/* In short portrait windows prefer less space between controls over a
+   shorter view of the suit. Both comparison names can still wrap. */
+@media (max-width: 680px) and (orientation: portrait) and (max-height: 820px) {
+  .transformation-lab .lab-mobile-switch button {
+    min-height: 44px;
+    padding: 3px 6px;
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  .transformation-lab .lab-header,
+  .transformation-lab .lab-setup,
+  .transformation-lab .lab-mobile-switch {
+    margin-bottom: 6px;
+  }
+  .transformation-lab .lab-controls {
+    margin-top: 6px;
+    padding-block-start: 8px;
+  }
+  .transformation-lab .lab-seek { margin-block: 4px; }
+  .transformation-lab .lab-seek output { padding-block: 1px; line-height: 1.3; }
+  .transformation-lab .lab-seek-slider { margin-top: 0; }
+  .transformation-lab .lab-seek-ticks { margin-block: -6px 5px; }
 }
 
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-title h1 {

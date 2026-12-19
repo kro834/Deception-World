@@ -111,6 +111,12 @@ export function LabStage({
     playhead.current = progress;
     host.current?.dispatchEvent(new Event("rexonance:assembly-frame"));
   }, [progress]);
+  // CSS transforms do not notify ResizeObserver. Re-sample the artwork
+  // only on crossing into or out of a close-up, not on each camera frame.
+  const magnified = zoom !== "full";
+  useLayoutEffect(() => {
+    host.current?.dispatchEvent(new Event("rexonance:assembly-optics"));
+  }, [magnified]);
   useEffect(() => {
     const runway = host.current;
     if (!runway) return;

@@ -3275,9 +3275,14 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     const cssWidth = canvas.clientWidth;
     const cssHeight = canvas.clientHeight;
     if (!cssWidth || !cssHeight) return false;
+    const style = environment.getComputedStyle(canvas);
+    // A lab close-up magnifies the canvas in CSS. Resolve its original
+    // artwork at that scale while keeping the same per-stage pixel ceiling.
+    const optics = config.directProgress
+      ? Number.parseFloat(style.getPropertyValue("--rzn-optical-scale")) || 1
+      : 1;
     const ratio = Math.min(
-      environment.devicePixelRatio || 1,
-      2,
+      Math.min(environment.devicePixelRatio || 1, 2) * optics,
       Math.sqrt(PIXEL_BUDGET / (cssWidth * cssHeight)),
     );
     // Read everything first; the backing store is resized in the next frame
@@ -3288,7 +3293,6 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     ];
     // The field's canvases share this box (resized with it, next frame).
     fieldCss = [cssWidth, cssHeight];
-    const style = environment.getComputedStyle(canvas);
     const heightShare = Number.parseFloat(style.getPropertyValue("--rzn-fig-h")) || 0.84;
     const widthShare = Number.parseFloat(style.getPropertyValue("--rzn-fig-w")) || 0.9;
     const centreX = Number.parseFloat(style.getPropertyValue("--rzn-fig-x")) || 0.5;
@@ -5772,6 +5776,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   runway.addEventListener?.("rexonance:assembly-retry", retryAssembly);
   if (config.directProgress || scrollForms) runway.addEventListener?.("rexonance:assembly-form-retry", retryForm);
   runway.addEventListener?.("rexonance:assembly-wake", wakeAssembly);
+  if (config.directProgress) runway.addEventListener?.("rexonance:assembly-optics", relayout);
   // A page's own layer over the figure came or went (`covered`): the
   // frame is drawn again, at once (the page raises this canvas in the same
   // frame: a seek must never show it empty). Only such a page sends it.
@@ -5827,6 +5832,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     runway.removeEventListener?.("rexonance:assembly-retry", retryAssembly);
     if (config.directProgress || scrollForms) runway.removeEventListener?.("rexonance:assembly-form-retry", retryForm);
     runway.removeEventListener?.("rexonance:assembly-wake", wakeAssembly);
+    if (config.directProgress) runway.removeEventListener?.("rexonance:assembly-optics", relayout);
     runway.removeEventListener?.("rexonance:assembly-redraw", redrawAssembly);
     if (formShiftKit) runway.removeEventListener?.("rexonance:assembly-film-frame", onFilmFrame);
     runway.removeEventListener?.("rexonance:assembly-frame", schedule);

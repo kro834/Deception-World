@@ -5,6 +5,7 @@ import { FormSlider } from "@/components/special/form-slider";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { FINAL_STAGE_ENTER_ASSETS, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
+import { useImageRecovery } from "@/lib/image-recovery";
 import { initRail } from "@/lib/liquid/boot.js";
 import { mountExtremeNavReserve as mountNavReserve } from "@/lib/extreme-motion.js";
 import { mountRexonanceAnchorNavigation as mountChapterNavigation } from "@/lib/rexonance-anchor-navigation.js";
@@ -171,6 +172,9 @@ export function FarFromSaga() {
   const stageTabsRef = useRef<HTMLDivElement | null>(null);
   const stagePanelRef = useRef<HTMLDivElement | null>(null);
   const stagePortraitRef = useRef<HTMLImageElement>(null);
+  // Only the selected portrait can complete the handoff. The outgoing
+  // portrait inside .ffs-ignition has its own full-body fallback.
+  useImageRecovery(stagePanelRef, ".ffs-stage-art > img");
 
   // The form switch (owner, 2026-10-23: 「これらの切り替えもレクソナンスの様な
   // 切り替え効果が出る様にして。スクロールも同様に。」): the Rexonance page's

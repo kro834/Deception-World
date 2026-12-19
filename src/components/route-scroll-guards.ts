@@ -76,6 +76,17 @@ function holdRouteScrollMotion() {
   };
 }
 
+// Assistive activation can reach the skip link without a key or pointer event.
+// Its handler keeps the URL, so neither pending scroll sees a location change.
+function watchSkipActivation(stop: () => void) {
+  const onClick = (event: MouseEvent) => {
+    if (!event.isTrusted || event.defaultPrevented) return;
+    if (event.target instanceof Element && event.target.closest("a.dw-skip-link")) stop();
+  };
+  document.addEventListener("click", onClick, true);
+  return () => document.removeEventListener("click", onClick, true);
+}
+
 // The dossier button is a more precise landmark than the top of the roster.
 function returningToRiderControl(hash?: string) {
   return (
@@ -127,7 +138,7 @@ function hashLayoutPending(hash: string) {
   }
   if (
     pathname === "/dream-chapter" &&
-    (/^dream-case-[0-5]$/.test(hash) || parseDreamReaderHash(`#${hash}`))
+    (/^dream-case-[0-6]$/.test(hash) || parseDreamReaderHash(`#${hash}`))
   ) {
     // The open chapter and the saved bookmark above it mount together.
     const target = routeHashTarget(hash);
@@ -299,7 +310,7 @@ function reloadPosition(saved: { scrollX: number; scrollY: number } | undefined)
       pathname === "/library" && (hash === "#inquiry" || hash === "#library-browser");
     const dreamSection =
       pathname === "/dream-chapter" &&
-      (/^#(?:cases|dream-chapter-index|dream-case-[0-5])$/.test(hash) || parseDreamReaderHash(hash));
+      (/^#(?:cases|dream-chapter-index|dream-case-[0-6])$/.test(hash) || parseDreamReaderHash(hash));
     if (!worldSection && !dossierSection && !librarySection && !dreamSection) return null;
   } else if (saved.scrollY <= 0) return null;
   // Capture the entry with its offset. A fragment or query can change the URL
@@ -336,6 +347,7 @@ function restoreReloadPosition(
   const stop = () => {
     if (done) return;
     done = true;
+    stopWatchingSkip();
     releaseShelf?.();
     if (frame) window.cancelAnimationFrame(frame);
     frame = 0;
@@ -377,6 +389,7 @@ function restoreReloadPosition(
     if (library) releaseShelf ??= holdRouteScrollMotion();
     frame = window.requestAnimationFrame(tick);
   };
+  const stopWatchingSkip = watchSkipActivation(stop);
   window.addEventListener("pagehide", stop);
   document.addEventListener("pointerdown", readerTookOver, true);
   document.addEventListener("touchmove", readerTookOver, { capture: true, passive: true });
@@ -723,6 +736,7 @@ export function AppGuards() {
     const stopResetting = () => {
       if (stopped) return;
       stopped = true;
+      stopWatchingSkip();
       if (firstFrame) window.cancelAnimationFrame(firstFrame);
       if (finalFrame) window.cancelAnimationFrame(finalFrame);
       if (viewportFrame) window.cancelAnimationFrame(viewportFrame);
@@ -755,6 +769,7 @@ export function AppGuards() {
     // The router snapshots the outgoing world's position before this layout
     // effect runs. Keep smooth scrolling disabled until its delayed restoration
     // has settled, otherwise the outgoing world visibly races toward the top.
+    const stopWatchingSkip = watchSkipActivation(stopResetting);
     resetDetailScroll();
     if (stopped) return releaseRestoring;
     document.addEventListener("pointerdown", noteInteraction, true);

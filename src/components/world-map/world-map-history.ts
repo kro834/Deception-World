@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import type { RegisteredRouter } from "@tanstack/react-router";
 import { isScrollIntent } from "@/lib/dossier-anchor-frame";
-import { validateMapSearch, type MapKind } from "@/lib/world-map-data";
+import { readMapQuery, validateMapSearch, type MapKind } from "@/lib/world-map-data";
 
 export type MapView = { x: number; y: number; zoom: number };
 export type MapSnapshot = {
@@ -354,7 +354,12 @@ export function watchMapHistory(router: RegisteredRouter, controls: Controls) {
     if (!restore || restore.key !== toLocation.state.__TSR_key) return;
     const { key, visit } = restore;
     restore = undefined;
-    const snapshot = visit?.graph ?? returnedPosition(key, validateMapSearch(toLocation.search));
+    // A rebuilt document receives the router's raw search values. Match the
+    // route's numeric query conversion before comparing the saved page.
+    const search: Record<string, unknown> = toLocation.search;
+    const snapshot = visit?.graph ?? returnedPosition(key, validateMapSearch({
+      ...search, q: readMapQuery(search.q),
+    }));
     if (!snapshot) return;
     const source = document.activeElement;
     const from = fromLocation?.state.__TSR_key;

@@ -272,6 +272,31 @@ async function verifySceneReading(page, synopsis) {
   await verifyWorldTextZoom(page, ["#ep-story .ep-prose > p", ".ep-scene-number + span"]);
 }
 
+async function verifySceneHistory(page) {
+  const entry = new URL("/world/ep/03#ep-scene-01", base).href;
+  await page.goto(entry);
+  await waitForEpisode(page, "03");
+  await expect(page.locator("#ep-scene-01")).toBeInViewport();
+  await expect(page.locator(".ep-story-more")).toHaveJSProperty("open", false);
+  const next = page.locator("#ep-next").getByRole("link", { name: "EP.04を見る" });
+  await next.evaluate((link) => link.scrollIntoView({ block: "center", behavior: "instant" }));
+  for (let visit = 0; visit < 2; visit += 1) {
+    if (visit === 0) await next.click();
+    else await page.goForward({ waitUntil: "commit" });
+    await waitForEpisode(page, "04");
+    await page.goBack({ waitUntil: "commit" });
+    await page.waitForURL(entry);
+    await waitForEpisode(page, "03");
+    // The scene effect checks alignment in the next frame. Let it finish
+    // before measuring, without scrolling or focusing the teaser ourselves.
+    await page.evaluate(() => new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(next).toBeInViewport();
+    await expect(page.locator("#ep-scene-01")).not.toBeInViewport();
+    await expect(page.locator(".ep-story-more")).toHaveJSProperty("open", false);
+  }
+}
+
 async function verifyStaticEpisode(browser) {
   const page = await browser.newPage({
     javaScriptEnabled: false,
@@ -529,7 +554,10 @@ for (const [engine, options, widths] of [
       try {
         await verifyEpisodeReading(page);
         await verifyEpisodeGalleryKeyboard(page, nextControlKey);
-        if (width === 320) await verifyEnlargedStory(page);
+        if (width === 320) {
+          await verifyEnlargedStory(page);
+          await verifySceneHistory(page);
+        }
         console.log(`${engine.name()} ${width}px: contents, keyboard, teaser, synopsis, scene index, Back`);
       } finally {
         await page.close();

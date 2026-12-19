@@ -203,6 +203,40 @@ async function verifyAnchor(page, id) {
       null, { timeout: 3600 },
     );
   }
+  // A stale #p14 alone cannot tell a missed press from a lost navigation.
+  // Observe this one real activation without retrying it or changing history.
+  if (engine === "webkit" && id === "stages") {
+    await page.evaluate(() => {
+      const controller = new AbortController();
+      const events = [];
+      const log = (event) => {
+        const link = event.target.closest?.("a");
+        const entry = {
+          type: event.type,
+          target: link?.hash ?? event.target.nodeName,
+          hash: location.hash,
+          button: event.button,
+          modified: event.altKey || event.ctrlKey || event.metaKey || event.shiftKey,
+        };
+        events.push(entry);
+        if (event.type === "click") {
+          setTimeout(() => {
+            entry.prevented = event.defaultPrevented;
+            entry.after = location.hash;
+          }, 0);
+        }
+      };
+      for (const type of [
+        "pointerdown", "mousedown", "pointerup", "mouseup", "pointercancel", "click", "popstate", "hashchange",
+      ])
+        window.addEventListener(type, log, { capture: true, passive: true, signal: controller.signal });
+      window.__readStagePress = () => {
+        controller.abort();
+        delete window.__readStagePress;
+        return events;
+      };
+    });
+  }
   const desktopLink = page.locator(`.rxs-local-nav nav a[href="#${id}"]`);
   if (await desktopLink.isVisible()) {
     await desktopLink.click();
@@ -236,6 +270,7 @@ async function verifyAnchor(page, id) {
       documentHeight: document.documentElement.scrollHeight,
       scrollY,
       active: document.activeElement?.tagName,
+      press: window.__readStagePress?.(),
     };
   }, id);
   assert.ok(

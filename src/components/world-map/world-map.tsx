@@ -21,8 +21,8 @@ import {
   WORLD_MAP_CHRONO_PRESETS,
   WORLD_MAP_EDGES,
   WORLD_MAP_NODES,
-  WORLD_MAP_TIMELINE_ERAS,
   filterMapNodes,
+  filterMapTimelineEras,
   mapNeighbors,
   validateMapSearch,
   worldMapEpisodeHref,
@@ -690,47 +690,10 @@ export function WorldMap({
   const portrait = isMap ? rowPortrait(selected)?.src : undefined;
   const portraitRadius = compact ? 17 : 25;
   const isFiltering = Boolean(q.trim()) || kind !== "all";
-  const nodeById = useMemo(() => new Map(WORLD_MAP_NODES.map((n) => [n.id, n])), []);
-  const matchedIds = useMemo(() => new Set(results.map((n) => n.id)), [results]);
-
-  const visibleEras = useMemo(() => {
-    if (!isTimeline) return [];
-    const resolveNodes = (ids: readonly string[]) => {
-      const seen = new Set<string>();
-      const list: MapNode[] = [];
-      for (const id of ids) {
-        if (seen.has(id)) continue;
-        seen.add(id);
-        const found = nodeById.get(id);
-        if (!found) continue;
-        if (isFiltering && !matchedIds.has(id)) continue;
-        list.push(found);
-      }
-      return list;
-    };
-    const needle = q.normalize("NFKC").toLocaleLowerCase("ja").trim();
-    return WORLD_MAP_TIMELINE_ERAS.map((era) => {
-      const eraTextHit =
-        !needle ||
-        `${era.period} ${era.title} ${era.summary}`
-          .normalize("NFKC")
-          .toLocaleLowerCase("ja")
-          .includes(needle);
-      const eraNodes = resolveNodes(era.nodeIds);
-      const fronts = era.fronts
-        ?.map((front) => ({
-          ...front,
-          nodes: resolveNodes(front.nodeIds),
-        }))
-        .filter((front) => !isFiltering || front.nodes.length > 0);
-      const keep =
-        !isFiltering ||
-        eraNodes.length > 0 ||
-        (fronts?.length ?? 0) > 0 ||
-        (kind === "all" && eraTextHit);
-      return { ...era, nodes: eraNodes, fronts, keep };
-    }).filter((era) => era.keep);
-  }, [isFiltering, isTimeline, kind, matchedIds, nodeById, q]);
+  const visibleEras = useMemo(
+    () => (isTimeline ? filterMapTimelineEras(q, kind, results) : []),
+    [isTimeline, q, kind, results],
+  );
 
   // Without a query the shelf is grouped by kind under its own heads; a
   // query keeps its ranked order in one list.

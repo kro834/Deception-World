@@ -155,6 +155,7 @@ export type WorldCastEntry = {
   death?: { incident: string; later?: string };
   /** The existing dossier this person is filed under, if any. */
   to?: string;
+  dossierHash?: string;
 };
 export const WORLD_CAST_ROSTER: readonly WorldCastEntry[] = [
   {
@@ -281,6 +282,7 @@ export const WORLD_CAST_ROSTER: readonly WorldCastEntry[] = [
     ],
     line: "どこの誰かは知らんが……殺人未遂及び銃刀法違反で現行犯逮捕だ。大人しくしてもらおうか。",
     to: "/riders/leddic",
+    dossierHash: "partner-record",
   },
   {
     id: "mamoru",

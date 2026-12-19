@@ -315,7 +315,7 @@ svg {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%2F-.%3A%2B%23%25%26%C2%B7%7C%3C%3E%20" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/archive-command.css?v=20261205-gallery">
+<link rel="stylesheet" href="/archive-command.css?v=20261220-filter">
 </head>
 <body>
 <div id="saga-boot-loader" class="saga-boot-loader" role="status" aria-live="polite" aria-label="フォームアーカイブを読み込み中">
@@ -5327,6 +5327,9 @@ document.addEventListener('DOMContentLoaded', () => {
       centerChip(next);
       warmImage(next);
       warmNeighbors(index, direction);
+      if (options.focus) {
+        try { next.chip.focus({ preventScroll: true }); } catch (_) { next.chip.focus(); }
+      }
       if (options.closeSheet) closeSelectorSheet({ restoreFocus: true });
       return;
     }
@@ -5522,7 +5525,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function resetSearch() {
     searchInput.value = '';
     filterForms();
-    searchInput.focus();
+    searchInput.focus({ preventScroll: sheetOpen });
   }
   clearSearch.addEventListener('click', resetSearch);
   noResults.querySelector('.selector-empty-reset').addEventListener('click', resetSearch);
@@ -5559,7 +5562,7 @@ document.addEventListener('DOMContentLoaded', () => {
       window.setTimeout(() => {
         if (lightbox.hasAttribute('open')) return;
         if (window.matchMedia('(max-width: 620px)').matches && !sheetOpen) return;
-        searchInput.focus();
+        searchInput.focus({ preventScroll: sheetOpen });
       }, reducedMotion.matches ? 0 : 160);
     }
   });
@@ -7238,7 +7241,7 @@ html:not(.saga-compare-ready) #saga-form-compare-ios .compare-sync-rail span { a
 <link rel="stylesheet" href="/archive-cockpit.css?v=20261010-rx9">
 <link rel="stylesheet" href="/archive-versus.css?v=20261010-rx9">
 <link rel="stylesheet" href="/archive-poster.css?v=20261010-rx9">
-<link rel="stylesheet" href="/archive-profile.css?v=20261010-rx9">
+<link rel="stylesheet" href="/archive-profile.css?v=20261220-compare">
 <link rel="stylesheet" href="/archive-zenith.css?v=20261211-pickers">
 <script id="saga-runtime-v16-script">
 document.addEventListener('DOMContentLoaded', () => {

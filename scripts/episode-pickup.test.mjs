@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { DANTE_FORMS } from "../src/components/world/dante-data.ts";
 
@@ -170,11 +171,58 @@ test("episode selection and the single-tap plus remain sibling controls", () => 
   assert.match(worldHome, /releaseProgrammaticScroll[\s\S]*?"pointerdown"[\s\S]*?"wheel"/);
 });
 
-test("episode arrow keys only switch records when the region itself has focus", () => {
-  assert.match(
-    worldHome,
-    /className="episode-grid"[\s\S]*?onKeyDown=\{\(event\) => \{\s*if \(event\.key !== "ArrowLeft" && event\.key !== "ArrowRight"\) return;\s*event\.preventDefault\(\);\s*if \(event\.target !== event\.currentTarget\) return;\s*goEpisode/,
+test("the episode region handles plain navigation keys and leaves browser shortcuts alone", () => {
+  const source = ts.createSourceFile(
+    "world-home.tsx", worldHome, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
   );
+  const findGrid = (node) => {
+    if (ts.isJsxOpeningElement(node) && node.attributes.properties.some((attribute) =>
+      ts.isJsxAttribute(attribute) &&
+      attribute.name.getText(source) === "className" &&
+      attribute.initializer?.text === "episode-grid"
+    )) return node;
+    return ts.forEachChild(node, findGrid);
+  };
+  const grid = findGrid(source);
+  assert.ok(grid, "the episode navigation region is present");
+  const selected = [];
+  const scope = {
+    EPISODES: [0, 1, 2, 3, 4],
+    episode: 2,
+    goEpisode: (index) => selected.push(index),
+  };
+  const handlers = ["onKeyDownCapture", "onKeyDown"].map((name) => {
+    const attribute = grid.attributes.properties.find((item) => item.name?.getText(source) === name);
+    return runInNewContext(attribute.initializer.expression.getText(source), scope);
+  });
+
+  const region = {};
+  const press = (key, target = region, modifiers = {}) => {
+    selected.length = 0;
+    let prevented = false;
+    const event = {
+      key, target, currentTarget: region, defaultPrevented: false, ...modifiers,
+      preventDefault() { prevented = true; this.defaultPrevented = true; },
+    };
+    for (const handler of handlers) handler(event);
+    return { prevented, selected: [...selected] };
+  };
+
+  for (const [key, index] of [["ArrowLeft", 1], ["ArrowRight", 3], ["Home", 0], ["End", 4]]) {
+    assert.deepEqual(press(key), { prevented: true, selected: [index] }, key);
+    for (const modifier of ["altKey", "ctrlKey", "metaKey", "shiftKey", "defaultPrevented"]) {
+      for (const target of [region, {}]) {
+        assert.deepEqual(
+          press(key, target, { [modifier]: true }),
+          { prevented: false, selected: [] },
+          `${modifier}+${key}`,
+        );
+      }
+    }
+  }
+  assert.deepEqual(press("ArrowLeft", {}), { prevented: true, selected: [] });
+  assert.deepEqual(press("Home", {}), { prevented: false, selected: [] });
+  assert.deepEqual(press("Enter"), { prevented: false, selected: [] });
 });
 
 test("the pickup dialog is modal, dismissible, and scroll-reset on every open", () => {

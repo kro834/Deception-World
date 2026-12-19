@@ -140,6 +140,7 @@ test("dashboard route warmup joins the lazy view and a failed attempt can be ret
   runInNewContext(code, {
     exports,
     require(name) {
+      if (name === "@/lib/command-deck-poster") return poster;
       assert.equal(name, "@/lib/chunk-retry.js");
       return {
         importWithRetry(load) {

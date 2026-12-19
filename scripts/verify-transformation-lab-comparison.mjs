@@ -18,6 +18,65 @@ async function drawn(page, count, at = progress) {
   );
 }
 
+// Sample the live stage between taps. The two endpoints alone cannot detect
+// a moving transform-origin that throws the previous pose across the screen.
+async function checkCloseUps(page) {
+  const group = page.getByRole("group", { name: "拡大する部位" });
+  const canvas = page.locator(".lab-engine .rzn-canvas");
+  // This engine survives rotation. Its progress can already be correct
+  // while the backing store still belongs to the preceding iPad viewport.
+  await page.waitForFunction(() => {
+    const image = document.querySelector(".lab-engine .rzn-canvas");
+    const density = Math.min(devicePixelRatio, 2);
+    return image.clientWidth > 0 && image.clientHeight > 0 &&
+      image.width === Math.round(image.clientWidth * density) &&
+      image.height === Math.round(image.clientHeight * density);
+  }, null, { timeout: 5000 });
+  const initial = await canvas.evaluate((node) => [node.width, node.height]);
+  for (const [name, zoom] of [["頭部", "head"], ["脚部", "legs"], ["リアクター", "reactor"], ["全身", "full"]]) {
+    const button = group.getByRole("button", { name, exact: true });
+    await button.evaluate((target) => {
+      const view = document.querySelector(".lab-viewport");
+      const frame = view.parentElement;
+      const read = () => {
+        const outer = frame.getBoundingClientRect();
+        const inner = view.getBoundingClientRect();
+        return [(inner.top - outer.top) / outer.height, inner.height / outer.height];
+      };
+      const frames = [read()];
+      window.__labCamera = { frames, done: false };
+      target.addEventListener("click", () => {
+        const sample = () => {
+          frames.push(read());
+          if (frames.length < 4 || view.getAnimations().some((a) => a.playState === "running"))
+            requestAnimationFrame(sample);
+          else window.__labCamera.done = true;
+        };
+        requestAnimationFrame(sample);
+      }, { once: true, capture: true });
+    });
+    await button.tap();
+    await page.waitForFunction(() => window.__labCamera.done, null, { timeout: 5000 });
+    const { frames } = await page.evaluate(() => window.__labCamera);
+    const end = frames.at(-1);
+    for (const [axis, start] of frames[0].entries()) {
+      const low = Math.min(start, end[axis]) - 0.01;
+      const high = Math.max(start, end[axis]) + 0.01;
+      assert.ok(frames.every((frame) => frame[axis] >= low && frame[axis] <= high),
+        `${name} moved outside the path between the two views`);
+    }
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator(".lab-engine").getAttribute("data-zoom"), zoom);
+    await drawn(page, 1);
+    const size = await canvas.evaluate((node) => [node.width, node.height]);
+    if (zoom === "full") assert.deepEqual(size, initial);
+    else {
+      assert.ok(size[0] > initial[0] && size[1] > initial[1], "a close-up resolves more source pixels");
+      assert.ok(size[0] * size[1] <= 2_600_000 * 1.01, "the stage stays inside its pixel budget");
+    }
+  }
+}
+
 
 async function checkBeatTargets() {
   const page = await browser.newPage({
@@ -296,6 +355,7 @@ try {
       "resize discarded the selected engine",
     );
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    if (width === 390) await checkCloseUps(page);
     if (width === 320) {
       const buttons = await page
         .locator(".lab-transport")

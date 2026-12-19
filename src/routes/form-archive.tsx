@@ -209,8 +209,8 @@ function FormArchive() {
   >(() => {});
   const isSaga = archive === "saga";
   const archiveDocument = isSaga
-    ? "/saga-form-archive-embedded.html?v=20261215-recovery"
-    : "/realm-form-archive-embedded.html?v=20261215-recovery";
+    ? "/saga-form-archive-embedded.html?v=20261220-compare"
+    : "/realm-form-archive-embedded.html?v=20261220-compare";
 
   // An SSR iframe can finish before hydration and lose its one-shot load
   // event. Mount it only after React can own that event and its ready fallback.

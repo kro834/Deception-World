@@ -4,6 +4,66 @@ import { chromium } from "playwright";
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
 const iframeMode = process.env.IFRAME === "true";
 
+async function assertRealmProfileChannels(compare) {
+  const profile = compare.locator(".archive-versus-profile");
+  const swap = compare.locator("#realm--saga-compare-swap-button");
+  const sample = async () => {
+    const names = await compare.locator(".compare-native-select").evaluateAll((inputs) =>
+      inputs.map((select) =>
+        select.selectedOptions[0].textContent.normalize("NFKC").replace(/\s+/g, " ").trim(),
+      ),
+    );
+    await profile.scrollIntoViewIfNeeded();
+    for (const name of names) {
+      await profile.getByText(name, { exact: true }).waitFor({ state: "visible" });
+    }
+    return compare.evaluate(async (node) => {
+      const labels = [...node.querySelectorAll(".compare-side legend b")];
+      // Style reads start the channel transitions before their completion is awaited.
+      labels.forEach((label) => getComputedStyle(label).color);
+      await Promise.allSettled(labels.flatMap((label) => label.getAnimations().map((a) => a.finished)));
+      return ["a", "b"].map((side, index) => {
+        const fieldset = node.querySelector(`.compare-side-${side}`);
+        const legend = node.querySelector(`.archive-versus-profile__legend [data-side="${side}"]`);
+        const series = node.querySelector(`.avp-side[data-side="${side}"]`);
+        const card = [...fieldset.querySelectorAll(".compare-form-card")].find(
+          (element) => getComputedStyle(element).display !== "none",
+        );
+        return {
+          form: fieldset.querySelector(".compare-native-select").value,
+          card: card?.dataset.formId,
+          channelColor: getComputedStyle(labels[index]).color,
+          legendName: legend.querySelector("span").textContent,
+          legendColor: getComputedStyle(legend.querySelector("b")).backgroundColor,
+          swatchColor: getComputedStyle(legend.querySelector("i")).borderTopColor,
+          solidStroke: getComputedStyle(series.querySelector(".ap-shape:not(.ap-shape--glow)")).stroke,
+          markerStroke: getComputedStyle(series.querySelector(".ap-mark")).stroke,
+        };
+      });
+    });
+  };
+
+  const initial = await sample();
+  await swap.click();
+  const swapped = await sample();
+  await swap.click();
+  const restored = await sample();
+  assert.deepEqual(initial.map(({ form }) => form), ["stella", "royal"]);
+  assert.notEqual(initial[0].channelColor, initial[1].channelColor, "two distinct channels");
+  for (const [label, channels] of Object.entries({ initial, swapped, restored })) {
+    for (const side of channels) {
+      const description = `${label} ${side.form}`;
+      assert.equal(side.card, side.form, `${description}: card follows the selected form`);
+      assert.equal(side.solidStroke, side.channelColor, `${description}: radar stroke matches the card channel`);
+      assert.equal(side.markerStroke, side.channelColor, `${description}: radar marker matches the card channel`);
+      assert.equal(side.legendColor, side.channelColor, `${description}: radar legend matches the card channel`);
+      assert.equal(side.swatchColor, side.channelColor, `${description}: radar swatch matches the card channel`);
+    }
+  }
+  assert.deepEqual(swapped, [...initial].reverse(), "one swap keeps each form's original channel color");
+  assert.deepEqual(restored, initial, "the second swap restores the original comparison");
+}
+
 async function assertMobileMetrics(compare, archive) {
   const rated = compare.locator(".compare-form-card:visible .spec-item[data-compare-result]");
   const metrics = await rated.evaluateAll((items) =>
@@ -199,6 +259,9 @@ try {
       const first = values[0];
       const last = values.at(-1);
       const beforeLast = values.at(-2);
+      if (archive === "realm" && width === 390) {
+        await assertRealmProfileChannels(compare);
+      }
       const assertPair = async (a, b) => {
         await archiveDocument.waitForFunction(
           ({ selector, values }) => {

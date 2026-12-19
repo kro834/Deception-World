@@ -1,5 +1,6 @@
-import { useRouter } from "@tanstack/react-router";
+import { defaultParseSearch, useRouter } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
+import { makeEpisodeSceneOrigin } from "@/lib/episode-scene-paths";
 import { guardedHref } from "@/lib/guarded-href";
 import { watchRecordArrival } from "@/lib/record-arrival";
 import landingCssUrl from "@/styles-record-landing.css?url";
@@ -97,6 +98,13 @@ export function EpisodeSceneReferences({
                   if (!isPlainActivation(event)) return;
                   event.preventDefault();
                   const source = router.history.location;
+                  // The address changes before a slow destination replaces
+                  // this page. A second tap must not capture that destination
+                  // as its own origin or push a duplicate history entry.
+                  // The router also serves mixed-case episode links. Keep the
+                  // return address canonical without rejecting that first tap.
+                  if (source.pathname.toLowerCase().replace(/\/$/, "") !== path) return;
+                  const origin = makeEpisodeSceneOrigin(path, scene.id, defaultParseSearch(source.search));
                   if (event.detail === 0)
                     watchRecordArrival(to, hash, { stylesheet: landingCssUrl });
                   void router.navigate({
@@ -105,7 +113,7 @@ export function EpisodeSceneReferences({
                     search,
                     state: {
                       episodeSceneJourney: {
-                        origin: { pathname: path, hash: scene.id },
+                        origin,
                         destination: { pathname: to, hash, node },
                         sourceIndex: source.state.__TSR_index,
                         sourceHasSceneHash: source.hash === `#${scene.id}`,

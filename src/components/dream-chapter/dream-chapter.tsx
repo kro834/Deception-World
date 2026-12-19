@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type MouseEvent,
@@ -1068,6 +1069,51 @@ export function DreamChapter() {
   // hides the switch there, so the server markup is right at every width).
   const [openProfiles, setOpenProfiles] = useState<ReadonlySet<string>>(() => new Set());
   const [rosterFilter, setRosterFilter] = useState<RosterFilterId>("all");
+  // A wide programme opens with the full profiles. Keep the compact tiles'
+  // individual disclosures intact across rotation and split-view changes.
+  const [compactRoster, setCompactRoster] = useState(false);
+  const [wideProfiles, setWideProfiles] = useState(true);
+  useLayoutEffect(() => {
+    const mode = matchMedia("(max-width: 760px), (max-height: 520px) and (orientation: landscape)");
+    const sync = () => setCompactRoster(mode.matches);
+    sync();
+    mode.addEventListener("change", sync);
+    return () => mode.removeEventListener("change", sync);
+  }, []);
+  const allProfilesOpen = compactRoster ? openProfiles.size === DREAM_CAST_ROSTER.length : wideProfiles;
+  // In a two-column row a single open profile can use both columns below
+  // the switches. Pair the visible people again after each filter change.
+  const rosterRows = useMemo(() => {
+    const visible = DREAM_CAST_ROSTER.filter((entry) => matchesRosterFilter(entry.affiliation, rosterFilter));
+    const positions = new Map<string, "left" | "right" | undefined>();
+    visible.forEach(({ id }, index) => {
+      const right = index % 2 === 1;
+      const neighbour = visible[right ? index - 1 : index + 1];
+      const alone = openProfiles.has(id) && (!neighbour || !openProfiles.has(neighbour.id));
+      positions.set(id, alone ? (right ? "right" : "left") : undefined);
+    });
+    return positions;
+  }, [rosterFilter, openProfiles]);
+  const revealProfile = useCallback((id: string) => {
+    if (!id.startsWith("dream-roster-")) return;
+    const person = DREAM_CAST_ROSTER.find((entry) => id === `dream-roster-${entry.id}`);
+    if (!person) return;
+    setRosterFilter((filter) => (matchesRosterFilter(person.affiliation, filter) ? filter : "all"));
+    setWideProfiles(true);
+    setOpenProfiles((current) => current.has(person.id) ? current : new Set(current).add(person.id));
+  }, []);
+  useEffect(() => {
+    if (!dossierHash.startsWith("dream-roster-")) return;
+    // Quick search can choose the same person again after a filter has
+    // hidden their card. There is then no new hash or history entry.
+    // Reveal before the router measures the destination, without changing
+    // the filter for a Back/Forward arrival or a guide-only query change.
+    return router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+      if (fromLocation?.href === toLocation.href &&
+          fromLocation.state.__TSR_key === toLocation.state.__TSR_key &&
+          toLocation.hash === dossierHash) revealProfile(dossierHash);
+    });
+  }, [router, dossierHash, revealProfile]);
   const characterTriggerRef = useRef<HTMLButtonElement | null>(null);
   const dolminenceTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pageRef = useRef<HTMLElement | null>(null);
@@ -1219,6 +1265,7 @@ export function DreamChapter() {
       link.getAttribute("href") !== window.location.hash
     )
       return;
+    revealProfile(link.hash.slice(1));
     if (openDossier(link.hash)) event.preventDefault();
   };
 
@@ -1249,17 +1296,12 @@ export function DreamChapter() {
       reveal.dataset.dreamVisible = "true";
       frame = window.requestAnimationFrame(() => reveal.style.removeProperty("transition"));
     }
-    const rosterEntry = DREAM_CAST_ROSTER.find((entry) => id === `dream-roster-${entry.id}`);
-    if (rosterEntry) {
-      setOpenProfiles((current) =>
-        current.has(rosterEntry.id) ? current : new Set(current).add(rosterEntry.id),
-      );
-    }
+    revealProfile(id);
     return () => {
       window.cancelAnimationFrame(frame);
       release();
     };
-  }, [dossierHash]);
+  }, [dossierHash, revealProfile]);
 
   const cancelShuffle = useCallback(() => {
     posterSelectionId.current += 1;
@@ -2127,7 +2169,19 @@ export function DreamChapter() {
         <header className="dream-annex-heading">
           <h2 id="cast-roster-title">人物一覧</h2>
         </header>
-        <div className="dream-roster-toolbar" role="toolbar" aria-label="人物一覧の絞り込み">
+        <div className="dream-roster-toolbar" role="group" aria-label="人物一覧の絞り込み">
+          <select
+            className="dream-roster-select"
+            aria-label="所属で絞り込む"
+            value={rosterFilter}
+            onChange={(event) => setRosterFilter(event.currentTarget.value as RosterFilterId)}
+          >
+            {ROSTER_FILTERS.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.id === "all" ? "全ての所属" : group.label}
+              </option>
+            ))}
+          </select>
           <div className="dream-roster-filters">
             {ROSTER_FILTERS.map((group) => (
               <button
@@ -2143,26 +2197,28 @@ export function DreamChapter() {
           <button
             type="button"
             className="dream-roster-bulk"
-            onClick={() =>
-              setOpenProfiles((current) =>
-                current.size === DREAM_CAST_ROSTER.length
-                  ? new Set()
-                  : new Set(DREAM_CAST_ROSTER.map((entry) => entry.id)),
-              )
-            }
+            aria-controls="dream-profiles"
+            aria-expanded={allProfilesOpen}
+            onClick={(event) => {
+              if (compactRoster) {
+                setOpenProfiles(
+                  allProfilesOpen ? new Set() : new Set(DREAM_CAST_ROSTER.map(({ id }) => id)),
+                );
+              } else {
+                setWideProfiles((shown) => !shown);
+              }
+              event.currentTarget.dispatchEvent(new Event("toggle"));
+            }}
           >
-            {openProfiles.size === DREAM_CAST_ROSTER.length
-              ? "全プロフィールを閉じる"
-              : "全プロフィールを展開"}
+            {allProfilesOpen ? "全プロフィールを閉じる" : "全プロフィールを展開"}
           </button>
         </div>
-        <ol className="dream-roster" data-dream-reveal>
+        <ol className="dream-roster" id="dream-profiles" data-brief={!wideProfiles || undefined} data-dream-reveal>
           {DREAM_CAST_ROSTER.map((entry) => (
             <li
               key={entry.id}
-              data-roster-dimmed={
-                !matchesRosterFilter(entry.affiliation, rosterFilter) ? "true" : undefined
-              }
+              hidden={!rosterRows.has(entry.id)}
+              data-read-from={rosterRows.get(entry.id)}
             >
               <article
                 aria-labelledby={`dream-roster-${entry.id}`}

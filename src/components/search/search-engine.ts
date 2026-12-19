@@ -526,7 +526,8 @@ function describeMatch(
   const bodyWords = tier === "text"
     ? terms.filter((term) => scoreTerm(entry, term) === BODY_SCORE).map((term) => term.text)
     : [];
-  const paragraphStart = bodyWords.length ? firstMatchingParagraph(entry, bodyWords) : -1;
+  const sharedStart = firstSharedParagraph(entry, bodyWords);
+  const paragraphStart = sharedStart >= 0 ? sharedStart : firstMatchingParagraph(entry, bodyWords);
   let snippet: string;
   let hash = document.hash;
   let section: string | undefined;
@@ -539,14 +540,37 @@ function describeMatch(
     // Body text around the hit, from its own paragraph onwards.
     const source = document.body.slice(paragraphStart);
     const end = source.indexOf("\n");
-    const { at, length } = firstMatch(end < 0 ? source : source.slice(0, end), bodyWords);
-    snippet = snippetAround(source, at, length);
+    const paragraph = end < 0 ? source : source.slice(0, end);
+    if (sharedStart >= 0) {
+      snippet = passageSnippet(paragraph, [...new Set(bodyWords)]);
+    } else {
+      const { at, length } = firstMatch(paragraph, bodyWords);
+      snippet = snippetAround(source, at, length);
+    }
   } else {
     const source = document.description || document.body || "";
     const { at, length } = firstMatch(source, words);
     snippet = snippetAround(source, at, length);
   }
   return { snippet, hash, section, snippetRanges: findMatchRanges(snippet, words) };
+}
+
+/** Prefer a dossier paragraph that supports all body terms before falling
+ * back to the first individual mention. Only visible results need this scan. */
+function firstSharedParagraph(entry: PreparedDocument, words: readonly string[]): number {
+  const source = entry.document.body;
+  if (!source || !entry.sectionStarts.length || !words.some((word) => word !== words[0]))
+    return -1;
+  let originalStart = 0;
+  let start = 0;
+  for (;;) {
+    const newline = entry.body.indexOf("\n", start);
+    const paragraph = newline < 0 ? entry.body.slice(start) : entry.body.slice(start, newline);
+    if (words.every((word) => paragraph.includes(word))) return originalStart;
+    if (newline < 0) return -1;
+    start = newline + 1;
+    originalStart = source.indexOf("\n", originalStart) + 1;
+  }
 }
 
 /** Find the original paragraph containing the first hit. NFKC can expand one

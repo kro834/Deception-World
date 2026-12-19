@@ -309,6 +309,9 @@ function CommittedImage({
     (node: HTMLImageElement | null) => {
       if (imageRef) imageRef.current = node;
       if (!node) return;
+      // Initial document images already have their sources. The lead can
+      // retain its selected source before hydration; leave the DOM intact.
+      if (documentLead && node.hasAttribute("src")) return;
       const set = (name: string, value: string | undefined) => {
         if (value === undefined) node.removeAttribute(name);
         else if (node.getAttribute(name) !== value) node.setAttribute(name, value);
@@ -333,7 +336,7 @@ function CommittedImage({
       set("srcset", srcSet);
       set("src", src);
     },
-    [src, srcSet, sizes, imageRef, deferCoverPin],
+    [src, srcSet, sizes, imageRef, deferCoverPin, documentLead],
   );
   // A server-rendered lead is already in the document. Let the browser paint
   // the preloaded print even while JS is in flight. Client-only renders still
@@ -484,18 +487,24 @@ function DeckWorldEntry({
       const href = window.location.href;
       let cancelled = false;
       const cancel = () => { cancelled = true; };
-      const cancelOtherLink = (event: globalThis.MouseEvent) => {
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      const cancelOtherActivation = (event: globalThis.MouseEvent) => {
+        if (event.button !== 0 || !(event.target instanceof Element)) return;
+        // A menu request supersedes entry even if the menu module is still loading.
+        if (event.target.closest(".command-deck-menu button.side-panel-trigger")) {
+          cancel();
+          return;
+        }
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target.closest("a[href]");
         if (link && link !== sourceAnchor) cancel();
       };
       window.addEventListener("popstate", cancel);
       window.addEventListener("pagehide", cancel);
-      document.addEventListener("click", cancelOtherLink, true);
+      document.addEventListener("click", cancelOtherActivation, true);
       const ready = await preparation.finally(() => {
         window.removeEventListener("popstate", cancel);
         window.removeEventListener("pagehide", cancel);
-        document.removeEventListener("click", cancelOtherLink, true);
+        document.removeEventListener("click", cancelOtherActivation, true);
       });
       if (!mounted.current || cancelled || window.location.href !== href) {
         pending.current = false;
@@ -764,7 +773,7 @@ export function CommandDeck({
   const worldCover =
     leadSource ??
     (activeFrame.index === 0 && brokenArtworkKey !== activeFrame.key
-      ? "/work-posters/world-1-112.webp"
+      ? COMMAND_DECK_LEAD_POSTER.previewSrc
       : null);
   const previewIndex = artIndex ?? pending?.artIndex ?? (posterFailure === null ? 0 : DECK_ARTWORK[posterFailure].artIndex);
 
@@ -1145,11 +1154,11 @@ export function CommandDeck({
               >
                 <CommittedImage
                   className="command-deck-work-cover"
-                  // Before hydration only the main image selects a responsive
-                  // print. The tab uses its strip preview until that print loads.
-                  documentLead={documentLead && item.id === "world"}
                   {...(item.id === "world" && worldCover && worldCover !== failedCover
                     ? {
+                        // Only the server's initial preview is exempt from
+                        // source writes. Updates and failure recovery still run.
+                        documentLead: documentLead && !leadSource,
                         ...(!documentLead && !leadSource && imageProps(item.artwork[0])),
                         src: worldCover,
                         deferCoverPin:

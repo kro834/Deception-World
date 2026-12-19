@@ -7,6 +7,7 @@ import test from "node:test";
 import ts from "typescript";
 import { searchDocuments } from "../src/components/search/search-engine.ts";
 import { resultHref } from "../src/components/search/search-ui-helpers.ts";
+import { recordQueryWords } from "../src/lib/record-query.ts";
 import {
   rexonanceEntries,
   rexonanceEntryHeading,
@@ -242,6 +243,25 @@ test("new continuation scenes open their published paragraphs", () => {
   }
 });
 
+test("copied punctuation opens the same published passages as plain words", () => {
+  for (const [query, id, hash] of [
+    ["「結晶バッテリー」", "world-episode-07", "ep-scene-07"],
+    ["ロストナイトメア ／ ベルベットルーム", "dream-case-0", "dream-case-0-paragraph-1"],
+    ["CASE 5：クリティカルクルセイド", "dream-case-5", "dream-case-5-paragraph-46"],
+  ]) {
+    const [hit] = searchDocuments(SEARCH_DOCUMENTS, query);
+    assert.equal(hit.document.id, id, query);
+    assert.equal(hit.hash, hash, query);
+    assert.ok(hit.snippetRanges.length, query);
+  }
+  for (const q of ["EP.99:結晶バッテリー", "最新 EP5：来訪"])
+    assert.deepEqual(searchDocuments(SEARCH_DOCUMENTS, q), [], q);
+  assert.deepEqual(recordQueryWords("A/B A:B 10:25 「片側").map(({ text }) => text), [
+    "a/b", "a:b", "10:25", "「片側",
+  ]);
+  assert.deepEqual(recordQueryWords("/"), [{ text: "/" }]);
+});
+
 test("story numbers on the covers find only their public episode or case, including full-width input", () => {
   const ids = (q) => searchDocuments(SEARCH_DOCUMENTS, q).map((r) => r.document.id);
   for (const { no, title } of world.WORLD_EPISODE_NOTES) {
@@ -314,6 +334,17 @@ test("two distant matches in a scene stay in the excerpt in their original order
     const marked = hit.snippetRanges.map(([start, end]) => hit.snippet.slice(start, end));
     assert.ok(marked.includes(words[0]));
     assert.ok(marked.indexOf(words[1]) > marked.indexOf(words[0]));
+  }
+});
+
+test("Rex Loi's shared body terms lead to the section that contains both", () => {
+  for (const words of [["空気", "物質"], ["物質", "呼吸"]]) {
+    const [hit] = searchDocuments(SEARCH_DOCUMENTS, ["レックス", ...words].join(" "));
+    assert.equal(hit.document.id, "manager-rex-loi");
+    assert.equal(hit.hash, "character-section-06");
+    assert.equal(hit.section, "06 · 分配");
+    const marked = hit.snippetRanges.map(([start, end]) => hit.snippet.slice(start, end));
+    assert.ok(words.every((word) => marked.includes(word)), hit.snippet);
   }
 });
 

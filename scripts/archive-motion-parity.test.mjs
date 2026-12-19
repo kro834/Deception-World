@@ -46,7 +46,7 @@ test("Realm archive loads its normalized motion controller in both deliverables"
     // 2026-11-23: bumped with the archive motion profile change (phones equal PC).
     // 2026-12-04: bumped with the section reveal that also works for sections
     // too tall to ever show 8% of themselves (the Realm comparison on a phone).
-    assert.match(html, /<script src="\/realm-archive-motion\.js\?v=20261204-reveal" defer><\/script>/);
+    assert.match(html, /<script src="\/realm-archive-motion\.js\?v=20261220-focus" defer><\/script>/);
   }
 });
 

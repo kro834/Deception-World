@@ -97,6 +97,7 @@ function landing(type = "navigate", hash = "#library-main", hiddenCopy = false) 
     emit,
     scroll,
     listeners,
+    preserve: exports.preserveInitialHashScroll,
     async check({ restore = true, align = true, gateFirst = false } = {}) {
       if (gateFirst) exports.mount();
       assert.equal(exports.restore(), restore, "first router restoration");
@@ -130,6 +131,18 @@ test("a fresh hash visit keeps a manual read made before either first-render cal
       await ui.check({ restore: false, align: false, gateFirst });
     }
   }
+});
+
+test("an identical URL in a new history entry does not inherit the initial reading position", async () => {
+  const ui = landing("navigate", "#ep-scene-09");
+  ui.window.history = { state: { __TSR_key: "original" } };
+  ui.scroll(90, 100);
+  ui.emit("wheel", { deltaY: 960 });
+  ui.scroll(1050);
+  await ui.check({ restore: false, align: false });
+  assert.equal(ui.preserve(), true);
+  ui.window.history.state = { __TSR_key: "next" };
+  assert.equal(ui.preserve(), false);
 });
 
 test("Tab and Shift+Tab keep the newly focused control in view on a delayed ED landing", async () => {
