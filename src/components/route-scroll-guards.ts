@@ -136,6 +136,17 @@ function hashLayoutPending(hash: string) {
     const shell = routeHashTarget(hash)?.closest<HTMLElement>(".site-shell");
     return !shell?.style.getPropertyValue("--film-topbar-height");
   }
+  if (pathname === "/dream-chapter" && hash === "dream-chapter-index") {
+    // The index sits below the chronology and stage. Their line breaks can
+    // still change while the temporary section layout or fonts are pending.
+    const target = routeHashTarget(hash);
+    return (
+      !target ||
+      document.documentElement.dataset.worldPageVisible === undefined ||
+      target.closest<HTMLElement>("#cases")?.style.contentVisibility === "visible" ||
+      document.fonts?.status === "loading"
+    );
+  }
   if (
     pathname === "/dream-chapter" &&
     (/^dream-case-[0-6]$/.test(hash) || parseDreamReaderHash(`#${hash}`))

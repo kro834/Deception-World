@@ -214,6 +214,8 @@ async function verifyAnchor(page, id) {
         const entry = {
           type: event.type,
           target: link?.hash ?? event.target.nodeName,
+          outside: !link && event.target instanceof Element ? event.target.className : undefined,
+          point: event.clientX === undefined ? undefined : [event.clientX, event.clientY],
           hash: location.hash,
           button: event.button,
           modified: event.altKey || event.ctrlKey || event.metaKey || event.shiftKey,
@@ -238,8 +240,14 @@ async function verifyAnchor(page, id) {
     });
   }
   const desktopLink = page.locator(`.rxs-local-nav nav a[href="#${id}"]`);
-  if (await desktopLink.isVisible()) {
-    await desktopLink.click();
+  const inBar = await desktopLink.isVisible();
+  if (inBar) {
+    // WebKit can receive down on the enclosing div and up on the link when
+    // move/down/up are sent together. Move first and make one native press.
+    if (engine === "webkit" && id === "stages") {
+      await desktopLink.hover();
+      await desktopLink.click({ delay: 40 });
+    } else await desktopLink.click();
   } else {
     // At narrow widths readers use the actual drawer. Assigning location.hash
     // bypasses its scroll-lock release and the router's navigation handling.
@@ -282,6 +290,16 @@ async function verifyAnchor(page, id) {
   );
   assert.equal(position.rootPadding, 0, "Rexonance targets must not double the World nav offset");
   assert.ok(Math.abs(position.reserve - position.navBottom) <= 1.5);
+  if (inBar && engine === "webkit" && id === "stages") {
+    const press = position.press.filter(({ type }) =>
+      ["pointerdown", "pointerup", "pointercancel", "click"].includes(type),
+    );
+    assert.deepEqual(
+      press.map(({ type, target }) => [type, target]),
+      [["pointerdown", "#stages"], ["pointerup", "#stages"], ["click", "#stages"]],
+      `the same chapter must receive one complete press: ${JSON.stringify(position.press)}`,
+    );
+  }
 }
 
 try {
