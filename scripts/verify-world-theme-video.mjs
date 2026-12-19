@@ -141,7 +141,22 @@ async function playStub(page, input) {
   const play = frame.getByRole("button", { name: "Play" });
   await play.waitFor();
   if (input === "tap") {
+    // The frame alone can receive the tap. Check the child's actual hit
+    // area too, then require the single viewport tap to activate Play.
+    await play.evaluate((button) => {
+      if (!button.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)))
+        throw new Error("The player does not expose Play at the frame center");
+    });
     const { x, y } = await hitPoint(page.locator(frameSelector));
+    const viewport = page.viewportSize();
+    if (viewport.width > viewport.height) {
+      const frameBox = await page.locator(frameSelector).boundingBox();
+      assert.ok(frameBox && frameBox.height >= 200 && frameBox.y + frameBox.height <= viewport.height + 3,
+        "the landscape ED and its controls fit below the heading");
+    }
+    const box = await play.boundingBox();
+    assert.ok(box && x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height,
+      "the original viewport tap must land on Play without scrolling");
     await page.touchscreen.tap(x, y);
   } else {
     await watchLink(page).focus();
@@ -244,7 +259,8 @@ async function checkDeferredAnnex(action) {
       destination = '.finale-section a[href="#top"]';
     } else if (action === "home") {
       await watchLink(page).focus();
-      await page.keyboard.press("Control+Home");
+      // Use the platform shortcut for the start of the document.
+      await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowUp" : "Control+Home");
       await page.waitForFunction(() => location.hash === "#ed" && scrollY === 0);
     }
     if (destination) await page.waitForFunction(visibleFocus, destination);

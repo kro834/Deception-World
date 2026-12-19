@@ -194,6 +194,15 @@ async function verifyAnchor(page, id) {
   // Keyboard focus can still be scrolling after a rotated form selection.
   // Isolate the following anchor action from that earlier native animation.
   assert.ok(await waitForStableScroll(page), `${id}: preceding focus scroll must settle`);
+  // In WebKit the previous hash can still own the document after several
+  // unchanged scroll samples. Separate the two gestures without retrying
+  // a click or relaxing the landing bounds or the post-click deadline.
+  if (engine === "webkit") {
+    await page.waitForFunction(
+      () => !document.documentElement.hasAttribute("data-route-scroll-settling"),
+      null, { timeout: 3600 },
+    );
+  }
   const desktopLink = page.locator(`.rxs-local-nav nav a[href="#${id}"]`);
   if (await desktopLink.isVisible()) {
     await desktopLink.click();

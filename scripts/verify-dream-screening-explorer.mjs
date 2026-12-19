@@ -296,7 +296,15 @@ async function testScreeningRoom(context, viewport) {
     await document.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
+  // The hash can commit before its last scroll alignment. Establish the
+  // baseline only after #posters has released the route, before the tap.
+  await page.waitForFunction(() => location.hash === "#posters" &&
+    !document.documentElement.hasAttribute("data-route-scroll-settling"));
   await trigger.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => {
+    const rect = document.querySelector(".dream-screening-trigger").getBoundingClientRect();
+    return rect.top >= 0 && rect.bottom <= innerHeight;
+  });
   await installScreeningInputTrace(page);
   const departure = await page.evaluate(() => window.scrollY);
   openingRequested = true;

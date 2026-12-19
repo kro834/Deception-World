@@ -52,6 +52,15 @@
   background-clip: content-box;
 }
 
+/* Wide episode text can end a justified line exactly at a linked name.
+   Keep the extra inset for small type, then return it as the text grows.
+   Short names keep their wider, independently measured target below. */
+.wp-term:where(.ep-prose *):not([data-wp-short]) {
+  --wp-episode-pad: clamp(1px, 23px - 1.5em, 2px);
+  padding-inline: var(--wp-episode-pad);
+  margin-inline: calc(-1 * var(--wp-episode-pad));
+}
+
 /* A name narrower than three ems (碧栄, 脚本; batch 2) widens its target to
    44 px or more about its own middle by the same padding, given back by the
    margin: the line and every glyph stay where they were. --wp-em is the

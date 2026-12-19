@@ -103,6 +103,14 @@
     max-inline-size: max(calc(200px * 16 / 9), calc(var(--theme-play-center-room) * 32 / 9));
     margin-inline: auto;
   }
+
+  /* On a short landscape screen a tap near the bottom can land on the
+     outer frame instead of the embedded Play button. Fit the ED into the
+     space below its heading, with the same 16:9 box before and after load. */
+  .site-shell.film-edition > #ed.theme-video :is(iframe, .theme-video-placeholder) {
+    --ed-room: calc(100svh - var(--theme-landing-offset) - 52px - 8px - env(safe-area-inset-bottom, 0px));
+    max-inline-size: calc(max(200px, var(--ed-room)) * 16 / 9);
+  }
 }
 
 .theme-video .theme-video-play {
