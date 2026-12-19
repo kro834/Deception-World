@@ -3834,6 +3834,12 @@ export function EntryObservers({
       if (typeof MutationObserver === "function") {
         const panelWatch = new MutationObserver(() => {
           if (panel.dataset.open === "true") start();
+          else {
+            // The suit starts on open. Retire only the delayed landing page
+            // reservation, so the next opening can try again.
+            stopPage?.();
+            stopPage = undefined;
+          }
         });
         panelWatch.observe(panel, { attributes: true, attributeFilter: ["data-open"] });
         stopWatch = () => panelWatch.disconnect();

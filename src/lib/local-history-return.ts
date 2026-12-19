@@ -114,18 +114,21 @@ export function mountChapterHistoryReturn(
     });
   };
 
-  const inputEvents = ["keydown", "pointerdown", "wheel", "focusin"] as const;
+  // A restored document can resume the queued frame at exactly the same URL
+  // and key. An ongoing touch can likewise outlive the Back gesture.
+  const interruptions = ["keydown", "pointerdown", "touchmove", "wheel", "focusin", "pagehide"] as const;
   index.addEventListener("click", remember);
   bar?.addEventListener("click", remember);
   environment.addEventListener("popstate", restore);
   environment.addEventListener("hashchange", restore);
-  for (const input of inputEvents) environment.addEventListener(input, cancelFocus, true);
+  for (const type of interruptions)
+    environment.addEventListener(type, cancelFocus, { capture: true, passive: true });
   return () => {
     index.removeEventListener("click", remember);
     bar?.removeEventListener("click", remember);
     environment.removeEventListener("popstate", restore);
     environment.removeEventListener("hashchange", restore);
-    for (const input of inputEvents) environment.removeEventListener(input, cancelFocus, true);
+    for (const type of interruptions) environment.removeEventListener(type, cancelFocus, true);
     cancelFocus();
   };
 }

@@ -164,6 +164,60 @@ function EntryCard({
     </article>
   );
 }
+
+// During document teardown Chromium can drop a font and wrap the filters onto
+// another line. By pagehide the browser has already anchored to the taller
+// layout and the router saves that offset. Keep anchoring for ordinary reads.
+function watchLibraryTraversal() {
+  const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+  if (!navigation?.addEventListener) return;
+  const root = document.documentElement;
+  const flag = "data-library-traversal";
+  let release: (() => void) | undefined;
+  const start = (event: Event) => {
+    release?.();
+    const { navigationType, destination, signal } = event as Event & {
+      navigationType?: string;
+      destination?: { sameDocument: boolean };
+      signal?: AbortSignal;
+    };
+    if (
+      navigationType !== "traverse" ||
+      destination?.sameDocument !== false ||
+      event.defaultPrevented ||
+      !signal ||
+      signal.aborted ||
+      window.location.pathname !== "/library" ||
+      window.location.hash !== "#library-browser" ||
+      root.hasAttribute(flag)
+    )
+      return;
+
+    root.setAttribute(flag, "");
+    const pending = new AbortController();
+    const stop = () => {
+      if (release !== stop) return;
+      release = undefined;
+      pending.abort();
+      if (root.getAttribute(flag) === "") root.removeAttribute(flag);
+    };
+    release = stop;
+    const options = { signal: pending.signal };
+    signal.addEventListener("abort", stop, options);
+    navigation.addEventListener("navigateerror", stop, options);
+    navigation.addEventListener("navigatesuccess", stop, options);
+    window.addEventListener("pageshow", stop, options);
+    queueMicrotask(() => {
+      if (event.defaultPrevented) stop();
+    });
+  };
+  navigation.addEventListener("navigate", start);
+  return () => {
+    release?.();
+    navigation.removeEventListener("navigate", start);
+  };
+}
+
 export function LibraryPage({
   guide,
   query,
@@ -180,6 +234,7 @@ export function LibraryPage({
   onGuideChange: (id: string) => void;
 }) {
   useWorldMode();
+  useEffect(watchLibraryTraversal, []);
   const { go } = useLoadGate();
   const [draft, setDraft] = useState(query);
   const [menuOpen, setMenuOpen] = useState(false);

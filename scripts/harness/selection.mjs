@@ -207,6 +207,16 @@ const localProductionChecks = [
       /\/(?:gallery-page|gallery-preferences|dream-reader-state|dream-reading-room|dream-story-navigation)\.[jt]sx?$/,
     env: { T3_VERIFIER_LOCK: "parent" },
   },
+  {
+    id: "dream-reading-room-recovery",
+    match:
+      /^(?:scripts\/verify-dream-reading-room-recovery\.mjs|src\/components\/dream-chapter\/(?:dream-reading-room\.(?:tsx|css)|dream-reading-launcher\.tsx|dream-dialog-history\.ts|dream-reading-style\.ts))$/,
+    artifactDirEnv: "OUTPUT_DIR",
+    variants: [
+      { env: { BROWSER: "chrome" } },
+      { suffix: "-webkit", browsers: ["webkit"], env: { BROWSER: "webkit" } },
+    ],
+  },
   ...["discussion", "gallery"].map((area) => ({
     id: area + "-post-recovery",
     match:
@@ -468,6 +478,20 @@ const browserSuites = [
       /^src\/(?:(?:routes|components\/world-map)\/world-map\.tsx|components\/world-map\/world-map-(?:history|layout)\.ts|lib\/world-map-(?:data|search)\.ts|styles-world-map\.css)$/,
     requiresProductionBuild: true,
     localOnly: true,
+  },
+  {
+    id: "world-map-chronology",
+    browsers: ["chromium"],
+    match:
+      /^(?:scripts\/verify-world-map-chronology\.mjs|src\/(?:(?:routes|components\/world-map)\/world-map\.tsx|components\/world-map\/world-map-(?:history|layout)\.ts|lib\/world-map-(?:data|search)\.ts|styles-world-map\.css))$/,
+    artifactDirEnv: "AUDIT_OUT",
+    timeoutMs: 900_000,
+    requiresProductionBuild: true,
+    localOnly: true,
+    variants: [
+      { env: { BROWSER: "chrome" } },
+      { suffix: "-webkit", browsers: ["webkit"], env: { BROWSER: "webkit" } },
+    ],
   },
   {
     id: "world-archive-tools",
@@ -732,6 +756,7 @@ function normalizePath(root, file) {
 const crossesReaderRoutes = (path) =>
   path === "scripts/reading-history-browser.mjs" ||
   path === "scripts/verify-document-reading-history.mjs" ||
+  path === "src/lib/reading-return-keys.js" ||
   path === "src/components/route-scroll-guards.ts" ||
   path === "src/components/load-gate-controller.tsx";
 

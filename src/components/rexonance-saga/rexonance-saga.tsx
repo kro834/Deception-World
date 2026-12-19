@@ -30,7 +30,7 @@ import { DisplayName } from "@/components/name-text";
 import { FormSlider } from "@/components/special/form-slider";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
-import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
+import { releaseRexonanceHero, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { initRail } from "@/lib/liquid/boot.js";
 import {
   ASSEMBLY_PARTS,
@@ -2106,6 +2106,8 @@ export function RexonanceSaga() {
           <img
             src={REXONANCE_SITE_ARTWORK.standard}
             {...rexonanceImage(REXONANCE_SITE_ARTWORK.standard)}
+            onLoad={releaseRexonanceHero}
+            onError={releaseRexonanceHero}
             alt=""
             width="1086"
             height="1448"

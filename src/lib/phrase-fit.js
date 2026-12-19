@@ -55,25 +55,40 @@ export function measureOverflow(units, style) {
     return node;
   };
   // Padding and border subtracted from the box, on the line's axis.
+  // Neighbouring words usually share the same line. Cache its room only
+  // during this read phase: fitting a word may shrink a track in the next.
+  const widths = new Map();
+  const heights = new Map();
   const inner = (el, vertical) => {
+    const rooms = vertical ? heights : widths;
+    const cached = rooms.get(el);
+    if (cached !== undefined) return cached;
     const s = styleOf(el);
     const size = vertical ? el.clientHeight : el.clientWidth;
     const pad = vertical
       ? parseFloat(s.paddingTop) + parseFloat(s.paddingBottom)
       : parseFloat(s.paddingLeft) + parseFloat(s.paddingRight);
-    return size - (pad || 0);
+    const room = size - (pad || 0);
+    rooms.set(el, room);
+    return room;
   };
   for (const unit of units) {
     // Reading offsets inside skipped content forces its layout and web fonts.
     // Revisit it on the existing contentvisibilityautostatechange event.
-    if (unit.checkVisibility?.({ contentVisibilityAuto: true }) === false || (!unit.offsetWidth && !unit.offsetHeight)) {
+    if (unit.checkVisibility?.({ contentVisibilityAuto: true }) === false) {
+      pending.push(unit);
+      continue;
+    }
+    const boxWidth = unit.offsetWidth;
+    const boxHeight = boxWidth ? undefined : unit.offsetHeight;
+    if (!boxWidth && !boxHeight) {
       pending.push(unit);
       continue;
     }
     const block = blockOf(unit);
     if (!block) continue;
     const vertical = (styleOf(block).writingMode ?? "").startsWith("vertical");
-    const width = vertical ? unit.offsetHeight : unit.offsetWidth;
+    const width = vertical ? (boxHeight ?? unit.offsetHeight) : boxWidth;
     // The unit is measured as the page lays it out (nowrap), so its own width
     // is the width it would need. Walk from its block out through flex and
     // grid containers, stopping at anything that is meant to overflow.
@@ -145,6 +160,7 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
     full = false;
   };
   const schedule = (everything, delay = 0) => {
+    if (stopped) return;
     if (everything) full = true;
     else if (!pending.length && !full) return;
     if (frame || timer) return;
@@ -157,12 +173,19 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
   };
 
   const observer = new win.MutationObserver((records) => {
+    // A tab can update aria-selected before inserting its new panel in the
+    // same batch. A pending-only check must not hide those newly added names.
+    let stateChanged = false;
     for (const record of records) {
-      if (record.type === "attributes") return schedule(false, 60);
+      if (record.type === "attributes") {
+        stateChanged = true;
+        continue;
+      }
       for (const node of record.addedNodes)
         if (node.nodeType === 1 && (node.localName === "dw-u" || node.querySelector?.("dw-u")))
           return schedule(true, 80);
     }
+    if (stateChanged) schedule(false, 60);
   });
   observer.observe(doc.body, {
     childList: true,
@@ -174,7 +197,16 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
   // that had no box (a closed tab, a dialog, skipped content).
   const onResize = () => schedule(true, 120);
   const onMaybe = () => schedule(false, 160);
-  const onPress = () => schedule(true, 180);
+  const onPress = (event) => {
+    // Tapping inert copy should not measure all 3,000+ words on Dream.
+    // Keep the full pass for controls nested in prose, disclosures and forms.
+    if (
+      event.type === "click" &&
+      event.target?.closest?.("p, h1, h2, h3, h4, h5, h6, blockquote, figcaption, dt, dd") &&
+      !event.target.closest('a, button, label, input, textarea, select, summary, [role], [onclick], [contenteditable], [aria-controls], [aria-expanded], [tabindex]:not([tabindex="-1"])')
+    ) return;
+    schedule(true, 180);
+  };
   // iOS Safari fires `resize` each time its toolbar collapses or returns while
   // the page scrolls, with the same width: only a new width needs every unit
   // looked at again (a turn of the device always does).

@@ -19,6 +19,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { importWithRetry } from "@/lib/chunk-retry.js";
+import { EPISODE_SCENE_NATIVE_KEY, RECORD_RETURN_KEY } from "@/lib/reading-return-keys.js";
 // An optional part's chunk is fetched again after a failure (a release
 // rolling over, a dropped connection) before the part settles for an empty
 // stand-in: React.lazy keeps its first outcome for the whole session, so a
@@ -316,14 +317,57 @@ function LibrarySession() {
   );
 }
 
+// Direct visits to the reading pages usually have no return controls. Keep the
+// SSR boundary and let the original owner handle every ambiguous or saved visit.
 function InquiryNavigation() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { pathname, href, state } = useRouterState({ select: (route) => route.location });
+  const [first, forget] = useState(() => {
+    if (
+      typeof window === "undefined" ||
+      !["/world", "/dream-chapter", "/gallery"].includes(pathname) ||
+      href !== pathname ||
+      window.location.pathname !== pathname ||
+      window.location.search ||
+      window.location.hash ||
+      !state.__TSR_key ||
+      !Number.isSafeInteger(state.__TSR_index)
+    )
+      return null;
+    try {
+      const [navigation] = performance.getEntriesByType(
+        "navigation",
+      ) as PerformanceNavigationTiming[];
+      const entry = window.history.state;
+      if (
+        navigation?.type === "navigate" &&
+        entry?.__TSR_key === state.__TSR_key &&
+        entry.__TSR_index === state.__TSR_index &&
+        !entry.episodeSceneJourney &&
+        !entry.episodeSceneDocumentJourney &&
+        window.sessionStorage.getItem(RECORD_RETURN_KEY) === null &&
+        window.sessionStorage.getItem(EPISODE_SCENE_NATIVE_KEY) === null
+      )
+        return { href, key: state.__TSR_key, index: state.__TSR_index };
+    } catch {
+      // Blocked storage still supports in-memory return navigation.
+    }
+    return null;
+  });
+  const quiet =
+    first &&
+    first.href === href &&
+    first.key === state.__TSR_key &&
+    first.index === state.__TSR_index &&
+    !state.episodeSceneJourney &&
+    !state.episodeSceneDocumentJourney;
+  useEffect(() => {
+    // A later Back to this exact entry can carry a newly opened record.
+    if (first && !quiet) forget(null);
+  }, [first, quiet]);
   if (pathname === "/") return null;
   return (
     <OptionalPartBoundary resetKey={pathname}>
-      <Suspense fallback={null}>
-        <LazyInquiryNavigation />
-      </Suspense>
+      <Suspense fallback={null}>{!quiet && <LazyInquiryNavigation />}</Suspense>
     </OptionalPartBoundary>
   );
 }

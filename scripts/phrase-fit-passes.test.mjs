@@ -4,7 +4,7 @@
 // have changed, not each time a long page grows taller as it scrolls.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { watchPhraseFit } from "../src/lib/phrase-fit.js";
+import { measureOverflow, watchPhraseFit } from "../src/lib/phrase-fit.js";
 
 /** A document just big enough for watchPhraseFit: it counts the full looks (the dw-u queries). */
 function fakeDocument() {
@@ -13,6 +13,7 @@ function fakeDocument() {
   const listeners = new Map();
   const state = { full: 0, height: 1000, status: "loading", units: 3 };
   let resize = () => {};
+  let mutations = () => {};
   const win = {
     innerWidth: 390,
     requestAnimationFrame: (fn) => frames.push(fn),
@@ -24,6 +25,9 @@ function fakeDocument() {
     clearTimeout() {},
     getComputedStyle: () => ({}),
     MutationObserver: class {
+      constructor(fn) {
+        mutations = fn;
+      }
       observe() {}
       disconnect() {}
     },
@@ -72,8 +76,10 @@ function fakeDocument() {
     flush,
     win,
     timers,
+    frames,
+    mutate: (...records) => mutations(records),
     resize: (width) => resize([{ contentRect: { width } }]),
-    fire: (type) => listeners.get(type)?.(),
+    fire: (type, target) => listeners.get(type)?.({ type, target }),
   };
 }
 
@@ -121,4 +127,102 @@ test("a window resize that keeps the width (iOS toolbar collapsing while scrolli
   page.flush();
   assert.ok(page.state.full > settled, "a new width looks at every unit again");
   stop();
+});
+
+test("a mixed DOM update fits a new name even when an ARIA change came first", () => {
+  const page = fakeDocument();
+  const stop = watchPhraseFit(page.doc);
+  page.flush();
+  const settled = page.state.full;
+  const fitted = new Set();
+  const name = {
+    nodeType: 1,
+    localName: "dw-u",
+    isConnected: true,
+    offsetWidth: 135,
+    offsetHeight: 20,
+    parentElement: { clientWidth: 80 },
+    setAttribute: (attr) => fitted.add(attr),
+    removeAttribute: (attr) => fitted.delete(attr),
+  };
+  const query = page.doc.querySelectorAll;
+  page.doc.querySelectorAll = (selector) => {
+    query(selector);
+    return selector === "dw-u" || fitted.has("data-dw-fit") ? [name] : [];
+  };
+  page.mutate(
+    { type: "attributes", attributeName: "aria-selected" },
+    { type: "childList", addedNodes: [{ nodeType: 1, querySelector: () => name }] },
+    { type: "childList", addedNodes: [name] },
+  );
+  page.flush();
+  assert.ok(fitted.has("data-dw-fit"), "the newly inserted name must not run off the next panel");
+  assert.equal(page.state.full, settled + 1, "a single batch of additions costs just one full pass");
+  const after = page.state.full;
+  page.mutate({ type: "attributes", attributeName: "aria-expanded" });
+  page.flush();
+  assert.equal(page.state.full, after, "state changes alone do not rescan every visible name");
+  stop();
+});
+
+test("the late font-ready callback does not queue another frame after shutdown", async () => {
+  const page = fakeDocument();
+  const stop = watchPhraseFit(page.doc);
+  page.flush();
+  stop();
+  await page.doc.fonts.ready;
+  assert.equal(page.frames.length, 0);
+  assert.equal(page.timers.length, 0);
+});
+
+test("reading a paragraph does not remeasure the whole document, controls within it still can", () => {
+  const page = fakeDocument();
+  const stop = watchPhraseFit(page.doc);
+  page.flush();
+  const prose = (...tags) => ({
+    closest: (selector) => tags.some((name) => selector.split(/,\s*/).includes(name)) ? {} : null,
+  });
+  const atStart = page.state.full;
+  for (const tag of ["p", "h2", "dd", "figcaption", "blockquote"]) {
+    page.fire("click", prose(tag));
+    page.flush();
+    assert.equal(page.state.full, atStart, tag);
+  }
+  for (const tag of ["button", "a", "summary", "label", "input", "[onclick]", "[role]", '[tabindex]:not([tabindex="-1"])']) {
+    const before = page.state.full;
+    page.fire("click", prose("p", tag));
+    page.flush();
+    assert.equal(page.state.full, before + 1, tag);
+  }
+  for (const event of ["toggle", "change"]) {
+    const before = page.state.full;
+    page.fire(event, prose("p"));
+    page.flush();
+    assert.equal(page.state.full, before + 1, event);
+  }
+  stop();
+});
+
+test("fit shares each line's geometry only until the next pass, including vertical text", () => {
+  for (const vertical of [false, true]) {
+    const reads = { width: 0, height: 0, inner: 0 };
+    let room = 100;
+    const block = {
+      get clientWidth() { reads.inner++; return room; },
+      get clientHeight() { reads.inner++; return room; },
+    };
+    const units = [90, 120, 100, 150].map((length) => ({
+      parentElement: block,
+      get offsetWidth() { reads.width++; return vertical ? 16 : length; },
+      get offsetHeight() { reads.height++; return vertical ? length : 16; },
+    }));
+    const style = () => ({ writingMode: vertical ? "vertical-rl" : "horizontal-tb" });
+    assert.deepEqual(measureOverflow(units, style).fit, [units[1], units[3]]);
+    assert.equal(reads.inner, 1);
+    assert.equal(reads.width, units.length);
+    assert.equal(reads.height, vertical ? units.length : 0);
+    room = 125;
+    assert.deepEqual(measureOverflow(units, style).fit, [units[3]]);
+    assert.equal(reads.inner, 2, "the second measurement sees the new available space");
+  }
 });

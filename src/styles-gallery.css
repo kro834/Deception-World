@@ -1730,6 +1730,13 @@ html[data-route-cover] .gallery-arrival {
     transition-duration: 0.01ms !important;
   }
 
+  /* Even this short transition delays the new scroll extent by one frame.
+     The first arrow after zoom must already pan the enlarged artwork. */
+  .gallery-image-viewport,
+  .gallery-image-canvas {
+    transition-property: none;
+  }
+
   .gallery-work-hint {
     opacity: 1;
     transform: none;

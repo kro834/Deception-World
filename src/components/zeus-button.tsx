@@ -113,6 +113,7 @@ const ZEUS_AVOID_SELECTOR = [
   ".episode-controls button",
   ".ep-glimpse-strip > button",
   ".ep-glimpse-step",
+  ".ep-step-link",
   ".side-panel-trigger",
   ".side-panel-close",
   ".world-column-dialog-close",
@@ -255,6 +256,7 @@ const ZEUS_AVOID_SELECTOR = [
   ".wm-chrono-presets > button",
   ".wm-neighbor-pages > button",
   ".wm-timeline-nav > a",
+  ".wm-timeline-up",
   ".wm-detail-jump",
   ".wm-node",
   /* 2026-12-06 live QA & static audit: floating comment marks, account CTAs,
@@ -382,6 +384,8 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // Same sweep: the tours entrance's artwork caption (iPad Air landscape).
   ".gallery-tour-opening-artwork figcaption",
   ".ep-glimpse-caption",
+  ".ep-stage",
+  ".ep-hero-specs :is(dt, dd)",
   /* 2026-11-23 overlap audit: the saga pages' spec sheets and cards (the
      9000TOPS cells, the metric figures and their notes, the lead and note
      lines of the Illusionculum and Meta Unitas copy blocks), and the lab's
@@ -406,6 +410,45 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // at the foot of the map on a sideways phone.
   ".wm-legend > span",
 ].join(",");
+
+// Both long selector lists run on every settled placement. Keep the original
+// order and let the browser do the matching. Skip a branch only if its first
+// required class is absent from this document, including hidden elements.
+function avoidanceIndex(selector: string) {
+  // Keep commas inside :is(...) and attribute tests with their own branch.
+  // For syntax outside these flat lists fall back to the unabridged query.
+  const parts = selector.match(/(?:\([^()\\]*\)|\[[^\]\\]*\]|[^,()[\]'"\\])+/g);
+  const rules = parts?.join(",") === selector
+    ? parts.map((rule) => ({ rule, required: /^\.([\w-]+)(?=\s|$)/.exec(rule)?.[1] }))
+    : null;
+  return { selector, rules };
+}
+
+const controlsForPage = avoidanceIndex(ZEUS_AVOID_SELECTOR);
+const textForPage = avoidanceIndex(ZEUS_AVOID_PAGE_TEXT_SELECTOR);
+
+function pageAvoidanceClasses(root: ParentNode) {
+  // A dialog's matching ancestor can be outside that dialog. Leave those
+  // short subtrees and case-insensitive quirks mode to the original queries.
+  if (root !== document || document.compatMode !== "CSS1Compat") return null;
+  const classes = new Set<string>();
+  for (const element of root.querySelectorAll("[class]")) {
+    const value = element.getAttribute("class");
+    if (!value) continue;
+    // Class delimiters use HTML whitespace; SVG className is not a string.
+    for (const name of value.split(/[\t\n\f\r ]+/)) classes.add(name);
+  }
+  return classes;
+}
+
+function narrowAvoidance(index: ReturnType<typeof avoidanceIndex>, classes: Set<string> | null) {
+  if (!classes || !index.rules) return index.selector;
+  return index.rules
+    .filter(({ required }) => !required || classes.has(required))
+    .map(({ rule }) => rule)
+    .join(",");
+}
+
 /* Where no spot is clear of words on a saga page (the .rxs-page family: Rexonance,
    Extreme, Illusionculum, Meta Unitas, Far From), the Form Archive or the world map
    (a full-width instrument table or accordion, the chapter map's rows, the index's
@@ -615,12 +658,19 @@ function readEntrance(button: HTMLElement, zones: ZeusRect[]) {
    box meets a spot are walked, so this is a handful of ranges, read once when
    scrolling settles. Inside a dialog only its own words count: the page
    behind it is covered anyway. */
-function readAvoidText(button: HTMLElement, zones: ZeusRect[], pageEnd: boolean) {
+function readAvoidText(
+  button: HTMLElement,
+  zones: ZeusRect[],
+  pageEnd: boolean,
+  classes: Set<string> | null = null,
+) {
   const root: ParentNode = button.closest("dialog") ?? document;
   const glyphs: ZeusRect[] = [];
   const walked = new Set<Element>();
   const range = document.createRange();
-  const collect = (selector: string, accept?: (element: HTMLElement) => boolean) => {
+  const collect = (query: string, accept?: (element: HTMLElement) => boolean) => {
+    const selector = query === ZEUS_AVOID_PAGE_TEXT_SELECTOR ? narrowAvoidance(textForPage, classes) : query;
+    if (!selector) return;
     for (const element of root.querySelectorAll<HTMLElement>(selector)) {
       if (element === button || button.contains(element)) continue;
       if (!drawn(element)) continue;
@@ -1537,10 +1587,11 @@ function ZeusButton({
         Math.abs((window.visualViewport?.scale ?? 1) - 1) <= 0.01;
       // When the outer field exceeds the 45% limit, its smaller controls
       // still need their own hit areas. Leave pinch zoom to the browser.
+      const classes = pageAvoidanceClasses(controlRoot);
       const selector = shortSearch
         ? `${ZEUS_AVOID_SELECTOR},.quick-search-field input,.quick-search-clear`
-        : ZEUS_AVOID_SELECTOR;
-      const controls = Array.from(controlRoot.querySelectorAll<HTMLElement>(selector))
+        : narrowAvoidance(controlsForPage, classes);
+      const controls = Array.from(selector ? controlRoot.querySelectorAll<HTMLElement>(selector) : [])
         .filter((control) => control !== button && !button.contains(control))
         .filter((control) => !(control instanceof HTMLButtonElement && control.disabled))
         // Closed/disconnected controls have no drawn box. Keep the no-option
@@ -1630,7 +1681,7 @@ function ZeusButton({
           bottom: candidateRect.bottom + ZEUS_TEXT_GAP,
         }),
       );
-      const words = droppedHere.current ? [] : readAvoidText(button, wordZones, pageEnd);
+      const words = droppedHere.current ? [] : readAvoidText(button, wordZones, pageEnd, classes);
       // Words still arriving under these spots: look again once they rest.
       if (report?.waits && !droppedHere.current && !button.closest("dialog")) {
         report.entrance = readEntrance(button, wordZones);

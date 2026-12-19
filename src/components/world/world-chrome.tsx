@@ -460,13 +460,14 @@ function revealFocusedMenuRow(panel: HTMLElement, headOnly = false) {
     !item.getClientRects().length
   )
     return;
+  revealMenuBox(panel, restingBox(item, panel), 0, headOnly);
+}
+
+function revealMenuBox(panel: HTMLElement, row: { top: number; bottom: number }, gap = 0, headOnly = false) {
   const style = window.getComputedStyle(panel);
   const viewport = panel.getBoundingClientRect();
   const top = viewport.top + (parseFloat(style.scrollPaddingTop) || 0);
-  const bottom = viewport.bottom - (parseFloat(style.scrollPaddingBottom) || 0);
-  // Focus can arrive while the entrance animation translates the row. Use
-  // the position it will keep, so the correction does not hide it on settle.
-  const row = restingBox(item, panel);
+  const bottom = viewport.bottom - Math.max(gap, parseFloat(style.scrollPaddingBottom) || 0);
   if (row.top < top) {
     // Share the spare height between both edges, without scrolling a row
     // that is only just covered all the way down to the dial.
@@ -1146,25 +1147,27 @@ export function SideMenuLayer({
       for (const group of level) group.style.removeProperty("align-self");
     };
   }, [isOpen, orbitRegion, availableSectionIds]);
-  // A jump scrolls this dialog only. Keyboard users land on the destination's
-  // first control; pointer users keep their focus and can immediately pan.
-  const jumpAtlasGroup = (group: string, keyboard: boolean) => {
+  // Entering a new region starts at its first control. Re-entering the
+  // selected chapter list picks up where the reader is already reading.
+  const jumpAtlasGroup = (group: string, keyboard: boolean, reenter = false) => {
     const panel = panelRef.current;
     const target = panel?.querySelector<HTMLElement>(`[data-atlas-group="${group}"]`);
     if (!panel || !target) return;
     // The group comes to rest where the opening puts it: below the header
     // band on a phone, not under it (B1, 2026-12-17).
-    panel.scrollTop += target.getBoundingClientRect().top - menuKickerLine(panel);
+    const marked = keyboard && reenter && group === "sections"
+      ? target.querySelector<HTMLElement>('.side-panel-links > [aria-current="location"]')
+      : null;
+    const current = marked?.getClientRects().length ? marked : null;
+    if (!current) panel.scrollTop += target.getBoundingClientRect().top - menuKickerLine(panel);
     if (keyboard) {
-      const control = Array.from(
+      const control = current ?? Array.from(
         target.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
       ).find((item) => item.getClientRects().length > 0);
       if (!control) return;
-      // A short landscape screen may not fit the scene above the links.
-      // Keep keyboard focus visible without moving the locked document.
-      const overflow =
-        control.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 16;
-      if (overflow > 0) panel.scrollTop += overflow;
+      // Protect the whole resting row from the dial, even during its rise.
+      // Only the panel scrolls; the locked document stays in place.
+      revealMenuBox(panel, restingBox(control, panel), 16);
       control.focus({ preventScroll: true });
     }
   };
@@ -2110,7 +2113,7 @@ export function SideMenuLayer({
                   // region is in the layout before focus moves there.
                   if (event.detail === 0) {
                     flushSync(() => turnOrbitTo(index));
-                    jumpAtlasGroup(group, true);
+                    jumpAtlasGroup(group, true, index === orbitIndex);
                   } else {
                     turnOrbitTo(index);
                   }

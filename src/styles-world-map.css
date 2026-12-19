@@ -2882,8 +2882,7 @@ html[data-world-effects="economy"]
 /* ================================================================
    Canonical Timeline View (?view=timeline), Chrono Presets &
    Episode Direct Links (2026-12-06):
-   Appended strictly below line 2505 with zero @container rules so
-   world-map-narrow.test.mjs's first-@container check stays intact.
+   Use a named container for era titles, separate from narrow buttons.
    ================================================================ */
 
 .wm-page .wm-detail li[data-link="bridge"] {
@@ -2956,8 +2955,7 @@ html[data-world-effects="economy"]
   overflow-wrap: anywhere;
 }
 
-/* Long episode names keep a complete row on small screens and a wider
-   cell on tablets. The same buttons stay reachable without a hidden rail. */
+/* Leave extra width for the two episode titles. */
 .wm-chrono-presets > button[data-accent="continuation"] {
   grid-column: span 2;
 }
@@ -3154,6 +3152,10 @@ html[data-world-effects="economy"]
   margin-bottom: 10px;
 }
 
+.wm-timeline-up {
+  display: none;
+}
+
 .wm-timeline-order {
   padding: 3px 10px;
   border-radius: 999px;
@@ -3186,6 +3188,32 @@ html[data-world-effects="economy"]
   line-height: 1.48;
   color: #ffffff;
   overflow-wrap: anywhere;
+}
+
+.wm-timeline-era[data-accent="continuation"] > h3 {
+  container: wm-era-title / inline-size;
+}
+
+.wm-era-phrase,
+.wm-era-phrase > span {
+  display: inline-block;
+  max-inline-size: 100%;
+  vertical-align: top;
+  font-feature-settings: "palt", "kern";
+  line-break: strict;
+  text-wrap: balance;
+}
+
+.wm-era-phrase > .wm-era-name {
+  word-break: keep-all;
+}
+
+/* Local condensed faces keep the name intact at large text sizes.
+   The wrap opportunity remains usable without these faces. */
+@container wm-era-title (width < 8em) {
+  .wm-era-name {
+    font-family: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  }
 }
 
 .wm-timeline-summary {
@@ -3436,10 +3464,11 @@ html[data-world-effects="economy"]
   }
 
   .wm-chrono-presets {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .wm-chrono-presets > button {
+    grid-column: span 2;
     flex-direction: column;
     text-align: center;
     padding: 3px 1px;
@@ -3448,19 +3477,67 @@ html[data-world-effects="economy"]
   }
 
   .wm-chrono-presets > button[data-accent="continuation"] {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    gap: 10px;
+    grid-column: span 3;
   }
 
   .wm-workspace[data-view="timeline"] > .wm-timeline {
-    max-block-size: clamp(360px, 68svh, 660px);
     padding: 16px 12px;
   }
 
   .wm-workspace[data-view="timeline"] > .wm-detail {
     position: static;
     max-block-size: none;
+  }
+}
+
+/* On handheld and short screens, read the chronology with the page scroll
+   so the toolbar leaves the screen and an era isn't clipped by an inner pane. */
+@media (max-width: 1024px), (max-height: 500px), (pointer: coarse) {
+  /* This view's header moves with the page; the usual fixed-header inset
+     would leave part of the previous era above the one the reader chose. */
+  html:has(#world-map-main .wm-workspace[data-view="timeline"]) {
+    scroll-padding-block-start: calc(16px + env(safe-area-inset-top, 0px));
+  }
+
+  .wm-workspace[data-view="timeline"] {
+    /* Override the archive skin's specific overflow rule without creating
+       a scroll container that can trap the sticky detail panel. */
+    overflow: clip !important;
+  }
+
+  .wm-workspace[data-view="timeline"] > .wm-timeline {
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  /* Let a reader pick another era without scrolling through the intervening
+     chapters. The first era already touches the index. */
+  .wm-page .wm-timeline-up {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 44px;
+    margin-block: -6px;
+    margin-inline-start: auto;
+    padding-inline: 4px;
+    color: color-mix(in srgb, var(--era-tone) 62%, white);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  @media (min-width: 651px) {
+    /* Body must not become the sticky panel's scroll container. Dialogs
+       can still lock the viewport with their own styles. */
+    html:not([data-loading], [data-dialog-open], [data-rail-lock])
+      body:has(#world-map-main .wm-workspace[data-view="timeline"]) {
+      overflow: clip visible;
+    }
+
+    .wm-workspace[data-view="timeline"] > .wm-detail {
+      max-block-size: min(640px, calc(100svh - 32px));
+    }
   }
 }
 
@@ -3520,6 +3597,7 @@ html[data-world-effects="economy"]
 
   .wm-chrono-presets,
   .wm-timeline-nav,
+  .wm-page .wm-timeline-up,
   .wm-timeline-selected-jump {
     display: none;
   }

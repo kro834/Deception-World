@@ -207,6 +207,8 @@ test("the audit's controls are stepped off as whole boxes", () => {
     '".wm-chrono-presets > button"',
     '".wm-neighbor-pages > button"',
     '".wm-timeline-nav > a"',
+    '".wm-timeline-up"',
+    '".ep-step-link"',
     '".wm-detail-jump"',
     '".fst-page .rxs-local-nav nav a"',
     '".search-map-link"',

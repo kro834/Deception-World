@@ -125,7 +125,7 @@ test("a distinct existing thumbnail fills the fit-view gap while the display ima
   assert.match(source, /galleryImageThumbnailVisible\([\s\S]*?work\.preview,[\s\S]*?work\.medium/);
   assert.match(
     source,
-    /className="gallery-image-preview"\s+data-ready=\{thumbnailReady\}\s+src=\{work\.preview\}[\s\S]*?aria-hidden="true"[\s\S]*?onLoad=\{\(\) => setThumbnailReady\(true\)\}/,
+    /className="gallery-image-preview"\s+data-ready=\{thumbnailReady\}\s+src=\{work\.preview\}[\s\S]*?aria-hidden="true"[\s\S]*?onLoad=\{\(event\) => \{\s*if \(event\.currentTarget\.isConnected\) setThumbnailReady\(true\)/,
   );
 });
 

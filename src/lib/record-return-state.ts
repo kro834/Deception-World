@@ -1,9 +1,10 @@
 import { isSearchCategory } from "./search-categories.ts";
 import { validateLibraryBrowseSearch } from "./library-browse-state.ts";
 import { isWorldEpisodePath, readEpisodeSceneJourney } from "./episode-scene-paths.ts";
+import { RECORD_RETURN_KEY } from "./reading-return-keys.js";
 
 /** A small, tab-local reading journey. Never imports the full search index. */
-export const RECORD_RETURN_KEY = "dw-record-return-v1";
+export { RECORD_RETURN_KEY };
 export const RECORD_RETURN_LIFETIME = 30 * 60_000;
 export const RECORD_RETURN_PENDING = 15_000;
 

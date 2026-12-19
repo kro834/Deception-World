@@ -164,6 +164,9 @@ export function GalleryTourTheatre({
   const activeThumbnailRef = useRef<HTMLButtonElement>(null);
   const focusToggleRef = useRef<HTMLButtonElement>(null);
   const notifiedArtworkRef = useRef("");
+  // The keyed image remounts even on A → pending B → A. Retire the old
+  // result on departure so the next A must load before playback or the ending.
+  if (imageState && imageState.id !== artworkId) setImageState(null);
   const status = imageState?.id === artworkId ? imageState.status : "loading";
   const imageReady = status === "ready";
   const lastStop = index === tour.stops.length - 1;

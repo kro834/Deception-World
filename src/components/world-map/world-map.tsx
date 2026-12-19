@@ -125,6 +125,32 @@ function focusShift(
   return Math.max(0, bounds[low] + 4 - start) + Math.min(0, bounds[high] - 4 - end);
 }
 
+// Keep the quoted title and each location together when space permits.
+// A soft wrap inside a long English name must not change copied text.
+function continuationHeading(title: string) {
+  return withWordBreaks(title).replace("：", "：\u200b").split("\u200b").map((part, i) => {
+    const heading = part.match(/^(.+?)(『[A-Z]{4})([A-Z]{4,}』：)$/u);
+    // The phrase pass otherwise binds all of ストーンヘンジ in a nowrap
+    // unit and leaves its trailing middle dot on a line of its own.
+    const joint = part.startsWith("ストーンヘンジ") ? "ストーン".length : part.indexOf("の") + 1;
+    return (
+      <span className="wm-era-phrase" key={i}>
+        {heading ? (
+          <>
+            <span>{heading[1]}</span>
+            <span className="wm-era-name">{heading[2]}<wbr />{heading[3]}</span>
+          </>
+        ) : joint ? (
+          <>
+            <span>{part.slice(0, joint)}</span>
+            <span>{part.slice(joint)}</span>
+          </>
+        ) : part}
+      </span>
+    );
+  });
+}
+
 function jumpToEra(eraId: string) {
   const target = document.getElementById(eraId);
   target?.focus({ preventScroll: true });
@@ -820,6 +846,7 @@ export function WorldMap({
               const hasSelected =
                 era.nodes.some((n) => n.id === selected.id) ||
                 Boolean(era.fronts?.some((f) => f.nodes.some((n) => n.id === selected.id)));
+              const showPeriodAndKicker = !["main", "arrival", "continuation"].includes(era.accent);
               return (
                 <li
                   key={era.id}
@@ -831,10 +858,24 @@ export function WorldMap({
                 >
                   <div className="wm-timeline-era-meta">
                     <span className="wm-timeline-order">{era.order}</span>
-                    <span className="wm-timeline-period">{era.period}</span>
-                    <span className="wm-timeline-kicker">{era.kicker}</span>
+                    {era !== visibleEras[0] && (
+                      <a className="wm-timeline-up" href="#wm-timeline-title">
+                        <span aria-hidden="true">↑</span> 時代一覧へ
+                      </a>
+                    )}
+                    {/* Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明） */}
+                    {showPeriodAndKicker && (
+                      <>
+                        <span className="wm-timeline-period">{era.period}</span>
+                        <span className="wm-timeline-kicker">{era.kicker}</span>
+                      </>
+                    )}
                   </div>
-                  <h3>{withWordBreaks(era.title)}</h3>
+                  <h3 aria-label={era.accent === "continuation" ? era.title : undefined}>
+                    {era.accent === "continuation"
+                      ? continuationHeading(era.title)
+                      : withWordBreaks(era.title)}
+                  </h3>
                   <p className="wm-timeline-summary">{era.summary}</p>
                   <div className="wm-timeline-era-links">
                     <a href={era.sourceHref}>

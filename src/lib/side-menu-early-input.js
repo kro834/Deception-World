@@ -108,4 +108,6 @@ export function isSideMenuEarlyInputValid(input, environment = globalThis.window
   return Boolean(environment?.__dwSideMenuEarlyInput?.valid(input));
 }
 
-export const SIDE_MENU_EARLY_INPUT_SCRIPT = `(${installSideMenuEarlyInput.toString()})(window);`;
+// Only the server head consumes this serialized installer.
+export const SIDE_MENU_EARLY_INPUT_SCRIPT = /* @__PURE__ */ (() =>
+  `(${installSideMenuEarlyInput.toString()})(window);`)();

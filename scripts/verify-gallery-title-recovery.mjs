@@ -26,6 +26,60 @@ const insideHeader = (locator) =>
     return control.top >= header.top - 1 && control.bottom <= header.bottom + 1;
   });
 
+// A title belongs to one print. Scrolling it to the last line must keep
+// the number visible, and selecting the next print must start at the top.
+async function captionSwitch(browser, engine) {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 740 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  const titles = {
+    g03: { title: "一枚目の作品".repeat(16), version: 1 },
+    g04: { title: "新しい絵の物語".repeat(14), version: 1 },
+  };
+  try {
+    await page.route("**/*", (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin !== base.origin || request.method() !== "GET") return route.abort();
+      if (url.pathname === "/api/gallery")
+        return route.fulfill({ json: { titles, posts: [], viewer: { signedIn: false } } });
+      return url.pathname.startsWith("/api/") ? route.abort() : route.continue();
+    });
+    await page.goto(new URL("/gallery", base).href);
+    const caption = page.locator(".gallery-feature > figcaption");
+    await caption.filter({ hasText: titles.g03.title }).waitFor();
+    await caption.press("End");
+    await page.waitForFunction(() => {
+      const frame = document.querySelector(".gallery-feature > figcaption");
+      return frame && frame.scrollTop > 0 && frame.scrollTop + frame.clientHeight >= frame.scrollHeight - 1;
+    });
+    const number = await caption.evaluate((frame) => {
+      const ring = frame.querySelector(".gallery-ring-number").getBoundingClientRect();
+      const box = frame.getBoundingClientRect();
+      return ring.top >= box.top - 1 && ring.bottom <= box.bottom + 1;
+    });
+    assert.ok(number, "scrolling the title must not lose the work number");
+    await page.locator('.gallery-stage-candidates [aria-label="004をプレビュー"]').tap();
+    await caption.filter({ hasText: titles.g04.title }).waitFor();
+    const position = await caption.evaluate((frame) => {
+      const box = frame.getBoundingClientRect();
+      return {
+        scrollTop: frame.scrollTop,
+        height: box.height,
+        firstLine: frame.lastElementChild.getBoundingClientRect().top >= box.top - 1,
+        fits: frame.scrollWidth <= frame.clientWidth + 1,
+      };
+    });
+    assert.deepEqual(position, { scrollTop: 0, height: 84, firstLine: true, fits: true });
+    console.log(engine, "A second long title starts on the first line");
+  } finally {
+    await page.close();
+  }
+}
+
 await mkdir(output, { recursive: true });
 for (const [engine, launch] of [
   ["chrome", () => chromium.launch({ channel: "chrome" })],
@@ -187,6 +241,7 @@ for (const [engine, launch] of [
         await context.close();
       }
     }
+    await captionSwitch(browser, engine);
   } finally {
     await browser.close();
   }

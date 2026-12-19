@@ -15,6 +15,7 @@ import {
 
 import { GALLERY_DETAIL } from "./gallery-detail-assets";
 import { GalleryDetailTiles } from "./gallery-detail-tiles";
+import { attachGalleryViewerImage } from "./gallery-viewer-image-owner";
 import {
   galleryCommunityFitSource,
   galleryFitSizes,
@@ -76,6 +77,14 @@ export function GalleryViewerImage({
     work.id === GALLERY_DETAIL.id && zoomSource === work.full && !nativeReady && !detailFull;
   const imageRef = useRef<HTMLImageElement>(null);
   const mediumRef = useRef<HTMLImageElement>(null);
+  const ownImage = useCallback(
+    (image: HTMLImageElement | null) => attachGalleryViewerImage(image, imageRef),
+    [],
+  );
+  const ownMedium = useCallback(
+    (image: HTMLImageElement | null) => attachGalleryViewerImage(image, mediumRef),
+    [],
+  );
   const zoomRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
   const retryFocusRef = useRef(false);
@@ -363,8 +372,13 @@ export function GalleryViewerImage({
               height={work.height}
               decoding="async"
               draggable={false}
-              onLoad={() => setThumbnailReady(true)}
-              onError={() => setThumbnailReady(false)}
+              ref={attachGalleryViewerImage}
+              onLoad={(event) => {
+                if (event.currentTarget.isConnected) setThumbnailReady(true);
+              }}
+              onError={(event) => {
+                if (event.currentTarget.isConnected) setThumbnailReady(false);
+              }}
             />
           )}
           {holdFittedFrame && (
@@ -377,6 +391,7 @@ export function GalleryViewerImage({
               height={work.height}
               decoding="async"
               draggable={false}
+              ref={attachGalleryViewerImage}
             />
           )}
           {hasSeparateMedium &&
@@ -384,7 +399,7 @@ export function GalleryViewerImage({
             (fullStatus === "error" || (!holdFittedFrame && (zoomed || showingMedium))) && (
               <img
                 key={`standard:${mediumSource}`}
-                ref={mediumRef}
+                ref={ownMedium}
                 className="gallery-image-preview"
                 data-ready={mediumStatus === "ready"}
                 src={mediumSource}
@@ -394,11 +409,13 @@ export function GalleryViewerImage({
                 height={work.height}
                 decoding="async"
                 draggable={false}
-                onLoad={() => {
+                onLoad={(event) => {
+                  if (event.currentTarget !== mediumRef.current) return;
                   if (isCommunity) setLoadedCommunityFit(mediumSource);
                   setMediumStatus("ready");
                 }}
-                onError={() => {
+                onError={(event) => {
+                  if (event.currentTarget !== mediumRef.current) return;
                   if (isCommunity) setLoadedCommunityFit(undefined);
                   setMediumStatus("error");
                 }}
@@ -408,7 +425,7 @@ export function GalleryViewerImage({
             key={source && `primary:${source}`}
             className="gallery-image-full"
             data-ready={fullStatus === "ready"}
-            ref={imageRef}
+            ref={ownImage}
             src={source}
             srcSet={isCommunity || zoomed || !fitWidth ? undefined : responsiveSources}
             sizes={
@@ -426,6 +443,7 @@ export function GalleryViewerImage({
             decoding="async"
             draggable={false}
             onLoad={(event) => {
+              if (event.currentTarget !== imageRef.current) return;
               setFullStatus("ready");
               const loaded = event.currentTarget.currentSrc;
               if (!zoomed) fitSourceRef.current = loaded || work.medium;
@@ -437,7 +455,8 @@ export function GalleryViewerImage({
               if (!isCommunity && rememberGalleryNativeLoad(work.full, loaded))
                 setNativeReady(true);
             }}
-            onError={() => {
+            onError={(event) => {
+              if (event.currentTarget !== imageRef.current) return;
               if (isCommunity && !zoomed && activeSource !== work.full) {
                 setFullStatus("loading");
                 setFailedCommunityFits((failed) => [...failed, activeSource]);

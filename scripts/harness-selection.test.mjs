@@ -30,6 +30,7 @@ function fixture(t) {
     "side-menu-input",
     "rider-portrait-delivery",
     "gallery-dream-preferences",
+    "dream-reading-room-recovery",
     "discussion-post-recovery",
     "gallery-post-recovery",
     "dream-motion-preferences",
@@ -71,6 +72,7 @@ function fixture(t) {
     "archive-shareable-state",
     "world-archive-tools",
     "world-map-startup",
+    "world-map-chronology",
     "exhibition-discovery",
     "exhibition-tours",
     "saga-cinema-transition",
@@ -216,7 +218,11 @@ test("recovery scenarios follow the specific controls and use the loopback previ
 
 test("shared reader controls cover all four histories and archive controls exercise the iframe", (t) => {
   const { root } = fixture(t);
-  for (const file of ["scripts/reading-history-browser.mjs", "src/components/load-gate.tsx"]) {
+  for (const file of [
+    "scripts/reading-history-browser.mjs",
+    "src/components/load-gate.tsx",
+    "src/lib/reading-return-keys.js",
+  ]) {
     const plan = planChecks({ root, files: [file] });
     assert.deepEqual(plan.unknownFiles, []);
     for (const reader of ["world", "dossier", "dream", "document"]) {
@@ -362,6 +368,81 @@ test("a regular World or login edit does not select the map, skip or menu suites
     "compact-menu-motion",
   ]) {
     assert.ok(!plan.checks.some((check) => check.id === `verify-${id}`), id);
+  }
+});
+
+test("world-map chronology selects only for its direct implementation or verifier", (t) => {
+  const { root } = fixture(t);
+  for (const file of [
+    "src/components/world-map/world-map.tsx",
+    "src/styles-world-map.css",
+    "scripts/verify-world-map-chronology.mjs",
+  ]) {
+    const plan = planChecks({ root, files: [file] });
+    const check = plan.checks.find(({ id }) => id === "verify-world-map-chronology");
+    assert.ok(check, file);
+    assert.equal(check.requiresProductionBuild, true);
+    assert.equal(check.localOnly, true);
+    assert.equal(check.baseUrlEnv, "BASE_URL");
+    assert.equal(check.artifactDirEnv, "AUDIT_OUT");
+    assert.deepEqual(check.browsers, ["chrome"]);
+    assert.equal(check.env.BROWSER, "chrome");
+    assert.deepEqual(check.args, ["scripts/verify-world-map-chronology.mjs"]);
+    const webkit = plan.checks.find(({ id }) => id === "verify-world-map-chronology-webkit");
+    assert.ok(webkit, file);
+    assert.equal(webkit.localOnly, true);
+    assert.equal(webkit.requiresProductionBuild, true);
+    assert.equal(webkit.artifactDirEnv, "AUDIT_OUT");
+    assert.deepEqual(webkit.browsers, ["webkit"]);
+    assert.equal(webkit.env.BROWSER, "webkit");
+    assert.deepEqual(webkit.args, ["scripts/verify-world-map-chronology.mjs"]);
+    assert(!plan.warnings.some((warning) => warning.includes("no harness adapter")));
+  }
+
+  const unrelated = planChecks({ root, files: ["src/routes/login.tsx"] });
+  assert.ok(!unrelated.checks.some(({ id }) => id === "verify-world-map-chronology"));
+});
+
+test("dream reading-room recovery is isolated to its files and plans Chrome and WebKit", (t) => {
+  const { root } = fixture(t);
+  for (const file of [
+    "src/components/dream-chapter/dream-reading-room.tsx",
+    "src/components/dream-chapter/dream-reading-room.css",
+    "src/components/dream-chapter/dream-reading-launcher.tsx",
+    "src/components/dream-chapter/dream-dialog-history.ts",
+    "src/components/dream-chapter/dream-reading-style.ts",
+    "scripts/verify-dream-reading-room-recovery.mjs",
+  ]) {
+    const plan = planChecks({ root, files: [file] });
+    const chrome = plan.checks.find(({ id }) => id === "verify-dream-reading-room-recovery");
+    assert.ok(chrome, file);
+    assert.equal(chrome.requiresProductionBuild, true);
+    assert.equal(chrome.localOnly, true);
+    assert.equal(chrome.baseUrlEnv, "BASE_URL");
+    assert.equal(chrome.artifactDirEnv, "OUTPUT_DIR");
+    assert.deepEqual(chrome.browsers, ["chrome"]);
+    assert.equal(chrome.env.BROWSER, "chrome");
+    assert.deepEqual(chrome.args, ["scripts/verify-dream-reading-room-recovery.mjs"]);
+
+    const webkit = plan.checks.find(({ id }) => id === "verify-dream-reading-room-recovery-webkit");
+    assert.ok(webkit, file);
+    assert.equal(webkit.requiresProductionBuild, true);
+    assert.equal(webkit.localOnly, true);
+    assert.equal(webkit.baseUrlEnv, "BASE_URL");
+    assert.equal(webkit.artifactDirEnv, "OUTPUT_DIR");
+    assert.deepEqual(webkit.browsers, ["webkit"]);
+    assert.equal(webkit.env.BROWSER, "webkit");
+    assert.deepEqual(webkit.args, ["scripts/verify-dream-reading-room-recovery.mjs"]);
+    assert(!plan.warnings.some((warning) => warning.includes("no harness adapter")));
+  }
+
+  for (const file of [
+    "src/components/dream-chapter/dream-chapter.tsx",
+    "src/components/world-map/world-map.tsx",
+    "src/routes/login.tsx",
+  ]) {
+    const plan = planChecks({ root, files: [file] });
+    assert.ok(!plan.checks.some(({ id }) => id.startsWith("verify-dream-reading-room-recovery")), file);
   }
 });
 

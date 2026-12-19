@@ -299,7 +299,7 @@ type PreparedDocument = {
   document: SearchDocument;
   title: PreparedField;
   titleWords: string[];
-  names: PreparedField[];
+  names: { label: string; field?: PreparedField }[];
   description: string;
   body: string;
   passages?: readonly (SearchPassage & { normalized: string })[];
@@ -339,9 +339,12 @@ function prepare(document: SearchDocument): PreparedDocument {
     document,
     title,
     titleWords: title.text.split(/[\s・･·/／|｜「」『』()（）]+/).filter(Boolean),
-    names: [...(document.keywords ?? []), ...(document.aliases ?? [])]
-      .filter((name) => name.length <= 80)
-      .map(prepareField),
+    // Keep the label for spelling suggestions, including bracketed readings
+    // whose full text is too long to count as an ordinary keyword.
+    names: [...(document.keywords ?? []), ...(document.aliases ?? [])].map((label) => ({
+      label,
+      field: label.length <= 80 ? prepareField(label) : undefined,
+    })),
     description: normalizeSearchText(document.description),
     body: normalizeSearchText(body),
     sectionStarts,
@@ -386,7 +389,8 @@ function scoreTerm(entry: PreparedDocument, term: Term): number {
   }
   // Aliases and keywords
   let best = 0;
-  for (const name of entry.names) {
+  for (const { field: name } of entry.names) {
+    if (!name) continue;
     let score = 0;
     if (name.text === term.text || name.loose === loose) score = ALIAS_TIER * 4.5;
     else if (name.text.startsWith(term.text) || name.loose.startsWith(loose))
@@ -698,28 +702,41 @@ export function groupSearchResults(
     .map(([category, list]) => ({ category, results: list }));
 }
 
-function editDistance(first: string, second: string, limit: number): number {
-  if (Math.abs(first.length - second.length) > limit) return limit + 1;
-  const a = Array.from(first);
-  const b = Array.from(second);
-  let previousPrevious: number[] = [];
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i += 1) {
-    const current = [i];
-    let rowBest = i;
-    for (let j = 1; j <= b.length; j += 1) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let value = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
-        value = Math.min(value, previousPrevious[j - 2] + 1);
-      current.push(value);
-      rowBest = Math.min(rowBest, value);
+// Most names use one UTF-16 unit per character. Only split names that
+// contain surrogate pairs so a suggestion window never bisects a character.
+function spellingCharacters(value: string) {
+  return /[\uD800-\uDFFF]/.test(value) ? Array.from(value) : value;
+}
+
+// A miss can compare several thousand windows. Keep the three rows needed
+// for adjacent transpositions local to this query, including on early exit.
+function spellingDistance(first: string) {
+  const a = spellingCharacters(first);
+  const rows: number[][] = [[], [], []];
+  return (second: string, limit: number) => {
+    if (Math.abs(first.length - second.length) > limit) return limit + 1;
+    const b = spellingCharacters(second);
+    let [previousPrevious, previous, current] = rows;
+    for (let j = 0; j <= b.length; j++) previous[j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      current[0] = i;
+      let rowBest = i;
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        let value = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+          value = Math.min(value, previousPrevious[j - 2] + 1);
+        current[j] = value;
+        rowBest = Math.min(rowBest, value);
+      }
+      if (rowBest > limit) return limit + 1;
+      const spare = previousPrevious;
+      previousPrevious = previous;
+      previous = current;
+      current = spare;
     }
-    if (rowBest > limit) return limit + 1;
-    previousPrevious = previous;
-    previous = current;
-  }
-  return previous[b.length];
+    return previous[b.length];
+  };
 }
 
 /** Close spellings among titles, keywords and aliases for a query with no results. */
@@ -735,20 +752,22 @@ export function suggestSearchQueries(
   const length = Array.from(key).length;
   if (length < 2) return [];
   const allowed = length <= 3 ? 1 : length <= 7 ? 2 : 3;
+  const editDistance = spellingDistance(key);
   const candidates = new Map<string, { display: string; distance: number }>();
   const consider = (display: string, target: string, windows: boolean) => {
     if (!target || (term.latin && !/^[a-z0-9]+$/.test(target))) return;
     // The whole name, and for titles each window of about the query's length,
     // so ぜうず finds ゼウス and さいふぁ finds 仮面ライダーサイファー.
-    let distance = editDistance(key, target, allowed);
+    let distance = editDistance(target, allowed);
     // Windows inside a longer name allow one slip (two for long queries), so
     // short queries do not match random stretches of long titles.
     const windowAllowed = length <= 8 ? 1 : 2;
-    const chars = Array.from(target);
+    const chars = spellingCharacters(target);
     for (let start = 0; windows && distance > 0 && start + length - 1 <= chars.length; start += 1) {
-      for (const span of [length - 1, length, length + 1]) {
+      for (let span = length - 1; span <= length + 1; span++) {
         if (span < 2 || start + span > chars.length) continue;
-        const inside = editDistance(key, chars.slice(start, start + span).join(""), windowAllowed);
+        const part = chars.slice(start, start + span);
+        const inside = editDistance(typeof part === "string" ? part : part.join(""), windowAllowed);
         if (inside <= windowAllowed)
           distance = Math.min(distance, inside + (span === length ? 0 : 0.5));
       }
@@ -762,11 +781,11 @@ export function suggestSearchQueries(
   for (const document of documents) {
     const entry = prepare(document);
     consider(entry.document.title, keyOf(entry.title), true);
-    for (const name of [...(entry.document.keywords ?? []), ...(entry.document.aliases ?? [])]) {
+    for (const { label: name, field } of entry.names) {
       // A reading in brackets suggests the name before it: 在原華火（ありはら はなか）.
       const reading = /^(.+?)[（(]([^）)]+)[）)]$/.exec(name);
       if (reading) consider(reading[1].trim(), keyOf(prepareField(reading[2])), true);
-      else if (name.length <= 16) consider(name, keyOf(prepareField(name)), false);
+      else if (field && name.length <= 16) consider(name, keyOf(field), false);
     }
   }
   return [...candidates.values()]

@@ -289,3 +289,37 @@ test("a compatibility expansion before a match and a contraction later preserve 
   assert.equal(hit.section, "01 · 第一章");
   assert.deepEqual(hit.snippetRanges.map(([from, to]) => hit.snippet.slice(from, to)), ["探針"]);
 });
+
+test("suggestions reuse the indexed aliases and keep readings outside the match length limit", () => {
+  const long = "名".repeat(82);
+  let reads = 0;
+  const record = {
+    ...people[0],
+    title: "資料をひらく",
+    get aliases() {
+      reads++;
+      return ["ぜうす", "vandal", "凍結（とうけつ）", long + "（しぇえる）", "🦇のこえ"];
+    },
+  };
+  const index = [record];
+  assert.deepEqual(searchDocuments(index, "名名"), [], "long names stay out of the ordinary index");
+  const prepared = reads;
+  assert.deepEqual(suggestSearchQueries(index, "ぜうず"), ["ぜうす"]);
+  assert.deepEqual(suggestSearchQueries(index, "vandel"), ["vandal"]);
+  assert.deepEqual(suggestSearchQueries(index, "とうつけ"), ["凍結"]);
+  assert.deepEqual(suggestSearchQueries(index, "しぇえろ"), [long]);
+  assert.deepEqual(suggestSearchQueries(index, "🦇のこわ"), ["🦇のこえ"]);
+  assert.equal(reads, prepared, "another miss must not read the complete alias list again");
+});
+
+test("changing suggestion windows preserve transpositions, ranking and whole characters", () => {
+  const records = [
+    "世界のゼウス", "天とゼウス", "天とゼウナ", "世界のゼアズ", "🦇ゼウス", "ゼウス",
+    "ぜうす", "ゼワス", "ぜうな", "ゼイズ", "まったく長い名前です", "超常",
+  ].map((title, index) => ({ ...people[2], id: String(index), title }));
+  assert.deepEqual(suggestSearchQueries(records, "ぜすう"), [
+    "ゼウス", "天とゼウス", "🦇ゼウス", "世界のゼウス",
+  ]);
+  assert.deepEqual(suggestSearchQueries(records, "🦇ぜうず"), ["🦇ゼウス", "ゼウス", "ぜうな", "ゼイズ"]);
+  assert.deepEqual(suggestSearchQueries(records, "ｾﾞｳｽﾞ", 3), ["ゼウス", "ぜうな", "ゼイズ"]);
+});

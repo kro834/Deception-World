@@ -97,22 +97,28 @@ function loadMenu(pressed: boolean) {
 // "default" stylesheet (react-dom insertStylesheet), and React adopts it when
 // the layer renders the same link. The menu is shown only once it has loaded.
 let menuSheet: Promise<string> | undefined;
-let retrySheet: (() => void) | undefined;
+let retrySheet = false;
+let retryStalledSheet: (() => void) | undefined;
 function loadMenuSheet(pressed: boolean) {
-  if (pressed) retrySheet?.();
+  if (pressed) retryStalledSheet?.();
   return (menuSheet ??= new Promise<string>((resolve, reject) => {
+    // A failed sheet can remain cached at the original URL. Keep the new
+    // link and the one React adopts identical, including the retry suffix.
+    const href = retrySheet
+      ? retryHref(homeMenuCssUrl) ?? homeMenuCssUrl
+      : homeMenuCssUrl;
     let link = document.querySelector<HTMLLinkElement>(
-      `link[rel="stylesheet"][href="${homeMenuCssUrl}"]`,
+      `link[rel="stylesheet"][href="${href}"]`,
     );
     if (link?.sheet) {
-      resolve(homeMenuCssUrl);
+      resolve(href);
       return;
     }
     if (!link) {
       link = document.createElement("link");
       link.rel = "stylesheet";
       link.setAttribute("data-precedence", "default");
-      link.setAttribute("href", homeMenuCssUrl);
+      link.setAttribute("href", href);
       const sheets = document.head.querySelectorAll(
         'link[rel="stylesheet"][data-precedence],style[data-precedence]',
       );
@@ -121,30 +127,69 @@ function loadMenuSheet(pressed: boolean) {
       else document.head.append(link);
     }
     const sheet = link;
-    let retryAt = performance.now() + CHUNK_RETRY_TIMEOUT_MS;
-    retrySheet = () => {
-      if (performance.now() < retryAt || sheet.sheet) return;
-      const href = retryHref(homeMenuCssUrl);
-      if (!href) return;
-      retryAt = performance.now() + CHUNK_RETRY_TIMEOUT_MS;
-      // Keep its position in the cascade and let React adopt the final URL.
-      sheet.href = href;
+    const started = performance.now();
+    const events = new AbortController();
+    const finish = () => {
+      events.abort();
+      retryStalledSheet = undefined;
+    };
+    const discard = () => {
+      finish();
+      sheet.remove();
+      retrySheet = true;
+      menuSheet = undefined;
+    };
+    // A stalled stylesheet may never emit load or error. Do not abandon a
+    // slow connection on a timer: only another explicit opening can retry.
+    retryStalledSheet = () => {
+      if (sheet.sheet || performance.now() - started < CHUNK_RETRY_TIMEOUT_MS) return;
+      if (!retryHref(homeMenuCssUrl)) return;
+      discard();
+      resolve(loadMenuSheet(false));
     };
     sheet.addEventListener("load", () => {
-      retrySheet = undefined;
-      resolve(sheet.getAttribute("href") ?? homeMenuCssUrl);
-    }, { once: true });
-    sheet.addEventListener(
-      "error",
-      () => {
-        retrySheet = undefined;
-        sheet.remove();
-        menuSheet = undefined;
-        reject(new Error("The menu's stylesheet did not load."));
-      },
-      { once: true },
-    );
+      finish();
+      resolve(href);
+    }, { signal: events.signal });
+    sheet.addEventListener("error", () => {
+      discard();
+      reject(new Error("The menu's stylesheet did not load."));
+    }, { signal: events.signal });
   }));
+}
+
+function scheduleHomeMenu(start: () => void) {
+  const connection = (navigator as Navigator & {
+    connection?: Partial<EventTarget> & { saveData?: boolean; effectiveType?: string };
+  }).connection;
+  const allowed = () =>
+    !document.hidden && navigator.onLine !== false && !connection?.saveData &&
+    !["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
+  let cancel: (() => void) | undefined;
+  function run() {
+    cancel = undefined;
+    if (allowed()) start();
+  }
+  function schedule() {
+    if (cancel || !allowed()) return;
+    if (typeof window.requestIdleCallback === "function") {
+      const handle = window.requestIdleCallback(run, { timeout: 4000 });
+      cancel = () => window.cancelIdleCallback?.(handle);
+    } else {
+      const timer = window.setTimeout(run, 1500);
+      cancel = () => window.clearTimeout(timer);
+    }
+  }
+  schedule();
+  document.addEventListener("visibilitychange", schedule);
+  window.addEventListener("online", schedule);
+  connection?.addEventListener?.("change", schedule);
+  return () => {
+    cancel?.();
+    document.removeEventListener("visibilitychange", schedule);
+    window.removeEventListener("online", schedule);
+    connection?.removeEventListener?.("change", schedule);
+  };
 }
 
 // React may suspend while it adopts the preloaded stylesheet. Keep that
@@ -198,14 +243,7 @@ function useHomeSideMenu(): {
 
   useEffect(() => {
     if (menu !== "idle") return;
-    // After the dashboard's first paint, when the browser is idle.
-    const idle = window.requestIdleCallback;
-    if (typeof idle === "function") {
-      const handle = idle(() => setMenu("loading"), { timeout: 4000 });
-      return () => window.cancelIdleCallback?.(handle);
-    }
-    const timer = window.setTimeout(() => setMenu("loading"), 1500);
-    return () => window.clearTimeout(timer);
+    return scheduleHomeMenu(() => setMenu("loading"));
   }, [menu]);
 
   // React.lazy caches a rejection, even after the failed sheet was removed.
@@ -264,7 +302,7 @@ function useHomeSideMenu(): {
     const cancel = () => setPending(null);
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (!event.isTrusted || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-      if (isQuickSearchShortcut(event) || (
+      if (event.key === "Tab" || isQuickSearchShortcut(event) || (
         event.key === "Escape" && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
       )) cancel();
     };
@@ -285,17 +323,17 @@ function useHomeSideMenu(): {
     const onVisibility = () => {
       if (document.hidden) cancel();
     };
-    window.addEventListener("keydown", onKey, true);
-    window.addEventListener("focusin", onFocus, true);
-    window.addEventListener("click", onClick, true);
+    window.addEventListener("keydown", onKey, { capture: true });
+    window.addEventListener("focusin", onFocus, { capture: true });
+    window.addEventListener("click", onClick, { capture: true });
     document.addEventListener("deception-world:deck-poster-swipe", cancel);
     window.addEventListener("popstate", cancel);
     window.addEventListener("pagehide", cancel);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("focusin", onFocus, true);
-      window.removeEventListener("click", onClick, true);
+      window.removeEventListener("keydown", onKey, { capture: true });
+      window.removeEventListener("focusin", onFocus, { capture: true });
+      window.removeEventListener("click", onClick, { capture: true });
       document.removeEventListener("deception-world:deck-poster-swipe", cancel);
       window.removeEventListener("popstate", cancel);
       window.removeEventListener("pagehide", cancel);

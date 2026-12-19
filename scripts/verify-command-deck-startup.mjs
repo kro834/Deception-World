@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { CHUNK_RETRY_TIMEOUT_MS } from "../src/lib/chunk-retry.js";
+import ts from "typescript";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8301";
 const origin = new URL(base).origin;
@@ -15,6 +16,35 @@ const engine = process.env.PW_ENGINE || "chromium";
 const runtime = (url) =>
   /^\/assets\/load-gate-controller-[\w-]+\.js$/.test(new URL(url).pathname);
 const worldRoute = (url) => /^\/assets\/world-[\w-]{8}\.js$/.test(new URL(url).pathname);
+// The dashboard's idle menu imports GuardedLink. Its small link-only module
+// shares the controller prefix. Only accept a proven link facade: don't let
+// a renamed controller or new dependency through just because of its URL.
+const linkFacade = (url) => /^\/assets\/load-gate-[\w-]{8}\.js$/.test(new URL(url).pathname);
+const controller = (url) => /^\/assets\/load-gate-controller-[\w-]{8}\.js$/.test(new URL(url).pathname);
+async function checkLinkFacade(request) {
+  const response = await request.response();
+  assert.ok(response?.ok(), "the menu's shared link component remains available");
+  const module = await response.text();
+  assert.ok(Buffer.byteLength(module) <= 3072, "the idle link facade has a 3 KiB ceiling");
+  for (const binding of ["beforeNavigate", "onPointerEnter", "onTouchStart", "preloadRoute", "focusDestination"])
+    assert.ok(module.includes(binding), "expected the lightweight link handler: " + binding);
+  assert.doesNotMatch(module, /LoadGateProvider|prepareEntry|beginOpeningHandoff|\bimport\s*\(/);
+  const tree = ts.createSourceFile("menu-link.js", module, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  assert.equal(tree.parseDiagnostics.length, 0);
+  const imports = tree.statements.filter((node) =>
+    ts.isImportDeclaration(node) || (ts.isExportDeclaration(node) && node.moduleSpecifier));
+  const names = imports.map(({ moduleSpecifier }) => {
+    assert.ok(ts.isStringLiteral(moduleSpecifier));
+    const match = /^\.\/([\w-]+)-[\w-]{8}\.js$/.exec(moduleSpecifier.text);
+    assert.ok(match, "unexpected link facade dependency");
+    return match[1];
+  });
+  assert.deepEqual(
+    [...names].sort(),
+    ["asset-loader", "rolldown-runtime", "startup-shared"],
+    "no transition dependency may enter through the idle link facade",
+  );
+}
 const browser = await (engine === "webkit" ? webkit : chromium).launch({
   // Even a redirect or a subresource cannot send data to an external origin.
   proxy: { server: "http://127.0.0.1:9", bypass: "127.0.0.1" },
@@ -159,9 +189,11 @@ async function checkDelayedMenu(action) {
     page.on("request", (request) => {
       if (runtime(request.url())) requests.push(request.url());
     });
-    const menuCss = /\/assets\/styles-home-menu-[\w-]+\.css$/;
+    const menuCss = (url) => url.origin === origin && /^\/assets\/styles-home-menu-[\w-]+\.css$/.test(url.pathname);
+    const sheetUrls = [];
     let sheetRequests = 0;
     await page.route(menuCss, async (route) => {
+      sheetUrls.push(new URL(route.request().url()));
       const first = ++sheetRequests === 1;
       await sheet.promise;
       if (first && retry) return route.fulfill({ status: 503, contentType: "text/css", body: "" });
@@ -177,7 +209,7 @@ async function checkDelayedMenu(action) {
         window.menuInputs.push(detail.keyboard ? "keyboard" : "pointer");
       });
     });
-    const held = page.waitForRequest(menuCss);
+    const held = page.waitForRequest((request) => menuCss(new URL(request.url())));
     await page.goto(base, { waitUntil: "domcontentloaded" });
     const trigger = ".command-deck-menu .side-panel-trigger[data-ring-scroll]";
     const panel = "#site-side-panel";
@@ -246,6 +278,11 @@ async function checkDelayedMenu(action) {
       keyboard ? opener.press("Enter") : sheet.resolve(),
     ]);
     assert.equal(sheetRequests, retry ? 2 : 1);
+    assert.equal(sheetUrls[0].search, "");
+    if (retry) {
+      assert.equal(sheetUrls[1].pathname, sheetUrls[0].pathname);
+      assert.match(sheetUrls[1].search, /^\?retry=[a-z0-9]+$/);
+    }
     assert.deepEqual(await inputs(), [keyboard ? "keyboard" : "pointer"]);
     assert.equal(requests.length, 1, "menu intent starts the controller without blocking open");
     controller.resolve();
@@ -370,6 +407,7 @@ try {
     await restrictRequests(context);
     const page = await context.newPage();
     const loads = [];
+    const helpers = [];
     const world = [];
     const documents = [];
     try {
@@ -377,6 +415,7 @@ try {
         await page.route((url) => runtime(url), (route) => route.abort());
       }
       page.on("request", (request) => {
+        if (linkFacade(request.url())) helpers.push(request);
         if (runtime(request.url())) loads.push(request.url());
         if (worldRoute(request.url())) world.push(request.url());
         if (request.isNavigationRequest() && request.frame() === page.mainFrame())
@@ -389,6 +428,8 @@ try {
       await page.waitForTimeout(2000);
       // Also cover a busy browser whose idle callback runs after two seconds.
       await page.locator('#site-side-panel[data-open="false"][inert]').waitFor({ state: "attached" });
+      assert.ok(helpers.length <= 1, "idle preparation must not fetch duplicate link modules");
+      await Promise.all(helpers.map(checkLinkFacade));
       assert.deepEqual(loads, [], "first view does not fetch the transition runtime");
       assert.deepEqual(world, [], "the idle menu does not load the World route");
       await Promise.all([
@@ -397,6 +438,7 @@ try {
         entry.evaluate((anchor) => anchor.click()),
       ]);
       assert.ok(loads.length > 0, "navigation intent requests the runtime");
+      assert.ok(loads.some(controller), "the activation actually requests the transition controller");
       const worldHeading = page.locator('h1[data-opening-handoff-focus-target]');
       await worldHeading.waitFor({ state: "visible" });
       await page.waitForFunction(() => (

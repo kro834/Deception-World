@@ -163,6 +163,7 @@ for (const action of ["BACK", "hidden", "unmount"]) {
 function mount(
   pathname = "/world",
   {
+    controllerLoaded = true,
     hiddenPanel = false,
     intersectionObserver,
     navigationType = "navigate",
@@ -467,8 +468,8 @@ function mount(
   };
   runInNewContext(scrollCode, { ...context, exports: scroll });
   runInNewContext(code, context);
-  const tree = exports.LoadGateProvider({ children: null });
-  // Arrival tests exercise AppGuards inside the provider.
+  // The shell can mount AppGuards before the optional controller has loaded.
+  const tree = controllerLoaded ? exports.LoadGateProvider({ children: null }) : null;
   if (win.location.hash || initialScrollY !== undefined) scroll.AppGuards();
   const cleanups = effects.map((callback) => callback()).filter(Boolean);
   const flush = async (queue) => {
@@ -488,8 +489,8 @@ function mount(
   };
   let resolvedLocation = win.location;
   return {
-    go: tree.props.value.go,
-    beginOpeningHandoff: tree.props.value.beginOpeningHandoff,
+    go: tree?.props.value.go,
+    beginOpeningHandoff: tree?.props.value.beginOpeningHandoff,
     window: win,
     document: doc,
     riderReturn,
@@ -1623,6 +1624,54 @@ for (const action of ["Tab", "BACK", "pagehide", "unmount", "timeout"]) {
     if (action !== "unmount") ui.cleanup();
   });
 }
+
+for (const action of ["BACK", "FORWARD", "GO", "pagehide", "unmount"]) {
+  test(`before the controller loads, ${action} stops a cold hash landing at the same URL`, async () => {
+    const href = "/characters/dante#character-section-04";
+    const ui = mount(href, { controllerLoaded: false, hiddenPanel: true });
+    assert.equal(ui.panelObservers(), 1);
+    if (action === "pagehide") ui.pagehide();
+    else if (action === "unmount") ui.cleanup();
+    else ui.history(action, href, { __TSR_key: "other", __TSR_index: 1 });
+    await ui.flushFrames();
+    assert.equal(ui.panelObservers(), 0, "the old panel no longer owns the restored entry");
+    ui.showPanel();
+    await ui.flushFrames();
+    await ui.flushTimers();
+    assert.deepEqual(ui.alignments, []);
+    assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+    if (action !== "unmount") ui.cleanup();
+  });
+}
+
+test("a cold visible hash stops realigning after pagehide even if the controller never arrives", async () => {
+  const ui = mount("/world#story", { controllerLoaded: false });
+  assert.deepEqual(ui.alignments, ["story"]);
+  ui.pagehide();
+  for (let step = 0; step < 8; step++) {
+    await ui.flushFrames();
+    await ui.flushTimers();
+  }
+  assert.deepEqual(ui.alignments, ["story"], "restoring the document must not replay the jump");
+  assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+  ui.cleanup();
+});
+
+test("a same-page state update keeps a cold chapter landing alive", async () => {
+  const href = "/characters/dante#character-section-04";
+  const ui = mount(href, { controllerLoaded: false, hiddenPanel: true });
+  ui.history("REPLACE", href, { __TSR_key: "updated", __TSR_index: 0 });
+  ui.showPanel();
+  for (let step = 0; step < 8; step++) {
+    await ui.flushFrames();
+    await ui.flushTimers();
+  }
+  assert.deepEqual(ui.alignments, Array(7).fill("character-section-04"));
+  assert.equal(ui.panelObservers(), 0);
+  assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+  ui.cleanup();
+  assert.equal(getEventListeners(ui.window, "pagehide").length, 0);
+});
 
 test("visible dossiers and other routes align immediately", () => {
   for (const [path, hiddenPanel] of [

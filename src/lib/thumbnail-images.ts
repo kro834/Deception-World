@@ -15,7 +15,7 @@
 // (the card's own source is narrower than the step it serves).
 type Variant = { path: string; width: number; build?: boolean; from?: string; quality?: number };
 type ImageSet = { source: string; variants: Variant[]; fallback?: string };
-type EpisodeImageSet = Omit<ImageSet, "variants"> & { variants: (Variant & { heroOnly?: true })[] };
+type EpisodeImageSet = Omit<ImageSet, "variants"> & { heroAspect?: number; variants: (Variant & { heroOnly?: true })[] };
 
 const launcher = (stem: string, source = `${stem}.webp`): ImageSet => ({
   source,
@@ -94,11 +94,13 @@ const episode = (
   source: string,
   full: string,
   fullWidth: number,
+  heroHeight?: number,
   hero?: { path: string; width: number; quality: number },
 ): EpisodeImageSet => {
   const stem = full.replace(/\.webp$/, "");
   return {
     source,
+    heroAspect: heroHeight === undefined ? undefined : fullWidth / heroHeight,
     variants: [
       { path: `${stem}-600.webp`, width: 600, build: true },
       { path: `${stem}-900.webp`, width: 900, build: true },
@@ -113,18 +115,21 @@ export const EPISODE_THUMBNAILS: Record<string, EpisodeImageSet> = {
     "/episode-01-hide-and-seek.jpeg",
     "/episode-01-hide-and-seek-delivery.webp",
     1086,
+    1448,
   ),
   "/episode-02-legends.jpeg": episode(
     "/episode-02-legends.jpeg",
     "/episode-02-legends-delivery.webp",
     1448,
+    1086,
   ),
   "/episode-03-deception-world.jpeg": episode(
     "/episode-03-deception-world.jpeg",
     "/episode-03-deception-world-delivery.webp",
     1086,
+    1448,
   ),
-  "/episode-04-kill.jpeg": episode("/episode-04-kill.jpeg", "/episode-04-kill-delivery.webp", 1122),
+  "/episode-04-kill.jpeg": episode("/episode-04-kill.jpeg", "/episode-04-kill-delivery.webp", 1122, 1402),
   "/episode-05-farce.jpeg": episode(
     "/episode-05-farce.jpeg",
     "/episode-05-farce-delivery.webp",
@@ -132,17 +137,19 @@ export const EPISODE_THUMBNAILS: Record<string, EpisodeImageSet> = {
   ),
   // 2026-11-28: the owner's EP5 and EP6 thumbnails (EP6 is REXONANCE); the
   // unused EP6 DEUS file takes no slot here any more.
-  "/episode-05-arrival.webp": episode("/episode-05-arrival.webp", "/episode-05-arrival.webp", 1536),
+  "/episode-05-arrival.webp": episode("/episode-05-arrival.webp", "/episode-05-arrival.webp", 1536, 1024),
   "/episode-06-rexonance.webp": episode(
     "/episode-06-rexonance.webp",
     "/episode-06-rexonance.webp",
     1672,
+    941,
     { path: "/episodes/06/cover-1344.webp", width: 1344, quality: 0.81 },
   ),
   "/episode-07-ragnarok.webp": episode(
     "/episode-07-ragnarok.webp",
     "/episode-07-ragnarok.webp",
     1536,
+    1024,
     { path: "/episodes/07/cover-1344.webp", width: 1344, quality: 0.8 },
   ),
 };
@@ -640,6 +647,19 @@ export function episodeThumbnail(source: string, slot: "card" | "hero" = "card")
   return {
     srcSet: slot === "hero" ? srcSet(set) : episodeCardSrcSet(set),
     sizes: EPISODE_THUMBNAIL_SIZES,
+  };
+}
+
+export function episodeHeroImage(source: string) {
+  const set = EPISODE_THUMBNAILS[source];
+  if (!set?.heroAspect) return undefined;
+  // The 4:3 phone and 16:10 desktop slots crop with object-fit: cover.
+  // Wider art needs enough pixels to cover the slot's height.
+  const mobile = Math.max(1, (set.heroAspect * 3) / 4);
+  const desktop = Math.max(1, (set.heroAspect * 10) / 16);
+  return {
+    srcSet: srcSet(set),
+    sizes: `(max-width: 899px) ${Math.ceil(100 * mobile)}vw, min(${Math.ceil(49 * desktop)}vw, ${Math.ceil(574 * desktop)}px)`,
   };
 }
 

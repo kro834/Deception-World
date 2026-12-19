@@ -15,6 +15,7 @@ import {
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { episodeReadingHistory } from "@/lib/episode-reading-history";
 import { EPISODE_CHAPTERS } from "@/lib/menu-page-context";
+import { withWordBreaks } from "@/lib/name-breaks";
 import { isWorldEpisodeSceneId } from "@/lib/episode-scene-paths";
 import {
   EARLY_EPISODE_SCENE_LINK_SCRIPT,
@@ -25,7 +26,7 @@ import {
 import { episodeScene } from "./episode-scenes";
 import { EpisodeSceneIndex, EpisodeSceneReferences } from "./episode-scene-navigation";
 import { GuardedLink } from "@/components/load-gate";
-import { episodeThumbnail } from "@/lib/thumbnail-images";
+import { episodeHeroImage, episodeThumbnail } from "@/lib/thumbnail-images";
 import { dossierImage } from "@/lib/dossier-images";
 import { watchArtworkStage } from "@/lib/artwork-stage-gestures";
 import { useImageRecovery } from "@/lib/image-recovery";
@@ -51,6 +52,8 @@ import {
   type EpisodeGlimpse,
   type EpisodePage as EpisodePageData,
 } from "./episode-pages-data";
+
+const EPISODE_BRAND = "DECEPTION WORLD";
 
 // Story stills and cast portraits ship as full JPEGs with a lighter
 // "-delivery.webp" copy beside them. Offer that copy as a single-candidate
@@ -483,15 +486,6 @@ function EpisodeNav({ no }: { no: string }) {
   );
 }
 
-function episodeHeroSizes({ width, height }: EpisodePageData["key"]): string {
-  // The cover's slot is 4:3 on phones and 16:10 in the desktop grid.
-  // For wider artwork, count the pixels needed to cover the slot's height.
-  const aspect = width / height;
-  const mobile = Math.max(1, (aspect * 3) / 4);
-  const desktop = Math.max(1, (aspect * 10) / 16);
-  return `(max-width: 899px) ${Math.ceil(100 * mobile)}vw, min(${Math.ceil(49 * desktop)}vw, ${Math.ceil(574 * desktop)}px)`;
-}
-
 export function EpisodePage({ no }: { no: string }) {
   useWorldMode();
   useReadingFit("episode", no);
@@ -558,8 +552,7 @@ export function EpisodePage({ no }: { no: string }) {
           <img
             key={page.key.src}
             src={page.key.src}
-            {...episodeThumbnail(page.key.src, "hero")}
-            sizes={episodeHeroSizes(page.key)}
+            {...episodeHeroImage(page.key.src)}
             alt={page.key.alt}
             width={page.key.width}
             height={page.key.height}
@@ -570,19 +563,21 @@ export function EpisodePage({ no }: { no: string }) {
           />
         </figure>
         <div className="ep-hero-copy">
-          <p className="ep-kicker" lang="en">
-            DECEPTION WORLD <span aria-hidden="true">/</span> EPISODE {page.no}
-          </p>
           <h1 id="episode-title" tabIndex={-1} data-skip-native-target="">
-            <span className="ep-hero-no">EP.{page.no}</span>
+            <span className="ep-hero-ident">
+              {page.title !== EPISODE_BRAND && (
+                <span className="ep-kicker" lang="en" aria-hidden="true">{EPISODE_BRAND}</span>
+              )}
+              <span className="ep-hero-no">EP.{page.no}</span>
+            </span>
             <span className="ep-hero-title">
               <EpisodeTitle page={page} />
             </span>
           </h1>
           {page.stage ? (
             <p className="ep-stage">
-              <span>舞台</span>
-              {page.stage}
+              <span className="ep-stage-label">舞台</span>
+              <span className="ep-stage-names">{withWordBreaks(page.stage)}</span>
             </p>
           ) : null}
           <dl className="ep-hero-specs" aria-label="エピソードの構成情報">

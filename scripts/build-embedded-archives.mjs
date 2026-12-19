@@ -20,7 +20,7 @@ const artRecoveryAssets =
   '<link rel="stylesheet" href="/archive-art-recovery.css?v=1">\n<script src="/archive-art-recovery.js?v=1" defer></script>';
 const discussionBridgeAssets =
   '<link rel="stylesheet" href="/archive-discussion.css?v=1">\n<script src="/archive-discussion.js?v=1" defer></script>';
-const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261126-fit">\n<script src="/archive-name-words.generated.js?v=20261201-run" defer></script>';
+const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261126-fit">\n<script src="/archive-name-words.generated.js?v=20261219-fit" defer></script>';
 // Owner (2026-11-20): the archives without their English HUD captions (the
 // 2026-10-23 no-secondary-labels plan). Linked last, after every archive
 // sheet, so it takes the captions out over all of them.

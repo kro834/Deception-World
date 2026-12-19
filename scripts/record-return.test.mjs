@@ -8,6 +8,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 import * as state from "../src/lib/record-return-state.ts";
+import * as returnKeys from "../src/lib/reading-return-keys.js";
 import { isSearchCategory } from "../src/lib/search-categories.ts";
 import { getInquiryGuide, getInquiryStop } from "../src/lib/inquiry-guides.ts";
 import { validateLibraryBrowseSearch } from "../src/lib/library-browse-state.ts";
@@ -310,6 +311,7 @@ function openingHarness() {
     require: (name) => {
       if (name === "./search-categories.ts") return { isSearchCategory };
       if (name === "./episode-scene-paths.ts") return episodeScenePaths;
+      if (name === "./reading-return-keys.js") return returnKeys;
       assert.equal(name, "./library-browse-state.ts");
       return { validateLibraryBrowseSearch };
     },
@@ -589,6 +591,7 @@ test("blocked session storage still supports a tab-local capture, return and dis
     require: (name) => {
       if (name === "./search-categories.ts") return { isSearchCategory };
       if (name === "./episode-scene-paths.ts") return episodeScenePaths;
+      if (name === "./reading-return-keys.js") return returnKeys;
       assert.equal(name, "./library-browse-state.ts");
       return { validateLibraryBrowseSearch };
     },

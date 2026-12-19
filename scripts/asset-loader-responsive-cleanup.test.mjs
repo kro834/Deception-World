@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { REXONANCE_SITE_ARTWORK } from "../src/lib/rexonance-site-artwork.ts";
 
 const source = "/rexonance-p14-core.jpg";
 const selected = "https://example.test/rexonance-p14-core-delivery-960.webp";
@@ -198,4 +199,37 @@ test("a cancelled decode releases all request attributes and cannot record a lat
   );
   assert.equal(f.loader.assetsWarmed([source]), false);
   assert.equal(f.loader.warmedSource(source), source);
+});
+
+for (const mode of ["decode", "events", "failure"]) {
+  test(`the Rexonance handoff owns just its successful candidate until arrival: ${mode}`, async (t) => {
+    const f = await fixture(t, mode);
+    const { standard } = REXONANCE_SITE_ARTWORK;
+    await f.loader.preloadAssets([standard], () => {}, "low");
+    const [image] = f.images;
+    assert.equal(image.sizes, "");
+    assert.equal(image.srcset, "", "no responsive listener survives a resize");
+    assert.equal(f.loader.assetsWarmed([standard]), mode !== "failure");
+    assert.equal(f.loader.releaseRexonanceHero(), mode !== "failure");
+    assert.equal(f.loader.releaseRexonanceHero(), false, "the handoff releases once");
+    if (mode !== "failure") {
+      assert.equal(f.loader.warmedSource(standard), selected);
+      await f.loader.preloadAssets([standard], () => {}, "high");
+      assert.equal(f.images.length, 1, "no second loader request on the press");
+    }
+  });
+}
+
+test("the visible hero can finish before the background decoder without a late hold", async (t) => {
+  const f = await fixture(t, "pending");
+  const { standard } = REXONANCE_SITE_ARTWORK;
+  const job = f.loader.preloadAssets([standard], () => {}, "low");
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(f.images.length, 1);
+  assert.equal(f.loader.releaseRexonanceHero(), true);
+  f.finishDecode();
+  await job;
+  assert.equal(f.loader.releaseRexonanceHero(), false);
+  assert.equal(f.loader.warmedSource(standard), selected);
 });

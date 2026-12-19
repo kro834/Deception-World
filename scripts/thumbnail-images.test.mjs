@@ -12,6 +12,7 @@ import {
   CIEL_BUTTON_IMAGE,
   CIEL_BUTTON_SIZES,
   briefStageArt,
+  episodeHeroImage,
   episodeThumbnail,
   managerThumbnail,
 } from "../src/lib/thumbnail-images.ts";
@@ -93,7 +94,7 @@ test("only the episode detail cover gets the intermediate mobile width", () => {
   const episodePage = read("src/components/world/episode-page.tsx");
   assert.match(
     episodePage,
-    /className="ep-hero-art"[\s\S]*?src=\{page\.key\.src\}\s*\{\.\.\.episodeThumbnail\(page\.key\.src, "hero"\)\}\s*sizes=\{episodeHeroSizes\(page\.key\)\}/,
+    /className="ep-hero-art"[\s\S]*?src=\{page\.key\.src\}\s*\{\.\.\.episodeHeroImage\(page\.key\.src\)\}/,
   );
   assert.match(episodePage, /className="ep-neighbour-art"[\s\S]*?episodeThumbnail\(page\.key\.src\)/);
 
@@ -103,6 +104,7 @@ test("only the episode detail cover gets the intermediate mobile width", () => {
     const full = `${source} ${fullWidth}w`;
     assert.equal(episodeThumbnail(source).srcSet, `${small}, ${full}`);
     assert.equal(briefStageArt(source, 1.5).srcSet, `${small}, ${full}`);
+    assert.equal(episodeHeroImage(source).srcSet, episodeThumbnail(source, "hero").srcSet);
     assert.equal(episodeThumbnail(source, "hero").srcSet, `${small}, ${hero} 1344w, ${full}`);
   }
 });

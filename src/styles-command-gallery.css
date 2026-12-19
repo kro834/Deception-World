@@ -998,15 +998,28 @@ html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwor
 
 html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-feature > figcaption {
   display: flex !important;
-  align-items: center;
-  gap: 16px;
-  padding: 0 0 14px;
+  align-items: safe center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
   border-bottom: 1px solid rgb(255 255 255 / 0.22);
   font-feature-settings: "palt" 1;
+  /* The title's column gets narrower on desktop, even on a wide screen. */
+  font-size: 1rem;
+  line-height: 1.375;
+}
+
+html[data-family="gallery"] body .gallery-page .gallery-artwork-intro .gallery-feature > figcaption > span + span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 html[data-family="gallery"] body .gallery-page:not(#p2#p2#p2#p2) .gallery-artwork-intro .gallery-ring-number {
   --ring-size: 64px;
+  /* Override the shared ring's relative positioning in this scroller only. */
+  position: sticky !important;
+  top: 0;
   font-family: var(--p2-figures);
   font-size: 19px;
   font-weight: 600;

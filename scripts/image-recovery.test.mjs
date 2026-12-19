@@ -67,28 +67,46 @@ function fakeRoot(images = []) {
 
 function fakeView({ onLine = true } = {}) {
   const timers = new Map();
-  const online = new Set();
+  const listeners = new Map(["online", "focus", "pageshow"].map((type) => [type, new Set()]));
+  const visibility = new Set();
   let id = 0;
   return {
     navigator: { onLine },
     location: { origin: ORIGIN },
+    document: {
+      hidden: false,
+      addEventListener(type, listener) {
+        assert.equal(type, "visibilitychange");
+        visibility.add(listener);
+      },
+      removeEventListener(type, listener) {
+        assert.equal(type, "visibilitychange");
+        visibility.delete(listener);
+      },
+    },
     timers,
-    online,
+    online: listeners.get("online"),
+    listenerCounts: () => [...listeners.values(), visibility].map((registered) => registered.size),
     setTimeout(callback, delay) {
       timers.set(++id, { callback, delay });
       return id;
     },
     clearTimeout: (timer) => timers.delete(timer),
-    addEventListener: (type, listener) => type === "online" && online.add(listener),
-    removeEventListener: (type, listener) => type === "online" && online.delete(listener),
+    addEventListener: (type, listener) => listeners.get(type).add(listener),
+    removeEventListener: (type, listener) => listeners.get(type).delete(listener),
     runTimers() {
       for (const [timer, { callback }] of [...timers]) {
         timers.delete(timer);
         callback();
       }
     },
+    dispatch(type) {
+      const registered = type === "visibilitychange" ? visibility : listeners.get(type);
+      for (const listener of [...registered]) listener();
+    },
     goOnline() {
-      for (const listener of [...online]) listener();
+      this.navigator.onLine = true;
+      this.dispatch("online");
     },
   };
 }
@@ -188,6 +206,81 @@ test("offline retries release removed frames before reconnecting, preserving new
   cleanup();
   assert.equal(active, false);
   assert.equal(view.online.size, 0);
+});
+
+for (const signal of ["focus", "pageshow", "visibilitychange"]) {
+  test(`a visible page can recover through ${signal} after missing online`, () => {
+    const image = fakeImage({ src: "/cover.webp", complete: true });
+    const root = fakeRoot([image]);
+    const view = fakeView({ onLine: false });
+    const stop = watchImageRecovery(root, "img", view);
+    view.dispatch(signal);
+    assert.equal(image.getAttribute("src"), "/cover.webp", "still offline");
+
+    view.navigator.onLine = true;
+    view.document.hidden = true;
+    view.dispatch(signal);
+    assert.equal(image.getAttribute("src"), "/cover.webp", "still hidden");
+
+    view.document.hidden = false;
+    view.dispatch(signal);
+    assert.equal(image.getAttribute("src"), "/cover.webp?retry=1");
+    assert.deepEqual(view.listenerCounts(), [0, 0, 0, 0]);
+    stop();
+  });
+}
+
+test("offline images share one set of listeners and only the current broken image retries", () => {
+  const broken = fakeImage({ src: "/cover.webp" });
+  const replaced = fakeImage({ src: "/old.webp" });
+  const recovered = fakeImage({ src: "/recovered.webp", srcset: "/recovered-720.webp 720w" });
+  const detached = fakeImage({ src: "/detached.webp" });
+  broken.setAttribute("alt", "公式話の表紙");
+  const root = fakeRoot();
+  const view = fakeView({ onLine: false });
+  const stop = watchImageRecovery(root, "img", view);
+  for (const image of [broken, replaced, recovered, detached]) root.fail(image);
+  assert.deepEqual(view.listenerCounts(), [1, 1, 1, 1]);
+
+  replaced.setAttribute("src", "/new.webp");
+  replaced.currentSrc = ORIGIN + "/old.webp";
+  recovered.naturalWidth = 720;
+  detached.isConnected = false;
+  view.goOnline();
+  assert.equal(broken.getAttribute("src"), "/cover.webp?retry=1");
+  assert.equal(broken.getAttribute("alt"), "公式話の表紙");
+  assert.equal(replaced.getAttribute("src"), "/new.webp");
+  assert.equal(recovered.getAttribute("srcset"), "/recovered-720.webp 720w");
+  assert.equal(detached.getAttribute("src"), "/detached.webp");
+
+  root.fail(broken);
+  view.dispatch("pageshow");
+  assert.equal(broken.getAttribute("src"), "/cover.webp?retry=1");
+  assert.equal(view.timers.size, 0);
+  assert.deepEqual(view.listenerCounts(), [0, 0, 0, 0]);
+  stop();
+});
+
+test("leaving the page releases offline waits as well as delayed retries", () => {
+  const offline = fakeImage({ src: "/offline.webp" });
+  const delayed = fakeImage({ src: "/delayed.webp" });
+  const root = fakeRoot();
+  const view = fakeView({ onLine: false });
+  const stop = watchImageRecovery(root, "img", view);
+  root.fail(offline);
+  view.navigator.onLine = true;
+  root.fail(delayed);
+  assert.equal(view.timers.size, 1);
+  assert.deepEqual(view.listenerCounts(), [1, 1, 1, 1]);
+
+  stop();
+  assert.equal(root.listening, 0);
+  assert.deepEqual(view.listenerCounts(), [0, 0, 0, 0]);
+  assert.equal(view.timers.size, 0);
+  view.dispatch("visibilitychange");
+  view.runTimers();
+  assert.equal(offline.getAttribute("src"), "/offline.webp");
+  assert.equal(delayed.getAttribute("src"), "/delayed.webp");
 });
 
 test("a new responsive choice cancels the smaller candidate's stale retry", () => {
