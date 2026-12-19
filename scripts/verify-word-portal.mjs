@@ -610,7 +610,7 @@ async function phaseA() {
             .filter(([, r]) => r.width > 0 && (r.width < 44 || r.height < 44))
             .map(([name, r]) => `${name} ${r.width.toFixed(1)}x${r.height.toFixed(1)}`),
         );
-        assert.deepEqual(small, []);
+        assert.deepEqual(small, [], small.join(" | "));
       });
       // A name narrower than 44 px (碧栄, 脚本) widens its target about its
       // middle (PLAN-B2 §14 risk 3): inside its column's padding box, hit at
@@ -659,6 +659,29 @@ async function phaseA() {
         });
         assert.deepEqual(bad, [], bad.join(" | "));
       });
+      if (path === "/world#wa-episode-01") {
+        await check(`A fallback face keeps the story targets at 44 px @${width}`, async () => {
+          const style = await page.addStyleTag({ content: '#episode-notes { font-family: Arial, sans-serif !important }' });
+          try {
+            const { count, small, overflow } = await page.evaluate(async () => {
+              await document.fonts.ready;
+              const names = [...document.querySelectorAll("#episode-notes .wa-episode-synopsis a.wp-term")];
+              const small = names.flatMap((name) => {
+                const box = name.getBoundingClientRect();
+                return box.width < 44 || box.height < 44
+                  ? [`${name.textContent} ${box.width.toFixed(2)}×${box.height.toFixed(2)}`]
+                  : [];
+              });
+              return { count: names.length, small, overflow: document.documentElement.scrollWidth - innerWidth };
+            });
+            assert.equal(count, Object.values(SYNOPSIS_MARKS).reduce((sum, n) => sum + n, 0));
+            assert.deepEqual(small, [], small.join(" | "));
+            assert.ok(overflow <= 0, `horizontal overflow ${overflow}`);
+          } finally {
+            await style.evaluate((node) => node.remove());
+          }
+        });
+      }
     }
     await context.close();
   }

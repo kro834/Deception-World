@@ -21,7 +21,9 @@
 .wp-term {
   /* Positioned, so its padding is hit above the next line's words. */
   position: relative;
-  padding-block: 12px;
+  /* A fallback face can have a 16px inline box even at 14.5px.
+     Reserve a 44px hit area without changing line height or wrapping. */
+  padding-block: max(12px, calc(22px - 0.5em));
   padding-inline: 1px;
   margin-inline: -1px;
   word-break: inherit;
