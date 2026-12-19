@@ -402,7 +402,7 @@ try {
       return rect.left >= -1 && rect.right <= innerWidth + 1;
     });
     // Opening chooses the reader's region. Re-clicking its selected tab here
-    // would invoke the keyboard jump to the first row and change the position
+    // would invoke the keyboard jump and could change the position
     // we are checking, particularly while the entrance is still moving.
     await page.locator('#command-atlas-tab-sections[aria-selected="true"]').waitFor();
     const row = page.locator('.side-panel-links > [aria-current="location"]').first();
@@ -449,7 +449,7 @@ try {
     );
     await shot(page, `${viewport.width}-world-current-menu`);
     if (viewport.width === 568) {
-      // A real Enter immediately after opening must focus the first row at
+      // A real Enter immediately after reopening must focus the current row at
       // its settled position, clear of the header; later user scrolling must
       // not be undone by a delayed placement.
       await page.keyboard.press("Escape");
@@ -460,25 +460,38 @@ try {
       await tab.focus();
       await page.keyboard.press("Enter");
       const first = page.locator('#command-atlas-sections .side-panel-links > a').first();
-      await first.evaluate(async (node) => {
-        const pending = node.getAnimations({ subtree: true });
-        for (let parent = node.parentElement; parent; parent = parent.parentElement)
-          pending.push(...parent.getAnimations());
-        await Promise.all(pending.filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-          .map((animation) => animation.finished.catch(() => {})));
-      });
-      const keyboardState = await first.evaluate((node) => {
-        const panel = node.closest(".side-panel");
-        const rect = node.getBoundingClientRect();
-        const headEdge = panel.getBoundingClientRect().top + (parseFloat(getComputedStyle(panel).scrollPaddingTop) || 0);
-        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        return { focused: document.activeElement === node, top: rect.top, bottom: rect.bottom,
-          headEdge, panelBottom: panel.getBoundingClientRect().bottom, hit: Boolean(hit && node.contains(hit)) };
-      });
-      console.log(`CHECK ${engine}/${viewport.width}: immediate keyboard`, keyboardState);
-      assert.ok(keyboardState.focused && keyboardState.top >= keyboardState.headEdge - 2 &&
-        keyboardState.bottom <= keyboardState.panelBottom + 1 && keyboardState.hit,
-      `immediate Enter focuses a visible, reachable first chapter: ${JSON.stringify(keyboardState)}`);
+      const checkKeyboardRow = async (target, label) => {
+        await target.evaluate(async (node) => {
+          const pending = node.getAnimations({ subtree: true });
+          for (let parent = node.parentElement; parent; parent = parent.parentElement)
+            pending.push(...parent.getAnimations());
+          await Promise.all(pending.filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+            .map((animation) => animation.finished.catch(() => {})));
+        });
+        const keyboardState = await target.evaluate((node) => {
+          const panel = node.closest(".side-panel");
+          const rect = node.getBoundingClientRect();
+          const headEdge = panel.getBoundingClientRect().top + (parseFloat(getComputedStyle(panel).scrollPaddingTop) || 0);
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          return { focused: document.activeElement === node, top: rect.top, bottom: rect.bottom,
+            headEdge, panelBottom: panel.getBoundingClientRect().bottom, hit: Boolean(hit && node.contains(hit)) };
+        });
+        console.log(`CHECK ${engine}/${viewport.width}: keyboard ${label}`, keyboardState);
+        assert.ok(keyboardState.focused && keyboardState.top >= keyboardState.headEdge - 2 &&
+          keyboardState.bottom <= keyboardState.panelBottom + 1 && keyboardState.hit,
+        `Enter focuses a visible, reachable ${label}: ${JSON.stringify(keyboardState)}`);
+      };
+
+      await checkKeyboardRow(row, "current chapter on re-entry");
+      assert.ok(await row.evaluate((node) => node !== node.parentElement.firstElementChild),
+        "the fixture must distinguish the active chapter from the first one");
+      // Enter from a different group must still select its first link.
+      await tab.press("ArrowRight");
+      const inactiveSections = page.locator('#command-atlas-tab-sections[aria-selected="false"]');
+      await inactiveSections.waitFor();
+      await inactiveSections.press("Enter");
+      await tab.waitFor();
+      await checkKeyboardRow(first, "first chapter on group change");
       await shot(page, `${viewport.width}-world-keyboard-menu`);
       const panel = page.locator("#site-side-panel");
       const beforeMove = await panel.evaluate((node) => ({

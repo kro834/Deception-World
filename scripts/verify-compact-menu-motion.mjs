@@ -119,16 +119,35 @@ for (const [name, engine] of [
           `${label}: compact launcher does not receive hits`,
         );
         await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-        await page.waitForFunction(() => {
-          const { dataset } = document.documentElement;
-          return (
+        // An iPad header remeasurement cancels a spring by design. Finish
+        // setup with the same measured button for consecutive paint frames,
+        // before the one outward scroll and its measured mid-flight reversal.
+        const origin = await page.evaluateHandle(() => ({ key: "", count: 0 }));
+        await page.waitForFunction((sample) => {
+          const root = document.documentElement;
+          const { dataset } = root;
+          const returned = (
             scrollY === 0 &&
             dataset.ipadMenuScrolled !== "true" &&
             dataset.phoneLandscapeHidden !== "true" &&
             !dataset.ipadMenuMotion &&
             !dataset.phoneLandscapeMotion
           );
-        });
+          if (dataset.ipadMenu !== "compact") return returned;
+          const header = document.querySelector(".topbar");
+          const button = header?.querySelector(".side-panel-trigger");
+          if (!returned || !button || document.fonts.status !== "loaded" ||
+              header.offsetHeight !== parseFloat(root.style.getPropertyValue("--ipad-header-height"))) {
+            sample.count = 0;
+            return false;
+          }
+          const { x, y, width, height } = button.getBoundingClientRect();
+          const key = [x, y, width, height, header.offsetHeight].join("/");
+          sample.count = sample.key === key ? sample.count + 1 : 1;
+          sample.key = key;
+          return sample.count >= 4;
+        }, origin, { polling: "raf", timeout: 20000 });
+        await origin.dispose();
         const before = await trigger.boundingBox();
         const frames = await page.evaluate(
           () =>
@@ -175,7 +194,9 @@ for (const [name, engine] of [
         );
         assert.ok(
           frames.some((frame) => frame.motion === "expand"),
-          `${label}: reversal not observed`,
+          `${label}: reversal not observed (${frames.length} frames, ` +
+            `${frames.filter((frame) => frame.motion === "converge").length} outward, ` +
+            `last scrollY=${frames.at(-1).scrollY})`,
         );
         const lastFrame = frames.at(-1);
         assert.ok(lastFrame.scrollY === 0 && !lastFrame.motion, `${label}: return did not settle`);

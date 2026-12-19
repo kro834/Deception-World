@@ -608,7 +608,7 @@ async function phaseA() {
           [...document.querySelectorAll("a.wp-term")]
             .map((node) => [node.textContent, node.getBoundingClientRect()])
             .filter(([, r]) => r.width > 0 && (r.width < 44 || r.height < 44))
-            .map(([name, r]) => `${name} ${r.width.toFixed(1)}x${r.height.toFixed(1)}`),
+            .map(([name, r]) => `${name} ${r.width}x${r.height}`),
         );
         assert.deepEqual(small, [], small.join(" | "));
       });
