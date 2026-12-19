@@ -217,6 +217,7 @@ exports.cancel = cancelHashAlignment;
 for (const path of [
   "/world?guide=keepers#manager-archive",
   "/characters/dante#character-section-04",
+  "/dream-chapter#cases",
   "/dream-chapter#dream-chapter-index",
   "/dream-chapter#dream-case-2",
   "/dream-chapter#dream-case-2-paragraph-3",
@@ -238,7 +239,7 @@ for (const path of [
       };
       // The disclosure has opened and the route mounted, but the paragraph
       // may still be measured at the spring's initial scale.
-      const index = path.endsWith("#dream-chapter-index");
+      const overview = path.endsWith("#cases") || path.endsWith("#dream-chapter-index");
       const section = { style: { contentVisibility: "" } };
       const paragraph = path.includes("-paragraph-");
       const body = {
@@ -249,7 +250,7 @@ for (const path of [
       const target = {
         get open() { return paragraph || ready; },
         closest(selector) {
-          if (selector === "#cases" && index) return section;
+          if (selector === "#cases" && overview) return section;
           if (selector === ".site-shell") return shell;
           if (selector.includes("#dossier-index")) return panel;
           if (selector === "details") return target;
@@ -284,7 +285,7 @@ for (const path of [
       await new Promise((resolve) => setImmediate(resolve));
       assert.equal(frames.size, 1, "the last alignment is held while the layout is pending");
       const pending = landings.length;
-      if (index && action === "ready") {
+      if (overview && action === "ready") {
         // The last timer can fire before the route mounts. It then holds
         // the preceding sections open; a late font can move them again.
         root.dataset.worldPageVisible = "true";

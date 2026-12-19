@@ -305,7 +305,32 @@ async function checkChapterHash(browser, profile, name) {
     await assembly.waitFor({ state: "attached" });
     const original = await page.evaluate(() => history.state?.__TSR_key);
     assert.ok(original, name + " initial visit owns a history key");
-    await page.locator(".tb-hero-link").tap();
+    // On a 320×568 phone this link starts below the fold. Scrolling it
+    // into view starts the control row's 30px lift. A locator tap can
+    // otherwise send the first down to the neighbouring comparison link.
+    const entry = page.locator(".tb-hero-link");
+    await entry.scrollIntoViewIfNeeded();
+    const point = await entry.evaluate(async (link) => {
+      const deadline = performance.now() + 3000;
+      let previous;
+      let still = 0;
+      do {
+        await new Promise(requestAnimationFrame);
+        const box = link.getBoundingClientRect();
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        const exposed = box.height >= 44 && box.width >= 44 &&
+          link.contains(document.elementFromPoint(x, y)) &&
+          !link.closest("[data-ring-link]") && document.fonts.status === "loaded";
+        still = exposed && x === previous?.x && y === previous?.y ? still + 1 : 0;
+        previous = { x, y };
+        if (still >= 3) return previous;
+      } while (performance.now() < deadline);
+      throw new Error("The assembly link did not settle under the tap");
+    });
+    // Use the observed screen coordinates exactly once, with no locator
+    // retry, programmatic click or replacement navigation.
+    await page.touchscreen.tap(point.x, point.y);
     await page.waitForURL((location) => location.hash === "#assembly");
     const chapter = await page.evaluate(() => history.state?.__TSR_key);
     assert.ok(chapter && chapter !== original, name + " hash navigation creates a separate key on the same page");

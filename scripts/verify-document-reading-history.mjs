@@ -85,9 +85,9 @@ async function check(page, _profile, scenario) {
     `reload realigns the anchor (direct ${first.top}, reload ${reloaded.top})`);
   // Two equally early alignments used to agree even when both landed
   // behind the fixed header. Verify each arrival against the real inset.
-  if (scenario === "index") {
+  if (scenario === "index" || scenario === "cases") {
     for (const { top, margin, nav } of [first, reloaded]) {
-      assert.ok(Math.abs(top - margin) <= 4, `${nav}: index at ${top}, expected inset ${margin}`);
+      assert.ok(Math.abs(top - margin) <= 4, `${nav}: ${scenario} at ${top}, expected inset ${margin}`);
     }
   }
 }
