@@ -1,3 +1,4 @@
+import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
 import { SHARED_UNDERSUIT_DELIVERIES } from "./shared-undersuit-deliveries.mjs";
 import { TELOBOROS_DELIVERIES } from "./teloboros-deliveries.mjs";
@@ -12,9 +13,7 @@ if (!/^[0-9a-f]{40}$/u.test(sha)) throw new Error("Release identity requires an 
 const gallery = JSON.parse(readFileSync("public/gallery/asset-manifest.json", "utf8"));
 const paths = [
   ...TELOBOROS_DELIVERIES,
-  "/rider-saga-world-portrait-20261220.jpeg",
-  "/rider-saga-world-portrait-20261220.webp",
-  "/rider-saga-world-portrait-20261220-400.webp",
+  ...SAGA_RIDER_PORTRAIT_DELIVERIES,
   ...SHARED_UNDERSUIT_DELIVERIES,
   ...NANITE_FORGE_DELIVERIES,
   "/nanite-surface-20261031/rexonance.webp",
