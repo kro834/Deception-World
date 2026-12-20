@@ -128,6 +128,56 @@ test("a page's unfinished images are released only once its tree has been remove
   assert.doesNotThrow(() => releasePendingImages(null));
 });
 
+test("the removed hero drops its viewport listener without falling back to the master image", () => {
+  const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
+  const start = page.indexOf("useEffect(() => {", page.indexOf("// Leaving releases the page"));
+  const end = page.indexOf("}, []);", start);
+  assert.ok(start > 0 && end > start);
+  let hero = fakeImage({ complete: true });
+  hero.currentSrc = "https://example.test/selected-960.webp";
+  hero.naturalWidth = 960;
+  hero.attributes.set("sizes", "44vw");
+  const pending = fakeImage();
+  const drop = hero.removeAttribute;
+  hero.removeAttribute = (attr) => {
+    assert.equal(hero.src, hero.currentSrc, "pin the selected URL before dropping responsive selection");
+    drop(attr);
+  };
+  const root = {
+    isConnected: true,
+    querySelectorAll: () => [hero, pending],
+    querySelector: (selector) =>
+      selector === ".rxs-hero-visual > img[srcset]" && hero.attributes.has("srcset") ? hero : null,
+  };
+  let cleanup;
+  const pageRef = { current: root };
+  runInNewContext(stripTypeScriptTypes(page.slice(start, end + 7)), {
+    useEffect(effect) { cleanup = effect(); }, pageRef, releasePendingImages,
+  });
+  cleanup();
+  assert.equal(hero.attributes.has("sizes"), true, "a connected page can still select a new size");
+  assert.equal(hero.attributes.has("srcset"), true);
+  assert.notEqual(pending.src, "");
+  pageRef.current = null;
+  root.isConnected = false;
+  cleanup();
+  assert.equal(hero.src, hero.currentSrc);
+  assert.equal(hero.attributes.has("srcset"), false);
+  assert.equal(hero.attributes.has("sizes"), false);
+  assert.equal(pending.src, "", "the same teardown still cancels stalled requests");
+  assert.doesNotThrow(cleanup);
+  hero = fakeImage({ complete: true });
+  hero.naturalWidth = 0;
+  hero.currentSrc = "https://example.test/broken.webp";
+  cleanup();
+  assert.equal(hero.attributes.has("src"), false, "never retry the failed image on departure");
+  assert.equal(hero.attributes.has("srcset"), false);
+  hero = fakeImage();
+  cleanup();
+  assert.equal(hero.src, "", "an unfinished hero stays cancelled");
+  assert.equal(hero.attributes.has("srcset"), false);
+});
+
 test("the page releases its unfinished images after removal; the form change its loaders and sheets", () => {
   const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
   assert.match(
@@ -138,7 +188,7 @@ test("the page releases its unfinished images after removal; the form change its
   // the helper during an effect rehearsal, when the page is still connected).
   assert.match(
     page,
-    /useEffect\(\(\) => \{\s*const page = pageRef\.current;\s*return \(\) => releasePendingImages\(page\);\s*\}, \[\]\);/,
+    /useEffect\(\(\) => \{\s*const page = pageRef\.current;\s*return \(\) => \{\s*releasePendingImages\(page\);\s*if \(!page \|\| page\.isConnected\) return;/,
   );
   const morph = page.slice(
     page.indexOf("function FormMorph("),

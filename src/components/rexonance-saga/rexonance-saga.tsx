@@ -1760,7 +1760,22 @@ export function RexonanceSaga() {
   // canvases and all, until the network gives up. Runs after the removal.
   useEffect(() => {
     const page = pageRef.current;
-    return () => releasePendingImages(page);
+    return () => {
+      releasePendingImages(page);
+      if (!page || page.isConnected) return;
+      // A completed responsive hero can still retain the detached page through
+      // Chromium's viewport listener. Pin the decoded candidate first so losing
+      // srcset cannot request the full-size fallback during teardown.
+      const hero = page.querySelector<HTMLImageElement>(".rxs-hero-visual > img[srcset]");
+      if (!hero?.complete) return;
+      if (hero.naturalWidth && hero.currentSrc) {
+        if (hero.src !== hero.currentSrc) hero.src = hero.currentSrc;
+      } else {
+        hero.removeAttribute("src");
+      }
+      hero.removeAttribute("srcset");
+      hero.removeAttribute("sizes");
+    };
   }, []);
 
   useEffect(() => {
