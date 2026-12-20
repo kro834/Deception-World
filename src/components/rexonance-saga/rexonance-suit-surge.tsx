@@ -225,6 +225,8 @@ type Skin = {
   lib: SkinLib;
   renderer: SkinRenderer;
   field: SkinField;
+  prism: SkinField | null;
+  clasps: ReturnType<typeof prepareRexonanceClasps>;
   frame: SkinFrame;
   ratio: number;
   /** The cells the front takes in from the air (SkinCells). */
@@ -239,8 +241,8 @@ type Skin = {
 const CELLS_IN_MS = 200;
 
 /** Leave the travelling metal visible through the foreground chips as the face seals. */
-function clearVisorGlare(front: CanvasRenderingContext2D, frame: SkinFrame) {
-  const gain = Math.min(1, (frame.head - 0.55) / 0.13, (1.29 - frame.head) / 0.13);
+function clearVisorGlare(front: CanvasRenderingContext2D, frame: SkinFrame, prism = false) {
+  const gain = Math.min(1, (frame.head - (prism ? 0.06 : 0.55)) / 0.13, (1.29 - frame.head) / 0.13);
   if (frame.flow <= 0 || gain <= 0 || !frame.shell) return;
   const { x, y, w, h } = REXONANCE_SUIT_FACE;
   front.save();
@@ -377,6 +379,7 @@ function mountSkin(
     if (!context) return;
     context.drawImage(fieldPicture, 0, 0);
     const pixels = context.getImageData(0, 0, scratch.width, scratch.height);
+    const texture = under ? lib.prismTexture(pixels.data, scratch.width, scratch.height) : undefined;
     // A driver cell already belongs to the finished belt. Exclude it from
     // the particle targets on both clocks using the registered SAM cutout.
     context.clearRect(0, 0, scratch.width, scratch.height);
@@ -386,6 +389,11 @@ function mountSkin(
       if (driverMask[i]) pixels.data[i - 1] = 0;
     }
     const field = lib.skinSamples(pixels.data, scratch.width, scratch.height, budget.samples);
+    // Reuse the masked pixels so both clocks exclude the preset driver.
+    if (texture) {
+      for (let i = 0; i < texture.length; i += 4) pixels.data[i] = texture[i + 3];
+    }
+    const prism = texture ? lib.skinSamples(pixels.data, field.w, field.h, budget.samples) : null;
     // The entry's DOM plates and the scroll's base already carry the belt.
     // Keep their native silhouette visible through the growing WebGL shell.
     scratch.width = art.naturalWidth;
@@ -411,6 +419,7 @@ function mountSkin(
         art: scratch,
         base,
         field: fieldPicture,
+        prism: texture,
         fieldSize: [field.w, field.h],
         eyes: [
           REXONANCE_SUIT_FACE.x,
@@ -446,12 +455,15 @@ function mountSkin(
       return made;
     };
     // ULTRA's increase is the scroll's (the call's entry has its own ULTRA).
+    const clasps = prepareRexonanceClasps();
     const more = under ? lib.skinUltraMore(budget) : null;
     const inrush = under ? scrollInrush(lib, field, ultraInrushCount(budget)) : null;
     ready({
       lib,
       renderer,
       field,
+      prism,
+      clasps,
       frame: lib.createSkinFrame(),
       ratio: budget.ratio,
       cells: new lib.SkinCells(
@@ -460,7 +472,7 @@ function mountSkin(
         lib.buildSkinCellSheet(sheet),
         REXONANCE_SUIT_SIZE.width / field.w,
         [REXONANCE_SUIT_SIZE.width, REXONANCE_SUIT_SIZE.height],
-        prepareRexonanceClasps(),
+        clasps,
       ),
       more: more
         ? new lib.SkinCells(
@@ -469,7 +481,7 @@ function mountSkin(
             lib.buildSkinCellSheet(sheet),
             REXONANCE_SUIT_SIZE.width / field.w,
             [REXONANCE_SUIT_SIZE.width, REXONANCE_SUIT_SIZE.height],
-            prepareRexonanceClasps(),
+            clasps,
             lib.SKIN_ULTRA_MORE.salt,
           )
         : null,
@@ -895,10 +907,12 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     let skin: Skin | null = null;
     let classicInrush: ClassicInrush | undefined;
     let scrollSwarm: RexonanceScrollSwarm | null = null;
-    const syncSwarmClock = () => {
-      if (!skin || !scrollSwarm) return;
-      const { field, lib } = skin;
-      scrollSwarm.bindSkin(field, (value, head) => lib.skinReach(lib.SKIN_SCROLL, value, head));
+    let boundField: SkinField | null = null;
+    const syncSwarmClock = (field: SkinField, clock: SkinLib["SKIN_SCROLL"]) => {
+      if (!skin || !scrollSwarm || field === boundField) return;
+      const { lib } = skin;
+      scrollSwarm.bindSkin(field, (value, head) => lib.skinReach(clock, value, head));
+      boundField = field;
     };
     let dropSkin = () => {};
     let classicShown = "";
@@ -1025,6 +1039,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     const frame = createSurgeFrame();
     let raf = 0;
     let visible = false;
+    let filmFrame: number | null = null;
     let shown = -1;
     let lastQ = -1;
     let lastStamp = 0;
@@ -1119,7 +1134,6 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         void import("@/lib/rexonance-scroll-swarm").then(({ RexonanceScrollSwarm }) => {
           if (gone) return;
           scrollSwarm = new RexonanceScrollSwarm(tier.name, surgePieces(), pieceWindows);
-          syncSwarmClock();
           redraw = true;
           wake();
         }).catch(() => undefined);
@@ -1130,7 +1144,6 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             skin = made;
             if (made && !made.renderer.lost) skinCanvas.style.visibility = "";
             classicInrush = classic;
-            syncSwarmClock();
             wake();
           });
         dropCrescendo = mountCrescendo(
@@ -1151,18 +1164,19 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         );
       }
       measure();
+      const precise = runway.dataset.form === "standard" ? filmFrame : null;
       const raw = direct
         ? Math.min(1, Math.max(0, Number(direct()) || 0))
-        : travel > 0
+        : precise ?? (travel > 0
           ? Math.min(1, Math.max(0, (pinTop - runway.getBoundingClientRect().top) / travel))
-          : 1;
+          : 1);
       // The bank's stepped clock (rexonance-henshin.ts), as the scene plays it.
       const director = henshinOf(runway);
       const target = director ? director.stepped(raw) : raw;
       const dt = Math.min(50, Math.max(1, lastStamp ? now - lastStamp : 16.7));
       lastStamp = now;
       // The scene's own playhead, in short: a spring that never trails far.
-      if (direct || shown < 0 || Math.abs(target - shown) > 0.2) shown = target;
+      if (direct || precise !== null || shown < 0 || Math.abs(target - shown) > 0.2) shown = target;
       else shown += (target - shown) * (1 - Math.exp(-dt * (coarse ? 0.044 : 0.032)));
       if (Math.abs(target - shown) < 0.0005) shown = target;
       const q = shown;
@@ -1287,12 +1301,15 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       }
       const leaving = step !== "" && step !== "moved" && retracting;
       const sagaFlow = form === "standard" && !leaving && !bursting;
+      const clock = sagaFlow ? grown?.lib.SKIN_PRISM : grown?.lib.SKIN_SCROLL;
+      const field = sagaFlow ? grown?.prism : grown?.field;
+      if (field && clock && skinLive) syncSwarmClock(field, clock);
       // The skin at this playhead (closed-form: it scrubs both ways).
       const growing =
-        grown && skinLive
+        grown && skinLive && clock
           ? leaving
             ? grown.lib.skinRetractFrame(grown.frame, leave.ms)
-            : grown.lib.skinFrame(grown.frame, grown.lib.SKIN_SCROLL, q)
+            : grown.lib.skinFrame(grown.frame, clock, q)
           : null;
       const shellOn = Boolean(growing?.shell);
       engine.quiet = shellOn;
@@ -1328,10 +1345,10 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         redraw = false;
         const paced = !moving && !busy;
         lastDraw = now;
-        engine.draw(frame);
+        engine.draw(frame, sagaFlow);
         const surfaces = engine.layers();
         const rushGain = form === "ultra" && !leaving ? ultraInrushGain(q) : 0;
-        if (grown && growing && skinCanvas) {
+        if (grown && growing && skinCanvas && field && clock) {
           if (size !== skinPlaced && size) {
             // The figure's box in the frame (the surge's own measure).
             skinPlaced = size;
@@ -1356,7 +1373,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           if (surfaces) {
             // The cells the front takes in (they gather in the air before
             // it starts; a retract sheds them), then the droplets at its lip.
-            const cell = REXONANCE_SUIT_SIZE.width / grown.field.w;
+            const cell = REXONANCE_SUIT_SIZE.width / field.w;
             // One backing px in figure px: the droplets' and specks' unit
             // (nano pass, 2026-11-21: they are points, not beads).
             const px = 1 / Math.max(0.05, surfaces.scale * surfaces.ratio);
@@ -1365,14 +1382,14 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             grown.cells.draw(
               surfaces.back,
               surfaces.front,
-              grown.field,
-              leaving ? null : grown.lib.SKIN_SCROLL,
+              field,
+              leaving ? null : clock,
               leaving ? leave.ms : q,
               now,
               surfaces.scale,
               grown.renderer.hex,
               cellBounds(surfaces),
-              grown.lib.SKIN_CELL_SHARE[crescendo ? crescendo.engine.governor.level : 0],
+              sagaFlow ? engine.swarmShare : grown.lib.SKIN_CELL_SHARE[crescendo ? crescendo.engine.governor.level : 0],
               1,
               surfaces.ratio,
               sagaFlow,
@@ -1401,7 +1418,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             // 増量」), on the same governor.
             drawScrollInrush(grown, surfaces, rushGain, now, px, crescendo);
             if (shellOn)
-              grown.lib.drawSkinDroplets(surfaces.front, grown.field, growing, cell, now, px);
+              grown.lib.drawSkinDroplets(surfaces.front, field, growing, cell, now, px, 1, sagaFlow);
             surfaces.back.globalCompositeOperation = "source-over";
             surfaces.front.globalCompositeOperation = "source-over";
           } else if (grown.cells.live) grown.cells.clear();
@@ -1426,7 +1443,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         // Keep the surrounding effects off the active face before drawing
         // the few cheek/visor packets, which protect the eye line themselves.
         if (crescendo && pass && surfaces) crescendo.engine.draw(surfaces, pass, paced);
-        if (growing && surfaces) clearVisorGlare(surfaces.front, growing);
+        if (growing && surfaces) clearVisorGlare(surfaces.front, growing, sagaFlow);
         if (surfaces && scrollSwarm && !leaving && !bursting) {
           const share = Math.min(engine.swarmShare, grown && crescendo
             ? grown.lib.SKIN_CELL_SHARE[crescendo.engine.governor.level] : 1);
@@ -1436,11 +1453,14 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             q,
             skinLive,
             surfaces.scale,
-            share * (sagaFlow ? 0.72 : 1),
+            sagaFlow ? engine.swarmShare * 0.72 : share,
             surfaces.ratio,
+            sagaFlow,
           );
         }
-        if (surfaces && sagaFlow) drawSagaFlow(surfaces.front, q, surfaces.back, engine.swarmShare);
+        if (surfaces && sagaFlow) {
+          drawSagaFlow(surfaces.front, q, surfaces.back, engine.swarmShare, skinLive ? grown?.clasps.current : null, skinLive);
+        }
       }
       // At either end the page can keep this frame without reading layout
       // on every refresh. The movie and scrubber scroll the page too. The
@@ -1572,7 +1592,13 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       wake();
     };
     skinCanvas?.addEventListener("webglcontextlost", hideLostSkin);
+    const onFilmFrame = (event: Event) => {
+      const at = (event as CustomEvent<number | null>).detail;
+      filmFrame = typeof at === "number" && at >= 0 && at <= 1 ? at : null;
+      wake();
+    };
     if (!direct) {
+      runway.addEventListener("rexonance:assembly-film-frame", onFilmFrame);
       window.addEventListener("scroll", wake, { passive: true });
       window.addEventListener("resize", wake);
       window.addEventListener("pageshow", relayout);
@@ -1585,6 +1611,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       document.removeEventListener("visibilitychange", sync);
       skinCanvas?.removeEventListener("webglcontextlost", hideLostSkin);
       if (!direct) {
+        runway.removeEventListener("rexonance:assembly-film-frame", onFilmFrame);
         window.removeEventListener("scroll", wake);
         window.removeEventListener("resize", wake);
         window.removeEventListener("pageshow", relayout);
@@ -1606,6 +1633,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       classicInrush?.inrush?.dispose();
       classicInrush = undefined;
       scrollSwarm = null;
+      boundField = null;
       skin = null;
       crescendo = null;
       crescendoClock = null;

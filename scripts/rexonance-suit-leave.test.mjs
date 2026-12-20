@@ -520,7 +520,9 @@ test("the lab plays Rexonance's suit-up as the page does: the page's own layer, 
   assert.match(surge, /const layerBox = options\.box \?\? frameBox;/);
   // A playhead given directly is read as it is: no scroll, no easing.
   assert.match(surge, /const raw = direct\s*\? Math\.min\(1, Math\.max\(0, Number\(direct\(\)\) \|\| 0\)\)/);
-  assert.match(surge, /if \(direct \|\| shown < 0 \|\| Math\.abs\(target - shown\) > 0\.2\) shown = target;/);
+  assert.match(surge, /if \(direct \|\| precise !== null \|\| shown < 0 \|\| Math\.abs\(target - shown\) > 0\.2\) shown = target;/);
+  assert.match(surge, /if \(!direct\) \{\s*runway\.addEventListener\("rexonance:assembly-film-frame", onFilmFrame\);/);
+  assert.match(surge, /runway\.removeEventListener\("rexonance:assembly-film-frame", onFilmFrame\);/);
   // The lab holds the figure at one size (its zooms, its side-by-side): the
   // page's lean in is the page's.
   const scroll = surge.slice(surge.indexOf("export function mountScrollSurge"));

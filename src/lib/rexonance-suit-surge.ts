@@ -5,8 +5,8 @@ import {
   REXONANCE_SUIT_SIZE,
   REXONANCE_SUIT_TILE,
   type RexonanceSuitGroup,
-} from "./rexonance-suit";
-import { REXONANCE_SUIT_DRIVER } from "./rexonance-calls";
+} from "./rexonance-suit.ts";
+import { REXONANCE_SUIT_DRIVER } from "./rexonance-calls.ts";
 import { fitLiquidFront, liquidFrontPath, liquidProgress } from "./rexonance-liquid-front.js";
 
 /* REXONANCE SURGE (owner, 2026-10-30: 「ナノマシンの装着遷移アニメーションと
@@ -58,10 +58,12 @@ const smooth = (x: number) => {
 };
 export const surgeSpan = (x: number, from: number, to: number) =>
   to > from ? clamp01((x - from) / (to - from)) : x >= to ? 1 : 0;
-const hash = (a: number, b: number) => {
+const hashBits = (a: number, b: number) => {
   const h = Math.imul(a * 374761393 + b * 668265263, 1274126177) >>> 0;
-  return ((h ^ (h >>> 13)) % 10007) / 10007;
+  return h ^ (h >>> 13);
 };
+const hash = (a: number, b: number) => (hashBits(a, b) % 10007) / 10007;
+const airHash = (a: number, b: number) => ((hashBits(a, b) >>> 0) % 10007) / 10007;
 
 /* ---------------- the suit's data, prepared once ---------------- */
 
@@ -155,6 +157,15 @@ function bodyHalf(y: number) {
   return 92;
 }
 
+/** Keep the orbit continuous over the neck, shoulders and waist. */
+function airBodyHalf(y: number) {
+  const share = y / H;
+  if (share < 0.22) return 52 + 98 * smooth(surgeSpan(share, 0.14, 0.21));
+  if (share < 0.36) return 150 - 22 * smooth(surgeSpan(share, 0.23, 0.31));
+  if (share < 0.51) return 128 - 20 * smooth(surgeSpan(share, 0.41, 0.49));
+  return 108 - 16 * smooth(surgeSpan(share, 0.54, 0.62));
+}
+
 /* ---------------- the device tier ---------------- */
 
 export type SurgeTier = { swarm: number; shards: number; dpr: number; name: string };
@@ -219,6 +230,27 @@ const TONES = ["121 232 255", "255 143 216", "242 216 150"] as const;
 const LOCK_MS = 820;
 const FINAL_MS = 1500;
 const BIG_GAP_MS = 1000;
+const AIR_TONES = ["#8bd6f5", "#dc9ae5", "#f0d6ab"];
+const AIR_SHARE = 0.62;
+
+/** Particle phase, angular speed, starting height, rise speed, radius,
+ * tone, glow size, and seed. The standard air uses only unsigned seeds. */
+function swarmSeeds(count: number, sample: typeof hash) {
+  const particles = new Float32Array(count * 8);
+  for (let i = 0; i < count; i++) {
+    const o = i * 8;
+    particles[o] = sample(i, 3) * Math.PI * 2;
+    // Most turn one way (the vortex); a few against it, for depth.
+    particles[o + 1] = (sample(i, 11) < 0.86 ? 1 : -0.7) * (0.0011 + 0.0016 * sample(i, 5));
+    particles[o + 2] = sample(i, 7) * H;
+    particles[o + 3] = 0.018 + 0.05 * sample(i, 13);
+    particles[o + 4] = 14 + 150 * Math.pow(sample(i, 17), 1.6);
+    particles[o + 5] = i % 9 === 0 ? 2 : i % 3 === 0 ? 1 : 0;
+    particles[o + 6] = 0.6 + 1.6 * sample(i, 19);
+    particles[o + 7] = sample(i, 23);
+  }
+  return particles;
+}
 
 type Lock = { group: number; at: number; big: boolean };
 
@@ -233,6 +265,9 @@ export type SurgeView = {
 };
 
 export class SurgeEngine {
+  private backCanvas: HTMLCanvasElement;
+  private frontCanvas: HTMLCanvasElement;
+  private tier: SurgeTier;
   private back: CanvasRenderingContext2D | null;
   private front: CanvasRenderingContext2D | null;
   /** The canvases' box and the figure in it, as last measured. */
@@ -262,12 +297,17 @@ export class SurgeEngine {
     return path;
   });
   private groups = groupFrames(surgePieces());
-  /** Swarm: a0, angular speed, y0, rise speed, radius, tone, size, seed. */
   private swarm: Float32Array;
+  private airSwarm: Float32Array | null = null;
   private swarmCount: number;
   private swarmLive: number;
+  private visibleSwarmShare = 1;
+  private airGain = 1;
   /** Each cell's place this frame: x, y, depth, and its streak's tail. */
   private pos: Float32Array;
+  /** Links into the six air batches, rebuilt while projecting the grains. */
+  private airNext: Int32Array;
+  private airHeads = new Int32Array(AIR_TONES.length * 2);
   /** Depth bands per canvas: two on desktop, one on touch tiers (half the
    * stroke batches). */
   private bands: number;
@@ -288,31 +328,18 @@ export class SurgeEngine {
    * cleared and set to figure space for the passes drawn over them. */
   quiet = false;
 
-  constructor(
-    private backCanvas: HTMLCanvasElement,
-    private frontCanvas: HTMLCanvasElement,
-    private tier: SurgeTier,
-  ) {
+  constructor(backCanvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement, tier: SurgeTier) {
+    this.backCanvas = backCanvas;
+    this.frontCanvas = frontCanvas;
+    this.tier = tier;
     this.back = backCanvas.getContext("2d");
     this.front = frontCanvas.getContext("2d");
     this.swarmCount = tier.swarm;
     this.swarmLive = tier.swarm;
-    this.swarm = new Float32Array(tier.swarm * 8);
+    this.swarm = swarmSeeds(tier.swarm, hash);
     this.pos = new Float32Array(tier.swarm * 5);
+    this.airNext = new Int32Array(Math.ceil(tier.swarm * AIR_SHARE));
     this.bands = tier.name === "desktop" ? 2 : 1;
-    for (let i = 0; i < tier.swarm; i += 1) {
-      const o = i * 8;
-      const k = hash(i, 11);
-      this.swarm[o] = hash(i, 3) * Math.PI * 2;
-      // Most turn one way (the vortex); a few against it, for depth.
-      this.swarm[o + 1] = (k < 0.86 ? 1 : -0.7) * (0.0011 + 0.0016 * hash(i, 5));
-      this.swarm[o + 2] = hash(i, 7) * H;
-      this.swarm[o + 3] = 0.018 + 0.05 * hash(i, 13);
-      this.swarm[o + 4] = 14 + 150 * Math.pow(hash(i, 17), 1.6);
-      this.swarm[o + 5] = i % 9 === 0 ? 2 : i % 3 === 0 ? 1 : 0;
-      this.swarm[o + 6] = 0.6 + 1.6 * hash(i, 19);
-      this.swarm[o + 7] = hash(i, 23);
-    }
     this.shardCount = tier.shards;
     this.shards = new Float32Array(tier.shards * 8);
     for (let i = 0; i < tier.shards; i += 1) {
@@ -397,7 +424,7 @@ export class SurgeEngine {
 
   /** Desktop and touch scroll accents follow the same frame governor. */
   get swarmShare() {
-    return this.swarmLive / this.swarmCount;
+    return this.visibleSwarmShare;
   }
 
   /** The groups' anchors (figure px), in SURGE_GROUPS order. */
@@ -420,7 +447,7 @@ export class SurgeEngine {
     }
   }
 
-  draw(frame: SurgeFrame) {
+  draw(frame: SurgeFrame, continuousAir = false) {
     const back = this.back;
     const front = this.front;
     if (!back || !front || !this.view.width) return;
@@ -434,6 +461,20 @@ export class SurgeEngine {
         this.slow = 0;
       }
     }
+    const share = this.swarmLive / Math.max(1, this.swarmCount);
+    if (continuousAir) {
+      const blend = 1 - Math.exp(-Math.min(50, Math.max(0, dt)) / 115);
+      this.visibleSwarmShare += (share - this.visibleSwarmShare) * blend;
+      if (Math.abs(share - this.visibleSwarmShare) < 0.001) this.visibleSwarmShare = share;
+      // Hand the surrounding dust over to the groups that dock at the skin.
+      // A change in the surface state must not blank the whole orbit.
+      const air = this.quiet ? 0 : 1;
+      this.airGain += (air - this.airGain) * blend;
+      if (Math.abs(air - this.airGain) < 0.001) this.airGain = air;
+    } else {
+      this.visibleSwarmShare = share;
+      this.airGain = this.quiet ? 0 : 1;
+    }
     const r = this.ratio;
     const { x: ox, y: oy, scale } = this.view;
     const s = scale * r;
@@ -446,10 +487,12 @@ export class SurgeEngine {
     }
     this.drawn = true;
     if (!this.quiet) {
-      this.drawSwarm(back, front, frame, scale);
+      this.drawSwarm(back, front, frame, scale, continuousAir);
       this.drawShards(front, frame, scale);
       this.drawScans(front, frame, scale);
       this.drawLocks(back, front, frame.now, scale);
+    } else if (continuousAir && this.airGain > 0) {
+      this.drawPrismAir(back, front, frame, scale);
     }
     for (const context of [back, front]) context.globalCompositeOperation = "source-over";
     // Finished locks leave the list.
@@ -508,7 +551,12 @@ export class SurgeEngine {
     front: CanvasRenderingContext2D,
     frame: SurgeFrame,
     scale: number,
+    continuousAir: boolean,
   ) {
+    if (continuousAir) {
+      this.drawPrismAir(back, front, frame, scale);
+      return;
+    }
     const presence = frame.swarm * (1 - Math.pow(frame.implode, 3));
     if (presence <= 0.01) return;
     const t = frame.now;
@@ -590,6 +638,111 @@ export class SurgeEngine {
       front.drawImage(this.sprites[this.swarm[i * 8 + 5]], pos[o] - k, pos[o + 1] - k, k * 2, k * 2);
     }
     front.globalAlpha = 1;
+  }
+
+  private drawPrismAir(
+    back: CanvasRenderingContext2D,
+    front: CanvasRenderingContext2D,
+    frame: SurgeFrame,
+    scale: number,
+  ) {
+    const presence = frame.swarm * (1 - frame.implode) * this.airGain;
+    if (presence <= 0.002) return;
+    const px = 1 / Math.max(0.05, scale * this.ratio);
+    const boundary = this.swarmCount * AIR_SHARE * this.visibleSwarmShare;
+    const count = Math.ceil(boundary);
+    const taper = this.swarmCount * 0.05;
+    const now = frame.now;
+    const rise = now * 0.8;
+    const collapse = smooth(frame.implode);
+    const [coreX, coreY] = REXONANCE_SUIT_MARKS.core;
+    const [eyeX, eyeY] = REXONANCE_SUIT_MARKS.visor;
+    const pos = this.pos;
+    const particles = (this.airSwarm ??= swarmSeeds(this.airNext.length, airHash));
+    const heads = this.airHeads;
+    const next = this.airNext;
+    heads.fill(-1);
+    let aimX = 0;
+    let aimY = 0;
+    let total = 0;
+    let strongest = 0;
+    for (let g = 0; g < frame.pull.length; g++) {
+      const pull = frame.pull[g];
+      const weight = pull * pull;
+      aimX += this.groups[g].anchor[0] * weight;
+      aimY += this.groups[g].anchor[1] * weight;
+      total += weight;
+      strongest = Math.max(strongest, pull);
+    }
+    // When overlapping groups trade places, their pull follows a weighted
+    // destination instead of jumping from one painted part to the next.
+    if (total > 0) {
+      aimX /= total;
+      aimY /= total;
+    }
+    const attraction = smooth(strongest) * 0.64;
+    for (let i = 0; i < count; i++) {
+      const p = i * 8;
+      const o = i * 5;
+      const y = ((particles[p + 2] - particles[p + 3] * rise) % H + H) % H;
+      const angle = particles[p] + particles[p + 1] * rise;
+      const sin = Math.sin(angle);
+      const cos = Math.cos(angle);
+      const seed = particles[p + 7];
+      const radius = 29 + airBodyHalf(y) + particles[p + 4] * 0.72;
+      const tug = i % 2 === 0 ? attraction * (0.55 + 0.45 * seed) : 0;
+      let x = AXIS + cos * radius;
+      let projectedY = y + sin * 9;
+      x += (aimX + cos * 32 - x) * tug;
+      projectedY += (aimY + sin * 17 - projectedY) * tug;
+      x += (coreX + cos * 20 - x) * collapse;
+      projectedY += (coreY + sin * 12 - projectedY) * collapse;
+      // The wrap is invisible at both ends. Fade through the depth plane
+      // and protect the already painted visor and reactor on the near side.
+      const edge = smooth(Math.min(y, H - y) / 58);
+      const depth = smooth(Math.abs(sin) / 0.28);
+      const guard = sin > 0
+        ? smooth(((x - coreX) ** 2 + (projectedY - coreY) ** 2 - 38 ** 2) / (53 ** 2 - 38 ** 2)) *
+          smooth((((x - eyeX) / 40) ** 2 + ((projectedY - eyeY) / 20) ** 2 - 1) / 0.8)
+        : 1;
+      const budget = smooth((boundary - i) / taper);
+      const size = px * (0.38 + 0.26 * seed) * Math.sqrt(edge * depth * guard * budget * presence);
+      if (size < 0.035 * px) continue;
+      pos[o] = x;
+      pos[o + 1] = projectedY;
+      pos[o + 2] = size;
+      pos[o + 3] = sin * (particles[p + 1] >= 0 ? 1 : -1);
+      pos[o + 4] = 0.62 - cos * 0.24;
+      const batch = (sin >= 0 ? AIR_TONES.length : 0) + particles[p + 5];
+      next[i] = heads[batch];
+      heads[batch] = i;
+    }
+    // A faint grain and its short wake share one triangle. No texture draw
+    // or second orbit calculation, even at desktop density on a phone.
+    for (let side = 0; side < 2; side++) {
+      const context = side ? front : back;
+      context.globalAlpha = side ? 0.45 : 0.27;
+      for (let tone = 0; tone < AIR_TONES.length; tone++) {
+        const first = heads[side * AIR_TONES.length + tone];
+        if (first < 0) continue;
+        context.beginPath();
+        for (let i = first; i >= 0; i = next[i]) {
+          const o = i * 5;
+          const r = pos[o + 2];
+          const x = pos[o];
+          const y = pos[o + 1];
+          const dx = pos[o + 3] * r;
+          const dy = pos[o + 4] * r;
+          context.moveTo(x - dy, y + dx);
+          context.lineTo(x + 4 * dx, y + 4 * dy);
+          context.lineTo(x + dy, y - dx);
+          context.closePath();
+        }
+        context.fillStyle = AIR_TONES[tone];
+        context.fill();
+      }
+      context.globalAlpha = 1;
+    }
   }
 
   private drawShards(front: CanvasRenderingContext2D, frame: SurgeFrame, scale: number) {
@@ -841,6 +994,7 @@ export class SurgeEngine {
     }
     this.sprites = [];
     this.locks = [];
+    this.airSwarm = null;
     this.back = null;
     this.front = null;
   }

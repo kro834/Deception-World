@@ -3843,13 +3843,18 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       drawBodyFlame(context, config.size, flame, flameClock, 1, "back", flamePhase, FIRE_TONE);
       drawFlameHeat(context, config.size, Math.min(1, Math.sqrt(flame) * 1.4), flameClock);
     }
+    // Cool the fire over the bare suit. With a live prism layer the
+    // classic boot guideways would otherwise appear around .13, vanish
+    // at handoff, then form a second time. Keep the 2D fallback intact.
+    const prismPrelude = coveredAt && progress < B.rexonance[0] &&
+      runway.dataset.form === "standard" && "rznSkin" in runway.dataset;
     // FAR UP！: the scan wakes the undersuit, top to bottom.
     const scan = span(progress, B.scan);
     if (seal < 1) {
       const fade = 1 - seal;
       if (directRexonance && !wearerFit && nano?.pieces?.length)
         wearerFit = createRexonanceWearerFit(document, config.size, undersuit, figure, nano.pieces, images.atlas);
-      const wearer = wire?.undersuitAt?.(progress) ?? wearerFit?.at(progress) ?? undersuit;
+      const wearer = prismPrelude ? undersuit : wire?.undersuitAt?.(progress) ?? wearerFit?.at(progress) ?? undersuit;
       context.globalAlpha = 0.24 * fade;
       context.drawImage(wearer, 0, 0, W, H);
       const scanned = H * scan;
@@ -3885,7 +3890,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     // figure, the ornaments' from the full figure (owner, 2026-10-16).
     const plates = raw || lights?.unlit || figure;
     const baseArt = baseRaw || baseLights?.unlit || images.base || plates;
-    if (wire && replaceArmour && seal < 1) {
+    if (prismPrelude) {
+      if (driver) context.drawImage(driver, 0, 0, W, H);
+    } else if (wire && replaceArmour && seal < 1) {
       // A page's own generation (FAR FROM's wireframe) builds the armour;
       // the driver is on the body from the start.
       wire.draw(context, progress, calm, vs, view.ratio);
@@ -4120,9 +4127,11 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     if (nanites) {
       // The flights, the impacts, the gold's nanites, the cocoon's near
       // side and the free chips spiralling into the reactor.
-      nanites.flightPass(context);
-      nanites.impactPass(context);
-      nanites.goldPass(context);
+      if (!prismPrelude) {
+        nanites.flightPass(context);
+        nanites.impactPass(context);
+        nanites.goldPass(context);
+      }
       nanites.frontPass(context);
       nanites.freePass(context);
     }

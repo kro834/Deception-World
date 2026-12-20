@@ -146,7 +146,7 @@ export function mountSurge({
     "release-pending-images": { releasePendingImage },
     "rendering-profile.js": { usesTouchBudget: () => false },
     "rexonance-henshin": { henshinOf: noop },
-    "rexonance-clasp-atlas": { prepareRexonanceClasps: noop },
+    "rexonance-clasp-atlas": { prepareRexonanceClasps: () => ({ current: null }) },
     "rexonance-suit-surge": {
       SurgeEngine, surgeTier: () => ({ name: "desktop" }), surgePieces: () => [], SURGE_GROUPS: [],
       scrollWindows: () => new Float32Array(), scrollPieceWindows: () => new Float32Array(),

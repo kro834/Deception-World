@@ -2521,7 +2521,15 @@ test("form-specific excerpts stop at their own endpoint and replay without chang
           t.clip.fire("change");
           assert.ok(Math.abs(t.progress() - from) < 0.001);
           assert.equal(t.control.dataset.state, "playing");
-          for (let i = 0; i < 400 && t.frames.size; i++) t.tick();
+          // Cover the full first armour clip through the boots. Require
+          // the specified duration (one initial tick and frame rounding).
+          const expected = (to - from) * MOVIE_DURATION_MS / FRAME;
+          let frames = 0;
+          while (frames < expected + 2 && t.frames.size) {
+            t.tick();
+            frames++;
+          }
+          assert.ok(Math.abs(frames - 1 - expected) <= 1.0001, form + " clip clock");
           assert.equal(t.control.dataset.state, "paused");
           assert.ok(Math.abs(t.progress() - to) < 0.001);
           assert.equal(t.frames.size, 0);
@@ -2540,4 +2548,35 @@ test("form-specific excerpts stop at their own endpoint and replay without chang
     assert.equal(t.clip.disabled, true);
   } finally { dispose(); }
   assert.equal(t.clip.listeners.size, 0);
+});
+
+test("only the standard Rexonance flight receives unrounded movie positions and releases them on pause", () => {
+  for (const form of ["standard", "ultra", "max"]) {
+    const t = environment({ travel: 940 });
+    t.runway.id = "assembly-runway";
+    t.runway.dataset.form = form;
+    const values = [];
+    t.runway.addEventListener("rexonance:assembly-film-frame", (event) => values.push(event.detail));
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    try {
+      t.seek.value = String(Math.round(0.32 * MOVIE_SEEK_STEPS));
+      t.seek.fire("input");
+      t.play.fire("click");
+      for (let k = 0; k < 61; k++) t.tick(1000 / 120);
+      if (form === "standard") {
+        assert.equal(values.length, 61);
+        assert.equal(new Set(values).size, values.length);
+        assert.ok(new Set(values.map(q => Math.round(q * t.travel))).size < 24);
+        for (let i = 1; i < values.length; i++) {
+          assert.ok(Math.abs(values[i] - values[i - 1] - 1000 / (120 * MOVIE_DURATION_MS)) < 1e-10);
+        }
+        t.user.wheel();
+        assert.equal(values.at(-1), null);
+        t.tick();
+        assert.equal(values.length, 62);
+      } else assert.deepEqual(values, []);
+    } finally {
+      dispose();
+    }
+  }
 });

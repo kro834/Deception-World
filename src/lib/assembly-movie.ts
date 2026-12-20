@@ -391,7 +391,7 @@ export function mountAssemblyMovie(
   const farFrom = runway.id === "far-from-assembly-runway";
   let preciseFrame = false;
   const syncFilmFrame = (at: number | null) => {
-    if (!farFrom || (at === null && !preciseFrame)) return;
+    if ((!farFrom && !rexonance) || (at === null && !preciseFrame)) return;
     preciseFrame = at !== null;
     runway.dispatchEvent(new CustomEvent("rexonance:assembly-film-frame", { detail: at }));
   };
@@ -428,7 +428,12 @@ export function mountAssemblyMovie(
     // Pixel-rounded scrolling can give a whole Ultra segment only 20–30
     // distinct positions. The engine can paint the movie's exact fraction.
     const [a, b] = FAR_FROM_FORM_WINDOW;
-    syncFilmFrame(runway.dataset.form !== "standard" && progress >= a && progress < b ? progress : null);
+    // Carry the same fraction as the scroll command. On a short phone
+    // runway a half-speed nanite flight spans several paints per CSS pixel.
+    const showFraction = rexonance
+      ? runway.dataset.form === "standard" && progress < 0.9
+      : runway.dataset.form !== "standard" && progress >= a && progress < b;
+    syncFilmFrame(showFraction ? progress : null);
     syncSeek(progress);
     if (progress >= clipEnd) {
       stop();

@@ -1,3 +1,4 @@
+import { drawPrismFlights } from "./rexonance-prism.ts";
 import { REXONANCE_SUIT_MARKS } from "./rexonance-suit.ts";
 
 // Artwork-space curves. The driver and both figures stay on their existing
@@ -15,7 +16,7 @@ export const REXONANCE_SCROLL_FLOW = {
   release: 0.016,
   gather: 0.135,
   vortexEnd: 0.15, // 360 ms in the existing 24-second movie.
-  mask: [0.658, 0.694, 0.716],
+  mask: [0.637, 0.669, 0.691],
 } as const;
 
 type Side = -1 | 1;
@@ -171,11 +172,11 @@ function drawVortex(context: CanvasRenderingContext2D, progress: number, buffer:
   }
 }
 
-function drawGoldTracks(context: CanvasRenderingContext2D, progress: number) {
+function drawGoldTracks(context: CanvasRenderingContext2D, progress: number, intensity: number) {
   for (const { from, to, samples } of goldTracks) {
     if (progress <= from || progress >= to + 0.027) continue;
     const u = span(progress, from, to);
-    const gain = smooth(span(u, 0, 0.18)) * (1 - smooth(span(progress, to - 0.002, to + 0.027)));
+    const gain = intensity * smooth(span(u, 0, 0.18)) * (1 - smooth(span(progress, to - 0.002, to + 0.027)));
     const tail = clamp(u - 0.42);
     trace(context, samples, tail, u, "#3d200e", 12, gain * 0.44);
     trace(context, samples, tail, u, "#ce8139", 6.7, gain * 0.75);
@@ -191,16 +192,16 @@ function drawMaskEdges(context: CanvasRenderingContext2D, progress: number) {
   const close = scrollMaskAmount(progress);
   const gain = smooth(span(close, 0, 0.2)) * (1 - smooth(span(close, 0.82, 1)));
   const half = mix(50, 0, close);
-  for (const { side, shell, bright } of seeds) {
+  for (const { side, bright } of seeds) {
     const x = VISOR_X + side * half;
-    const top = VISOR_Y - 46 + 0.37 * (50 - half);
-    const bottom = VISOR_Y + 28 + 0.15 * (50 - half);
+    const top = VISOR_Y - 37 + 0.56 * half;
+    const bottom = VISOR_Y + 38 - 0.61 * half;
     context.beginPath();
-    context.moveTo(x + side * half * 0.28, top);
-    context.bezierCurveTo(x + side * half * 0.14, top + 19, x - side * half * 0.2, bottom - 18,
-      x - side * half * 0.25, bottom);
-    context.strokeStyle = shell;
-    context.lineWidth = 6;
+    context.moveTo(x + side * half * 0.17, top);
+    context.bezierCurveTo(x + side * half * 0.04, top + 14, x - side * half * 0.38, bottom - 14,
+      x - side * half * 0.68, bottom);
+    context.strokeStyle = side < 0 ? "#328dda" : "#cd559a";
+    context.lineWidth = 5;
     context.globalAlpha = gain * 0.65;
     context.stroke();
     context.strokeStyle = bright;
@@ -226,7 +227,7 @@ function drawReturnArcs(ctx: CanvasRenderingContext2D, q: number, share: number)
   for (const { from, to, samples } of returnArcs) {
     if (q <= from || q >= to) continue;
     const u = span(q, from, to);
-    const gain = smooth(span(u, 0, 0.17)) * smooth(span(u, 1, 0.78)) * share;
+    const gain = smooth(span(u, 0, 0.17)) * smooth(span(u, 1, 0.78)) * share * 0.38;
     const head = smooth(u);
     const tail = clamp(head - 0.45);
     for (const { edge, bright, side } of seeds) {
@@ -239,7 +240,7 @@ function drawReturnArcs(ctx: CanvasRenderingContext2D, q: number, share: number)
       trace(ctx, samples, clamp(head - 0.15), head, bright, 2, gain * 0.92);
       if (share > 0.65) {
         ctx.translate(10, 6);
-        trace(ctx, samples, tail, head, "#ffbe64", 1.8, gain * 0.58);
+        trace(ctx, samples, tail, head, "#ffbe64", 1.8, gain * 0.58 * smooth(span(share, 0.65, 0.9)));
       }
       ctx.restore();
     }
@@ -251,8 +252,8 @@ function drawReturnArcs(ctx: CanvasRenderingContext2D, q: number, share: number)
  * loop, images, filters, or state to reconstruct when the page rewinds. */
 export function createRexonanceScrollFlow() {
   const buffer = new Float32Array(42);
-  return (context: CanvasRenderingContext2D, progress: number, back?: CanvasRenderingContext2D, share = 1) => {
-    const [,, end] = REXONANCE_SCROLL_FLOW.mask;
+  return (context: CanvasRenderingContext2D, progress: number, back?: CanvasRenderingContext2D, share = 1, atlas?: CanvasImageSource | null, prism = false) => {
+    const end = prism ? 0.82 : REXONANCE_SCROLL_FLOW.mask[2];
     if (progress <= REXONANCE_SCROLL_FLOW.release || progress >= end) return;
     if (back && progress > 0.126 && progress < 0.68) drawReturnArcs(back, progress, share);
     context.save();
@@ -261,7 +262,10 @@ export function createRexonanceScrollFlow() {
     context.lineJoin = "round";
     drawSeedPair(context, progress, buffer);
     drawVortex(context, progress, buffer);
-    drawGoldTracks(context, progress);
+    // During prism assembly, send the accents just behind the silver front.
+    // A fallback without the skin still runs on the original clock.
+    drawGoldTracks(context, prism ? 0.145 + (progress - 0.301) * 1.05 : progress, prism ? 0.14 : 1);
+    if (atlas) drawPrismFlights(context, progress, atlas, buffer);
     drawMaskEdges(context, progress);
     context.restore();
   };

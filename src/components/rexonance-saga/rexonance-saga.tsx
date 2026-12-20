@@ -452,6 +452,9 @@ const CORE_SYSTEMS = [
   },
 ] as const;
 
+// LEGS, ARMS, CHEST, WAIST, TAIL, HEAD, in the existing HUD's order.
+const PRISM_PARTS = [0.412, 0.351, 0.255, 0.369, 0.355, 0.645] as const;
+
 // ZENITH: use the suit atlas's shape masks, not the overlapping part boxes.
 const SUIT_UP: RexonanceAssemblyConfig = {
   forms: { ...REXONANCE_FORM_FIGURES, pad: REXONANCE_FORM_PAD },
@@ -497,7 +500,9 @@ const SUIT_UP: RexonanceAssemblyConfig = {
   // flags the runway): each HUD part lights as the skin's front reaches it,
   // and the scene draws nothing while that layer holds its canvases hidden
   // (the layer's own flag, set only once their opacity is 0).
-  hudParts: (runway) => ("rznSkin" in runway.dataset ? SKIN_SCROLL_PARTS : null),
+  hudParts: (runway) => "rznSkin" in runway.dataset
+    ? runway.dataset.form === "standard" ? PRISM_PARTS : SKIN_SCROLL_PARTS
+    : null,
   // The call's five lines (owner's canon, 2026-11-23): Ultra DEUS！ over
   // the scan, REXONANCE！ over the motes, then the chant, the response and
   // REXONANCE DEUS！: one line a beat.
