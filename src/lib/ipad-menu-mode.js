@@ -198,6 +198,7 @@ export function watchIpadMenuMode(win = window, doc = document) {
     const now = Number.isFinite(timestamp) ? timestamp : flight.lastTime + 1000 / 60;
     const dt = flight.lastTime ? now - flight.lastTime : 1000 / 60;
     flight.lastTime = now;
+    flight.steps++;
     flight.state = advanceCompactMenuSpring(flight.state, flight.target, dt);
     paintFlight();
     motionFrame = win.requestAnimationFrame(tickFlight);
@@ -240,13 +241,27 @@ export function watchIpadMenuMode(win = window, doc = document) {
             : { pose: getCompactMenuPose(originRect, direction === "expand"), velocity: {} },
         target: getCompactMenuPose(targetRect, direction === "converge"),
         lastTime: previousFlight?.lastTime || 0,
+        steps: 0,
       };
       paintFlight();
       motionFrame = win.requestAnimationFrame(tickFlight);
     }
     const generation = motionGeneration;
-    motionTimer = win.setTimeout(() => {
+    const started = win.performance?.now();
+    const finish = () => {
       if (!disposed && generation === motionGeneration) clearMotion();
+    };
+    motionTimer = win.setTimeout(() => {
+      if (disposed || generation !== motionGeneration) return;
+      // A stalled paint can consume the whole spring lifetime before its
+      // first visible step. Allow one bounded recovery, still cancellable
+      // on reversal, resize, a hidden tab or a change of motion preference.
+      if (flight && flight.steps < 2 && !doc.hidden &&
+          started != null && win.performance.now() - started >= IPAD_MENU_MOTION_SETTLE_MS - 1) {
+        motionTimer = win.setTimeout(finish, IPAD_MENU_MOTION_SETTLE_MS);
+        return;
+      }
+      finish();
     }, IPAD_MENU_MOTION_SETTLE_MS);
   };
   const clearGeometry = () => {
@@ -350,7 +365,13 @@ export function watchIpadMenuMode(win = window, doc = document) {
     schedule();
   };
   const resizeObserver =
-    typeof win.ResizeObserver === "function" ? new win.ResizeObserver(scheduleMeasure) : null;
+    typeof win.ResizeObserver === "function" ? new win.ResizeObserver(() => {
+      // An initial or repeated observation need not cancel a live reversal.
+      // Only these two measured heights determine the scroll threshold.
+      if (header && header.offsetHeight === headerHeight &&
+          (nav?.offsetHeight || 0) === exitDistance - headerHeight) return;
+      scheduleMeasure();
+    }) : null;
   const onScroll = () => {
     // Other devices and an explicit personal OFF choice need no scroll work.
     if (isIpad() && isEnabled()) {
@@ -406,6 +427,8 @@ export function watchIpadMenuMode(win = window, doc = document) {
     let changed = false;
     let deviceChanged = false;
     for (const record of records) {
+      if (record.target === root && record.attributeName !== "style" &&
+          record.oldValue === root.getAttribute(record.attributeName)) continue;
       if (record.target === root && record.attributeName === "data-ipad-viewport") {
         deviceChanged = true;
       } else if (record.target === root && record.attributeName === "data-world-effects") {
@@ -433,6 +456,7 @@ export function watchIpadMenuMode(win = window, doc = document) {
   });
   observer.observe(root, {
     attributes: true,
+    attributeOldValue: true,
     attributeFilter: ["style", "data-ipad-viewport", "data-viewport-chrome", "data-world-effects"],
   });
   observer.observe(doc.body, { attributes: true, attributeFilter: ["style"] });

@@ -751,7 +751,7 @@ export function CommandDeck({
   const artworkRequest = useRef(0);
   const activeArtworkRef = useRef<HTMLImageElement>(null);
   const artworkChoicesRef = useRef<HTMLDivElement>(null);
-  const { frames, show, load, settle, cancel } = useDecodedArtworkFrames();
+  const { frames, show, load, settle, cancel, finishPrevious } = useDecodedArtworkFrames(true);
   const [posterFailure, setPosterFailure] = useState<number | null>(null);
   const [brokenArtworkKey, setBrokenArtworkKey] = useState<number | null>(null);
   const [leadSource, setLeadSource] = useState<string | null>(null);
@@ -1239,6 +1239,7 @@ export function CommandDeck({
             <ArtworkStage
               variant="home"
               className="command-deck-artwork-stage"
+              mediaMoving={!!frames.previous}
               artwork={{ ...artwork, id: `${scene.id}-${artIndex ?? 0}` }}
               media={
                 <>
@@ -1256,6 +1257,13 @@ export function CommandDeck({
                         key={frame.key}
                         className={`artwork-stage__image artwork-stage__image--${layer}`}
                         data-failed={broken || undefined}
+                        onAnimationEnd={layer === "out" ? (event) => {
+                          if (event.target === event.currentTarget &&
+                              (event.animationName === "artwork-stage-out" ||
+                               event.animationName === "artwork-stage-fade")) {
+                            finishPrevious(frame);
+                          }
+                        } : undefined}
                         aria-hidden={!active || !inScene || broken || waiting || undefined}
                         inert={!active || !inScene}
                         style={staged || !inScene || broken || waiting ? { visibility: "hidden" } : undefined}

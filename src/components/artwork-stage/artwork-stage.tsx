@@ -22,6 +22,8 @@ export type ArtworkStageProps = {
   renderArtwork?: (artwork: StageArtwork) => ReactNode;
   /** Existing media lifecycle (World loader) can retain ownership of its layers. */
   media?: ReactNode;
+  /** Caller-owned layers can report the actual lifetime of the outgoing image. */
+  mediaMoving?: boolean;
   className?: string;
   economy?: boolean;
 };
@@ -60,6 +62,7 @@ export function ArtworkStage({
   controls,
   renderArtwork,
   media,
+  mediaMoving,
   className = "",
   economy = false,
 }: ArtworkStageProps) {
@@ -181,7 +184,7 @@ export function ArtworkStage({
       } as CSSProperties) : undefined}
       data-artwork-id={artwork.id}
       data-format={landscape ? "landscape" : "portrait"}
-      data-moving={!!frames.previous}
+      data-moving={mediaMoving ?? !!frames.previous}
       data-waiting={
         !media && !!frames.previous && (readyId !== artwork.id || failedId === artwork.id)
       }
