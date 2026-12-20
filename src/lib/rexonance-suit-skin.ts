@@ -1061,6 +1061,7 @@ export class SkinCells {
     share = 1,
     gain = 1,
     ratio = 1.5,
+    fineAssembly = false,
   ) {
     const sheet = this.sheet;
     this.live = 0;
@@ -1085,7 +1086,9 @@ export class SkinCells {
     const clasps = this.clasps?.current;
     const plate = SHEET.plate;
     const plateDraw = plate / (ROOT3 * PLATE_R);
-    const plateScale = timeline ? 0.82 : 1;
+    // The standard movie has a pair of visible energy streams. Keep the
+    // forged chips legible, but let the contact surface show through.
+    const plateScale = timeline ? (fineAssembly ? 0.46 : 0.82) : 1;
     for (let i = 0; i < large; i += 1) {
       if (!this.poseAt(pose, i, false, field, timeline, x, now, scale, bounds)) continue;
       live += 1;
@@ -1331,6 +1334,9 @@ uniform vec2 uCell;
 uniform float uTime;
 uniform float uAlpha;
 uniform float uBase01;
+#ifndef SEAT
+uniform float uAssemblyMask; // The saga's opposing visor fronts, or -1.
+#endif
 // One backing pixel, in figure px: every edge below is drawn this soft and
 // no softer, so the finer lattice stays sub-pixel smooth at any DPR.
 uniform float uPx;
@@ -1396,6 +1402,20 @@ void main() {
   float growth = visor * (1.0 - smoothstep(0.02, BAND, uFront.z));
   float lead = growth * (0.026 * ridge + 0.018 * smoothstep(0.02, 0.45, cheek));
   float a = (front - fld.r + lead) / band;
+#ifndef SEAT
+  // During the standard scroll conversion, make the two precise contact
+  // lines advance together. The field still grows the crest, neck and jaw;
+  // only inside the faceplate does absolute distance from the seam take over.
+  float assembly = step(0.0, uAssemblyMask);
+  if (assembly > 0.0) {
+    float faceplate = crown * smoothstep(0.696, 0.734, fld.r)
+      * (1.0 - smoothstep(0.53, 0.68, cheek))
+      * smoothstep(-0.76, -0.55, face.y) * (1.0 - smoothstep(0.55, 0.74, face.y));
+    float contact = clamp(0.99 - 1.76 * cheek + 0.075 * (arc + 0.2) - 0.026 * ridge, 0.06, 0.99);
+    float seam = 26.0 * (uAssemblyMask - contact);
+    a = mix(a, seam, faceplate);
+  }
+#endif
 #ifdef SEAT
   // A held plate stays liquid nanite metal under the front until its own
   // fit; from there its bands run on the call's clock, seam first. Where
@@ -1538,6 +1558,20 @@ void main() {
   fibre += ICE * 0.1 * fld.g;
   vec3 metal = mix(chrome, fibre, smoothstep(0.8, 1.5, a));
   metal *= 1.0 + 0.3 * grain * settle;
+#ifndef SEAT
+  if (assembly > 0.0) {
+    // The contact lip separates into warm liquid metal, a cooler, scored
+    // substrate and the original plate. The existing etched veins carry
+    // the highest part of that profile, so it follows each painted facet.
+    float contactMetal = (1.0 - crown) * (1.0 - disc)
+      * smoothstep(0.42, 0.86, a) * (1.0 - smoothstep(2.65, 4.2, a));
+    float hot = smoothstep(0.06, 0.36, colour.r - colour.b);
+    float seamLight = fld.g * (0.32 + 0.39 * facing);
+    vec3 temper = mix(vec3(0.55, 0.75, 0.90), vec3(1.0, 0.63, 0.33), 0.27 + 0.67 * hot);
+    metal *= 1.0 - contactMetal * (0.35 - 0.28 * facing);
+    metal += temper * contactMetal * (seamLight + 0.16 * facing + 0.19 * grain);
+  }
+#endif
   // Setting: the sheet takes the art's colour continuously where the
   // density wave reaches it (no unit pops in), the 1 px grain fading last.
   float k = (a - 2.4) / 2.5;
@@ -1582,7 +1616,12 @@ void main() {
   // (Its grain is the swarm's: a pixel across, never a blotch.)
   float lipGrain = clamp(0.5 + 1.2 * mix(o1, o0, 0.5), 0.0, 1.0);
   float lipShine = mix(0.95, mix(0.76, 1.04, lipGrain), forming);
-  outc += vec3(0.91, 0.95, 1.0) * lip * lipShine;
+  vec3 lipTone = vec3(0.91, 0.95, 1.0);
+#ifndef SEAT
+  lipTone = mix(lipTone, vec3(1.0, 0.78, 0.48),
+    assembly * (1.0 - crown) * (1.0 - disc) * (0.21 + 0.46 * fld.g));
+#endif
+  outc += lipTone * lip * lipShine;
   outc += mix(ICE, PINK, lipGrain) * lip * 0.22;
   // The veins, bright while liquid.
   outc += vec3(0.8, 0.9, 1.0) * fld.g * (1.0 - smoothstep(0.3, 1.6, a)) * 0.5;
@@ -1708,6 +1747,7 @@ export class SkinRenderer {
       "uTime",
       "uAlpha",
       "uBase01",
+      "uAssemblyMask",
       "uGrain",
       "uPx",
       "uSeatMap",
@@ -1841,7 +1881,7 @@ export class SkinRenderer {
     this.gl.uniform4f(this.uniforms.uSeat, now, lit, unit, gate);
   }
 
-  render(frame: SkinFrame, seconds: number, base01: number) {
+  render(frame: SkinFrame, seconds: number, base01: number, assemblyMask = -1) {
     const gl = this.gl;
     if (this.lost) return;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -1860,6 +1900,7 @@ export class SkinRenderer {
     gl.uniform1f(this.uniforms.uTime, seconds % 1000);
     gl.uniform1f(this.uniforms.uAlpha, frame.alpha);
     gl.uniform1f(this.uniforms.uBase01, this.hasBase ? base01 : 0);
+    if (!this.seated) gl.uniform1f(this.uniforms.uAssemblyMask, assemblyMask);
     gl.uniform1f(this.uniforms.uPx, 1 / Math.max(0.05, this.scale));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

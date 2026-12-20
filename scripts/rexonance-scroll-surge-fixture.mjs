@@ -7,6 +7,7 @@ import * as suit from "../src/lib/rexonance-suit.ts";
 import * as forms from "../src/lib/rexonance-forms.ts";
 import * as leave from "../src/lib/rexonance-suit-leave.ts";
 import * as skin from "../src/lib/rexonance-suit-skin.ts";
+import * as choreography from "../src/lib/rexonance-scroll-choreography.ts";
 import * as crescendo from "../src/lib/rexonance-suit-crescendo.ts";
 import * as rush from "../src/lib/rexonance-ultra-inrush.js";
 import { formBurstKind } from "../src/lib/rexonance-form-burst-loader.ts";
@@ -108,7 +109,15 @@ export function mountSurge({
     dataset, offsetHeight: 3200, querySelector: () => box,
     getBoundingClientRect: () => { stats.reads++; return { top: -q * 2500 }; },
   });
+  const paths = {
+    beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop, ellipse: noop,
+    fill: noop, bezierCurveTo: noop, quadraticCurveTo: noop, translate: noop, scale: noop,
+    save() { (this.stack ??= []).push([this.globalAlpha, this.globalCompositeOperation]); },
+    restore() { [this.globalAlpha, this.globalCompositeOperation] = this.stack.pop(); },
+  };
+  const back = { ...paths };
   const front = {
+    ...paths,
     globalCompositeOperation: "source-over",
     drawImage(_sheet, ...args) { stats.sprites.push(...args, this.globalAlpha); },
   };
@@ -123,7 +132,7 @@ export function mountSurge({
     dispose() {}
     draw() { stats.draws++; }
     layers() {
-      return { scale, ratio, back: {}, front, reachX: 500, reachUp: 650, reachDown: 950 };
+      return { scale, ratio, back, front, reachX: 500, reachUp: 650, reachDown: 950 };
     }
   }
   class SkinCells {
@@ -168,6 +177,7 @@ export function mountSurge({
       CrescendoEngine: class { governor = { level }; draw() {} dispose() {} },
     },
     "rexonance-scroll-swarm": { RexonanceScrollSwarm: class { bindSkin() {} draw() {} } },
+    "rexonance-scroll-choreography": choreography,
   };
   const exports = {};
   const frames = new Map();

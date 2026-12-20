@@ -708,7 +708,10 @@ test("the retract plays where the suit leaves; a plain scroll back stays the bui
   assert.doesNotMatch(entry, /skinRetractFrame|RETRACT_EVENT/);
   // The driver stays on the body, finished: the retract ends on the skin's
   // base (the undersuit with the driver), and the body never moves.
-  assert.match(surge, /grown\.renderer\.render\(growing, now \/ 1000, 1\);/);
+  assert.match(
+    surge,
+    /grown\.renderer\.render\(growing, now \/ 1000, 1, sagaFlow \? scrollMaskAmount\(q\) : -1\);/,
+  );
 });
 
 
@@ -1036,6 +1039,32 @@ test("entry, scroll movie and retract use all four clasp poses after a late mate
     }
     assert.equal(sampled.size, 16, "four tones rotate through all four physical poses");
   }
+});
+
+test("the finer standard movie chips keep the original forging poses and landing points", () => {
+  const budget = skinBudget(cellDevice(true, 390, 844));
+  const field = skinSamples(cellRgba, W, H, budget.samples);
+  const atlas = { current: {} };
+  const cells = new SkinCells(budget.large, 0, SHEET, CELL, FIGURE, atlas);
+  function sample(fine) {
+    const back = spriteContext();
+    const front = spriteContext();
+    cells.draw(back, front, field, SKIN_SCROLL, 0.32, 0, PHONE_SCALE, HEX, undefined, 1, 1, 1.5, fine);
+    return [...back.calls, ...front.calls].filter((item) => item.image === atlas.current);
+  }
+  const regular = sample(false);
+  const fine = sample(true);
+  assert.ok(regular.length > 0);
+  assert.equal(fine.length, regular.length);
+  for (const [i, cell] of fine.entries()) {
+    assert.equal(cell.sx, regular[i].sx);
+    assert.equal(cell.sy, regular[i].sy);
+    assert.equal(cell.alpha, regular[i].alpha);
+    assert.ok(Math.abs(cell.dw / regular[i].dw - 0.46 / 0.82) < 1e-6);
+    assert.equal(cell.dx * 2, -cell.dw);
+    assert.equal(cell.dy * 2, -cell.dh);
+  }
+  assert.deepEqual(sample(false), regular);
 });
 
 test("the cells: budgeted per device in two sizes, shed by the governor, none under reduced motion", () => {

@@ -54,6 +54,7 @@ import {
   type EntrySeatMap,
 } from "@/lib/rexonance-entry-seat";
 import type { RexonanceScrollSwarm } from "@/lib/rexonance-scroll-swarm";
+import { createRexonanceScrollFlow, scrollMaskAmount } from "@/lib/rexonance-scroll-choreography";
 import type { SkinCells, SkinField, SkinFrame, SkinRenderer } from "@/lib/rexonance-suit-skin";
 import { LEAVE_FADE_MS, LEAVE_FROM, LEAVE_SLACK, SuitLeave, isSeek } from "@/lib/rexonance-suit-leave";
 import { rexonanceSuitSource } from "@/lib/rexonance-suit-warmup";
@@ -869,6 +870,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     const restPaced = usesTouchBudget(coarse);
     const windows = scrollWindows();
     const pieceWindows = scrollPieceWindows(windows);
+    // Rexonance uses the same standard-form choreography on the page and
+    // the lab's direct playhead. Other riders never mount this layer.
+    const drawSagaFlow = createRexonanceScrollFlow();
     let engine: SurgeEngine | null = null;
     let crescendo: Crescendo | null = null;
     let crescendoClock: InstanceType<CrescendoLib["CrescendoScrollClock"]> | null = null;
@@ -1282,6 +1286,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         grown?.cells.clear();
       }
       const leaving = step !== "" && step !== "moved" && retracting;
+      const sagaFlow = form === "standard" && !leaving && !bursting;
       // The skin at this playhead (closed-form: it scrubs both ways).
       const growing =
         grown && skinLive
@@ -1346,7 +1351,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             grown.ratio,
             grown.lib.SKIN_QUALITY[crescendo ? crescendo.engine.governor.level : 0],
           );
-          grown.renderer.render(growing, now / 1000, 1);
+          grown.renderer.render(growing, now / 1000, 1, sagaFlow ? scrollMaskAmount(q) : -1);
           showClassic(bursting ? 0 : growing.classic);
           if (surfaces) {
             // The cells the front takes in (they gather in the air before
@@ -1370,6 +1375,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
               grown.lib.SKIN_CELL_SHARE[crescendo ? crescendo.engine.governor.level : 0],
               1,
               surfaces.ratio,
+              sagaFlow,
             );
             // ULTRA: more of them from partway (SKIN_ULTRA_MORE), the same
             // cells on the same clock, faded in, shed with the same governor.
@@ -1430,10 +1436,11 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             q,
             skinLive,
             surfaces.scale,
-            share,
+            share * (sagaFlow ? 0.72 : 1),
             surfaces.ratio,
           );
         }
+        if (surfaces && sagaFlow) drawSagaFlow(surfaces.front, q, surfaces.back, engine.swarmShare);
       }
       // At either end the page can keep this frame without reading layout
       // on every refresh. The movie and scrubber scroll the page too. The
