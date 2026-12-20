@@ -70,7 +70,7 @@ async function verifyStage(page, stage) {
       () => {
         const rail = document.querySelector(".rxs-stage-tabs");
         const selected = rail?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
-        const marker = rail?.querySelector(".liquid-selection-lens");
+        const marker = rail?.querySelector(".rail-indicator");
         // An in-flight transition can briefly cross the target on a direction change.
         if (marker?.getAnimations().some(a => a.playState === "running" &&
             ["translate", "transform", "width", "height"].includes(a.transitionProperty))) return false;
@@ -89,7 +89,7 @@ async function verifyStage(page, stage) {
   } catch (error) {
     const metrics = await rail.evaluate((root) => {
       const selected = root.querySelector('[aria-selected="true"]');
-      const lens = root.querySelector(".liquid-selection-lens");
+      const lens = root.querySelector(".rail-indicator");
       const lensStyle = getComputedStyle(lens);
       const transforms = [];
       for (let node = selected; node && node !== document.body; node = node.parentElement) {
@@ -116,7 +116,7 @@ async function verifyStage(page, stage) {
   }
   const lens = await rail.evaluate((root) => {
     const selectedBox = root.querySelector('[aria-selected="true"]').getBoundingClientRect();
-    const lensBox = root.querySelector(".liquid-selection-lens").getBoundingClientRect();
+    const lensBox = root.querySelector(".rail-indicator").getBoundingClientRect();
     return {
       left: Math.abs(selectedBox.left - lensBox.left),
       top: Math.abs(selectedBox.top - lensBox.top),

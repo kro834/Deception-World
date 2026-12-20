@@ -35,7 +35,6 @@ import { rememberDossierArchiveReturn } from "@/lib/dossier-origin";
 import { CharacterChapterTools } from "./character-reading-tools";
 import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
-import { LiquidPointerGlow } from "./liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
 import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
@@ -2229,11 +2228,9 @@ export function RiderPage({ id }: { id: string }) {
             <button
               type="button"
               className="rider-nightmare-dialog-close"
-              data-liquid-pointer="true"
               onClick={closeNightmare}
               aria-label="閉じる"
             >
-              <LiquidPointerGlow />
               <i aria-hidden="true">
                 <UiVectorIcon kind="close" size={18} />
               </i>

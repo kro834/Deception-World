@@ -241,7 +241,7 @@ test("narrow phones keep short labels and figures whole", () => {
   const narrow = taisho.slice(taisho.indexOf("@media (max-width: 359px) {"));
   assert.match(
     narrow,
-    /\.dream-dolminence-grid button\.ios26-glass \{\s*grid-template-columns: minmax\(0, 0\.7fr\) minmax\(0, 1fr\);/,
+    /\.dream-dolminence-grid button\.dw-control-surface \{\s*grid-template-columns: minmax\(0, 0\.7fr\) minmax\(0, 1fr\);/,
   );
   assert.match(narrow, /\.dream-dolminence-copy b \{\s*font-size: 17px;/);
   assert.match(narrow, /\.dream-story-case-status \{\s*grid-column: 2;\s*grid-row: 2;/);

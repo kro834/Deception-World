@@ -43,7 +43,7 @@ test("chronograph planet dial, record monograph cards, iPhone 2x2 override order
   );
   assert.match(
     stripped,
-    /:where\(html:not\(\[data-button-style="liquid"\]\)\)[\s\S]*?\.side-panel-links\s*> fieldset\s*> button\[aria-pressed="true"\]/,
+    /\.side-panel-links\s*> fieldset\s*> button\[aria-pressed="true"\]/,
   );
 });
 

@@ -94,15 +94,6 @@ const LazyIpadMenuMode = optionalLazy(
 import { ContentProtection } from "@/components/content-protection";
 import { OptionalPartBoundary } from "@/components/optional-part-boundary";
 import { SkipLink } from "@/components/skip-link";
-const LazyLiquidGlassDefs = optionalLazy(
-  () => import("@/components/liquid-glass-defs"),
-  (m): ComponentType<Record<string, never>> => m.LiquidGlassDefs,
-);
-import {
-  BUTTON_STYLE_SCRIPT,
-  liquidGlassSheetsScript,
-  subscribeButtonStyle,
-} from "@/lib/button-style.js";
 const LazyPhoneLandscapeMenu = optionalLazy(
   () => import("@/components/phone-landscape-menu"),
   (m): ComponentType<Record<string, never>> => m.PhoneLandscapeMenu,
@@ -114,7 +105,6 @@ import { watchPresses } from "@/lib/press-feedback.js";
 import { watchDynamicGui } from "@/lib/dynamic-gui.js";
 import { watchFxMotion } from "@/lib/fx-motion.js";
 import { watchRingMotion } from "@/lib/ring-motion.js";
-import { watchGlassChrome } from "@/lib/glass-chrome.js";
 import { watchPhraseFit } from "@/lib/phrase-fit.js";
 import { releasePendingImages } from "@/lib/release-pending-images.js";
 import { startPerfHud } from "@/lib/perf-hud-gate.js";
@@ -157,15 +147,11 @@ import sagaStreamlineCss from "../styles-saga-streamline.css?url";
 import siteAstraCss from "../styles-site-astra.css?url";
 import commandChromeCss from "../styles-command-chrome.css?url";
 import dynamicGuiCss from "../styles-dynamic-gui.css?url";
-import liquidGlassCss from "../styles-liquid-glass.css?url";
-import liquidGlassControlsCss from "../styles-liquid-glass-controls.css?url";
-import liquidGlassSurfacesCss from "../styles-liquid-glass-surfaces.css?url";
 import fxMotionCss from "../styles-fx-motion.css?url";
 import futureSpectrumCss from "../styles-future-spectrum.css?url";
 import ringCss from "../styles-ring.css?url";
 import ringChromeCss from "../styles-ring-chrome.css?url";
 import chromeUnifyCss from "../styles-chrome-unify.css?url";
-import glassChromeCss from "../styles-glass-chrome.css?url";
 import { DEVICE_PROFILE_SCRIPT } from "@/lib/device-profile-gate";
 import { IPAD_STANDALONE_VIEWPORT_SCRIPT } from "@/lib/ipad-standalone-viewport";
 import { getViewportChrome, getViewportChromeColor } from "@/lib/viewport-chrome";
@@ -249,13 +235,6 @@ const FxMotion = droppable(function FxMotion() {
 /* html[data-ring-ready] + .ring-enter[data-ring-in] / --ring-p / --ring-kick:
    the ring system's arrivals, scroll progress and scroll-linked bounce
    (src/lib/ring-motion.js, src/styles-ring.css). */
-/* html[data-glass-ready] + data-glass-lens / .glass-spec: the chrome's glass
-   (src/lib/glass-chrome.js, src/styles-glass-chrome.css). */
-const GlassChrome = droppable(function GlassChrome() {
-  useEffect(() => watchGlassChrome(), []);
-  return null;
-});
-
 const RingMotion = droppable(function RingMotion() {
   useEffect(() => watchRingMotion(), []);
   return null;
@@ -491,18 +470,9 @@ export const Route = createRootRoute({
       { children: IPAD_STANDALONE_VIEWPORT_SCRIPT },
       { children: DEVICE_PROFILE_SCRIPT },
       { children: RETIRED_ULTRA_MODE_SCRIPT },
-      { children: BUTTON_STYLE_SCRIPT },
       // The cast turn (owner 2026-12-03): the chosen side, before the first
       // paint, so every page shows it as a still.
       { children: CAST_SIDE_SCRIPT },
-      // Owner (2026-11-20): the glass's three sheets are linked by this
-      // script only while the option is on (see the links below).
-      {
-        children: liquidGlassSheetsScript(
-          [liquidGlassCss, liquidGlassControlsCss, liquidGlassSurfacesCss],
-          openingFontsCss,
-        ),
-      },
       { children: REXONANCE_LAYOUT_BOOT_SCRIPT },
       // These capture interactions only before the initial document hydrates.
       ...(import.meta.env.SSR
@@ -591,7 +561,7 @@ export const Route = createRootRoute({
       // Owner (2026-11-22): the ring system (円環 composition, springs with
       // overshoot, the bouncing expansion rule), then the shared chrome that
       // wears it. Right after the motion layer on every route (the title's
-      // bundle included); the spectrum and the optional glass keep their places.
+      // bundle included).
       { rel: "stylesheet", href: ringCss },
       { rel: "stylesheet", href: ringChromeCss },
       // The future spectrum: colour and surfaces over the shared chrome and
@@ -604,19 +574,7 @@ export const Route = createRootRoute({
             // 2026-11-26: one header grammar over every page's bar (the DW
             // ring mark, one trigger, one height), after the spectrum's paint.
             { rel: "stylesheet", href: chromeUnifyCss },
-            // 2026-12-07: the chrome's glass (travelling lens, moving
-            // specular, press swell, glass panels), after the header grammar.
-            { rel: "stylesheet", href: glassChromeCss },
           ]),
-      // Owner (2026-10-30, 10-31): the optional liquid glass (buttons, then
-      // the sliders, tabs, rails, switches and selects, then the surfaces and
-      // chrome) belongs here, after the spectrum and before the faces. Every
-      // rule waits for html[data-button-style="liquid"], so with the option
-      // off the three sheets applied nothing.
-      // Owner (2026-11-20): they are therefore not linked here any more. The
-      // head script (liquidGlassSheetsScript) links them in this same place,
-      // before the first face sheet, only while the option is on, and the
-      // side menu's switch loads them before it turns the glass on.
       ...(matches.some((match) => (match.routeId as string) === "/")
         ? [{ rel: "dns-prefetch", href: "https://fonts.gstatic.com" }]
         : [
@@ -650,8 +608,7 @@ export const Route = createRootRoute({
         ? []
         : [{ rel: "stylesheet", href: fontSubsetsDisplayCss }]),
       // Optical centring nudges for the icon+label pills, submits and chapter
-      // tabs whose ink sat off the box centre (layout properties only, so the
-      // glass sheets above are untouched). After the faces, so it is the last
+      // tabs whose ink sat off the box centre. After the faces, so it is the last
       // sheet; the title's own sheets carry the nudges its controls need.
       ...(matches.some((match) => (match.routeId as string) === "/")
         ? []
@@ -661,8 +618,7 @@ export const Route = createRootRoute({
       { href: openingPlatformCss, members: [androidPerformanceCss, ios18PerformanceCss, ios27EnhancementsCss] },
       ...(matches.some((match) => (match.routeId as string) === "/")
         ? [
-            // Includes the same-path dashboard. Keep Tailwind and the optional
-            // liquid-glass sheets standalone.
+            // Includes the same-path dashboard. Keep Tailwind standalone.
             { href: openingInterfaceCss, members: [
               routeTransitionsCss, frostedControlsCss, futureInterfaceCss, pressFeedbackCss,
               chromeElevationCss, transitionCinemaCss, rexonanceCallsCss, farFromEntryCss,
@@ -684,7 +640,6 @@ export const Route = createRootRoute({
             { href: siteChromeCss, members: [
               sagaStreamlineCss, interactionChoreographyCss, siteAstraCss, commandChromeCss,
               dynamicGuiCss, fxMotionCss, ringCss, ringChromeCss, futureSpectrumCss, chromeUnifyCss,
-              glassChromeCss,
             ] },
           ]),
     ]),
@@ -808,33 +763,6 @@ function LegacyDataRetirement() {
   );
 }
 
-function LiquidGlassDefs() {
-  const [active, setActive] = useState(false);
-  useEffect(() => {
-    const root = document.documentElement;
-    const sync = () => setActive(root.dataset.buttonStyle === "liquid");
-    sync();
-    // Another tab's switch is applied on every route, not only where the side
-    // menu's own switch is mounted (it subscribes the same way).
-    const unsubscribe = subscribeButtonStyle(sync);
-    if (typeof MutationObserver !== "function") return unsubscribe;
-    const observer = new MutationObserver(sync);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-button-style"] });
-    return () => {
-      observer.disconnect();
-      unsubscribe();
-    };
-  }, []);
-  if (!active) return null;
-  return (
-    <OptionalPartBoundary>
-      <Suspense fallback={null}>
-        <LazyLiquidGlassDefs />
-      </Suspense>
-    </OptionalPartBoundary>
-  );
-}
-
 function PhoneLandscapeMenu() {
   const [matched, setMatched] = useState(false);
   useEffect(() => {
@@ -912,7 +840,6 @@ function RootDocument() {
               <DynamicGui />
               <FxMotion />
               <RingMotion />
-              <GlassChrome />
               <PhraseFit />
               <ReleaseRemovedPages />
               <PerfHudGate />
@@ -923,7 +850,6 @@ function RootDocument() {
               <GalleryStickerWarmup />
               <IpadMenuMode />
               <PhoneLandscapeMenu />
-              <LiquidGlassDefs />
             </ZeusButtonProvider>
           </LoadGateProvider>
         </AuthProvider>

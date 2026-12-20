@@ -135,46 +135,6 @@
   word-break: normal;
 }
 
-/* The rider CTA is a standalone liquid-glass pressable. It carries the
-   `liquid-swipe-tabs` class so every pressed / held / WebGL state rule written
-   for the rail applies verbatim; only shape and layout are restated here. */
-
-.liquid-glass-action > .liquid-selection-lens {
-  border-radius: 999px;
-}
-
-/* At rest there is no selection to mark, so the lens only exists under a
-   finger — unlike the rail, where it tracks the active tab permanently. */
-.liquid-swipe-tabs.liquid-glass-action[data-liquid-initialized="true"] > .liquid-selection-lens {
-  opacity: 0;
-}
-
-.liquid-swipe-tabs.liquid-glass-action[data-liquid-pressed="true"] > .liquid-selection-lens {
-  opacity: 1;
-}
-
-/* 押したら拡大: the shader grows the material on its own, and the shell
-   follows so the whole control swells under the finger. Durations match the
-   rail exactly — a fast 0.12s snap on contact, then a slower 0.34s swell as
-   the press turns into a hold. */
-.liquid-glass-action[data-liquid-pressed="true"] {
-  border-color: color-mix(in srgb, var(--rider-tone) 62%, transparent);
-  scale: 1.022;
-  transition-duration: 0.12s, 0.12s, 0.12s;
-}
-
-.liquid-glass-action[data-liquid-held="true"] {
-  scale: 1.038;
-  transition-duration: 0.34s, 0.34s, 0.34s;
-}
-
-/* Let the refracted copy carry the label while the glass is over it, exactly
-   as the rail does for the tab under the lens. */
-
-.liquid-glass-action:focus-within {
-  border-color: var(--rider-tone);
-}
-
 .rider-line {
   display: flex;
   align-items: center;

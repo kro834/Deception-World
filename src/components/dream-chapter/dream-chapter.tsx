@@ -16,9 +16,7 @@ import { ScreeningEndedNotice } from "@/components/screening-ended";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
-import { bootLiquidGlassAfterPaint } from "@/lib/liquid/boot-after-paint";
-import { DreamLiquidOptics } from "./dream-liquid-optics";
-import { LiquidPointerGlow } from "@/components/world/liquid-rail";
+import { bootRailsAfterPaint } from "@/lib/liquid/boot-after-paint";
 import { settlePickupScroll } from "@/components/world/pickup-scroll-reset";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
@@ -666,16 +664,14 @@ function CharacterDialog({
       <div className="dream-dossier-shell">
         <button
           ref={closeRef}
-          className="dream-dossier-close ios26-glass"
+          className="dream-dossier-close dw-control-surface"
           type="button"
           aria-label="詳細資料を閉じる"
-          data-liquid-pointer="true"
           onClick={(event) => {
             onClose();
             if (event.detail !== 0) event.currentTarget.blur();
           }}
         >
-          <LiquidPointerGlow />
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -991,16 +987,14 @@ function DolminenceDialog({
       <div className="dream-dossier-shell" style={{ ["--dream-accent" as string]: record.accent }}>
         <button
           ref={closeRef}
-          className="dream-dossier-close ios26-glass"
+          className="dream-dossier-close dw-control-surface"
           type="button"
           aria-label="機密資料を閉じる"
-          data-liquid-pointer="true"
           onClick={(event) => {
             onClose();
             if (event.detail !== 0) event.currentTarget.blur();
           }}
         >
-          <LiquidPointerGlow />
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -1324,9 +1318,9 @@ export function DreamChapter() {
 
   useEffect(() => {
     document.documentElement.dataset.dreamChapter = "true";
-    const disposeGlass = bootLiquidGlassAfterPaint();
+    const disposeRails = bootRailsAfterPaint();
     return () => {
-      disposeGlass();
+      disposeRails();
       delete document.documentElement.dataset.dreamChapter;
     };
   }, []);
@@ -1750,7 +1744,6 @@ export function DreamChapter() {
       <SideMenuLayer context="movie" open={menuOpen} onOpenChange={setMenuOpen} />
 
       <DreamSectionNav />
-      <DreamLiquidOptics pageRef={pageRef} />
 
       <section
         ref={heroRef}
@@ -1994,8 +1987,7 @@ export function DreamChapter() {
                 aria-controls="dream-poster-panel"
                 aria-selected={posterIndex === index}
                 tabIndex={posterIndex === index ? 0 : -1}
-                className={`ios26-glass${posterIndex === index ? " is-active" : ""}`}
-                data-liquid-pointer="true"
+                className={`dw-control-surface${posterIndex === index ? " is-active" : ""}`}
                 onClick={(event) => {
                   cancelShuffle();
                   selectPoster(index);
@@ -2025,7 +2017,6 @@ export function DreamChapter() {
                     [next]?.focus();
                 }}
               >
-                <LiquidPointerGlow />
                 <img
                   src={`/dream-chapter-poster-thumb-${String(index + 1).padStart(2, "0")}.jpeg`}
                   {...dreamPosterTab(index, poster.width / poster.height)}
@@ -2042,8 +2033,7 @@ export function DreamChapter() {
           <div className="dream-poster-controls" aria-label="ポスター操作">
             <button
               type="button"
-              className="dream-poster-shuffle ios26-glass"
-              data-liquid-pointer="true"
+              className="dream-poster-shuffle dw-control-surface"
               aria-label="ポスターをシャッフル"
               aria-disabled={posterShuffling}
               aria-busy={posterShuffling}
@@ -2053,14 +2043,12 @@ export function DreamChapter() {
                 if (event.detail !== 0) event.currentTarget.blur();
               }}
             >
-              <LiquidPointerGlow />
               <span>SHUFFLE</span>
               <b aria-hidden="true">↝</b>
             </button>
             <button
               type="button"
-              className="dream-poster-reset ios26-glass"
-              data-liquid-pointer="true"
+              className="dream-poster-reset dw-control-surface"
               aria-label="最初のポスターへ戻す"
               onClick={(event) => {
                 cancelShuffle();
@@ -2068,14 +2056,12 @@ export function DreamChapter() {
                 if (event.detail !== 0) event.currentTarget.blur();
               }}
             >
-              <LiquidPointerGlow />
               <span>RESET</span>
               <b aria-hidden="true">01</b>
             </button>
             <button
               type="button"
-              className="dream-poster-lock ios26-glass"
-              data-liquid-pointer="true"
+              className="dream-poster-lock dw-control-surface"
               aria-label={
                 posterLocked
                   ? "ポスターを固定解除して自動切替を再開"
@@ -2088,7 +2074,6 @@ export function DreamChapter() {
                 if (event.detail !== 0) event.currentTarget.blur();
               }}
             >
-              <LiquidPointerGlow />
               <span>{posterLocked ? "UNLOCK" : "LOCK"}</span>
               <b aria-hidden="true">{posterLocked ? "◇" : "◆"}</b>
             </button>
@@ -2129,8 +2114,7 @@ export function DreamChapter() {
               <button
                 id={`dream-character-${item.id}`}
                 type="button"
-                className="ios26-glass"
-                data-liquid-pointer="true"
+                className="dw-control-surface"
                 onClick={(event) => {
                   characterTriggerRef.current = event.currentTarget;
                   setCharacterOpenedByKeyboard(event.detail === 0);
@@ -2140,7 +2124,6 @@ export function DreamChapter() {
                 }}
                 aria-label={`${item.name} 人物資料を開く`}
               >
-                <LiquidPointerGlow />
                 <img
                   src={item.portrait}
                   {...dossierImage(item.portrait)}
@@ -2304,8 +2287,7 @@ export function DreamChapter() {
               <button
                 id={`dream-dolminence-${record.id}`}
                 type="button"
-                className="ios26-glass"
-                data-liquid-pointer="true"
+                className="dw-control-surface"
                 onClick={(event) => {
                   dolminenceTriggerRef.current = event.currentTarget;
                   setDolminenceOpenedByKeyboard(event.detail === 0);
@@ -2315,7 +2297,6 @@ export function DreamChapter() {
                 }}
                 aria-label={`${record.name} 機密記録を開く`}
               >
-                <LiquidPointerGlow />
                 <img
                   src={record.image}
                   {...dossierImage(record.image)}

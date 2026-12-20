@@ -157,8 +157,8 @@ test("dossier form hashes bypass the delayed top reset after route arrival", () 
 test("episode selection and the single-tap plus remain sibling controls", () => {
   assert.match(worldHome, /className="episode-card-select"/);
   assert.match(worldHome, /ep\.pickups\?\.length \? " has-pickup"/);
-  assert.match(worldHome, /className="episode-pickup-plus ios26-glass"/);
-  assert.match(worldHome, /data-liquid-pointer="true"/);
+  assert.match(worldHome, /className="episode-pickup-plus dw-control-surface"/);
+  assert.doesNotMatch(worldHome, /data-liquid-pointer/);
   assert.match(worldHome, /<UiVectorIcon kind="plus" size=\{23\} \/>/);
   assert.match(worldHome, /aria-controls="episode-pickup-dialog"/);
   assert.doesNotMatch(
@@ -266,12 +266,10 @@ test("every pickup opens its matching dossier without leaving the dialog behind"
   );
 });
 
-test("the plus and dialog include desktop and iPhone-specific Liquid Glass layout", () => {
+test("the plus and dialog include desktop and iPhone-specific layout", () => {
   assert.match(baseStyles, /\.episode-pickup-plus \{/);
-  assert.match(
-    baseStyles,
-    /\.episode-pickup-plus\[data-liquid-pointer\],[\s\S]*?\.episode-pickup-close\[data-liquid-pointer\][\s\S]*?position: absolute/,
-  );
+  assert.match(baseStyles, /\.episode-pickup-plus \{[^}]*position: absolute/);
+  assert.match(baseStyles, /\.episode-pickup-close \{[^}]*position: absolute/);
   assert.match(baseStyles, /backdrop-filter: blur\(18px\) saturate\(170%\)/);
   assert.match(baseStyles, /\.episode-pickup-dialog::backdrop/);
   assert.match(
@@ -291,27 +289,10 @@ test("the plus and dialog include desktop and iPhone-specific Liquid Glass layou
   assert.match(mobileStyles, /\.episode-pickup-dialog::backdrop \{[\s\S]*?blur\(6px\)/);
 });
 
-test("the shared pointer light cannot displace episode or sticky dialog controls", () => {
-  const sharedHost = interactionStyles.indexOf("[data-liquid-pointer]:not(.side-panel)");
-  const episodeOverride = interactionStyles.indexOf(".episode-pickup-plus[data-liquid-pointer]");
-  const nightmareOverride = interactionStyles.indexOf(
-    ".rider-nightmare-dialog-close[data-liquid-pointer]",
-  );
-
-  assert.notEqual(sharedHost, -1);
-  assert.ok(
-    episodeOverride > sharedHost,
-    "episode controls must override the shared relative host",
-  );
-  assert.ok(nightmareOverride > sharedHost, "sticky close must override the shared relative host");
-  assert.match(
-    interactionStyles.slice(episodeOverride),
-    /\.episode-pickup-plus\[data-liquid-pointer\],[\s\S]*?\.episode-pickup-close\[data-liquid-pointer\][\s\S]*?position: absolute/,
-  );
-  assert.match(
-    interactionStyles.slice(nightmareOverride),
-    /\.rider-nightmare-dialog-close\[data-liquid-pointer\][\s\S]*?position: sticky/,
-  );
+test("dialog controls keep their positions without a pointer light host", () => {
+  assert.doesNotMatch(interactionStyles, /data-liquid-pointer|liquid-pointer-glow/);
+  const nightmare = readFileSync(new URL("../src/styles-world/15.css", import.meta.url), "utf8");
+  assert.match(nightmare, /\.rider-nightmare-dialog-close \{[^}]*position: sticky/);
 });
 
 test("iPhone episode images stay inside their column and leave every title fully visible", () => {

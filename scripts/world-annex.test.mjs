@@ -270,15 +270,16 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // Owner (2026-10-30): film composition removes two decorative HUD layers; original copy and records stay.
     // Owner 2026-10-31: original artwork stage replaces the hero composition only.
     // 2026-11-25: focus and retry are scoped to the decoded poster layers.
-    markup: "259986b760c635f1f820e6c8daaa8733fef03c2ae87922d8c873a040856b31e2",
+    // 2026-12-20: remove the pointer overlays and use the plain rail indicator.
+    markup: "8b2e8c799b4c1ef4c33c42db8c63fb5079cc5a681107da1d42a36f6605f373f6",
   });
-  // Both values are independently pinned from pre-stage HEAD 95eb55fe.
+  // Hero words retain the baseline; the surrounding controls no longer include the decorative overlay.
   // The new error status is functional copy. All previously visible hero words
   // and every JSX node outside the hero keep their independent pins.
   const posterError = '<span role="status">画像を読み込めませんでした。</span>';
   assert.equal(preservedHomeView.split(posterError).length, 2);
   assert.deepEqual(worldArtworkBoundaryContract(preservedHomeView.replace(posterError, "")), {
-    outsideHero: "0846d3f5626222597db807efc886d312cb22802c671d5524ddae2c0cb65a35a2",
+    outsideHero: "d7154742016b12921968043890f23d23b5c3e8dc4b5011f6534c963ca6a2323a",
     heroWords: "2f6895ba018c5cf288f07508185eb1498d475b231a0930f85540b12d7f4d2825",
   });
   // The WorldAnnexRiders hook stays where it was (this file is pinned), but

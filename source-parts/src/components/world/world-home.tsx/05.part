@@ -71,8 +71,7 @@
               </strong>
             </h1>
             <div className="world-stage-actions">
-              <a className="primary-action ios26-glass" href="#story" data-liquid-pointer="true">
-                <LiquidPointerGlow />
+              <a className="primary-action dw-control-surface" href="#story">
                 <span>ENTER THE WORLD</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5 12h13M13 6l6 6-6 6" />

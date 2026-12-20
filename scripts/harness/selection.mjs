@@ -242,7 +242,7 @@ const localProductionChecks = [
     id: "liquid-glass-recovery",
     match:
       /^src\/(?:routes\/__root\.tsx|components\/(?:world\/world-chrome|button-style-toggle|liquid-glass-defs)\.tsx|lib\/button-style\.js|styles-liquid-glass(?:-[^/]+)?\.css)$/,
-    // The verifier reads one BROWSER and injects CSS failures into a local build.
+    // Keep both engines checking that old saved values cannot restore the retired option.
     env: { GLASS_CASES: "" },
     variants: [
       { env: { BROWSER: "chromium" } },

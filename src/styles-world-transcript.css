@@ -25,7 +25,7 @@
 
   .site-shell.film-edition.mirage-edition
     .world-column-tabs.liquid-swipe-tabs
-    > .liquid-rail-surface {
+    > .rail-track-fill {
     border-radius: 34px !important;
   }
 

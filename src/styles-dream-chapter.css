@@ -617,7 +617,7 @@ html[data-page-scrolled] .dream-site-header {
     opacity 180ms ease;
 }
 
-.dream-poster-controls button > :not(.liquid-pointer-glow) {
+.dream-poster-controls button > * {
   position: relative;
   z-index: 2;
 }
@@ -678,10 +678,6 @@ html[data-page-scrolled] .dream-site-header {
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
     0 0 0 1px rgba(255, 181, 67, 0.08),
     0 14px 36px rgba(0, 0, 0, 0.27);
-}
-
-.dream-poster-controls button:not([aria-disabled="true"])[data-liquid-pointer-pressed="true"] {
-  transform: translateZ(0) scale(0.975);
 }
 
 .dream-poster-controls button:disabled {
@@ -819,40 +815,6 @@ html[data-page-scrolled] .dream-site-header {
   transition:
     transform 360ms var(--dream-spring),
     box-shadow 300ms ease;
-}
-
-.dream-character-grid button::after,
-.dream-dolminence-grid button::after,
-.dream-poster-thumbnails button::after,
-.dream-dossier-close::after {
-  content: "";
-  position: absolute;
-  z-index: 8;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    circle 148px at var(--liquid-pointer-x, 50%) var(--liquid-pointer-y, 50%),
-    rgba(255, 255, 255, 0.24),
-    color-mix(in srgb, var(--dream-accent, var(--dream-blue)) 13%, transparent) 38%,
-    transparent 68%
-  );
-  mix-blend-mode: screen;
-  transition: opacity 220ms ease;
-}
-
-.dream-character-grid button[data-liquid-pointer-active="true"]::after,
-.dream-dolminence-grid button[data-liquid-pointer-active="true"]::after,
-.dream-poster-thumbnails button[data-liquid-pointer-active="true"]::after,
-.dream-dossier-close[data-liquid-pointer-active="true"]::after {
-  opacity: 0.75;
-}
-
-.dream-character-grid button[data-liquid-pointer-pressed="true"],
-.dream-dolminence-grid button[data-liquid-pointer-pressed="true"] {
-  transform: translateZ(0) scale(0.992);
-  transition-duration: 110ms;
 }
 
 .dream-character-grid button:focus:not(:focus-visible),
@@ -1222,7 +1184,7 @@ html[data-page-scrolled] .dream-site-header {
     #070a12;
 }
 
-.dream-dossier-dialog .dream-dossier-close[data-liquid-pointer] {
+.dream-dossier-dialog .dream-dossier-close.dw-control-surface {
   position: fixed;
   z-index: 100;
   top: max(18px, env(safe-area-inset-top));

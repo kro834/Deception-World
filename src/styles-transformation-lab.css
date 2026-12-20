@@ -998,12 +998,6 @@
   overflow: hidden;
   pointer-events: none;
 }
-html[data-button-style="liquid"] .lab-seek-rail {
-  top: auto;
-  bottom: 0;
-  height: 4px;
-  transform: none;
-}
 .lab-seek-fill {
   display: block;
   position: absolute;
@@ -1043,27 +1037,27 @@ html[data-button-style="liquid"] .lab-seek-rail {
   margin: 0;
   accent-color: rgb(var(--lab-gauge-rgb));
 }
-html:not([data-button-style="liquid"]) .lab-seek input {
+html:root .lab-seek input {
   background: transparent;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
 }
-html:not([data-button-style="liquid"]) .lab-seek input::-webkit-slider-runnable-track {
+html:root .lab-seek input::-webkit-slider-runnable-track {
   height: 10px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
   box-shadow: none;
 }
-html:not([data-button-style="liquid"]) .lab-seek input::-moz-range-track {
+html:root .lab-seek input::-moz-range-track {
   height: 10px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
   box-shadow: none;
 }
-html:not([data-button-style="liquid"]) .lab-seek input::-webkit-slider-thumb {
+html:root .lab-seek input::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   margin-top: -6px;
@@ -1079,7 +1073,7 @@ html:not([data-button-style="liquid"]) .lab-seek input::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
 }
-html:not([data-button-style="liquid"]) .lab-seek input::-moz-range-thumb {
+html:root .lab-seek input::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border: 1.5px solid #ffffff;

@@ -399,7 +399,7 @@ export function FarFromSaga() {
     const rail = stageTabsRef.current;
     const panel = stagePanelRef.current;
     if (!rail || !panel) return;
-    const lens = rail.querySelector<HTMLElement>(":scope > .liquid-selection-lens");
+    const lens = rail.querySelector<HTMLElement>(":scope > .rail-indicator");
     let shown: string | null = null;
     const sync = () => {
       const tabs = [...rail.querySelectorAll<HTMLElement>(':scope > button[role="tab"]')];

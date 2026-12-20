@@ -1,273 +1,3 @@
-      }
-      const decay = Math.exp(-elapsed / 72);
-      this.velocity.x *= decay; this.velocity.y *= decay;
-    }
-
-    const g = this.geometry;
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    gl.disable(gl.SCISSOR_TEST);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    this.applyScissor(gl, g);
-    gl.useProgram(this.program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    gl.enableVertexAttribArray(this.loc);
-    gl.vertexAttribPointer(this.loc, 2, gl.FLOAT, false, 0, 0);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texture);
-    gl.uniform1i(this.uniform('u_texture'), 0);
-    gl.uniform2f(this.uniform('u_canvas_size'), this.canvas.width, this.canvas.height);
-    gl.uniform2f(this.uniform('u_root_size'), this.rootWidth, this.rootHeight);
-    gl.uniform4f(this.uniform('u_lens'), g.x + g.width / 2, g.y + g.height / 2, g.width / 2, g.height / 2);
-    gl.uniform2f(this.uniform('u_pointer'), this.pointer.x, this.pointer.y);
-    gl.uniform2f(this.uniform('u_velocity'), this.velocity.x, this.velocity.y);
-    gl.uniform3f(this.uniform('u_accent'), this.accent[0], this.accent[1], this.accent[2]);
-    gl.uniform1f(this.uniform('u_dpr'), this.dpr);
-    gl.uniform1f(this.uniform('u_overscan'), this.overscan);
-    gl.uniform1f(this.uniform('u_phase'), this.phase);
-    gl.uniform1f(this.uniform('u_corner_radius'), this.cornerRadius);
-    gl.uniform2f(this.uniform('u_press_expansion'), this.pressExpansion.x, this.pressExpansion.y);
-    gl.uniform2f(this.uniform('u_held_expansion'), this.heldExpansion.x, this.heldExpansion.y);
-    gl.uniform2f(this.uniform('u_drag_expansion'), this.dragExpansion.x, this.dragExpansion.y);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.disable(gl.SCISSOR_TEST);
-    if (!this.releasing && this.phase > 0.001) root.dataset.liquidWebglActive = 'true';
-
-    const moving = this.targetPhase > 0 && Math.hypot(this.velocity.x, this.velocity.y) > 0.012;
-    if (this.phase !== this.targetPhase || moving || settling) { this.schedule(); return; }
-    if (this.phase === 0) { root.dataset.liquidWebglActive = 'false'; this.releasing = false; this.lastTime = 0; }
-  }
-}
-
-let renderer = null;
-function getRenderer() {
-  if (!renderer) renderer = new GlassRenderer();
-  return renderer;
-}
-
-// ── Swipe rail ───────────────────────────────────────────────────────────────
-function initRail(root) {
-  if (!root) return function () {};
-  if (root.dataset.liquidBound === "true") return root.__liquidDispose || function () {};
-  root.dataset.liquidBound = "true";
-  const events = new AbortController();
-  const on = (target, name, handler) => target.addEventListener(name, handler, { signal: events.signal });
-  let disposed = false;
-  const lens = root.querySelector(':scope > .liquid-selection-lens');
-  const usesTranslate = lens && 'translate' in lens.style && root.classList.contains('form-slider') &&
-    root.closest('.rxs-rexonance-page');
-  // WebKit can strand a compositor transition on the previous tab even
-  // with the correct inline destination. Own just this 80ms slide so an
-  // interrupted selection starts at the last painted position.
-  let slideFrame = 0, slideEnd = null, lensX, lensY, goalX, goalY;
-  const place = (x, y) => {
-    lensX = x;
-    lensY = y;
-    lens.style.translate = x.toFixed(2) + 'px ' + y.toFixed(2) + 'px';
-  };
-  const moveLens = ({ x, y }, animate = false) => {
-    if (!usesTranslate) {
-      lens.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
-      return;
-    }
-    if (animate && x === goalX && y === goalY && slideFrame) return;
-    clearTimeout(slideEnd);
-    if (slideFrame) cancelAnimationFrame(slideFrame);
-    slideFrame = 0;
-    goalX = x;
-    goalY = y;
-    if (!animate || lensX === undefined || (lensX === x && lensY === y) || reduce() || disposed)
-      return place(x, y);
-    const start = performance.now(), fromX = lensX, fromY = lensY;
-    // WebKit can suspend rAF while keyboard focus crosses a long page.
-    // The final value is still due after 80ms even without another frame.
-    slideEnd = setTimeout(() => {
-      if (slideFrame) cancelAnimationFrame(slideFrame);
-      slideFrame = 0;
-      if (!disposed) place(x, y);
-    }, 80);
-    const slide = (now) => {
-      slideFrame = 0;
-      if (disposed) return;
-      const t = clamp((now - start) / 80, 0, 1);
-      if (t === 1 || reduce()) {
-        clearTimeout(slideEnd);
-        return place(x, y);
-      }
-      place(mix(fromX, x, t), mix(fromY, y, t));
-      slideFrame = requestAnimationFrame(slide);
-    };
-    slideFrame = requestAnimationFrame(slide);
-  };
-  const glow = root.querySelector('.liquid-contact-glow');
-  const reflection = root.querySelector('.liquid-contact-reflection');
-  const lensReflection = root.querySelector('.liquid-lens-reflection');
-  const riderStatus = root.parentElement?.querySelector('[data-rider-selection-status]');
-  const statusRest = riderStatus?.textContent;
-  const tabs = () => [...root.querySelectorAll(':scope > button[role="tab"]')];
-  let gesture = null, holdTimer = null, moveFrame = null, pending = null;
-  let lensGeometry = null;
-  let active = tabs().findIndex(t => t.getAttribute('aria-selected') === 'true');
-  if (active < 0) active = 0;
-
-  const syncTabState = (i) => {
-    tabs().forEach((tab, index) => {
-      const selected = index === i;
-      if (tab.getAttribute('aria-selected') !== String(selected)) tab.setAttribute('aria-selected', String(selected));
-      tab.classList.toggle('is-active', selected);
-      const tabIndex = selected ? 0 : -1;
-      if (tab.tabIndex !== tabIndex) tab.tabIndex = tabIndex;
-    });
-  };
-  syncTabState(active);
-
-  const reduce = () => mq(REDUCED_MOTION).matches;
-  const measure = () => {
-    const rr = root.getBoundingClientRect();
-    const sx = rr.width / Math.max(root.offsetWidth, 1) || 1;
-    const sy = rr.height / Math.max(root.offsetHeight, 1) || 1;
-    return tabs().map(t => {
-      const r = t.getBoundingClientRect();
-      return { x: (r.left - rr.left) / sx, y: (r.top - rr.top) / sy, width: r.width / sx, height: r.height / sy };
-    });
-  };
-  // The lens's size as plain numbers, for the glass option's hold swell
-  // (styles-liquid-glass-controls.css, section 6): CSS cannot divide by a
-  // length. Written only with the size itself; nothing reads it back.
-  const sizeLens = (g) => {
-    lens.style.setProperty('--liquid-lens-wn', g.width.toFixed(1));
-    lens.style.setProperty('--liquid-lens-hn', g.height.toFixed(1));
-  };
-  // With the glass option the held lens swells well past the rail
-  // (1 + min(0.5, 44 / w) across, 1 + min(0.6, 34 / h) up and down: the
-  // sheet's formula). Near an ancestor that clips (the 六詠 panel, the
-  // column card) it would be cut, so it is nudged inward by the overflow,
-  // as --liquid-lens-dx / -dy (the sheet translates the decorative surface;
-  // the lens's own box, which the drag places, never moves). The room is
-  // read once per press, with the press's own measurements.
-  const glassOn = () => document.documentElement?.getAttribute?.('data-button-style') === 'liquid';
-  const roomAround = (rect) => {
-    let l = 0, t = 0, r = window.innerWidth, b = window.innerHeight;
-    for (let n = root.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
-      const cs = getComputedStyle(n);
-      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || /paint|strict|content/.test(cs.contain)) {
-        const q = n.getBoundingClientRect();
-        l = Math.max(l, q.left + n.clientLeft); t = Math.max(t, q.top + n.clientTop);
-        r = Math.min(r, q.left + n.clientLeft + (n.clientWidth || q.width));
-        b = Math.min(b, q.top + n.clientTop + (n.clientHeight || q.height));
-      }
-      if (cs.position === 'fixed') break;
-    }
-    return { l: rect.left - l, t: rect.top - t, r: r - rect.right, b: b - rect.bottom };
-  };
-  const nudgeLens = (g) => {
-    const room = gesture?.room;
-    if (!lens || !room || !g) return;
-    const hx = g.width * Math.min(0.5, 44 / Math.max(1, g.width)) / 2;
-    const hy = g.height * Math.min(0.6, 34 / Math.max(1, g.height)) / 2;
-    const shift = (over0, over1) => (over0 > 0 && over1 > 0 ? (over0 - over1) / 2 : over0 > 0 ? over0 : over1 > 0 ? -over1 : 0);
-    const dx = shift(hx + 2 - (room.l + g.x), hx + 2 - (room.r + root.offsetWidth - g.x - g.width));
-    const dy = shift(hy + 2 - (room.t + g.y), hy + 2 - (room.b + root.offsetHeight - g.y - g.height));
-    lens.style.setProperty('--liquid-lens-dx', dx.toFixed(1) + 'px');
-    lens.style.setProperty('--liquid-lens-dy', dy.toFixed(1) + 'px');
-  };
-  const settle = (i, geos = measure()) => {
-    const g = geos[i]; if (!g || !lens) return;
-    lensGeometry = g;
-    // Read the available space before changing the lens styles, avoiding
-    // another read-after-write layout inside the same settle.
-    const clientWidth = root.clientWidth, clientHeight = root.clientHeight;
-    const spareX = Math.max(0, Math.min(...geos.map(box => Math.min(box.x, clientWidth - box.x - box.width))) - 1) * 2;
-    const spareY = Math.max(0, Math.min(...geos.map(box => Math.min(box.y, clientHeight - box.y - box.height))) - 1) * 2;
-    lens.style.width = g.width.toFixed(2) + 'px';
-    lens.style.height = g.height.toFixed(2) + 'px';
-    moveLens(g, !gesture);
-    sizeLens(g);
-    nudgeLens(g);
-    // Enlarge visibly without resizing the hit target or crossing the shell.
-    lens.style.setProperty('--liquid-held-scale-x', String(1 + Math.min(20, spareX) / Math.max(1, g.width)));
-    lens.style.setProperty('--liquid-held-scale-y', String(1 + Math.min(16, spareY) / Math.max(1, g.height)));
-    lens.style.removeProperty('scale');
-    root.dataset.liquidInitialized = 'true';
-    if (getRenderer().isActive(root)) getRenderer().setGeometry(g);
-  };
-  const select = (i, focus = false) => {
-    const list = tabs();
-    if (!list.length) return;
-    const next = clamp(i, 0, list.length - 1);
-    // A controlled tab can roll back while the finger still owns the lens.
-    const selected = list.findIndex(t => t.getAttribute('aria-selected') === 'true');
-    const changed = next !== (selected < 0 ? active : selected);
-    active = next;
-    syncTabState(active);
-    if (changed) root.dispatchEvent(new CustomEvent('railselect', { detail: { index: active } }));
-    if (focus) list[active].focus({ preventScroll: true });
-  };
-  let contactIndex = null;
-  const setContact = (i) => {
-    if (contactIndex === i) return;
-    contactIndex = i;
-    tabs().forEach((t, k) => {
-      if (k === i) t.setAttribute('data-liquid-contact', 'true');
-      else t.removeAttribute('data-liquid-contact');
-    });
-    if (riderStatus) {
-      const name = i === null ? null : tabs()[i]?.getAttribute('data-rider-name');
-      riderStatus.textContent = name ? `${name}を選択中。指を離して決定。` : statusRest;
-    }
-  };
-  const contact = (cx, cy) => {
-    if (!gesture) return;
-    const r = gesture.rect;
-    const sx = gesture.sx;
-    const sy = gesture.sy;
-    const lx = (cx - r.left) / sx, ly = (cy - r.top) / sy;
-    if (getRenderer().isActive(root)) getRenderer().setContact({ x: lx, y: ly }, { x: gesture.vx, y: gesture.vy });
-    if (root.dataset.liquidWebglActive === 'true' || !glow) return;
-    glow.style.transform = 'translate3d(' + (lx - 66).toFixed(1) + 'px,' + (ly - 66).toFixed(1) + 'px,0)';
-    if (reflection) {
-      const tilt = clamp(gesture.vx * 7, -9, 9);
-      reflection.style.transform = 'translate3d(' + (lx - 38).toFixed(1) + 'px,' + (ly - 14).toFixed(1) + 'px,0) rotate(' + tilt.toFixed(1) + 'deg)';
-    }
-    if (lensReflection && lensGeometry) {
-      lensReflection.style.transform = 'translate3d(' + (lx - lensGeometry.x - 34).toFixed(1) + 'px,' + (ly - lensGeometry.y - 11).toFixed(1) + 'px,0)';
-    }
-  };
-  const reset = () => {
-    root.dataset.liquidDragging = 'false';
-    root.dataset.liquidPressed = 'false';
-    root.dataset.liquidHeld = 'false';
-    setContact(null);
-    if (getRenderer().isActive(root)) getRenderer().setPhase('rest');
-    clearTimeout(holdTimer);
-  };
-  const lockScroll = root.classList.contains('liquid-swipe-tabs') || root.classList.contains('rider-tabs');
-  // The rider grid covers most of a phone's width in the middle of the page,
-  // so on touch it is a page-scroll surface first (touch-action: pan-y,
-  // styles-frosted-controls.css). A swipe that starts on it scrolls the page
-  // natively: a light outline acknowledges contact, but nothing is measured
-  // or locked until a long press engages. Only then does the finger own the rail, and dragging across the
-  // tabs selects as before. A quick tap still selects the tapped tab. Mouse
-  // and pen keep the immediate press-and-drag.
-  const holdToDrag = root.classList.contains('rider-tabs');
-  const TOUCH_HOLD_MS = 220;
-  const TOUCH_SLOP = 11;
-  let releasePageLock = null;
-  const lockPage = () => {
-    if (!lockScroll || releasePageLock) return;
-    releasePageLock = acquireViewportScrollLock({ rail: true });
-  };
-  const unlockPage = () => {
-    releasePageLock?.();
-    releasePageLock = null;
-  };
-  // An armed touch owns only its contact outline. Release it when the
-  // browser takes the finger for a page scroll, without ever locking the page.
-  const disarm = (suppressClick = false) => {
-    if (suppressClick) swallowClick = true;
-    clearTimeout(holdTimer);
-    delete root.dataset.liquidArmed;
-    tabs().forEach(t => t.removeAttribute('data-liquid-arming'));
-    gesture = null;
-    pending = null;
   };
   const cancel = () => {
     if (gesture) swallowClick = true;
@@ -281,28 +11,171 @@ function initRail(root) {
     pending = null;
     if (moveFrame !== null) cancelAnimationFrame(moveFrame);
     moveFrame = null;
-    stretch(0, 0);
     reset();
     unlockPage();
     if (wasActive) settle(active);
-  };
-
-  // The glass option's droplet stretches along its travel and thins across
-  // it, as the selection lens of a native tab bar does when dragged fast:
-  // the finger's smoothed velocity (px/ms) as -1..1 on each axis, which the
-  // sheet turns into a scale on the decorative surface (never the lens box,
-  // which the drag places). Written once per processed move.
-  const stretch = (vx, vy) => {
-    if (!lens) return;
-    lens.style.setProperty('--liquid-lens-vx', clamp(vx / 1.6, -1, 1).toFixed(2));
-    lens.style.setProperty('--liquid-lens-vy', clamp(vy / 1.6, -1, 1).toFixed(2));
   };
 
   const process = () => {
     moveFrame = null;
     if (!gesture || !pending) return;
     const m = pending; pending = null;
-    const dt = Math.max(1, m.t - gesture.lastT);
-    const ivx = (m.x - gesture.lastX) / dt, ivy = (m.y - gesture.lastY) / dt;
-    const blend = 1 - Math.exp(-dt / 24);
-    gesture.vx = Math.sign(ivx) !== Math.sign(gesture.vx) ? ivx : mix(gesture.vx, ivx, blend);
+    // Only a free-scrolling horizontal rail uses fling velocity on release.
+    if (!lockScroll) {
+      const dt = Math.max(1, m.t - gesture.lastT);
+      const vx = (m.x - gesture.lastX) / dt;
+      gesture.vx = Math.sign(vx) !== Math.sign(gesture.vx) ? vx : mix(gesture.vx, vx, 1 - Math.exp(-dt / 24));
+      gesture.lastX = m.x;
+      gesture.lastT = m.t;
+    }
+    if (gesture.axis === 'pending') return;
+
+    if (lockScroll) {
+      const startGeo = gesture.geos[gesture.start];
+      const px = gesture.linearAxis === 'vertical' ? startGeo.x + startGeo.width / 2 : (m.x - gesture.rect.left) / gesture.sx - (gesture.grabX || 0);
+      const py = gesture.linearAxis === 'horizontal' ? startGeo.y + startGeo.height / 2 : (m.y - gesture.rect.top) / (gesture.sy || 1) - (gesture.grabY || 0);
+      const geos = gesture.geos;
+      const preview = nearestTab(px, py, geos);
+      gesture.raw = preview;
+      setContact(preview);
+      const g = geos[preview];
+      const lw = g.width, lh = g.height;
+      const insetX = (Number(indicator?.style.getPropertyValue('--liquid-held-scale-x') || 1) - 1) * lw / 2 + 1;
+      const insetY = (Number(indicator?.style.getPropertyValue('--liquid-held-scale-y') || 1) - 1) * lh / 2 + 1;
+      const geo = {
+        x: clamp(px - lw / 2, insetX, Math.max(insetX, root.clientWidth - lw - insetX)),
+        y: clamp(py - lh / 2, insetY, Math.max(insetY, root.clientHeight - lh - insetY)),
+        width: lw,
+        height: lh,
+      };
+      if (indicator) {
+        const width = geo.width.toFixed(2) + 'px', height = geo.height.toFixed(2) + 'px';
+        if (indicator.style.width !== width) indicator.style.width = width;
+        if (indicator.style.height !== height) indicator.style.height = height;
+        moveIndicator(geo);
+      }
+      return;
+    }
+
+    const px = (m.x - gesture.rect.left) / gesture.sx;
+    const geos = gesture.geos, last = geos.length - 1;
+    let raw = 0;
+    for (let i = 0; i <= last; i++) {
+      const c = geos[i].x + geos[i].width / 2;
+      if (px <= c) { raw = i === 0 ? 0 : i - 1 + (px - (geos[i - 1].x + geos[i - 1].width / 2)) / (c - (geos[i - 1].x + geos[i - 1].width / 2)); break; }
+      raw = i;
+    }
+    raw = clamp(raw, 0, last);
+    const lo = Math.floor(raw), hi = Math.min(last, Math.ceil(raw)), t = raw - lo;
+    const from = geos[lo], to = geos[hi];
+    const g = {
+      x: mix(from.x, to.x, t), y: mix(from.y, to.y, t),
+      width: mix(from.width, to.width, t), height: mix(from.height, to.height, t),
+    };
+    gesture.raw = raw;
+    const preview = clamp(Math.round(raw), 0, last);
+    setContact(preview);
+    if (indicator) {
+      const width = g.width.toFixed(2) + 'px', height = g.height.toFixed(2) + 'px';
+      if (indicator.style.width !== width) indicator.style.width = width;
+      if (indicator.style.height !== height) indicator.style.height = height;
+      moveIndicator(g);
+    }
+  };
+
+  // Rider grid, touch: note the contact and wait for the hold.
+  const arm = (e) => {
+    const target = e.target.closest('button[role="tab"]');
+    if (!target || !root.contains(target)) return;
+    gesture = {
+      axis: 'pending', hold: 'armed', start: target ? tabs().indexOf(target) : -1, raw: 0, held: false,
+      pointerId: e.pointerId, pointerType: e.pointerType,
+      startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
+      geos: null, rect: null, sx: 1, sy: 1,
+    };
+    root.dataset.liquidArmed = 'true';
+    target.setAttribute('data-liquid-arming', 'true');
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(engage, TOUCH_HOLD_MS);
+  };
+  const tabAt = (x, y, rect, geos) => {
+    const sx = rect.width / Math.max(root.offsetWidth, 1) || 1;
+    const sy = rect.height / Math.max(root.offsetHeight, 1) || 1;
+    return nearestTab((x - rect.left) / sx, (y - rect.top) / sy, geos);
+  };
+  // The hold engaged: the finger owns the rail from here to release. Read
+  // every geometry first, while style is clean, then lock the page and show
+  // the held indicator on the pressed tab.
+  const engage = () => {
+    const g = gesture;
+    if (!g || g.hold !== 'armed') return;
+    const rect = root.getBoundingClientRect();
+    const geos = measure();
+    const start = g.start >= 0 ? g.start : tabAt(g.startX, g.startY, rect, geos);
+    const target = tabs()[start];
+    if (!target || !geos[start]) { disarm(); return; }
+    const sx = rect.width / Math.max(root.offsetWidth, 1) || 1;
+    const sy = rect.height / Math.max(root.offsetHeight, 1) || 1;
+    const first = geos[0];
+    const oneRow = geos.every(box => Math.abs(box.y - first.y) < 2);
+    const oneColumn = geos.every(box => Math.abs(box.x - first.x) < 2);
+    Object.assign(g, {
+      hold: 'engaged', held: true, axis: 'free', start, raw: start, geos, rect, sx, sy,
+      linearAxis: oneRow ? 'horizontal' : oneColumn ? 'vertical' : null,
+      // Pick up the indicator at the point the finger held, rather than snapping
+      // its centre under an off-centre press on the first move.
+      grabX: (g.lastX - rect.left) / sx - geos[start].x - geos[start].width / 2,
+      grabY: (g.lastY - rect.top) / sy - geos[start].y - geos[start].height / 2,
+    });
+    delete root.dataset.liquidArmed;
+    target.removeAttribute('data-liquid-arming');
+    settle(start, geos);
+    root.dataset.liquidPressed = 'true'; root.dataset.liquidHeld = 'true';
+    lockPage();
+    try { root.setPointerCapture(g.pointerId); } catch { /* Window handlers still release the lock. */ }
+    setContact(start);
+  };
+
+  on(root, 'pointerdown', (e) => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || gesture) return;
+    // A drag's click can target the capturing rail itself instead of a tab.
+    // That stale suppression must not consume a later, independent press.
+    swallowClick = false;
+    if (holdToDrag && e.pointerType === 'touch') { arm(e); return; }
+    const list = tabs();
+    let target = e.target.closest('button[role="tab"]');
+    let start = target ? list.indexOf(target) : -1;
+    if (start < 0) {
+      if (!lockScroll) return;
+      const rect0 = root.getBoundingClientRect();
+      const sx0 = rect0.width / Math.max(root.offsetWidth, 1) || 1;
+      const sy0 = rect0.height / Math.max(root.offsetHeight, 1) || 1;
+      start = nearestTab((e.clientX - rect0.left) / sx0, (e.clientY - rect0.top) / sy0, measure());
+      target = list[start];
+    }
+    if (start < 0 || !target) return;
+    const rect = root.getBoundingClientRect();
+    gesture = {
+      axis: 'pending', start, raw: start, held: false, pointerId: e.pointerId, pointerType: e.pointerType,
+      startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastT: e.timeStamp,
+      vx: 0, geos: measure(), rect,
+      sx: rect.width / Math.max(root.offsetWidth, 1) || 1,
+      sy: rect.height / Math.max(root.offsetHeight, 1) || 1,
+    };
+    root.dataset.liquidPressed = 'true'; root.dataset.liquidHeld = 'false';
+    // Own the gesture from contact until release, including the hold delay.
+    lockPage();
+    try { root.setPointerCapture(e.pointerId); } catch { /* Window handlers still release the lock. */ }
+    setContact(start);
+    // Move once on release (tap), or on hold, not on both down and up.
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      if (!gesture) return;
+      gesture.held = true; root.dataset.liquidHeld = 'true';
+      settle(gesture.start);
+    }, 105);
+  });
+
+  on(root, 'pointermove', (e) => {
+    if (!gesture || gesture.pointerId !== e.pointerId) return;
+    if (gesture.hold === 'armed') {

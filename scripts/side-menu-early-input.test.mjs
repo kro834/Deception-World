@@ -295,7 +295,6 @@ test("hydration without early input removes bootstrap listeners and keeps normal
   assert.equal(f.opener.blurs, 0);
   assert.equal(ui.node.props["aria-label"], "メニューを開く");
   assert.equal(ui.node.props["aria-controls"], "site-side-panel");
-  assert.equal(ui.node.props["data-liquid-pointer"], "true");
 });
 
 test("StrictMode layout and passive replay retain the packet and deliver it exactly once", () => {

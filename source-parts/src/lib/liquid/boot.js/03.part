@@ -1,203 +1,20 @@
-    gesture.vy = Math.sign(ivy) !== Math.sign(gesture.vy) ? ivy : mix(gesture.vy, ivy, blend);
-    gesture.lastX = m.x; gesture.lastY = m.y; gesture.lastT = m.t;
-    if (gesture.axis === 'pending') { contact(m.x, m.y); return; }
-
-    if (lockScroll) {
-      const startGeo = gesture.geos[gesture.start];
-      const px = gesture.linearAxis === 'vertical' ? startGeo.x + startGeo.width / 2 : (m.x - gesture.rect.left) / gesture.sx - (gesture.grabX || 0);
-      const py = gesture.linearAxis === 'horizontal' ? startGeo.y + startGeo.height / 2 : (m.y - gesture.rect.top) / (gesture.sy || 1) - (gesture.grabY || 0);
-      const geos = gesture.geos;
-      const preview = nearestTab(px, py, geos);
-      gesture.raw = preview;
-      setContact(preview);
-      const g = geos[preview];
-      const tab = tabs()[preview];
-      if (tab && getRenderer().isActive(root)) getRenderer().setAccent(getComputedStyle(tab).getPropertyValue('--liquid-accent').trim());
-      const lw = g.width, lh = g.height;
-      const insetX = (Number(lens?.style.getPropertyValue('--liquid-held-scale-x') || 1) - 1) * lw / 2 + 1;
-      const insetY = (Number(lens?.style.getPropertyValue('--liquid-held-scale-y') || 1) - 1) * lh / 2 + 1;
-      const geo = {
-        x: clamp(px - lw / 2, insetX, Math.max(insetX, root.clientWidth - lw - insetX)),
-        y: clamp(py - lh / 2, insetY, Math.max(insetY, root.clientHeight - lh - insetY)),
-        width: lw,
-        height: lh,
-      };
-      lensGeometry = geo;
-      if (lens) {
-        const width = geo.width.toFixed(2) + 'px', height = geo.height.toFixed(2) + 'px';
-        if (lens.style.width !== width) { lens.style.width = width; sizeLens(geo); }
-        if (lens.style.height !== height) { lens.style.height = height; sizeLens(geo); }
-        moveLens(geo);
-        nudgeLens(geo);
-        stretch(gesture.vx, gesture.vy);
-      }
-      if (getRenderer().isActive(root)) getRenderer().setGeometry(geo);
-      contact(m.x, m.y);
-      return;
-    }
-
-    const px = (m.x - gesture.rect.left) / gesture.sx;
-    const geos = gesture.geos, last = geos.length - 1;
-    let raw = 0;
-    for (let i = 0; i <= last; i++) {
-      const c = geos[i].x + geos[i].width / 2;
-      if (px <= c) { raw = i === 0 ? 0 : i - 1 + (px - (geos[i - 1].x + geos[i - 1].width / 2)) / (c - (geos[i - 1].x + geos[i - 1].width / 2)); break; }
-      raw = i;
-    }
-    raw = clamp(raw, 0, last);
-    const lo = Math.floor(raw), hi = Math.min(last, Math.ceil(raw)), t = raw - lo;
-    const from = geos[lo], to = geos[hi];
-    const g = {
-      x: mix(from.x, to.x, t), y: mix(from.y, to.y, t),
-      width: mix(from.width, to.width, t), height: mix(from.height, to.height, t),
-    };
-    lensGeometry = g;
-    gesture.raw = raw;
-    const preview = clamp(Math.round(raw), 0, last);
-    setContact(preview);
-    const tab = tabs()[preview];
-    if (tab && getRenderer().isActive(root)) getRenderer().setAccent(getComputedStyle(tab).getPropertyValue('--liquid-accent').trim());
-    if (lens) {
-      const width = g.width.toFixed(2) + 'px', height = g.height.toFixed(2) + 'px';
-      if (lens.style.width !== width) { lens.style.width = width; sizeLens(g); }
-      if (lens.style.height !== height) { lens.style.height = height; sizeLens(g); }
-      moveLens(g);
-      nudgeLens(g);
-      stretch(gesture.vx, 0);
-    }
-    if (getRenderer().isActive(root)) getRenderer().setGeometry(g);
-    contact(m.x, m.y);
-  };
-
-  // Rider grid, touch: note the contact and wait for the hold.
-  const arm = (e) => {
-    const target = e.target.closest('button[role="tab"]');
-    if (!target || !root.contains(target)) return;
-    gesture = {
-      axis: 'pending', hold: 'armed', start: target ? tabs().indexOf(target) : -1, raw: 0, held: false,
-      pointerId: e.pointerId, pointerType: e.pointerType,
-      startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, lastT: e.timeStamp,
-      vx: 0, vy: 0, geos: null, rect: null, sx: 1, sy: 1,
-    };
-    root.dataset.liquidArmed = 'true';
-    target.setAttribute('data-liquid-arming', 'true');
-    clearTimeout(holdTimer);
-    holdTimer = setTimeout(engage, TOUCH_HOLD_MS);
-  };
-  const tabAt = (x, y, rect, geos) => {
-    const sx = rect.width / Math.max(root.offsetWidth, 1) || 1;
-    const sy = rect.height / Math.max(root.offsetHeight, 1) || 1;
-    return nearestTab((x - rect.left) / sx, (y - rect.top) / sy, geos);
-  };
-  // The hold engaged: the finger owns the rail from here to release. Read
-  // every geometry first, while style is clean, then lock the page and show
-  // the held lens on the pressed tab.
-  const engage = () => {
-    const g = gesture;
-    if (!g || g.hold !== 'armed') return;
-    isFrosted();
-    const rect = root.getBoundingClientRect();
-    const geos = measure();
-    const start = g.start >= 0 ? g.start : tabAt(g.startX, g.startY, rect, geos);
-    const target = tabs()[start];
-    if (!target || !geos[start]) { disarm(); return; }
-    const sx = rect.width / Math.max(root.offsetWidth, 1) || 1;
-    const sy = rect.height / Math.max(root.offsetHeight, 1) || 1;
-    const first = geos[0];
-    const oneRow = geos.every(box => Math.abs(box.y - first.y) < 2);
-    const oneColumn = geos.every(box => Math.abs(box.x - first.x) < 2);
-    Object.assign(g, {
-      hold: 'engaged', held: true, axis: 'free', start, raw: start, geos, rect, sx, sy,
-      room: glassOn() ? roomAround(rect) : null,
-      linearAxis: oneRow ? 'horizontal' : oneColumn ? 'vertical' : null,
-      // Pick up the lens at the point the finger held, rather than snapping
-      // its centre under an off-centre press on the first move.
-      grabX: (g.lastX - rect.left) / sx - geos[start].x - geos[start].width / 2,
-      grabY: (g.lastY - rect.top) / sy - geos[start].y - geos[start].height / 2,
-    });
-    delete root.dataset.liquidArmed;
-    target.removeAttribute('data-liquid-arming');
-    settle(start, geos);
-    root.dataset.liquidPressed = 'true'; root.dataset.liquidHeld = 'true';
-    lockPage();
-    try { root.setPointerCapture(g.pointerId); } catch { /* Window handlers still release the lock. */ }
-    setContact(start);
-    if (!reduce() && getRenderer().activate(root)) {
-      getRenderer().setAccent(getComputedStyle(target).getPropertyValue('--liquid-accent').trim());
-      getRenderer().setGeometry(geos[start]);
-      getRenderer().setPhase('held');
-    }
-    contact(g.lastX, g.lastY);
-  };
-
-  on(root, 'pointerdown', (e) => {
-    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || gesture) return;
-    // A drag's click can target the capturing rail itself instead of a tab.
-    // That stale suppression must not consume a later, independent press.
-    swallowClick = false;
-    if (holdToDrag && e.pointerType === 'touch') { arm(e); return; }
-    isFrosted(); // before lockPage(): a clean read, cached for activate()
-    const list = tabs();
-    let target = e.target.closest('button[role="tab"]');
-    let start = target ? list.indexOf(target) : -1;
-    if (start < 0) {
-      if (!lockScroll) return;
-      const rect0 = root.getBoundingClientRect();
-      const sx0 = rect0.width / Math.max(root.offsetWidth, 1) || 1;
-      const sy0 = rect0.height / Math.max(root.offsetHeight, 1) || 1;
-      start = nearestTab((e.clientX - rect0.left) / sx0, (e.clientY - rect0.top) / sy0, measure());
-      target = list[start];
-    }
-    if (start < 0 || !target) return;
-    const rect = root.getBoundingClientRect();
-    gesture = {
-      axis: 'pending', start, raw: start, held: false, pointerId: e.pointerId, pointerType: e.pointerType,
-      startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, lastT: e.timeStamp,
-      vx: 0, vy: 0, geos: measure(), rect, room: glassOn() ? roomAround(rect) : null,
-      sx: rect.width / Math.max(root.offsetWidth, 1) || 1,
-      sy: rect.height / Math.max(root.offsetHeight, 1) || 1,
-    };
-    root.dataset.liquidPressed = 'true'; root.dataset.liquidHeld = 'false';
-    // Own the gesture from contact until release, including the hold delay.
-    lockPage();
-    try { root.setPointerCapture(e.pointerId); } catch { /* Window handlers still release the lock. */ }
-    setContact(start);
-    if (!reduce() && getRenderer().activate(root)) {
-      getRenderer().setAccent(getComputedStyle(target).getPropertyValue('--liquid-accent').trim());
-      getRenderer().setGeometry(gesture.geos[start]);
-      getRenderer().setPhase('pressed');
-    }
-    // Move once on release (tap), or on hold, not on both down and up.
-    contact(e.clientX, e.clientY);
-    clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => {
-      if (!gesture) return;
-      gesture.held = true; root.dataset.liquidHeld = 'true';
-      settle(gesture.start);
-      if (getRenderer().isActive(root)) getRenderer().setPhase('held');
-    }, 105);
-  });
-
-  on(root, 'pointermove', (e) => {
-    if (!gesture || gesture.pointerId !== e.pointerId) return;
-    if (gesture.hold === 'armed') {
       // Moving before the hold is a swipe, not a selection: a vertical one is
       // a page scroll (the browser cancels the pointer), a sideways one simply
       // lets the grid go.
       if (Math.hypot(e.clientX - gesture.startX, e.clientY - gesture.startY) >= TOUCH_SLOP) disarm(true);
-      else { gesture.lastX = e.clientX; gesture.lastY = e.clientY; gesture.lastT = e.timeStamp; }
+      else { gesture.lastX = e.clientX; gesture.lastY = e.clientY; }
       return;
     }
     // Holding is the deliberate gesture threshold. Once it has engaged,
     // even a small move follows the finger; there is no second dead zone.
     if (gesture.hold === 'engaged' && root.dataset.liquidDragging !== 'true') {
       root.dataset.liquidDragging = 'true';
-      if (getRenderer().isActive(root)) getRenderer().setPhase('dragging');
     }
     if (gesture.axis === 'pending') {
       const dx = e.clientX - gesture.startX, dy = e.clientY - gesture.startY;
       const threshold = (gesture.pointerType === 'mouse' ? 7 : 11) + (gesture.held ? 6 : 0);
       if (Math.hypot(dx, dy) < threshold) {
+        if (lockScroll) return;
         pending = { x: e.clientX, y: e.clientY, t: e.timeStamp };
         if (moveFrame === null) moveFrame = requestAnimationFrame(process);
         return;
@@ -219,7 +36,6 @@
       }
       lockPage();
       root.dataset.liquidDragging = 'true'; root.dataset.liquidHeld = 'true';
-      if (getRenderer().isActive(root)) getRenderer().setPhase('dragging');
       try { root.setPointerCapture(gesture.pointerId); } catch { /* Native gesture takeover is safe. */ }
     }
     e.preventDefault();
@@ -305,3 +121,60 @@
   const cancelOtherTouch = (event) => {
     if (holdToDrag && gesture?.pointerType === 'touch' && event.pointerType === 'touch' && event.pointerId !== gesture.pointerId) cancel();
   };
+  const cancelWithEscape = (event) => {
+    if (holdToDrag && gesture && event.key === 'Escape') {
+      event.preventDefault();
+      cancel();
+    }
+  };
+  window.addEventListener('pointerdown', cancelOtherTouch, true);
+  window.addEventListener('keydown', cancelWithEscape);
+  // Rotation invalidates captured coordinates. Toolbar height changes do not:
+  // cancelling on every visualViewport resize would interrupt normal iOS drags.
+  window.addEventListener('orientationchange', cancel);
+  let viewportWidth = window.innerWidth;
+  const handleViewportResize = () => {
+    if (window.innerWidth === viewportWidth) return;
+    viewportWidth = window.innerWidth;
+    cancel();
+    // A breakpoint can move or resize individual tabs without changing the rail itself.
+    scheduleLayout();
+  };
+  window.addEventListener('resize', handleViewportResize);
+  const handleVisibilityChange = () => {
+    if (document.hidden) cancel();
+  };
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  let swallowClick = false;
+  tabs().forEach((t, i) => on(t, 'click', (ev) => {
+    if (swallowClick) {
+      swallowClick = false;
+      // Keyboard/assistive activation has no pointer click to suppress.
+      if (ev.detail !== 0) { ev.preventDefault(); ev.stopPropagation(); return; }
+    }
+    select(i); settle(i);
+  }));
+
+  on(root, 'keydown', (e) => {
+    // Alt+Arrow is the browser's Back/Forward and Ctrl/Cmd/Shift+Arrow or
+    // Home/End belong to the browser or assistive tech: leave them alone.
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const tab = e.target.closest('button[role="tab"]');
+    if (!tab || !root.contains(tab)) return;
+    const list = tabs();
+    const current = list.indexOf(tab);
+    if (current < 0 || !list.length) return;
+    let next = current;
+    // The rider tabs stack as a column on desktop and a grid elsewhere, so
+    // Down/Up step through them too instead of scrolling the page. The
+    // single-row rails keep the horizontal keys only.
+    if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = list.length - 1;
+    else if (e.key === 'ArrowRight' || (holdToDrag && e.key === 'ArrowDown')) next = (current + 1) % list.length;
+    else if (e.key === 'ArrowLeft' || (holdToDrag && e.key === 'ArrowUp')) next = (current - 1 + list.length) % list.length;
+    else return;
+    e.preventDefault();
+    select(next, true);
+    settle(next);
+  });

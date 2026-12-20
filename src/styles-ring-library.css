@@ -32,12 +32,12 @@ html[data-family="library"] {
 }
 
 /* The circular DW mark has a thin metallic rim. */
-html[data-family="library"]:not([data-button-style="liquid"])
+html[data-family="library"]:root
   body
   .library-page
   > header.library-topbar
   > a:not(#ring-x#ring-x)::before,
-html[data-family="library"]:not([data-button-style="liquid"])
+html[data-family="library"]:root
   body
   .search-page
   > header.search-topbar

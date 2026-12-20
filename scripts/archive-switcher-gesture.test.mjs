@@ -52,7 +52,7 @@ test("archive focus restoration waits for readiness and never steals another con
   assert.deepEqual(settleSwitcherFocus({ stale: true }).focused, []);
 });
 
-test("form archive uses the shared Liquid Glass rail gesture", () => {
+test("form archive uses the shared swipe rail gesture", () => {
   assert.match(route, /import \{ initRail \} from "@\/lib\/liquid\/boot\.js"/);
   assert.match(route, /initRail\(switcher\)/);
   assert.match(route, /addEventListener\("railselect", handleRailSelect\)/);

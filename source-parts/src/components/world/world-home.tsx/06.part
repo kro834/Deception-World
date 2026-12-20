@@ -161,13 +161,11 @@
               <div className="episode-controls" aria-label="エピソードの表示操作">
                 <button
                   type="button"
-                  className="ios26-glass"
-                  data-liquid-pointer="true"
+                  className="dw-control-surface"
                   disabled={episode === 0}
                   onClick={() => goEpisode(episode - 1)}
                   aria-label="前のエピソードへ"
                 >
-                  <LiquidPointerGlow />
                   <span aria-hidden="true">
                     <UiVectorIcon kind="arrow-left" size={17} />
                   </span>
@@ -178,13 +176,11 @@
                 </output>
                 <button
                   type="button"
-                  className="ios26-glass"
-                  data-liquid-pointer="true"
+                  className="dw-control-surface"
                   disabled={episode === EPISODES.length - 1}
                   onClick={() => goEpisode(episode + 1)}
                   aria-label="次のエピソードへ"
                 >
-                  <LiquidPointerGlow />
                   <span aria-hidden="true">
                     <UiVectorIcon kind="arrow-right" size={17} />
                   </span>
@@ -255,8 +251,7 @@
                 {ep.pickups?.length ? (
                   <button
                     type="button"
-                    className="episode-pickup-plus ios26-glass"
-                    data-liquid-pointer="true"
+                    className="episode-pickup-plus dw-control-surface"
                     aria-haspopup="dialog"
                     aria-controls="episode-pickup-dialog"
                     aria-label={`EP.${ep.no}のピックアップを開く`}
@@ -266,7 +261,6 @@
                       openEpisodePickup(i, event.currentTarget, event.detail === 0);
                     }}
                   >
-                    <LiquidPointerGlow />
                     <span className="episode-pickup-plus-icon" aria-hidden="true">
                       <UiVectorIcon kind="plus" size={23} />
                     </span>
@@ -315,8 +309,7 @@
               <FilmTextScan />
               <RevealText>{FINALE_TITLE}</RevealText>
             </h2>
-            <a className="primary-action ios26-glass" href="#top" data-liquid-pointer="true">
-              <LiquidPointerGlow />
+            <a className="primary-action dw-control-surface" href="#top">
               <span>RETURN TO THE KEY VISUAL</span>
             </a>
           </div>
@@ -398,12 +391,10 @@
       >
         <button
           type="button"
-          className="episode-pickup-close ios26-glass"
-          data-liquid-pointer="true"
+          className="episode-pickup-close dw-control-surface"
           onClick={closeEpisodePickup}
           aria-label="エピソードのピックアップを閉じる"
         >
-          <LiquidPointerGlow />
           <span className="episode-pickup-close-icon" aria-hidden="true">
             <UiVectorIcon kind="close" size={16} />
           </span>
@@ -493,7 +484,6 @@
         <button
           type="button"
           className="world-column-dialog-close"
-          data-liquid-pointer="true"
           onPointerUp={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -506,7 +496,6 @@
           }}
           aria-label="ピックアップを閉じる"
         >
-          <LiquidPointerGlow />
           <span>CLOSE</span>
           <i aria-hidden="true">
             <svg viewBox="0 0 24 24" width="14" height="14">

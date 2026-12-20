@@ -392,8 +392,7 @@ function HomeMenuTrigger({
   return (
     <button
       ref={triggerRef}
-      className="side-panel-trigger ios26-glass"
-      data-liquid-pointer="true"
+      className="side-panel-trigger dw-control-surface"
       type="button"
       aria-expanded={open}
       aria-controls="site-side-panel"
@@ -405,7 +404,6 @@ function HomeMenuTrigger({
         onActivate({ keyboard: event.detail === 0, opener: event.currentTarget });
       }}
     >
-      <span className="liquid-pointer-glow" aria-hidden="true" />
       <span className="side-panel-trigger-convergence" aria-hidden="true">
         <i />
         <i />

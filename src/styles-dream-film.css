@@ -744,7 +744,7 @@ html[data-dream-chapter="true"] .dream-hero-copy {
 
 /* Keep UNLOCK and its glyph together in the narrow two-column controls. */
 @media (max-width: 360px) {
-  main.dream-page .dream-poster-stage .dream-poster-controls button.ios26-glass {
+  main.dream-page .dream-poster-stage .dream-poster-controls button.dw-control-surface {
     gap: 6px;
     padding-inline: 6px;
   }

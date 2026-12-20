@@ -88,10 +88,10 @@ try {
     assert.equal(await rail.getAttribute("data-liquid-held"), "true");
     assert.equal(await unlocked(), false);
     const heldScroll = await page.evaluate(() => scrollY);
-    const startLens = await rail.locator(".liquid-selection-lens").boundingBox();
+    const startLens = await rail.locator(".rail-indicator").boundingBox();
     await send("touchMove", [{ ...from, x: from.x + 4, y: from.y + 4 }]);
     await page.waitForTimeout(80);
-    const movedLens = await rail.locator(".liquid-selection-lens").boundingBox();
+    const movedLens = await rail.locator(".rail-indicator").boundingBox();
     assert.ok(
       Math.abs(movedLens.x - startLens.x) < 10,
       `an edge press does not jump to the finger centre: ${JSON.stringify({ startLens, movedLens, from })}`,

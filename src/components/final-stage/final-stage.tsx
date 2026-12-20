@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
-import { LiquidLens, LiquidPointerGlow } from "@/components/world/liquid-rail";
+import { RailIndicator } from "@/components/world/liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "@/components/world/pickup-scroll-reset";
 import { scrollDossierPickup } from "@/components/world/dossier-pickup-keyboard";
 import { SlideOpenControl } from "@/components/world/slide-open-control";
@@ -303,11 +303,9 @@ function RiderPickup({
         <button
           type="button"
           className="form-pickup-close"
-          data-liquid-pointer="true"
           onClick={close}
           aria-label="閉じる"
         >
-          <LiquidPointerGlow />
           <span>CLOSE</span>
           <i aria-hidden="true">
             <UiVectorIcon kind="close" size={16} />
@@ -816,10 +814,9 @@ export function FinalStage() {
             role="tablist"
             aria-label="登場人物"
             aria-describedby="fst-cast-hint"
-            data-liquid-glass="true"
             data-stage={activeCast.id}
           >
-            <LiquidLens />
+            <RailIndicator />
             {CAST.map((person, index) => (
               <button
                 key={person.id}
@@ -957,10 +954,9 @@ export function FinalStage() {
               role="tablist"
               aria-label="ファーフロムサーガの形態段階"
               aria-describedby="fst-ffs-stage-hint"
-              data-liquid-glass="true"
               data-stage={stage}
             >
-              <LiquidLens />
+              <RailIndicator />
               {FFS_STAGE_ORDER.map((key) => (
                 <button
                   key={key}
@@ -1083,10 +1079,9 @@ export function FinalStage() {
               role="tablist"
               aria-label="レルムロイヤルの形態"
               aria-describedby="fst-rr-form-hint"
-              data-liquid-glass="true"
               data-stage={form}
             >
-              <LiquidLens />
+              <RailIndicator />
               {RR_FORM_ORDER.map((key) => (
                 <button
                   key={key}

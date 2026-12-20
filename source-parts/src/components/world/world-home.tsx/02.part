@@ -171,7 +171,7 @@ function ArchivePlaceholder({ index, tone }: { index: number; tone: "unmanaged" 
 }
 
 /* Rails are memoized so poster autoplay / tab-panel state cannot reset
-   the vanilla liquid-glass DOM (is-active, lens transform, WebGL bind). */
+   the active state and indicator position managed by the rail. */
 const ManagerRail = memo(
   forwardRef<HTMLDivElement>(function ManagerRail(_props, ref) {
     return (
@@ -181,7 +181,7 @@ const ManagerRail = memo(
         role="tablist"
         aria-label="キャラクター分類"
       >
-        <LiquidLens />
+        <RailIndicator />
         <button
           id="manager-tab-0"
           type="button"
@@ -237,7 +237,7 @@ const ColumnRail = memo(
         role="tablist"
         aria-label="コラムを選択"
       >
-        <LiquidLens />
+        <RailIndicator />
         {COLUMNS.map((c, i) => (
           <button
             key={c.no}
@@ -284,7 +284,7 @@ const PickupRail = memo(
         role="tablist"
         aria-label="ピックアップするコラム"
       >
-        <LiquidLens />
+        <RailIndicator />
         {COLUMNS.map((c, i) => (
           <button
             key={c.no}
@@ -334,7 +334,7 @@ const RiderRail = memo(
           aria-orientation="vertical"
           aria-describedby="rider-selection-help"
         >
-          <LiquidLens />
+          <RailIndicator />
           {RIDERS.map((r, i) => (
             <button
               key={r.id}

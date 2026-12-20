@@ -130,13 +130,12 @@ test("the trigger on '/' is SideMenuTrigger's markup and input contract", () => 
     const start = source.indexOf("<button", source.indexOf(from));
     return source
       .slice(start, source.indexOf("</button>", start))
-      .replace(/\{\s*`side-panel-trigger ios26-glass\$\{[^}]*\}[^`]*`\s*\}/, '"side-panel-trigger ios26-glass"')
-      .replace(/<LiquidPointerGlow \/>/, '<span className="liquid-pointer-glow" aria-hidden="true" />')
+      .replace(/\{\s*`side-panel-trigger dw-control-surface\$\{[^}]*\}[^`]*`\s*\}/, '"side-panel-trigger dw-control-surface"')
       .match(/className=[^\s>]+|aria-[\w-]+=[^\s>]+|data-[\w-]+=[^\s>]+|type=[^\s>]+|<\w+/g)
       .map((part) => part.replace(/^className=[{`"]*/, "className=").replace(/["`}]+$/, ""));
   };
-  assert.match(home, /className="side-panel-trigger ios26-glass"/);
-  assert.match(chrome, /className=\{`side-panel-trigger ios26-glass\$\{/);
+  assert.match(home, /className="side-panel-trigger dw-control-surface"/);
+  assert.match(chrome, /className=\{`side-panel-trigger dw-control-surface\$\{/);
   assert.deepEqual(
     markup(home, "function HomeMenuTrigger(").filter((part) => !/aria-expanded/.test(part)),
     markup(chrome, "export function SideMenuTrigger").filter((part) => !/aria-expanded/.test(part)),

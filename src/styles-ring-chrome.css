@@ -25,7 +25,7 @@ html[data-family="dream"] {
    on every page.
    ================================================================ */
 
-html[data-family]:not([data-button-style="liquid"]) body .side-panel-trigger:not(#ring-x#ring-x) {
+html[data-family]:root body .side-panel-trigger:not(#ring-x#ring-x) {
   --ring-p: 0;
   --ring-w: 2px;
   /* !important: the shell, streamline, command and spectrum sheets each
@@ -38,10 +38,10 @@ html[data-family]:not([data-button-style="liquid"]) body .side-panel-trigger:not
 }
 
 /* The track, then the lit arc over it. */
-html[data-family]:not([data-button-style="liquid"])
+html[data-family]:root
   body
   .side-panel-trigger:not(#ring-x#ring-x)::before,
-html[data-family]:not([data-button-style="liquid"])
+html[data-family]:root
   body
   .side-panel-trigger:not(#ring-x#ring-x)::after {
   content: "";
@@ -68,13 +68,13 @@ html[data-family]:not([data-button-style="liquid"])
   );
 }
 
-html[data-family]:not([data-button-style="liquid"])
+html[data-family]:root
   body
   .side-panel-trigger:not(#ring-x#ring-x)::before {
   background: rgb(224 232 242 / 0.44);
 }
 
-html[data-family]:not([data-button-style="liquid"])
+html[data-family]:root
   body
   .side-panel-trigger:not(#ring-x#ring-x)::after {
   background: conic-gradient(var(--ring-key), var(--ring-gold) calc(var(--ring-p) * 1turn), transparent 0);
@@ -83,12 +83,12 @@ html[data-family]:not([data-button-style="liquid"])
 /* The glyph: three satellites and their fourth, as dots on the lens.
    Forced colours keep the system's four-cell glyph (no lens bars). */
 @media (forced-colors: none) {
-  html[data-family]:not([data-button-style="liquid"])
+  html[data-family]:root
     body
     .side-panel-trigger:not(#ring-x#ring-x)
     > .side-panel-trigger-glyph
     > i,
-  html[data-family]:not([data-button-style="liquid"])
+  html[data-family]:root
     body
     .side-panel-trigger:not(#ring-x#ring-x)
     > .side-panel-trigger-glyph::after {
@@ -98,7 +98,7 @@ html[data-family]:not([data-button-style="liquid"])
   }
 }
 
-html[data-family]:not([data-button-style="liquid"])
+html[data-family]:root
   body
   .side-panel-trigger:not(#ring-x#ring-x)
   > .side-panel-trigger-glyph::after {
@@ -107,7 +107,7 @@ html[data-family]:not([data-button-style="liquid"])
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x) {
     transition:
@@ -115,14 +115,14 @@ html[data-family]:not([data-button-style="liquid"])
       box-shadow 240ms ease;
   }
 
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x):active {
     scale: 0.92;
     transition: scale 110ms ease-out;
   }
 
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x)
     > .side-panel-trigger-glyph {
@@ -130,7 +130,7 @@ html[data-family]:not([data-button-style="liquid"])
   }
 
   /* Opening the menu turns the satellites a quarter, with a rebound. */
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x)[aria-expanded="true"]
     > .side-panel-trigger-glyph {
@@ -139,13 +139,13 @@ html[data-family]:not([data-button-style="liquid"])
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x):hover:not(:active) {
     scale: 1.03;
   }
 
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x):hover
     > .side-panel-trigger-glyph {
@@ -224,7 +224,7 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .brand-si
 }
 
 /* The dossier's way back to its list is a pill, like every text control. */
-html[data-family="dossier"]:not([data-button-style="liquid"])
+html[data-family="dossier"]:root
   body
   .manager-page
   > header.manager-topbar
@@ -279,7 +279,7 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
     > header.topbar
     > nav
     > a,
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family="dossier"]:not([data-world-effects="economy"]):root
     body
     .manager-page
     > header.manager-topbar
@@ -298,7 +298,7 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
     > header.topbar
     > nav
     > a:active,
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family="dossier"]:not([data-world-effects="economy"]):root
     body
     .manager-page
     > header.manager-topbar
@@ -342,7 +342,7 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
     > header.topbar
     > nav
     > a:hover:not(:active),
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family="dossier"]:not([data-world-effects="economy"]):root
     body
     .manager-page
     > header.manager-topbar
@@ -483,8 +483,7 @@ html[data-family]:not([data-family="dream"])
   border-radius: 50%;
 }
 
-:where(html:not([data-button-style="liquid"]))
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
   .side-panel-close {
   background: var(--orbit-face) !important;
   box-shadow: none !important;
@@ -2071,7 +2070,7 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
       0 6px 16px -10px #000;
   }
 
-  html[data-family="dossier"]:not([data-button-style="liquid"])
+  html[data-family="dossier"]:root
     body
     .manager-page
     > header.manager-topbar
@@ -2155,7 +2154,7 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
   }
 
   /* Focus on the fixed page chrome. The menu controls use one outline. */
-  html[data-family]:not([data-button-style="liquid"])
+  html[data-family]:root
     body
     .side-panel-trigger:not(#ring-x#ring-x):focus-visible {
     outline: 2px solid #f5e0b7;
@@ -2584,8 +2583,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     color: transparent;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock
     > * {
     border: 1px solid rgb(232 214 178 / 0.46);
@@ -2609,8 +2607,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     color: var(--ring-gold, #f0cf86);
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-close {
     border: 1px solid rgb(228 210 174 / 0.38);
     border-top-color: rgb(255 252 244 / 0.5);
@@ -2625,7 +2622,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 
   /* Header menu trigger: convex smoked-sapphire lens outside compact flight */
-  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+  html[data-family]:root:not([data-ipad-menu-scrolled="true"]):not(
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
@@ -2659,7 +2656,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       0 0 18px -6px rgb(var(--ring-gold-rgb, 240 207 134) / 0.38);
   }
 
-  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+  html[data-family]:root:not([data-ipad-menu-scrolled="true"]):not(
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
@@ -2956,8 +2953,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 
 @media (forced-colors: none) {
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > .side-panel-zeus-toggle:is([aria-pressed="true"], [aria-checked="true"]) {
     border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.36);
@@ -2967,8 +2963,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       0 8px 20px -12px rgb(0 0 0 / 0.78);
   }
 
-  /* Override RenderQualityControl's inline style reset so 描画品質 & ガラスの見え方
-     match the smoked-obsidian instrument console. */
+  /* The segmented control overrides RenderQualityControl's inline style reset. */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > fieldset {
@@ -2998,8 +2993,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     opacity: 1 !important;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > fieldset
     > button {
@@ -3014,8 +3008,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > fieldset
     > button[aria-pressed="true"] {
@@ -3030,11 +3023,8 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 
 /* ---- 5b. One switch row, one segmented control, one chip grammar ----
-   2026-12-17 brush-up (owner: 「サイドメニューを…ブラッシュアップして」,
-   「全てやって」). Every setting is a plated switch row (シエルボタン, the
-   iPad's compact menu, the glass), 描画品質 and ガラスの見え方 share one
-   segmented track, and the region lists' chips and current row speak one
-   grammar. Copy, accessible names and the controls' roles are unchanged. */
+   The settings use plated switch rows, a segmented track for 描画品質,
+   and consistent chips and current-row highlights. */
 
 /* The iPad setting is a row of the list; its note reads under it. */
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -3045,9 +3035,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   translate: var(--orbit-hug, 0px) 0;
 }
 
-/* The segmented control: two equal 44px segments on one track. With the
-   glass on in full rendering the glass sheet paints the track and its lens
-   (styles-liquid-glass.css, "The variant row"); otherwise it is flat. */
+/* Two equal 44px segments share one track. */
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
   .side-panel-links
   > fieldset.side-panel-segmented
@@ -3062,8 +3050,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 
 @media (forced-colors: none) {
-  :where(html:not([data-button-style="liquid"]), html[data-world-effects="economy"])
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > fieldset.side-panel-segmented
     > .side-panel-segments {
@@ -3074,8 +3061,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       inset 0 1px 2px rgb(0 0 0 / 0.5);
   }
 
-  :where(html:not([data-button-style="liquid"]), html[data-world-effects="economy"])
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > fieldset.side-panel-segmented
     > .side-panel-segments
@@ -3094,8 +3080,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     cursor: pointer;
   }
 
-  :where(html:not([data-button-style="liquid"]), html[data-world-effects="economy"])
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > fieldset.side-panel-segmented
     > .side-panel-segments
@@ -3110,45 +3095,9 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 }
 
-/* Reduced transparency and more contrast keep the flat track with the
-   glass on too (the glass sheet drops its lens there and outlined both
-   segments in white). */
+/* Keep the current row solid for reduced transparency and more contrast. */
 @media (forced-colors: none) and (prefers-reduced-transparency: reduce),
   (forced-colors: none) and (prefers-contrast: more) {
-  html[data-button-style="liquid"]
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-links
-    > fieldset.side-panel-segmented
-    > .side-panel-segments {
-    border-radius: 999px;
-    background: rgb(5 10 18);
-    box-shadow: inset 0 0 0 1px rgb(214 232 250 / 0.4);
-  }
-
-  html[data-button-style="liquid"]
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-links
-    > fieldset.side-panel-segmented
-    > .side-panel-segments
-    > button {
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-    color: #eef5fc;
-  }
-
-  html[data-button-style="liquid"]
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-links
-    > fieldset.side-panel-segmented
-    > .side-panel-segments
-    > button[aria-pressed="true"] {
-    border-color: #f8ebd0;
-    background: linear-gradient(145deg, #fbf3e2 0%, #ead0a1 100%);
-    color: #0c121c;
-  }
-
-  /* The current row keeps a solid fill. */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open]
     .side-panel-links
     > :is(a, button)[aria-current] {
@@ -3210,8 +3159,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   text-align: center;
 }
 
-/* The menu's controls sink slightly when pressed, with the glass on or off
-   (the house press, styles-press-feedback.css; the glass only lights them).
+/* The menu's controls use the shared press feedback.
    The close sinks like the trigger it replaces; the dial's planets keep
    their own press (--orbit-s). */
 html[data-press-ready]
@@ -3298,8 +3246,7 @@ html[data-press-ready]
 }
 
 @media (forced-colors: active) {
-  /* 描画品質 and ガラスの見え方: a padded frame whose legend sits inside it,
-     and segments that never touch its edge. */
+  /* The frame keeps the legend and segments clear of its edge. */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > fieldset.side-panel-segmented {
@@ -3360,8 +3307,7 @@ html[data-press-ready]
     color: HighlightText !important;
   }
 
-  /* Every switch's knob is drawn, OFF included (it was Canvas on Canvas on
-     the glass switch). */
+  /* Keep the switch knob visible against Canvas in both states. */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > .side-panel-zeus-toggle
@@ -4456,8 +4402,7 @@ html[data-press-ready]
     color: transparent;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock
     > * {
     border: 1px solid rgb(238 214 168 / 0.52);
@@ -4559,8 +4504,7 @@ html[data-press-ready]
   }
 
   /* Close medallion: jewel-cut obsidian medallion */
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-close {
     border: 1px solid rgb(242 220 176 / 0.54);
     border-top-color: rgb(255 252 244 / 0.72);
@@ -4918,8 +4862,7 @@ html[data-press-ready]
     letter-spacing: 0.11em;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset
@@ -4933,8 +4876,7 @@ html[data-press-ready]
       0 6px 14px -8px rgb(0 0 0 / 0.8);
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset
@@ -5004,8 +4946,7 @@ html[data-press-ready]
 
 /* Fine-pointer Hover Levitation & Luminous Halos (strictly gated) */
 @media (forced-colors: none) and (hover: hover) and (pointer: fine) {
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock
     > *:hover:not(:active) {
     border-color: rgb(246 218 156 / 0.78);
@@ -5033,8 +4974,7 @@ html[data-press-ready]
       0 0 22px -5px rgb(244 214 152 / 0.44);
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-close:hover:not(:active) {
     border-color: rgb(246 218 156 / 0.8);
     border-top-color: #fffdf7;
@@ -5092,8 +5032,7 @@ html[data-press-ready]
       0 0 20px -8px rgb(var(--chrono-tone) / 0.34);
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset
@@ -5251,8 +5190,7 @@ html[data-press-ready]
     box-shadow: none;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset
@@ -5263,8 +5201,7 @@ html[data-press-ready]
     box-shadow: none;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset

@@ -77,7 +77,7 @@
       }
       cancelEpisodePickupScrollReset.current?.();
       cancelColumnPickupScrollReset.current?.();
-      cancelPickupGlass.current?.();
+      cancelPickupRails.current?.();
     };
   }, []);
   // The first print is in the server HTML. If it
@@ -275,7 +275,7 @@
     }
     delete dlg.dataset.closing;
     cancelColumnPickupScrollReset.current?.();
-    cancelPickupGlass.current?.();
+    cancelPickupRails.current?.();
     if (!dlg.open) {
       try {
         dlg.showModal();
@@ -294,7 +294,7 @@
       dlg,
       [".world-column-dialog-card"],
       () => {
-        cancelPickupGlass.current = scheduleLiquidGlassBoot((boot) => {
+        cancelPickupRails.current = scheduleRailBoot((boot) => {
           if (!dlg.open || !dlg.isConnected) return;
           boot(dlg);
           pickupRail.current?.dispatchEvent(new Event("liquidrelayout"));
@@ -313,7 +313,7 @@
     }
     if (dlg.dataset.closing === "true") return;
     cancelColumnPickupScrollReset.current?.();
-    cancelPickupGlass.current?.();
+    cancelPickupRails.current?.();
     cancelColumnPickupScrollReset.current = null;
     dlg.dataset.closing = "true";
     if (pickupCloseTimer.current != null) window.clearTimeout(pickupCloseTimer.current);
@@ -339,7 +339,7 @@
   });
   useDialogHistoryDismiss(pickupDialogRef, () => {
     cancelColumnPickupScrollReset.current?.();
-    cancelPickupGlass.current?.();
+    cancelPickupRails.current?.();
     cancelColumnPickupScrollReset.current = null;
     if (pickupCloseTimer.current != null) window.clearTimeout(pickupCloseTimer.current);
     pickupCloseTimer.current = null;
@@ -476,14 +476,12 @@
                 <button
                   ref={posterShuffleButton}
                   type="button"
-                  className="poster-shuffle ios26-glass"
-                  data-liquid-pointer="true"
+                  className="poster-shuffle dw-control-surface"
                   aria-disabled={shuffling}
                   aria-busy={shuffling}
                   aria-label="ポスターをシャッフル（SHUFFLE POSTER）"
                   onClick={shufflePoster}
                 >
-                  <LiquidPointerGlow />
                   <span aria-hidden="true">
                     <UiVectorIcon kind="shuffle" size={18} />
                   </span>
@@ -494,15 +492,13 @@
                 </button>
                 <button
                   type="button"
-                  className="poster-reset ios26-glass"
-                  data-liquid-pointer="true"
+                  className="poster-reset dw-control-surface"
                   aria-disabled={poster === 0 && !shuffling && !posterResetting}
                   aria-label="先頭のポスターへ戻る（RESET）"
                   onClick={() => {
                     if (poster !== 0 || shuffling || posterResetting) void requestPoster(0);
                   }}
                 >
-                  <LiquidPointerGlow />
                   <span aria-hidden="true">
                     <UiVectorIcon kind="reset" size={17} />
                   </span>
@@ -512,10 +508,9 @@
                   type="button"
                   className={
                     locked
-                      ? "poster-lock ios26-glass is-locked"
-                      : "poster-lock ios26-glass is-unlocked"
+                      ? "poster-lock dw-control-surface is-locked"
+                      : "poster-lock dw-control-surface is-unlocked"
                   }
-                  data-liquid-pointer="true"
                   aria-pressed={locked}
                   aria-label={
                     locked ? "ロックを解除して自動切替にする" : "ポスターをロックして固定する"
@@ -525,7 +520,6 @@
                     setLocked((v) => !v);
                   }}
                 >
-                  <LiquidPointerGlow />
                   <span aria-hidden="true">
                     {locked ? (
                       <svg viewBox="0 0 24 24" width="14" height="14">

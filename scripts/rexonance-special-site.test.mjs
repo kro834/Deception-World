@@ -379,15 +379,15 @@ test("Rexonance navigation uses its dedicated cyan-pink route dive", () => {
   assert.match(transitions, /--rider-dive-secondary: 255 105 220/);
 });
 
-test("Rexonance stage switching uses one animated Liquid Glass selector", () => {
+test("Rexonance stage switching uses one animated selection marker", () => {
   assert.match(component, /standard: \{\s*label: "ハイ",\s*code: "HIGH"/);
   // Owner (2026-10-24): one form-slider shape (src/components/special/form-slider.tsx).
   assert.match(component, /import \{ FormSlider \} from "@\/components\/special\/form-slider"/);
   assert.match(component, /import \{ initRail \}/);
-  assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /data-liquid-glass="true"/);
+  assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /liquid-swipe-tabs/);
   assert.match(component, /value=\{stage\}/);
   assert.match(component, /<FormSlider/);
-  assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /<LiquidLens \/>/);
+  assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /<RailIndicator \/>/);
   assert.match(component, /rail\.addEventListener\("railselect", onSelect\)/);
   assert.match(component, /const dispose = initRail\(rail\)/);
   assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /--liquid-accent/);

@@ -2,12 +2,12 @@ import { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useS
 import { startTransition } from "react";
 import { animateSelectionArrival } from "@/lib/selection-arrival.js";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { bootLiquidGlassAfterPaint, scheduleLiquidGlassBoot } from "@/lib/liquid/boot-after-paint";
+import { bootRailsAfterPaint, scheduleRailBoot } from "@/lib/liquid/boot-after-paint";
 import { MANAGER_ASSETS, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { GuardedLink, useLoadGate } from "@/components/load-gate";
 import { useWorldMode } from "./use-world-mode";
 import { useReadingFit } from "./use-reading-fit";
-import { LiquidLens, LiquidPointerGlow } from "./liquid-rail";
+import { RailIndicator } from "./liquid-rail";
 import { SideMenuLayer, SideMenuTrigger } from "./world-chrome";
 import { RELATED_NAV, RIDER_NAV, NameText } from "./dossier-nav";
 import { SlideOpenControl } from "./slide-open-control";

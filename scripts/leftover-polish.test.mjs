@@ -64,6 +64,6 @@ test("Dream's landscape arches share their row's tracks", async () => {
   );
   assert.match(
     block,
-    /\.dream-character-grid button\.ios26-glass \{ grid-row: 1 \/ -1; grid-template-rows: subgrid; row-gap: 0; \}/,
+    /\.dream-character-grid button\.dw-control-surface \{ grid-row: 1 \/ -1; grid-template-rows: subgrid; row-gap: 0; \}/,
   );
 });

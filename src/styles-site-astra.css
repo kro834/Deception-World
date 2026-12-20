@@ -42,14 +42,6 @@
     letter-spacing: 0.16em;
   }
 
-  html[data-family] body #site-side-panel.side-panel[data-liquid-pointer] {
-    background-color: #080d14;
-    background-image: linear-gradient(135deg, rgb(214 190 132 / 7%), transparent 38%);
-    color: var(--astra-paper);
-    column-gap: clamp(20px, 3vw, 48px);
-    row-gap: clamp(24px, 3vw, 40px);
-  }
-
   html[data-family] body #site-side-panel.side-panel > .side-panel-head {
     border-bottom: 1px solid var(--astra-rule);
     padding-bottom: 22px;
@@ -221,9 +213,6 @@
   }
 
   @media (max-width: 760px) {
-    html[data-family] body #site-side-panel.side-panel[data-liquid-pointer] {
-      row-gap: 26px;
-    }
 
     html[data-family] body #site-side-panel.side-panel .side-panel-riders .side-panel-links {
       grid-template-columns: repeat(2, minmax(0, 1fr));

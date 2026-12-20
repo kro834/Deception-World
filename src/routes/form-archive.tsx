@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { validateInquirySearch } from "@/lib/inquiry-guides";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
-import { LiquidLens, LiquidPointerGlow } from "@/components/world/liquid-rail";
+import { RailIndicator } from "@/components/world/liquid-rail";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { initRail } from "@/lib/liquid/boot.js";
 import { createArchiveHistoryBudget } from "@/lib/archive-history-budget";
@@ -513,7 +513,7 @@ function FormArchive() {
         <div
           ref={switcherRef}
           id="archive-switcher"
-          className="form-archive-switcher liquid-swipe-tabs ios26-glass"
+          className="form-archive-switcher liquid-swipe-tabs dw-control-surface"
           role="tablist"
           aria-busy={!loaded && !archiveLoadFailed}
           inert={!loaded && !archiveLoadFailed ? true : undefined}
@@ -524,7 +524,7 @@ function FormArchive() {
               : "var(--archive-violet)",
           }}
         >
-          <LiquidLens />
+          <RailIndicator />
           <button
             type="button"
             role="tab"
@@ -532,13 +532,11 @@ function FormArchive() {
             tabIndex={isSaga ? 0 : -1}
             aria-selected={isSaga}
             aria-controls="form-archive-frame"
-            data-liquid-pointer="true"
             data-archive="saga"
             style={{ ["--liquid-accent" as string]: "var(--archive-cyan)" }}
             title="タップ、長押し、または左右へスライド"
             onClick={() => selectArchive("saga")}
           >
-            <LiquidPointerGlow />
             <ArchiveCrest kind="saga" />
             <b>サーガ</b>
           </button>
@@ -549,13 +547,11 @@ function FormArchive() {
             tabIndex={!isSaga ? 0 : -1}
             aria-selected={!isSaga}
             aria-controls="form-archive-frame"
-            data-liquid-pointer="true"
             data-archive="realm"
             style={{ ["--liquid-accent" as string]: "var(--archive-violet)" }}
             title="タップ、長押し、または左右へスライド"
             onClick={() => selectArchive("realm")}
           >
-            <LiquidPointerGlow />
             <ArchiveCrest kind="realm" />
             <b>レルム</b>
           </button>

@@ -306,7 +306,7 @@ html[data-family="world"]:root
   min-height: 44px;
 }
 
-#top.world-artwork-hero .world-stage-actions .primary-action.ios26-glass {
+#top.world-artwork-hero .world-stage-actions .primary-action.dw-control-surface {
   position: relative;
   gap: clamp(9px, 1.2vw, 20px);
   padding: 8px clamp(12px, 1.7vw, 25px);
@@ -951,7 +951,7 @@ html[data-family="world"]
   #top.world-artwork-hero
     .world-stage-controls
     :is(.poster-shuffle, .poster-reset, .poster-lock)
-    > span:not(.liquid-pointer-glow) {
+    > span[aria-hidden] {
     flex-basis: 16px;
     width: 16px;
   }
@@ -1046,7 +1046,7 @@ html[data-family="world"]
   letter-spacing: var(--dw-btn-track, 0.12em);
 }
 
-#top.world-artwork-hero .world-stage-actions .primary-action.ios26-glass {
+#top.world-artwork-hero .world-stage-actions .primary-action.dw-control-surface {
   gap: 12px;
   padding: 0 var(--dw-btn-pad-x, 20px);
   border-color: transparent;
@@ -1055,7 +1055,7 @@ html[data-family="world"]
   font-size: 13px;
   font-weight: 700;
   letter-spacing: var(--dw-btn-track, 0.12em);
-  /* The World primary is the prism fill, with glass on or off. */
+  /* The World primary action uses the prism fill. */
   background: var(
     --dw-btn-primary-fill,
     linear-gradient(112deg, #c9f4ff 0%, #7ae8ff 30%, #f4b8e4 68%, #f0cf86 100%)
@@ -1127,7 +1127,7 @@ html[data-family="world"]
   }
 
   #top.world-artwork-hero .world-stage-actions :is(.primary-action, .text-action),
-  #top.world-artwork-hero .world-stage-actions .primary-action.ios26-glass {
+  #top.world-artwork-hero .world-stage-actions .primary-action.dw-control-surface {
     min-height: var(--dw-btn-h-hero, 52px);
   }
 
@@ -1507,7 +1507,7 @@ html[data-family="world"]
   letter-spacing: 0.16em;
 }
 
-html[data-family="world"] #top.world-artwork-hero .world-stage-actions .primary-action.ios26-glass {
+html[data-family="world"] #top.world-artwork-hero .world-stage-actions .primary-action.dw-control-surface {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 70%),
     0 14px 34px -16px rgb(122 232 255 / 80%),
@@ -3819,7 +3819,7 @@ html[data-family="world"]:root:not(#r):not(#r) body main.site-shell.film-edition
 @media (forced-colors: none) {
   /* The selected rider tab's numeral sat at 58% tab tone over the tab's own
      blue plate (4.2:1 at 14px); it now takes a lighter mix of the same tone. */
-  html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+  html[data-family="world"]:root:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
     body
     main.site-shell
     #riders

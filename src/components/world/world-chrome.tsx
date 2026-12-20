@@ -37,7 +37,6 @@ import { watchSideMenuSwipeLifecycle } from "@/lib/side-menu-swipe-lifecycle.js"
 import { RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "./dossier-nav";
 import { launcherTile } from "@/lib/thumbnail-images";
 import { atlasSceneImage } from "@/lib/atlas-scene-image";
-import { LiquidPointerGlow } from "./liquid-rail";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { worldChapterLine } from "./world-chapter-marker";
 import { LibraryCurrentButton } from "@/components/library/library-controls";
@@ -59,7 +58,6 @@ import {
 import { focusMenuSectionAfterNavigation } from "@/lib/menu-section-focus";
 import { IpadMenuToggle } from "@/components/ipad-menu-mode";
 import { RenderQualityControl } from "./render-quality-control";
-import { ButtonStyleToggle } from "@/components/button-style-toggle";
 import { CinemaLink } from "./external-cinema-link";
 import { ScreeningEndedBadge } from "@/components/screening-ended";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
@@ -576,8 +574,7 @@ export function SideMenuTrigger({
   return (
     <button
       ref={triggerRef}
-      className={`side-panel-trigger ios26-glass${className ? ` ${className}` : ""}`}
-      data-liquid-pointer="true"
+      className={`side-panel-trigger dw-control-surface${className ? ` ${className}` : ""}`}
       type="button"
       aria-expanded={open ?? false}
       aria-controls="site-side-panel"
@@ -600,7 +597,6 @@ export function SideMenuTrigger({
           : undefined
       }
     >
-      <LiquidPointerGlow />
       <span className="side-panel-trigger-convergence" aria-hidden="true">
         <i />
         <i />
@@ -2047,9 +2043,8 @@ export function SideMenuLayer({
         <div className="side-panel-head">
           <h2 className="command-atlas-heading">サイトメニュー</h2>
           <button
-            className="side-panel-close ios26-glass"
+            className="side-panel-close dw-control-surface"
             type="button"
-            data-liquid-pointer="true"
             aria-label="メニューを閉じる"
             onClick={
               controlled
@@ -2065,7 +2060,6 @@ export function SideMenuLayer({
                 : undefined
             }
           >
-            <LiquidPointerGlow />
             <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
               <path
                 d="M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8"
@@ -2770,7 +2764,6 @@ export function SideMenuLayer({
           <div className="side-panel-links dg-focus-scope">
             <ZeusButtonToggle />
             <IpadMenuToggle />
-            <ButtonStyleToggle />
             <RenderQualityControl />
             <GuardedLink to="/" assets={[]} beforeNavigate={close} aria-current={topCurrent}>
               <span>トップ</span>
@@ -2837,7 +2830,7 @@ export function SideMenuLayer({
               {String(SITE_ANNOUNCEMENTS.length).padStart(2, "0")} ACTIVE
             </span>
             <button
-              className="site-announcement-close ios26-glass"
+              className="site-announcement-close dw-control-surface"
               type="button"
               aria-label="お知らせを閉じる"
               onClick={(event) => {

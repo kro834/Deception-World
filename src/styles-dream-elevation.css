@@ -6,7 +6,7 @@
    also outranks the single-class cinematic sheet that loads after it.
    The identity stays Taisho: --ts tokens, Shippori and --ts-latin, gilt
    brackets in --ts-kin on all four corners, the fuji focus ring. No
-   !important except on background/box-shadow over ios26-glass, no text
+   !important except on background/box-shadow over dw-control-surface, no text
    under 12px, and motion only under prefers-reduced-motion: no-preference
    with the economy gate. Measured geometry (poster console, thumbnail rail,
    controls, dossier columns, story disclosures) keeps its pinned boxes. */
@@ -127,7 +127,7 @@
 }
 
 /* Phones: the close plate sits on the white portrait ground. */
-.dream-page.dream-page .dream-dossier-close.ios26-glass {
+.dream-page.dream-page .dream-dossier-close.dw-control-surface {
   box-shadow: 0 0 0 4px rgb(13 9 18 / 70%) !important;
 }
 
@@ -311,7 +311,7 @@
     outline-color: rgb(243 224 176 / 60%);
   }
 
-  .dream-page.dream-page .dream-poster-controls button.ios26-glass:hover {
+  .dream-page.dream-page .dream-poster-controls button.dw-control-surface:hover {
     border-color: var(--ts-kin-light);
   }
 
@@ -319,11 +319,11 @@
     color: var(--ts-kin-hi);
   }
 
-  .dream-page.dream-page .dream-poster-controls button.ios26-glass:hover b {
+  .dream-page.dream-page .dream-poster-controls button.dw-control-surface:hover b {
     background-color: var(--ts-ebicha-deep);
   }
 
-  .dream-page.dream-page .dream-poster-thumbnails button.ios26-glass:hover {
+  .dream-page.dream-page .dream-poster-thumbnails button.dw-control-surface:hover {
     border-color: var(--ts-kin);
   }
 
@@ -336,7 +336,7 @@
   }
 
   .dream-page.dream-page :is(.dream-hero-actions a, .dream-footer > a):active,
-  .dream-page.dream-page .dream-poster-controls button.ios26-glass:active {
+  .dream-page.dream-page .dream-poster-controls button.dw-control-surface:active {
     translate: 0 1px;
   }
 }
@@ -346,7 +346,7 @@
 @media (prefers-reduced-motion: reduce) {
   .dream-page.dream-page .dream-character-grid button:hover .dream-character-copy b,
   .dream-page.dream-page :is(.dream-hero-actions a, .dream-footer > a):active,
-  .dream-page.dream-page .dream-poster-controls button.ios26-glass:active {
+  .dream-page.dream-page .dream-poster-controls button.dw-control-surface:active {
     translate: none;
   }
 
@@ -624,7 +624,7 @@ html[data-world-effects="economy"]
       row-gap: 0;
     }
 
-    .dream-page.dream-page .dream-character-grid button.ios26-glass {
+    .dream-page.dream-page .dream-character-grid button.dw-control-surface {
       grid-row: 1 / -1;
       grid-template-rows: subgrid;
       row-gap: 0;

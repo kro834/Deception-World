@@ -53,19 +53,19 @@ main.command-archive[data-archive-kind] {
   content: none;
 }
 
-#form-archive-main #archive-switcher > .liquid-rail-surface {
+#form-archive-main #archive-switcher > .rail-track-fill {
   border: 1px solid var(--fa-edge);
   background: #0b1018 !important;
   box-shadow: inset 0 1px 3px #0006 !important;
 }
 
-#form-archive-main #archive-switcher > .liquid-selection-lens > .liquid-selection-surface {
+#form-archive-main #archive-switcher > .rail-indicator > .rail-indicator-fill {
   border: 1px solid var(--fa-key);
   background: linear-gradient(165deg, var(--fa-selection), var(--fa-surround)) !important;
   box-shadow: 0 2px 5px #0005 !important;
 }
 
-#form-archive-main #archive-switcher .liquid-selection-surface::after {
+#form-archive-main #archive-switcher .rail-indicator-fill::after {
   content: none;
 }
 
@@ -101,7 +101,7 @@ main.command-archive[data-archive-kind] {
   opacity: 1;
 }
 
-#form-archive-main .form-archive-menu-trigger.ios26-glass {
+#form-archive-main .form-archive-menu-trigger.dw-control-surface {
   border: 1px solid var(--fa-edge);
   background: var(--fa-surround) !important;
   box-shadow: none !important;
@@ -380,7 +380,7 @@ main.command-archive[data-archive-kind] :is(button, [tabindex]):focus-visible {
   html
     body
     main.form-archive-page.command-archive.command-archive[data-archive-kind]
-    .side-panel-trigger.form-archive-menu-trigger.ios26-glass:hover {
+    .side-panel-trigger.form-archive-menu-trigger.dw-control-surface:hover {
     border-color: #fff6dc;
     background:
       radial-gradient(ellipse 88% 88% at 50% 0%, rgb(155 238 255 / 44%), transparent 72%),
@@ -392,7 +392,7 @@ main.command-archive[data-archive-kind] :is(button, [tabindex]):focus-visible {
   html
     body
     main.form-archive-page.command-archive.command-archive[data-archive-kind="realm"]
-    .side-panel-trigger.form-archive-menu-trigger.ios26-glass:hover {
+    .side-panel-trigger.form-archive-menu-trigger.dw-control-surface:hover {
     border-color: #fff6dc;
     background:
       radial-gradient(ellipse 88% 88% at 50% 0%, rgb(212 192 255 / 46%), transparent 72%),
@@ -445,12 +445,12 @@ html[data-world-effects="economy"] main.command-exhibition :is(.exhibition-shelf
     border-color: CanvasText;
     box-shadow: none;
   }
-  #form-archive-main #archive-switcher > .liquid-rail-surface {
+  #form-archive-main #archive-switcher > .rail-track-fill {
     border-color: ButtonText;
     background: Canvas !important;
     box-shadow: none !important;
   }
-  #form-archive-main #archive-switcher > .liquid-selection-lens > .liquid-selection-surface {
+  #form-archive-main #archive-switcher > .rail-indicator > .rail-indicator-fill {
     border-color: Highlight;
     background: Highlight !important;
     box-shadow: none !important;
@@ -458,7 +458,7 @@ html[data-world-effects="economy"] main.command-exhibition :is(.exhibition-shelf
   #form-archive-main #archive-switcher > button[aria-selected="true"] {
     color: HighlightText;
   }
-  #form-archive-main .form-archive-menu-trigger.ios26-glass {
+  #form-archive-main .form-archive-menu-trigger.dw-control-surface {
     border-color: ButtonText;
     background: ButtonFace !important;
     box-shadow: none !important;

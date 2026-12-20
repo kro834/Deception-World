@@ -313,7 +313,7 @@ html[data-family]:not([data-ipad-menu-scrolled="true"]):not([data-ipad-menu-moti
 html[data-family]:not([data-family="gallery"])
   body
   .side-panel-trigger
-  > :is(.side-panel-trigger-ring, .side-panel-trigger-convergence, .liquid-pointer-glow) {
+  > :is(.side-panel-trigger-ring, .side-panel-trigger-convergence) {
   display: none;
 }
 
@@ -794,34 +794,11 @@ html[data-family] body #site-side-panel.side-panel[data-command-atlas] {
   color: var(--sh-text);
 }
 
-/* The key visual's two light trails at the sheet's corners (the
-   streamline sheet's images, loaded on every route but the title): the
-   launcher opens onto the same light as the page behind it. Dream and the
-   gallery keep their own editions. The sheet's background is attached to
-   its box, so the trails stay at the corners while the list scrolls. */
-html[data-family]:not([data-family="dream"]):not([data-family="gallery"])
-  body
-  #site-side-panel.side-panel[data-liquid-pointer] {
-  background:
-    var(--saga-trail-ne-soft, none) right top max(96px, 12vh) / min(50vw, 720px) min(30vh, 300px)
-      no-repeat,
-    var(--saga-trail-sw-soft, none) left bottom / min(50vw, 700px) min(34vh, 340px) no-repeat,
-    radial-gradient(ellipse 55% 42% at 100% 0%, rgb(var(--sh-l1-rgb) / 11%), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 0% 100%, rgb(var(--sh-l2-rgb) / 9%), transparent 70%),
-    repeating-linear-gradient(90deg, rgb(var(--sh-l1-rgb) / 3%) 0 1px, transparent 1px 32px),
-    repeating-linear-gradient(0deg, rgb(var(--sh-l1-rgb) / 3%) 0 1px, transparent 1px 32px),
-    var(--sh-ink) !important;
-}
-
 /* The launcher sets its own face, so a route sheet that persists from an
    earlier page (the special sites' .rxs-page face) cannot restyle it. The
    Dream Chapter's launcher keeps the chapter's Mincho, as before. */
 html[data-family]:not([data-family="dream"]) body #site-side-panel.side-panel {
   font-family: var(--sh-body);
-}
-
-html[data-family] body #site-side-panel.side-panel > .liquid-pointer-glow {
-  display: none;
 }
 
 /* ---------- The head: plate, name, close ---------- */
@@ -1214,59 +1191,6 @@ html[data-family]
   > a
   > span {
   font-size: 14px;
-}
-
-/* From tablets up FIND A RECORD is one flexible row: the search field
-   takes 2.4 parts and each short way in one, so a page without the
-   bookmark (the library, the search) closes the row instead of leaving
-   an empty cell at its end. */
-@media (min-width: 761px) {
-  html[data-family]
-    body
-    #site-side-panel.side-panel[data-liquid-pointer]
-    > .side-panel-head
-    + .side-panel-group
-    > .side-panel-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-  }
-
-  html[data-family]
-    body
-    #site-side-panel.side-panel[data-liquid-pointer]
-    > .side-panel-head
-    + .side-panel-group
-    > .side-panel-links
-    > * {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  html[data-family]
-    body
-    #site-side-panel.side-panel[data-liquid-pointer]
-    > .side-panel-head
-    + .side-panel-group
-    > .side-panel-links
-    > button.side-panel-quick-search {
-    flex-grow: 2.4;
-  }
-}
-
-/* An iPad mini or a 768 iPad held upright: the search field takes the
-   row's full width and the short ways in share the next, so
-   資料室・しおり keeps one line. */
-@media (min-width: 761px) and (max-width: 899px) {
-  html[data-family]
-    body
-    #site-side-panel.side-panel[data-liquid-pointer]
-    > .side-panel-head
-    + .side-panel-group
-    > .side-panel-links
-    > button.side-panel-quick-search {
-    flex-basis: 100%;
-  }
 }
 
 /* Where the two short ways in are narrow (tablets, small laptops), each
@@ -2844,19 +2768,6 @@ html[data-family]
    iPad held upright clipped PERFORMANCE SITE and broke 本編リメイク and
    the films' names mid-word (2026-10-22). */
 @media (min-width: 761px) {
-  html[data-family] body #site-side-panel.side-panel[data-liquid-pointer] {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-template-areas:
-      "head head head head head head"
-      "find find find find find find"
-      "sec  sec  sec  sec  sec  sec"
-      "spe  spe  spe  spe  spe  spe"
-      "sto  sto  sto  sto  sto  sto"
-      "rid  rid  rid  rid  rid  rid"
-      "unm  unm  inf  inf  inf  inf"
-      "sys  sys  sys  sys  sys  sys";
-    column-gap: 14px;
-  }
 
   html[data-family]
     body
@@ -2949,19 +2860,6 @@ html[data-family]
 /* Desktop: the chapters hold the left column beside the tiles; the
    settings close the screen in one row. */
 @media (min-width: 1180px) {
-  html[data-family] body #site-side-panel.side-panel[data-liquid-pointer] {
-    grid-template-columns: minmax(250px, 1.1fr) repeat(5, minmax(0, 1fr));
-    grid-template-areas:
-      "head head head head head head"
-      "find find find find find find"
-      "sec  spe  spe  spe  spe  spe"
-      "sec  sto  sto  sto  sto  sto"
-      "sec  rid  rid  rid  rid  rid"
-      "sec  unm  inf  inf  inf  inf"
-      "sys  sys  sys  sys  sys  sys";
-    column-gap: 18px;
-    row-gap: 16px;
-  }
 
   html[data-family]
     body
@@ -3181,35 +3079,6 @@ html[data-family]
     )
     > .side-panel-links {
     --sh-tile-h: clamp(150px, 19vh, 210px);
-  }
-
-  /* From 1800 three STORIES tiles (the World's) share the row with the
-     two SPECIAL tiles: each is 250px or wider, its name 13px or more on
-     one line (at 1600 they were 232px and 12px).
-     :where() keeps this rule's weight, so the World/dossier file menu's
-     own areas (below) still win. */
-  html[data-family]
-    body
-    #site-side-panel.side-panel[data-liquid-pointer]:where(
-      :not(
-        :has(
-          > .side-panel-head
-            + .side-panel-group
-            + .side-panel-group
-            + .side-panel-group
-            + .side-panel-group
-            > .side-panel-links
-            > a:nth-of-type(4)
-        )
-      )
-    ) {
-    grid-template-areas:
-      "head head head head head head"
-      "find find find find find find"
-      "sec  spe  spe  sto  sto  sto"
-      "sec  rid  rid  rid  rid  rid"
-      "sec  unm  inf  inf  inf  inf"
-      "sys  sys  sys  sys  sys  sys";
   }
 }
 
@@ -3478,9 +3347,6 @@ html[data-family]
 
 /* rx14: file groups extend only the World/dossier launcher. Other menus
    retain their grid areas, settings, empty-row compensation and gestures. */
-html[data-family] body #site-side-panel.side-panel[data-file-menu="true"][data-liquid-pointer] {
-  grid-template-areas: "head" "find" "sec" "spe" "sto" "rid" "rik" "rel" "unm" "inf" "sys";
-}
 html[data-family] body #site-side-panel.side-panel > .side-panel-rikuei {
   grid-area: rik;
 }
@@ -3570,13 +3436,6 @@ html[data-family] body #site-side-panel.side-panel > .side-panel-files a:focus-v
   outline-offset: 3px;
 }
 @media (min-width: 761px) {
-  html[data-family] body #site-side-panel.side-panel[data-file-menu="true"][data-liquid-pointer] {
-    grid-template-areas:
-      "head head head head head head" "find find find find find find"
-      "sec sec sec sec sec sec" "spe spe spe spe spe spe" "sto sto sto sto sto sto"
-      "rid rid rid rid rid rid" "rik rik rik rik rik rik"
-      "rel rel rel rel rel rel" "unm unm inf inf inf inf" "sys sys sys sys sys sys";
-  }
   html[data-family] body #site-side-panel.side-panel > .side-panel-rikuei > .side-panel-links {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -3593,24 +3452,6 @@ html[data-family] body #site-side-panel.side-panel > .side-panel-files a:focus-v
   html[data-family] body #site-side-panel.side-panel > .side-panel-rikuei > .side-panel-links > a {
     min-height: 100px;
     padding-top: 50px;
-  }
-}
-@media (min-width: 1180px) {
-  html[data-family] body #site-side-panel.side-panel[data-file-menu="true"][data-liquid-pointer] {
-    grid-template-areas:
-      "head head head head head head" "find find find find find find"
-      "sec spe spe spe spe spe" "sec sto sto sto sto sto" "sec rid rid rid rid rid"
-      "sec rik rik rik rik rik" "sec rel rel rel rel rel"
-      "sec unm inf inf inf inf" "sys sys sys sys sys sys";
-  }
-}
-@media (min-width: 1800px) {
-  html[data-family] body #site-side-panel.side-panel[data-file-menu="true"][data-liquid-pointer] {
-    grid-template-areas:
-      "head head head head head head" "find find find find find find"
-      "sec spe spe sto sto sto" "sec rid rid rid rid rid"
-      "sec rik rik rik rik rik" "sec rel rel rel rel rel"
-      "sec unm inf inf inf inf" "sys sys sys sys sys sys";
   }
 }
 @media (max-width: 760px) {

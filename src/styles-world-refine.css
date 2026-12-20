@@ -177,33 +177,33 @@ main.site-shell.film-edition.mirage-edition
 /* Disabled: the episode controls' grammar. SHUFFLING… stays readable.
    SHUFFLE keeps focus through its run and its ring is an inset shadow (the
    chamfer clips outlines), so the shadow is dropped only while unfocused. */
-main.site-shell.film-edition.mirage-edition :is(.poster-reset, .poster-lock).ios26-glass:disabled,
-main.site-shell.film-edition.mirage-edition .poster-shuffle.ios26-glass[aria-disabled="true"] {
+main.site-shell.film-edition.mirage-edition :is(.poster-reset, .poster-lock).dw-control-surface:disabled,
+main.site-shell.film-edition.mirage-edition .poster-shuffle.dw-control-surface[aria-disabled="true"] {
   border-color: rgb(122 232 255 / 10%);
   background: var(--mr-deck) !important;
   cursor: default;
 }
 
 main.site-shell.film-edition.mirage-edition
-  :is(.poster-reset, .poster-lock).ios26-glass:disabled:not(:focus-visible),
+  :is(.poster-reset, .poster-lock).dw-control-surface:disabled:not(:focus-visible),
 main.site-shell.film-edition.mirage-edition
-  .poster-shuffle.ios26-glass[aria-disabled="true"]:not(:focus-visible) {
+  .poster-shuffle.dw-control-surface[aria-disabled="true"]:not(:focus-visible) {
   box-shadow: none !important;
 }
 
-main.site-shell.film-edition.mirage-edition :is(.poster-reset, .poster-lock).ios26-glass:disabled,
+main.site-shell.film-edition.mirage-edition :is(.poster-reset, .poster-lock).dw-control-surface:disabled,
 main.site-shell.film-edition.mirage-edition
-  :is(.poster-reset, .poster-lock).ios26-glass:disabled
+  :is(.poster-reset, .poster-lock).dw-control-surface:disabled
   :is(b, small) {
   color: rgb(241 247 251 / 32%);
 }
 
 main.site-shell.film-edition.mirage-edition
-  :is(.poster-reset, .poster-lock, .poster-shuffle[aria-disabled="true"]).ios26-glass:is(
+  :is(.poster-reset, .poster-lock, .poster-shuffle[aria-disabled="true"]).dw-control-surface:is(
     :disabled,
     [aria-disabled="true"]
   )
-  > span:not(.liquid-pointer-glow) {
+  > span[aria-hidden] {
   color: rgb(122 232 255 / 32%);
 }
 
@@ -424,7 +424,7 @@ main.site-shell.film-edition.mirage-edition .episode-controls button {
    pinned box; the old dress is !important, so this is too, at more weight.
    The plate stays opaque and imageless under the cross (the pickup contrast
    verify pins that); the feet and the top sheen ride the free ::after. */
-main.site-shell.film-edition.mirage-edition .episode-pickup-plus.ios26-glass[data-liquid-pointer] {
+main.site-shell.film-edition.mirage-edition .episode-pickup-plus.dw-control-surface[aria-controls="episode-pickup-dialog"] {
   border: 1px solid rgb(122 232 255 / 62%) !important;
   border-radius: 0 !important;
   background: rgb(4 8 15) !important;
@@ -434,7 +434,7 @@ main.site-shell.film-edition.mirage-edition .episode-pickup-plus.ios26-glass[dat
 }
 
 main.site-shell.film-edition.mirage-edition
-  .episode-pickup-plus.ios26-glass[data-liquid-pointer]::after {
+  .episode-pickup-plus.dw-control-surface[aria-controls="episode-pickup-dialog"]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -511,14 +511,14 @@ main.site-shell.film-edition.mirage-edition .rider-dossier-open.ios-slide-open {
    rest and takes ice only here. */
 @media (hover: hover) and (pointer: fine) {
   main.site-shell.film-edition.mirage-edition
-    .episode-pickup-plus.ios26-glass[data-liquid-pointer]:hover {
+    .episode-pickup-plus.dw-control-surface[aria-controls="episode-pickup-dialog"]:hover {
     border-color: var(--mr-ice) !important;
     background: color-mix(in srgb, var(--mr-ice) 14%, rgb(4 8 15)) !important;
     transform: none;
   }
 
   main.site-shell.film-edition.mirage-edition
-    .episode-pickup-plus.ios26-glass[data-liquid-pointer]:hover
+    .episode-pickup-plus.dw-control-surface[aria-controls="episode-pickup-dialog"]:hover
     :is(.episode-pickup-plus-icon, .episode-pickup-plus-icon .ui-vector-icon) {
     color: var(--mr-ice-hi) !important;
   }
@@ -554,7 +554,7 @@ main.site-shell.film-edition.mirage-edition .rider-dossier-open.ios-slide-open {
 /* The lift is motion: gated like Mirage's hover motion. */
 @media (hover: hover) and (pointer: fine) {
   main.site-shell.film-edition.mirage-edition
-    .episode-pickup-plus.ios26-glass[data-liquid-pointer] {
+    .episode-pickup-plus.dw-control-surface[aria-controls="episode-pickup-dialog"] {
     transition: none;
   }
 }
@@ -562,13 +562,13 @@ main.site-shell.film-edition.mirage-edition .rider-dossier-open.ios-slide-open {
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"])
     main.site-shell.film-edition.mirage-edition
-    .episode-pickup-plus.ios26-glass[data-liquid-pointer] {
+    .episode-pickup-plus.dw-control-surface[aria-controls="episode-pickup-dialog"] {
     transition: translate 180ms var(--mr-ease-out);
   }
 
   html:not([data-world-effects="economy"])
     main.site-shell.film-edition.mirage-edition
-    .episode-pickup-plus.ios26-glass[data-liquid-pointer]:hover {
+    .episode-pickup-plus.dw-control-surface[aria-controls="episode-pickup-dialog"]:hover {
     translate: 0 -1px;
   }
 }
@@ -744,9 +744,9 @@ main.site-shell.film-edition.mirage-edition .story-layout .story-heading .eyebro
     filter: none;
   }
 
-  main.site-shell.film-edition.mirage-edition :is(.poster-reset, .poster-lock).ios26-glass:disabled,
+  main.site-shell.film-edition.mirage-edition :is(.poster-reset, .poster-lock).dw-control-surface:disabled,
   main.site-shell.film-edition.mirage-edition
-    :is(.poster-reset, .poster-lock).ios26-glass:disabled
+    :is(.poster-reset, .poster-lock).dw-control-surface:disabled
     :is(b, small, span) {
     color: GrayText;
     border-color: GrayText;
@@ -773,7 +773,7 @@ main.site-shell.film-edition.mirage-edition .story-layout .story-heading .eyebro
   }
 
   main.site-shell.film-edition.mirage-edition
-    .episode-pickup-plus.ios26-glass[data-liquid-pointer]::after {
+    .episode-pickup-plus.dw-control-surface[aria-controls="episode-pickup-dialog"]::after {
     display: none;
   }
 

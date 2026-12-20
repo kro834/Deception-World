@@ -119,34 +119,47 @@ html[data-mode="world"] .site-shell > .site-update-control {
   cursor: pointer;
 }
 
-/* Shared Liquid Glass contact light for controls outside the swipe rails. */
-[data-liquid-pointer]:not(.side-panel) {
+/* Keep decorative button artwork clipped inside its control. */
+:is(
+  .side-panel-trigger,
+  .side-panel-close,
+  .primary-action.dw-control-surface,
+  .poster-shuffle,
+  .poster-reset,
+  .poster-lock,
+  .episode-controls button
+) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   touch-action: manipulation;
 }
 
-/* The contact light is decorative and must never become a flex item. The
-   hero CTA has a more specific span rule in the base layer, which otherwise
-   makes this 132px light determine the button's height on iPad. */
-[data-liquid-pointer] > .liquid-pointer-glow {
-  position: absolute;
+:is(
+  .world-column-dialog-close,
+  .form-pickup-close,
+  .episode-pickup-plus,
+  .episode-pickup-close,
+  .rider-nightmare-dialog-close
+) {
+  touch-action: manipulation;
 }
 
-/* Keep the modal control anchored to its own top-right safe area. The shared
-   pointer-light positioning above must not turn it back into toolbar content. */
-.world-column-dialog-close[data-liquid-pointer],
-.form-pickup-close[data-liquid-pointer],
-.episode-pickup-plus[data-liquid-pointer],
-.episode-pickup-close[data-liquid-pointer] {
-  position: absolute;
-}
-
-/* The shared pointer-light host is relative by default. Preserve controls
-   whose containing block intentionally depends on a different position mode. */
-.rider-nightmare-dialog-close[data-liquid-pointer] {
-  position: sticky;
+:is(
+  .site-update-button,
+  .side-panel-trigger,
+  .side-panel-close,
+  .primary-action,
+  .poster-shuffle,
+  .poster-reset,
+  .poster-lock,
+  .episode-controls button,
+  .world-column-dialog-close,
+  .form-pickup-close,
+  .rider-nightmare-dialog-close
+) > * {
+  position: relative;
+  z-index: 2;
 }
 
 /* The inner pickup panel begins below the fixed close control. Keeping the
@@ -154,71 +167,6 @@ html[data-mode="world"] .site-shell > .site-update-control {
    on iPhone landscape and iPad. */
 .form-pickup-heading {
   padding-right: 0;
-}
-
-.liquid-pointer-glow {
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  width: 132px;
-  height: 132px;
-  border-radius: 50%;
-  pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  transform: translate3d(calc(var(--liquid-pointer-x, -160px) - 50%), calc(var(--liquid-pointer-y, -160px) - 50%), 0) scale(0.72);
-  background:
-    radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.34) 0 5%, rgba(126, 222, 255, 0.18) 20%, rgba(69, 146, 255, 0.08) 42%, transparent 70%);
-  filter: blur(0.2px);
-  mix-blend-mode: screen;
-  transition: opacity 120ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 120ms;
-  will-change: auto;
-}
-
-.liquid-pointer-glow::after {
-  content: "";
-  position: absolute;
-  left: 29%;
-  top: 19%;
-  width: 42%;
-  height: 17%;
-  border-radius: 50%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.68), transparent);
-  filter: blur(3px);
-  transform: rotate(-12deg);
-}
-
-[data-liquid-pointer-active="true"] > .liquid-pointer-glow,
-[data-liquid-pointer-pressed="true"] > .liquid-pointer-glow {
-  visibility: visible;
-  opacity: 0.64;
-  transform: translate3d(calc(var(--liquid-pointer-x, -160px) - 50%), calc(var(--liquid-pointer-y, -160px) - 50%), 0) scale(1);
-  transition-delay: 0s;
-  will-change: opacity, transform;
-}
-
-[data-liquid-pointer-pressed="true"] > .liquid-pointer-glow {
-  opacity: 0.82;
-  transform: translate3d(calc(var(--liquid-pointer-x, -160px) - 50%), calc(var(--liquid-pointer-y, -160px) - 50%), 0) scale(1.06);
-}
-
-:is(.site-update-button, .side-panel-trigger, .side-panel-close, .primary-action, .poster-shuffle, .poster-reset, .poster-lock, .episode-controls button, .world-column-dialog-close, .form-pickup-close, .rider-nightmare-dialog-close) > :not(.liquid-pointer-glow) {
-  position: relative;
-  z-index: 2;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .liquid-pointer-glow {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .liquid-pointer-glow {
-    mix-blend-mode: normal;
-    opacity: 0 !important;
-  }
 }
 
 html[data-mode="world"] .world-column-dialog .world-column-dialog-close:focus-visible,

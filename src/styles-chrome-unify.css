@@ -279,7 +279,7 @@ html[data-family]
   /* Without the glass the cells are dots and the fourth is gold, as on every
      other family (styles-ring-chrome.css); with it they are the glass
      launcher's squares, the fourth open. */
-  html[data-family="gallery"]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+  html[data-family="gallery"]:root:not([data-ipad-menu-scrolled="true"]):not(
       [data-ipad-menu-motion]
     )
     body
@@ -289,7 +289,7 @@ html[data-family]
     border-radius: 50%;
   }
 
-  html[data-family="gallery"]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+  html[data-family="gallery"]:root:not([data-ipad-menu-scrolled="true"]):not(
       [data-ipad-menu-motion]
     )
     body

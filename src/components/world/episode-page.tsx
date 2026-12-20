@@ -793,7 +793,7 @@ export function EpisodePage({ no }: { no: string }) {
               <GuardedLink
                 to={episodePagePath(next.no)}
                 assets={[next.key.src]}
-                className="ep-next-link ios26-glass"
+                className="ep-next-link dw-control-surface"
               >
                 <span>EP.{next.no}を見る</span>
                 <UiVectorIcon kind="arrow-right" size={14} />

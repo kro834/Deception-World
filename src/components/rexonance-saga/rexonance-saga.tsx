@@ -1203,18 +1203,7 @@ const P14Comparator = memo(function P14Comparator({
               aria-valuetext={`${p14Baseline.toUpperCase()}を100%とした比較`}
               onInput={(event) => syncP14Baseline(event.currentTarget.valueAsNumber)}
               onChange={(event) => syncP14Baseline(event.currentTarget.valueAsNumber)}
-              // The glass knob swells while held (styles-liquid-glass.css).
-              onPointerDown={(event) => {
-                const slider = event.currentTarget.parentElement;
-                if (slider) slider.dataset.held = "true";
-              }}
-              onPointerCancel={(event) => {
-                const slider = event.currentTarget.parentElement;
-                if (slider) slider.dataset.held = "false";
-              }}
               onPointerUp={(event) => {
-                const slider = event.currentTarget.parentElement;
-                if (slider) slider.dataset.held = "false";
                 syncP14Baseline(event.currentTarget.valueAsNumber);
                 releaseControlFocus(event.currentTarget);
               }}
