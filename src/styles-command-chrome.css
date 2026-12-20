@@ -1089,6 +1089,7 @@ html[data-family]
     :is(.side-panel-links > :is(a, button), .command-atlas-scene)
     > img:is(
       [src*="rider-saga-rexonance-thumbnail-20260827"],
+      [src*="rider-saga-world-portrait-20261220"],
       [src*="character-terra"],
       [src*="manager-zeus-detail"],
       [src*="character-dante"]

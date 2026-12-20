@@ -1165,6 +1165,7 @@ const paths: Record<string, DiscussionTarget> = {
   "/rider-saga-rexonance-thumbnail-20260827-400.webp": "image:asset-rider-saga-rexonance-thumbnail-20260827-fa7823428966c80fe7556eb9a742fdd5",
   "/rider-saga-rexonance-thumbnail-20260827.jpeg": "image:asset-rider-saga-rexonance-thumbnail-20260827-fa7823428966c80fe7556eb9a742fdd5",
   "/rider-saga-rexonance-thumbnail-20260827.webp": "image:asset-rider-saga-rexonance-thumbnail-20260827-fa7823428966c80fe7556eb9a742fdd5",
+  "/rider-saga-world-portrait-20261220-240.webp": "image:asset-rider-saga-world-portrait-20261220-d7163983ab8538297401457fb0fc9649",
   "/rider-saga-world-portrait-20261220-400.webp": "image:asset-rider-saga-world-portrait-20261220-d7163983ab8538297401457fb0fc9649",
   "/rider-saga-world-portrait-20261220.jpeg": "image:asset-rider-saga-world-portrait-20261220-d7163983ab8538297401457fb0fc9649",
   "/rider-saga-world-portrait-20261220.webp": "image:asset-rider-saga-world-portrait-20261220-d7163983ab8538297401457fb0fc9649",

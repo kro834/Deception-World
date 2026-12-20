@@ -27,6 +27,14 @@ const REALM_ROYAL: Step[] = [
 ];
 
 const badges: Record<string, Badge> = {
+  "/rider-saga-world-portrait-20261220-240.webp": {
+    slot: 64,
+    steps: [
+      ["/rider-saga-world-portrait-20261220-240.webp", 240],
+      ["/rider-saga-world-portrait-20261220-400.webp", 400],
+      ["/rider-saga-world-portrait-20261220.webp", 680],
+    ],
+  },
   "/deception-world-poster-delivery.webp": {
     slot: 64,
     steps: [
@@ -291,6 +299,10 @@ export function atlasSceneImage(
 // Copies the menu needs that had not been published. Drawn by
 // scripts/build-thumbnail-variants.mjs from `source` (one pass, never enlarged).
 export const ATLAS_IMAGE_SETS = [
+  {
+    source: "/rider-saga-world-portrait-20261220.webp",
+    variants: [{ path: "/rider-saga-world-portrait-20261220-240.webp", width: 240, build: true }],
+  },
   {
     source: "/rider-realm-royal.webp",
     variants: [
