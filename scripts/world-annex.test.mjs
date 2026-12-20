@@ -252,7 +252,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // Owner 2026-11-01: restore the EP4 rider name to ファルス.
     // 2026-11-28: owner supplied EP5's thumbnail (EP5 art and alt) and EP6 REXONANCE's card (title, art, alt).
     // 2026-12-15: EP7 RAGNAROK uses the supplied jacket and Cipher pickup.
-    records: "e9b9494f78fa0c8e18206656733b0e928824a740828d1eae2304e39376ec38d9",
+    // 2026-12-20: the owner supplied a new portrait for Saga in Eight Riders.
+    records: "6dbe4a191897ab0a536f4a42eae1643fc62ccdb64c12f926cff58843e5344465",
     // rx14 F3/F29: responsive poster and WebP related-image attributes only.
     // The owner's records and exact copy above remain unchanged.
     // Each pickup may now land on its matching form's hash via GuardedLink.

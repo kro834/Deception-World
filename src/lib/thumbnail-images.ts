@@ -71,6 +71,12 @@ for (const id of ["saga", "vandal", "leddic", "argenome", "over-zeztz", "cipher"
   }
 }
 
+// Saga's portrait in the Eight Riders panel is separate from launcher art.
+riderPanelSets.set("/rider-saga-world-portrait-20261220.webp", {
+  small: "/rider-saga-world-portrait-20261220-400.webp",
+  srcSet: "/rider-saga-world-portrait-20261220-400.webp 400w, /rider-saga-world-portrait-20261220.webp 680w",
+});
+
 const riderWebp = (source: string) => source.replace(/\.jpe?g$/i, ".webp");
 
 export function riderArtCandidates(source: string) {

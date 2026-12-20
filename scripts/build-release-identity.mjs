@@ -12,6 +12,9 @@ if (!/^[0-9a-f]{40}$/u.test(sha)) throw new Error("Release identity requires an 
 const gallery = JSON.parse(readFileSync("public/gallery/asset-manifest.json", "utf8"));
 const paths = [
   ...TELOBOROS_DELIVERIES,
+  "/rider-saga-world-portrait-20261220.jpeg",
+  "/rider-saga-world-portrait-20261220.webp",
+  "/rider-saga-world-portrait-20261220-400.webp",
   ...SHARED_UNDERSUIT_DELIVERIES,
   ...NANITE_FORGE_DELIVERIES,
   "/nanite-surface-20261031/rexonance.webp",
