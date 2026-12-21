@@ -287,7 +287,7 @@ html[data-family="special"]
     .rxs-page.rxs-page.rxs-rexonance-page
     > .rxs-hero
     .rxs-hero-visual
-    :is(img, .rx-portrait-driver) {
+    .rx-hero-portrait {
     position: absolute;
     left: 50%;
     bottom: 2%;
@@ -1730,7 +1730,7 @@ html[data-family="special"]
     .rxs-page.rxs-page.rxs-rexonance-page
     > .rxs-hero
     .rxs-hero-visual
-    :is(img, .rx-portrait-driver) {
+    .rx-hero-portrait {
     position: absolute;
     left: 50%;
     bottom: 3%;
@@ -2086,9 +2086,4 @@ html[data-family="special"]
   html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page > .rxs-footer > a {
     border: 1px solid ButtonText;
   }
-}
-
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rxs-hero-visual > .rx-portrait-driver {
-  aspect-ratio: 3 / 4;
-  pointer-events: none;
 }

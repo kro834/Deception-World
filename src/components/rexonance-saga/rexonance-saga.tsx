@@ -4,7 +4,7 @@ import { useHydrated, useRouterState } from "@tanstack/react-router";
 import { RexonanceCallSequence } from "./rexonance-call-sequence";
 import { RexonanceAperture } from "./rexonance-aperture";
 import { REXONANCE_MOVIE_CLIPS } from "@/lib/rexonance-movie-clips";
-import { RexonanceDriver, RexonancePortraitDriver } from "./rexonance-driver";
+import { RexonanceDriver } from "./rexonance-driver";
 import { AssemblyMovie } from "./rexonance-assembly-movie";
 import { REXONANCE_CHAPTER_EVENT, requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
 import { ScrollSkinCanvas, ScrollSurgeCanvas, useScrollSurge } from "./rexonance-suit-surge";
@@ -1509,6 +1509,7 @@ function attachRexonanceHero(image: HTMLImageElement | null) {
 }
 
 const heroPresentation = {
+  className: "rx-hero-portrait",
   onLoad: releaseRexonanceHero,
   onError: releaseRexonanceHero,
   alt: "",
@@ -2149,7 +2150,6 @@ export function RexonanceSaga() {
           <span className="rxs-orbit rxs-orbit-a" />
           <span className="rxs-orbit rxs-orbit-b" />
           <RexonanceHeroImage />
-          <RexonancePortraitDriver />
           {/* RESONANCE (rx11): the stage in depth. Prism shafts behind the
               armour, waves from its core, the burst each locked figure rings
               into it, shards in front; each layer drifts at its own rate. */}

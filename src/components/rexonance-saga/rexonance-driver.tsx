@@ -39,20 +39,3 @@ export function RexonanceDriver({ hidden }: { hidden?: boolean }) {
     </>
   );
 }
-
-/** The hero is a different, three-quarter painting. Share its viewBox and
- * camera, but place the clasp over the closer hip in that portrait. */
-export function RexonancePortraitDriver() {
-  return (
-    <svg className="rx-portrait-driver" viewBox="0 0 1086 1448" aria-hidden="true" focusable="false">
-      <image
-        href={REXONANCE_PRISM_DRIVER}
-        x="273"
-        y="116"
-        width="747"
-        height="1552"
-        preserveAspectRatio="none"
-      />
-    </svg>
-  );
-}
