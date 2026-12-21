@@ -10,12 +10,13 @@ const deck = read("public/archive-deck.css");
 
 test("both archives link the deck sheet last, after the armour layer", () => {
   for (const archive of ["saga", "realm"]) {
+    const deckVersion = archive === "saga" ? "20261221-portraits" : "20261010-deck";
     for (const source of [
       read(`archives/${archive}-form-archive-standalone.html`),
       read(`public/${archive}-form-archive-embedded.html`),
     ]) {
       const armour = source.indexOf("/archive-armour.css?v=");
-      const sheet = source.indexOf("/archive-deck.css?v=20261010-deck");
+      const sheet = source.indexOf(`/archive-deck.css?v=${deckVersion}`);
       assert.ok(armour > 0 && sheet > armour, archive);
       assert.ok(source.indexOf("/archive-elevation.css?v=20261126-nav") < armour, archive);
     }

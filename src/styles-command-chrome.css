@@ -1998,7 +1998,7 @@ html[data-family]
   #site-side-panel#site-side-panel[data-command-atlas][data-open="true"]
   [data-special-tiles]
   > a:is([href="/rexonance-saga"], [href^="/rexonance-saga#"], [href^="/rexonance-saga?"]) {
-  --sh-art: url("/record-art/saga-rexonance-960.webp");
+  --sh-art: url("/record-art/saga-rexonance-20261221-960.webp");
 }
 
 /* Keep every rider identifiable on compact menu cards. The established

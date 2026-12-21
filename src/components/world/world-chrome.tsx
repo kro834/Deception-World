@@ -214,7 +214,7 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
   cinema: { title: "SAGA CINEMA", image: "/episode-03-deception-world-delivery-600.webp" },
   movie: { title: "DREAM CHAPTER", image: "/dream-chapter-poster-05-delivery.webp" },
   gallery: { title: "GALLERY", image: "/gallery/g03-480.webp" },
-  rexonance: { title: "REXONANCE SAGA", image: "/record-art/saga-rexonance-960.webp" },
+  rexonance: { title: "REXONANCE SAGA", image: "/record-art/saga-rexonance-20261221-960.webp" },
   extreme: { title: "EXTREME SAGA", image: "/archive-media/saga-34c49e1c8d5b01a9.webp" },
   "far-from": { title: "FAR FROM SAGA", image: "/far-from-saga-20261022/middle-tile-400.webp" },
   illusionculum: {
@@ -2452,7 +2452,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={context === "rexonance" ? "page" : undefined}
             >
-              {showSagaArt && <MenuPortrait src="/archive-media/thumbs/saga-rexonance.webp" />}
+              {showSagaArt && <MenuPortrait src="/archive-media/thumbs/saga-rexonance-20261221.webp" />}
               <span>
                 <DisplayName value="レクソナンスサーガ" />
               </span>

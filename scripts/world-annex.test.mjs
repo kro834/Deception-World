@@ -278,7 +278,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // 2026-11-28: owner supplied EP5's thumbnail (EP5 art and alt) and EP6 REXONANCE's card (title, art, alt).
     // 2026-12-15: EP7 RAGNAROK uses the supplied jacket and Cipher pickup.
     // 2026-12-20: the owner supplied a new portrait for Saga in Eight Riders.
-    records: "6dbe4a191897ab0a536f4a42eae1643fc62ccdb64c12f926cff58843e5344465",
+    // 2026-12-21: new Rexonance High portrait in the episode pickup and its warmup.
+    records: "7281905e3ea874f7f92de9e23a83f6ddb02f9758c5107637a5b2f26827eaa1dc",
     // rx14 F3/F29: responsive poster and WebP related-image attributes only.
     // The owner's records and exact copy above remain unchanged.
     // Each pickup may now land on its matching form's hash via GuardedLink.

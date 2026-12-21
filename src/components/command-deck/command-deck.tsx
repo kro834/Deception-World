@@ -225,7 +225,7 @@ const DECK_DESTINATIONS = [
   {
     to: "/transformation-lab",
     label: "変身・フォーム研究室",
-    art: "/archive-media/thumbs/saga-rexonance.webp",
+    art: "/archive-media/thumbs/saga-rexonance-20261221.webp",
   },
   {
     to: "/world-map",

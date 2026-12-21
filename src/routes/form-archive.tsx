@@ -209,7 +209,7 @@ function FormArchive() {
   >(() => {});
   const isSaga = archive === "saga";
   const archiveDocument = isSaga
-    ? "/saga-form-archive-embedded.html?v=20261220-compare"
+    ? "/saga-form-archive-embedded.html?v=20261221-portraits"
     : "/realm-form-archive-embedded.html?v=20261220-compare";
 
   // An SSR iframe can finish before hydration and lose its one-shot load

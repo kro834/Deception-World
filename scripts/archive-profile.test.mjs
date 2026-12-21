@@ -333,7 +333,7 @@ test("both archives link the profile sheet last and its script after the analyze
       read(`archives/${archive}-form-archive-standalone.html`),
       read(`public/${archive}-form-archive-embedded.html`),
     ]) {
-      const deck = html.indexOf("/archive-deck.css?v=20261010-deck");
+      const deck = html.indexOf("/archive-deck.css?v=");
       const sheetAt = html.indexOf('<link rel="stylesheet" href="/archive-profile.css?v=20261220-compare">');
       assert.ok(deck > 0 && sheetAt > deck, archive);
       const modern = html.indexOf("/archive-comparison-modern.js?v=20261211-readings");

@@ -1905,7 +1905,7 @@ html[data-family]
   + .side-panel-group
   > .side-panel-links
   > a:is([href="/rexonance-saga"], [href^="/rexonance-saga#"], [href^="/rexonance-saga?"]) {
-  --sh-art: url("/archive-media/thumbs/saga-rexonance.webp");
+  --sh-art: url("/archive-media/thumbs/saga-rexonance-20261221.webp");
   --sh-art-pos: 50% 24%;
 }
 

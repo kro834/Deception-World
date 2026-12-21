@@ -13,7 +13,7 @@ const scenes = [
   "/rider-saga-world-portrait-20261220-240.webp",
   "/deception-world-poster-delivery.webp",
   "/rider-saga-rexonance-thumbnail-20260827.jpeg",
-  "/record-art/saga-rexonance-960.webp",
+  "/record-art/saga-rexonance-20261221-960.webp",
   "/dream-chapter-poster-05-delivery.webp",
   "/final-stage-logo-delivery-640.webp",
   "/gallery/g03-480.webp",

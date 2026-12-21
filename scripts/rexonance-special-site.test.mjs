@@ -404,9 +404,9 @@ test("Rexonance stage switching uses one animated selection marker", () => {
 
 test("Rexonance page ships local optimized artwork and responsive motion fallbacks", () => {
   for (const asset of [
-    "public/rider-rexonance-saga-pickup-20260922.webp",
-    "public/rider-rexonance-max-20260922.webp",
-    "public/rider-rexonance-ultra-20260922.webp",
+    "public/rider-rexonance-saga-pickup-20261221.webp",
+    "public/rider-rexonance-max-20261221.webp",
+    "public/rider-rexonance-ultra-20261221.webp",
   ]) {
     const url = new URL(`../${asset}`, import.meta.url);
     assert.equal(existsSync(url), true, `${asset} should exist`);
@@ -414,7 +414,7 @@ test("Rexonance page ships local optimized artwork and responsive motion fallbac
   }
   assert.match(component, /fetchPriority="high"/);
   assert.ok(
-    statSync(new URL("../public/rider-rexonance-saga-pickup-20260922.webp", import.meta.url)).size <
+    statSync(new URL("../public/rider-rexonance-saga-pickup-20261221.webp", import.meta.url)).size <
       1_200_000,
     "the eager hero should stay below 600 KB",
   );

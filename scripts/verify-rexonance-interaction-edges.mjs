@@ -632,7 +632,7 @@ async function verifySlowStageSelection() {
   await page.route("**/*", async (route) => {
     if (process.env.AUDIT_OFFLINE_FONTS === "1" && /https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|grok\.com)\//.test(route.request().url())) return route.abort("internetdisconnected");
     const url = new URL(route.request().url());
-    if (url.pathname.includes("rider-rexonance-max-20260923")) {
+    if (url.pathname.includes("rider-rexonance-max-20261221")) {
       delayedRequests.push(url.pathname);
       delayedResolve();
       await new Promise((resolve) => setTimeout(resolve, 8000));
@@ -706,7 +706,7 @@ async function verifySlowStageSelection() {
   // screen, complete, until the new art has arrived, rather than showing an unfinished <img>.
   // Measured: during the 8 s delay the panel shows the standard figure; it never shows a half-loaded Max.
   assert.equal(pending.imageComplete, true, "the panel keeps a finished picture while Max's artwork is delayed");
-  assert.ok(!/rider-rexonance-max-20260923/.test(pending.currentSrc), "Max's artwork is not shown before it has loaded");
+  assert.ok(!/rider-rexonance-max-20261221/.test(pending.currentSrc), "Max's artwork is not shown before it has loaded");
   assert.equal(pending.overlay?.stage, "max", "the short stage call corresponds to the selected stage");
   assert.equal(pending.overlay?.ariaHidden, "true", "the stage call remains decorative to assistive technology");
   await page.locator('.rx-call-sequence[data-mode="stage"]').waitFor({ state: "detached", timeout: 1600 });
@@ -722,7 +722,7 @@ async function verifySlowStageSelection() {
   assert.equal(afterCall.overlayCount, 0, "no stage overlay is stranded after the burst");
   await page.waitForFunction(() => {
     const image = document.querySelector(".rxs-stage-panel img");
-    return image?.complete && image.naturalWidth > 0 && /rider-rexonance-max-20260923/.test(image.currentSrc);
+    return image?.complete && image.naturalWidth > 0 && /rider-rexonance-max-20261221/.test(image.currentSrc);
   }, null, { timeout: 12000 });
   assert.ok(delayedRequests.length > 0, "the test intercepted at least one Max image request");
   assert.deepEqual(pageErrors, [], "slow stage image loading should not cause a page error");

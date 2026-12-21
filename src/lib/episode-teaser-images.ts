@@ -14,7 +14,7 @@ const portraits = [
   "/rider-profile-argenome.jpeg",
   "/rider-over-zeztz-explom-20261019-v2.jpeg",
   "/rider-leddic-kemonohen-9237.jpeg",
-  "/rider-rexonance-saga-pickup-20260923.webp",
+  "/rider-rexonance-saga-pickup-20261221.webp",
 ];
 
 export const EPISODE_TEASER_PRINTS: ReadonlyMap<string, string> = new Map(

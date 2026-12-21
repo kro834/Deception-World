@@ -53,12 +53,12 @@ const badges: Record<string, Badge> = {
       ["/rider-saga-rexonance-thumbnail-20260827.jpeg", 680],
     ],
   },
-  "/record-art/saga-rexonance-960.webp": {
+  "/record-art/saga-rexonance-20261221-960.webp": {
     slot: 64,
     steps: [
-      ["/archive-media/thumbs/saga-rexonance.webp", 240],
-      ["/record-art/saga-rexonance-480.webp", 480],
-      ["/record-art/saga-rexonance-960.webp", 960],
+      ["/archive-media/thumbs/saga-rexonance-20261221.webp", 240],
+      ["/record-art/saga-rexonance-20261221-480.webp", 480],
+      ["/record-art/saga-rexonance-20261221-960.webp", 960],
     ],
   },
   "/dream-chapter-poster-05-delivery.webp": {

@@ -1,4 +1,5 @@
 import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
+import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
 import { SHARED_UNDERSUIT_DELIVERIES } from "./shared-undersuit-deliveries.mjs";
@@ -426,6 +427,7 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
     ...SAGA_RIDER_PORTRAIT_PATHS,
+    ...REXONANCE_PORTRAIT_DELIVERIES,
     ...CIEL_INFERNO_PATHS,
     "/rexonance-flame-20261019/flame.webp",
     "/rexonance-flame-20261019/manifest.json",
@@ -493,6 +495,8 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
   );
   for (const changed of paths) assert.equal((await run({ changed })).report.ok, false, changed);
   for (const unknown of [
+    "/rider-rexonance-max-20261221-delivery-800.webp",
+    "/rider-rexonance-ultra-20261221.webp?draft",
     "/rider-saga-world-portrait-20261220-800.webp",
     ...SAGA_RIDER_PORTRAIT_PATHS.flatMap((path) =>
       ["/extra", "?x=1", "#extra", "\n"].map((suffix) => path + suffix),
@@ -741,6 +745,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
     TELOBOROS_DELIVERIES,
     SHARED_UNDERSUIT_DELIVERIES,
     SAGA_RIDER_PORTRAIT_DELIVERIES,
+    REXONANCE_PORTRAIT_DELIVERIES,
     process: { env: { PUBLIC_RELEASE_SHA: SHA } },
     createHash,
     execFileSync: () => {
@@ -800,6 +805,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
     ...SAGA_RIDER_PORTRAIT_PATHS,
+    ...REXONANCE_PORTRAIT_DELIVERIES,
   ]) {
     const asset = written.assets.find((item) => item.path === path);
     assert.ok(asset, `${path} must be attested before production promotion`);

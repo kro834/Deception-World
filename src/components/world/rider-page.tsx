@@ -241,7 +241,7 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
         calls: ["HIGH SUPREME!", "ULTRA CORE!", "EXSUPREME SAGA ULTRA!"],
       },
       {
-        img: "/rider-rexonance-saga-pickup-20260922.webp",
+        img: "/rider-rexonance-saga-pickup-20261221.webp",
         pos: "50% 7%",
         system: "エクスサーガドライバー × デュアルエクスコア／レクソナンスコア",
         name: "レクソナンスサーガ",

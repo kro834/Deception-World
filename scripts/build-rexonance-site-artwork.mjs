@@ -9,12 +9,14 @@ if (sources.length !== 3) throw new Error("Expected standard, max and ultra orig
 const require = createRequire(import.meta.url);
 const sharp = require(process.env.SHARP_MODULE || "sharp");
 const publicRoot = new URL("../public/", import.meta.url);
-for (const [index, [stage, source]] of Object.entries(REXONANCE_SITE_ARTWORK).entries()) {
+for (const [index, stage] of ["standard", "max", "ultra"].entries()) {
+  const source = REXONANCE_SITE_ARTWORK[stage];
   const input = sources[index];
   const metadata = await sharp(input).metadata();
-  if (metadata.width !== 1086 || metadata.height !== 1448)
-    throw new Error(`${stage}: expected the supplied 1086 x 1448 artwork`);
+  if (metadata.width < 1086 || metadata.width * 4 !== metadata.height * 3)
+    throw new Error(`${stage}: expected 3:4 artwork at least 1086px wide`);
   const full = await sharp(input)
+    .resize({ width: 1086, withoutEnlargement: true })
     .webp({ quality: 92, effort: 6 })
     .toFile(fileURLToPath(new URL(source.slice(1), publicRoot)));
   console.log(`${stage} original: ${metadata.width}x${metadata.height}; WebP: ${full.size} bytes`);

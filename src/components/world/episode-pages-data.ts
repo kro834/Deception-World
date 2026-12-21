@@ -502,13 +502,13 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
     cast: [
       {
         label: "仮面ライダーレクソナンスサーガ",
-        src: "/rider-rexonance-saga-pickup-20260923.webp",
+        src: "/rider-rexonance-saga-pickup-20261221.webp",
         pos: "50% 8%",
         alt: "仮面ライダーレクソナンスサーガ",
         width: 1086,
         height: 1448,
         to: "/rexonance-saga",
-        assets: ["/rider-rexonance-saga-pickup-20260923.webp"],
+        assets: ["/rider-rexonance-saga-pickup-20261221.webp"],
       },
     ],
   },

@@ -69,8 +69,8 @@ test("the route-change press is held weakly, so Back or router navigation cannot
 
 function fakeImage({ complete = false } = {}) {
   const attributes = new Map([
-    ["src", "/rider-rexonance-max-20260923.webp"],
-    ["srcset", "/rider-rexonance-max-20260923-delivery-640.webp 640w"],
+    ["src", "/rider-rexonance-max-20261221.webp"],
+    ["srcset", "/rider-rexonance-max-20261221-delivery-640.webp 640w"],
   ]);
   return {
     complete,
@@ -98,7 +98,7 @@ test("an unfinished image is stopped with an empty src; a finished one is left a
 
   const finished = fakeImage({ complete: true });
   releasePendingImage(finished);
-  assert.equal(finished.attributes.get("src"), "/rider-rexonance-max-20260923.webp");
+  assert.equal(finished.attributes.get("src"), "/rider-rexonance-max-20261221.webp");
   assert.equal(typeof finished.onload, "function");
 
   // Not a real image element (the engine tests' stand-ins): untouched.
@@ -118,13 +118,13 @@ test("a page's unfinished images are released only once its tree has been remove
   releasePendingImages(root);
   assert.equal(
     images[0].attributes.get("src"),
-    "/rider-rexonance-max-20260923.webp",
+    "/rider-rexonance-max-20261221.webp",
     "a live page (an effect rehearsal) keeps its pictures",
   );
   root.isConnected = false;
   releasePendingImages(root);
   assert.equal(images[0].attributes.get("src"), "");
-  assert.equal(images[1].attributes.get("src"), "/rider-rexonance-max-20260923.webp");
+  assert.equal(images[1].attributes.get("src"), "/rider-rexonance-max-20261221.webp");
   assert.doesNotThrow(() => releasePendingImages(null));
 });
 
