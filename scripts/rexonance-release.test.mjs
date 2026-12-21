@@ -128,6 +128,32 @@ test("a page's unfinished images are released only once its tree has been remove
   assert.doesNotThrow(() => releasePendingImages(null));
 });
 
+test("a speculative Rexonance hero cannot register responsive image listeners", () => {
+  const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
+  const start = page.indexOf("function attachRexonanceHero(");
+  const end = page.indexOf("const heroPresentation", start);
+  assert.ok(start > 0 && end > start);
+  const setup = runInNewContext(
+    stripTypeScriptTypes(page.slice(start, end)) + "\nattachRexonanceHero",
+    { heroSource: "/master.webp", heroCandidates: { sizes: "44vw", srcSet: "/fit.webp 640w" } },
+  );
+  const calls = [];
+  const spec = {
+    isConnected: false,
+    set sizes(value) { calls.push(["sizes", value]); },
+    set srcset(value) { calls.push(["srcset", value]); },
+    set src(value) { calls.push(["src", value]); },
+  };
+  setup(null);
+  setup(spec);
+  assert.deepEqual(calls, [], "an abandoned tree never gets a viewport listener or fallback request");
+  spec.isConnected = true;
+  setup(spec);
+  assert.deepEqual(calls, [["sizes", "44vw"], ["srcset", "/fit.webp 640w"], ["src", "/master.webp"]]);
+  assert.match(page, /clientEntry \? \(\s*<img fetchPriority="high" \{\.\.\.heroPresentation\} ref=\{attachRexonanceHero\} \/>/);
+  assert.match(page, /src=\{REXONANCE_SITE_ARTWORK\.standard\} \{\.\.\.heroCandidates\}/);
+});
+
 test("the removed hero drops its viewport listener without falling back to the master image", () => {
   const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
   const start = page.indexOf("useEffect(() => {", page.indexOf("// Leaving releases the page"));

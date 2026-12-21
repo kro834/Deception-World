@@ -1,6 +1,6 @@
 import { AssemblyComparisonLink } from "@/components/special/assembly-comparison-link";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { useHydrated, useRouterState } from "@tanstack/react-router";
 import { RexonanceCallSequence } from "./rexonance-call-sequence";
 import { RexonanceAperture } from "./rexonance-aperture";
 import { REXONANCE_MOVIE_CLIPS } from "@/lib/rexonance-movie-clips";
@@ -1493,6 +1493,40 @@ const RexonancePerformance = memo(function RexonancePerformance() {
   );
 });
 
+const heroSource = REXONANCE_SITE_ARTWORK.standard;
+const heroCandidates = rexonanceImage(REXONANCE_SITE_ARTWORK.standard);
+
+// React may build and abandon a route before any of its cleanup effects
+// can run. A detached img with width descriptors already registers a
+// viewport listener in Chromium. Only start selection at commit on SPA entry.
+function attachRexonanceHero(image: HTMLImageElement | null) {
+  if (!image?.isConnected) return;
+  if (heroCandidates.sizes) image.sizes = heroCandidates.sizes;
+  if (heroCandidates.srcSet) image.srcset = heroCandidates.srcSet;
+  image.src = heroSource;
+}
+
+const heroPresentation = {
+  onLoad: releaseRexonanceHero,
+  onError: releaseRexonanceHero,
+  alt: "",
+  width: 1086,
+  height: 1448,
+  decoding: "async",
+} as const;
+
+const RexonanceHeroImage = memo(function RexonanceHeroImage() {
+  // Keep server-rendered attributes (also the no-JS fallback) throughout
+  // hydration. The initial mode belongs to this image's lifetime.
+  const hydrated = useHydrated();
+  const [clientEntry] = useState(hydrated);
+  return clientEntry ? (
+    <img fetchPriority="high" {...heroPresentation} ref={attachRexonanceHero} />
+  ) : (
+    <img fetchPriority="high" {...heroPresentation} src={REXONANCE_SITE_ARTWORK.standard} {...heroCandidates} />
+  );
+});
+
 export function RexonanceSaga() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -2112,17 +2146,7 @@ export function RexonanceSaga() {
           <i className="rxp-ring is-gold" />
           <span className="rxs-orbit rxs-orbit-a" />
           <span className="rxs-orbit rxs-orbit-b" />
-          <img
-            src={REXONANCE_SITE_ARTWORK.standard}
-            {...rexonanceImage(REXONANCE_SITE_ARTWORK.standard)}
-            onLoad={releaseRexonanceHero}
-            onError={releaseRexonanceHero}
-            alt=""
-            width="1086"
-            height="1448"
-            decoding="async"
-            fetchPriority="high"
-          />
+          <RexonanceHeroImage />
           {/* RESONANCE (rx11): the stage in depth. Prism shafts behind the
               armour, waves from its core, the burst each locked figure rings
               into it, shards in front; each layer drifts at its own rate. */}
