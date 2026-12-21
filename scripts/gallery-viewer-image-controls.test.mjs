@@ -155,10 +155,13 @@ test("zoom reuses the last successful fit while reserving the standard request f
   // Preserve the browser-selected URL of the successful fit, not
   // just the fitted <img>'s medium fallback src attribute.
   assert.match(source, /if \(!zoomed\) fitSourceRef\.current = loaded \|\| work\.medium/);
-  assert.match(source, /if \(!zoomed && zoomTarget !== activeSource\) setFullStatus\("loading"\)/);
+  assert.match(source, /zoomTarget !== activeSource \|\| fitted\.currentSrc !== fitted\.src/);
+  assert.match(source, /setFittedKey\(primaryKey\);\s*setFullStatus\("loading"\)/);
+  assert.match(source, /zoomed && fittedKey \? "detail" : "primary"/);
+  assert.match(source, /\{holdFittedFrame && \(\s*<img\s+key=\{fittedKey\}/);
   assert.match(
     source,
-    /const holdFittedFrame =[\s\S]*?zoomed &&\s*attempt === 0 &&\s*\(fullStatus === "loading" \|\| \(fullStatus === "error" && mediumStatus === "loading"\)\)/,
+    /const holdFittedFrame =\s*zoomed && fittedKey !== undefined && attempt === 0 &&\s*\(fullStatus === "loading" \|\|\s*\(hasSeparateMedium && fullStatus === "error" && mediumStatus === "loading"\)\)/,
   );
   assert.match(source, /\{holdFittedFrame && \(\s*<img[\s\S]*?src=\{fitSourceRef\.current\}/);
   // A decoded frame may still be usable after its signature changes. Only

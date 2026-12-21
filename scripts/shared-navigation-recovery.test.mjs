@@ -113,6 +113,7 @@ function mountMenu({ pageTop = null, locationTop = null, groupHeight = 600, cloc
   const opener = new Element();
   const close = new Element();
   const panel = new Element();
+  panel.dataset = {};
   panel.scrollTop = 0;
   let capturedPointer = null;
   panel.setPointerCapture = (id) => {

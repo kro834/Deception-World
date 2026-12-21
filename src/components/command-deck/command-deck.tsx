@@ -726,6 +726,20 @@ function consumeInitialRootDocumentEntry(): boolean {
   }
 }
 
+function deckKeyIndex(event: KeyboardEvent, index: number, total: number) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    return null;
+  switch (event.key) {
+    case "ArrowLeft": return (index + total - 1) % total;
+    case "ArrowRight": return (index + 1) % total;
+    case "Home": return 0;
+    case "End": return total - 1;
+    // Work tabs start as links. Poster buttons already handle Space natively.
+    case " ": return event.currentTarget.tagName === "A" ? index : null;
+    default: return null;
+  }
+}
+
 /** All navigation and artwork are server-rendered; the canvas layers only add light and depth. */
 export function CommandDeck({
   onReplay,
@@ -1034,15 +1048,18 @@ export function CommandDeck({
       turnArt(dx < 0 ? 1 : -1);
     }
   };
+  const movePoster = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const next = deckKeyIndex(event, index, scene.artwork.length);
+    if (next === null) return;
+    event.preventDefault();
+    // Focus follows the requested print immediately. The existing decode
+    // gate still owns the pressed state, announcement and history write.
+    event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+    selectArt(next);
+  };
   const moveWorkTab = (event: KeyboardEvent<HTMLAnchorElement>, index: number) => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
-      return;
-    let next = index;
-    if (event.key === "ArrowLeft") next = (index + SCENES.length - 1) % SCENES.length;
-    else if (event.key === "ArrowRight") next = (index + 1) % SCENES.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = SCENES.length - 1;
-    else if (event.key !== " ") return;
+    const next = deckKeyIndex(event, index, SCENES.length);
+    if (next === null) return;
     event.preventDefault();
     selectScene(next);
     event.currentTarget.parentElement?.querySelectorAll<HTMLAnchorElement>("a")[next]?.focus();
@@ -1346,6 +1363,7 @@ export function CommandDeck({
                           aria-pressed={artIndex === index}
                           data-pending={pending?.artIndex === index || undefined}
                           disabled={!interactive}
+                          onKeyDown={(event) => movePoster(event, index)}
                           onClick={() => selectArt(index)}
                         >
                           <CommittedImage

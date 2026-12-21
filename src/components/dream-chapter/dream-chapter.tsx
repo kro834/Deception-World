@@ -1747,6 +1747,7 @@ export function DreamChapter() {
 
       <section
         ref={heroRef}
+        id="dream-cover"
         className="dream-hero"
         aria-labelledby="dream-title"
         data-dream-hero-active={heroVisible ? "true" : "false"}
@@ -1796,13 +1797,15 @@ export function DreamChapter() {
               <span>物語を辿る</span>
               <span aria-hidden="true">↗</span>
             </a>
-            <a href="#characters">
-              <span>登場人物</span>
+            <a href="#posters">
+              <span>絵看板を見る</span>
               <span aria-hidden="true">↗</span>
             </a>
           </nav>
           <div className="dream-hero-footer">
-            <span className="dream-hero-obi">劇場版第二作『ディセプションワールド』へ続く</span>
+            <span className="dream-hero-obi">
+              劇場版第二作<span>『ディセプションワールド』</span>へ続く
+            </span>
             <DreamStageLantern />
           </div>
         </div>
@@ -2079,6 +2082,10 @@ export function DreamChapter() {
             </button>
           </div>
         </div>
+        <nav className="dream-poster-exits" aria-label="絵看板から移動">
+          <a href="#characters">登場人物 <span aria-hidden="true">↓</span></a>
+          <a href="#cases">物語を辿る <span aria-hidden="true">↗</span></a>
+        </nav>
       </section>
 
       <section
@@ -2465,11 +2472,12 @@ export function DreamChapter() {
         <div className="dream-reading-doors">
           <DreamReadingLauncher />
           <nav className="dream-reading-crosslinks" aria-label="物語の案内">
-            <a href="#dream-chrono-bridge">夢境×現実ブリッジ</a>
-            <a href="#dream-chapter-stage">舞台で章をめくる</a>
             <a href="#dream-chapter-index">章の目次</a>
+            <a href="#dream-chapter-stage">舞台で章をめくる</a>
+            <a href="#dream-chrono-bridge">夢境×現実ブリッジ</a>
             <a href="#dream-reading-archive">読んだところまでの資料室</a>
             <a href="#dream-research-notes">引用と思索</a>
+            <a href="#posters">絵看板を見る</a>
           </nav>
         </div>
         <DreamStoryIndex router={router} />

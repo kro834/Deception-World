@@ -3852,3 +3852,282 @@ html[data-family="world"] #top.world-artwork-hero .world-stage-readout output {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* Frame the approved World poster like a print in a dark auditorium. The
+   opening handoff and decoded image layers still own their original motion. */
+html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+  > #top.world-artwork-hero {
+  --world-stage-top: clamp(22px, 3vw, 44px);
+  --world-stage-bottom: clamp(24px, 4vw, 60px);
+  background: #090c14;
+  box-shadow: none;
+}
+
+#top.world-artwork-hero .world-artwork-light {
+  background:
+    radial-gradient(ellipse 44% 82% at 78% 36%, rgb(76 77 125 / 47%), transparent 87%),
+    radial-gradient(ellipse 27% 53% at 100% 22%, rgb(163 74 63 / 27%), transparent 85%),
+    linear-gradient(120deg, #0b0e17 20%, #151924 63%, #090c14 100%);
+}
+
+#top.world-artwork-hero .world-artwork-light::before,
+html[data-family="world"] #top.world-artwork-hero .world-stage-context::before,
+html[data-family="world"] #top.world-artwork-hero .world-poster-media::before {
+  display: none;
+}
+
+html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero .artwork-stage__information {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-identity {
+  margin-bottom: clamp(18px, 3.6vw, 54px);
+  padding: 0;
+  background: none;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-identity .anime-work-title > b {
+  font-size: clamp(20px, 2.9vw, 42px);
+  line-height: 1.1;
+  letter-spacing: 0.055em;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
+  margin-bottom: clamp(20px, 3.2vw, 48px);
+  font-size: min(clamp(30px, 5.3vw, 82px), 100cqi / 9.2);
+  line-height: 1.16;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-context {
+  margin-top: clamp(18px, 3.2vw, 44px);
+  padding: 0;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-stage-lead {
+  max-width: 33em;
+  line-height: 1.85;
+}
+
+#top.world-artwork-hero .world-stage-actions .text-action {
+  background: transparent;
+}
+
+html[data-family="world"] #top.world-artwork-hero .world-poster-media {
+  --poster-mat: clamp(3px, 0.55vw, 8px);
+  border-radius: 3px;
+  border-color: rgb(228 218 191 / 24%);
+  background: #090b12;
+  box-shadow: 0 30px 54px -22px rgb(0 0 0 / 92%);
+}
+
+html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+  #top.world-artwork-hero .world-stage-controls {
+  border-radius: 8px;
+  border-color: rgb(222 225 246 / 22%);
+  background: #0d111b;
+  box-shadow: none;
+}
+
+@media (max-width: 719px) and (orientation: portrait) {
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    > #top.world-artwork-hero {
+    --world-stage-top: 18px;
+    --world-stage-bottom: 18px;
+    --world-stage-gutter: clamp(14px, 4.6vw, 28px);
+  }
+
+  #top.world-artwork-hero .artwork-stage.world-poster-stage {
+    gap: 22px;
+  }
+
+  #top.world-artwork-hero .world-artwork-light {
+    background:
+      radial-gradient(ellipse 86% 43% at 66% 64%, rgb(75 75 120 / 33%), transparent 86%),
+      linear-gradient(156deg, #121520, #090c14 46%, #11121f 80%, #090c14);
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-stage-identity {
+    margin-bottom: 15px;
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
+    margin-bottom: 15px;
+    font-size: min(clamp(26px, 9.4vw, 55px), 100cqi / 9.25);
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-stage-lead {
+    line-height: 1.65;
+  }
+
+  #top.world-artwork-hero .artwork-stage__visual {
+    justify-self: center;
+    width: min(100%, 420px);
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-poster-media {
+    --poster-mat: 5px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  html[data-family="world"] #top.world-artwork-hero .world-stage-identity {
+    margin-bottom: 12px;
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
+    margin-bottom: 14px;
+    font-size: min(clamp(24px, 4vw, 42px), 100cqi / 9.25);
+  }
+
+  html[data-family="world"] #top.world-artwork-hero .world-stage-context {
+    margin-top: 12px;
+  }
+}
+
+@media (forced-colors: none) {
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    > #story.story-section > .story-layout {
+    border-color: transparent;
+    border-radius: 2px;
+    background: linear-gradient(135deg, #f7f3ea 36%, #e8dfd0);
+    box-shadow: 0 24px 56px -32px rgb(0 0 0 / 80%);
+  }
+
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    > #story.story-section > .story-layout > .story-heading {
+    background: none;
+  }
+
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    > #story.story-section > .story-layout
+    > .story-copy > .story-lead-sequel {
+    padding-inline: 0;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+.world-story-paths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+}
+
+.world-story-paths > a,
+.world-rider-browse > button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(13px, 1vw, 15px);
+  font-weight: 600;
+}
+
+.world-story-paths > a {
+  color: #493822;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.world-rider-browse {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin-top: 8px;
+  color: #dbe5f4;
+}
+
+.world-rider-browse > button {
+  justify-content: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+.world-rider-browse > button:last-child {
+  justify-content: end;
+  text-align: end;
+}
+
+.world-rider-browse > button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+:is(.world-story-paths, .world-rider-browse) > :is(a, button) > svg {
+  flex: none;
+}
+
+:is(.world-story-paths, .world-rider-browse) > :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .world-rider-browse > button:hover > span {
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+}
+
+@media (forced-colors: active) {
+  .world-story-paths > a {
+    color: LinkText;
+  }
+
+  .world-rider-browse > button {
+    color: ButtonText;
+  }
+}
+
+/* Keep the chapter ring, including its entrance and clockwise order. */
+@media (forced-colors: none) {
+  .world-story-navigation > .ws-contents {
+    background: radial-gradient(ellipse at center, rgb(113 101 153 / 24%), transparent 63%);
+  }
+
+  .world-story-navigation .ws-map > li > a:focus-visible .ws-map-label {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+/* Keep a full vertical swipe and room for the longer names on phones.
+   Wider panels can place all eight riders in two rows of four. */
+@media (min-width: 464px) and (max-width: 560px) {
+  html[data-family="world"] #riders .rider-tabs.liquid-swipe-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    #riders .rider-tabs > button[role="tab"] {
+    padding-inline: 2px;
+  }
+
+  html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
+    #riders .rider-tabs > button[role="tab"] > span {
+    max-width: 100%;
+    font-size: 12px;
+    line-height: 1.2;
+    letter-spacing: 0.035em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

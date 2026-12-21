@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { mountDreamChapterNavigation } from "../src/lib/dream-chapter-navigation.js";
 
@@ -654,6 +655,32 @@ function followCrossLink(h, href, key, sourceClass = ".dream-reader-backlinks", 
   h.flush();
   return link;
 }
+
+test("the programme opens the first case without the room and restores the reading link on Back", () => {
+  const launcher = readFileSync(
+    new URL("../src/components/dream-chapter/dream-reading-launcher.tsx", import.meta.url),
+    "utf8",
+  );
+  const start = launcher.match(/<a className="([^"]*dream-reading-start[^"]*)" href="([^"]+)"/);
+  assert.ok(start);
+  assert.ok(start[1].split(" ").includes("dream-reader-related"));
+  assert.equal(start[2], "#dream-case-0");
+
+  const h = setup("#cases");
+  visit(h, "#cases", "programme");
+  const link = followCrossLink(h, start[2], "first", ".dream-reader-related");
+  assert.equal(h.chapters[0].open, true);
+  assert.equal(h.focus(), 1);
+  visit(h, "#cases", "programme");
+  h.flush();
+  assert.equal(link.focused, 1);
+  h.chapters[0].open = false;
+  visit(h, start[2], "first");
+  h.flush();
+  assert.equal(h.chapters[0].open, true);
+  assert.equal(h.focus(), 2);
+  h.cleanup();
+});
 
 function mixedReturn({ lateNative, searches = 1, skip = false }) {
   const h = routedReader({ lateNative });

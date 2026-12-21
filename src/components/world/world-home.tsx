@@ -2364,6 +2364,27 @@ export function WorldHome() {
               <FilmTextScan />
               <RevealText>{STORY_TITLE}</RevealText>
             </h2>
+            <nav className="world-story-paths" aria-label="物語の登場人物">
+              <a href="#riders">
+                ライダー
+                <UiVectorIcon kind="arrow-right" size={15} />
+              </a>
+              <a
+                href="#manager-archive"
+                onClick={(event) => {
+                  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                  setManagerTab(0);
+                  syncRail(managerRail.current, 0);
+                }}
+              >
+                六詠
+                <UiVectorIcon kind="arrow-right" size={15} />
+              </a>
+              <a href="#cast-roster">
+                人物一覧
+                <UiVectorIcon kind="arrow-right" size={15} />
+              </a>
+            </nav>
           </div>
           <div className="story-copy">
             <p className="story-lead story-lead-sequel">
@@ -2898,7 +2919,7 @@ export function WorldHome() {
               <p className="rider-person">
                 <NameText value={rider.person} />
               </p>
-              <h3 aria-label={`仮面ライダー${rider.ja}`}>
+              <h3 aria-label={`仮面ライダー${rider.ja}`} aria-live="polite" aria-atomic="true">
                 <span className="rider-name-line">仮面ライダー</span>
                 <br />
                 <span className="rider-name-line">
@@ -2949,6 +2970,26 @@ export function WorldHome() {
                   });
                 }}
               />
+              <div className="world-rider-browse" role="group" aria-label="隣のライダーへ切り替え">
+                {([-1, 1] as const).map((step) => {
+                  const target = (riderTab + step + RIDERS.length) % RIDERS.length;
+                  const name = RIDERS[target].ja;
+                  const previous = step === -1;
+                  return (
+                    <button
+                      key={step}
+                      type="button"
+                      aria-label={`${previous ? "前" : "次"}のライダー：${name}`}
+                      aria-controls="rider-active-panel"
+                      onClick={() => selectRider(target)}
+                    >
+                      {previous && <UiVectorIcon kind="arrow-left" size={15} />}
+                      <span>{name}</span>
+                      {!previous && <UiVectorIcon kind="arrow-right" size={15} />}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

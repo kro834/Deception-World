@@ -65,17 +65,13 @@ export function galleryStageSizes(width: number, height: number) {
   // Also serialized by gallery-hero-preload.ts. Keep this self-contained so
   // the parser and the adopted image use exactly the same request.
   const ratio = width / height;
-  const heightLimit = `${(68 * ratio).toFixed(3)}svh, ${(640 * ratio).toFixed(3)}px`;
-  // The one-column stage includes page gutters, the frame and two mats.
-  // Above 900px the caption takes max(300px, 0.38fr). Bound the artwork
-  // column by both cases and the 1320px gallery shell.
+  const wallWidth = "min(1320px, 100vw - clamp(24px, 6vw, 112px))";
+  const heightLimit = `${(720 * ratio).toFixed(3)}px`;
+  const railWidth = "clamp(102px, 10vw, 144px)";
+  const railGap = "clamp(14px, 2vw, 28px)";
   return [
-    `(max-width: 400px) min(calc(100vw - 70px), ${heightLimit})`,
-    `(max-width: 540px) min(calc(100vw - 78px), ${heightLimit})`,
-    `(max-width: 700px) min(calc(100vw - 82px), ${heightLimit})`,
-    `(max-width: 900px) min(calc(100vw - 98px), calc(97vw - 74px), ${heightLimit})`,
-    `(max-width: 1020px) min(calc(93.4vw - 358px), calc(598px - 6.6vw), ${heightLimit})`,
-    `min(calc(93.4vw - 382px), calc(69vw - 81px), 883px, ${heightLimit})`,
+    `(max-width: 900px) min(${wallWidth}, ${(62 * ratio).toFixed(3)}svh, ${heightLimit})`,
+    `min(calc(${wallWidth} - ${railWidth} - ${railGap}), ${(76 * ratio).toFixed(3)}svh, ${heightLimit})`,
   ].join(", ");
 }
 

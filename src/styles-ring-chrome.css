@@ -587,6 +587,8 @@ html[data-family]:not([data-family="dream"])
   > button {
   --orbit-a: calc(var(--orbit-focus) + (var(--orbit-i) - var(--orbit-turn)) * var(--orbit-step));
   --orbit-s: 1;
+  align-content: center;
+  row-gap: clamp(2px, calc(var(--orbit-disc) * .05), 5px);
   position: absolute;
   left: 50%;
   top: 50%;
@@ -609,6 +611,24 @@ html[data-family]:not([data-family="dream"])
   translate: none;
   touch-action: none;
   cursor: pointer;
+}
+
+#site-side-panel .command-atlas-index .orbit-sign {
+  width: clamp(15px, calc(var(--orbit-disc) * .26), 24px);
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+@media (forced-colors: none) {
+  #site-side-panel .command-atlas-index [aria-selected="false"] .orbit-sign {
+    color: #b7defa;
+  }
+}
+/* The two-line gallery label needs the entire disc on small viewports. */
+@media (max-width: 600px), (max-height: 560px) {
+  #site-side-panel #command-atlas-tab-information .orbit-sign {
+    display: none;
+  }
 }
 
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -750,6 +770,23 @@ html[data-family]:not([data-family="dream"])
   max-width: none;
   margin: 0;
   padding: 0;
+}
+
+/* WebKit may keep a reopened group's inherited visibility hidden for one
+   frame after the panel accepts focus. Set it at the row container on open;
+   inactive groups are still display:none and the closed sheet stays inert. */
+#site-side-panel[data-orbit-menu][data-open="true"] {
+  & > .side-panel-group > .side-panel-links,
+  & > .side-panel-group > .command-atlas-chrono-dock > .command-atlas-chrono-step,
+  & > .side-panel-head > :is(.command-atlas-index, .side-panel-search-dock),
+  & > .side-panel-head > .command-atlas-index > button {
+    visibility: visible;
+  }
+}
+
+#site-side-panel[data-tab-navigation="true"] .side-panel-group :is(a, button):focus:not(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }
 
 /* Hairlines keep the rows together and leave the dial in the foreground. */
@@ -1107,7 +1144,8 @@ html[data-family]:not([data-family="dream"])
     --orbit-focus: -90deg;
     --orbit-zone: calc(var(--orbit-sink) + var(--orbit-r) + var(--orbit-disc) * var(--orbit-selection-scale) / 2 + 8px);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(var(--orbit-header), 1fr) auto auto auto;
+    grid-template-rows: var(--orbit-header) repeat(3, auto);
+    align-content: start;
     gap: 8px;
     justify-content: stretch;
     padding: 0 16px var(--orbit-zone);
@@ -1230,7 +1268,7 @@ html[data-family]:not([data-family="dream"])
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-group {
     grid-area: 2 / 1 / 5 / -1;
-    align-self: end;
+    align-self: start;
     max-width: none;
   }
 
@@ -1495,8 +1533,20 @@ html[data-family]:not([data-family="dream"])
     --orbit-disc: 50px;
     --orbit-search-width: 90px;
     & .command-atlas-index > button { padding-inline: 0; }
+  }
+}
+
+/* A narrow mouse/keyboard window has the same label as the touch hub.
+   Keep the text, and drop the redundant magnifier before it crowds it. */
+@media (orientation: portrait) and (max-width: 359px) and (min-height: 430px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    & .side-panel-search-dock > button { padding-inline: 2px; }
     & .side-panel-search-dock > button > svg { display: none; }
-    & .side-panel-search-dock > button > span { letter-spacing: 0; }
+    & .side-panel-search-dock > button > span {
+      letter-spacing: 0;
+      font-size: 12px;
+      white-space: nowrap;
+    }
   }
 }
 
@@ -3598,19 +3648,8 @@ html[data-press-ready]
   }
 }
 
-/* Keep the seven-position dial under the thumb. The directory starts below
-   its heading even when a region has only one or two destinations. */
+/* Keep the seven-position dial under the thumb. */
 @media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
-    grid-template-rows: var(--orbit-header) repeat(3, auto);
-    align-content: start;
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    > .side-panel-group {
-    align-self: start;
-  }
-
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock {
     top: var(--orbit-cy);
@@ -3660,15 +3699,16 @@ html[data-press-ready]
   }
 }
 
-/* A tall phone has room for a cover and for each short chapter list to
-   read in a single column. Long indexes keep the denser two-column grid. */
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px) {
+/* Artwork opens beside the title. Its width follows the live column; the
+   same upper bound is in atlasSceneImage's responsive sizes. */
+@media (min-width: 300px) and (min-height: 640px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     & .command-atlas-scene {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 42%;
+      grid-template-columns: minmax(0, 1fr) min(42%, 172px);
       align-items: center;
       min-height: clamp(96px, 13dvh, 128px);
+      padding: 0;
       gap: 0;
       margin-bottom: 14px;
       border-radius: 10px;
@@ -3681,8 +3721,9 @@ html[data-press-ready]
     & .command-atlas-scene > img {
       position: absolute;
       inset: 0 0 0 auto;
-      width: 48%;
+      width: min(48%, 196px);
       height: 100%;
+      box-shadow: none;
       border: 0;
       border-radius: 0;
       object-position: 50% 25%;
@@ -3696,6 +3737,7 @@ html[data-press-ready]
        title word is never cut; lines break only between words. */
     & .command-atlas-scene > figcaption {
       grid-column: 1;
+      position: relative;
       padding: 12px 0 12px 14px;
       font-size: clamp(14px, calc((58cqi - 14px) / 9.6), 24px);
       letter-spacing: 0.035em;
@@ -3723,7 +3765,55 @@ html[data-press-ready]
       word-break: auto-phrase;
       line-break: strict;
     }
+  }
+}
 
+/* The curved edge still follows the orbit. The outer edge and the touch
+   target continue to the right edge of the cover, even for short titles. */
+@media (min-width: 1020px) and (min-height: 640px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="sections"] > .side-panel-links {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+}
+
+@media (min-height: 640px) and (forced-colors: none) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="sections"] > .side-panel-links > a {
+    min-width: 0;
+    max-width: none;
+    justify-content: space-between;
+    border-radius: 6px;
+    padding-inline: clamp(10px, 3.5vw, 18px);
+    gap: 6px;
+
+    &:not([aria-current]):not(:hover):not(:focus-visible):not(:active) {
+      background: linear-gradient(100deg, rgb(124 174 222 / 0.13), rgb(124 174 222 / 0.04));
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    &::after {
+      content: "";
+      display: block;
+      position: static;
+      flex: none;
+      width: 7px;
+      height: 7px;
+      border: solid currentColor;
+      border-width: 1.5px 1.5px 0 0;
+      rotate: 45deg;
+      opacity: 0.72;
+      background: none;
+      pointer-events: none;
+    }
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     & [data-atlas-group="find"] .side-panel-links > .command-atlas-record {
       display: grid;
       grid-template: clamp(48px, 8dvh, 74px) auto / minmax(0, 1fr);
@@ -3742,7 +3832,7 @@ html[data-press-ready]
   }
 }
 
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 740px) {
+@media (orientation: portrait) and (max-width: 600px) and (min-height: 740px) {
   #command-atlas-sections#command-atlas-sections#command-atlas-sections#command-atlas-sections
     .side-panel-links > :is(:first-child:nth-last-child(-n+6), :first-child:nth-last-child(-n+6) ~ *) {
     grid-column: 1 / -1;
@@ -3932,11 +4022,13 @@ html[data-press-ready]
     scale: 0.76;
   }
 }
+/* A dial turn swaps panels in one paint. Even in the staggered delay the
+   next title and links must be readable and hit-testable. */
 @keyframes w16-orbit-cascade-x {
   from {
-    opacity: 0;
-    translate: calc(var(--orbit-hug, 0px) - 44px) 0;
-    scale: 0.92;
+    opacity: 0.75;
+    translate: calc(var(--orbit-hug, 0px) - 12px) 0;
+    scale: 0.985;
   }
   68% {
     opacity: 1;
@@ -3944,9 +4036,9 @@ html[data-press-ready]
 }
 @keyframes w16-orbit-cascade-y {
   from {
-    opacity: 0;
-    translate: 0 32px;
-    scale: 0.92;
+    opacity: 0.75;
+    translate: 0 9px;
+    scale: 0.985;
   }
   68% {
     opacity: 1;
@@ -3954,9 +4046,9 @@ html[data-press-ready]
 }
 @keyframes w16-orbit-scene-unfold {
   from {
-    opacity: 0;
-    translate: calc(var(--orbit-hug, 0px) - 24px) 0;
-    scale: 0.95;
+    opacity: 0.84;
+    translate: calc(var(--orbit-hug, 0px) - 8px) 0;
+    scale: 0.99;
   }
 }
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
@@ -4458,23 +4550,13 @@ html[data-press-ready]
       0 0 4px rgb(255 251 240 / 0.38);
   }
 
-  /* Unselected planet orbs: obsidian-sapphire domes with top crown highlight & inner 1px bezel */
+  /* Keep the signs readable without a reflection on their strokes. */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
     > button {
-    border: 1px solid rgb(220 236 252 / 0.36);
-    border-top-color: rgb(255 251 240 / 0.58);
-    border-bottom-color: rgb(8 14 26 / 0.88);
-    background:
-      radial-gradient(ellipse 68% 44% at 34% 16%, rgb(255 253 246 / 0.24) 0%, transparent 58%),
-      radial-gradient(circle at 72% 84%, rgb(78 150 245 / 0.14) 0%, transparent 56%),
-      linear-gradient(160deg, #1a2840 0%, #0d1526 56%, #060a13 100%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 253 248 / 0.3),
-      inset 0 0 0 1px rgb(238 214 168 / 0.16),
-      inset 0 -3px 8px rgb(0 0 0 / 0.72),
-      0 12px 24px -8px rgb(0 0 0 / 0.92),
-      0 2px 6px rgb(0 0 0 / 0.65);
+    border: 1px solid rgb(194 218 250 / 0.36);
+    background: linear-gradient(155deg, #1d304b, #0c172a 72%);
+    box-shadow: 0 7px 18px -7px rgb(0 0 0 / .82);
     color: #f3f8fe;
   }
 
@@ -4540,30 +4622,18 @@ html[data-press-ready]
     );
   }
 
-  /* Current Scene Banner: multi-layer obsidian glass + top 1.5px prism specular */
+  /* The cover itself is the page identifier. Leave the edge open to the art. */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-scene {
-    border: 1px solid rgb(238 214 168 / 0.32);
-    border-top-color: rgb(255 251 240 / 0.56);
-    background:
-      radial-gradient(circle at 12% 50%, rgb(246 216 150 / 0.16) 0%, transparent 52%),
-      linear-gradient(
-        106deg,
-        rgb(22 35 56 / 0.86) 0%,
-        rgb(13 22 38 / 0.8) 52%,
-        rgb(8 13 24 / 0.72) 100%
-      );
-    box-shadow:
-      inset 0 1.5px 0 rgb(255 251 240 / 0.4),
-      inset 0 -1px 0 rgb(0 0 0 / 0.56),
-      0 14px 30px -14px rgb(0 0 0 / 0.88),
-      0 0 24px -10px rgb(244 212 146 / 0.22);
+    border: 0;
+    background: linear-gradient(112deg, #192c45, #0e1e34 56%, #071326);
+    box-shadow: none;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-scene
     > figcaption {
-    letter-spacing: 0.055em;
+    letter-spacing: 0.035em;
     line-height: 1.22;
     background: linear-gradient(180deg, #ffffff 0%, #faf3e4 52%, #e6cda0 100%);
     -webkit-background-clip: text;

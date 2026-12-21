@@ -484,7 +484,9 @@ export function DreamStoryNavigation({ no }: { no: string }) {
             <span>{next.title} →</span>
           </a>
         ) : (
-          <span aria-hidden="true" />
+          <a href="#posters">
+            <span>絵看板を見る <span aria-hidden="true">↗</span></span>
+          </a>
         )}
       </nav>
     </div>

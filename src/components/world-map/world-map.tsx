@@ -775,12 +775,9 @@ export function WorldMap({
   const timelinePanel = isTimeline && (
     <section ref={timelineRef} className="wm-timeline" aria-labelledby="wm-timeline-title">
       <div className="wm-timeline-head">
-        <div>
-          <span className="wm-eyebrow">CANONICAL CHRONOLOGY</span>
-          <h2 id="wm-timeline-title" tabIndex={-1}>
-            正史時系列アーカイブ
-          </h2>
-        </div>
+        <h2 id="wm-timeline-title" tabIndex={-1}>
+          正史時系列アーカイブ
+        </h2>
         <span className="wm-timeline-status" role="status">
           {visibleEras.length} 時代区分
         </span>
@@ -984,6 +981,36 @@ export function WorldMap({
             <input type="hidden" name="view" value="timeline" />
           </form>
           <form
+            className="wm-display-mode"
+            role="group"
+            aria-label="表示形式"
+            action="/world-map"
+            method="get"
+          >
+            <input type="hidden" name="q" value={formQuery} />
+            <input type="hidden" name="kind" value={kind} />
+            <input type="hidden" name="node" value={node} />
+            {DISPLAY_MODES.map(([target, label]) => {
+              const view = target === "map" ? undefined : target;
+              return (
+                <button
+                  key={target}
+                  type={mode === target ? "button" : "submit"}
+                  name={view ? "view" : undefined}
+                  value={view}
+                  aria-pressed={mode === target}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    commitQuery();
+                    onChange({ view });
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </form>
+          <form
             className="wm-filters"
             role="group"
             aria-label="種類で絞り込み"
@@ -1015,36 +1042,6 @@ export function WorldMap({
                 </button>
               ),
             )}
-          </form>
-          <form
-            className="wm-display-mode"
-            role="group"
-            aria-label="表示形式"
-            action="/world-map"
-            method="get"
-          >
-            <input type="hidden" name="q" value={formQuery} />
-            <input type="hidden" name="kind" value={kind} />
-            <input type="hidden" name="node" value={node} />
-            {DISPLAY_MODES.map(([target, label]) => {
-              const view = target === "map" ? undefined : target;
-              return (
-                <button
-                  key={target}
-                  type={mode === target ? "button" : "submit"}
-                  name={view ? "view" : undefined}
-                  value={view}
-                  aria-pressed={mode === target}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    commitQuery();
-                    onChange({ view });
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
           </form>
           <nav className="wm-chrono-presets" aria-label="正史時代クイックバー">
             {WORLD_MAP_CHRONO_PRESETS.map((preset) => (

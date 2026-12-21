@@ -21,8 +21,7 @@ import { LAB_LEAVE_FROM, createLabLeave } from "@/lib/transformation-lab-leave";
 import { LabPartRecord } from "./lab-part-record";
 import { LabStage } from "./lab-stage";
 
-/** One choice among a few, as the lab's own pressed buttons on a rail (it
- * scrolls sideways on a phone; the chosen one is kept in sight). */
+/** A labelled choice group with a single tab stop at the selected option. */
 function LabChips<T extends string | number>({
   label,
   value,
@@ -36,22 +35,6 @@ function LabChips<T extends string | number>({
 }) {
   const id = useId();
   const rail = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const box = rail.current;
-    if (!box) return;
-    const reveal = () => {
-      const chip = box.querySelector<HTMLElement>('[aria-pressed="true"]');
-      if (!chip) return;
-      const frame = box.getBoundingClientRect();
-      const at = chip.getBoundingClientRect();
-      if (at.left < frame.left) box.scrollLeft += at.left - frame.left - 12;
-      else if (at.right > frame.right) box.scrollLeft += at.right - frame.right + 12;
-    };
-    reveal();
-    const setup = box.closest("details");
-    setup?.addEventListener("toggle", reveal);
-    return () => setup?.removeEventListener("toggle", reveal);
-  }, [value, options]);
   return (
     <div className="lab-field" role="group" aria-labelledby={id}>
       <span id={id} className="lab-field-label">

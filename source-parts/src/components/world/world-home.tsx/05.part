@@ -112,6 +112,27 @@
               <FilmTextScan />
               <RevealText>{STORY_TITLE}</RevealText>
             </h2>
+            <nav className="world-story-paths" aria-label="物語の登場人物">
+              <a href="#riders">
+                ライダー
+                <UiVectorIcon kind="arrow-right" size={15} />
+              </a>
+              <a
+                href="#manager-archive"
+                onClick={(event) => {
+                  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                  setManagerTab(0);
+                  syncRail(managerRail.current, 0);
+                }}
+              >
+                六詠
+                <UiVectorIcon kind="arrow-right" size={15} />
+              </a>
+              <a href="#cast-roster">
+                人物一覧
+                <UiVectorIcon kind="arrow-right" size={15} />
+              </a>
+            </nav>
           </div>
           <div className="story-copy">
             <p className="story-lead story-lead-sequel">

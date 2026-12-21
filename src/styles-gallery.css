@@ -1297,7 +1297,7 @@ html[data-route-cover] .gallery-arrival {
 }
 
 .gallery-image-status,
-.gallery-image-viewport > .gallery-image-error {
+.gallery-viewer-image > .gallery-image-error {
   position: absolute;
   inset: 0;
   display: grid;
@@ -1311,7 +1311,7 @@ html[data-route-cover] .gallery-arrival {
   pointer-events: none;
 }
 
-.gallery-image-viewport > .gallery-image-error {
+.gallery-viewer-image > .gallery-image-error {
   pointer-events: auto;
 }
 

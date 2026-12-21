@@ -20,19 +20,14 @@ export function resolveGalleryStageArtwork<T extends { id: string }>(
   );
 }
 
-/** Five equal tiles. Cover crops wide works inside the square phone and 4:3 tablet cells. */
+/** Account for cover crops in the horizontal strip and the wide-screen column. */
 export function galleryCandidateSizes(width: number, height: number) {
   const ratio = width / height;
-  const square = Math.max(1, ratio).toFixed(4);
-  const tablet = Math.max(1, ratio * 0.75).toFixed(4);
+  const horizontal = Math.max(1, ratio / 1.25).toFixed(4);
+  const vertical = Math.max(1, ratio / 2).toFixed(4);
+  const minimumCrop = Math.ceil(48 * ratio);
   return [
-    `(max-width: 400px) calc((20vw - 17.6px) * ${square})`,
-    `(max-width: 540px) calc((20vw - 19.2px) * ${square})`,
-    `(max-width: 700px) calc((20vw - 20px) * ${tablet})`,
-    `(max-width: 900px) calc((18.76vw - 13.6px) * ${tablet})`,
-    // The 900px shell and 300px caption leave at most 102px per tile.
-    // Keep a small sampling margin for the cropped edge of wide prints.
-    `(max-width: 1020px) max(108px, (6.4vw - 2px) * ${(ratio * 1.07).toFixed(4)})`,
-    `max(min(13.8vw - 20px, 172px), (clamp(56px, 6.4vw, 92px) - 2px) * ${ratio.toFixed(4)})`,
+    `(max-width: 900px) max(${minimumCrop}px, (min(600px, 100vw - clamp(24px, 6vw, 112px)) - 34px) / 5 * ${horizontal})`,
+    `max(${minimumCrop}px, (clamp(102px, 10vw, 144px) - 6px) * ${vertical})`,
   ].join(", ");
 }

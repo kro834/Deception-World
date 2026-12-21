@@ -183,7 +183,32 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   const finaleDelivery = "{...posterImage(WORLD_ENTER_ASSETS[0], WORLD_BACKDROP_SIZES)}";
   assert.equal(homeView.split(finaleDelivery).length, 2, "one finale slot");
   assert.ok(homeView.includes('className="finale-backdrop" aria-hidden="true">\n            <img\n              ' + finaleDelivery));
+  // The redesigned World adds direct cast links after the story heading and
+  // in-place rider browsing. Check those additions before retaining the
+  // existing fingerprint for all of the original content and layout.
+  const storyPaths = /^ {12}<nav className="world-story-paths"[^\n]*>\n[\s\S]+?^ {12}<\/nav>\n/gm;
+  const [castPaths, ...otherStoryPaths] = [...homeView.matchAll(storyPaths)];
+  assert.ok(castPaths, "one cast navigation is adjacent to the story heading");
+  assert.equal(otherStoryPaths.length, 0);
+  assert.ok(homeView.slice(0, castPaths.index).trimEnd().endsWith("</h2>"));
+  assert.deepEqual(
+    [...castPaths[0].matchAll(/href="(#(?:riders|manager-archive|cast-roster))"/g)].map(([, hash]) => hash),
+    ["#riders", "#manager-archive", "#cast-roster"],
+  );
+  assert.match(castPaths[0], /href="#manager-archive"[\s\S]*setManagerTab\(0\);\s*syncRail\(managerRail.current, 0\);/);
+  const riderBrowse = /^ {14}<div className="world-rider-browse"[^\n]*>\n[\s\S]+?^ {14}<\/div>\n/gm;
+  const [riderControls, ...otherRiderControls] = [...homeView.matchAll(riderBrowse)];
+  assert.ok(riderControls, "one pair of adjacent rider controls");
+  assert.equal(otherRiderControls.length, 0);
+  assert.match(riderControls[0], /\(\[-1, 1\] as const\)\.map/);
+  assert.match(riderControls[0], /\(riderTab \+ step \+ RIDERS.length\) % RIDERS.length/);
+  assert.match(riderControls[0], /aria-controls="rider-active-panel"\s+onClick=\{\(\) => selectRider\(target\)\}/);
+  const riderLiveHeading = 'aria-label={`仮面ライダー${rider.ja}`} aria-live="polite" aria-atomic="true"';
+  assert.equal(homeView.split(riderLiveHeading).length, 2, "the current rider is announced once");
   const preservedHomeView = homeView
+    .replace(storyPaths, "")
+    .replace(riderBrowse, "")
+    .replace(riderLiveHeading, 'aria-label={`仮面ライダー${rider.ja}`}')
     .replace(finaleDelivery, "{...posterImage(WORLD_ENTER_ASSETS[0])}")
     .replace(placeholderTabs, '$&\n          aria-controls="manager-panel-$1"')
     .replace(

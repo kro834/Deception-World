@@ -152,6 +152,9 @@ const ZEUS_AVOID_SELECTOR = [
   ".wa-open",
   ".wa-contents a",
   ".dream-contents a",
+  ".dream-stage-lantern",
+  ".dream-reading-doors :is(a, button)",
+  ".dream-reading-entry :is(a, button)",
   // Full-width, but a sideways swipe that starts on the button cannot move it.
   ".wa-quote-rail",
   ".wa-quote-controls",
@@ -166,6 +169,8 @@ const ZEUS_AVOID_SELECTOR = [
   // On phones the button rested on the strip's last thumbnail (005).
   ".gallery-stage-candidates > button",
   ".gallery-stage-controls > button",
+  ".world-story-paths > a",
+  ".world-rider-browse button",
   ".gallery-feature-save",
   // Same QA: /saga-cinema's chapter reel (the button sat on 終末 on an iPad
   // Pro) and its 自動切替 switch (iPad mini).
@@ -218,6 +223,10 @@ const ZEUS_AVOID_SELECTOR = [
   // rx10 review 2: the library's own search field (the button settled on its
   // right end at 390 and 1024, over the placeholder and the help line).
   ".library-search",
+  ".library-browse-submit",
+  ".library-scope-row button",
+  ".library-filter-row button",
+  ".library-archive-links a",
   // 2026-10-22: the quick search's field and close plate (with every row of
   // results under words, a phone's far row put the button on the field), and
   // the 404's recovery tiles (it rested on SEARCH's edge on a sideways phone).
@@ -233,7 +242,6 @@ const ZEUS_AVOID_SELECTOR = [
   ".exhibition-shelf-work",
   ".search-results-heading p",
   ".search-map-link",
-  ".library-jump-links > a",
   ".rxs-assembly-controls a",
   ".gallery-work-open",
   ".gallery-feature-open",
@@ -246,6 +254,8 @@ const ZEUS_AVOID_SELECTOR = [
   ".ics-table-scroll",
   ".mus-table-wrap",
   ".lab-transport button",
+  ".lab-setup summary",
+  ".lab-field button",
   ".lab-zoom button",
   ".lab-mobile-switch button",
   ".lab-seek",
@@ -328,6 +338,10 @@ const ZEUS_AVOID_TEXT_SELECTOR = [
    its frame never shows these. */
 // 2026-11-28: removed selectors whose markup is gone
 const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
+  // The synopsis and rider introduction sit between (not inside) headings.
+  // Protect their individual lines while keeping whitespace available.
+  ".story-copy > p",
+  ".rider-copy-block .rider-description",
   // Keep the dossier's introductory lines and fact values legible at rest.
   "#dossier-profile .manager-quotes q",
   ".manager-facts dd",
@@ -364,6 +378,8 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // 2026-10-25 iPad sweep: the library hero's eyebrow and lead line, which the button
   // settled on at 1024x768 (the rider tiles fill the right-hand spots).
   ".library-intro-copy > p",
+  ".library-archive-intro > .library-hero-lede",
+  ".library-search-note",
   // Illusionculum's hero call chips (04 ILLUSIONCULUM! at 1024x768).
   ".ics-calls > li",
   // 2026-10-25 polish: its spec values and evaluation lines (390, mid-scroll).
@@ -474,7 +490,7 @@ const ZEUS_AVOID_ART_SELECTOR = ".rxs-hero-visual img";
    and pin the button home on a tile; as art the least-covering spot wins. */
 // Include the form portrait itself, including while its fire layer is visible.
 const ZEUS_AVOID_TILE_SELECTOR =
-  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure";
+  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .lab-engine";
 const ZEUS_DISPLAY_TEXT_SELECTOR = "strong, b";
 const ZEUS_DISPLAY_TEXT_MIN_PX = 24;
 // At the end of the page nothing more scrolls out from under the button, so
@@ -1868,7 +1884,10 @@ function ZeusButton({
         report.entrance > 0 &&
         relocate &&
         !dock &&
-        now - waitingSince + report.entrance <= ZEUS_ENTRANCE_MAX_MS
+        now - waitingSince + report.entrance <= ZEUS_ENTRANCE_MAX_MS &&
+        // A paragraph already under the button needs room now. An entrance
+        // elsewhere may still be settling, but its timer must not mask text.
+        !readOverProse(button, drawn)
       ) {
         entranceSince.current = waitingSince;
         if (placementTimer.current != null) window.clearTimeout(placementTimer.current);

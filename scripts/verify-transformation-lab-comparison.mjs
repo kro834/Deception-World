@@ -18,6 +18,94 @@ async function drawn(page, count, at = progress) {
   );
 }
 
+async function checkControlLayout(page, mode) {
+  const layout = await page.locator(".lab-controls").evaluate(async (deck) => {
+    await document.fonts.ready;
+    const bounds = (element) => {
+      const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+      return { left, top, right, bottom, width, height };
+    };
+    const rects = deck.querySelectorAll(
+      ".lab-transport:first-child > button, .lab-transport-more .lab-chips > button, " +
+      ".lab-zoom > button, .lab-seek input, .lab-transport-more > button",
+    );
+    const targets = [...rects].map((element) => ({
+      ...bounds(element),
+      label: element.textContent.trim() || element.getAttribute("aria-label"),
+    }));
+    const labels = [...deck.querySelectorAll("button:not(.lab-ring button), .lab-seek-milestone, .lab-seek output")]
+      .filter((element) => element.getBoundingClientRect().width > 0)
+      .map((element) => {
+        const box = bounds(element);
+        const text = document.createRange();
+        text.selectNodeContents(element);
+        const runs = [...text.getClientRects()].filter(({ width, height }) => width && height);
+        const line = runs[0]?.top;
+        return {
+          label: element.textContent.trim(),
+          fits: runs.length > 0 && runs.every((run) =>
+            Math.abs(run.top - line) <= 2 &&
+            run.left >= box.left - 1 && run.right <= box.right + 1 &&
+            run.top >= box.top - 1 && run.bottom <= box.bottom + 1
+          ),
+        };
+      });
+    const overlaps = targets.flatMap((a, index) =>
+      targets.slice(index + 1)
+        .filter((b) =>
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+        )
+        .map((b) => [a.label, b.label]),
+    );
+    return {
+      deck: bounds(deck),
+      stage: bounds(deck.previousElementSibling),
+      width: innerWidth,
+      height: innerHeight,
+      targets,
+      labels,
+      overlaps,
+    };
+  });
+  const context = `${mode} at ${layout.width}×${layout.height}`;
+  assert.equal(layout.targets.length, 15, context);
+  for (const target of layout.targets) {
+    assert.ok(
+      target.width >= 44 && target.height >= 44 &&
+      target.left >= layout.deck.left - 1 && target.right <= layout.deck.right + 1,
+      `${context}: ${JSON.stringify(target)} must fit and retain a 44px target`,
+    );
+  }
+  assert.deepEqual(layout.overlaps, [], `${context}: controls must not overlap`);
+  assert.deepEqual(
+    layout.labels.filter(({ fits }) => !fits),
+    [],
+    `${context}: each control label must fit on one line`,
+  );
+  if (mode === "solo" && layout.width >= 1100 && layout.height >= 700) {
+    assert.ok(
+      layout.stage.right <= layout.deck.left && Math.abs(layout.stage.top - layout.deck.top) <= 1,
+      `${context}: the stage and the controls must align side by side`,
+    );
+  }
+}
+
+async function checkSoloControlLayout() {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(url + "?rider=rexonance&at=0.5");
+    for (const [width, height] of [
+      [1440, 900], [1194, 834], [1024, 768], [320, 568], [390, 844], [844, 390], [1440, 900],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await checkControlLayout(page, "solo");
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 // Sample the live stage between taps. The two endpoints alone cannot detect
 // a moving transform-origin that throws the previous pose across the screen.
 async function checkCloseUps(page) {
@@ -310,6 +398,7 @@ async function checkSlowFormLink() {
 }
 
 try {
+  await checkSoloControlLayout();
   await checkBeatTargets();
   await checkNaturalLoop();
   await checkReplayDirection();
@@ -344,9 +433,12 @@ try {
     [667, 375],
     [844, 390],
     [1024, 768],
+    [1194, 834],
+    [1440, 900],
   ]) {
     await page.setViewportSize({ width, height });
     await drawn(page, width <= 680 ? 1 : 2);
+    await checkControlLayout(page, "comparison");
     assert.ok(
       await selected.evaluate(
         (c) =>
@@ -363,6 +455,35 @@ try {
         .locator("button")
         .evaluateAll((items) => items.map((b) => b.getBoundingClientRect().toJSON()));
       assert.ok(buttons.every((b) => b.top === buttons[0].top && b.width >= 44 && b.height >= 44));
+
+      const setup = page.locator(".lab-setup");
+      const disclosure = setup.locator("summary");
+      await disclosure.tap();
+      const groups = await setup.locator(".lab-chips").evaluateAll((rails) =>
+        rails.map((rail) => {
+          const frame = rail.getBoundingClientRect();
+          return {
+            selected: rail.querySelectorAll('button[aria-pressed="true"]').length,
+            fits: rail.scrollWidth <= rail.clientWidth,
+            buttons: [...rail.querySelectorAll("button")].map((button) => {
+              const { left, right, width, height } = button.getBoundingClientRect();
+              return (
+                width >= 44 &&
+                height >= 44 &&
+                left >= frame.left - 1 &&
+                right <= frame.right + 1 &&
+                button.scrollWidth <= button.clientWidth + 1
+              );
+            }),
+          };
+        }),
+      );
+      assert.equal(groups.length, 4, "both riders and forms are available in the setup");
+      assert.ok(
+        groups.every(({ selected, fits, buttons }) => selected === 1 && fits && buttons.every(Boolean)),
+        "each setup choice fits the phone with its label and a full touch target",
+      );
+      await disclosure.tap();
     }
     if (height <= 390) {
       await page.locator(".lab-stages").evaluate((e) => {

@@ -189,6 +189,16 @@ test("keyboard focus uses the row's settled position during its entrance", () =>
   vm.runInNewContext(compiledReveal, context);
   context.reveal(panel);
   assert.equal(panel.scrollTop, 102, "the 34px entrance translation must not be added to the scroll");
+  // A programmatically wrapped Shift+Tab remains keyboard navigation in WebKit.
+  panel.scrollTop = 0;
+  row.matches = () => false;
+  context.reveal(panel);
+  assert.equal(panel.scrollTop, 0, "pointer focus alone must not pull the list back");
+  panel.dataset = { tabNavigation: "true" };
+  context.reveal(panel);
+  assert.equal(panel.scrollTop, 102, "rotation keeps the keyboard-selected row above the dial");
+  row.matches = () => true;
+  delete panel.dataset.tabNavigation;
 
   // A WebKit re-open left the first row under the 58px header after focusin.
   panel.scrollTop = 132;

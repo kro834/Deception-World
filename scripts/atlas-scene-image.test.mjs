@@ -46,7 +46,7 @@ const records = ["/rider-saga-rexonance-thumbnail-20260827-240.webp", "/rider-re
 
 const file = (url) => url.split("?")[0];
 const bytes = (url) => readFileSync(new URL(`../public${file(url)}`, import.meta.url));
-const COVER = "(pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px)";
+const COVER = "(min-width: 300px) and (min-height: 640px)";
 
 // One artwork at one crop: the same discussion target, and the same aspect
 // ratio within the source's own rounding (its last pixel, scaled up).
@@ -79,7 +79,7 @@ test("atlas candidates preserve the original picture, crop and fallback", async 
     const slot = Math.ceil(64 * Math.max(1, original.width / original.height));
     assert.equal(
       image.sizes,
-      `${COVER} max(calc(48vw - 15px), calc(${slot / 64} * clamp(96px, 13dvh, 128px))), ${slot}px`,
+      `${COVER} max(min(196px, calc(48vw - 15px)), calc(${slot / 64} * clamp(96px, 13dvh, 128px))), ${slot}px`,
     );
     // 2026-12-17 (B5, owner: 「全てやって」): the phone cover was drawn from
     // 0.4-0.8 source px per device px. Each ladder now reaches a copy that

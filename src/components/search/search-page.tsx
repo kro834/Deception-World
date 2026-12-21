@@ -8,7 +8,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
 } from "react";
 import { GuardedLink } from "@/components/load-gate";
@@ -107,6 +106,7 @@ export function SearchPage({
   const inputRef = useRef<HTMLInputElement>(null);
   const adoptedInputRef = useRef(false);
   const resultsRef = useRef<HTMLHeadingElement>(null);
+  const pendingResultsFocus = useRef<{ draft: string; category: string } | null>(null);
   const listboxId = useId().replace(/:/g, "") + "-records";
   const recent = useRecentSearches();
   const [recentNotice, setRecentNotice] = useState("");
@@ -135,13 +135,11 @@ export function SearchPage({
     return map;
   }, [all]);
   const filtered = category === "all" ? all : all.filter((r) => r.document.category === category);
-  // The kinds on the orbit: every kind while browsing, the kinds with a
-  // match (and the chosen one) while searching.
+  // Keep the selected category available even when it has no matches.
   const shownCategories = SEARCH_CATEGORIES.filter(
     (item) => !trimmed || item.id === "all" || item.id === category || counts.has(item.id),
   );
-  // Recheck the floating button only when the orbit compacts, expands or
-  // changes its visible categories. Most edits leave its layout unchanged.
+  // Recheck the floating button when the displayed controls change.
   const ringLayout = trimmed
     ? `find ${category} ${shownCategories.map((item) => item.id).join(" ")}`
     : `browse ${category}`;
@@ -151,7 +149,6 @@ export function SearchPage({
     previousRingLayout.current = ringLayout;
     document.dispatchEvent(new Event(ZEUS_SEARCH_RING_EVENT));
   }, [ringLayout]);
-  const categoryShare = all.length ? Number((filtered.length / all.length).toFixed(4)) : 0;
   const suggestions = useMemo(
     () => (trimmed && !all.length ? suggestSearchQueries(SEARCH_DOCUMENTS, trimmed) : []),
     [all.length, trimmed],
@@ -243,11 +240,13 @@ export function SearchPage({
   const recentControlRef = useRecentSearchFocus(focusInput);
 
   const editDraft = (value: string) => {
+    pendingResultsFocus.current = null;
     if (activeOption && value !== draft) revealInput();
     setDraft(value);
   };
 
   const setQuery = (value: string, focus = true) => {
+    pendingResultsFocus.current = null;
     window.clearTimeout(queryTimerRef.current);
     queryTimerRef.current = undefined;
     setDraft(value);
@@ -256,10 +255,17 @@ export function SearchPage({
     if (focus) focusInput();
   };
 
-  const focusResults = () => {
+  const focusResults = useCallback(() => {
     resultsRef.current?.focus({ preventScroll: true });
     resultsRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
-  };
+  }, []);
+  useLayoutEffect(() => {
+    const requested = pendingResultsFocus.current;
+    if (!requested || !resultsCurrent || requested.draft !== draft || requested.category !== category)
+      return;
+    pendingResultsFocus.current = null;
+    focusResults();
+  }, [category, draft, focusResults, resultsCurrent]);
 
   // The last "show more" removes its own button: hand focus to the first
   // record it added instead of dropping it on the page.
@@ -347,7 +353,7 @@ export function SearchPage({
 
   return (
     <div
-      className="world search-page search-observatory"
+      className="world search-page search-observatory search-archive"
       data-search-page="true"
       data-search-mode={searchMode}
     >
@@ -385,7 +391,8 @@ export function SearchPage({
                 if (composing || performance.now() - compositionEndedRef.current < 50) return;
                 if (draft.trim()) rememberSearch(draft);
                 flushQuery();
-                focusResults();
+                if (resultsCurrent) focusResults();
+                else pendingResultsFocus.current = { draft, category };
               }}
             >
               <label htmlFor="record-query">どの記録を探しますか？</label>
@@ -499,42 +506,25 @@ export function SearchPage({
                 {recentNotice}
               </p>
             ) : null}
-            {/* Ring system (2026-11-23): the kinds are peers, so they sit on
-                one orbit around a lens. The lens's ring is lit by the chosen
-                kind's share of the records (decorative: each key keeps its
-                own count). Each node is a wrapper, placed by the orbit. While
-                a search is typed the ring is compact, so results stay near. */}
             <div
-              className={`search-ring ring-orbit ring-orbit-keep${trimmed ? " is-compact" : ""}`}
+              className={`search-ring search-archive-filters${trimmed ? " is-compact" : ""}`}
               role="group"
               aria-label="資料の分類"
-              style={{ "--ring-n": shownCategories.length } as CSSProperties}
             >
-              <span className="ring-orbit-track" aria-hidden="true" />
-              <span
-                className="search-ring-lens"
-                aria-hidden="true"
-                style={{ "--ring-p": categoryShare } as CSSProperties}
-              >
-                <i />
-                <span key={category} className="search-lens-sweep" />
-              </span>
-              {shownCategories.map((item, index) => (
-                <span
+              {shownCategories.map((item) => (
+                <button
                   key={item.id}
-                  className="ring-orbit-item"
-                  style={{ "--ring-i": index } as CSSProperties}
+                  type="button"
+                  data-category-id={item.id}
+                  aria-pressed={category === item.id}
+                  onClick={() => {
+                    pendingResultsFocus.current = null;
+                    onCategoryChange(item.id);
+                  }}
                 >
-                  <button
-                    type="button"
-                    data-category-id={item.id}
-                    aria-pressed={category === item.id}
-                    onClick={() => onCategoryChange(item.id)}
-                  >
-                    {item.label}
-                    <span>{item.id === "all" ? all.length : (counts.get(item.id) ?? 0)}</span>
-                  </button>
-                </span>
+                  {item.label}
+                  <span>{item.id === "all" ? all.length : (counts.get(item.id) ?? 0)}</span>
+                </button>
               ))}
             </div>
             {category !== "all" ? (
@@ -543,11 +533,12 @@ export function SearchPage({
                   type="button"
                   aria-label={`${selectedLabel}の絞り込みを解除`}
                   onClick={(event) => {
-                    // This button leaves with the filter; keep focus on the ring.
+                    // This button leaves with the filter; keep focus on its first control.
                     event.currentTarget
                       .closest(".search-workbench")
                       ?.querySelector<HTMLElement>('[data-category-id="all"]')
                       ?.focus({ preventScroll: true });
+                    pendingResultsFocus.current = null;
                     onCategoryChange("all");
                   }}
                 >
@@ -559,14 +550,8 @@ export function SearchPage({
           </section>
         </div>
 
-        <i className="ring-divider ring-enter" aria-hidden="true" />
-        <section className="search-results" aria-labelledby="record-results-heading">
+        <section className="search-results" aria-labelledby="record-results-heading" aria-busy={!resultsCurrent}>
           <div className="search-results-heading">
-            <span
-              key={`${searchMode}:${category}`}
-              className="search-results-rule"
-              aria-hidden="true"
-            />
             <h2 id="record-results-heading" ref={resultsRef} tabIndex={-1}>
               {trimmed ? "検索結果" : "公開資料の索引"}
             </h2>
@@ -599,7 +584,7 @@ export function SearchPage({
                     event.preventDefault();
                     const heading = document.getElementById(`${listboxId}-${group.category}-label`);
                     heading?.focus({ preventScroll: true });
-                    heading?.scrollIntoView({ block: "start" });
+                    heading?.scrollIntoView({ block: "start", behavior: "instant" });
                   }}
                 >
                   {categoryLabel(group.category)}
@@ -648,7 +633,10 @@ export function SearchPage({
                           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
                             return;
                           event.preventDefault();
-                          choose(option, event.detail === 0);
+                          if (!resultsCurrent) return;
+                          pendingResultsFocus.current = { draft, category: option.category };
+                          setSelection(null);
+                          onCategoryChange(option.category);
                         }}
                       >
                         <span className="search-more-peek" aria-hidden="true">

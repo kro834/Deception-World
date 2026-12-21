@@ -19,6 +19,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
 } from "react";
 import type { GalleryDensity } from "./gallery-display-preferences";
@@ -279,6 +280,33 @@ export function GalleryPage() {
   const previewArtwork = (id: string) => {
     rememberGalleryStagePreview(stageEntry.current, id);
     setPreviewId(id);
+  };
+  const keyboardPreviewRef = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    const button = keyboardPreviewRef.current;
+    keyboardPreviewRef.current = null;
+    // A portrait can change the stage height when the strip is below it.
+    if (button && document.activeElement === button)
+      button.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  }, [previewId]);
+  const moveStagePreview = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented ||
+      event.nativeEvent.isComposing
+    ) return;
+    const previous = event.key === "ArrowLeft" || event.key === "ArrowUp";
+    const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
+    if (!previous && !forward) return;
+    const next = previous
+      ? event.currentTarget.previousElementSibling
+      : event.currentTarget.nextElementSibling;
+    if (!(next instanceof HTMLButtonElement)) return;
+    event.preventDefault();
+    const alreadyShown = next.getAttribute("aria-pressed") === "true";
+    next.focus({ preventScroll: !alreadyShown });
+    if (alreadyShown) return;
+    keyboardPreviewRef.current = next;
+    next.click();
   };
   // The history entry the open viewer adds, so Back closes it in place.
   const viewerEntryRef = useRef(false);
@@ -1750,8 +1778,7 @@ export function GalleryPage() {
         <section
           className="gallery-intro gallery-artwork-intro"
           aria-labelledby="gallery-title"
-          // 2026-12-03 (P2): the stage's window takes the shown work's shape,
-          // and its small preview is the blurred bleed behind any leftover.
+          // Match the stage to the selected print without cropping it.
           style={{
             ["--gallery-feature-ratio" as string]: (featured.width / featured.height).toFixed(3),
             ["--gallery-feature-bleed" as string]: featureReady && firstPrintSettled
@@ -1760,8 +1787,6 @@ export function GalleryPage() {
           }}
         >
           <header className="gallery-screening-heading">
-            {/* Ring system (2026-11-23): a halo behind the title; decorative. */}
-            <i className="gallery-ring-halo ring-halo ring-bounce" aria-hidden="true" />
             <div className="gallery-intro-copy">
               <h1 id="gallery-title" tabIndex={-1} data-skip-native-target="">
                 <span className="gallery-title-opening">光と影の、</span>
@@ -1818,6 +1843,7 @@ export function GalleryPage() {
                         key={item.id}
                         type="button"
                         aria-pressed={item.id === featured.id}
+                        onKeyDown={moveStagePreview}
                         onClick={() => previewArtwork(item.id)}
                         aria-label={`${numberFor(item)}をプレビュー`}
                       >
@@ -1919,6 +1945,9 @@ export function GalleryPage() {
                   aria-label={`${numberFor(print)}を拡大して鑑賞`}
                 >
                   {image}
+                  <span className="gallery-feature-zoom" aria-hidden="true">
+                    <UiVectorIcon kind="zoom" size={22} />
+                  </span>
                 </a>
               );
               if (!featureReady) return featureResolved ? null : <noscript>{link}</noscript>;
@@ -1952,20 +1981,7 @@ export function GalleryPage() {
               {/* A long title scrolls inside its own 84px slot. Do not inherit
                   the previous work's last line when the preview changes. */}
               <figcaption key={featured.id} tabIndex={0} aria-label="表示中の作品番号とタイトル">
-                {/* The number sits in a ring lit by its place in the collection. */}
-                <span
-                  className="gallery-ring-number"
-                  style={
-                    {
-                      "--ring-p": (
-                        (allArtworks.findIndex((work) => work.id === featured.id) + 1) /
-                        Math.max(1, allArtworks.length)
-                      ).toFixed(4),
-                    } as CSSProperties
-                  }
-                >
-                  {numberFor(featured)}
-                </span>
+                <span className="gallery-ring-number">{numberFor(featured)}</span>
                 {titles[featured.id] && <span>{titles[featured.id]}</span>}
               </figcaption>
               <div className="gallery-feature-settings">

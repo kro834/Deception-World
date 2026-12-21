@@ -209,6 +209,7 @@ async function checkFocusedRow(page, row, width, height) {
       const bottom = viewport.bottom - parseFloat(style.paddingBottom);
       return (
         link === document.activeElement &&
+        (link.matches(":focus-visible") || getComputedStyle(link).outlineStyle !== "none") &&
         r.top >= top - 1 &&
         r.bottom <= bottom + 1 &&
         link.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
@@ -239,6 +240,23 @@ async function verifyShortWindow(browser, engine) {
       document.documentElement.hasAttribute("data-press-ready") &&
       !document.querySelector("html[data-loading], .load-gate"),
     );
+    await opener.click();
+    await page.locator(`${panel}:focus`).waitFor();
+    // A tall, narrow window without a touch pointer used to give a flexible
+    // first row all the free height, leaving a blank sheet below the title.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const sections = page.locator("#command-atlas-tab-sections");
+    await sections.click();
+    const cover = page.locator("#command-atlas-sections .command-atlas-scene");
+    await cover.locator("img").evaluate((image) => image.decode());
+    const headingBox = await page.locator(`${panel} .command-atlas-heading`).boundingBox();
+    const coverBox = await cover.boundingBox();
+    const gap = coverBox.y - headingBox.y - headingBox.height;
+    assert.ok(gap >= 0 && gap < 64, `title-to-artwork gap: ${gap}px`);
+    assert.ok(coverBox.height >= 96, "the current page artwork occupies the top of the menu");
+    await page.keyboard.press("Escape");
+    await page.locator(panel).waitFor({ state: "hidden" });
+    await page.setViewportSize({ width: 390, height: 700 });
     await opener.click();
     await page.locator(`${panel}:focus`).waitFor();
     const current = `${panel} a[aria-current="page"]`;

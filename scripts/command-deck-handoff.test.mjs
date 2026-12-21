@@ -1069,6 +1069,42 @@ test("new work links are immediately usable and a failed print cannot show the p
   ui.unmount();
 });
 
+test("poster keyboard navigation wraps, preserves browser shortcuts and commits only the decoded choice", async () => {
+  const ui = runtime();
+  const tabs = find(ui.tree, (node) => node.props?.className === "command-deck-scene-buttons");
+  tabs.props.children[1].props.onClick({ button: 0, preventDefault() {} });
+  artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+  const writes = ui.saved.length;
+  let focused = 0;
+  const buttons = [0, 1, 2].map((index) => ({ focus() { focused = index; } }));
+  const press = (key, extra = {}) => {
+    let handled = false;
+    artworkControls(ui).choices[focused].props.onKeyDown({
+      key, ...extra,
+      currentTarget: { tagName: "BUTTON", parentElement: { querySelectorAll: () => buttons } },
+      preventDefault() { handled = true; },
+    });
+    return handled;
+  };
+  for (const extra of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { defaultPrevented: true }])
+    assert.equal(press("ArrowLeft", extra), false);
+  for (const key of [" ", "Enter", "Tab", "ArrowDown"]) assert.equal(press(key), false);
+  assert.equal(artworkControls(ui).pending, null);
+  for (const [key, expected] of [["ArrowLeft", 2], ["ArrowRight", 0], ["End", 2], ["Home", 0], ["ArrowRight", 1]]) {
+    assert.equal(press(key), true);
+    assert.equal(focused, expected);
+  }
+  assert.equal(artworkControls(ui).number, "01");
+  assert.equal(ui.saved.length, writes);
+  artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+  assert.equal(artworkControls(ui).number, "02");
+  assert.equal(ui.saved.at(-1).scene, 1);
+  assert.equal(ui.saved.at(-1).artwork, 1);
+  ui.unmount();
+});
+
 test("late poster completion cannot overwrite a newer thumbnail choice", async () => {
   const ui = runtime();
   artworkControls(ui).choices[1].props.onClick();

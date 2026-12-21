@@ -143,6 +143,10 @@ export function DreamReadingLauncher() {
       <div>
         <h3>物語だけに、灯りを。</h3>
       </div>
+      {/* Join chapter navigation's native Back/Forward focus restoration. */}
+      <a className="dream-reading-start dream-reader-related" href="#dream-case-0">
+        はじめから読む <span aria-hidden="true">↓</span>
+      </a>
       <button
         ref={trigger}
         type="button"

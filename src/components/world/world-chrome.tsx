@@ -270,6 +270,17 @@ const ORBIT_REGION_OF_GROUP: Record<string, string> = {
   related: "riders",
   unmanaged: "riders",
 };
+// Small, single-stroke signs keep each destination recognizable while the
+// dial turns. The labels remain the only source of the accessible names.
+const ORBIT_SIGNS: Record<(typeof ORBIT_REGIONS)[number][0], string> = {
+  find: "M4 6v13h16V6M3 3h18v4H3zM9 11h6",
+  sections: "M4 4h16v16H4zM8 4v16M12 9h4m-4 5h3",
+  special: "M4 3l8 7 8-7-3 10-5 8-5-8zM6 10l6 5 6-5",
+  stories: "M12 7C9 4 6 4 2 4v14c4 0 7 0 10 3 3-3 6-3 10-3V4c-4 0-7 0-10 3v14",
+  riders: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 20c.9-4 3.4-6 8-6s7.1 2 8 6",
+  information: "M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M16 9h.1",
+  system: "M4 8h5m4 0h7M4 16h10m4 0h2M13 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM18 16a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
+};
 const ORBIT_STEP_DEG = 360 / ORBIT_REGIONS.length;
 // A drag turns the dial once the pointer has swept this far round it.
 const ORBIT_DRAG_SLOP_DEG = 4;
@@ -456,7 +467,7 @@ function revealFocusedMenuRow(panel: HTMLElement, headOnly = false) {
   const item = panel.ownerDocument.activeElement;
   if (
     !(item instanceof HTMLElement) ||
-    !item.matches(":focus-visible") ||
+    (!item.matches(":focus-visible") && panel.dataset?.tabNavigation !== "true") ||
     !panel.contains(item) ||
     !item.closest(".side-panel-group") ||
     !item.getClientRects().length
@@ -1460,6 +1471,17 @@ export function SideMenuLayer({
       window.cancelAnimationFrame(alignFrame);
       window.clearTimeout(alignTimer);
     };
+    // WebKit can keep pointer focus styling when Shift+Tab wraps from the
+    // touch-opened panel onto its last link. Track the actual navigation
+    // until the next pointer press, including across a viewport rotation.
+    const onNavigationInput = (event: Event) => {
+      stopRealignment();
+      if ("key" in event) {
+        if (event.key === "Tab") panel.dataset.tabNavigation = "true";
+      } else {
+        delete panel.dataset.tabNavigation;
+      }
+    };
     const alignFocusedRow = () => {
       if (followFocusedRow && !swipeRef.current && !orbitPointerRef.current)
         revealFocusedMenuRow(panel);
@@ -1554,8 +1576,8 @@ export function SideMenuLayer({
       passive: false,
     });
     document.addEventListener("focusin", containBackgroundFocus, true);
-    panel.addEventListener("keydown", stopRealignment, true);
-    panel.addEventListener("pointerdown", stopRealignment, true);
+    panel.addEventListener("keydown", onNavigationInput, true);
+    panel.addEventListener("pointerdown", onNavigationInput, true);
     let focusFrame = 0;
     const focusPanel = () => {
       // The reader may have reached a control or opened a notice before
@@ -1659,8 +1681,9 @@ export function SideMenuLayer({
       }
       window.cancelAnimationFrame(focusFrame);
       stopRealignment();
-      panel.removeEventListener("keydown", stopRealignment, true);
-      panel.removeEventListener("pointerdown", stopRealignment, true);
+      panel.removeEventListener("keydown", onNavigationInput, true);
+      panel.removeEventListener("pointerdown", onNavigationInput, true);
+      delete panel.dataset.tabNavigation;
       stopSwipeLifecycle();
       document.removeEventListener("touchmove", containBackgroundScroll, true);
       document.removeEventListener("wheel", containBackgroundScroll, true);
@@ -2117,6 +2140,9 @@ export function SideMenuLayer({
                   }
                 }}
               >
+                <svg className="orbit-sign" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={ORBIT_SIGNS[group]} />
+                </svg>
                 <span>
                   {label}
                   {nextLine && <span className="command-atlas-label-line">{nextLine}</span>}
