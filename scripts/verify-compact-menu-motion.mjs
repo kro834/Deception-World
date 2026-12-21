@@ -9,7 +9,7 @@ const dir = process.env.OUT_DIR || "/tmp/compact-menu-motion";
 
 async function placeCompactLauncher(page, label) {
   const layout = await page.evaluateHandle(() => ({
-    header: null, height: 0, frames: 0, placed: false, reanchored: false, stationary: 0,
+    header: null, height: 0, frames: 0, placed: false, reanchored: false, stationary: 0, lastY: null,
   }));
   try {
     await page.waitForFunction(
@@ -57,11 +57,16 @@ async function placeCompactLauncher(page, label) {
           sample.stationary = 0;
           return !moving;
         }
-        // Only the unmeasured warm-up can be re-anchored. If the phone
-        // controller remeasured in the jump frame, 850 became its new
-        // baseline, so waiting at that exact Y cannot produce a direction.
+        // Only the unmeasured warm-up can be re-anchored. A late header
+        // measurement may rebase the phone at the browser's adjusted scroll
+        // offset (WebKit landed at 818 after a jump to 850). Wait for a
+        // stationary offset, not the nominal target.
         // The timed flight and its reversal below still get one scroll each.
-        if (phone && sample.placed && !sample.reanchored && scrollY === 850) {
+        if (phone && sample.placed && !sample.reanchored) {
+          if (sample.lastY !== scrollY) {
+            sample.lastY = scrollY;
+            sample.stationary = 0;
+          }
           if (++sample.stationary >= 4) {
             sample.reanchored = true;
             sample.placed = false;
@@ -74,8 +79,9 @@ async function placeCompactLauncher(page, label) {
       layout,
       { polling: "raf", timeout: 20000 },
     );
-    if (await layout.evaluate((sample) => sample.reanchored))
-      console.log(`${label}: phone setup restored its top baseline before measurement`);
+    const adjusted = await layout.evaluate((sample) => sample.reanchored ? sample.lastY : null);
+    if (adjusted !== null)
+      console.log(`${label}: phone setup restored its top baseline from ${adjusted} before measurement`);
   } catch (error) {
     console.error(label, await layout.evaluate((sample) => ({
       y: scrollY,
