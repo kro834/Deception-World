@@ -319,8 +319,12 @@ export function createPrismGrowth(canvas: HTMLCanvasElement, art: HTMLImageEleme
   let silverCache: ReturnType<typeof surface> | undefined;
   let resizeError: unknown;
 
+  // A large canvas minified by CSS can shimmer in the 200px full-body
+  // viewport. Resolve it at the screen's pixel pitch and return to the
+  // original texture for close-ups, without changing the pose or its clock.
+  const lab = options?.nativeResolution ? canvas.closest?.<HTMLElement>(".lab-engine") : null;
   function resolution() {
-    if (options?.nativeResolution) return artWidth;
+    if (options?.nativeResolution && lab?.dataset.zoom !== "full") return artWidth;
     const cssWidth = Math.min(canvas.clientWidth, canvas.clientHeight * artWidth / artHeight);
     if (!cssWidth) return width || artWidth;
     const view = doc.defaultView;
@@ -456,12 +460,11 @@ export function createPrismGrowth(canvas: HTMLCanvasElement, art: HTMLImageEleme
       options?.onError?.(error);
     }
   };
-  const observer = !options?.nativeResolution && view?.ResizeObserver ? new view.ResizeObserver(refresh) : null;
+  const observer = view?.ResizeObserver ? new view.ResizeObserver(refresh) : null;
   observer?.observe(canvas);
-  if (!options?.nativeResolution) {
-    view?.addEventListener("resize", refresh);
-    view?.visualViewport?.addEventListener("resize", refresh);
-  }
+  lab?.addEventListener("rexonance:assembly-optics", refresh);
+  view?.addEventListener("resize", refresh);
+  view?.visualViewport?.addEventListener("resize", refresh);
 
   return {
     draw,
@@ -469,6 +472,7 @@ export function createPrismGrowth(canvas: HTMLCanvasElement, art: HTMLImageEleme
       if (disposed) return;
       disposed = true;
       observer?.disconnect();
+      lab?.removeEventListener("rexonance:assembly-optics", refresh);
       view?.removeEventListener("resize", refresh);
       view?.visualViewport?.removeEventListener("resize", refresh);
       for (const buffer of [canvas, wearer, silver, coat.canvas, original.canvas, mask.canvas,

@@ -60,6 +60,7 @@ function fixture(box, options) {
     },
   };
   const canvas = Object.assign(document.createElement("canvas"), {
+    closest: () => box?.lab,
     clientWidth: box?.width,
     clientHeight: box?.height,
   });
@@ -150,4 +151,26 @@ test("a stopped frame follows device-pixel changes while a zoomable lab keeps it
   lab.growth.draw(1, false);
   assert.equal(lab.canvas.width, lab.art.naturalWidth);
   assert.equal(lab.draws[0].image, lab.art);
+});
+
+test("switching camera samples the same paused painting at display and native resolution", () => {
+  const lab = Object.assign(new EventTarget(), { dataset: { zoom: "full" } });
+  const f = fixture({ width: 8, height: 14, dpr: 2, lab }, { nativeResolution: true });
+  f.growth.draw(1, false);
+  assert.equal(f.canvas.width, 16);
+  const sample = f.draws[0].image;
+  assert.notEqual(sample, f.art);
+  assert.equal(sample.width, 16);
+  lab.dataset.zoom = "head";
+  lab.dispatchEvent(new Event("rexonance:assembly-optics"));
+  assert.equal(f.canvas.width, 24);
+  assert.equal(f.draws[0].image, f.art);
+  lab.dataset.zoom = "full";
+  lab.dispatchEvent(new Event("rexonance:assembly-optics"));
+  assert.equal(f.canvas.width, 16);
+  assert.equal(f.draws[0].image, sample);
+  f.growth.dispose();
+  lab.dataset.zoom = "head";
+  lab.dispatchEvent(new Event("rexonance:assembly-optics"));
+  assert.equal(f.canvas.width, 0);
 });

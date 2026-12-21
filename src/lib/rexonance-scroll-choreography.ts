@@ -308,7 +308,8 @@ export function drawPrismWindow(ctx: CanvasRenderingContext2D, q: number, regist
   ctx.save();
   ctx.translate(registered ? PRISM_X : 284, registered ? PRISM_BELT_Y : 417);
   ctx.globalCompositeOperation = "source-over";
-  ctx.globalAlpha = 0.91 * gain;
+  // Preserve the painted rails and lens detail behind the twin charges.
+  ctx.globalAlpha = (registered ? 0.52 : 0.91) * gain;
   ctx.fillStyle = "#0b0927";
   ctx.beginPath();
   ctx.moveTo(-55, -5);

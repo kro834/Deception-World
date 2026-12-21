@@ -670,16 +670,20 @@ try {
       const source = rex.locator(".rx-prism-finish[data-ready]");
       assert.equal(await source.getAttribute("src"), REXONANCE_PRISM_FIGURE);
       assert.equal(await source.isVisible(), false, "the finished image never covers the print");
-      const finished = await pose.evaluate((print) => {
+      const samplePose = () => pose.evaluate((print) => {
         const box = print.getBoundingClientRect();
         const parent = print.parentElement;
         const image = parent.querySelector(".rx-prism-finish");
         const assembly = parent.querySelector(".rzn-canvas").getBoundingClientRect();
         const canvas = document.createElement("canvas");
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
+        const natural = print.width === image.naturalWidth && print.height === image.naturalHeight;
+        const fit = Math.min(print.clientWidth, print.clientHeight * image.naturalWidth / image.naturalHeight);
+        const scaledWidth = Math.min(image.naturalWidth, Math.ceil(fit * devicePixelRatio));
+        canvas.width = print.width;
+        canvas.height = print.height;
         const context = canvas.getContext("2d");
-        context.drawImage(image, 0, 0);
+        context.imageSmoothingQuality = "high";
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
         const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
         const shown = print.getContext("2d").getImageData(0, 0, print.width, print.height).data;
         let top = canvas.height, bottom = 0;
@@ -696,13 +700,18 @@ try {
         const k = Math.min(box.width / print.width, box.height / print.height);
         return {
           opacity: getComputedStyle(print).opacity,
-          matches: print.width === canvas.width && print.height === canvas.height && !mismatches,
+          matches: !mismatches,
+          natural,
+          deviceFit: print.width === scaledWidth &&
+            print.height === Math.round(scaledWidth * image.naturalHeight / image.naturalWidth),
           covered: [...parent.querySelectorAll(".rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver")]
             .map((node) => getComputedStyle(node).opacity),
           height: k * (bottom - top),
           sole: box.bottom - assembly.top - k * (canvas.height - bottom),
         };
       });
+      const finished = await samplePose();
+      assert.ok(finished.deviceFit, "the full-body view is resampled at the actual display resolution");
       assert.equal(finished.opacity, "1");
       assert.ok(finished.matches, "the settled print retains the painting's full alpha and opaque RGB");
       assert.deepEqual(finished.covered, ["0", "0", "0"], "finished art replaces every underlying body and buckle");
@@ -716,6 +725,15 @@ try {
           `full-body ${key} must match at ${viewport.width}×${viewport.height}: ${JSON.stringify(figures)}`,
         );
       }
+      // Still require full-size pixel equality on the same canvas for
+      // inspection and check the same seeks in each optical mode.
+      const camera = scale.getByRole("group", { name: "拡大する部位" });
+      await camera.getByRole("button", { name: "頭部", exact: true }).click();
+      await scale.waitForFunction(() => document.querySelector(".rx-prism-growth")?.width === 1024);
+      const closeUp = await samplePose();
+      assert.ok(closeUp.natural && closeUp.matches, "the enlarged print keeps every native alpha and opaque RGB value");
+      await checkPrismGrowth(pose);
+      await camera.getByRole("button", { name: "全身", exact: true }).click();
       await checkPrismGrowth(pose);
     } finally {
       await scale.close();
