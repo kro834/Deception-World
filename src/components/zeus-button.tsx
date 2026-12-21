@@ -254,6 +254,10 @@ const ZEUS_AVOID_SELECTOR = [
   ".ics-table-scroll",
   ".mus-table-wrap",
   ".lab-transport button",
+  // In the still view the notice and disabled Play key sit just below
+  // the full figure. Protect the two rows even when Play is unavailable.
+  ".lab-stages .lab-stage[data-fallback]:has(.rx-prism-finish) > .lab-stage-status",
+  ".lab-workbench .lab-stages:has(.lab-stage[data-fallback] .rx-prism-finish) + .lab-controls > .lab-transport:first-child",
   ".lab-setup summary",
   ".lab-field button",
   ".lab-zoom button",

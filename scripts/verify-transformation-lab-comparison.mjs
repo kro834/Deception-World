@@ -631,7 +631,7 @@ try {
   }
   console.log("Passed full-body height and sole alignment at both aspect ratios.");
 
-  for (const [width, mode] of [[320, "reduce"], [390, "economy"]]) {
+  for (const [width, mode] of [[320, "reduce"], [390, "economy"], [320, "economy"], [390, "reduce"]]) {
     const still = await browser.newPage({
       viewport: { width, height: width === 320 ? 740 : 844 },
       reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
@@ -643,18 +643,27 @@ try {
       await still.goto(url + "?rider=rexonance&at=1");
       const stage = still.locator('.lab-stage[data-rider="rexonance"][data-fallback]');
       await stage.locator(".rx-prism-finish[data-ready]").waitFor({ state: "visible" });
+      await still.locator(".zeus-button").first().waitFor({ state: "visible" });
+      // Check the settled position, after the stage has switched to its
+      // static layout and the floating control has chosen its final side.
+      await still.waitForTimeout(2500);
       const layout = await stage.evaluate((root) => {
         const engine = root.querySelector(".lab-engine");
         const frame = engine.getBoundingClientRect();
         const title = root.querySelector("h2").getBoundingClientRect();
         const note = root.querySelector(".lab-stage-status").getBoundingClientRect();
+        const zeus = document.querySelector(".zeus-button").getBoundingClientRect();
+        const transport = document.querySelector(".lab-controls > .lab-transport").getBoundingClientRect();
+        const separate = (rect) => zeus.right <= rect.left || zeus.left >= rect.right ||
+          zeus.top >= rect.bottom || zeus.bottom <= rect.top;
         return {
           static: engine.dataset.rznLoad === "static",
           clear: title.bottom <= frame.top && note.height > 0 && note.top >= frame.bottom,
+          unobstructed: separate(note) && separate(transport),
           fits: note.left >= 0 && note.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth,
         };
       });
-      assert.deepEqual(layout, { static: true, clear: true, fits: true }, mode);
+      assert.deepEqual(layout, { static: true, clear: true, unobstructed: true, fits: true }, mode);
     } finally {
       await still.close();
     }
