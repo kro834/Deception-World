@@ -155,7 +155,7 @@ test("a stopped frame follows device-pixel changes while a zoomable lab keeps it
 
 test("switching camera samples the same paused painting at display and native resolution", () => {
   const lab = Object.assign(new EventTarget(), { dataset: { zoom: "full" } });
-  const f = fixture({ width: 8, height: 14, dpr: 2, lab }, { nativeResolution: true });
+  const f = fixture({ width: 8, height: 14, dpr: 1, lab }, { nativeResolution: true });
   f.growth.draw(1, false);
   assert.equal(f.canvas.width, 16);
   const sample = f.draws[0].image;

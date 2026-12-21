@@ -328,7 +328,9 @@ export function createPrismGrowth(canvas: HTMLCanvasElement, art: HTMLImageEleme
     const cssWidth = Math.min(canvas.clientWidth, canvas.clientHeight * artWidth / artHeight);
     if (!cssWidth) return width || artWidth;
     const view = doc.defaultView;
-    const ratio = (view?.devicePixelRatio || 1) * Math.max(1, view?.visualViewport?.scale ?? 1);
+    // On a small lab stage a single pixel drops the needle-thin horn tips.
+    const ratio = Math.max(lab ? 2 : 1, view?.devicePixelRatio || 1) *
+      Math.max(1, view?.visualViewport?.scale ?? 1);
     return Math.max(1, Math.min(artWidth, Math.ceil(cssWidth * ratio)));
   }
 

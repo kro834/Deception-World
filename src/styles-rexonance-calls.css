@@ -3213,6 +3213,22 @@ html[data-world-effects="economy"] .rx-call-sequence .rx-suit-figure {
   top: calc(39.255% - 40.1%);
 }
 
+/* The light-up begins before the first canvas frame on slower devices.
+   Keep just the painted buckle on screen while the fitted wearer warms. */
+.rx-call-sequence[data-prism-entry][data-tier="full"][data-phase="covering"]
+  .rx-suit[data-suit="build"] .rx-suit-figure:has(> .rx-prism-growth:not([data-ready], [data-fallback]))
+  > :is(.rx-suit-build, .rx-prism-driver, .rx-suit-scan) {
+  visibility: hidden;
+  opacity: 0;
+}
+.rx-call-sequence[data-prism-entry][data-tier="full"][data-phase="covering"]
+  .rx-suit[data-suit="build"] .rx-suit-figure:has(> .rx-prism-growth:not([data-ready], [data-fallback]))
+  > .rx-prism-finish {
+  clip-path: var(--rx-clasp);
+  visibility: visible;
+  opacity: 1;
+}
+
 /* The assembly meter switches both opacities together at the seal.
    Still modes and the whole-image fallback use the pose immediately. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {

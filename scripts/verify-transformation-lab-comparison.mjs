@@ -678,7 +678,7 @@ try {
         const canvas = document.createElement("canvas");
         const natural = print.width === image.naturalWidth && print.height === image.naturalHeight;
         const fit = Math.min(print.clientWidth, print.clientHeight * image.naturalWidth / image.naturalHeight);
-        const scaledWidth = Math.min(image.naturalWidth, Math.ceil(fit * devicePixelRatio));
+        const scaledWidth = Math.min(image.naturalWidth, Math.ceil(fit * Math.max(2, devicePixelRatio)));
         canvas.width = print.width;
         canvas.height = print.height;
         const context = canvas.getContext("2d");

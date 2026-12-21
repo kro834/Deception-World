@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import {
+  PRISM_CLASP,
   REXONANCE_PRISM_ARRIVAL,
   REXONANCE_PRISM_DRIVER,
   REXONANCE_PRISM_FIGURE,
@@ -18,6 +19,12 @@ export function RexonancePrismPreload() {
     </>
   );
 }
+
+// Give the first paint the precise device contour of the growth mask,
+// even while the canvas is decoding. No second driver asset is involved.
+const clasp = "polygon(" + PRISM_CLASP.map(([x, y]) =>
+  (100 * x / 1024).toFixed(4) + "% " + (100 * y / 1475).toFixed(4) + "%"
+).join(", ") + ")";
 
 // A cached image can finish before hydration. A missing or rejected image
 // must leave both the assembled suit and its separate buckle in place.
@@ -43,6 +50,7 @@ export function RexonanceDriver({ hidden }: { hidden?: boolean }) {
       />
       <img
         ref={markReady}
+        style={{ "--rx-clasp": clasp } as React.CSSProperties}
         className="rx-prism-finish"
         width={1024}
         height={1475}
