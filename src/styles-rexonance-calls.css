@@ -3172,12 +3172,12 @@ html[data-world-effects="economy"] .rx-call-sequence .rx-suit-figure {
     --rx-suit-edge: max(80px, 4vw);
   }
 }
-.rx-call-sequence .rx-suit-figure > .rx-prism-finish {
+.rx-call-sequence .rx-suit-figure > :is(.rx-prism-finish, .rx-prism-growth) {
   top: 0;
   left: 50%;
   translate: -50% 0;
   height: 100%;
-  width: auto;
+  width: calc(var(--rx-suit-h) * 1024 / 1475);
   max-width: none;
   pointer-events: none;
   visibility: hidden;
@@ -3189,6 +3189,28 @@ html[data-world-effects="economy"] .rx-call-sequence .rx-suit-figure {
 .rx-call-sequence .rx-suit-figure:has(> .rx-prism-finish[data-ready])
   > :is(.rx-suit-build, .rx-suit-scan, .rx-prism-driver) {
   opacity: calc(1 - var(--rx-seated, 1));
+}
+
+/* The front carries the flame and approaching cells. Keep the print behind
+   it, and never let a fallback plate or buckle show through the ribbons. */
+.rx-call-sequence .rx-suit-figure > .rx-prism-growth[data-ready] {
+  visibility: visible;
+}
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-growth[data-fallback]) {
+  --rx-seated: 0;
+}
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-growth[data-ready])
+  > :is(.rx-suit-build, .rx-prism-driver, .rx-prism-finish),
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-growth[data-ready]) > .rx-suit-scan > i {
+  opacity: 0;
+  visibility: hidden;
+}
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-growth[data-ready]) > :is(.rx-suit-surge.is-front, .rx-suit-scan) {
+  z-index: 1;
+}
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-growth[data-ready]) > .rx-buckle-light {
+  left: calc(50% - 49.75%);
+  top: calc(39.255% - 40.1%);
 }
 
 /* The assembly meter switches both opacities together at the seal.

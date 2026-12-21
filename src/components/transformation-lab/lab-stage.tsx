@@ -33,10 +33,12 @@ function retainFrame(runway: HTMLElement, target: HTMLCanvasElement) {
     const parentOpacity = layer.parentElement?.classList.contains("is-skin")
       ? Number(getComputedStyle(layer.parentElement).opacity) : 1;
     context.globalAlpha = Number(style.opacity) * parentOpacity;
-    if (layer instanceof HTMLImageElement) {
+    if (layer instanceof HTMLImageElement || layer.classList.contains("rx-prism-growth")) {
       // Mirror object-fit: contain and the bottom-centred figure anchor.
-      const fit = Math.min(box.width / layer.naturalWidth, box.height / layer.naturalHeight);
-      const w = layer.naturalWidth * fit, h = layer.naturalHeight * fit;
+      const width = layer instanceof HTMLImageElement ? layer.naturalWidth : layer.width;
+      const height = layer instanceof HTMLImageElement ? layer.naturalHeight : layer.height;
+      const fit = Math.min(box.width / width, box.height / height);
+      const w = width * fit, h = height * fit;
       context.drawImage(layer, (box.left - bounds.left + (box.width - w) / 2) * scaleX,
         (box.bottom - bounds.top - h) * scaleY, w * scaleX, h * scaleY);
       continue;

@@ -899,7 +899,7 @@ export function henshinOf(runway: Element | null | undefined) {
 }
 
 const TARGETS =
-  ":scope > :is(.rzn-canvas, .rzn-field, .rzn-surge, .rzn-under, .rzn-driver-standin, .rx-prism-driver, .rx-prism-finish, .mus-boost)";
+  ":scope > :is(.rzn-canvas, .rzn-field, .rzn-surge, .rzn-under, .rzn-driver-standin, .rx-prism-driver, .rx-prism-finish, .rx-prism-growth, .mus-boost)";
 
 /**
  * Mounts the bank's direction on a scroll runway (#assembly-runway, Meta

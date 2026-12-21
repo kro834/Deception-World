@@ -1,4 +1,23 @@
-import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE } from "@/lib/rexonance-prism-driver.js";
+import { useEffect } from "react";
+import {
+  REXONANCE_PRISM_ARRIVAL,
+  REXONANCE_PRISM_DRIVER,
+  REXONANCE_PRISM_FIGURE,
+} from "@/lib/rexonance-prism-driver.js";
+
+/** Spend the existing blackout preparing the regular entry, without
+ * delaying the call or fetching the map for other forms and still tiers. */
+export function RexonancePrismPreload() {
+  useEffect(() => {
+    void import("@/lib/rexonance-prism-growth").catch(() => undefined);
+  }, []);
+  return (
+    <>
+      <link rel="preload" as="image" href={REXONANCE_PRISM_FIGURE} fetchPriority="high" />
+      <link rel="preload" as="image" href={REXONANCE_PRISM_ARRIVAL} fetchPriority="high" />
+    </>
+  );
+}
 
 // A cached image can finish before hydration. A missing or rejected image
 // must leave both the assembled suit and its separate buckle in place.
@@ -6,8 +25,8 @@ function markReady(image: HTMLImageElement | null) {
   if (image?.complete && image.naturalWidth) image.dataset.ready = "";
 }
 
-/** Only the standard suit mounts this pair. At ignition the finished painting
- * takes over the entire silhouette, including its own silver driver. */
+/** Only the standard suit mounts these layers. The whole painting also backs
+ * the still tiers and the original assembly if the growth surface fails. */
 export function RexonanceDriver({ hidden }: { hidden?: boolean }) {
   return (
     <>
@@ -35,6 +54,13 @@ export function RexonanceDriver({ hidden }: { hidden?: boolean }) {
         decoding="async"
         onLoad={(event) => markReady(event.currentTarget)}
         onError={(event) => { delete event.currentTarget.dataset.ready; }}
+      />
+      <canvas
+        className="rx-prism-growth"
+        width={0}
+        height={0}
+        aria-hidden="true"
+        hidden={hidden}
       />
     </>
   );

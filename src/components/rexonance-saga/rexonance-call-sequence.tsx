@@ -36,7 +36,7 @@ import {
 import { SKIN_ENTRY_PARTS } from "@/lib/rexonance-suit-skin-marks";
 import { prepareSelectedRexonanceEntry } from "@/lib/rexonance-entry-art";
 import { PrismOrbit, PrismTitle } from "./rexonance-entry-prism";
-import { RexonanceDriver } from "./rexonance-driver";
+import { RexonanceDriver, RexonancePrismPreload } from "./rexonance-driver";
 import { RexonanceSelectedEntry } from "./rexonance-selected-entry";
 import { SuitNanites } from "./rexonance-suit-nanites";
 import { EntrySkinCanvas, EntrySurge, EntrySurgeBack } from "./rexonance-suit-surge";
@@ -893,6 +893,7 @@ export function RexonanceCallSequence({
         }
       >
         <div className="rx-call-blackout">
+          {!selected && tier === "full" && <RexonancePrismPreload />}
           {tier === "full" && <PrismTitle />}
           {REXONANCE_ENTRY_BLACKOUT_BEATS.map((beat, index) => {
             const timing = {

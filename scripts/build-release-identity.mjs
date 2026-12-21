@@ -1,4 +1,4 @@
-import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
+import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
 import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
@@ -16,6 +16,7 @@ const gallery = JSON.parse(readFileSync("public/gallery/asset-manifest.json", "u
 const paths = [
   REXONANCE_PRISM_DRIVER,
   REXONANCE_PRISM_FIGURE,
+  REXONANCE_PRISM_ARRIVAL,
   ...TELOBOROS_DELIVERIES,
   ...SAGA_RIDER_PORTRAIT_DELIVERIES,
   ...REXONANCE_PORTRAIT_DELIVERIES,

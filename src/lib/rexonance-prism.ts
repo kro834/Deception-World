@@ -31,6 +31,33 @@ export const PRISM_FLIGHTS: readonly Flight[] = [
   [0.591, 0.642, 0, 26, 7, 32, 174, 54, 248, 169],
   [0.591, 0.642, 1, 26, 561, 32, 394, 54, 320, 169],
 ];
+// Keep the frame the same height as the registered suit. The tail and
+// ribbons extend beyond the old plate atlas, not beyond the surge canvases.
+export const prismPoint = (x: number, y: number) =>
+  [285.5 + (x - 512) * 1040 / 1475, y * 1040 / 1475] as const;
+
+// Use the original flight paths in the air, then land on the corresponding
+// joint in the new painting. The last two arrive on the temples together.
+// [source x, source y, the local front's arrival on the scroll clock].
+// The regression test samples the shipping timing texture at each endpoint.
+const contacts = [
+  [512, 367, 0.24], [540, 350, 0.258], [468, 425, 0.273],
+  [679, 297, 0.332], [345, 297, 0.332],
+  [801, 579, 0.383], [223, 579, 0.383],
+  [552, 693, 0.381], [423, 781, 0.418], [773, 770, 0.43],
+  [398, 947, 0.483], [626, 947, 0.483], [643, 1123, 0.548],
+  [353, 1285, 0.585], [682, 1413, 0.609],
+  [454, 182, 0.662], [570, 182, 0.662],
+] as const;
+export const PRISM_CONTACT_FLIGHTS: readonly Flight[] = PRISM_FLIGHTS.map((f, i) => {
+  const [px, py, at] = contacts[i];
+  const [x, y] = prismPoint(px, py);
+  return [
+    f[0] + at - f[1], at, f[2], f[3], f[4], f[5],
+    f[6] + (x - f[8]) * 0.5, f[7] + (y - f[9]) * 0.5, x, y,
+  ];
+});
+
 const tints = ["#9bddff", "#f0a6e6", "#e2e6ff", "#ffd3a6"];
 const saturate = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (v: number) => v * v * (3 - 2 * v);
@@ -89,8 +116,9 @@ export function drawPrismFlights(
   q: number,
   atlas: CanvasImageSource,
   points: Float32Array,
+  registered = false,
 ) {
-  for (const f of PRISM_FLIGHTS) {
+  for (const f of registered ? PRISM_CONTACT_FLIGHTS : PRISM_FLIGHTS) {
     if (q <= f[0] || q >= f[1]) continue;
     const u = (q - f[0]) / (f[1] - f[0]);
     const side = f[4] < f[8] ? -1 : 1;

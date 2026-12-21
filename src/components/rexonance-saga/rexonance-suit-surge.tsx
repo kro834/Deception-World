@@ -15,7 +15,11 @@ import {
   ultraInrushRoom,
   type UltraInrush,
 } from "@/lib/rexonance-ultra-inrush.js";
-import { entryCanonicalTime } from "@/lib/rexonance-ignition.js";
+import { entryCanonicalTime, entryFlamePhase, naniteFlameEnvelope } from "@/lib/rexonance-ignition.js";
+import { scrollFlamePhase } from "@/lib/rexonance-field/field-clock.js";
+import { drawBodyFlame, drawNaniteFlame } from "@/lib/rexonance-flame.js";
+import { REXONANCE_PRISM_ARRIVAL } from "@/lib/rexonance-prism-driver.js";
+import { prismPoint } from "@/lib/rexonance-prism";
 import {
   SURGE_GROUPS,
   SurgeEngine,
@@ -57,7 +61,7 @@ import type { RexonanceScrollSwarm } from "@/lib/rexonance-scroll-swarm";
 import { createRexonanceScrollFlow, drawPrismWindow, scrollMaskAmount } from "@/lib/rexonance-scroll-choreography";
 import type { SkinCells, SkinField, SkinFrame, SkinRenderer } from "@/lib/rexonance-suit-skin";
 import { LEAVE_FADE_MS, LEAVE_FROM, LEAVE_SLACK, SuitLeave, isSeek } from "@/lib/rexonance-suit-leave";
-import { rexonanceSuitSource } from "@/lib/rexonance-suit-warmup";
+import { rexonanceSuitPicture, rexonanceSuitSource } from "@/lib/rexonance-suit-warmup";
 import { releasePendingImage } from "@/lib/release-pending-images";
 import type { CrescendoEngine, CrescendoFrame } from "@/lib/rexonance-suit-crescendo";
 import { REXONANCE_FORM_FIGURES } from "@/lib/rexonance-forms";
@@ -105,6 +109,11 @@ const reducedMotion = () =>
    plays as it did. */
 type CrescendoLib = typeof import("@/lib/rexonance-suit-crescendo");
 type Crescendo = { lib: CrescendoLib; engine: CrescendoEngine; frame: CrescendoFrame };
+const PRISM_MARKS = {
+  core: prismPoint(512, 367),
+  belt: prismPoint(512, 579),
+  visor: prismPoint(512, 201),
+};
 
 /** The armour's art for the crescendo's lines: the finished still when it
  * is given and decoded, else the suit's atlas, plate by plate. */
@@ -161,6 +170,7 @@ function mountCrescendo(
         core: REXONANCE_SUIT_MARKS.core,
         visor: REXONANCE_SUIT_MARKS.visor,
         belt: REXONANCE_SUIT_MARKS.belt,
+        prism: PRISM_MARKS,
         anchors: surge.anchors(),
         plates,
       };
@@ -344,6 +354,170 @@ const releaseLoaders = (owned: Set<HTMLImageElement>) => {
   for (const image of owned) releasePendingImage(image);
   owned.clear();
 };
+
+// The former armour canvases also carried the fire. Once the new print is
+// present, keep the same flame on either side of it, on the original clock.
+function prismFlame(
+  layers: NonNullable<ReturnType<SurgeEngine["layers"]>>,
+  phase: number,
+  seconds: number,
+) {
+  const flame = naniteFlameEnvelope(phase);
+  if (flame <= 0) return;
+  drawBodyFlame(layers.back, REXONANCE_SUIT_SIZE, flame, seconds, 1, "back", phase);
+  drawNaniteFlame(layers.front, PRISM_MARKS.core, flame, seconds, 1);
+  drawBodyFlame(layers.front, REXONANCE_SUIT_SIZE, flame, seconds, 1, "front", phase);
+}
+
+// Decode the two arrival channels into the existing flight engine's clock.
+// Only painted pixels are contacts. The distance field continues into the
+// transparent gaps for the wearer's mask and must not attract any metal.
+function prismContacts(art: HTMLImageElement, map: HTMLImageElement, skin: Skin, entry: boolean) {
+  const sheet = document.createElement("canvas");
+  const w = sheet.width = map.naturalWidth / 2;
+  const h = sheet.height = map.naturalHeight / 2;
+  const ctx = sheet.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(art, 0, 0, w, h);
+  const mask = ctx.getImageData(0, 0, w, h).data;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(map, 0, 0, w, h);
+  const rgba = ctx.getImageData(0, 0, w, h).data;
+  sheet.width = sheet.height = 0;
+  const lib = skin.lib;
+  const frame = lib.createSkinFrame();
+  const body = new Uint8ClampedArray(256);
+  const head = new Uint8ClampedArray(256);
+  for (let i = 1; i <= 255; i++) {
+    const t = (i - 1) / 254;
+    if (entry) lib.skinFrame(frame, lib.SKIN_ENTRY, 470 + 1410 * t);
+    else lib.skinFrame(frame, lib.SKIN_PRISM, 0.238 + 0.498 * t);
+    body[i] = frame.body * 255;
+    head[i] = frame.head * 255;
+  }
+  for (let i = 0; i < rgba.length; i += 4) {
+    const part = rgba[i + 2];
+    const time = rgba[i + (entry ? 1 : 0)];
+    rgba[i + 2] = mask[i + 3] < 180 || part < 2 ? 0 : part === 2 ? 255 : 128;
+    rgba[i] = (part === 2 ? head : body)[time];
+  }
+  const original = skin.field;
+  const result = lib.skinSamples(rgba, w, h, original.bodySamples + original.headSamples);
+  // The new canvas is centred on the 571-wide frame, with the same painted
+  // height and more room on both sides. Preserve the cell engine's units.
+  const width = original.w * (1024 / 1475) * (1040 / 571);
+  const s = result.samples;
+  for (let i = 0; i < s.length; i += lib.SKIN_SAMPLE) {
+    s[i] = original.w / 2 + (s[i] / w - 0.5) * width;
+    s[i + 1] = s[i + 1] / h * original.h;
+  }
+  result.w = original.w;
+  result.h = original.h;
+  return result;
+}
+
+// Each mount owns its decoders and surface. Both calls below use the same
+// clock as the surrounding effects, including seeks, pauses and the reverse.
+function mountPrismGrowth(host: HTMLElement, entry: boolean, wake: () => void) {
+  const canvas = host.querySelector<HTMLCanvasElement>(":scope > canvas.rx-prism-growth");
+  const art = host.querySelector<HTMLImageElement>(":scope > .rx-prism-finish");
+  if (!canvas || !art || reducedMotion()) return null;
+  const loaders = new Set<HTMLImageElement>();
+  let renderer: ReturnType<typeof import("@/lib/rexonance-prism-growth").createPrismGrowth> | null = null;
+  let arrival: HTMLImageElement | null = null;
+  let contacts: SkinField | null | undefined;
+  let disposed = false;
+  let last = -1;
+  let first = -1;
+  let defer = false;
+  const hide = () => {
+    if ("ready" in canvas.dataset) delete canvas.dataset.ready;
+    last = -1;
+  };
+  const release = () => {
+    releaseLoaders(loaders);
+    renderer?.dispose();
+    renderer = null;
+    arrival = null;
+    contacts = null;
+  };
+  const fail = () => {
+    if (disposed) return;
+    hide();
+    release();
+    canvas.dataset.fallback = "";
+    defer = true;
+  };
+  const onError = () => {
+    if (disposed) return;
+    fail();
+    wake();
+  };
+  canvas.addEventListener("contextlost", onError);
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    canvas.removeEventListener("contextlost", onError);
+    hide();
+    delete canvas.dataset.fallback;
+    release();
+  };
+  void (async () => {
+    const [lib, base, field] = await Promise.all([
+      import("@/lib/rexonance-prism-growth"),
+      rexonanceSuitPicture(REXONANCE_SUIT_UNDERSUIT) ?? picture(REXONANCE_SUIT_UNDERSUIT, loaders),
+      picture(REXONANCE_PRISM_ARRIVAL, loaders),
+      art.decode(),
+    ]);
+    if (disposed || !base || !field) return;
+    await Promise.all([base.decode(), field.decode()]);
+    if (disposed || !art.naturalWidth) return;
+    renderer = lib.createPrismGrowth(canvas, art, base, field, {
+      nativeResolution: host.classList.contains("lab-viewport"),
+      onError,
+    });
+    arrival = field;
+    wake();
+  })().catch(fail);
+  return {
+    canvas, hide, dispose,
+    get fallback() { return defer; },
+    draw(q: number) {
+      if (first < 0) first = q;
+      // A slow request cannot replace an assembly already in flight. A
+      // direct link resting on a single frame may still finish preparing it.
+      if (q <= (entry ? 420 : 0.15)) {
+        if (defer) delete canvas.dataset.fallback;
+        defer = false;
+      } else if (!renderer && !defer && (entry || Math.abs(q - first) > 0.002)) {
+        canvas.dataset.fallback = "";
+        defer = true;
+      }
+      if (!renderer || defer) return false;
+      if (q === last) return true;
+      try {
+        renderer.draw(q, entry);
+        if (last < 0) canvas.dataset.ready = "";
+        last = q;
+        defer = false;
+        return true;
+      } catch {
+        fail();
+        return false;
+      }
+    },
+    field(skin: Skin) {
+      if (contacts === undefined && arrival) {
+        try {
+          contacts = prismContacts(art, arrival, skin, entry);
+        } catch {
+          contacts = null;
+        }
+      }
+      return contacts;
+    },
+  };
+}
 
 /** The masked field is ready before WebGL is tried. Even if the skin cannot
  * play, ULTRA's 2D inrush can still land on precisely the same samples. */
@@ -633,6 +807,7 @@ export function EntrySurge() {
     const frame = createSurgeFrame();
     let crescendo: Crescendo | null = null;
     const finish = figure.querySelector<HTMLImageElement>(":scope > .rx-prism-finish");
+    const growth = mountPrismGrowth(figure, true, () => {});
     const dropCrescendo = mountCrescendo(engine, paintSuit(null), (made) => {
       crescendo = made;
     }, figure);
@@ -694,6 +869,7 @@ export function EntrySurge() {
     // whole again, and this layer over for the call (it is decorative).
     const fail = (error: unknown) => {
       console.error("[surge] the entry's suit surge stopped", error);
+      growth?.dispose();
       engaged = false;
       try {
         skin?.renderer.clear();
@@ -732,8 +908,9 @@ export function EntrySurge() {
       const elapsed = animation ? Number(animation.currentTime) : NaN;
       if (Number.isFinite(elapsed)) {
         const t = entryCanonicalTime(elapsed);
-        // Exchange the body and its contour on the same frame the blades
-        // meet. The meter also handles a late start and a seek past lock.
+        const printing = growth?.draw(t) ?? false;
+        // The legacy fallback still seats on the original seal. With live
+        // material this mark no longer swaps any part of the body.
         const seated = t >= final + 90;
         if (seated !== ("prismSeated" in suit.dataset)) {
           if (seated) suit.dataset.prismSeated = "";
@@ -742,7 +919,7 @@ export function EntrySurge() {
         // Leave the scan and driver untouched. Trim only the transparent
         // fringe of the cosmic wearer as each bracer and boot joins.
         const wearerTime = Math.min(1, t / canonicalScale);
-        if (wearer && wearerCanvas && wearerSlot && wearerContext && wearerTime !== lastWearer) {
+        if (!printing && wearer && wearerCanvas && wearerSlot && wearerContext && wearerTime !== lastWearer) {
           wearerContext.clearRect(0, 0, wearerCanvas.width, wearerCanvas.height);
           wearerContext.drawImage(wearer.at(wearerTime), 0, 0);
           wearerSlot.dataset.fitted = "";
@@ -769,6 +946,8 @@ export function EntrySurge() {
         engine.quiet = Boolean(growing?.shell);
         engine.draw(entrySurgeFrame(frame, t, now, fits, windows, final));
         const layers = engine.layers();
+        if (printing && layers) prismFlame(layers, entryFlamePhase(t), elapsed / 1000);
+        if (printing) showClassic(0);
         const made = crescendo as Crescendo | null;
         if (growing && grown) {
           if (grown.renderer.lost) {
@@ -777,25 +956,28 @@ export function EntrySurge() {
             showClassic(1);
           } else {
             const level = made ? made.engine.governor.level : 0;
-            grown.renderer.resize(
-              figure.clientWidth,
-              figure.clientHeight,
-              globalThis.devicePixelRatio || 1,
-              grown.ratio,
-              grown.lib.SKIN_QUALITY[level],
-            );
-            grown.renderer.seat(
-              t / ENTRY_SEAT_SCALE_MS,
-              (t - grown.lib.SKIN_ENTRY.lag) / ENTRY_SEAT_SCALE_MS,
-              ENTRY_SEAT_UNIT_MS / ENTRY_SEAT_SCALE_MS,
-              ENTRY_SEAT_GATE,
-            );
-            grown.renderer.render(growing, now / 1000, 0);
-            showClassic(growing.classic);
+            if (!printing) {
+              grown.renderer.resize(
+                figure.clientWidth,
+                figure.clientHeight,
+                globalThis.devicePixelRatio || 1,
+                grown.ratio,
+                grown.lib.SKIN_QUALITY[level],
+              );
+              grown.renderer.seat(
+                t / ENTRY_SEAT_SCALE_MS,
+                (t - grown.lib.SKIN_ENTRY.lag) / ENTRY_SEAT_SCALE_MS,
+                ENTRY_SEAT_UNIT_MS / ENTRY_SEAT_SCALE_MS,
+                ENTRY_SEAT_GATE,
+              );
+              grown.renderer.render(growing, now / 1000, 0);
+              showClassic(growing.classic);
+            }
             if (layers) {
               // The cells the front takes in (they gather in the air before
               // it starts), then the droplets at its lip.
-              const cell = REXONANCE_SUIT_SIZE.width / grown.field.w;
+              const field = (printing && growth?.field(grown)) || grown.field;
+              const cell = REXONANCE_SUIT_SIZE.width / field.w;
               // One backing px in figure px: the droplets' and the seat's
               // points (nano pass, 2026-11-21).
               const px = 1 / Math.max(0.05, layers.scale * layers.ratio);
@@ -804,7 +986,7 @@ export function EntrySurge() {
               grown.cells.draw(
                 layers.back,
                 layers.front,
-                grown.field,
+                field,
                 grown.lib.SKIN_ENTRY,
                 t,
                 now,
@@ -817,8 +999,8 @@ export function EntrySurge() {
                 layers.ratio,
               );
               if (growing.shell) {
-                grown.lib.drawSkinDroplets(layers.front, grown.field, growing, cell, now, px);
-                seatCells.draw(
+                grown.lib.drawSkinDroplets(layers.front, field, growing, cell, now, px);
+                if (!printing) seatCells.draw(
                   layers.front,
                   t,
                   grown.lib.SKIN_CELL_SHARE[level],
@@ -832,6 +1014,7 @@ export function EntrySurge() {
             }
           }
         }
+        if (!printing && !engaged) showClassic(1);
         if (made && layers) {
           const pass = made.lib.entryCrescendoFrame(
             made.frame,
@@ -841,7 +1024,7 @@ export function EntrySurge() {
             windows,
             final,
           );
-          const posed = seated && Boolean(finish?.complete && finish.naturalWidth);
+          const posed = printing || (!growth?.fallback && seated && Boolean(finish?.complete && finish.naturalWidth));
           made.engine.draw(layers, growing?.shell || posed ? made.lib.quietCrescendo(pass) : pass, false, posed);
         }
         if (growing && layers) clearVisorGlare(layers.front, growing);
@@ -861,6 +1044,7 @@ export function EntrySurge() {
       cancelled = true;
       releaseLoaders(wearerPictures);
       wearer?.dispose();
+      growth?.dispose();
       delete suit.dataset.prismSeated;
       if (wearerSlot) delete wearerSlot.dataset.fitted;
       if (wearerCanvas) wearerCanvas.width = wearerCanvas.height = 0;
@@ -930,6 +1114,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     let driver = findDriver();
     const findFinish = () => layerBox.querySelector<HTMLImageElement>(":scope > .rx-prism-finish");
     let finish = findFinish();
+    let growth: ReturnType<typeof mountPrismGrowth> = null;
     let engine: SurgeEngine | null = null;
     let crescendo: Crescendo | null = null;
     let crescendoClock: InstanceType<CrescendoLib["CrescendoScrollClock"]> | null = null;
@@ -1120,6 +1305,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     const stop = () => {
       cancelAnimationFrame(raf);
       raf = 0;
+      growth?.hide();
       engine?.clear();
       skin?.renderer.clear();
       skin?.cells.clear();
@@ -1143,6 +1329,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     const fail = (error: unknown) => {
       console.error("[surge] the scroll's suit surge stopped", error);
       broken = true;
+      growth?.dispose();
       try {
         stop();
       } catch {
@@ -1352,9 +1539,17 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         if (leaving) runway.dataset.rznRetract = "";
         else delete runway.dataset.rznRetract;
       }
+      // A replay peels the same print back to its driver. Its reverse uses
+      // the established 1600 ms leave; a seek cancels it on this very frame.
+      const standardPrint = form === "standard" && !bursting;
+      const printQ = leaving && grown
+        ? 0.85 * Math.max(0, 1 - leave.ms / grown.lib.SKIN_RETRACT_MS)
+        : q;
+      if (!standardPrint) growth?.hide();
+      const printing = standardPrint && Boolean(growth?.draw(printQ));
       const sagaFlow = form === "standard" && !leaving && !bursting;
       const clock = sagaFlow ? grown?.lib.SKIN_PRISM : grown?.lib.SKIN_SCROLL;
-      const field = sagaFlow ? grown?.prism : grown?.field;
+      const field = (printing && grown && growth?.field(grown)) || (sagaFlow ? grown?.prism : grown?.field);
       if (field && clock && skinLive) syncSwarmClock(field, clock);
       // The skin at this playhead (closed-form: it scrubs both ways).
       const growing =
@@ -1366,6 +1561,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       const shellOn = Boolean(growing?.shell);
       engine.quiet = shellOn;
       const flowing =
+        (printing && !direct && naniteFlameEnvelope(scrollFlamePhase(q)) > 0) ||
         (frame.swarm > 0.01 && frame.implode < 1) ||
         shellOn ||
         leaving ||
@@ -1399,6 +1595,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         lastDraw = now;
         engine.draw(frame, sagaFlow);
         const surfaces = engine.layers();
+        if (printing && surfaces && !leaving)
+          prismFlame(surfaces, scrollFlamePhase(q), direct ? q * 12 : now / 1000);
         const rushGain = form === "ultra" && !leaving ? ultraInrushGain(q) : 0;
         if (grown && growing && skinCanvas && field && clock) {
           if (size !== skinPlaced && size) {
@@ -1412,16 +1610,19 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
               height: `${REXONANCE_SUIT_SIZE.height * view.scale}px`,
             });
           }
-          const view = engine.view;
-          grown.renderer.resize(
-            REXONANCE_SUIT_SIZE.width * view.scale,
-            REXONANCE_SUIT_SIZE.height * view.scale,
-            globalThis.devicePixelRatio || 1,
-            grown.ratio,
-            grown.lib.SKIN_QUALITY[crescendo ? crescendo.engine.governor.level : 0],
-          );
-          grown.renderer.render(growing, now / 1000, 1, sagaFlow ? scrollMaskAmount(q) : -1);
-          showClassic(bursting ? 0 : growing.classic);
+          if (printing) showClassic(leaving || q < 0.9 ? 0 : 1);
+          else {
+            const view = engine.view;
+            grown.renderer.resize(
+              REXONANCE_SUIT_SIZE.width * view.scale,
+              REXONANCE_SUIT_SIZE.height * view.scale,
+              globalThis.devicePixelRatio || 1,
+              grown.ratio,
+              grown.lib.SKIN_QUALITY[crescendo ? crescendo.engine.governor.level : 0],
+            );
+            grown.renderer.render(growing, now / 1000, 1, sagaFlow ? scrollMaskAmount(q) : -1);
+            showClassic(bursting ? 0 : growing.classic);
+          }
           if (surfaces) {
             // The cells the front takes in (they gather in the air before
             // it starts; a retract sheds them), then the droplets at its lip.
@@ -1475,7 +1676,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             surfaces.front.globalCompositeOperation = "source-over";
           } else if (grown.cells.live) grown.cells.clear();
           if (!surfaces) grown.more?.clear();
-        } else if (bursting) showClassic(0);
+        } else if (printing && q < 0.9) showClassic(0);
+        else if (bursting) showClassic(0);
         else showClassic(1);
         // A lost context keeps its original inrush. If WebGL was refused,
         // make one only when ULTRA actually needs it, then reuse it on seeks.
@@ -1495,8 +1697,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         // Keep the surrounding effects off the active face before drawing
         // the few cheek/visor packets, which protect the eye line themselves.
         if (crescendo && pass && surfaces) {
-          const seated = sagaFlow && Boolean(finish?.complete && finish.naturalWidth) &&
-            (runway.dataset.rznPhase === "ignite" || runway.dataset.rznPhase === "complete");
+          const seated = printing || (!growth?.fallback && sagaFlow && Boolean(finish?.complete && finish.naturalWidth) &&
+            (runway.dataset.rznPhase === "ignite" || runway.dataset.rznPhase === "complete"));
           crescendo.engine.draw(surfaces, pass, paced, seated);
         }
         if (growing && surfaces) clearVisorGlare(surfaces.front, growing, sagaFlow);
@@ -1515,8 +1717,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           );
         }
         if (surfaces && sagaFlow) {
-          if (driver?.naturalWidth) drawPrismWindow(surfaces.front, q);
-          drawSagaFlow(surfaces.front, q, surfaces.back, engine.swarmShare, skinLive ? grown?.clasps.current : null, skinLive);
+          if (printing || driver?.naturalWidth) drawPrismWindow(surfaces.front, q, printing);
+          drawSagaFlow(surfaces.front, q, surfaces.back, engine.swarmShare,
+            skinLive ? grown?.clasps.current : null, skinLive || printing, printing);
         }
       }
       // At either end the page can keep this frame without reading layout
@@ -1540,7 +1743,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     const onLeave = (event: Event) => {
       const detail = (event as CustomEvent<RetractDetail>).detail;
       if (typeof detail?.done !== "function" || leave.active) return;
-      const extraLayers = layerBox.querySelectorAll<HTMLElement>(":scope > :is(.rx-prism-finish, .rx-prism-driver)");
+      const extraLayers = layerBox.querySelectorAll<HTMLElement>(":scope > :is(.rx-prism-finish, .rx-prism-driver, .rx-prism-growth)");
       const fadeOut = (elements: Iterable<HTMLElement>) => {
         const faded = [...elements, ...extraLayers].filter((element) => typeof element.animate === "function");
         if (!faded.length || !leave.begin("fade", performance.now(), detail.done)) return false;
@@ -1608,6 +1811,19 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     // A resting frame has no next tick to notice that its scene went away.
     const sync = () => {
       if (gone || broken) return;
+      // The stage itself persists when the reader changes form. The
+      // standard form owns its print, including pending loads and samples.
+      const surface = !reducedMotion() && runway.dataset.form === "standard"
+        ? layerBox.querySelector<HTMLCanvasElement>(":scope > canvas.rx-prism-growth")
+        : null;
+      if (surface !== (growth?.canvas ?? null)) {
+        growth?.dispose();
+        growth = surface ? mountPrismGrowth(layerBox, false, () => {
+          redraw = true;
+          wake();
+        }) : null;
+        redraw = true;
+      }
       // The movie may register its visibility listener after this one.
       // Cancel first: a successful leave would rewind the hidden page and
       // start playback on return. This also releases a still image's fade.
@@ -1633,6 +1849,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       sync();
     });
     state.observe(runway, { attributes: true, attributeFilter: ["data-rzn-state", "data-form"] });
+    sync();
     const relayout = () => {
       size = "";
       redraw = true;
@@ -1681,6 +1898,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       // Nothing of this layer stays on a stage that outlives it (the lab's
       // canvas plays the next rider): no leave, no flag, no held opacity.
       gone = true;
+      growth?.dispose();
+      growth = null;
       releaseLoaders(formLoaders);
       releasePendingImage(standard);
       stop();

@@ -694,7 +694,9 @@ test("the retract plays where the suit leaves; a plain scroll back stays the bui
   );
   assert.match(surge, /const sagaFlow = form === "standard" && !leaving && !bursting;/);
   assert.match(surge, /const clock = sagaFlow \? grown\?\.lib\.SKIN_PRISM : grown\?\.lib\.SKIN_SCROLL;/);
-  assert.match(surge, /const field = sagaFlow \? grown\?\.prism : grown\?\.field;/);
+  assert.match(surge, /const field = \(printing && grown && growth\?\.field\(grown\)\) \|\| \(sagaFlow \? grown\?\.prism : grown\?\.field\);/);
+  assert.match(surge, /const printQ = leaving && grown\s*\? 0\.85 \* Math\.max\(0, 1 - leave\.ms \/ grown\.lib\.SKIN_RETRACT_MS\)\s*: q;/);
+  assert.match(surge, /const printing = standardPrint && Boolean\(growth\?\.draw\(printQ\)\);/);
   assert.match(surge, /const slack = direct \? 0 : LEAVE_SLACK;/);
   assert.equal(LEAVE_SLACK, 0.012);
   // Without a retract in play the skin is the playhead's alone: scrubbing

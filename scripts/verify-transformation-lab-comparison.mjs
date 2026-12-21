@@ -19,6 +19,86 @@ async function drawn(page, count, at = progress) {
   );
 }
 
+async function checkPrismGrowth(pose) {
+  // Use the actual transport and retain one element reference across all
+  // seeks. A second painting replacing the first would fail this check.
+  const frames = await pose.evaluate(async (print) => {
+    const viewport = print.parentElement;
+    const engine = print.closest(".lab-engine");
+    const image = viewport.querySelector(".rx-prism-finish");
+    const slider = document.querySelector(".lab-seek input");
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    const next = () => new Promise(requestAnimationFrame);
+    const { width, height } = print;
+    const reference = document.createElement("canvas");
+    reference.width = width;
+    reference.height = height;
+    const art = reference.getContext("2d");
+    art.imageSmoothingQuality = "high";
+    art.drawImage(image, 0, 0, width, height);
+    const expected = art.getImageData(0, 0, width, height).data;
+    const ctx = print.getContext("2d");
+    const observations = [];
+    let first, final;
+    for (const at of [0.42, 0.6, 0.89, 0.9, 1, 0.89, 0.42]) {
+      set.call(slider, String(at));
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+      const deadline = performance.now() + 5000;
+      while (engine.dataset.rznDrawnAt !== String(at)) {
+        if (performance.now() > deadline) throw new Error("No lab frame at " + at);
+        await next();
+      }
+      await next();
+      await next();
+      if (!print.isConnected || print !== viewport.querySelector(".rx-prism-growth[data-ready]") ||
+        getComputedStyle(print).visibility !== "visible" || getComputedStyle(print).opacity !== "1" ||
+        print.width !== width || print.height !== height || getComputedStyle(image).visibility !== "hidden")
+        throw new Error("The print was replaced or obscured at " + at);
+      const covered = [...viewport.querySelectorAll(".rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver")];
+      if (covered.length !== 3 || covered.some((node) => Number(getComputedStyle(node).opacity) !== 0))
+        throw new Error("An old armour layer is visible at " + at);
+      const rgba = ctx.getImageData(0, 0, width, height).data;
+      const pixels = new Uint32Array(rgba.buffer);
+      const match = (cx, cy, radius) => {
+        let hits = 0, count = 0;
+        for (let y = Math.round((cy - radius) * height / 1475); y < (cy + radius) * height / 1475; y++) {
+          for (let x = Math.round((cx - radius) * width / 1024); x < (cx + radius) * width / 1024; x++) {
+            const o = 4 * (y * width + x);
+            if (expected[o + 3] !== 255) continue;
+            count++;
+            if (rgba[o + 3] === 255 && Math.abs(expected[o] - rgba[o]) <= 2 &&
+              Math.abs(expected[o + 1] - rgba[o + 1]) <= 2 && Math.abs(expected[o + 2] - rgba[o + 2]) <= 2) hits++;
+          }
+        }
+        if (count < 64) throw new Error("Insufficient painted reference pixels");
+        return hits / count;
+      };
+      if (at === 0.42) first ??= pixels;
+      if (at >= 0.89) final ??= pixels;
+      const previous = at === 0.42 ? first : at >= 0.89 ? final : null;
+      observations.push({
+        at, same: !previous || pixels.every((pixel, i) => pixel === previous[i]),
+        driver: match(512, 579, 17),
+        chest: match(512, 367, 38),
+        shoulders: Math.min(match(345, 297, 27), match(679, 297, 27)),
+        thighs: Math.min(match(422, 772, 27), match(602, 772, 27)),
+        boots: Math.max(match(337, 1395, 27), match(686, 1395, 27)),
+      });
+    }
+    return observations;
+  });
+  for (const frame of frames) {
+    const details = JSON.stringify(frame);
+    assert.ok(frame.same, "the seal or reverse seek changed a settled frame " + details);
+    assert.ok(frame.driver >= 0.98 && frame.chest >= 0.98, "the original chest and driver must be fixed " + details);
+    if (frame.at === 0.42)
+      assert.ok(frame.boots < 0.02 && frame.thighs < 0.1, "the legs are still forming " + details);
+    if (frame.at >= 0.6)
+      assert.ok(frame.thighs >= 0.98 && frame.shoulders >= 0.98, "the new armour must be present " + details);
+  }
+  console.log("Passed registered armour, unchanged seal and exact reverse seek.", frames);
+}
+
 async function checkControlLayout(page, mode) {
   const layout = await page.locator(".lab-controls").evaluate(async (deck) => {
     await document.fonts.ready;
@@ -582,14 +662,18 @@ try {
         }),
       );
       const [rexonance, farFrom] = figures;
-      // The assembly canvas still has to align on both sides. Also sample
-      // the image actually visible over it at ignition, including its alpha.
-      const pose = scale.locator('.lab-stage[data-rider="rexonance"] .rx-prism-finish[data-ready]');
+      // Inspect the same canvas that grew the armour, including its alpha.
+      // Its decoded painting remains available as a pixel-exact reference.
+      const rex = scale.locator('.lab-stage[data-rider="rexonance"]');
+      const pose = rex.locator("canvas.rx-prism-growth[data-ready]");
       await pose.waitFor({ state: "visible" });
-      assert.equal(await pose.getAttribute("src"), REXONANCE_PRISM_FIGURE);
-      const finished = await pose.evaluate((image) => {
-        const box = image.getBoundingClientRect();
-        const parent = image.parentElement;
+      const source = rex.locator(".rx-prism-finish[data-ready]");
+      assert.equal(await source.getAttribute("src"), REXONANCE_PRISM_FIGURE);
+      assert.equal(await source.isVisible(), false, "the finished image never covers the print");
+      const finished = await pose.evaluate((print) => {
+        const box = print.getBoundingClientRect();
+        const parent = print.parentElement;
+        const image = parent.querySelector(".rx-prism-finish");
         const assembly = parent.querySelector(".rzn-canvas").getBoundingClientRect();
         const canvas = document.createElement("canvas");
         canvas.width = image.naturalWidth;
@@ -597,16 +681,22 @@ try {
         const context = canvas.getContext("2d");
         context.drawImage(image, 0, 0);
         const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        const shown = print.getContext("2d").getImageData(0, 0, print.width, print.height).data;
         let top = canvas.height, bottom = 0;
-        for (let i = 3; i < rgba.length; i += 4) {
-          if (rgba[i] <= 128) continue;
-          const row = Math.floor(i / (4 * canvas.width));
+        let mismatches = 0;
+        for (let i = 0; i < shown.length; i += 4) {
+          if (rgba[i + 3] !== shown[i + 3] || (rgba[i + 3] === 255 &&
+            (rgba[i] !== shown[i] || rgba[i + 1] !== shown[i + 1] || rgba[i + 2] !== shown[i + 2])))
+            mismatches++;
+          if (shown[i + 3] <= 128) continue;
+          const row = Math.floor(i / (4 * print.width));
           top = Math.min(top, row);
           bottom = row + 1;
         }
-        const k = Math.min(box.width / canvas.width, box.height / canvas.height);
+        const k = Math.min(box.width / print.width, box.height / print.height);
         return {
-          opacity: getComputedStyle(image).opacity,
+          opacity: getComputedStyle(print).opacity,
+          matches: print.width === canvas.width && print.height === canvas.height && !mismatches,
           covered: [...parent.querySelectorAll(".rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver")]
             .map((node) => getComputedStyle(node).opacity),
           height: k * (bottom - top),
@@ -614,8 +704,9 @@ try {
         };
       });
       assert.equal(finished.opacity, "1");
+      assert.ok(finished.matches, "the settled print retains the painting's full alpha and opaque RGB");
       assert.deepEqual(finished.covered, ["0", "0", "0"], "finished art replaces every underlying body and buckle");
-      assert.equal(await scale.locator('.lab-stage[data-rider="far-from"] .rx-prism-finish').count(), 0);
+      assert.equal(await scale.locator('.lab-stage[data-rider="far-from"] :is(.rx-prism-finish, .rx-prism-growth)').count(), 0);
       assert.ok(rexonance.height > 0 && farFrom.height > 0, "both suits must be painted");
       for (const key of ["height", "sole"]) {
         assert.ok(Math.abs(finished[key] - farFrom[key]) <= 2,
@@ -625,6 +716,7 @@ try {
           `full-body ${key} must match at ${viewport.width}×${viewport.height}: ${JSON.stringify(figures)}`,
         );
       }
+      await checkPrismGrowth(pose);
     } finally {
       await scale.close();
     }
@@ -643,6 +735,7 @@ try {
       await still.goto(url + "?rider=rexonance&at=1");
       const stage = still.locator('.lab-stage[data-rider="rexonance"][data-fallback]');
       await stage.locator(".rx-prism-finish[data-ready]").waitFor({ state: "visible" });
+      assert.equal(await stage.locator(".rx-prism-growth[data-ready]").count(), 0);
       await still.locator(".zeus-button").first().waitFor({ state: "visible" });
       // Check the settled position, after the stage has switched to its
       // static layout and the floating control has chosen its final side.

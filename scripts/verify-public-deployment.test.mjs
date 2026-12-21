@@ -1,4 +1,4 @@
-import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
+import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
 import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
@@ -426,6 +426,7 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
   const paths = [
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
+    REXONANCE_PRISM_ARRIVAL,
     ...SAGA_RIDER_PORTRAIT_PATHS,
     ...REXONANCE_PORTRAIT_DELIVERIES,
     ...CIEL_INFERNO_PATHS,
@@ -508,6 +509,11 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
     ...CIEL_INFERNO_PATHS.flatMap((path) =>
       ["/extra", "%2fextra", ".bak", "?x=1", "#extra", "\n", "\r\n"].map((suffix) => path + suffix),
     ),
+    ...["/extra", "%2fextra", ".bak", "?x=1", "#extra", "\n", "\r\n"].map(
+      (suffix) => REXONANCE_PRISM_ARRIVAL + suffix,
+    ),
+    "/rexonance-prism-arrival-20261220.png",
+    "/rexonance-prism-arrival-20261221.webp",
     "/rexonance-flame-20261019/unknown.webp",
     "/rexonance-flame-20261020/flame.webp",
     "/rexonance-flame-natural-20261019/unknown.webp",
@@ -557,6 +563,7 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
           path.startsWith("/exhibition-metal/") ||
           path.startsWith("/exhibition-studio/") ||
           path.startsWith("/rexonance-flame-") ||
+          path.startsWith("/rexonance-prism-arrival-") ||
           path.startsWith("/ciel-button-") ||
           path.startsWith("/ciel-inferno-") ||
           path.startsWith("/saga-cinema-assets/"),
@@ -741,6 +748,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
   runInNewContext(source, {
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
+    REXONANCE_PRISM_ARRIVAL,
     NANITE_FORGE_DELIVERIES,
     TELOBOROS_DELIVERIES,
     SHARED_UNDERSUIT_DELIVERIES,
@@ -804,6 +812,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
     ...RAIN_CITY_ASSET_PATHS,
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
+    REXONANCE_PRISM_ARRIVAL,
     ...SAGA_RIDER_PORTRAIT_PATHS,
     ...REXONANCE_PORTRAIT_DELIVERIES,
   ]) {

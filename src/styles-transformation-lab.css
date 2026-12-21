@@ -794,7 +794,7 @@
 .lab-engine[data-zoom="legs"] .lab-viewport {
   transform: translateY(-65.6%) scale(1.8);
 }
-.lab-viewport > :is(.rx-prism-driver, .rx-prism-finish) {
+.lab-viewport > :is(.rx-prism-driver, .rx-prism-finish, .rx-prism-growth) {
   position: absolute;
   bottom: calc(100% * var(--rzn-fig-b));
   left: 50%;
@@ -805,15 +805,26 @@
   object-position: 50% 100%;
   pointer-events: none;
 }
-.lab-viewport > .rx-prism-finish {
+.lab-viewport > :is(.rx-prism-finish, .rx-prism-growth) {
   width: calc(100% * var(--rzn-fig-w) * 1024 / 1475 * 1040 / 571);
   max-width: none;
+  visibility: hidden;
+}
+.lab-viewport > .rx-prism-finish {
   visibility: var(--rx-finish, hidden);
+}
+.lab-engine[data-rzn-state="live"][data-form="standard"]:not([data-rzn-burst])
+  .lab-viewport:has(> .rx-prism-growth[data-ready]:not([hidden])) {
+  --rx-assembly-opacity: 0;
+}
+.lab-engine[data-rzn-state="live"][data-form="standard"]:not([data-rzn-burst])
+  .lab-viewport > .rx-prism-growth[data-ready]:not([hidden]) {
+  visibility: visible;
 }
 /* Use the assembly playhead, including backward seeks and direct links.
    Keep the canvas accessible to readers when its artwork is covered. */
 .lab-stage[data-rider="rexonance"] .lab-engine[data-form="standard"]:is([data-rzn-phase="ignite"], [data-rzn-phase="complete"], [data-rzn-load="static"], [data-rzn-load="error"]):not([data-rzn-retract], [data-rzn-burst])
-  .lab-viewport:has(> .rx-prism-finish[data-ready]:not([hidden])),
+  .lab-viewport:has(> .rx-prism-finish[data-ready]:not([hidden])):not(:has(> .rx-prism-growth:is([data-ready], [data-fallback]))),
 .lab-stage[data-rider="rexonance"][data-fallback]
   .lab-viewport:has(> .rx-prism-finish[data-ready]:not([hidden])) {
   --rx-finish: visible;

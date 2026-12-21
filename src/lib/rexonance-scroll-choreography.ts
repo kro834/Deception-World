@@ -1,4 +1,4 @@
-import { drawPrismFlights } from "./rexonance-prism.ts";
+import { drawPrismFlights, prismPoint } from "./rexonance-prism.ts";
 import { REXONANCE_SUIT_MARKS } from "./rexonance-suit.ts";
 
 // Artwork-space curves. The driver and both figures stay on their existing
@@ -6,6 +6,9 @@ import { REXONANCE_SUIT_MARKS } from "./rexonance-suit.ts";
 const [CORE_X, CORE_Y] = REXONANCE_SUIT_MARKS.core;
 const [BELT_X, BELT_Y] = REXONANCE_SUIT_MARKS.belt;
 const [VISOR_X, VISOR_Y] = REXONANCE_SUIT_MARKS.visor;
+const [PRISM_X, PRISM_Y] = prismPoint(512, 367);
+const [, PRISM_BELT_Y] = prismPoint(512, 579);
+const [, PRISM_VISOR_Y] = prismPoint(512, 201);
 const TAU = Math.PI * 2;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const span = (value: number, from: number, to: number) => clamp((value - from) / (to - from));
@@ -32,14 +35,15 @@ export function scrollMaskAmount(progress: number) {
 
 /** Deterministic seed position. Both leave the already-painted driver,
  * enter its centre on opposite sides, then wind around the same column. */
-export function scrollSeedPoint(side: Side, u: number, out: Float32Array, offset: number) {
+export function scrollSeedPoint(side: Side, u: number, out: Float32Array, offset: number, registered = false) {
   const dock = smooth(span(u, 0, 0.45));
   const lift = span(u, 0.45, 1);
   const weave = Math.sin(lift * TAU * 1.25);
   const reach = 34 * Math.sin(Math.PI * lift);
-  const rise = (CORE_Y - BELT_Y + 16) * lift;
-  out[offset] = BELT_X + side * (mix(91, 18, dock) * (1 - lift) + reach * weave);
-  out[offset + 1] = BELT_Y - 5 + side * Math.sin(Math.PI * dock) * 5 + rise
+  const y = registered ? PRISM_BELT_Y : BELT_Y - 5;
+  const rise = ((registered ? PRISM_Y : CORE_Y + 11) - y) * lift;
+  out[offset] = (registered ? PRISM_X : BELT_X) + side * (mix(91, 18, dock) * (1 - lift) + reach * weave);
+  out[offset + 1] = y + side * Math.sin(Math.PI * dock) * 5 + rise
     + side * reach * Math.cos(lift * TAU * 1.25) * 0.28;
 }
 
@@ -90,6 +94,23 @@ const goldTracks = [
   ...bilateral(0.53, 0.663, [core, [276, 247], [259, 229], [248, 206], [236, 178], [245, 147], [242, 122]]),
 ];
 
+// Centre lines in the owner's 1024 × 1475 image. The two long leg routes
+// follow the inner knee and ankle diamonds rather than the old wide stance.
+function prismPair(from: number, to: number, knots: readonly Point[]) {
+  return [1, -1].map((sign) => routed(from, to,
+    knots.map(([x, y]) => prismPoint(512 + sign * (x - 512), y))));
+}
+const prismTracks = [
+  ...prismPair(0.244, 0.37, [[512, 367], [466, 331], [415, 325], [345, 297], [277, 263], [217, 212]]),
+  ...prismPair(0.33, 0.443, [[345, 297], [314, 396], [286, 466], [251, 533], [223, 579], [229, 690], [241, 746], [254, 779]]),
+  ...prismPair(0.245, 0.367, [[512, 367], [469, 418], [445, 463], [436, 526], [436, 545]]),
+  ...prismPair(0.37, 0.616, [[431, 620], [430, 676], [423, 781], [392, 885], [398, 947], [382, 1080], [364, 1185], [354, 1290], [347, 1406], [329, 1442]]),
+  ...prismPair(0.397, 0.616, [[421, 615], [375, 688], [321, 802], [282, 853], [211, 925], [168, 988], [143, 1070], [148, 1114], [155, 1140], [180, 1167], [193, 1190], [205, 1260]]),
+  routed(0.318, 0.45, [[676, 283], [670, 204], [704, 130], [778, 77], [863, 77], [927, 137], [939, 227], [919, 282], [938, 373]]
+    .map(([x, y]) => prismPoint(x, y))),
+  ...prismPair(0.59, 0.657, [[512, 367], [480, 315], [477, 274], [478, 225], [454, 182]]),
+];
+
 function trace(
   context: CanvasRenderingContext2D,
   points: Float32Array,
@@ -126,14 +147,14 @@ const seeds = [
   { shell: "#0e658c", edge: "#5bd8ff", bright: "#bdffff", side: 1 },
 ] as const;
 
-function drawSeedPair(context: CanvasRenderingContext2D, progress: number, buffer: Float32Array) {
+function drawSeedPair(context: CanvasRenderingContext2D, progress: number, buffer: Float32Array, registered: boolean) {
   const { release, gather } = REXONANCE_SCROLL_FLOW;
   if (progress <= release || progress >= gather + 0.003) return;
   const u = span(progress, release, gather);
   const gain = smooth(span(u, 0, 0.12)) * (1 - smooth(span(progress, gather - 0.006, gather + 0.003)));
   for (const { shell, edge, bright, side } of seeds) {
     for (let i = 0; i < buffer.length; i += 2)
-      scrollSeedPoint(side, u * mix(0.37, 1, i / (buffer.length - 2)), buffer, i);
+      scrollSeedPoint(side, u * mix(0.37, 1, i / (buffer.length - 2)), buffer, i, registered);
     trace(context, buffer, 0, 1, shell, 19, gain * 0.25);
     trace(context, buffer, 0.04, 1, edge, 7, gain * 0.65);
     trace(context, buffer, 0.38, 1, bright, 2.6, gain * 0.87);
@@ -152,7 +173,7 @@ function drawSeedPair(context: CanvasRenderingContext2D, progress: number, buffe
   }
 }
 
-function drawVortex(context: CanvasRenderingContext2D, progress: number, buffer: Float32Array) {
+function drawVortex(context: CanvasRenderingContext2D, progress: number, buffer: Float32Array, registered: boolean) {
   const { gather, vortexEnd } = REXONANCE_SCROLL_FLOW;
   if (progress <= gather || progress >= vortexEnd) return;
   const u = span(progress, gather, vortexEnd);
@@ -163,8 +184,8 @@ function drawVortex(context: CanvasRenderingContext2D, progress: number, buffer:
       const along = i / (buffer.length - 2);
       const angle = (arm * 0.5 + along * 0.83 + u * 0.56) * TAU;
       const radius = (46 - along * 40) * (0.88 + 0.12 * smooth(u));
-      buffer[i] = CORE_X + Math.cos(angle) * radius;
-      buffer[i + 1] = CORE_Y + Math.sin(angle) * radius * 0.87;
+      buffer[i] = (registered ? PRISM_X : CORE_X) + Math.cos(angle) * radius;
+      buffer[i + 1] = (registered ? PRISM_Y : CORE_Y) + Math.sin(angle) * radius * 0.87;
     }
     trace(context, buffer, 0, 1, shell, 15, glow * 0.33);
     trace(context, buffer, 0, 1, edge, 6, glow * 0.78);
@@ -172,8 +193,8 @@ function drawVortex(context: CanvasRenderingContext2D, progress: number, buffer:
   }
 }
 
-function drawGoldTracks(context: CanvasRenderingContext2D, progress: number, intensity: number) {
-  for (const { from, to, samples } of goldTracks) {
+function drawGoldTracks(context: CanvasRenderingContext2D, progress: number, intensity: number, tracks: Track[]) {
+  for (const { from, to, samples } of tracks) {
     if (progress <= from || progress >= to + 0.027) continue;
     const u = span(progress, from, to);
     const gain = intensity * smooth(span(u, 0, 0.18)) * (1 - smooth(span(progress, to - 0.002, to + 0.027)));
@@ -186,16 +207,17 @@ function drawGoldTracks(context: CanvasRenderingContext2D, progress: number, int
 
 // Reflect the actual bevel of the visor. These edge lights vanish at
 // contact; the lighting of the original face still happens on its cue.
-function drawMaskEdges(context: CanvasRenderingContext2D, progress: number) {
+function drawMaskEdges(context: CanvasRenderingContext2D, progress: number, registered: boolean) {
   const [from, seal] = REXONANCE_SCROLL_FLOW.mask;
   if (progress <= from || progress >= seal) return;
   const close = scrollMaskAmount(progress);
   const gain = smooth(span(close, 0, 0.2)) * (1 - smooth(span(close, 0.82, 1)));
   const half = mix(50, 0, close);
   for (const { side, bright } of seeds) {
-    const x = VISOR_X + side * half;
-    const top = VISOR_Y - 37 + 0.56 * half;
-    const bottom = VISOR_Y + 38 - 0.61 * half;
+    const x = (registered ? PRISM_X : VISOR_X) + side * half;
+    const y = registered ? PRISM_VISOR_Y : VISOR_Y;
+    const top = y - 37 + 0.56 * half;
+    const bottom = y + 38 - 0.61 * half;
     context.beginPath();
     context.moveTo(x + side * half * 0.17, top);
     context.bezierCurveTo(x + side * half * 0.04, top + 14, x - side * half * 0.38, bottom - 14,
@@ -252,7 +274,7 @@ function drawReturnArcs(ctx: CanvasRenderingContext2D, q: number, share: number)
  * loop, images, filters, or state to reconstruct when the page rewinds. */
 export function createRexonanceScrollFlow() {
   const buffer = new Float32Array(42);
-  return (context: CanvasRenderingContext2D, progress: number, back?: CanvasRenderingContext2D, share = 1, atlas?: CanvasImageSource | null, prism = false) => {
+  return (context: CanvasRenderingContext2D, progress: number, back?: CanvasRenderingContext2D, share = 1, atlas?: CanvasImageSource | null, prism = false, registered = false) => {
     const end = prism ? 0.82 : REXONANCE_SCROLL_FLOW.mask[2];
     if (progress <= REXONANCE_SCROLL_FLOW.release || progress >= end) return;
     if (back && progress > 0.126 && progress < 0.68) drawReturnArcs(back, progress, share);
@@ -260,13 +282,14 @@ export function createRexonanceScrollFlow() {
     context.globalCompositeOperation = "source-over";
     context.lineCap = "round";
     context.lineJoin = "round";
-    drawSeedPair(context, progress, buffer);
-    drawVortex(context, progress, buffer);
+    drawSeedPair(context, progress, buffer, registered);
+    drawVortex(context, progress, buffer, registered);
     // During prism assembly, send the accents just behind the silver front.
     // A fallback without the skin still runs on the original clock.
-    drawGoldTracks(context, prism ? 0.145 + (progress - 0.301) * 1.05 : progress, prism ? 0.14 : 1);
-    if (atlas) drawPrismFlights(context, progress, atlas, buffer);
-    drawMaskEdges(context, progress);
+    if (registered) drawGoldTracks(context, progress, 0.2, prismTracks);
+    else drawGoldTracks(context, prism ? 0.145 + (progress - 0.301) * 1.05 : progress, prism ? 0.14 : 1, goldTracks);
+    if (atlas) drawPrismFlights(context, progress, atlas, buffer, registered);
+    drawMaskEdges(context, progress, registered);
     context.restore();
   };
 }
@@ -274,7 +297,7 @@ export function createRexonanceScrollFlow() {
 /** The two charges move inside the lens, independently of the fixed case.
  * The curve is reversible. As the suit seals, the finished print underneath
  * supplies the central star. A seek to either endpoint leaves no residue. */
-export function drawPrismWindow(ctx: CanvasRenderingContext2D, q: number) {
+export function drawPrismWindow(ctx: CanvasRenderingContext2D, q: number, registered = false) {
   const gain = smooth(span(q, 0.012, 0.063)) * (1 - smooth(span(q, 0.734, 0.808)));
   if (gain <= 0) return;
   const dock = smooth(span(q, 0.33, 0.78));
@@ -283,7 +306,7 @@ export function drawPrismWindow(ctx: CanvasRenderingContext2D, q: number) {
   const y = 3.8 * Math.cos(angle) * (1 - dock);
 
   ctx.save();
-  ctx.translate(284, 417);
+  ctx.translate(registered ? PRISM_X : 284, registered ? PRISM_BELT_Y : 417);
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 0.91 * gain;
   ctx.fillStyle = "#0b0927";

@@ -24,12 +24,16 @@
    come in through `CrescendoSuit`, and it is fetched on its own, lazily,
    only where Rexonance's suit-up plays. */
 
-export type CrescendoSuit = {
-  width: number;
-  height: number;
+type CrescendoMarks = {
   core: readonly [number, number];
   visor: readonly [number, number];
   belt: readonly [number, number];
+};
+
+export type CrescendoSuit = CrescendoMarks & {
+  width: number;
+  height: number;
+  prism?: CrescendoMarks;
   /** Each group's anchor (figure px). */
   anchors: ReadonlyArray<readonly [number, number]>;
   /** The plates: seat x, seat y, box x, y, w, h — six numbers each. */
@@ -414,6 +418,7 @@ export type CrescendoArt = {
 export class CrescendoEngine {
   readonly governor: CrescendoGovernor;
   private suit: CrescendoSuit;
+  private marks: CrescendoMarks;
   private tier: CrescendoTier;
   private sprites: HTMLCanvasElement[] = [];
   private flare: HTMLCanvasElement | null = null;
@@ -425,6 +430,7 @@ export class CrescendoEngine {
 
   constructor(suit: CrescendoSuit, tier: CrescendoTier) {
     this.suit = suit;
+    this.marks = suit;
     this.tier = tier;
     this.governor = new CrescendoGovernor(tier.level);
     if (typeof document !== "undefined") {
@@ -451,6 +457,7 @@ export class CrescendoEngine {
   }
 
   draw(layers: CrescendoLayers, frame: CrescendoFrame, paced = false, finished = false) {
+    this.marks = (finished && this.suit.prism) || this.suit;
     const dt = frame.now - this.lastNow;
     this.lastNow = frame.now;
     const level = CRESCENDO_LEVELS[this.governor.sample(dt, paced)];
@@ -460,7 +467,7 @@ export class CrescendoEngine {
     front.globalCompositeOperation = "lighter";
     this.drawPlates(front, frame, px);
     if (level.edges && this.art.edge) this.drawGroupLines(front, frame);
-    if (frame.charge > 0.01 && frame.finale < 0) this.drawCharge(back, front, frame, layers, px);
+    if (frame.charge > 0.01 && frame.finale < 0) this.drawCharge(back, front, frame, layers, px, finished);
     if (frame.finale >= 0) this.drawFinale(back, front, frame, layers, level, px, finished);
     back.globalAlpha = 1;
     front.globalAlpha = 1;
@@ -584,10 +591,11 @@ export class CrescendoEngine {
     frame: CrescendoFrame,
     layers: CrescendoLayers,
     px: number,
+    finished: boolean,
   ) {
     const c = frame.charge;
     const t = frame.now;
-    const [cx, cy] = this.suit.core;
+    const [cx, cy] = this.marks.core;
     const reach = Math.min(layers.reachX * 0.92, this.suit.height * 0.34);
     // Two rings drawing in.
     for (let ring = 0; ring < 2; ring += 1) {
@@ -600,7 +608,8 @@ export class CrescendoEngine {
       back.stroke();
     }
     // (Faint: at half light the whole chest went frost-white before the light.)
-    if (this.art.edge) this.band(front, this.art.edge, cx, cy, 0, 150 + 190 * c, 0.32 * c);
+    const edge = finished ? this.finish?.edge : this.art.edge;
+    if (edge) this.band(front, edge, cx, cy, 0, 150 + 190 * c, 0.32 * c, finished ? this.finish?.width : undefined);
     this.bloom(front, c * (0.5 + 0.12 * Math.sin(t / 37)), 0.6 + 0.5 * c);
   }
 
@@ -608,8 +617,8 @@ export class CrescendoEngine {
   private bloom(front: CanvasRenderingContext2D, light: number, size: number) {
     if (!this.sprites.length || light <= 0.01) return;
     const H = this.suit.height;
-    const [cx, cy] = this.suit.core;
-    const [bx, by] = this.suit.belt;
+    const [cx, cy] = this.marks.core;
+    const [bx, by] = this.marks.belt;
     const r = 0.085 * H * size;
     front.globalAlpha = Math.min(1, light);
     front.drawImage(this.sprites[0], cx - r, cy - r, r * 2, r * 2);
@@ -631,7 +640,7 @@ export class CrescendoEngine {
     const a = frame.finale;
     const W = this.suit.width;
     const H = this.suit.height;
-    const [cx, cy] = this.suit.core;
+    const [cx, cy] = this.marks.core;
     const art = finished ? this.finish : this.art;
     const width = finished && this.finish ? this.finish.width : W;
     const left = (W - width) / 2;
@@ -751,7 +760,7 @@ export class CrescendoEngine {
     // lens's ghosts toward the frame's centre.
     const glint = finale.glint(a);
     if (glint > 0.01 && this.flare && this.sprites.length) {
-      const [vx, vy] = this.suit.visor;
+      const [vx, vy] = this.marks.visor;
       const k = span(a, 170, 900);
       const long = Math.min(
         rx * 0.98,
