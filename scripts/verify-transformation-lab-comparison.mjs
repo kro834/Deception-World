@@ -279,8 +279,21 @@ async function checkReplayDirection() {
     }, paused);
 
     await reverse.click();
+    assert.equal(await reverse.getAttribute("aria-pressed"), "false", "return to forward before replay");
     await seek.getByRole("button", { name: "完成", exact: true }).click();
+    await drawn(page, 1, "1");
+    assert.equal(await slider.inputValue(), "1");
+    const previousLeaves = Number(await stage.getAttribute("data-test-accepted-leaves"));
     await play.click();
+    // Observe one acceptance and its React commit, both before the 3 s
+    // unanswered-stage timeout. A missed or repeated click must still fail.
+    await page.waitForFunction((count) => {
+      const engine = document.querySelector(".lab-engine");
+      return Number(engine?.dataset.testAcceptedLeaves) === count + 1 &&
+        document.querySelector(".lab-transport button")?.textContent === "一時停止";
+    }, previousLeaves, { timeout: 1500 });
+    assert.equal(Number(await stage.getAttribute("data-test-accepted-leaves")), previousLeaves + 1);
+    assert.equal(await slider.inputValue(), "1", "request holds the completed suit");
     assert.equal(await play.textContent(), "一時停止", "a requested replay can be stopped before the stage answers");
     await play.click();
     await finishLeave();

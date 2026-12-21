@@ -7,17 +7,28 @@ import { browserChannel } from "./harness/runtime.mjs";
 const base = process.env.BASE_URL || "http://127.0.0.1:8808";
 const dir = process.env.OUT_DIR || "/tmp/compact-menu-motion";
 
-async function placeCompactLauncher(page) {
-  const layout = await page.evaluateHandle(() => ({ header: null, height: 0, frames: 0 }));
+async function placeCompactLauncher(page, label) {
+  const layout = await page.evaluateHandle(() => ({
+    header: null, height: 0, frames: 0, placed: false, reanchored: false, stationary: 0,
+  }));
   try {
     await page.waitForFunction(
       (sample) => {
         const root = document.documentElement;
         const { dataset } = root;
+        const phone = dataset.phoneLandscapeMenu === "true";
+        const moving = dataset.ipadMenuMotion || dataset.phoneLandscapeMotion;
+        const locked = document.hidden || root.matches("[data-loading], [data-route-scroll-settling], [data-side-menu-open], [data-dialog-open]") ||
+          getComputedStyle(document.body).position === "fixed";
+        if (locked) {
+          sample.frames = sample.stationary = 0;
+          return false;
+        }
         // Initial scroll restoration can win over a scripted setup jump.
         // The recorded flight below still uses a single scroll in each direction.
         if (scrollY < 150) {
-          if (dataset.phoneLandscapeMenu === "true") {
+          sample.stationary = 0;
+          if (phone) {
             // The iPhone controller treats a scroll in a resize frame as a new
             // baseline. Let ResizeObserver and its queued measurement finish
             // before the jump, inside the same 20-second setup deadline.
@@ -37,19 +48,43 @@ async function placeCompactLauncher(page) {
             }
             if (++sample.frames < 4) return false;
             sample.frames = 0;
+            sample.placed = true;
           }
           scrollTo({ top: 850, behavior: "instant" });
           return false;
         }
-        return (
-          (dataset.ipadMenuScrolled === "true" || dataset.phoneLandscapeHidden === "true") &&
-          !dataset.ipadMenuMotion &&
-          !dataset.phoneLandscapeMotion
-        );
+        if (moving || dataset.ipadMenuScrolled === "true" || dataset.phoneLandscapeHidden === "true") {
+          sample.stationary = 0;
+          return !moving;
+        }
+        // Only the unmeasured warm-up can be re-anchored. If the phone
+        // controller remeasured in the jump frame, 850 became its new
+        // baseline, so waiting at that exact Y cannot produce a direction.
+        // The timed flight and its reversal below still get one scroll each.
+        if (phone && sample.placed && !sample.reanchored && scrollY === 850) {
+          if (++sample.stationary >= 4) {
+            sample.reanchored = true;
+            sample.placed = false;
+            sample.frames = 0;
+            scrollTo({ top: 0, behavior: "instant" });
+          }
+        } else sample.stationary = 0;
+        return false;
       },
       layout,
       { polling: "raf", timeout: 20000 },
     );
+    if (await layout.evaluate((sample) => sample.reanchored))
+      console.log(`${label}: phone setup restored its top baseline before measurement`);
+  } catch (error) {
+    console.error(label, await layout.evaluate((sample) => ({
+      y: scrollY,
+      height: sample.height,
+      reanchored: sample.reanchored,
+      phoneHidden: document.documentElement.dataset.phoneLandscapeHidden,
+      tabletScrolled: document.documentElement.dataset.ipadMenuScrolled,
+    })).catch(() => null));
+    throw error;
   } finally {
     await layout.dispose();
   }
@@ -100,7 +135,7 @@ for (const [name, engine] of [
         await page.evaluate(() => {
           document.documentElement.style.scrollBehavior = "auto";
         });
-        await placeCompactLauncher(page);
+        await placeCompactLauncher(page, label);
         const trigger = page.locator('button[aria-label*="メニューを開く"]').first();
         const settled = await trigger.boundingBox();
         assert.ok(settled.width >= 60 && settled.height >= 60, `${label}: hit target too small`);
@@ -206,7 +241,7 @@ for (const [name, engine] of [
           `${label}: did not return`,
         );
         if (device === "phone") {
-          await placeCompactLauncher(page);
+          await placeCompactLauncher(page, label);
           await page.setViewportSize({ width: height, height: width });
           await page.waitForFunction(
             () => !document.documentElement.hasAttribute("data-phone-landscape-menu"),

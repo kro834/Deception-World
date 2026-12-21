@@ -74,6 +74,11 @@ try {
   // Each width owns its own storage and page. Overlap the independent
   // rendering waits without shortening any route's observation window.
   const widths = [320, 768, 1440];
+  const active = new Map();
+  const started = Date.now();
+  const reportProgress = () => console.log("Site health progress", Date.now() - started, [...active]);
+  const progress = setInterval(reportProgress, 30000);
+  progress.unref();
   await Promise.all(widths.map(async (width) => {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
@@ -83,6 +88,7 @@ try {
     // Keep the HTTP cache for this width, but release the previous document,
     // its history and its GPU surfaces before starting another direct visit.
     for (const route of routes) {
+      active.set(width, "open " + route);
       const page = await context.newPage();
       const pageErrors = [];
       const httpErrors = [];
@@ -109,16 +115,19 @@ try {
         waitUntil: "domcontentloaded",
       });
       await page.waitForTimeout(900);
-      // Wake lazy images all the way to the footer, not just the hero.
-      for (let step = 0; step < 30; step++) {
-        const done = await page.evaluate(() => {
+      // Keep the same scroll steps and observation intervals, issuing them
+      // in the renderer without a round trip to Node between every step.
+      active.set(width, "scroll " + route);
+      await page.evaluate(async () => {
+        for (let step = 0; step < 30; step++) {
           window.scrollBy({ top: innerHeight * 0.85, behavior: "instant" });
-          return scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
-        });
-        await page.waitForTimeout(65);
-        if (done) break;
-      }
+          const done = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+          await new Promise((resolve) => setTimeout(resolve, 65));
+          if (done) break;
+        }
+      });
       await page.waitForTimeout(300);
+      active.set(width, "inspect " + route);
       const scan = await page.evaluate(() => {
         const duplicateIds = [];
         const ids = new Set();
@@ -178,7 +187,8 @@ try {
       console.log(JSON.stringify(result));
     }
     await context.close();
-  }));
+    active.delete(width);
+  })).finally(() => clearInterval(progress));
   assert.equal(results.length, widths.length * routes.length);
   for (const result of results) {
     const label = `${result.width}px ${result.route}`;
