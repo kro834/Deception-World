@@ -449,6 +449,22 @@ try {
         "only a blocked controller falls back to a new document");
       if (!blocked) assert.ok(world.length > 0, "the World route loads on entry");
       console.log(`${engine}: ${blocked ? "blocked module → native World" : "cold activation → World"} PASS`);
+      if (!blocked) {
+        await page.waitForFunction(() => localStorage.getItem("deception-world:world-entry:v1") === "1");
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await worldHeading.waitFor({ state: "visible" });
+        assert.equal(new URL(page.url()).pathname, "/world");
+        await page.goto(new URL("/?view=works", base).href, { waitUntil: "domcontentloaded" });
+        await entry.waitFor({ state: "visible" });
+        // Navigate from a different document origin (no same-site Home click).
+        await page.goto("about:blank");
+        await page.goto(base, { waitUntil: "commit" }).catch((error) => {
+          if (!/ERR_ABORTED|interrupted|cancelled/i.test(String(error))) throw error;
+        });
+        await page.waitForURL("**/world");
+        await worldHeading.waitFor({ state: "visible" });
+        console.log(`${engine}: reload and returning visit → World; explicit works stays accessible PASS`);
+      }
     } finally {
       await context.close();
     }

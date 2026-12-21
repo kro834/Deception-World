@@ -9,6 +9,7 @@ import { COMMAND_DECK_LEAD_POSTER, commandDeckArtworkSizes } from "@/lib/command
 
 import {
   endDocumentEntryOpening,
+  RETURNING_WORLD_ENTRY_SCRIPT,
   showsOpening,
   validateCommandDeckSearch,
 } from "@/lib/command-deck-mode";
@@ -73,6 +74,7 @@ export const Route = createFileRoute("/")({
           ],
         }
       : {
+          scripts: [{ children: RETURNING_WORLD_ENTRY_SCRIPT }],
           meta: [
             { title: "Deception World｜仮面ライダーサーガ" },
             {

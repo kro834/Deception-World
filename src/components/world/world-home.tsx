@@ -5,6 +5,7 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { bootRailsAfterPaint, scheduleRailBoot } from "@/lib/liquid/boot-after-paint";
 import { MANAGER_ASSETS, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { GuardedLink, useLoadGate } from "@/components/load-gate";
+import { rememberWorldEntry } from "@/lib/command-deck-mode";
 import { useWorldMode } from "./use-world-mode";
 import { useReadingFit } from "./use-reading-fit";
 import { RailIndicator } from "./liquid-rail";
@@ -1081,6 +1082,7 @@ function openingHandoffHolds() {
 
 export function WorldHome() {
   useWorldMode();
+  useEffect(() => rememberWorldEntry(), []);
   useReadingFit("story");
   const { go, notifyOpeningDestination } = useLoadGate();
   const router = useRouter();
