@@ -19,6 +19,7 @@ const enter = 'a.command-deck-enter[href="/world"]';
 const worldLink = `${enter}:visible, .home-works-fallback a[href="/world"]:visible`;
 const worksLink = 'a.cine-work-index[href="/?view=works"]:visible';
 const episode = "/world/ep/01";
+const worldEntryKey = "deception-world:world-entry:v1";
 const libraryHeading = /世界を辿る、資料を見つける。/;
 
 // With scripting disabled the page may never run a requestAnimationFrame callback.
@@ -373,12 +374,35 @@ async function checkReading(javaScriptEnabled) {
       const shared = await sharedStartupModule(page, entry);
       assert.equal(await page.locator("#startup-recovery").isVisible(), false);
       assert.equal(await page.locator("#startup-recovery a[data-archive][href]").count(), 0);
+      // Both tabs start at bare / before World has been entered. Only the
+      // original tab clicks the entrance; the other must resume on reload.
+      const oldEntrance = await context.newPage();
+      oldEntrance.setDefaultTimeout(15000);
+      await visit(oldEntrance, "/");
+      await oldEntrance.locator(worldLink).waitFor();
+      await page.bringToFront();
       await follow(page, enter, "/world");
       await page.locator('html[data-world-page-visible="true"]:not([data-loading])').waitFor();
       await readable(page, ".hero#top h1", /世界は、欺瞞でできている。/);
       await readEpisode(page);
       assert.deepEqual(documents, [url("/")], "Expected in-app navigation after hydration");
       results.push({ javaScriptEnabled, flow: "dashboard → world → episode → Back" });
+      await page.waitForFunction((key) => localStorage.getItem(key) === "1", worldEntryKey);
+      assert.equal(oldEntrance.url(), url("/"));
+      await oldEntrance.bringToFront();
+      await oldEntrance.reload({ waitUntil: "commit" }).catch((error) => {
+        if (!/ERR_ABORTED|interrupted|cancelled/i.test(String(error))) throw error;
+      });
+      await oldEntrance.waitForURL(url("/world"));
+      await readable(oldEntrance, ".hero#top h1", /世界は、欺瞞でできている。/);
+      await oldEntrance.close();
+      await page.bringToFront();
+      results.push({ javaScriptEnabled, flow: "another tab enters World → bare root reload resumes in World" });
+
+      // The following fault injection intentionally targets the first-visit
+      // document. Reset only its preference, preserving the warm server/cache
+      // and all of the original recovery assertions.
+      await page.evaluate((key) => localStorage.removeItem(key), worldEntryKey);
       await checkStartupRecovery(page, documents, entry, "entry");
       await checkStartupRecovery(page, documents, shared, "shared");
       await checkPendingHydration(page, documents, "dismiss");
