@@ -794,6 +794,35 @@
 .lab-engine[data-zoom="legs"] .lab-viewport {
   transform: translateY(-65.6%) scale(1.8);
 }
+.lab-viewport > :is(.rx-prism-driver, .rx-prism-finish) {
+  position: absolute;
+  bottom: calc(100% * var(--rzn-fig-b));
+  left: 50%;
+  width: calc(100% * var(--rzn-fig-w));
+  height: calc(100% * var(--rzn-fig-h));
+  translate: -50% 0;
+  object-fit: contain;
+  object-position: 50% 100%;
+  pointer-events: none;
+}
+.lab-viewport > .rx-prism-finish {
+  width: calc(100% * var(--rzn-fig-w) * 1024 / 1475 * 1040 / 571);
+  max-width: none;
+  visibility: var(--rx-finish, hidden);
+}
+/* Use the assembly playhead, including backward seeks and direct links.
+   Keep the canvas accessible to readers when its artwork is covered. */
+.lab-stage[data-rider="rexonance"] .lab-engine[data-form="standard"]:is([data-rzn-phase="ignite"], [data-rzn-phase="complete"], [data-rzn-load="static"], [data-rzn-load="error"]):not([data-rzn-retract], [data-rzn-burst])
+  .lab-viewport:has(> .rx-prism-finish[data-ready]:not([hidden])),
+.lab-stage[data-rider="rexonance"][data-fallback]
+  .lab-viewport:has(> .rx-prism-finish[data-ready]:not([hidden])) {
+  --rx-finish: visible;
+  --rx-assembly-opacity: 0;
+}
+.lab-viewport:has(> .rx-prism-finish[data-ready])
+  > :is(.rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver, .lab-static) {
+  opacity: var(--rx-assembly-opacity, revert-layer);
+}
 .lab-static {
   position: absolute;
   height: 84%;
@@ -1791,6 +1820,20 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
 .lab-stage[data-fallback] .lab-viewport > :is(.rzn-canvas, .rzn-field, .rzn-surge) {
   visibility: hidden;
 }
+/* At rest the opaque nameplate and the notice each get a row outside
+   the artwork. Keep the optical viewport and the comparison scale intact. */
+.lab-stages:has(.rx-prism-finish) .lab-stage[data-fallback] {
+  --lab-nameplate-position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto;
+}
+.lab-stages:has(.rx-prism-finish) .lab-stage[data-fallback] > .lab-stage-status {
+  position: relative;
+  inset: auto;
+  margin: 0 12px 10px;
+  padding-block: 6px;
+}
 .lab-retained[hidden] { display: none; }
 html[data-family="utility"] body .transformation-lab .lab-ring button {
   font-size: clamp(12px, 0.9vw, 13px);
@@ -2368,7 +2411,7 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stag
 
 /* The rider's name rides over the stage's top edge. */
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage > h2 {
-  position: absolute;
+  position: var(--lab-nameplate-position, absolute);
   z-index: 3;
   top: 0;
   left: 0;

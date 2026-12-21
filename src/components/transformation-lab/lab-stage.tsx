@@ -5,6 +5,7 @@ import {
   type LabRider,
   type LabZoom,
 } from "@/lib/transformation-lab-state.js";
+import { RexonanceDriver } from "../rexonance-saga/rexonance-driver";
 import { loadLabConfig } from "@/lib/transformation-lab-engine";
 import { keepRetriedImport } from "@/lib/chunk-retry.js";
 
@@ -21,14 +22,25 @@ function retainFrame(runway: HTMLElement, target: HTMLCanvasElement) {
   if (!context) return false;
   const scaleX = frame.width / bounds.width;
   const scaleY = frame.height / bounds.height;
-  for (const layer of runway.querySelectorAll<HTMLCanvasElement>(".lab-viewport canvas")) {
+  for (const layer of runway.querySelectorAll<HTMLCanvasElement | HTMLImageElement>(
+    ".lab-viewport canvas, .lab-viewport .rx-prism-driver, .lab-viewport .rx-prism-finish",
+  )) {
     if (layer === target || !layer.width || !layer.height) continue;
+    if (layer instanceof HTMLImageElement && (!layer.complete || !layer.naturalWidth)) continue;
     const style = getComputedStyle(layer);
     if (style.visibility === "hidden" || style.display === "none") continue;
     const box = layer.getBoundingClientRect();
     const parentOpacity = layer.parentElement?.classList.contains("is-skin")
       ? Number(getComputedStyle(layer.parentElement).opacity) : 1;
     context.globalAlpha = Number(style.opacity) * parentOpacity;
+    if (layer instanceof HTMLImageElement) {
+      // Mirror object-fit: contain and the bottom-centred figure anchor.
+      const fit = Math.min(box.width / layer.naturalWidth, box.height / layer.naturalHeight);
+      const w = layer.naturalWidth * fit, h = layer.naturalHeight * fit;
+      context.drawImage(layer, (box.left - bounds.left + (box.width - w) / 2) * scaleX,
+        (box.bottom - bounds.top - h) * scaleY, w * scaleX, h * scaleY);
+      continue;
+    }
     context.drawImage(
       layer,
       (box.x - bounds.x) * scaleX,
@@ -259,6 +271,7 @@ export function LabStage({
                 <i className="rzn-surge is-skin" aria-hidden="true">
                   <canvas width={0} height={0} />
                 </i>
+                {form === "standard" && <RexonanceDriver hidden={status !== "ready" && !showArt} />}
                 <canvas className="rzn-surge is-front" aria-hidden="true" width={0} height={0} />
               </>
             )}

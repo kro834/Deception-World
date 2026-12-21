@@ -418,6 +418,9 @@ export class CrescendoEngine {
   private sprites: HTMLCanvasElement[] = [];
   private flare: HTMLCanvasElement | null = null;
   private art: CrescendoArt = { edge: null, rim: null };
+  // The finished pose has a wider silhouette. Never project the assembly's
+  // outline on it, even if the new rim has not finished baking yet.
+  private finish: (CrescendoArt & { width: number }) | null = null;
   private lastNow = 0;
 
   constructor(suit: CrescendoSuit, tier: CrescendoTier) {
@@ -439,11 +442,15 @@ export class CrescendoEngine {
     this.art = art;
   }
 
+  setFinish(art: CrescendoArt, width: number) {
+    this.finish = { ...art, width };
+  }
+
   get wantsArt() {
     return this.tier.edge > 0 && !this.art.edge;
   }
 
-  draw(layers: CrescendoLayers, frame: CrescendoFrame, paced = false) {
+  draw(layers: CrescendoLayers, frame: CrescendoFrame, paced = false, finished = false) {
     const dt = frame.now - this.lastNow;
     this.lastNow = frame.now;
     const level = CRESCENDO_LEVELS[this.governor.sample(dt, paced)];
@@ -454,7 +461,7 @@ export class CrescendoEngine {
     this.drawPlates(front, frame, px);
     if (level.edges && this.art.edge) this.drawGroupLines(front, frame);
     if (frame.charge > 0.01 && frame.finale < 0) this.drawCharge(back, front, frame, layers, px);
-    if (frame.finale >= 0) this.drawFinale(back, front, frame, layers, level, px);
+    if (frame.finale >= 0) this.drawFinale(back, front, frame, layers, level, px, finished);
     back.globalAlpha = 1;
     front.globalAlpha = 1;
     back.globalCompositeOperation = "source-over";
@@ -541,6 +548,7 @@ export class CrescendoEngine {
     r: number,
     w: number,
     alpha: number,
+    width = this.suit.width,
   ) {
     if (alpha <= 0.01) return;
     context.save();
@@ -549,7 +557,7 @@ export class CrescendoEngine {
     if (r > w / 2) context.arc(x, y, r - w / 2, 0, Math.PI * 2, true);
     context.clip();
     context.globalAlpha = alpha;
-    context.drawImage(image, 0, 0, this.suit.width, this.suit.height);
+    context.drawImage(image, (this.suit.width - width) / 2, 0, width, this.suit.height);
     context.restore();
   }
 
@@ -618,39 +626,44 @@ export class CrescendoEngine {
     layers: CrescendoLayers,
     level: (typeof CRESCENDO_LEVELS)[number],
     px: number,
+    finished: boolean,
   ) {
     const a = frame.finale;
     const W = this.suit.width;
     const H = this.suit.height;
     const [cx, cy] = this.suit.core;
+    const art = finished ? this.finish : this.art;
+    const width = finished && this.finish ? this.finish.width : W;
+    const left = (W - width) / 2;
     const rx = layers.reachX * 0.97;
     const up = Math.min(layers.reachUp * 0.97, H * 0.62);
     const down = Math.min(layers.reachDown * 0.97, H * 0.62);
     // The settle first (under the impact): the silhouette's rim, the lines.
-    if (level.rim && this.art.rim) {
+    if (level.rim && art?.rim) {
       const rim = finale.rim(a);
       if (rim > 0.01) {
         front.globalAlpha = 0.5 * rim;
-        front.drawImage(this.art.rim, 0, 0, W, H);
+        front.drawImage(art.rim, left, 0, width, H);
       }
     }
-    if (level.edges && this.art.edge) {
+    if (level.edges && art?.edge) {
       const glowing = finale.linesGlow(a);
       if (glowing > 0.01) {
         front.globalAlpha = 0.22 * glowing;
-        front.drawImage(this.art.edge, 0, 0, W, H);
+        front.drawImage(art.edge, left, 0, width, H);
         // Inner hot-core reinforcement along armor lines
         front.globalAlpha = 0.12 * Math.pow(glowing, 1.8);
-        front.drawImage(this.art.edge, 0, 0, W, H);
+        front.drawImage(art.edge, left, 0, width, H);
       }
       this.band(
         front,
-        this.art.edge,
+        art.edge,
         cx,
         cy,
         finale.waveReach(a) * H * 0.8,
         130,
         0.75 * finale.waveLight(a),
+        width,
       );
       // The punch: the lines' echo swells off the armour (the body is still).
       if (level.echo) {
@@ -658,7 +671,7 @@ export class CrescendoEngine {
         if (light > 0.01) {
           const k = finale.echoScale(a);
           front.globalAlpha = 0.45 * light;
-          front.drawImage(this.art.edge, cx - cx * k, cy - cy * k, W * k, H * k);
+          front.drawImage(art.edge, cx + (left - cx) * k, cy - cy * k, width * k, H * k);
         }
       }
       front.globalAlpha = 1;
@@ -789,12 +802,13 @@ export class CrescendoEngine {
       this.flare.height = 0;
       this.flare = null;
     }
-    for (const image of [this.art.edge, this.art.rim])
+    for (const image of [this.art.edge, this.art.rim, this.finish?.edge, this.finish?.rim])
       if (image && "width" in image && "getContext" in image) {
         image.width = 0;
         image.height = 0;
       }
     this.art = { edge: null, rim: null };
+    this.finish = null;
   }
 }
 

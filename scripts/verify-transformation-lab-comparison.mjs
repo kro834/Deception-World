@@ -1,6 +1,7 @@
 // BASE_URL=http://127.0.0.1:8851 node scripts/verify-transformation-lab-comparison.mjs
 import assert from "node:assert/strict";
 import { webkit } from "playwright";
+import { REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
 import { checkedUrl } from "./browser-guard.mjs";
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8851");
@@ -581,8 +582,44 @@ try {
         }),
       );
       const [rexonance, farFrom] = figures;
+      // The assembly canvas still has to align on both sides. Also sample
+      // the image actually visible over it at ignition, including its alpha.
+      const pose = scale.locator('.lab-stage[data-rider="rexonance"] .rx-prism-finish[data-ready]');
+      await pose.waitFor({ state: "visible" });
+      assert.equal(await pose.getAttribute("src"), REXONANCE_PRISM_FIGURE);
+      const finished = await pose.evaluate((image) => {
+        const box = image.getBoundingClientRect();
+        const parent = image.parentElement;
+        const assembly = parent.querySelector(".rzn-canvas").getBoundingClientRect();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0);
+        const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        let top = canvas.height, bottom = 0;
+        for (let i = 3; i < rgba.length; i += 4) {
+          if (rgba[i] <= 128) continue;
+          const row = Math.floor(i / (4 * canvas.width));
+          top = Math.min(top, row);
+          bottom = row + 1;
+        }
+        const k = Math.min(box.width / canvas.width, box.height / canvas.height);
+        return {
+          opacity: getComputedStyle(image).opacity,
+          covered: [...parent.querySelectorAll(".rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver")]
+            .map((node) => getComputedStyle(node).opacity),
+          height: k * (bottom - top),
+          sole: box.bottom - assembly.top - k * (canvas.height - bottom),
+        };
+      });
+      assert.equal(finished.opacity, "1");
+      assert.deepEqual(finished.covered, ["0", "0", "0"], "finished art replaces every underlying body and buckle");
+      assert.equal(await scale.locator('.lab-stage[data-rider="far-from"] .rx-prism-finish').count(), 0);
       assert.ok(rexonance.height > 0 && farFrom.height > 0, "both suits must be painted");
       for (const key of ["height", "sole"]) {
+        assert.ok(Math.abs(finished[key] - farFrom[key]) <= 2,
+          `painted ${key} at ${viewport.width}×${viewport.height}: ${JSON.stringify({ finished, farFrom })}`);
         assert.ok(
           Math.abs(rexonance[key] - farFrom[key]) <= 2,
           `full-body ${key} must match at ${viewport.width}×${viewport.height}: ${JSON.stringify(figures)}`,
@@ -593,6 +630,36 @@ try {
     }
   }
   console.log("Passed full-body height and sole alignment at both aspect ratios.");
+
+  for (const [width, mode] of [[320, "reduce"], [390, "economy"]]) {
+    const still = await browser.newPage({
+      viewport: { width, height: width === 320 ? 740 : 844 },
+      reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
+    });
+    try {
+      if (mode === "economy") {
+        await still.addInitScript(() => localStorage.setItem("deception-world:render-quality:v1", "lightweight"));
+      }
+      await still.goto(url + "?rider=rexonance&at=1");
+      const stage = still.locator('.lab-stage[data-rider="rexonance"][data-fallback]');
+      await stage.locator(".rx-prism-finish[data-ready]").waitFor({ state: "visible" });
+      const layout = await stage.evaluate((root) => {
+        const engine = root.querySelector(".lab-engine");
+        const frame = engine.getBoundingClientRect();
+        const title = root.querySelector("h2").getBoundingClientRect();
+        const note = root.querySelector(".lab-stage-status").getBoundingClientRect();
+        return {
+          static: engine.dataset.rznLoad === "static",
+          clear: title.bottom <= frame.top && note.height > 0 && note.top >= frame.bottom,
+          fits: note.left >= 0 && note.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+      assert.deepEqual(layout, { static: true, clear: true, fits: true }, mode);
+    } finally {
+      await still.close();
+    }
+  }
+  console.log("Passed full-body clearance under reduced motion and economy.");
 
   const pending = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
   let release;

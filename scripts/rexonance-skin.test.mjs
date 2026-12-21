@@ -901,7 +901,7 @@ test("the skin takes over only when it and the nanite engine are ready, and hand
   const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
   assert.match(
     page,
-    /<canvas className="rzn-canvas" width=\{0\} height=\{0\} \/>\s*<ScrollSkinCanvas \/>\s*<ScrollSurgeCanvas layer="front" \/>/,
+    /<canvas className="rzn-canvas" width=\{0\} height=\{0\} \/>\s*<ScrollSkinCanvas \/>\s*\{stage === "standard" && <RexonanceDriver \/>\}\s*<ScrollSurgeCanvas layer="front" \/>/,
   );
   // The driver is on the body, finished, throughout: the skin's own base
   // carries it in the scroll scene, the DOM plate in the call.

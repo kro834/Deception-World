@@ -1097,7 +1097,7 @@ html[data-family="special"]
       body
       .rxs-page.rxs-page.rxs-rexonance-page[data-motion-ready="true"]
       .rxs-hero-visual
-      > img {
+      > :is(img, .rx-portrait-driver) {
       view-timeline: --rsn-figure block;
     }
 
@@ -1254,7 +1254,7 @@ html[data-family="special"]
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
-      > img:not([inert], [inert] *) {
+      > :is(img, .rx-portrait-driver):not([inert], [inert] *) {
       animation:
         rxp-iris 900ms var(--rxp-resolve) backwards,
         mx-recede linear both,

@@ -270,3 +270,49 @@ export function createRexonanceScrollFlow() {
     context.restore();
   };
 }
+
+/** The two charges move inside the lens, independently of the fixed case.
+ * The curve is reversible. As the suit seals, the finished print underneath
+ * supplies the central star. A seek to either endpoint leaves no residue. */
+export function drawPrismWindow(ctx: CanvasRenderingContext2D, q: number) {
+  const gain = smooth(span(q, 0.012, 0.063)) * (1 - smooth(span(q, 0.734, 0.808)));
+  if (gain <= 0) return;
+  const dock = smooth(span(q, 0.33, 0.78));
+  const angle = q * TAU * 2.4;
+  const x = (34 + 8 * Math.sin(angle)) * (1 - dock);
+  const y = 3.8 * Math.cos(angle) * (1 - dock);
+
+  ctx.save();
+  ctx.translate(284, 417);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 0.91 * gain;
+  ctx.fillStyle = "#0b0927";
+  ctx.beginPath();
+  ctx.moveTo(-55, -5);
+  ctx.lineTo(-47, -16);
+  ctx.lineTo(47, -16);
+  ctx.lineTo(55, -5);
+  ctx.lineTo(55, 5);
+  ctx.lineTo(47, 16);
+  ctx.lineTo(-47, 16);
+  ctx.lineTo(-55, 5);
+  ctx.fill();
+  ctx.globalCompositeOperation = "lighter";
+  for (const { side, edge, bright } of seeds) {
+    const cx = side * x, cy = side * y;
+    ctx.fillStyle = edge;
+    for (let n = 3; n > 0; n--) {
+      ctx.globalAlpha = gain * (0.32 - n * 0.065);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 7 * n, 4 * n, 0, 0, TAU);
+      ctx.fill();
+    }
+    ctx.fillStyle = bright;
+    ctx.globalAlpha = gain * 0.65;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 18, 1.1, 0, 0, TAU);
+    ctx.ellipse(cx, cy, 1.1, 7, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}

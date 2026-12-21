@@ -35,6 +35,8 @@ import {
 } from "@/lib/rexonance-suit";
 import { SKIN_ENTRY_PARTS } from "@/lib/rexonance-suit-skin-marks";
 import { prepareSelectedRexonanceEntry } from "@/lib/rexonance-entry-art";
+import { PrismOrbit, PrismTitle } from "./rexonance-entry-prism";
+import { RexonanceDriver } from "./rexonance-driver";
 import { RexonanceSelectedEntry } from "./rexonance-selected-entry";
 import { SuitNanites } from "./rexonance-suit-nanites";
 import { EntrySkinCanvas, EntrySurge, EntrySurgeBack } from "./rexonance-suit-surge";
@@ -800,6 +802,8 @@ function Suit({ suit, animate }: { suit: "build" | "whole"; animate: boolean }) 
         <i className="rx-suit-lock" style={at(visor)} />
         {/* ... and its front canvas over it, with the layer's clock. */}
         {animate && suit === "build" ? <EntrySurge /> : null}
+        <RexonanceDriver />
+        {animate && <i className="rx-buckle-light" />}
       </div>
       <div className="rx-suit-callouts">
         {REXONANCE_SUIT_PARTS.map((part) => (
@@ -889,6 +893,7 @@ export function RexonanceCallSequence({
         }
       >
         <div className="rx-call-blackout">
+          {tier === "full" && <PrismTitle />}
           {REXONANCE_ENTRY_BLACKOUT_BEATS.map((beat, index) => {
             const timing = {
               "--rx-call-blackout-start": `${beat.start}ms`,
@@ -916,6 +921,7 @@ export function RexonanceCallSequence({
     <div
       className="rx-call-sequence"
       data-mode={mode}
+      data-prism-entry={entry ? "" : undefined}
       data-phase={phase}
       data-tier={tier}
       data-stage={stage}
@@ -962,6 +968,7 @@ export function RexonanceCallSequence({
           <i />
         </div>
       )}
+      {entry && tier === "full" && <PrismOrbit />}
       {selected && (
         <RexonanceSelectedEntry
           key={`${selected}-${phase}`}

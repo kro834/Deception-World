@@ -1,3 +1,4 @@
+import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
 import { SHARED_UNDERSUIT_DELIVERIES } from "./shared-undersuit-deliveries.mjs";
@@ -422,6 +423,8 @@ const SAGA_RIDER_PORTRAIT_PATHS = [
 
 test("public verification hashes displayed art and rejects changed bytes or unknown paths", async () => {
   const paths = [
+    REXONANCE_PRISM_DRIVER,
+    REXONANCE_PRISM_FIGURE,
     ...SAGA_RIDER_PORTRAIT_PATHS,
     ...CIEL_INFERNO_PATHS,
     "/rexonance-flame-20261019/flame.webp",
@@ -732,6 +735,8 @@ test("new release identity requires shared gallery readiness and preserves artwo
   ).replace(/^import .*;\n/gmu, "");
   let written;
   runInNewContext(source, {
+    REXONANCE_PRISM_DRIVER,
+    REXONANCE_PRISM_FIGURE,
     NANITE_FORGE_DELIVERIES,
     TELOBOROS_DELIVERIES,
     SHARED_UNDERSUIT_DELIVERIES,
@@ -792,6 +797,8 @@ test("new release identity requires shared gallery readiness and preserves artwo
     "/exhibition-studio/plaster-normal.png",
     "/exhibition-studio/plaster-roughness.png",
     ...RAIN_CITY_ASSET_PATHS,
+    REXONANCE_PRISM_DRIVER,
+    REXONANCE_PRISM_FIGURE,
     ...SAGA_RIDER_PORTRAIT_PATHS,
   ]) {
     const asset = written.assets.find((item) => item.path === path);

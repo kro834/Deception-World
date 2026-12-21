@@ -9,6 +9,8 @@ import {
   HENSHIN_LOCKED,
   HENSHIN_SEAT,
   createHenshinCamera,
+  frameRexonanceEntry,
+  henshinMatrix,
   henshinCamera,
   henshinEntrySheet,
   henshinProgress,
@@ -186,4 +188,33 @@ test("Rexonance's call draws none of the overlay's linework; every other mount k
   // The director (Meta Unitas' entry) builds its overlay without the option.
   assert.match(source, /const overlay = new HenshinOverlay\(canvas, figure, options\.palette, tier\);/);
   assert.doesNotMatch(read("src/lib/meta-unitas-rx-engine.ts"), /linework/);
+});
+
+test("the entry keeps both boots above the call band and preserves the side-by-side camera", () => {
+  const sheet = henshinEntrySheet(figure, {
+    rider: 330, chant: 650, snaps: [880, 1000, 1120, 1240],
+    response: 1300, tail: 1700, helm: 1890, final: 1980,
+  });
+  const camera = createHenshinCamera();
+  const matrix = new Float64Array(6);
+  const original = new Float64Array(6);
+  for (const [width, height, suitHeight] of [
+    [320, 740, 438], [390, 844, 510], [768, 1024, 635], [834, 1194, 762], [1440, 900, 780],
+  ]) {
+    const s = suitHeight / figure.size.height;
+    const view = { x: (width - 571 * s) / 2, y: 72, s, width, height };
+    const bottom = view.y + suitHeight;
+    for (let ms = 0; ms <= 2730; ms += 5) {
+      henshinCamera(sheet, ms, camera);
+      henshinMatrix(camera, view, figure, 0, 0, original);
+      frameRexonanceEntry(camera, view, figure, 0, 0, matrix);
+      if (width > 1.3 * height) assert.deepEqual(matrix, original);
+      else {
+        for (const x of [view.x, view.x + figure.size.width * s]) {
+          const y = matrix[1] * x + matrix[3] * bottom + matrix[5];
+          assert.ok(y <= bottom + 1e-6, width + " at " + ms + "ms");
+        }
+      }
+    }
+  }
 });

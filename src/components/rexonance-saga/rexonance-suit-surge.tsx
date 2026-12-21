@@ -54,7 +54,7 @@ import {
   type EntrySeatMap,
 } from "@/lib/rexonance-entry-seat";
 import type { RexonanceScrollSwarm } from "@/lib/rexonance-scroll-swarm";
-import { createRexonanceScrollFlow, scrollMaskAmount } from "@/lib/rexonance-scroll-choreography";
+import { createRexonanceScrollFlow, drawPrismWindow, scrollMaskAmount } from "@/lib/rexonance-scroll-choreography";
 import type { SkinCells, SkinField, SkinFrame, SkinRenderer } from "@/lib/rexonance-suit-skin";
 import { LEAVE_FADE_MS, LEAVE_FROM, LEAVE_SLACK, SuitLeave, isSeek } from "@/lib/rexonance-suit-leave";
 import { rexonanceSuitSource } from "@/lib/rexonance-suit-warmup";
@@ -140,10 +140,12 @@ function mountCrescendo(
   surge: SurgeEngine,
   art: ((context: CanvasRenderingContext2D, w: number, h: number) => boolean) | null,
   ready: (crescendo: Crescendo) => void,
+  host: HTMLElement,
 ) {
   let cancelled = false;
   let timer = 0;
   let engine: CrescendoEngine | null = null;
+  let dropFinish = () => {};
   void import("@/lib/rexonance-suit-crescendo").then(
     (lib) => {
       const tier = lib.crescendoTier();
@@ -169,7 +171,35 @@ function mountCrescendo(
         engine: made,
         frame: lib.createCrescendoFrame(SURGE_GROUPS.length, pieces.length),
       });
-      if (!art || !tier.edge) return;
+      if (!tier.edge) return;
+      // Sample the same decoded image as the stage. The lab can switch to
+      // standard after mount, so also catch a later image load on this host.
+      let pending = 0;
+      const bake = () => {
+        pending = 0;
+        const image = host.querySelector<HTMLImageElement>(":scope > .rx-prism-finish");
+        if (cancelled || !image?.complete || !image.naturalWidth) return;
+        const width = suit.height * image.naturalWidth / image.naturalHeight;
+        const finish = lib.buildCrescendoArt(tier, { ...suit, width }, paintSuit(image));
+        if (finish) made.setFinish(finish, width);
+        host.removeEventListener("load", schedule, true);
+      };
+      const canIdle = typeof window.requestIdleCallback === "function";
+      const schedule = () => {
+        const image = host.querySelector<HTMLImageElement>(":scope > .rx-prism-finish");
+        if (pending || !image?.complete || !image.naturalWidth) return;
+        pending = canIdle ? window.requestIdleCallback(bake, { timeout: 500 }) : window.setTimeout(bake, 100);
+      };
+      host.addEventListener("load", schedule, true);
+      schedule();
+      dropFinish = () => {
+        host.removeEventListener("load", schedule, true);
+        if (pending) {
+          if (canIdle) window.cancelIdleCallback(pending);
+          else window.clearTimeout(pending);
+        }
+      };
+      if (!art) return;
       let tries = 0;
       const build = () => {
         timer = 0;
@@ -191,6 +221,7 @@ function mountCrescendo(
   return () => {
     cancelled = true;
     if (timer) window.clearTimeout(timer);
+    dropFinish();
     engine?.dispose();
   };
 }
@@ -601,9 +632,10 @@ export function EntrySurge() {
     });
     const frame = createSurgeFrame();
     let crescendo: Crescendo | null = null;
+    const finish = figure.querySelector<HTMLImageElement>(":scope > .rx-prism-finish");
     const dropCrescendo = mountCrescendo(engine, paintSuit(null), (made) => {
       crescendo = made;
-    });
+    }, figure);
     // The skin: engaged only if it is ready, and the nanite engine running
     // under it, before its front is due.
     const skinCanvas = figure.querySelector<HTMLCanvasElement>("canvas.rx-suit-skin");
@@ -700,6 +732,13 @@ export function EntrySurge() {
       const elapsed = animation ? Number(animation.currentTime) : NaN;
       if (Number.isFinite(elapsed)) {
         const t = entryCanonicalTime(elapsed);
+        // Exchange the body and its contour on the same frame the blades
+        // meet. The meter also handles a late start and a seek past lock.
+        const seated = t >= final + 90;
+        if (seated !== ("prismSeated" in suit.dataset)) {
+          if (seated) suit.dataset.prismSeated = "";
+          else delete suit.dataset.prismSeated;
+        }
         // Leave the scan and driver untouched. Trim only the transparent
         // fringe of the cosmic wearer as each bracer and boot joins.
         const wearerTime = Math.min(1, t / canonicalScale);
@@ -802,7 +841,8 @@ export function EntrySurge() {
             windows,
             final,
           );
-          made.engine.draw(layers, growing?.shell ? made.lib.quietCrescendo(pass) : pass);
+          const posed = seated && Boolean(finish?.complete && finish.naturalWidth);
+          made.engine.draw(layers, growing?.shell || posed ? made.lib.quietCrescendo(pass) : pass, false, posed);
         }
         if (growing && layers) clearVisorGlare(layers.front, growing);
         // The locks' shake rides the bank's camera (one transform).
@@ -821,6 +861,7 @@ export function EntrySurge() {
       cancelled = true;
       releaseLoaders(wearerPictures);
       wearer?.dispose();
+      delete suit.dataset.prismSeated;
       if (wearerSlot) delete wearerSlot.dataset.fitted;
       if (wearerCanvas) wearerCanvas.width = wearerCanvas.height = 0;
       rest();
@@ -885,6 +926,10 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     // Rexonance uses the same standard-form choreography on the page and
     // the lab's direct playhead. Other riders never mount this layer.
     const drawSagaFlow = createRexonanceScrollFlow();
+    const findDriver = () => layerBox.querySelector<HTMLImageElement>(":scope > .rx-prism-driver");
+    let driver = findDriver();
+    const findFinish = () => layerBox.querySelector<HTMLImageElement>(":scope > .rx-prism-finish");
+    let finish = findFinish();
     let engine: SurgeEngine | null = null;
     let crescendo: Crescendo | null = null;
     let crescendoClock: InstanceType<CrescendoLib["CrescendoScrollClock"]> | null = null;
@@ -960,6 +1005,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     /** The leave ends, whatever its state: answered (once), nothing of it
      * left — no cell in the air, no figure held hidden. */
     const endLeave = (ok: boolean) => {
+      delete runway.dataset.rznRetract;
       if (leave.end(ok)) {
         skin?.cells.clear();
         redraw = true;
@@ -1161,6 +1207,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             crescendoClock = new made.lib.CrescendoScrollClock(windows, pieceWindows);
             wake();
           },
+          layerBox,
         );
       }
       measure();
@@ -1300,6 +1347,11 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         grown?.cells.clear();
       }
       const leaving = step !== "" && step !== "moved" && retracting;
+      // A retract runs on its own clock while the HUD still says complete.
+      if (leaving !== ("rznRetract" in runway.dataset)) {
+        if (leaving) runway.dataset.rznRetract = "";
+        else delete runway.dataset.rznRetract;
+      }
       const sagaFlow = form === "standard" && !leaving && !bursting;
       const clock = sagaFlow ? grown?.lib.SKIN_PRISM : grown?.lib.SKIN_SCROLL;
       const field = sagaFlow ? grown?.prism : grown?.field;
@@ -1442,7 +1494,11 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         }
         // Keep the surrounding effects off the active face before drawing
         // the few cheek/visor packets, which protect the eye line themselves.
-        if (crescendo && pass && surfaces) crescendo.engine.draw(surfaces, pass, paced);
+        if (crescendo && pass && surfaces) {
+          const seated = sagaFlow && Boolean(finish?.complete && finish.naturalWidth) &&
+            (runway.dataset.rznPhase === "ignite" || runway.dataset.rznPhase === "complete");
+          crescendo.engine.draw(surfaces, pass, paced, seated);
+        }
         if (growing && surfaces) clearVisorGlare(surfaces.front, growing, sagaFlow);
         if (surfaces && scrollSwarm && !leaving && !bursting) {
           const share = Math.min(engine.swarmShare, grown && crescendo
@@ -1459,6 +1515,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           );
         }
         if (surfaces && sagaFlow) {
+          if (driver?.naturalWidth) drawPrismWindow(surfaces.front, q);
           drawSagaFlow(surfaces.front, q, surfaces.back, engine.swarmShare, skinLive ? grown?.clasps.current : null, skinLive);
         }
       }
@@ -1483,8 +1540,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     const onLeave = (event: Event) => {
       const detail = (event as CustomEvent<RetractDetail>).detail;
       if (typeof detail?.done !== "function" || leave.active) return;
+      const extraLayers = layerBox.querySelectorAll<HTMLElement>(":scope > :is(.rx-prism-finish, .rx-prism-driver)");
       const fadeOut = (elements: Iterable<HTMLElement>) => {
-        const faded = [...elements].filter((element) => typeof element.animate === "function");
+        const faded = [...elements, ...extraLayers].filter((element) => typeof element.animate === "function");
         if (!faded.length || !leave.begin("fade", performance.now(), detail.done)) return false;
         fading = faded.map((element) =>
           element.animate([{ opacity: getComputedStyle(element).opacity }, { opacity: 0 }], {
@@ -1563,6 +1621,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     });
     intersection.observe(runway);
     const state = new MutationObserver(() => {
+      driver = findDriver();
+      finish = findFinish();
       // Read the previous painting before the engine draws the new pick.
       // At the end of the scroll, "evolve" means the scene still shows
       // standard, even if the burst's own copy of the final art loaded.

@@ -1,3 +1,4 @@
+import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
 import { SHARED_UNDERSUIT_DELIVERIES } from "./shared-undersuit-deliveries.mjs";
@@ -345,7 +346,9 @@ export async function verifyPublicDeployment({
       });
       for (const asset of identity.assets) {
         if (
-          (!NANITE_FORGE_DELIVERIES.includes(asset.path) &&
+          (asset.path !== REXONANCE_PRISM_DRIVER &&
+            asset.path !== REXONANCE_PRISM_FIGURE &&
+            !NANITE_FORGE_DELIVERIES.includes(asset.path) &&
             !TELOBOROS_DELIVERIES.includes(asset.path) &&
             !SHARED_UNDERSUIT_DELIVERIES.includes(asset.path) &&
             !SAGA_RIDER_PORTRAIT_DELIVERIES.includes(asset.path) &&
