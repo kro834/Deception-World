@@ -3455,11 +3455,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // Welds catch up a little each frame (a jump into the scene would weld
   // thousands at once); until welded, a painted tile is drawn from the art
   // through a clip. Once the seal has covered them, nothing more is welded.
-  // The Lab's transport draws one frame a seek, and only a whole frame counts
-  // as drawn: paced, the caches held that mark back seven full frames, over
-  // five seconds where a frame is slow. There they catch up in the frame.
   let behind = false;
-  const catchUp = (budget) => (config.directProgress ? Infinity : budget);
   const syncSettled = (painted, sealed) => {
     const { tiles } = plan;
     const order = nano.paintOrder;
@@ -3475,7 +3471,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     if (sealed) {
       return;
     }
-    let budget = catchUp(WELDS_PER_FRAME);
+    let budget = WELDS_PER_FRAME;
     while (settledCount < painted && budget > 0) {
       weld(tiles[order[settledCount]]);
       settledCount += 1;
@@ -3638,7 +3634,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       goldReverse.at = 0;
     }
     goldReverse.count = goldCount;
-    let budget = rewindAssemblyGold(context, goldArt, g, goldReverse, target, catchUp(GOLD_PER_FRAME));
+    let budget = rewindAssemblyGold(context, goldArt, g, goldReverse, target, GOLD_PER_FRAME);
     goldCount = goldReverse.count;
     while (goldCount < target && budget > 0) {
       const i = goldCount;
@@ -5196,7 +5192,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       if (quickFrames >= 30) backRects = false;
     } else quickFrames = 0;
     draw(shown, false, config.directProgress ? 0 : step);
-    if (config.directProgress && !behind) {
+    // Drawn once nothing on show is still catching up. Under a layer that hides
+    // this canvas whole that is at once: the caches go on at their own pace.
+    if (config.directProgress && (!behind || coveredDrawn)) {
       const selected = runway.dataset.form;
       if (!(directSelected() || selectedGeneration(selected)) || directArt.has(selected))
         runway.dataset.rznDrawnAt = String(shown);
