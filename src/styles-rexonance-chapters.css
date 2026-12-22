@@ -296,7 +296,8 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
   > .rxs-hero > .rxs-scroll-cue {
     z-index: 3;
     grid-area: 2 / 1;
-    margin: 12px 0 0 var(--rxc-side);
+    justify-self: center;
+    margin: 12px 0 0;
   }
 
   /* ================================================================

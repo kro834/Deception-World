@@ -576,7 +576,9 @@ export function mountRexonancePageMatter(
 
   /* ---------------- the element's own paint ---------------- */
   const write = (piece: Piece, opacity: number) => {
-    const next = opacity > 0.995 ? -1 : Math.round(opacity * 100) / 100;
+    // Never quite nothing: the floating button keeps off words that are there
+    // and steps over ones at exactly 0 (zeus-button.tsx, readAvoidText).
+    const next = opacity > 0.995 ? -1 : Math.max(0.01, Math.round(opacity * 100) / 100);
     if (next === piece.written) return;
     piece.written = next;
     if (next < 0) piece.el.style.removeProperty("opacity");
