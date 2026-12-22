@@ -1,5 +1,6 @@
 import { type MouseEvent, type ReactNode } from "react";
 import { useLoadGate } from "@/components/load-gate";
+import { linkComponentSheet } from "@/lib/component-sheet";
 import { shouldAnimateCinemaClick } from "@/lib/external-cinema-exit.js";
 import cinemaExitCss from "./external-cinema-link.css?url";
 
@@ -19,6 +20,7 @@ export function CinemaLink({
   children?: ReactNode;
 }) {
   const { go } = useLoadGate();
+  linkComponentSheet(cinemaExitCss);
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!shouldAnimateCinemaClick(event)) return;
     event.preventDefault();
@@ -34,22 +36,19 @@ export function CinemaLink({
   };
 
   return (
-    <>
-      <link rel="stylesheet" href={cinemaExitCss} precedence="default" />
-      <a
-        href={`${CINEMA_PATH}#top`}
-        className="side-panel-cinema-link"
-        onClick={onClick}
-        aria-current={active ? "page" : undefined}
-      >
-        {children}
-        <span>
-          <span className="side-panel-phrase">映画四部作</span>
-          <wbr />
-          <span className="side-panel-phrase">「仮面ライダーサーガ」</span>
-        </span>
-        <i>本編リメイク</i>
-      </a>
-    </>
+    <a
+      href={`${CINEMA_PATH}#top`}
+      className="side-panel-cinema-link"
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+    >
+      {children}
+      <span>
+        <span className="side-panel-phrase">映画四部作</span>
+        <wbr />
+        <span className="side-panel-phrase">「仮面ライダーサーガ」</span>
+      </span>
+      <i>本編リメイク</i>
+    </a>
   );
 }

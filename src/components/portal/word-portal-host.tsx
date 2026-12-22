@@ -716,7 +716,7 @@ export function WordPortalHost() {
 
   return (
     <>
-      <link rel="stylesheet" href={wordPortalCssUrl} precedence="default" />
+      <link rel="stylesheet" href={wordPortalCssUrl} precedence="component" />
       <WordPortalReturn onUse={takeReturn} />
       {layerHost
         ? createPortal(
