@@ -1,0 +1,474 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  holdsReturnedFoot,
+  LEFT_PLACES_KEY,
+  reloadedPlace,
+  watchReturnedPages,
+} from "../src/lib/route-return-position.ts";
+
+/* 2026-12-17. Back lost the reader's place wherever the page was not whole yet:
+   on a page this document had not loaded (reload another page, then Back) and at
+   the foot of any page, whose comments mount after it. The shapes below are the
+   ones measured on the site; the numbers are theirs. */
+
+const COMMENTS = 334; // on a phone: 218 as the section mounts, 116 once its thread is on screen
+
+let closeTab;
+function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a", reloaded } = {}) {
+  closeTab?.(); // one document at a time
+  const routes = new Map();
+  const listeners = new Map();
+  const timers = new Map();
+  const scrolls = [];
+  const observers = new Set();
+  // The page is main (its own content) and what stands below it.
+  const page = { main: 900, below: 0, lifted: 0 };
+  const main = {
+    offsetTop: 0,
+    offsetParent: null,
+    get offsetHeight() {
+      return page.main;
+    },
+    // An entrance still moves the box on screen; the layout is already final.
+    getClientRects: () => (page.main ? [{ top: page.lifted }] : []),
+  };
+  const replaced = { ...main, offsetHeight: 50_000, getClientRects: () => [] };
+  const body = {
+    get offsetHeight() {
+      return page.main + page.below;
+    },
+  };
+  const root = {
+    style: { minHeight: "" },
+    get scrollHeight() {
+      return Math.max(window.innerHeight, body.offsetHeight, parseFloat(root.style.minHeight) || 0);
+    },
+  };
+  let input;
+  const reach = () => Math.max(0, root.scrollHeight - window.innerHeight);
+  const window = {
+    innerWidth: width,
+    innerHeight: screen,
+    scrollX: 0,
+    scrollY: 0,
+    history: { state: { __TSR_key: key } },
+    sessionStorage: {
+      getItem: (name) => storage.get(name) ?? null,
+      setItem: (name, value) => storage.set(name, value),
+    },
+    setTimeout: (callback) => timers.set(callback, callback) && callback,
+    clearTimeout: (id) => timers.delete(id),
+    addEventListener: (type, fn) => listeners.set(type, fn),
+    removeEventListener: (type, fn) => {
+      if (listeners.get(type) === fn) listeners.delete(type);
+    },
+    scrollTo({ top, left, behavior }) {
+      scrolls.push({ top, left, behavior });
+      window.scrollY = Math.max(0, Math.min(top, reach()));
+    },
+  };
+  globalThis.window = window;
+  globalThis.document = {
+    documentElement: root,
+    body,
+    querySelectorAll: (selector) => {
+      assert.equal(selector, "main");
+      return [replaced, main];
+    },
+  };
+  globalThis.ResizeObserver = class {
+    constructor(callback) {
+      this.callback = callback;
+    }
+    observe() {
+      observers.add(this);
+    }
+    disconnect() {
+      observers.delete(this);
+    }
+  };
+  let skip = false;
+  const entry = (name) => ({ state: { __TSR_key: name } });
+  const emit = (event, change) => routes.get(event)?.(change);
+  const start = () =>
+    watchReturnedPages(
+      {
+        subscribe(event, listener) {
+          routes.set(event, listener);
+          return () => routes.delete(event);
+        },
+      },
+      {
+        watchInput(onInput) {
+          input = onInput;
+          return () => {
+            if (input === onInput) input = undefined;
+          };
+        },
+        skip: () => skip,
+        reloaded,
+      },
+    );
+  const clamp = () => (window.scrollY = Math.min(window.scrollY, reach()));
+  const ui = {
+    window,
+    root,
+    page,
+    scrolls,
+    observers,
+    listeners,
+    routes,
+    timers,
+    start,
+    stop: undefined,
+    /** How far the page is held beyond what stands on it. */
+    room: () => Math.max(0, (parseFloat(root.style.minHeight) || 0) - body.offsetHeight),
+    read(contents, y, below = 0) {
+      Object.assign(page, { main: contents, below });
+      window.scrollY = y;
+    },
+    /** The router puts `restored` back on a page that stands `contents` tall. */
+    go(from, to, { contents, below = 0, restored = 0 }) {
+      emit("onBeforeLoad", { fromLocation: entry(from), toLocation: entry(to) });
+      window.history.state = { __TSR_key: to };
+      Object.assign(page, { main: contents, below });
+      window.scrollY = Math.max(0, Math.min(restored, reach()));
+      emit("onRendered", { fromLocation: entry(from), toLocation: entry(to) });
+      clamp();
+    },
+    /** The router renders the entry it is already on. */
+    rendered: (name) =>
+      emit("onRendered", { fromLocation: entry(name), toLocation: entry(name) }),
+    /** Late parts mount; `anchored` is where the browser's scroll anchoring leaves the page. */
+    grow({ contents = page.main, below = page.below }, anchored = window.scrollY) {
+      Object.assign(page, { main: contents, below });
+      // Layout comes before the observer: the browser has cut the offset by then.
+      window.scrollY = Math.min(anchored, reach());
+      observers.forEach((observer) => observer.callback());
+      clamp();
+    },
+    input: () => input?.(),
+    listening: () => input !== undefined,
+    skip: (value) => (skip = value),
+    expire: () => [...timers.keys()].forEach((callback) => callback()),
+    pagehide: () => listeners.get("pagehide")?.(),
+    settled: () =>
+      observers.size === 0 &&
+      input === undefined &&
+      !timers.size &&
+      root.style.minHeight === "" &&
+      !holdsReturnedFoot(),
+  };
+  ui.stop = start();
+  closeTab = () => ui.stop();
+  return ui;
+}
+
+/** Read `a` to y, open `b`, reload there, and go Back in the new document. */
+function reloadThenBack({ contents, y, cold, width }) {
+  const storage = new Map();
+  const before = tab(storage);
+  before.read(contents, y);
+  before.go("a", "b", { contents: 11_000 });
+  before.pagehide();
+  before.stop();
+  const ui = tab(storage, { key: "b" });
+  if (width) ui.window.innerWidth = width;
+  ui.go("b", "a", { contents: cold, restored: y });
+  return ui;
+}
+
+test("an empty page gets the reader's place as soon as it can hold it", () => {
+  const ui = reloadThenBack({ contents: 4181, y: 2500, cold: 0 });
+  assert.equal(ui.window.scrollY, 0);
+  ui.grow({ contents: 1400 });
+  assert.equal(ui.scrolls.length, 0, "still too short");
+  ui.grow({ contents: 4119 });
+  assert.deepEqual(ui.scrolls, [{ top: 2500, left: 0, behavior: "instant" }]);
+  ui.grow({ contents: 4181 });
+  assert.equal(ui.scrolls.length, 1, "already there");
+  assert.ok(ui.settled());
+});
+
+test("a page that stands taller until its fonts are in does not carry the reader as it shrinks", () => {
+  const ui = reloadThenBack({ contents: 3790, y: 2500, cold: 0 });
+  ui.grow({ contents: 3798 });
+  assert.equal(ui.window.scrollY, 2500);
+  ui.grow({ contents: 3790 }, 2492); // the browser's scroll anchoring
+  assert.equal(ui.window.scrollY, 2500);
+  assert.ok(ui.settled());
+});
+
+test("a place that fits the short page is kept while chapters mount above its footer", () => {
+  const ui = reloadThenBack({ contents: 42_109, y: 11_000, cold: 13_738 });
+  assert.equal(ui.window.scrollY, 11_000, "the router's own restore");
+  // The browser follows the footer the reader was left on.
+  ui.grow({ contents: 36_684 }, 33_696);
+  assert.equal(ui.window.scrollY, 11_000);
+  ui.grow({ contents: 42_081 }, 16_397);
+  assert.equal(ui.window.scrollY, 11_000);
+  // Its last line counts too: the words must not settle 28 px low.
+  ui.grow({ contents: 42_109 }, 11_028);
+  assert.equal(ui.window.scrollY, 11_000);
+  assert.ok(ui.settled(), "whole again: nothing is left watching");
+  // Later growth belongs to the reader's page, not to the arrival.
+  ui.grow({ contents: 43_000 }, 11_891);
+  assert.equal(ui.window.scrollY, 11_891);
+});
+
+test("a reader who was not at the foot of a whole page is the router's alone", () => {
+  for (const contents of [42_109, 41_900]) {
+    const ui = tab();
+    ui.read(42_109, 30_000, COMMENTS);
+    ui.go("a", "b", { contents: 11_000 });
+    ui.go("b", "a", { contents, restored: 30_000 });
+    assert.ok(ui.settled());
+    ui.grow({ contents: 43_000 }, 30_400);
+    assert.deepEqual(ui.scrolls, []);
+  }
+});
+
+// The router files an offset only for a page that scrolled after its own first render.
+test("a page scrolled only while the app was loading is not given back at its top", () => {
+  const ui = tab();
+  ui.read(42_109, 2400, COMMENTS);
+  ui.go("a", "b", { contents: 11_000 });
+  ui.go("b", "a", { contents: 42_109, restored: 0 });
+  assert.equal(ui.window.scrollY, 2400);
+  assert.equal(ui.scrolls.length, 1);
+  assert.ok(ui.settled(), "once, and nothing is left watching");
+});
+
+test("a reload finds the same place, also when the router's first render goes to the top", () => {
+  const storage = new Map();
+  const before = tab(storage);
+  assert.equal(reloadedPlace(), undefined, "a first visit has none");
+  before.read(42_109, 2400, COMMENTS);
+  before.pagehide();
+  const ui = tab(storage, { reloaded: true });
+  assert.deepEqual(reloadedPlace(), { scrollX: 0, scrollY: 2400 });
+  ui.page.main = 42_109;
+  ui.rendered("a"); // its first render answers the same entry it started on
+  assert.equal(ui.window.scrollY, 2400);
+  // Only that one: a later render of the same entry is the reader's page.
+  ui.window.scrollY = 9000;
+  ui.rendered("a");
+  assert.equal(ui.window.scrollY, 9000);
+});
+
+const phone = { width: 390, height: 844 };
+/** The foot of /riders/saga on a phone: 2138 of the file's own, then the comments. */
+function atTheFoot(then = {}) {
+  const ui = tab(new Map(), phone);
+  ui.read(2138, 1628, COMMENTS);
+  ui.go("a", "b", { contents: 2081 });
+  ui.go("b", "a", { contents: 2138, restored: 1628, ...then });
+  return ui;
+}
+
+test("the foot of a page is there at once, and nothing moves as its comments mount", () => {
+  const ui = atTheFoot();
+  assert.equal(ui.window.scrollY, 1628, "not 1294, where the short page ended");
+  assert.equal(ui.room(), COMMENTS);
+  assert.equal(ui.scrolls.length, 1);
+  ui.grow({ below: 218 });
+  assert.equal(ui.room(), COMMENTS - 218, "the room is what is still missing");
+  assert.equal(ui.window.scrollY, 1628);
+  // The thread stands taller while it loads than once it is there.
+  for (const below of [COMMENTS + 16, COMMENTS - 20, COMMENTS]) {
+    ui.grow({ below });
+    assert.equal(ui.window.scrollY, 1628, `${below}`);
+  }
+  assert.equal(ui.scrolls.length, 1, "one move, before the page is painted");
+  ui.expire();
+  assert.ok(ui.settled(), "no inline style is left behind");
+});
+
+test("the foot is measured from the end of the content, whatever changed above it", () => {
+  // A record the reader had open above is folded again: 500 px less.
+  const ui = atTheFoot({ contents: 1638 });
+  assert.equal(ui.window.scrollY, 1128, "the same words: the end is where it was on the screen");
+  ui.grow({ below: COMMENTS });
+  assert.equal(ui.window.scrollY, 1128);
+});
+
+test("a reader who touches the page is never moved, and the page is let go once it is whole", () => {
+  const early = atTheFoot();
+  early.input();
+  assert.equal(early.room(), COMMENTS, "let go now, it would move under the finger");
+  early.window.scrollY = 1500;
+  early.grow({ below: 218 });
+  assert.equal(early.window.scrollY, 1500, "the reader's own scroll is never undone");
+  early.grow({ below: COMMENTS });
+  assert.ok(early.settled());
+  const late = atTheFoot();
+  late.grow({ below: COMMENTS });
+  late.input();
+  assert.ok(late.settled(), "a fold they close now ends the page there, with no gap below it");
+  assert.equal(late.scrolls.length, 1);
+});
+
+test("a dialog that puts the held height back does not leave it on the next page", () => {
+  const ui = atTheFoot();
+  const before = ui.root.style.minHeight; // saved as it opens
+  ui.expire();
+  ui.root.style.minHeight = before; // and restored as it closes
+  ui.go("a", "c", { contents: 900 });
+  assert.equal(ui.root.style.minHeight, "");
+  ui.root.style.minHeight = "777px"; // its own is not ours to touch
+  ui.go("c", "d", { contents: 900 });
+  assert.equal(ui.root.style.minHeight, "777px");
+});
+
+test("a foot left again before its comments came is still the foot", () => {
+  const ui = atTheFoot();
+  ui.go("a", "c", { contents: 5000 });
+  assert.ok(ui.settled(), "the next page never inherits the room");
+  ui.go("c", "a", { contents: 2138, restored: 1628 });
+  assert.equal(ui.window.scrollY, 1628);
+});
+
+test("a section's own landing after the arrival is not undone", () => {
+  const ui = atTheFoot();
+  ui.grow({ below: 218 }, 1200); // scrolled into view by the page itself
+  ui.grow({ below: COMMENTS });
+  assert.equal(ui.window.scrollY, 1200);
+  assert.equal(ui.scrolls.length, 1);
+});
+
+test("the foot of the World stays in view while 27,000 px mount above it", () => {
+  const ui = tab();
+  ui.read(41_859, 41_209, 250);
+  ui.go("a", "b", { contents: 10_790 });
+  ui.go("b", "a", { contents: 13_488, restored: 41_209 });
+  assert.equal(ui.window.scrollY, 12_838, "the same footer, on the short page");
+  ui.grow({ contents: 36_434 }, 12_838);
+  assert.equal(ui.window.scrollY, 35_784);
+  ui.grow({ contents: 41_859, below: 250 });
+  assert.equal(ui.window.scrollY, 41_209);
+  assert.equal(ui.room(), 0);
+});
+
+test("comments that never come do not leave an empty foot for ever", () => {
+  const ui = atTheFoot();
+  assert.equal(ui.room(), COMMENTS);
+  ui.expire();
+  assert.ok(ui.settled());
+});
+
+test("a reader deep in a long thread is the router's alone", () => {
+  // 3000 px into the comments nothing of the page itself would be on screen.
+  const deep = tab(new Map(), phone);
+  deep.read(2138, 5138, 4000);
+  deep.go("a", "b", { contents: 2081 });
+  deep.go("b", "a", { contents: 2138, restored: 5138 });
+  assert.ok(deep.settled());
+});
+
+test("the foot of a page this document had not loaded is found too", () => {
+  const storage = new Map();
+  const before = tab(storage, phone);
+  before.read(3788, 3278, COMMENTS);
+  before.go("a", "b", { contents: 11_000 });
+  before.pagehide();
+  const ui = tab(storage, { ...phone, key: "b" });
+  ui.go("b", "a", { contents: 0, restored: 3278 });
+  assert.equal(ui.room(), 0, "an empty page is not a foot");
+  ui.grow({ contents: 3788 });
+  assert.equal(ui.window.scrollY, 3278);
+  ui.grow({ below: COMMENTS });
+  assert.equal(ui.window.scrollY, 3278);
+  assert.equal(ui.room(), 0);
+});
+
+test("a reload keeps the foot; a reload that opens its section does not", () => {
+  for (const reloaded of [true, false]) {
+    const storage = new Map();
+    const before = tab(storage, phone);
+    before.read(2138, 1628, COMMENTS);
+    before.pagehide();
+    const ui = tab(storage, { ...phone, reloaded });
+    ui.stop();
+    // The router's own restore has run, clamped, when the guards mount.
+    ui.read(2138, 1294);
+    ui.stop = ui.start();
+    assert.equal(ui.window.scrollY, reloaded ? 1628 : 1294);
+    assert.equal(holdsReturnedFoot(), reloaded, "the reload's own offset restore stands back");
+    ui.grow({ below: COMMENTS });
+    assert.equal(ui.window.scrollY, reloaded ? 1628 : 1294);
+    assert.equal(ui.room(), 0);
+  }
+});
+
+test("the reader's own input ends the wait, and so does leaving", () => {
+  for (const end of ["input", "leave"]) {
+    const ui = reloadThenBack({ contents: 42_109, y: 30_000, cold: 13_738 });
+    assert.equal(ui.listening(), true);
+    if (end === "input") ui.input();
+    else ui.go("a", "c", { contents: 900 });
+    ui.grow({ contents: 42_109 });
+    assert.deepEqual(ui.scrolls, [], end);
+    assert.ok(ui.settled(), end);
+  }
+});
+
+test("a page left again before it was whole keeps the place the reader had read to", () => {
+  const ui = reloadThenBack({ contents: 42_109, y: 30_000, cold: 13_738 });
+  // The router files the clamped 12838 for this entry as it is left.
+  ui.go("a", "b", { contents: 11_000 });
+  ui.go("b", "a", { contents: 42_109, restored: 12_838 });
+  assert.equal(ui.window.scrollY, 30_000);
+  assert.ok(ui.settled());
+});
+
+test("an offset read on the short page is not carried to the long one", () => {
+  // Left while the annex was still its headings: the chapter's own landing decides.
+  const ui = reloadThenBack({ contents: 13_738, y: 12_000, cold: 13_738 });
+  ui.grow({ contents: 42_109 }, 34_158);
+  assert.deepEqual(ui.scrolls, []);
+  assert.equal(ui.window.scrollY, 34_158);
+});
+
+test("a rotated page, the top, a new entry and a nearer landmark are left alone", () => {
+  assert.ok(reloadThenBack({ contents: 4181, y: 2500, cold: 900, width: 900 }).settled());
+  assert.ok(reloadThenBack({ contents: 4181, y: 0, cold: 900 }).settled());
+  const ui = tab();
+  ui.read(4181, 2500);
+  ui.go("a", "new", { contents: 900 });
+  assert.ok(ui.settled());
+  ui.skip(true);
+  ui.go("new", "a", { contents: 900, restored: 2500 });
+  assert.ok(ui.settled());
+});
+
+test("damaged or blocked storage never stops the page", () => {
+  for (const raw of ["{", "null", "[[1,2]]", '[["a",null,2,3,4]]', "7"]) {
+    const ui = tab(new Map([[LEFT_PLACES_KEY, raw]]));
+    ui.go("b", "a", { contents: 900, restored: 10 });
+    assert.ok(ui.settled(), raw);
+  }
+  const ui = tab();
+  Object.defineProperty(ui.window, "sessionStorage", {
+    get() {
+      throw new Error("blocked");
+    },
+  });
+  ui.read(4181, 2500);
+  assert.doesNotThrow(() => ui.pagehide());
+});
+
+test("the saved places stay few, and the newest are the ones kept", () => {
+  const storage = new Map();
+  const ui = tab(storage);
+  for (let i = 0; i < 80; i++) {
+    ui.read(5000, 100 + i);
+    ui.go(`k${i}`, `k${i + 1}`, { contents: 900 });
+  }
+  ui.pagehide();
+  const saved = JSON.parse(storage.get(LEFT_PLACES_KEY));
+  assert.equal(saved.length, 64);
+  assert.equal(saved.at(-1)[0], "k79");
+  ui.stop();
+  assert.equal(ui.listeners.size + ui.routes.size, 0);
+});

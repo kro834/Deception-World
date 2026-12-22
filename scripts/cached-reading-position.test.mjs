@@ -5,9 +5,12 @@ import test from "node:test";
 import ts from "typescript";
 
 const source = readFileSync("src/components/route-scroll-guards.ts", "utf8");
-const code = ts.transpileModule(source, {
+const compile = (text) => ts.transpileModule(text, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
+const code = compile(source);
+// The other owner of a returned page's offset runs for real beside this one.
+const returnCode = compile(readFileSync("src/lib/route-return-position.ts", "utf8"));
 
 const map = "/world-map?view=timeline#era-main-ep-07";
 const world = "/world#records";
@@ -18,12 +21,18 @@ const inputs = ["pointerdown", "touchstart", "touchmove", "wheel", "keydown", "c
 function mount(path = map, width = 390, beforeMount) {
   const frames = new Map();
   const scrolls = [];
+  const stored = new Map();
   let next = 0;
   const location = new URL(path, "https://example.test");
   const state = { __TSR_key: "original", __TSR_index: 2 };
   const entry = { pathname: location.pathname, href: path, hash: location.hash.slice(1), state };
   const window = Object.assign(new EventTarget(), {
     history: { state: { ...state } }, location, scrollY: 26030, scrollX: 0,
+    setTimeout, clearTimeout,
+    sessionStorage: {
+      getItem: (key) => stored.get(key) ?? null,
+      setItem: (key, value) => stored.set(key, value),
+    },
     innerWidth: width, innerHeight: 699, visualViewport: { scale: 1 },
     getComputedStyle: (element) => element.style,
     requestAnimationFrame(cb) { frames.set(++next, cb); return next; },
@@ -38,6 +47,10 @@ function mount(path = map, width = 390, beforeMount) {
   const timeline = { style: { overflowY: "visible" }, scrollTop: 0 };
   const document = Object.assign(new EventTarget(), {
     documentElement: root, body: { style: {} }, timeline,
+    querySelectorAll: (selector) =>
+      selector === "main"
+        ? [{ offsetHeight: root.scrollHeight, offsetTop: 0, offsetParent: null, getClientRects: () => [{}] }]
+        : [],
     querySelector(selector) {
       if (selector.includes(".wm-timeline")) return this.timeline;
       if (selector.includes("dialog[open]")) return this.dialog;
@@ -46,6 +59,7 @@ function mount(path = map, width = 390, beforeMount) {
   });
   const history = new Set();
   const rendered = new Set();
+  const loading = new Set();
   function subscribe(set, callback) {
     set.add(callback);
     return () => set.delete(callback);
@@ -54,8 +68,8 @@ function mount(path = map, width = 390, beforeMount) {
     state: { resolvedLocation: entry },
     history: { location: entry, subscribe: (fn) => subscribe(history, fn) },
     subscribe(type, fn) {
-      assert.equal(type, "onRendered");
-      return subscribe(rendered, fn);
+      assert.ok(type === "onRendered" || type === "onBeforeLoad", type);
+      return subscribe(type === "onRendered" ? rendered : loading, fn);
     },
   };
   const cleanups = [];
@@ -73,12 +87,19 @@ function mount(path = map, width = 390, beforeMount) {
     },
     "./world/rider-return-state": { readRiderReturn: () => window.rider },
   };
+  const returns = {};
+  new Function("window", "document", "ResizeObserver", "exports", returnCode)(
+    window, document, class { observe() {} disconnect() {} }, returns,
+  );
+  mocks["@/lib/route-return-position"] = returns;
   const api = {};
   new Function("window", "document", "require", "exports", code)(
     window, document, (name) => mocks[name] ?? {}, api,
   );
   beforeMount?.(window);
   api.AppGuards();
+  assert.equal(rendered.size, 1, "the watcher of returned pages stands");
+  assert.equal(loading.size, 1);
   const fire = (name, persisted = true) =>
     window.dispatchEvent(Object.assign(new Event(name), { persisted }));
   const flush = () => {
@@ -87,16 +108,16 @@ function mount(path = map, width = 390, beforeMount) {
       cb();
     }
     assert.equal(frames.size, 0, "no second attempt");
-    assert.equal(rendered.size, 0);
+    assert.equal(rendered.size, 1, "only the watcher of returned pages remains");
     assert.equal(history.size, 1, "only the regular router watcher remains");
     for (const type of [...inputs, "pageshow"]) assert.equal(getEventListeners(window, type).length, 0, type);
   };
   const stop = () => {
     for (const cleanup of cleanups.splice(0)) cleanup?.();
-    assert.equal(frames.size + history.size + rendered.size, 0);
+    assert.equal(frames.size + history.size + rendered.size + loading.size, 0);
     assert.equal(getEventListeners(window, "pagehide").length, 0);
   };
-  return { window, document, timeline, router, entry, flags, fire, flush, scrolls, stop, rendered, history };
+  return { window, document, timeline, router, entry, flags, fire, flush, scrolls, stop, rendered, history, stored };
 }
 
 test("Safari's cached World and timeline visits recover a lost outer position once", () => {
@@ -130,7 +151,9 @@ test("a cached visit never overrides a native position, a render, navigation or 
     index: ({ window }) => { window.history.state.__TSR_index++; },
     hash: ({ window }) => { window.location.hash = "#era-main-ep-06"; },
     selection: ({ window }) => { window.location.search += "&node=other"; },
-    render: ({ rendered }) => { for (const callback of rendered) callback(); },
+    render: ({ rendered, entry }) => {
+      for (const callback of rendered) callback({ fromLocation: entry, toLocation: entry });
+    },
     replace: ({ history, entry }) => {
       const location = { ...entry, state: { ...entry.state, __TSR_key: "new" } };
       for (const callback of history) callback({ action: { type: "REPLACE" }, location });
@@ -161,6 +184,8 @@ test("document rebuilds, detached guards and unrelated routes never schedule a c
     if (mode === "no-key") delete ui.window.history.state.__TSR_key;
     if (mode === "top") ui.window.scrollY = 0;
     ui.fire("pagehide", mode !== "discard");
+    // The place is filed for a later traversal; showing the page again uses none of it.
+    if (mode === "other") assert.equal(JSON.parse([...ui.stored.values()][0])[0][0], "original");
     ui.window.scrollY = 0;
     ui.fire("pageshow", mode !== "fresh");
     if (mode !== "unmount") ui.flush();

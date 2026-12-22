@@ -59,6 +59,10 @@
       > div[data-reading-measured="true"]:not(:focus-within):not([data-cv="off"]) {
       content-visibility: auto;
       contain-intrinsic-block-size: auto var(--reading-block-size);
+      /* The height is exact, so there is nothing to hold the page for. WebKit,
+         holding on to words in a card it had skipped, moved the page 19px each
+         time one came back on the way up. */
+      overflow-anchor: none;
     }
   }
 }

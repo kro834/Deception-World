@@ -182,7 +182,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     // departure position before it (and before any style-affecting flag).
     const pageHeight = root.scrollHeight;
     // Back closes only the room (owner, 2026-12-12); claimed before the lock.
-    const releaseEntry = claimDreamDialogEntry(router);
+    const releaseEntry = claimDreamDialogEntry(router, trigger);
     const releaseScroll = acquireViewportScrollLock({ freezeBody: true });
     // A reload or a different document can save the page on pagehide before
     // our listener runs. Keep the scroll range while the body is fixed.

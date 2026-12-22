@@ -24,6 +24,8 @@ const compiled = ts.transpileModule(
 function setup({ delayBack = false } = {}) {
   const attributes = new Set();
   const timers = [];
+  const frames = [];
+  const body = { name: "body" };
   const entries = [{ href: "/dream-chapter#cast", state: { __TSR_key: "page", __TSR_index: 0 } }];
   let index = 0;
   let now = 0;
@@ -78,17 +80,19 @@ function setup({ delayBack = false } = {}) {
     },
   };
   const exports = {};
+  const document = { body, activeElement: body };
   runInNewContext(compiled, {
     exports,
     window: {},
     Date,
     URLSearchParams,
-    document: {
+    requestAnimationFrame: (callback) => frames.push(callback),
+    document: Object.assign(document, {
       documentElement: {
         setAttribute: (name) => attributes.add(name),
         removeAttribute: (name) => attributes.delete(name),
       },
-    },
+    }),
     setTimeout: (callback, delay) => timers.push({ callback, at: now + delay }) && timers.length,
     clearTimeout: (id) => {
       if (id) timers[id - 1] = null;
@@ -118,6 +122,19 @@ function setup({ delayBack = false } = {}) {
     finishBack: () => pendingBack(),
     get subscriptions() {
       return subscribers.size + rendered.size;
+    },
+    runFrames: () => frames.splice(0).forEach((callback) => callback()),
+    document,
+    /** The card or button a dialog was opened from. */
+    opener(isConnected = true) {
+      const element = {
+        isConnected,
+        focus(options) {
+          assert.equal(options?.preventScroll, true, "the page stays where the reader left it");
+          document.activeElement = element;
+        },
+      };
+      return element;
     },
     /** The router's onRendered for the entry now current (or a stale one). */
     render: (location = history.location) =>
@@ -151,6 +168,50 @@ test("Back closes only the dialog: release forgets the entry without a second st
   ui.runTimers();
   assert.equal(ui.index, 0);
   assert.deepEqual(ui.calls, ["push", "flush", "back"], "only the reader's own Back");
+});
+
+/* 2026-12-17: each dialog leaves focus alone when history closes it, a rule
+   from when Back left the page. Back then dropped a keyboard's place at the top
+   of a 50,000 px page, where × and Escape return it to the opener. */
+test("Back onto the page beneath gives the keyboard its opener back", () => {
+  const ui = setup();
+  const opener = ui.opener();
+  const release = ui.claimDreamDialogEntry(ui.router, opener);
+  ui.browserBack();
+  release();
+  ui.runTimers();
+  assert.equal(ui.document.activeElement, ui.document.body, "after the dossier's own blur");
+  ui.runFrames();
+  assert.equal(ui.document.activeElement, opener);
+});
+
+test("focus is not handed back where the reader has gone on", () => {
+  // A pointer opened the dossier; the card has gone; something else has focus.
+  for (const change of ["pointer", "gone", "taken"]) {
+    const ui = setup();
+    const opener = change === "pointer" ? null : ui.opener(change !== "gone");
+    const elsewhere = {};
+    const release = ui.claimDreamDialogEntry(ui.router, opener);
+    ui.browserBack();
+    release();
+    ui.runTimers();
+    if (change === "taken") ui.document.activeElement = elsewhere;
+    ui.runFrames();
+    assert.equal(ui.document.activeElement, change === "taken" ? elsewhere : ui.document.body);
+  }
+  // The history menu went past the page beneath, or the dialog's own × closed it.
+  for (const leave of ["jump", "close"]) {
+    const ui = setup();
+    const release = ui.claimDreamDialogEntry(ui.router, ui.opener());
+    if (leave === "jump") {
+      ui.entries[0] = { href: "/world", state: { __TSR_key: "other", __TSR_index: 0 } };
+      ui.browserBack();
+    }
+    release();
+    ui.runTimers();
+    ui.runFrames();
+    assert.equal(ui.document.activeElement, ui.document.body, leave);
+  }
 });
 
 test("× or Escape steps back over the entry, so the next Back leaves the page", () => {

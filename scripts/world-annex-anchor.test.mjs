@@ -28,7 +28,7 @@ class Field {
   }
 }
 
-async function land(input, { pending = true, afterReady } = {}) {
+async function land(input, { pending = true, afterReady, focus = "body", focused = [] } = {}) {
   const chunk = Promise.withResolvers();
   const listeners = new Map();
   const landed = [];
@@ -38,10 +38,21 @@ async function land(input, { pending = true, afterReady } = {}) {
   const context = {
     location: { pathname: "/world", hash: "#" + encodeURIComponent(term) },
     document: {
+      activeElement: { matches: (selector) => selector.split(", ").includes(focus) },
       querySelector: (selector) => selector === "[data-annex-pending]" && fallback,
       getElementById(id) {
         if (id === term && fallback) return null;
         return {
+          dataset: {},
+          matches: () => false,
+          addEventListener: (type) => assert.equal(type, "blur"),
+          focus(options) {
+            assert.equal(options?.preventScroll, true);
+            assert.equal(this.tabIndex, -1, "a term is focusable only for its arrival");
+            assert.equal(this.dataset.routeFocus, "true", "and draws no control's ring");
+            assert.equal(landed.at(-1), id, "after its landing");
+            focused.push(id);
+          },
           scrollIntoView() {
             assert.ok(!fallback, "chapter headings alone do not have their final position");
             landed.push(id);
@@ -112,6 +123,25 @@ test("a late World term still lands without reading input or while editing text"
   assert.deepEqual(await land(), [term]);
   const edit = (events) => events.get("keydown")({ key: "ArrowUp", target: new Field() });
   assert.deepEqual(await land(edit), [term]);
+});
+
+/* 2026-12-17: from another page the gate found only the headings, and gave a
+   keyboard the World's own h1, 11,492 px above the person it had landed on. */
+test("a keyboard arrival's focus follows the late landing; no other focus is moved", async () => {
+  for (const focus of ["h1", "main"]) {
+    const focused = [];
+    assert.deepEqual(await land(null, { focus, focused }), [term]);
+    assert.deepEqual(focused, [term], focus);
+  }
+  for (const focus of ["body", "button"]) {
+    const focused = [];
+    await land(null, { focus, focused });
+    assert.deepEqual(focused, [], focus);
+  }
+  const focused = [];
+  const tab = (events) => events.get("keydown")({ key: "Tab" });
+  assert.deepEqual(await land(tab, { focus: "h1", focused }), []);
+  assert.deepEqual(focused, [], "the reader has moved on");
 });
 
 test("the annex may commit its term after the module resolves", async () => {

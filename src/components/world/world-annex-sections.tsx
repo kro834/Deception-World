@@ -239,7 +239,23 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
       }
       return;
     }
-    document.getElementById(pending.id)?.scrollIntoView({ behavior: "instant" });
+    const target = document.getElementById(pending.id);
+    target?.scrollIntoView({ behavior: "instant" });
+    // A keyboard arrival found only the headings here, so the gate gave it the
+    // page's own heading, far above. The next Tab belongs to this entry.
+    if (target && document.activeElement?.matches("h1, main")) {
+      if (!target.matches("a[href],button,summary,[tabindex]")) {
+        // Marked as the gate marks it: a reading position, not a control.
+        target.tabIndex = -1;
+        target.dataset.routeFocus = "true";
+        const release = () => {
+          target.removeAttribute("tabindex");
+          target.removeAttribute("data-route-focus");
+        };
+        target.addEventListener("blur", release, { once: true });
+      }
+      target.focus({ preventScroll: true });
+    }
   }, []);
   const body = (name: Chapter, id: string, title: string) => (
     <Suspense

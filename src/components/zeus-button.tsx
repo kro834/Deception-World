@@ -456,7 +456,8 @@ function pageAvoidanceClasses(root: ParentNode) {
   // short subtrees and case-insensitive quirks mode to the original queries.
   if (root !== document || document.compatMode !== "CSS1Compat") return null;
   const classes = new Set<string>();
-  for (const element of root.querySelectorAll("[class]")) {
+  // The queries leave the far records out, so their classes are not needed.
+  for (const element of queryNear(root, "[class]")) {
     const value = element.getAttribute("class");
     if (!value) continue;
     // Class delimiters use HTML whitespace; SVG className is not a string.
@@ -588,6 +589,42 @@ function readFrameAvoid(pick: (entry: FrameAvoid) => ZeusRect[]) {
   return placed;
 }
 
+/* World's and Dream's records, one long section after another, hold most of
+   their page's elements and no fixed control: one well off the screen has
+   nothing under a spot. A settle therefore asks only the rest of the page.
+   Asking all of it was the longest task of a pause in scrolling: four selector
+   queries over 11 600 elements in Blink, and in WebKit a walk for entrances
+   that also laid out every act the browser had skipped. */
+const ZEUS_RECORD_SECTION = ".world-annex, .dream-section, .dream-annex";
+const ZEUS_RECORD_REACH_PX = 240;
+function queryNear(root: ParentNode, selector: string): HTMLElement[] {
+  const main = root === document ? document.querySelector?.("body > main") : null;
+  const far = new Set(
+    Array.from(main?.children ?? []).filter((section) => {
+      if (!section.matches(ZEUS_RECORD_SECTION)) return false;
+      const { top, bottom } = section.getBoundingClientRect();
+      return bottom < -ZEUS_RECORD_REACH_PX || top > window.innerHeight + ZEUS_RECORD_REACH_PX;
+    }),
+  );
+  if (!main || far.size === 0) return Array.from(root.querySelectorAll<HTMLElement>(selector));
+  const found: HTMLElement[] = [];
+  const add = (part: Element, inside = true) => {
+    if (part.matches(selector)) found.push(part as HTMLElement);
+    if (inside) for (const element of part.querySelectorAll<HTMLElement>(selector)) found.push(element);
+  };
+  add(document.documentElement, false);
+  add(document.body, false);
+  for (const part of document.body.children) {
+    if (part !== main) {
+      add(part);
+      continue;
+    }
+    add(main, false);
+    for (const section of main.children) if (!far.has(section)) add(section);
+  }
+  return found;
+}
+
 /* Words that are not drawn (a closed disclosure's contents) are passed over
    before they are measured. Reading their box lays them out: at the end of
    /world that laid out every closed PROFILE, fetched the Japanese font slices
@@ -638,8 +675,12 @@ function spotAnimations(button: HTMLElement, zones: ZeusRect[]): Animation[] {
   // its box was the largest script cost of a long page (Dream: about a fifth
   // of the main thread while scrolling, 2026-11-29). Pseudo-element animations
   // are left out, as an element's own list leaves them out.
+  // Only a running, clock-timed animation can be an entrance (readEntrance):
+  // the boxes of World's 430 scroll-driven ones, many of them inside closed
+  // disclosures, are not read (2026-12-17).
   if (blinkAnimationList()) {
     for (const animation of document.getAnimations()) {
+      if (animation.timeline !== document.timeline || animation.playState !== "running") continue;
       const effect = animation.effect as KeyframeEffect | null;
       const target = effect?.target;
       if (!effect || !(target instanceof Element) || effect.pseudoElement) continue;
@@ -649,7 +690,7 @@ function spotAnimations(button: HTMLElement, zones: ZeusRect[]): Animation[] {
     }
     return found;
   }
-  for (const element of body.querySelectorAll("*")) {
+  for (const element of queryNear(document, "*")) {
     if (element === button || button.contains(element)) continue;
     if (typeof element.getAnimations !== "function") continue;
     if (!meetsAny(element.getBoundingClientRect(), zones)) continue;
@@ -695,7 +736,7 @@ function readAvoidText(
   const collect = (query: string, accept?: (element: HTMLElement) => boolean) => {
     const selector = query === ZEUS_AVOID_PAGE_TEXT_SELECTOR ? narrowAvoidance(textForPage, classes) : query;
     if (!selector) return;
-    for (const element of root.querySelectorAll<HTMLElement>(selector)) {
+    for (const element of queryNear(root, selector)) {
       if (element === button || button.contains(element)) continue;
       if (!drawn(element)) continue;
       // A title inside a card link is walked once, with the link.
@@ -739,9 +780,7 @@ function readAvoidText(
     for (const word of readFrameAvoid((entry) => entry.words)) {
       if (meetsAny(word, zones)) glyphs.push(word);
     }
-    for (const art of root.querySelectorAll<HTMLElement>(
-      `${ZEUS_AVOID_ART_SELECTOR},${ZEUS_AVOID_TILE_SELECTOR}`,
-    )) {
+    for (const art of queryNear(root, `${ZEUS_AVOID_ART_SELECTOR},${ZEUS_AVOID_TILE_SELECTOR}`)) {
       if (!drawn(art)) continue;
       const box = art.getBoundingClientRect();
       const shown = {
@@ -1615,7 +1654,7 @@ function ZeusButton({
       const selector = shortSearch
         ? `${ZEUS_AVOID_SELECTOR},.quick-search-field input,.quick-search-clear`
         : narrowAvoidance(controlsForPage, classes);
-      const controls = Array.from(selector ? controlRoot.querySelectorAll<HTMLElement>(selector) : [])
+      const controls = (selector ? queryNear(controlRoot, selector) : [])
         .filter((control) => control !== button && !button.contains(control))
         .filter((control) => !(control instanceof HTMLButtonElement && control.disabled))
         // Closed/disconnected controls have no drawn box. Keep the no-option

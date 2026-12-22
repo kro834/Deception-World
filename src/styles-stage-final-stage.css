@@ -476,6 +476,16 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-hero h1 > br
   display: none;
 }
 
+/* Up to here the title needs two lines in its own face (367px of 90vw), but
+   the system face that stands in on a first visit is narrower and fitted one
+   from 380px: the page dropped by a line when the face arrived. The authored
+   break holds both to the same two lines. */
+@media (max-width: 407px) {
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-hero h1 > br {
+    display: initial;
+  }
+}
+
 /* The tagline. */
 html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-hero .rxs-hero-lede {
   max-width: 30em;

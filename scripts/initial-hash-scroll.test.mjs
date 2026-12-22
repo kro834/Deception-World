@@ -86,6 +86,7 @@ function landing(type = "navigate", hash = "#library-main", hiddenCopy = false) 
     useEffect() {},
     useRouterState: ({ select }) => select({ location: window.location }),
     useElementScrollRestoration: () => undefined,
+    reloadedPlace: () => undefined,
     useState: (init) => [typeof init === "function" ? init() : init],
     useRef: (current) => ({ current }),
     useRouter: () => ({}),

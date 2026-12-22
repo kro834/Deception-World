@@ -694,6 +694,19 @@ const browserSuites = [
     localOnly: true,
   },
   {
+    // What is on screen keeps its place while web faces, comments and measured
+    // cards arrive.
+    id: "first-visit-layout",
+    match:
+      /^src\/(?:styles-(?:stage-final-stage|search|discussion|world-common)\.css|components\/(?:discussion\/discussion(?:-shell)?|world\/world-annex)\.tsx)$/,
+    requiresProductionBuild: true,
+    localOnly: true,
+    variants: [
+      { env: { PW_ENGINE: "chromium" } },
+      { suffix: "-webkit", browsers: ["webkit"], env: { PW_ENGINE: "webkit" } },
+    ],
+  },
+  {
     id: "quick-search-recovery",
     browsers: ["chrome", "webkit"],
     match:

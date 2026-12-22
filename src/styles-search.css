@@ -721,6 +721,21 @@
   font-size: 12px;
 }
 
+/* The last hint (Dream) is 5px wider in the system face that stands in on a
+   first visit. At these widths (a 390px iPhone) only the web face fitted it on
+   the second row, and the ring below rose 51px when that face came. The hint
+   may reach into the padding instead, so both faces draw the same two rows. */
+@media (min-width: 386px) and (max-width: 392px) {
+  :is(
+    .world.search-page,
+    html body .world.search-page.search-observatory[data-search-page][data-search-mode]
+  )
+    .search-suggestions:not(.search-recent)
+    > button:last-child {
+    margin-inline-end: -5px;
+  }
+}
+
 .search-active-filter button > span {
   margin-inline-start: 4px;
   color: var(--search-accent);

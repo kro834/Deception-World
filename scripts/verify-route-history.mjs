@@ -76,6 +76,187 @@ async function backAfterCommit(page) {
   assert.equal(await page.evaluate(() => history.state.__TSR_key), key);
 }
 
+const quiet = (page) =>
+  page.waitForFunction(
+    () =>
+      history.state?.__TSR_key &&
+      !document.querySelector(
+        "html[data-loading], html[data-route-cover], html[data-route-scroll-settling], .load-gate",
+      ),
+  );
+
+async function follow(page, href, keyboard = false) {
+  await openMenu(page);
+  await showMenuRow(page, `a[href="${href}"]`);
+  const row = page.locator(`#site-side-panel a[href="${href}"]:visible`).first();
+  if (keyboard) await row.press("Enter");
+  else await row.click();
+}
+
+/** 2026-12-17: reload another page, then go Back. This document has loaded none
+ * of the returned page: the episode opened at its top, and the World at its
+ * footer, carried there by scroll anchoring as 27,000 px mounted above it. */
+async function backToColdPage(page, path, y) {
+  await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded" });
+  await quiet(page);
+  const read = () =>
+    page.evaluate(() => ({
+      y: Math.round(scrollY),
+      height: document.documentElement.scrollHeight,
+      loading: !!document.querySelector("[data-annex-pending]"),
+    }));
+  const rest = async () => {
+    let last = await read();
+    for (let still = 0, left = 80; still < 4 && left > 0; left -= 1) {
+      await page.waitForTimeout(150);
+      const now = await read();
+      still = !now.loading && now.y === last.y && now.height === last.height ? still + 1 : 0;
+      last = now;
+    }
+    return last;
+  };
+  // (The page can still be held at its opening screen: until it takes.)
+  await page.waitForFunction((top) => {
+    scrollTo({ top, behavior: "instant" });
+    return Math.abs(scrollY - top) < 2;
+  }, y);
+  const left = await rest();
+  assert.ok(left.y > 1000, `${path} was read away from its top (${left.y})`);
+  await follow(page, "/library");
+  await page.waitForURL("**/library");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await quiet(page);
+  await page.goBack({ waitUntil: "commit" });
+  await page.waitForURL(new URL(path, base).href);
+  const back = await rest();
+  assert.ok(Math.abs(back.y - left.y) <= 4, `${path}: read to ${left.y}, returned to ${back.y}`);
+  return { path, read: left.y, returned: back.y };
+}
+
+/** 2026-12-17: the router files an offset only for a page that scrolled after its
+ * own first render. Scrolled while the app was still loading, the first page of a
+ * visit on a phone, it came back to its top, on Back and on a reload alike. */
+async function readBeforeTheApp(page, path, how) {
+  const app = Promise.withResolvers();
+  const hold = async (route) => {
+    if (route.request().resourceType() === "script") await app.promise;
+    await route.continue();
+  };
+  await page.route("**/*", hold);
+  await page.goto(new URL(path, base).href, { waitUntil: "commit" });
+  await page.waitForFunction(
+    () =>
+      document.querySelector("main")?.getClientRects().length &&
+      document.documentElement.scrollHeight > innerHeight + 1500,
+  );
+  const y = () => page.evaluate(() => Math.round(scrollY));
+  await page.mouse.move(200, 400);
+  for (let left = 60; left > 0 && (await y()) < 600; left -= 1) {
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(60);
+  }
+  const read = await y();
+  assert.ok(read >= 600, `${path} scrolls before the app is there (${read})`);
+  app.resolve();
+  await quiet(page);
+  await page.locator(".site-discussion").waitFor({ state: "attached" });
+  await page.unroute("**/*", hold);
+  assert.equal(await y(), read, `${path} stays where it was read to as the app takes over`);
+  if (how === "reload") await page.reload({ waitUntil: "domcontentloaded" });
+  else {
+    // The header's own link, pressed raw: nothing here may scroll the page.
+    const link = await page.getByRole("link", { name: "エピソード一覧へ戻る" }).first().boundingBox();
+    await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2);
+    await page.waitForURL("**/world#*");
+    await quiet(page);
+    await page.goBack({ waitUntil: "commit" });
+    await page.waitForURL(new URL(path, base).href);
+  }
+  await quiet(page);
+  await page.locator(".site-discussion").waitFor({ state: "attached" });
+  await page.waitForTimeout(600);
+  assert.ok(Math.abs((await y()) - read) <= 4, `${path}: read to ${read}, ${how} gives ${await y()}`);
+  return { path, how, read, returned: await y() };
+}
+
+/** 2026-12-17: the comments below a page mount once it has arrived. A reader who
+ * followed the link at its foot came back 335 px short on a phone, with that link
+ * off the screen, and stayed there. `end` is where the page's own content ends on
+ * the screen, by layout: an entrance still moves its box on the first frames. */
+async function returnToTheFoot(page, path, next) {
+  await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded" });
+  await quiet(page);
+  await page.locator(".site-discussion").waitFor({ state: "attached" });
+  const install = () =>
+    page.evaluate(() => {
+      window.__foot = () => {
+        const main = [...document.querySelectorAll("main")].find((node) => node.getClientRects().length);
+        if (!main) return null;
+        let end = main.offsetHeight - scrollY;
+        for (let box = main; box; box = box.offsetParent) end += box.offsetTop;
+        return { end: Math.round(end), title: main.querySelector("h1")?.textContent };
+      };
+    });
+  await install();
+  const rest = async (toEnd) => {
+    for (let last = "", still = 0, left = 80; still < 5 && left > 0; left -= 1) {
+      const now = await page.evaluate((down) => {
+        if (down) scrollTo({ top: 1e7, behavior: "instant" });
+        return `${Math.round(scrollY)} ${document.documentElement.scrollHeight}`;
+      }, toEnd);
+      still = now === last ? still + 1 : 0;
+      last = now;
+      await page.waitForTimeout(150);
+    }
+    return page.evaluate(() => window.__foot());
+  };
+  const left = await rest(true);
+  const near = (now, how) =>
+    assert.ok(Math.abs(now.end - left.end) <= 4, `${path}: left with its end at ${left.end}, ${how} at ${now.end}`);
+  // A raw press on the part of the card that shows: locator.click() would scroll the page first.
+  const card = await page.locator(`main a[href="${next}"]:visible`).last().boundingBox();
+  await page.mouse.click(card.x + card.width / 2, card.y + card.height - 40);
+  await page.waitForURL(`**${next}`);
+  await quiet(page);
+  await page.waitForFunction((title) => window.__foot()?.title !== title, left.title);
+  await page.evaluate((title) => {
+    // A frame callback runs before that frame is laid out: the next one sees
+    // the page as the first frame painted it.
+    const look = (seen) => {
+      if (seen) window.__firstFrame = window.__foot();
+      else requestAnimationFrame(() => look(window.__foot()?.title === title));
+    };
+    look(false);
+  }, left.title);
+  await page.goBack({ waitUntil: "commit" });
+  await page.waitForURL(new URL(path, base).href);
+  const back = await rest();
+  near(await page.evaluate(() => window.__firstFrame), "shown again first");
+  near(back, "returned to");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await quiet(page);
+  await install();
+  const reloaded = await rest();
+  near(reloaded, "reloaded to");
+  return { path, left: left.end, back: back.end, reloaded: reloaded.end };
+}
+
+/** A World entry whose chapter mounts after the page still takes the keyboard. */
+async function keyboardToLateEntry(page) {
+  const href = "/world#wa-person-azato";
+  await page.goto(new URL("/library", base).href, { waitUntil: "domcontentloaded" });
+  await quiet(page);
+  await follow(page, href, true);
+  await page.waitForURL(`**${href}`);
+  await page.waitForFunction(() => {
+    const entry = document.getElementById("wa-person-azato");
+    return entry && entry === document.activeElement;
+  });
+  const top = await page.evaluate(() => document.activeElement.getBoundingClientRect().top);
+  assert.ok(top >= 0 && top < page.viewportSize().height, `the focused entry is on screen (${top})`);
+  return { href, top: Math.round(top) };
+}
+
 try {
   for (const viewport of [
     { name: "desktop", width: 1280, height: 800 },
@@ -151,6 +332,35 @@ try {
       viewport: viewport.name,
       check: "same-page menu aligns the section without a cover",
       top: landing,
+    });
+
+    for (const [path, y] of [
+      ["/world/ep/07", 2500],
+      ["/world", 11_000],
+      ["/world", 30_000],
+    ]) {
+      results.push({
+        viewport: viewport.name,
+        check: "Back after a reload returns to the reading place",
+        ...(await backToColdPage(page, path, y)),
+      });
+    }
+    for (const how of ["Back", "reload"]) {
+      results.push({
+        viewport: viewport.name,
+        check: "a page scrolled before the app was there keeps its place",
+        ...(await readBeforeTheApp(page, "/world/ep/07", how)),
+      });
+    }
+    results.push({
+      viewport: viewport.name,
+      check: "Back and a reload return to the foot of a page before its comments are there",
+      ...(await returnToTheFoot(page, "/riders/saga", "/riders/realm")),
+    });
+    results.push({
+      viewport: viewport.name,
+      check: "keyboard focus reaches a World entry that mounts after the page",
+      ...(await keyboardToLateEntry(page)),
     });
     await context.close();
   }

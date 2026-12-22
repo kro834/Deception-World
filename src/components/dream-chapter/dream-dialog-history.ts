@@ -81,6 +81,15 @@ function holdRouterScroll(
   });
 }
 
+// The dossier lets go of its opener in the next frame: ask after it.
+function returnFocus(opener?: HTMLElement | null) {
+  if (!opener) return;
+  requestAnimationFrame(() => {
+    if (opener.isConnected && document.activeElement === document.body)
+      opener.focus({ preventScroll: true });
+  });
+}
+
 type RouterLike = {
   history: Partial<DreamHistory>;
   subscribe?: (event: "onRendered", listener: (event: RenderedEvent) => void) => () => void;
@@ -172,8 +181,11 @@ function rememberDialogReturn(
  * files the reader's offset for the entry beneath as this push leaves it.
  * The returned release takes "navigation" when a link inside the dialog
  * closed it (that link's destination now sits above the entry).
+ * `opener` gets focus back when Back closes the dialog onto the page it was
+ * opened from, as × and Escape return it; each dialog leaves focus alone on a
+ * traversal, which may have gone somewhere else.
  */
-export function claimDreamDialogEntry(router: RouterLike) {
+export function claimDreamDialogEntry(router: RouterLike, opener?: HTMLElement | null) {
   const history = router.history;
   if (!usable(history)) return () => {};
   claims += 1;
@@ -225,7 +237,10 @@ export function claimDreamDialogEntry(router: RouterLike) {
       ownToken = null;
       closedTokens.add(token);
       if (entryToken(history) !== token) {
+        // Back already left it.
         if (!returning?.matches(history.location)) returning?.finish(false);
+        if (pushedFrom.has(token) && pushedFrom.get(token) === stateOf(history)?.__TSR_key)
+          returnFocus(opener);
         return;
       }
       holdRouterScroll(
