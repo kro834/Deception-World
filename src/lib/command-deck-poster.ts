@@ -154,8 +154,19 @@ export function commandDeckArtworkSizes(width: number, height: number) {
             `(max-width: ${narrow}px) and (orientation: portrait)${sharp} min(${column}, max(${bay(before, 325)}, min(${cap}, ${bay(after, 360)})))`,
         ),
       );
+  // The wide stage and the upright tablet, as in the last two blocks of the
+  // stylesheet. World's print fills the height; its bay is 3:4 at the widest.
+  const bayRatio = Math.min(ratio, 0.75);
+  const wide = worldPrint
+    ? `min(36.8vw, 717px, calc(${+(100 * bayRatio).toFixed(2)}svh - ${Math.ceil(196 * bayRatio)}px))`
+    : `min(52.8vw, 1028px, calc(${+(100 * ratio).toFixed(2)}svh - ${px(336)}))`;
+  const upright = worldPrint
+    ? `min(42vw, clamp(${px(240)}, ${svh(56)}, ${px(570)}))`
+    : `min(92vw, ${+(69 * ratio).toFixed(2)}vw, clamp(${px(240)}, ${withReserve(562)}, ${px(700)}))`;
   return [
     `(min-width: 560px) and (orientation: landscape) and (max-height: 500px) min(44vw, clamp(${px(96)}, ${svh(32)}, ${px(150)}))`,
+    `(min-width: 1000px) and (orientation: landscape) and (min-height: 660px) ${wide}`,
+    `(min-width: 660px) and (orientation: portrait) ${upright}`,
     ...taller,
     `(max-width: 359px) and (orientation: portrait) min(90vw, ${bay(583, 325)})`,
     `(max-width: 659px) min(90vw, ${bay(556, 325)})`,

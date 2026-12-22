@@ -698,38 +698,49 @@ body:has(.command-deck) {
    === Wave-11 Celestial Astrolabe Engraving, Specular Rim & Tactile Polish ===
    ========================================================================== */
 
+/* The orbits behind the print: one disc centred on it, so a turn on a change
+   of work shows no corner. */
 .command-deck::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
+  top: calc(var(--orbit-y, 17rem) - 32rem);
+  left: calc(var(--orbit-x, 50%) - 32rem);
   z-index: -1;
-  height: min(980px, 118svh);
+  width: 64rem;
+  height: 64rem;
+  border-radius: 50%;
   pointer-events: none;
   background:
     radial-gradient(
-      circle at 73% 34%,
+      circle,
       transparent 16.5rem,
       rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.24) 16.56rem 16.66rem,
-      transparent 16.76rem
-    ),
-    radial-gradient(
-      circle at 73% 34%,
-      transparent 23.5rem,
+      transparent 16.76rem 23.5rem,
       rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.2) 23.56rem 23.66rem,
-      transparent 23.76rem
-    ),
-    radial-gradient(
-      circle at 73% 34%,
-      transparent 31rem,
+      transparent 23.76rem 31rem,
       rgb(var(--w10-scene-tertiary-rgb, 255 95 200) / 0.15) 31.06rem 31.14rem,
       transparent 31.24rem
     ),
     radial-gradient(
-      ellipse 64% 46% at 73% 32%,
+      closest-side,
       rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.18) 0%,
       rgb(var(--w10-scene-secondary-rgb, 240 207 134) / 0.08) 46%,
       transparent 74%
     );
+}
+
+@media (min-width: 660px) {
+  .command-deck {
+    --orbit-x: 73%;
+    --orbit-y: 26rem;
+  }
+}
+
+@media (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) {
+  .command-deck {
+    --orbit-x: 78%;
+    --orbit-y: 50svh;
+  }
 }
 
 .command-deck-art-controls,
@@ -1148,7 +1159,6 @@ html:not([data-world-effects="economy"]) .command-deck-chapter-links a {
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   html:not([data-world-effects="economy"]) .command-deck::before {
-    transform-origin: 73% 34%;
     transform: rotate(var(--w10-astrolabe-angle, 16deg)) scale(var(--w10-astrolabe-scale, 1));
     transition: transform 920ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1));
   }

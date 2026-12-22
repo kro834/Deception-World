@@ -228,8 +228,11 @@
     margin-block-start: clamp(14px, 1.7vw, 26px);
   }
 
+  /* The three titles share a base line under the line of time. */
   .command-deck-chrono-card > strong {
     grid-row: 4;
+    align-self: end;
+    align-self: last baseline;
     font-size: clamp(16px, 1.5vw, 25px);
   }
 
@@ -413,6 +416,11 @@
 .command-deck-destinations .command-deck-lab-link > span {
   padding: 90px 14px 13px;
   font-size: clamp(23px, 3vw, 48px);
+}
+
+/* The canvas projection stays under the tile's shade. */
+.command-deck-destinations .command-deck-html-projection {
+  z-index: 0;
 }
 
 .command-deck-destinations svg {

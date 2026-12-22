@@ -15,7 +15,7 @@
 }
 
 .command-deck-main {
-  gap: clamp(22px, 4.5vw, 64px);
+  gap: clamp(64px, 8.4vw, 148px);
 }
 
 /* ---- Header: a ring sigil and quiet navigation ------------------------------ */
