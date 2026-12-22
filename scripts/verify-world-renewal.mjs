@@ -20,12 +20,15 @@ async function verifyCompactMap(page) {
   assert.ok(await svg.locator(".wm-node").last().evaluate((node) => document.activeElement === node));
   const total = await page.locator(".wm-detail li").count();
   const next = page.getByRole("button", { name: "次の接続", exact: true });
-  assert.ok(total > 4, "the selected record exercises multiple graph pages");
+  assert.ok(total > 7, "the selected record exercises multiple graph pages");
+  // The dial holds seven records (2026-12-17). Its last turn is full too, so it
+  // can repeat some: each page must show exactly the records its status names.
   const seen = new Set();
-  for (let start = 0; start < total; start += 4) {
+  const order = [];
+  for (let start = 0; seen.size < total; start = Math.min(start + 7, total - 7)) {
     await page
       .getByRole("status", { name: "" })
-      .filter({ hasText: `接続 ${start + 1}–` })
+      .filter({ hasText: `接続 ${start + 1}–${start + 7} / ${total}` })
       .waitFor();
     const points = await svg.locator(".wm-node:not(.is-selected)").evaluateAll((nodes) =>
       nodes.map((node) => {
@@ -46,8 +49,8 @@ async function verifyCompactMap(page) {
         };
       }),
     );
-    assert.equal(points.length, Math.min(4, total - start));
-    for (const point of points) {
+    assert.equal(points.length, 7);
+    for (const [index, point] of points.entries()) {
       assert.equal(point.label, point.title, `complete form or record name: ${point.title}`);
       if (point.title.includes("エクスプリームサーガ"))
         assert.ok(
@@ -55,7 +58,11 @@ async function verifyCompactMap(page) {
           point.lines.join(" / "),
         );
       assert.ok(point.fits && point.font >= 12, `readable at 320px: ${point.title}`);
-      assert.ok(!seen.has(point.id), point.id);
+      if (start + index < order.length) assert.equal(point.id, order[start + index]);
+      else {
+        assert.ok(!seen.has(point.id), point.id);
+        order.push(point.id);
+      }
       seen.add(point.id);
     }
     if (seen.size < total) await next.click();
@@ -146,6 +153,35 @@ try {
   };
   const overlaps = await page.locator(".wm-canvas svg").evaluate(drawnOverlaps);
   assert.deepEqual(overlaps, [], "default graph labels overlap");
+  // A row is its own record's from end to end, even where the curved orbit
+  // brings another row's disc closer (2026-12-17).
+  const row = page.locator('.wm-node[data-node-id="form:saga:multi"]');
+  await row.locator("rect").evaluate((rect) => rect.scrollIntoView({ block: "center", behavior: "instant" }));
+  const far = await row.locator("rect").evaluate((rect) => {
+    const box = rect.getBoundingClientRect();
+    return { x: box.left + 3, y: box.bottom - 1.5 };
+  });
+  await page.mouse.click(far.x, far.y);
+  await page.waitForFunction(() => document.querySelector(".wm-node.is-selected")?.dataset.nodeId !== "person:yuma");
+  assert.equal(await page.locator(".wm-node.is-selected").getAttribute("data-node-id"), "form:saga:multi");
+  const centred = (id) =>
+    page.waitForFunction((want) => document.querySelector(".wm-node.is-selected")?.dataset.nodeId === want, id);
+  const moving = () =>
+    page.locator(".wm-canvas svg").evaluate((svg) =>
+      svg.getAnimations({ subtree: true }).map((a) => a.transitionProperty ?? "flight"));
+  await page.goBack();
+  await centred("person:yuma");
+  // The press feedback must not ease a record's place under its own flight.
+  assert.ok(!(await moving()).includes("transform"), "a pressed record slides under its flight");
+  // Let the press and the hover settle, then fly there and back without them.
+  await page.mouse.move(2, 2);
+  await page.waitForTimeout(1500);
+  await page.goForward();
+  await centred("form:saga:multi");
+  await page.goBack();
+  // The flight back is still under way here: a new size must land it.
+  await centred("person:yuma");
+  assert.ok((await moving()).includes("flight"), "the graph flies back");
   await page.setViewportSize({ width: 1014, height: 768 });
   const edgeLabels = page.locator(".wm-canvas[data-compact=false] svg");
   await page.waitForFunction(() => {

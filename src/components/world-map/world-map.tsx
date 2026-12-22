@@ -9,7 +9,20 @@ import {
 } from "react";
 import { defaultStringifySearch, useRouter } from "@tanstack/react-router";
 import { watchMapHistory, type MapView } from "./world-map-history";
-import { compactMap, layoutWorldMap, mapLabel } from "./world-map-layout";
+import {
+  compactMap,
+  dialEnd,
+  dialLabelY,
+  dialPlace,
+  dialSlots,
+  dialSpoke,
+  groupRecords,
+  layoutWorldMap,
+  nameSeams,
+  sceneOf,
+  type MapGroup,
+} from "./world-map-layout";
+import { flyToCentre, landMap, stillMap, turnDial, type MapScene } from "./world-map-motion";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { GuardedLink } from "@/components/load-gate";
@@ -28,6 +41,7 @@ import {
   worldMapEpisodeHref,
   worldMapLabHref,
   type ChronoPreset,
+  type MapEdge,
   type MapKind,
   type MapNode,
 } from "@/lib/world-map-data";
@@ -93,7 +107,10 @@ const EARLY_MAP_CONTROLS = `{
 }`;
 
 const CENTER: MapView = { x: 0, y: 0, zoom: 1 };
-const COMPACT_PAGE_SIZE = 4;
+// The canvas of a 1440px window, so the first render there is already in place.
+const FIRST_SIZE = { width: 912, height: 558 };
+// A finger moves the dial by one record every so many pixels.
+const DIAL_DRAG = 54;
 
 // Search inputs strip line breaks. Preserve word boundaries in shared queries
 // and don't mistake that presentation change for an edit during hydration.
@@ -178,8 +195,21 @@ function rowPortrait(node: MapNode) {
   return undefined;
 }
 
-/** An event's work (its episode), so a work's records read as one run. */
-const workOf = (node: MapNode) => (node.kind === "event" ? node.id.split(":")[1] : undefined);
+type LinkGroup = MapGroup & { links: { edge: MapEdge; other: MapNode }[] };
+
+/** The picture a 26-64px disc needs. The forms have the archive's own 240px
+ * chips; a 480px card file would weigh five times as much here. */
+function discImage(node: MapNode) {
+  const art = rowPortrait(node)?.src;
+  if (!art) return undefined;
+  return art.startsWith("/archive-media/thumbs/") ? { src: art } : recordImage(art, "row");
+}
+
+/** An SVG image takes one file: the one the lists load for the same record. */
+function discFile(node: MapNode) {
+  const image = discImage(node);
+  return image && "srcSet" in image ? image.srcSet?.split(/[\s,]/)[0] || image.src : image?.src;
+}
 
 /** A connection's tone, by its kind of link. */
 const LINK_TONE: Record<string, string> = {
@@ -195,13 +225,38 @@ const LINK_TONE: Record<string, string> = {
   時代横断: "bridge",
 };
 
+/** A title whose work already stands over its group: 来訪 · 05 shows 05 and
+ * keeps the rest for assistive technology. */
+function GroupedTitle({ node }: { node: MapNode }) {
+  const scene = sceneOf(node);
+  if (!scene) return nameSeams(node.title);
+  return (
+    <>
+      <span className="wm-unseen">{scene.title} · </span>
+      {scene.no}
+    </>
+  );
+}
+
+/** Events stand work by work; every other shelf is one untitled run. */
+type IndexRun = { key: string; title?: string; nodes: MapNode[] };
+const worksOf = (kind: string, nodes: MapNode[]): IndexRun[] =>
+  kind === "event" ? groupRecords(nodes) : [{ key: "all", nodes }];
+
+/** The picture of the work an event belongs to. */
+function WorkSigil({ node }: { node: MapNode }) {
+  const work = sceneOf(node)?.work;
+  const chapter = WORLD_MAP_NODES.find((n) => n.id === `chapter:${work}`);
+  return chapter ? <IndexSigil node={chapter} /> : null;
+}
+
 function IndexSigil({ node }: { node: MapNode }) {
-  const art = rowPortrait(node)?.src;
+  const art = discImage(node);
   return (
     <i className="wm-index-sigil" data-kind={node.kind} aria-hidden="true">
       {art ? (
         <img
-          {...recordImage(art, "row")}
+          {...art}
           alt=""
           loading="lazy"
           decoding="async"
@@ -212,12 +267,12 @@ function IndexSigil({ node }: { node: MapNode }) {
   );
 }
 
-const KIND_OPTICS: Record<MapKind, { stroke: string; hi: string }> = {
-  person: { stroke: "#7ae8ff", hi: "#d8f8ff" },
-  organization: { stroke: "#f0c488", hi: "#ffecd0" },
-  form: { stroke: "#c6b2ff", hi: "#ece4ff" },
-  event: { stroke: "#8ec5ff", hi: "#dceeff" },
-  chapter: { stroke: "#e6cfa4", hi: "#fff3dc" },
+const KIND_LIGHT: Record<MapKind, string> = {
+  person: "#7ae8ff",
+  organization: "#f0c488",
+  form: "#c6b2ff",
+  event: "#8ec5ff",
+  chapter: "#e6cfa4",
 };
 
 function hexPoints(radius: number): string {
@@ -227,43 +282,31 @@ function hexPoints(radius: number): string {
   }).join(" ");
 }
 
-function renderNodeGlyph(kind: MapKind, isCenter: boolean) {
-  if (kind === "person") {
-    return (
-      <g className="wm-node-glyph" aria-hidden="true">
-        <circle className="wm-node-pip" r={isCenter ? 4.5 : 2.6} />
-      </g>
+/** The kind's own mark, for a record without a picture. */
+function renderNodeGlyph(kind: MapKind, radius: number) {
+  const s = Number((radius * 0.44).toFixed(2));
+  const mark =
+    kind === "person" ? (
+      <circle className="wm-node-pip" r={s * 0.62} />
+    ) : kind === "organization" ? (
+      <polygon className="wm-node-plate" points={hexPoints(s)} />
+    ) : kind === "form" ? (
+      <polygon className="wm-node-plate" points={`0,${-s} ${s},0 0,${s} ${-s},0`} />
+    ) : kind === "chapter" ? (
+      <rect
+        className="wm-node-plate"
+        x={-s * 0.76}
+        y={-s * 0.9}
+        width={s * 1.52}
+        height={s * 1.8}
+        rx="1.5"
+      />
+    ) : (
+      <path className="wm-node-tick" d={`M0 ${-s}V${s}M${-s} 0H${s}`} />
     );
-  }
-  if (kind === "organization") {
-    const outer = isCenter ? 15 : 6;
-    return (
-      <g className="wm-node-glyph" aria-hidden="true">
-        <polygon className="wm-node-plate" points={hexPoints(outer)} />
-      </g>
-    );
-  }
-  if (kind === "form") {
-    const s = isCenter ? 15 : 6;
-    return (
-      <g className="wm-node-glyph" aria-hidden="true">
-        <polygon className="wm-node-plate" points={`0,${-s} ${s},0 0,${s} ${-s},0`} />
-      </g>
-    );
-  }
-  if (kind === "chapter") {
-    const w = isCenter ? 10.5 : 4.4;
-    const h = isCenter ? 12.5 : 5.2;
-    return (
-      <g className="wm-node-glyph" aria-hidden="true">
-        <rect className="wm-node-plate" x={-w} y={-h} width={w * 2} height={h * 2} rx="1.5" />
-      </g>
-    );
-  }
-  const tick = isCenter ? 11 : 4.8;
   return (
     <g className="wm-node-glyph" aria-hidden="true">
-      <path className="wm-node-tick" d={`M0 ${-tick}V${tick}M${-tick} 0H${tick}`} />
+      {mark}
     </g>
   );
 }
@@ -392,20 +435,26 @@ export function WorldMap({
     for (const item of queryMatches) counts[item.kind] = (counts[item.kind] ?? 0) + 1;
     return counts;
   }, [queryMatches]);
-  // Keep the archive order even when a search ranks its results differently.
-  const neighborhood = useMemo(() => {
+  // Group by group, in the archive's order inside each, even when a search
+  // ranks its results differently.
+  const groups = useMemo(() => {
     const matches = new Set(results.map((item) => item.id));
-    return WORLD_MAP_NODES.filter((item) => neighbors.has(item.id) && matches.has(item.id));
+    return groupRecords(
+      WORLD_MAP_NODES.filter((item) => neighbors.has(item.id) && matches.has(item.id)),
+    );
   }, [neighbors, results]);
+  const neighborhood = useMemo(() => groups.flatMap((group) => group.nodes), [groups]);
   const [camera, setCamera] = useState({ node: selected.id, view: CENTER });
   const view = camera.node === selected.id ? camera.view : CENTER;
-  const [size, setSize] = useState({ width: 1000, height: 720 });
+  const [size, setSize] = useState(FIRST_SIZE);
   const compact = compactMap(size);
+  // `page` is how far the phone's dial is turned: the first record on it.
   const [shelf, setShelf] = useState({ node: selected.id, q, kind, page: 0 });
-  const pageCount = Math.ceil(neighborhood.length / COMPACT_PAGE_SIZE);
+  const slots = dialSlots(size);
+  const lastPage = Math.max(0, neighborhood.length - slots);
   const page =
     shelf.node === selected.id && shelf.q === q && shelf.kind === kind
-      ? Math.min(shelf.page, Math.max(0, pageCount - 1))
+      ? Math.min(shelf.page, lastPage)
       : 0;
 
   // Snapshot the rendered graph, never the transient transform of a drag.
@@ -455,6 +504,8 @@ export function WorldMap({
       const height = Math.round(box.height);
       const { size: last, node, q, kind, view } = graph.current;
       if (!width || !height || (last.width === width && last.height === height)) return;
+      // A flight under way is aimed at the old size's places.
+      landMap(svg);
       const fit = fitToCanvas(view, { width, height });
       if (fit !== view) setCamera({ node, view: fit });
       const active = document.activeElement;
@@ -463,7 +514,8 @@ export function WorldMap({
         // Keep the same keyed SVG node mounted when its ring becomes pages.
         if (!compactMap(last) && compactMap({ width, height }) && svg.contains(active)) {
           const index = [...svg.querySelectorAll(".wm-node")].indexOf(active) - 1;
-          if (index >= 0) setShelf({ node, q, kind, page: Math.floor(index / COMPACT_PAGE_SIZE) });
+          const step = dialSlots({ width, height });
+          if (index >= 0) setShelf({ node, q, kind, page: index - (index % step) });
         }
       }
       setSize({ width, height });
@@ -477,13 +529,134 @@ export function WorldMap({
       if (!observer) window.removeEventListener("resize", measure);
     };
   }, [isMap]);
-  const pageScroll = compact && view.zoom <= 1;
-  const start = page * COMPACT_PAGE_SIZE;
-  const { graphWidth, graphHeight, orbitTracks, points, labelPx, labelPlan } = useMemo(() => {
-    const visible = compact ? neighborhood.slice(start, start + COMPACT_PAGE_SIZE) : neighborhood;
-    return layoutWorldMap([selected, ...visible], size, isMap);
-  }, [compact, isMap, neighborhood, selected, size, start]);
+  // At fit scale a finger scrolls the page past the graph, in both layouts.
+  const pageScroll = view.zoom <= 1;
+  const layout = useMemo(
+    () => layoutWorldMap([selected, ...neighborhood], size, page),
+    [neighborhood, page, selected, size],
+  );
+  const { origin, dial } = layout;
+
+  // While the dial turns every neighbour is mounted and moved directly; at
+  // rest only the records on it are. `to` is missing while a finger holds it.
+  const dialKey = [selected.id, kind, q, size.width, size.height].join("|");
+  const [turn, setTurn] = useState<{ key: string; to?: number } | null>(null);
+  const turning = turn?.key === dialKey && dial && pageScroll ? turn : null;
+  const dialAt = useRef(0);
+  const dialParts = useRef<{ node: Element; edge: Element; text: Element | null; lines: number }[]>(
+    [],
+  );
+  const points = useMemo(
+    () => (turning ? layout.points : layout.points.filter((p) => p.opacity > 0)),
+    [layout, turning],
+  );
   const pointById = useMemo(() => new Map(points.map((p) => [p.id, p])), [points]);
+  const paintDial = useCallback(
+    (at: number) => {
+      dialAt.current = at;
+      if (!dial) return;
+      dialParts.current.forEach(({ node, edge, text, lines }, index) => {
+        const place = dialPlace(dial, index, at);
+        const visibility = place.opacity ? "visible" : "hidden";
+        node.setAttribute("visibility", visibility);
+        edge.setAttribute("visibility", visibility);
+        if (!place.opacity) return;
+        node.setAttribute("transform", `translate(${place.x} ${place.y})`);
+        node.setAttribute("opacity", String(place.opacity));
+        edge.setAttribute("d", dialSpoke(place.x, place.y));
+        edge.setAttribute("opacity", String(place.opacity));
+        text?.setAttribute("y", String(dialLabelY(dial.r, lines, place.above)));
+        text?.setAttribute("opacity", String(place.words));
+      });
+    },
+    [dial],
+  );
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!turning || !svg) return;
+    const edges = svg.querySelectorAll(".wm-edge");
+    dialParts.current = Array.from(svg.querySelectorAll(".wm-node:not(.is-selected)"), (node, i) => {
+      const text = node.querySelector("text");
+      return { node, edge: edges[i], text, lines: text?.childElementCount ?? 1 };
+    });
+    paintDial(dialAt.current);
+    const { to } = turning;
+    if (to === undefined) return;
+    const rest = () => {
+      if (svg.contains(document.activeElement)) graphFocus.current = document.activeElement;
+      setShelf({ node: selected.id, q, kind, page: to });
+      setTurn(null);
+    };
+    if (stillMap()) rest();
+    else return turnDial(dialAt.current, to, paintDial, rest);
+  }, [kind, paintDial, q, selected.id, turning]);
+  useLayoutEffect(() => {
+    // React only writes what changed since its own last render. After a turn,
+    // finished or not, put every record exactly where this render has it.
+    if (turning || !dialParts.current.length) return;
+    dialParts.current = [];
+    const nodes = svgRef.current?.querySelectorAll(".wm-node");
+    const edges = svgRef.current?.querySelectorAll(".wm-edge");
+    points.forEach((p, i) => {
+      const text = nodes?.[i]?.querySelector("text");
+      nodes?.[i]?.setAttribute("transform", `translate(${p.x} ${p.y})`);
+      text?.setAttribute("y", String(p.label.y));
+      if (i) edges?.[i - 1]?.setAttribute("d", p.edge);
+      for (const part of [nodes?.[i], text, i ? edges?.[i - 1] : undefined]) {
+        part?.removeAttribute("opacity");
+        part?.removeAttribute("visibility");
+      }
+    });
+  }, [points, turning]);
+  const spin = useRef<{
+    pointerId: number;
+    x: number;
+    from: number;
+    moved: boolean;
+    last: number;
+    time: number;
+    speed: number;
+  } | null>(null);
+  const spun = useRef(false);
+  // A turn belongs to one neighbourhood at one size.
+  useEffect(
+    () => () => {
+      spin.current = null;
+      setTurn(null);
+    },
+    [dialKey],
+  );
+
+  // The neighbours' pictures wait until the graph is in view and the page has
+  // settled; until then their discs wear the kinds' marks, as they do before
+  // hydration.
+  const [pictured, setPictured] = useState(false);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || pictured) return;
+    let timer = 0;
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      seen.disconnect();
+      timer = window.setTimeout(() => setPictured(true), 250);
+    });
+    seen.observe(svg);
+    return () => {
+      seen.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [isMap, pictured]);
+
+  // One change of centre, played once over the committed graph.
+  const scene = useRef<MapScene | null>(null);
+  useLayoutEffect(() => {
+    const before = scene.current;
+    const now = { centre: selected.id, view, layout };
+    scene.current = isMap && svgRef.current ? now : null;
+    if (before && svgRef.current && before.centre !== selected.id)
+      flyToCentre(svgRef.current, before, now);
+  }, [isMap, layout, selected.id, view]);
+
   const drag = useRef<{
     pointerId: number;
     start: DOMPoint;
@@ -517,18 +690,22 @@ export function WorldMap({
 
   // The viewBox uses rounded measurements. Allow for the half pixel lost at
   // either dimension so the transparent tap target is at least 44 CSS px.
-  const hitUnit = Math.min((size.width - 0.5) / graphWidth, (size.height - 0.5) / graphHeight);
+  const hitUnit = Math.min((size.width - 0.5) / size.width, (size.height - 0.5) / size.height);
   const hitRadius = (base: number) => Math.max(base, 22 / (hitUnit * view.zoom));
   const nearestNodeId = (
     event: { clientX: number; clientY: number; detail: number; target: EventTarget },
     own: string,
   ) => {
-    if (event.detail === 0 || !(event.target as Element).classList?.contains("wm-node-hit")) {
-      return own;
-    }
+    // Only the dial's round targets can overlap. A desktop row is its own
+    // record's from end to end, however close another row's disc may be.
+    if (event.detail === 0 || !(event.target as Element).matches("circle.wm-node-hit")) return own;
     let best = own;
     let bestDistance = Infinity;
+    landMap(svgRef.current);
     for (const node of svgRef.current?.querySelectorAll<SVGGElement>(".wm-node") ?? []) {
+      // While the dial turns, a record leaving it can no longer be chosen.
+      if (node.getAttribute("visibility") === "hidden") continue;
+      if (Number(node.getAttribute("opacity") ?? 1) < 0.5) continue;
       const disc = node.querySelector(".wm-node-disc")?.getBoundingClientRect();
       if (!disc) continue;
       const distance = Math.hypot(
@@ -556,6 +733,23 @@ export function WorldMap({
   );
 
   const connections = WORLD_MAP_EDGES.filter((e) => e.from === selected.id || e.to === selected.id);
+  // The graph's own groups and order, whatever the filters leave on the graph.
+  // Groups of one kind and one relation share the line that says so.
+  const linkRuns: { relation?: string; kind: MapKind; groups: LinkGroup[] }[] = [];
+  for (const group of groupRecords(WORLD_MAP_NODES.filter((n) => neighbors.has(n.id)))) {
+    const links = group.nodes.flatMap((other) =>
+      connections
+        .filter((edge) => edge.from === other.id || edge.to === other.id)
+        .map((edge) => ({ edge, other })),
+    );
+    const relation = links.every(({ edge }) => edge.label === links[0].edge.label)
+      ? links[0].edge.label
+      : undefined;
+    const run = linkRuns.at(-1);
+    if (run && relation && run.relation === relation && run.kind === group.kind)
+      run.groups.push({ ...group, links });
+    else linkRuns.push({ relation, kind: group.kind, groups: [{ ...group, links }] });
+  }
   const choose = (id: string, focusDetail = false) => {
     commitQuery();
     requestedEraJump.current = null;
@@ -623,9 +817,22 @@ export function WorldMap({
     if (ready) jumpToEra(preset.eraId);
   };
   const changePage = (next: number) => {
-    if (next < 0 || next >= pageCount) return;
-    setShelf({ node: selected.id, q, kind, page: next });
+    const to = Math.max(0, Math.min(lastPage, next));
+    if (!turning && to === page) return;
+    if (!turning) dialAt.current = page;
+    setTurn({ key: dialKey, to });
     setCamera({ node: selected.id, view: CENTER });
+  };
+  const releaseDial = () => {
+    const held = spin.current;
+    spin.current = null;
+    if (!held?.moved || !dial) return;
+    const svg = svgRef.current;
+    if (svg?.hasPointerCapture(held.pointerId)) svg.releasePointerCapture(held.pointerId);
+    // A flick carries on for a moment in its own direction.
+    const carry = performance.now() - held.time < 90 ? held.speed * 170 : 0;
+    const to = Math.max(0, Math.min(dialEnd(dial), Math.round(dialAt.current + carry)));
+    setTurn({ key: dialKey, to });
   };
   const returnToWorkspace = () => {
     const host = isTimeline ? timelineRef.current : indexRef.current;
@@ -643,6 +850,7 @@ export function WorldMap({
   const revealNode = (target: SVGGElement) => {
     cancelPan();
     const svg = svgRef.current;
+    landMap(svg);
     const scale = svg?.getScreenCTM()?.a;
     if (!svg || !scale) return;
     const bounds = svg.getBoundingClientRect();
@@ -684,11 +892,13 @@ export function WorldMap({
     if (target === document.activeElement) revealNode(target);
     else target.focus({ preventScroll: true });
   };
-  const selectedOptic = KIND_OPTICS[selected.kind];
-  // Reuse the small picture from the directory only for the central record.
-  // All surrounding nodes keep the compact glyphs, including before hydration.
-  const portrait = isMap ? rowPortrait(selected)?.src : undefined;
-  const portraitRadius = compact ? 17 : 25;
+  // A record's own spoke answers when its row does.
+  const lightEdge = (node: SVGGElement, on: boolean) =>
+    svgRef.current
+      ?.querySelector(`.wm-edge[data-edge="${CSS.escape(node.dataset.nodeId ?? "")}"]`)
+      ?.classList.toggle("is-lit", on);
+  const light = KIND_LIGHT[selected.kind];
+  const hub = layout.points[0];
   const isFiltering = Boolean(q.trim()) || kind !== "all";
   const visibleEras = useMemo(
     () => (isTimeline ? filterMapTimelineEras(q, kind, results) : []),
@@ -720,38 +930,45 @@ export function WorldMap({
           </a>
         )}
       </div>
-      {indexGroups.map((group) => (
-        <div className="wm-index-group" data-kind={group.kind} key={group.kind || "ranked"}>
-          {group.kind && (
+      {indexGroups.map((shelf) => (
+        <div className="wm-index-group" data-kind={shelf.kind} key={shelf.kind || "ranked"}>
+          {shelf.kind && (
             <h3 className="wm-index-group-head">
-              {MAP_KINDS[group.kind]}
-              <span>{group.nodes.length}</span>
+              {MAP_KINDS[shelf.kind]}
+              <span>{shelf.nodes.length}</span>
             </h3>
           )}
-          <div className="wm-index-grid">
-            {group.nodes.map((n, index) => (
-              <button
-                key={n.id}
-                {...recordButton}
-                value={n.id}
-                data-kind={n.kind}
-                data-work={workOf(n)}
-                data-work-start={
-                  workOf(n) && workOf(n) !== workOf(group.nodes[index - 1] ?? n)
-                    ? "true"
-                    : undefined
-                }
-                aria-pressed={n.id === selected.id}
-              >
-                <IndexSigil node={n} />
-                <small>{MAP_KINDS[n.kind]}</small>
-                {/* Names break at their own seams (仮面ライダー／サイファー), not
-                    wherever the column ends. Zero-width seams only: the title's
-                    own spaces and spelling render as stored. */}
-                <span>{withWordBreaks(n.title)}</span>
-              </button>
-            ))}
-          </div>
+          {/* A work's events stand under its own name and picture: each is a
+              key with its number. */}
+          {worksOf(shelf.kind, shelf.nodes).map((group) => (
+            <div className="wm-index-work" key={group.key}>
+              {group.title && (
+                <h4 className="wm-index-work-head">
+                  <WorkSigil node={group.nodes[0]} />
+                  {withWordBreaks(group.title)}
+                </h4>
+              )}
+              <div className="wm-index-grid">
+                {group.nodes.map((n) => (
+                  <button
+                    key={n.id}
+                    {...recordButton}
+                    value={n.id}
+                    data-kind={n.kind}
+                    data-scene={group.title ? "" : undefined}
+                    aria-pressed={n.id === selected.id}
+                  >
+                    {!group.title && <IndexSigil node={n} />}
+                    <small>{MAP_KINDS[n.kind]}</small>
+                    {/* Names break at their own seams (仮面ライダー／サイファー), not
+                        wherever the column ends. Zero-width seams only: the title's
+                        own spaces and spelling render as stored. */}
+                    <span>{shelf.kind ? <GroupedTitle node={n} /> : withWordBreaks(n.title)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       ))}
       {!results.length && <p>該当する資料がありません。検索語や種類を変えてください。</p>}
@@ -926,10 +1143,12 @@ export function WorldMap({
           </div>
         </header>
         <div className="wm-intro">
-          <div>
+          {/* The title's light runs over both; only the h1 names the page. */}
+          <div className="wm-title">
             <h1 id="world-map-title" tabIndex={-1} data-skip-native-target="">
-              世界関係図<span>記録の、その先へ。</span>
+              世界関係図
             </h1>
+            <span>記録の、その先へ。</span>
           </div>
           <p>
             人物から形態へ。出来事から正史の流れへ。
@@ -1081,12 +1300,33 @@ export function WorldMap({
             >
               <svg
                 ref={svgRef}
-                viewBox={`${-graphWidth / 2} ${-graphHeight / 2} ${graphWidth} ${graphHeight}`}
+                viewBox={`${-size.width / 2 - origin.x} ${-size.height / 2 - origin.y} ${size.width} ${size.height}`}
                 data-page-scroll={pageScroll}
+                data-turning={turning ? "" : undefined}
                 role="group"
                 aria-label="選択した項目の直接の接続。下の一覧でも同じ項目を選択できます。"
+                onClickCapture={(e) => {
+                  // The click that ends a turn of the dial chooses nothing.
+                  if (!spun.current) return;
+                  spun.current = false;
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
                 onPointerDown={(e) => {
                   if (!e.isPrimary || e.button !== 0 || drag.current) return;
+                  spun.current = false;
+                  if (pageScroll && dial && dialEnd(dial)) {
+                    spin.current = {
+                      pointerId: e.pointerId,
+                      x: e.clientX,
+                      from: 0,
+                      moved: false,
+                      last: e.clientX,
+                      time: performance.now(),
+                      speed: 0,
+                    };
+                    return;
+                  }
                   if (e.pointerType === "touch" && pageScroll) return;
                   if ((e.target as Element).closest("[data-node]")) return;
                   const matrix = e.currentTarget.getScreenCTM();
@@ -1104,6 +1344,30 @@ export function WorldMap({
                   };
                 }}
                 onPointerMove={(e) => {
+                  const held = spin.current;
+                  if (held?.pointerId === e.pointerId && dial) {
+                    if (!held.moved) {
+                      if (Math.abs(e.clientX - held.x) < 8) return;
+                      held.moved = true;
+                      spun.current = true;
+                      held.x = e.clientX;
+                      if (!turning) dialAt.current = page;
+                      held.from = dialAt.current;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setTurn({ key: dialKey });
+                      return;
+                    }
+                    const now = performance.now();
+                    const speed = (held.last - e.clientX) / DIAL_DRAG / Math.max(1, now - held.time);
+                    held.speed = held.speed * 0.6 + speed * 0.4;
+                    held.last = e.clientX;
+                    held.time = now;
+                    const at = held.from + (held.x - e.clientX) / DIAL_DRAG;
+                    const end = dialEnd(dial);
+                    // Past either end the dial gives a little, then holds.
+                    paintDial(at < 0 ? at / 4 : at > end ? end + (at - end) / 4 : at);
+                    return;
+                  }
                   const active = drag.current;
                   if (!active || active.pointerId !== e.pointerId) return;
                   const current = new DOMPoint(e.clientX, e.clientY).matrixTransform(
@@ -1119,242 +1383,286 @@ export function WorldMap({
                   );
                 }}
                 onPointerUp={(e) => {
+                  if (spin.current?.pointerId === e.pointerId) return releaseDial();
                   const active = drag.current;
                   if (active?.pointerId !== e.pointerId) return;
                   drag.current = null;
                   setCamera({ node: selected.id, view: active.next });
                 }}
                 onPointerCancel={(e) => {
+                  if (spin.current?.pointerId === e.pointerId) return releaseDial();
                   if (drag.current?.pointerId !== e.pointerId) return;
                   drag.current = null;
                   plot.current?.setAttribute("transform", viewTransform);
                 }}
                 onLostPointerCapture={(e) => {
+                  // A finger's first target holds it until the dial takes over.
+                  if (e.target !== e.currentTarget) return;
+                  if (spin.current?.pointerId === e.pointerId) return releaseDial();
                   if (drag.current?.pointerId !== e.pointerId) return;
                   drag.current = null;
                   plot.current?.setAttribute("transform", viewTransform);
                 }}
               >
                 <defs>
-                  <clipPath id="wm-centre-portrait">
-                    <circle r={portraitRadius} />
+                  <clipPath id="wm-portrait" clipPathUnits="objectBoundingBox">
+                    <circle cx=".5" cy=".5" r=".5" />
                   </clipPath>
                   <radialGradient id="wm-core">
-                    <stop offset="0%" stopColor={selectedOptic.stroke} stopOpacity=".22" />
-                    <stop offset="45%" stopColor="#7ae8ff" stopOpacity=".07" />
-                    <stop offset="100%" stopColor="#7ae8ff" stopOpacity="0" />
+                    <stop offset="0%" stopColor={light} stopOpacity=".3" />
+                    <stop offset="48%" stopColor={light} stopOpacity=".08" />
+                    <stop offset="100%" stopColor={light} stopOpacity="0" />
                   </radialGradient>
-                  <radialGradient id="wm-inner-corona">
-                    <stop offset="0%" stopColor={selectedOptic.hi} stopOpacity=".18" />
-                    <stop offset="68%" stopColor={selectedOptic.stroke} stopOpacity=".04" />
-                    <stop offset="100%" stopColor={selectedOptic.stroke} stopOpacity="0" />
-                  </radialGradient>
-                  {points.slice(1).map((p, idx) => {
-                    const targetOptic = KIND_OPTICS[p.kind];
-                    return (
-                      <linearGradient
-                        key={p.id}
-                        id={`wm-edge-grad-${idx}`}
-                        gradientUnits="userSpaceOnUse"
-                        x1="0"
-                        y1="0"
-                        x2={p.x}
-                        y2={p.y}
-                      >
-                        <stop offset="0%" stopColor={selectedOptic.hi} stopOpacity="0.92" />
-                        <stop offset="48%" stopColor="#7ae8ff" stopOpacity="0.58" />
-                        <stop offset="100%" stopColor={targetOptic.stroke} stopOpacity="0.94" />
-                      </linearGradient>
-                    );
-                  })}
+                  {/* Each spoke starts in the hub's light and ends in its kind's. */}
+                  {(Object.entries(KIND_LIGHT) as [MapKind, string][]).map(([k, colour]) => (
+                    <radialGradient
+                      key={k}
+                      id={`wm-spoke-${k}`}
+                      gradientUnits="userSpaceOnUse"
+                      cx="0"
+                      cy="0"
+                      r={layout.orbit?.rx ?? size.width * 0.4}
+                    >
+                      <stop offset="22%" stopColor={light} stopOpacity=".95" />
+                      <stop offset="100%" stopColor={colour} stopOpacity=".62" />
+                    </radialGradient>
+                  ))}
                 </defs>
                 <g ref={plot} transform={viewTransform}>
-                  {!compact && (
-                    <g className="wm-astrolabe" aria-hidden="true">
-                      <ellipse rx="430" ry="300" fill="url(#wm-core)" />
-                      <circle r="120" fill="url(#wm-inner-corona)" />
-                      <path
-                        className="wm-sighting-axis"
-                        d="M-440 0H-48M48 0H440M0 -308V-48M0 48V308"
-                      />
-                      <ellipse rx="105" ry="78" className="wm-rangefinder-ring" />
-                      {orbitTracks.map(([rx, ry], idx) => (
-                        <ellipse
-                          key={`${rx}-${ry}`}
-                          rx={rx}
-                          ry={ry}
-                          className={idx % 2 === 0 ? "wm-orbit" : "wm-orbit is-outer-track"}
-                        />
-                      ))}
+                  <g className="wm-astrolabe" aria-hidden="true">
+                    <circle r={hub.r * 3.4} fill="url(#wm-core)" />
+                    <circle r={hub.r * 3.1} className="wm-hub-ring is-outer" />
+                    <circle r={hub.r * 2.05} className="wm-hub-ring" />
+                    <circle r={hub.r + 8} className="wm-rangefinder-ring" />
+                    {layout.orbit && (
+                      <ellipse {...layout.orbit} className="wm-orbit" />
+                    )}
+                  </g>
+
+                  {!turning && (
+                    <g className="wm-constellation wm-late" aria-hidden="true">
+                      {crossEdges.map((edge) => {
+                        const a = pointById.get(edge.from);
+                        const b = pointById.get(edge.to);
+                        if (!a || !b) return null;
+                        return (
+                          <path
+                            key={`cross-${edge.from}-${edge.to}`}
+                            d={`M${a.x} ${a.y}C${a.x * 0.45} ${a.y * 0.8} ${b.x * 0.45} ${b.y * 0.8} ${b.x} ${b.y}`}
+                            className="wm-line is-secondary-edge"
+                          />
+                        );
+                      })}
                     </g>
                   )}
 
-                  <g className="wm-constellation" aria-hidden="true">
-                    {crossEdges.map((edge) => {
-                      const a = pointById.get(edge.from);
-                      const b = pointById.get(edge.to);
-                      if (!a || !b) return null;
-                      return (
-                        <line
-                          key={`cross-${edge.from}-${edge.to}`}
-                          x1={a.x}
-                          y1={a.y}
-                          x2={b.x}
-                          y2={b.y}
-                          className="wm-line is-secondary-edge"
-                        />
-                      );
-                    })}
+                  <g className="wm-edges" aria-hidden="true">
+                    {points.slice(1).map((p) => (
+                      <path
+                        key={p.id}
+                        d={p.edge}
+                        data-edge={p.id}
+                        stroke={`url(#wm-spoke-${p.kind})`}
+                        className={`wm-edge wm-kind-${p.kind}`}
+                      />
+                    ))}
                   </g>
 
-                  {points.slice(1).map((p, idx) => (
-                    <g key={`edge-${p.id}`} className="wm-edge-group" aria-hidden="true">
-                      <line
-                        x1="0"
-                        y1="0"
-                        x2={p.x}
-                        y2={p.y}
-                        className={`wm-line-glow wm-kind-${p.kind}`}
-                      />
-                      <line
-                        x1="0"
-                        y1="0"
-                        x2={p.x}
-                        y2={p.y}
-                        stroke={`url(#wm-edge-grad-${idx})`}
-                        className={`wm-line is-active-edge wm-kind-${p.kind}`}
-                      />
-                    </g>
-                  ))}
+                  <g className="wm-late" aria-hidden="true">
+                    {layout.arcs.map((arc) => (
+                      <path key={arc.key} d={arc.d} className={`wm-arc wm-kind-${arc.kind}`} />
+                    ))}
+                    {layout.titles.map((title) => (
+                      <g
+                        key={title.key}
+                        className={`wm-group-title wm-kind-${title.kind}`}
+                        transform={`translate(${title.x} ${title.y})`}
+                      >
+                        <circle r="3.5" />
+                        <text
+                          x={title.anchor === "start" ? points[1].r + 8 : -points[1].r - 8}
+                          y={layout.font * 0.36}
+                          textAnchor={title.anchor}
+                          style={{ fontSize: `${layout.font}px` }}
+                        >
+                          {title.text}
+                        </text>
+                      </g>
+                    ))}
+                  </g>
 
-                  {points.map((p, i) => (
-                    <g
-                      key={p.id}
-                      data-node="true"
-                      data-node-id={p.id}
-                      data-kind={p.kind}
-                      className={`wm-node wm-kind-${p.kind} ${i === 0 ? "is-selected" : ""}`}
-                      transform={`translate(${p.x} ${p.y})`}
-                      role="button"
-                      tabIndex={i === 0 ? 0 : -1}
-                      aria-label={`${p.title}、${MAP_KINDS[p.kind]}`}
-                      aria-pressed={i === 0}
-                      onFocus={(e) => {
-                        if (e.currentTarget.matches(":focus-visible")) revealNode(e.currentTarget);
-                      }}
-                      onClick={(e) => choose(nearestNodeId(e, p.id))}
-                      onKeyDown={(e) => {
-                        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
-                          return;
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          choose(p.id);
-                        } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-                          e.preventDefault();
-                          moveNodeFocus(i + 1);
-                        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-                          e.preventDefault();
-                          moveNodeFocus(i - 1);
-                        } else if (e.key === "Home") {
-                          e.preventDefault();
-                          moveNodeFocus(0);
-                        } else if (e.key === "End") {
-                          e.preventDefault();
-                          moveNodeFocus(points.length - 1);
-                        }
-                      }}
-                    >
-                      <circle className="wm-node-hit" r={hitRadius(i === 0 ? 36 : 22)} />
-                      <circle className="wm-node-disc" r={i === 0 ? (compact ? 20 : 28) : 10} />
-                      {renderNodeGlyph(p.kind, i === 0)}
-                      {i === 0 && portrait && (
-                        <image
-                          key={portrait}
-                          className="wm-centre-portrait"
-                          aria-hidden="true"
-                          pointerEvents="none"
-                          href={recordImage(portrait, "row").src}
-                          x={-portraitRadius}
-                          y={-portraitRadius}
-                          width={portraitRadius * 2}
-                          height={portraitRadius * 2}
-                          preserveAspectRatio="xMidYMin slice"
-                          clipPath="url(#wm-centre-portrait)"
-                          onError={(event) => { event.currentTarget.style.display = "none"; }}
-                        />
-                      )}
-                      {compact ? (
-                        <text y={i === 0 ? 39 : 27} textAnchor="middle">
-                          {mapLabel(p.title, graphWidth, compact).map((line, index) => (
-                            <tspan key={index} x="0" dy={index === 0 ? 0 : 17}>
+                  {points.map((p, i) => {
+                    const { label } = p;
+                    const art = i === 0 || pictured ? discFile(p) : undefined;
+                    const row = !compact && i > 0;
+                    const reach = p.r + 8 + label.width;
+                    return (
+                      <g
+                        key={p.id}
+                        data-node="true"
+                        data-node-id={p.id}
+                        data-kind={p.kind}
+                        className={`wm-node wm-kind-${p.kind} ${i === 0 ? "is-selected" : ""}`}
+                        transform={`translate(${p.x} ${p.y})`}
+                        role="button"
+                        tabIndex={i === 0 ? 0 : -1}
+                        aria-label={`${p.title}、${MAP_KINDS[p.kind]}`}
+                        aria-pressed={i === 0}
+                        onPointerEnter={(e) => lightEdge(e.currentTarget, true)}
+                        onPointerLeave={(e) => lightEdge(e.currentTarget, false)}
+                        onBlur={(e) => lightEdge(e.currentTarget, false)}
+                        onFocus={(e) => {
+                          if (!e.currentTarget.matches(":focus-visible")) return;
+                          lightEdge(e.currentTarget, true);
+                          revealNode(e.currentTarget);
+                        }}
+                        onClick={(e) => choose(nearestNodeId(e, p.id))}
+                        onKeyDown={(e) => {
+                          if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+                            return;
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            choose(p.id);
+                          } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                            e.preventDefault();
+                            moveNodeFocus(i + 1);
+                          } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                            e.preventDefault();
+                            moveNodeFocus(i - 1);
+                          } else if (e.key === "Home") {
+                            e.preventDefault();
+                            moveNodeFocus(0);
+                          } else if (e.key === "End") {
+                            e.preventDefault();
+                            moveNodeFocus(points.length - 1);
+                          }
+                        }}
+                      >
+                        {row ? (
+                          <rect
+                            className="wm-node-hit"
+                            x={p.side > 0 ? -p.r - 8 : -reach - 6}
+                            y={-p.row / 2}
+                            width={reach + p.r + 14}
+                            height={p.row}
+                          />
+                        ) : (
+                          <circle className="wm-node-hit" r={hitRadius(p.r)} />
+                        )}
+                        <circle className="wm-node-disc" r={p.r} />
+                        {!p.no && renderNodeGlyph(p.kind, p.r)}
+                        {art && (
+                          <image
+                            key={art}
+                            className="wm-node-art"
+                            aria-hidden="true"
+                            pointerEvents="none"
+                            href={art}
+                            x={1.5 - p.r}
+                            y={1.5 - p.r}
+                            width={p.r * 2 - 3}
+                            height={p.r * 2 - 3}
+                            preserveAspectRatio="xMidYMin slice"
+                            clipPath="url(#wm-portrait)"
+                            onError={(event) => {
+                              event.currentTarget.style.display = "none";
+                            }}
+                          />
+                        )}
+                        <text
+                          className="wm-node-label"
+                          y={label.y}
+                          textAnchor={label.anchor}
+                          style={{ fontSize: `${i ? layout.font : layout.hubFont}px` }}
+                        >
+                          {label.lines.map((line, index) => (
+                            <tspan key={index} x={label.x} dy={index === 0 ? 0 : label.leading}>
                               {line}
                             </tspan>
                           ))}
                         </text>
-                      ) : (
-                        (() => {
-                          const place = labelPlan.get(p.id) ?? {
-                            x: 0,
-                            y: 0,
-                            anchor: "middle" as const,
-                            lines: [p.title],
-                          };
-                          return (
-                            <text
-                              className="wm-node-label"
-                              y={place.y}
-                              textAnchor={
-                                place.anchor === "start" || place.anchor === "end"
-                                  ? place.anchor
-                                  : "middle"
-                              }
-                              style={{ fontSize: `${labelPx(i === 0).toFixed(2)}px` }}
-                            >
-                              {place.lines.map((line, index) => (
-                                <tspan key={index} x={place.x} dy={index === 0 ? 0 : "1.22em"}>
-                                  {line}
-                                </tspan>
-                              ))}
-                            </text>
-                          );
-                        })()
-                      )}
-                    </g>
-                  ))}
+                        {p.no && (
+                          <text
+                            className="wm-node-no"
+                            y={p.r < 22 ? 3.8 : p.r * 0.19}
+                            textAnchor="middle"
+                            style={{ fontSize: `${Math.max(11, p.r * 0.54)}px` }}
+                          >
+                            {p.no}
+                          </text>
+                        )}
+                      </g>
+                    );
+                  })}
                 </g>
               </svg>
-              {compact && pageCount > 1 && (
-                <div className="wm-neighbor-pages" role="group" aria-label="図に表示する接続">
-                  <button
-                    type="button"
-                    aria-label="前の接続"
-                    aria-disabled={page === 0}
-                    onClick={() => changePage(page - 1)}
+              {compact && lastPage > 0 && (
+                <>
+                  <div
+                    className="wm-neighbor-pages"
+                    role="group"
+                    aria-label="図に表示する接続"
+                    data-turning={turning ? "" : undefined}
                   >
-                    ‹
-                  </button>
-                  <span role="status">
-                    接続 {start + 1}–{start + points.length - 1} / {neighborhood.length}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="次の接続"
-                    aria-disabled={page + 1 === pageCount}
-                    onClick={() => changePage(page + 1)}
-                  >
-                    ›
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      aria-label="前の接続"
+                      aria-disabled={page === 0}
+                      onClick={() => changePage((turning?.to ?? page) - slots)}
+                    >
+                      ‹
+                    </button>
+                    <span role="status">
+                      接続 {page + 1}–{page + slots} / {neighborhood.length}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="次の接続"
+                      aria-disabled={page === lastPage}
+                      onClick={() => changePage((turning?.to ?? page) + slots)}
+                    >
+                      ›
+                    </button>
+                  </div>
+                  {groups.length > 1 && (
+                    <div
+                      className="wm-neighbor-pages wm-neighbor-groups"
+                      role="group"
+                      aria-label="直接の接続"
+                    >
+                      {groups.map((group) => {
+                        const first = neighborhood.indexOf(group.nodes[0]);
+                        return (
+                          <button
+                            key={group.key}
+                            type="button"
+                            data-kind={group.kind}
+                            aria-pressed={
+                              first < page + slots && first + group.nodes.length > page
+                            }
+                            onClick={() => changePage(first)}
+                          >
+                            <i aria-hidden="true" />
+                            {group.title}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
               )}
               <div className="wm-map-toolbar">
-                <div className="wm-legend" aria-hidden="true">
-                  {(Object.entries(MAP_KINDS) as [MapKind, string][]).map(([k, label]) => (
-                    <span key={k} data-kind={k}>
-                      <i />
-                      {label}
-                    </span>
-                  ))}
-                </div>
+                {/* On the dial the groups' own buttons name the colours. */}
+                {!(compact && lastPage > 0 && groups.length > 1) && (
+                  <div className="wm-legend" aria-hidden="true">
+                    {(Object.entries(MAP_KINDS) as [MapKind, string][]).map(([k, label]) => (
+                      <span key={k} data-kind={k}>
+                        <i />
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div className="wm-view-controls">
                   <button
                     type="button"
@@ -1444,33 +1752,53 @@ export function WorldMap({
             <h3>
               直接の接続 <span>{connections.length}</span>
             </h3>
-            <ul>
-              {connections.map((e) => {
-                const other = WORLD_MAP_NODES.find(
-                  (n) => n.id === (e.from === selected.id ? e.to : e.from),
-                );
-                return other ? (
-                  <li
-                    key={`${e.from}-${e.to}`}
-                    data-kind={other.kind}
-                    data-link={LINK_TONE[e.label]}
-                  >
-                    <button {...recordButton} value={other.id}>
-                      <IndexSigil node={other} />
-                      <small>
-                        {e.label} / {MAP_KINDS[other.kind]}
-                      </small>
-                      <span>
-                        {other.title} <b aria-hidden="true">→</b>
-                      </span>
-                    </button>
-                    <a href={e.evidence} aria-label={`${other.title}との接続の出典`}>
-                      出典 ↗
-                    </a>
-                  </li>
-                ) : null;
-              })}
-            </ul>
+            {linkRuns.map(({ relation, kind: runKind, groups: runGroups }) => (
+              <div
+                className="wm-links"
+                key={runGroups[0].key}
+                data-link={relation && LINK_TONE[relation]}
+                data-scenes={runKind === "event" ? "" : undefined}
+              >
+                {relation && (
+                  <h4 className="wm-links-relation">
+                    {relation} / {MAP_KINDS[runKind]}
+                  </h4>
+                )}
+                {runGroups.map((group) => (
+                  <div className="wm-link-group" key={group.key}>
+                    {runKind === "event" && group.title !== selected.title && (
+                      <h5>{group.title}</h5>
+                    )}
+                    <ul>
+                      {group.links.map(({ edge, other }) => (
+                        <li
+                          key={`${edge.from}-${edge.to}`}
+                          data-kind={other.kind}
+                          data-link={LINK_TONE[edge.label]}
+                        >
+                          <button {...recordButton} value={other.id}>
+                            {runKind !== "event" && <IndexSigil node={other} />}
+                            {/* Said once over the run when it holds for all of it. */}
+                            <small className={relation ? "wm-unseen" : undefined}>
+                              {edge.label} / {MAP_KINDS[other.kind]}
+                            </small>
+                            <span>
+                              <span>
+                                <GroupedTitle node={other} />
+                              </span>{" "}
+                              <b aria-hidden="true">→</b>
+                            </span>
+                          </button>
+                          <a href={edge.evidence} aria-label={`${other.title}との接続の出典`}>
+                            出典 ↗
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            ))}
             {!connections.length && <p>公開記録から確定できる接続はありません。</p>}
           </aside>
         </div>

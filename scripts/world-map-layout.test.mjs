@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { WORLD_MAP_NODES, mapNeighbors } from "../src/lib/world-map-data.ts";
+import {
+  compactMap,
+  dialPlace,
+  dialSlots,
+  groupRecords,
+  layoutWorldMap,
+  nameSeams,
+} from "../src/components/world-map/world-map-layout.ts";
+
+// Wider than the page's fonts set: 12.25-17px Noto Sans JP, measured 2026-12-17.
+const em = (text) =>
+  Array.from(text.trimEnd()).reduce((sum, c) => sum + (c.charCodeAt(0) < 128 ? 0.675 : 1), 0);
+const neighborsOf = (node) => {
+  const ids = mapNeighbors(node.id);
+  return groupRecords(WORLD_MAP_NODES.filter((n) => ids.has(n.id)));
+};
+// The canvases of 320, 390 and 430 phones, sideways phones, iPads and desktops.
+const PHONES = [[286, 360], [356, 422], [396, 460], [334, 310], [504, 310], [426, 491], [478, 560]];
+const DESKTOPS = [[660, 540], [760, 560], [912, 558], [1000, 700], [1100, 600]];
+
+/** Every centre the graph can take, at every place its dial can rest. */
+function* graphs(sizes) {
+  for (const [width, height] of sizes)
+    for (const centre of WORLD_MAP_NODES) {
+      const neighbors = neighborsOf(centre).flatMap((group) => group.nodes);
+      const size = { width, height };
+      const turns = compactMap(size) ? Math.max(0, neighbors.length - dialSlots(size)) : 0;
+      for (let turn = 0; turn <= turns; turn += 1) {
+        const layout = layoutWorldMap([centre, ...neighbors], size, turn);
+        const shown = layout.points.filter((p) => p.opacity > 0);
+        yield { name: `${centre.id} ${width}x${height} @${turn}`, size, layout, shown, neighbors };
+      }
+    }
+}
+
+const boxesOf = (layout, point) => {
+  const font = point === layout.points[0] ? layout.hubFont : layout.font;
+  const { x, y, anchor, lines, leading } = point.label;
+  const width = Math.max(...lines.map(em)) * font;
+  const left = point.x + (anchor === "start" ? x : anchor === "end" ? x - width : x - width / 2);
+  const top = point.y + y - font * 1.16;
+  return {
+    disc: [point.x - point.r, point.y - point.r, point.x + point.r, point.y + point.r],
+    name: [left, top, left + width, top + (lines.length - 1) * leading + font * 1.45],
+  };
+};
+const meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
+test("no name or disc meets another, or leaves the canvas, around any centre", () => {
+  for (const { name, size, layout, shown } of graphs([...PHONES, ...DESKTOPS])) {
+    const { origin } = layout;
+    const boxes = shown.map((p) => boxesOf(layout, p));
+    boxes.forEach((a, i) => {
+      for (const [l, t, r, b] of [a.disc, a.name])
+        assert.ok(
+          Math.max(-l - origin.x, r + origin.x) <= size.width / 2 &&
+            Math.max(-t - origin.y, b + origin.y) <= size.height / 2,
+          `${name}: ${shown[i].id} leaves the canvas`,
+        );
+      for (const b of boxes.slice(i + 1))
+        for (const one of [a.disc, a.name])
+          for (const other of [b.disc, b.name])
+            assert.ok(!meet(one, other), `${name}: ${shown[i].id} meets another record`);
+    });
+  }
+});
+
+test("a spoke never runs through another record's name", () => {
+  for (const { name, layout, shown } of graphs([...PHONES, ...DESKTOPS])) {
+    const names = shown.slice(1).map((p) => ({ id: p.id, box: boxesOf(layout, p).name }));
+    for (const point of shown.slice(1)) {
+      const [x0, y0, ...curve] = point.edge.match(/-?[\d.]+/g).map(Number);
+      const [x1, y1, x2, y2, x3, y3] = curve.length === 2 ? [x0, y0, ...curve, ...curve] : curve;
+      for (let step = 0; step <= 40; step += 1) {
+        const u = step / 40;
+        const v = 1 - u;
+        const at = (a, b, c, d) => v ** 3 * a + 3 * v * v * u * b + 3 * v * u * u * c + u ** 3 * d;
+        const x = at(x0, x1, x2, x3);
+        const y = at(y0, y1, y2, y3);
+        for (const { id, box } of names)
+          if (id !== point.id)
+            assert.ok(
+              !(x > box[0] + 2 && x < box[2] - 2 && y > box[1] + 3 && y < box[3] - 3),
+              `${name}: the spoke to ${point.id} crosses ${id}`,
+            );
+      }
+    }
+  }
+});
+
+test("every neighbour is on the graph once, whole groups together", () => {
+  for (const { name, layout, shown, neighbors, size } of graphs(DESKTOPS)) {
+    assert.deepEqual(shown.map((p) => p.id), [layout.points[0].id, ...neighbors.map((n) => n.id)], name);
+    if (size.width !== 912) continue;
+    const groups = groupRecords(neighbors);
+    for (const group of groups) {
+      const points = group.nodes.map((n) => shown.find((p) => p.id === n.id));
+      // Only a hub's single group is spread over both wings.
+      if (groups.length > 1) assert.equal(new Set(points.map((p) => p.side)).size, 1, name);
+      for (const point of points.filter((p) => p.kind !== "event"))
+        assert.deepEqual(point.label.lines, [point.title], `${name}: names are never cut`);
+    }
+  }
+});
+
+test("the dial reaches every neighbour and shows each name whole", () => {
+  for (const [width, height] of PHONES)
+    for (const centre of WORLD_MAP_NODES) {
+      const neighbors = neighborsOf(centre).flatMap((group) => group.nodes);
+      const slots = dialSlots({ width, height });
+      const reached = new Set();
+      for (let turn = 0; turn <= Math.max(0, neighbors.length - slots); turn += 1) {
+        const { points, dial } = layoutWorldMap([centre, ...neighbors], { width, height }, turn);
+        const shown = points.slice(1).filter((p) => p.opacity > 0);
+        assert.equal(shown.length, Math.min(slots, neighbors.length));
+        for (const point of shown) {
+          reached.add(point.id);
+          assert.equal(point.label.lines.join(""), point.title);
+        }
+        // At rest a record stands still, at full strength.
+        for (const [index] of neighbors.entries())
+          assert.ok([0, 1].includes(dialPlace(dial, index, turn).opacity));
+      }
+      assert.equal(reached.size, neighbors.length, centre.id);
+    }
+});
+
+test("events are grouped by their work, the other kinds by kind", () => {
+  const yuma = WORLD_MAP_NODES.find((n) => n.id === "person:yuma");
+  assert.deepEqual(
+    neighborsOf(yuma).map((group) => group.title),
+    ["人物", "形態", "HIDE-AND-SEEK", "DECEPTION WORLD", "来訪", "REXONANCE", "RAGNAROK"],
+  );
+});
+
+test("a name on the dial breaks only at its own seams", () => {
+  for (const { name, shown } of graphs(PHONES))
+    for (const { title, label } of shown) {
+      const seams = new Set();
+      let at = 0;
+      for (const word of nameSeams(title).split(/\u200b|(?<=\s)/u)) seams.add((at += word.length));
+      let end = 0;
+      for (const line of label.lines.slice(0, -1)) {
+        end += line.length;
+        assert.ok(seams.has(end) || /[\s·・]$/u.test(title.slice(0, end)), `${name}: ${label.lines.join("|")}`);
+      }
+    }
+});
+
+test("an event's opening is the owner's text, cut where a phrase ends", () => {
+  const count = (text, marks) => Array.from(text).filter((letter) => marks.includes(letter)).length;
+  let openings = 0;
+  for (const { name, shown } of graphs(DESKTOPS))
+    for (const { kind, title, excerpt, label } of shown.slice(1)) {
+      if (kind !== "event" || label.lines.join("") === title) continue;
+      const where = `${name}: ${label.lines.join("|")}`;
+      const text = label.lines.join("").replace(/…$/u, "");
+      const next = excerpt.slice(text.length);
+      openings += 1;
+      assert.ok(excerpt.startsWith(text), where);
+      assert.equal(count(text, "「『“（("), count(text, "」』”）)"), where);
+      assert.ok(!(/[A-Za-z0-9]$/u.test(text) && /^[A-Za-z0-9]/u.test(next)), where);
+      assert.ok(!(/[ァ-ヶー]$/u.test(text) && /^[ァ-ヶー]/u.test(next)), where);
+      for (const line of label.lines.slice(1))
+        assert.doesNotMatch(line, /^[、。」』”）ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/u, where);
+    }
+  assert.ok(openings > 100);
+});
