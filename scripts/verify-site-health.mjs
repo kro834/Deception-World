@@ -68,6 +68,35 @@ const destinations = new Map([
   ["/teloboros-saga", "/rexonance-saga-s-quasar"],
   ["/login", "/login?returnTo=%2Fworld"],
 ]);
+/** A scroll that does not come back (seen on GitHub only): say what its page is
+ * doing. This only reports; the scroll still has to complete. */
+async function reportStall(browser, session, label) {
+  const within = (work) =>
+    Promise.race([
+      work.catch((error) => `failed: ${error.message.split("\n")[0]}`),
+      new Promise((resolve) => setTimeout(resolve, 5000, "no answer in 5 s")),
+    ]);
+  const cpu = async () => {
+    const session = await browser.newBrowserCDPSession();
+    const { processInfo } = await session.send("SystemInfo.getProcessInfo");
+    await session.detach();
+    return processInfo.map(({ type, id, cpuTime }) => `${type} ${id}: ${cpuTime.toFixed(1)}s`).join(", ");
+  };
+  const stack = async () => {
+    const paused = new Promise((resolve) => session.once("Debugger.paused", resolve));
+    await session.send("Debugger.pause");
+    const { callFrames } = await paused;
+    await session.send("Debugger.resume");
+    return callFrames
+      .slice(0, 12)
+      .map(({ functionName, url, location }) =>
+        `${functionName || "(anonymous)"} ${url.split("/").pop()}:${location.lineNumber}:${location.columnNumber}`)
+      .join(" < ");
+  };
+  console.log("Site health stall", label, "| cpu", await within(cpu()));
+  console.log("Site health stall", label, "| stack", await within(stack()));
+  console.log("Site health stall", label, "| cpu", await within(cpu()));
+}
 const results = [];
 const widths = [320, 768, 1440];
 const browsers = [];
@@ -95,6 +124,9 @@ try {
     for (const route of routes) {
       active.set(width, "open " + route);
       const page = await context.newPage();
+      // Opened now: a page that has stalled does not answer a new debugger.
+      const session = await context.newCDPSession(page);
+      await session.send("Debugger.enable");
       const pageErrors = [];
       const httpErrors = [];
       page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -125,10 +157,13 @@ try {
       // or throttling an in-page timer. Each scroll still has to complete.
       for (let step = 0; step < 30; step++) {
         active.set(width, `scroll ${route} #${step}`);
-        const done = await page.evaluate(() => {
-          window.scrollBy({ top: innerHeight * 0.85, behavior: "instant" });
-          return scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
-        });
+        const stall = setTimeout(reportStall, 45_000, browser, session, `${width} ${route} #${step}`);
+        const done = await page
+          .evaluate(() => {
+            window.scrollBy({ top: innerHeight * 0.85, behavior: "instant" });
+            return scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+          })
+          .finally(() => clearTimeout(stall));
         await page.waitForTimeout(65);
         if (done) break;
       }

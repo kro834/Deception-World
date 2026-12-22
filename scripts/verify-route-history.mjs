@@ -98,6 +98,32 @@ async function follow(page, href, keyboard = false) {
   else await row.click();
 }
 
+// What the reader has in front of them: the line of text nearest the middle of
+// the screen, known by its words and which of its kind it is. The offset alone
+// changes with every line that a late font adds above, while the browser keeps
+// the text itself still.
+const LINES = "main :is(h1, h2, h3, h4, p, li, dt, dd, figcaption, blockquote)";
+const lineInView = (page) =>
+  page.evaluate((selector) => {
+    const all = [...document.querySelectorAll(selector)].filter((node) => node.textContent.trim().length > 7);
+    let best;
+    for (const node of all) {
+      const { top, height } = node.getBoundingClientRect();
+      const off = Math.abs(top - innerHeight / 2);
+      if (height && (!best || off < best.off)) best = { node, top, off };
+    }
+    const text = best.node.textContent;
+    const nth = all.filter((node) => node.textContent === text).indexOf(best.node);
+    return { text, nth, top: best.top };
+  }, LINES);
+const lineTop = (page, { text, nth }) =>
+  page.evaluate(
+    ([selector, words, index]) =>
+      [...document.querySelectorAll(selector)].filter((node) => node.textContent === words)[index]
+        ?.getBoundingClientRect().top ?? null,
+    [LINES, text, nth],
+  );
+
 /** 2026-12-17: reload another page, then go Back. This document has loaded none
  * of the returned page: the episode opened at its top, and the World at its
  * footer, carried there by scroll anchoring as 27,000 px mounted above it. */
@@ -128,6 +154,7 @@ async function backToColdPage(page, path, y) {
   }, y);
   const left = await rest();
   assert.ok(left.y > 1000, `${path} was read away from its top (${left.y})`);
+  const line = await lineInView(page);
   await follow(page, "/library");
   await page.waitForURL("**/library");
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -135,8 +162,14 @@ async function backToColdPage(page, path, y) {
   await page.goBack({ waitUntil: "commit" });
   await page.waitForURL(new URL(path, base).href);
   const back = await rest();
-  assert.ok(Math.abs(back.y - left.y) <= 4, `${path}: read to ${left.y}, returned to ${back.y}`);
-  return { path, read: left.y, returned: back.y };
+  // The same offset, or the same text in the same place where a line that came
+  // in late above it has moved the offset.
+  const top = await lineTop(page, line);
+  assert.ok(
+    Math.abs(back.y - left.y) <= 4 || (top !== null && Math.abs(top - line.top) <= 4),
+    `${path}: read to ${left.y}, returned to ${back.y}; "${line.text.slice(0, 20)}" stood at ${line.top}, now at ${top}`,
+  );
+  return { path, read: left.y, returned: back.y, line: line.top, now: top };
 }
 
 /** 2026-12-17: the router files an offset only for a page that scrolled after its
