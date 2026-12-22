@@ -56,8 +56,8 @@ export const GALLERY_TILE = { usual: 100, snug: 120 };
 // styles-gallery-wall.css uses the phone wall up to 540px, the tablet's to 1020px.
 export const GALLERY_WALLS = {
   phone: { measure: 366, narrow: 288, tile: 108, gap: 12, row: 12, size: 236, low: 150, tall: 480, cap: 720, shared: false, pace: 0.5, stack: 1.2, most: 3, columns: 2 },
-  tablet: { measure: 771, narrow: 501, tile: 79, gap: 16, row: 18, size: 340, low: 200, tall: 560, cap: 684, shared: true, pace: 0.3, stack: 0.35, most: 5, columns: 5 },
-  desktop: { measure: 1320, narrow: 920, tile: 79, gap: 22, row: 26, size: 430, low: 260, tall: 660, cap: 740, shared: true, pace: 0.3, stack: 0.35, most: 6, columns: 6 },
+  tablet: { measure: 771, narrow: 501, tile: 84, gap: 16, row: 18, size: 340, low: 200, tall: 560, cap: 684, shared: true, pace: 0.3, stack: 0.35, most: 5, columns: 5 },
+  desktop: { measure: 1320, narrow: 920, tile: 81, gap: 22, row: 26, size: 430, low: 260, tall: 660, cap: 740, shared: true, pace: 0.3, stack: 0.35, most: 6, columns: 6 },
 } satisfies Record<string, Wall>;
 
 export type GalleryWall = keyof typeof GALLERY_WALLS;
@@ -77,7 +77,6 @@ function wallFor(name: GalleryWall, density: GalleryDensity): Wall {
       size: wall.size * 0.62,
       low: wall.low * 0.55,
       tall: wall.tall * 0.66,
-      shared: true,
     };
   if (density === "spacious")
     // A spacious phone shows one work at a time.

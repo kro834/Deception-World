@@ -181,18 +181,20 @@ test("the cases a reader met: two favourites, the first row and a category keep 
   assert.ok(blanks(GALLERY_ARTWORKS, "phone", "compact").every(({ blank }) => blank < 0.01));
 });
 
-test("on a phone a landscape keeps the whole measure, and prints are no smaller than before", () => {
+test("on a phone a landscape keeps the whole measure at every density, and prints are no smaller than before", () => {
   const { measure } = GALLERY_WALLS.phone;
-  const boxes = layOut(GALLERY_ARTWORKS, hangGallery(GALLERY_ARTWORKS, "standard"), galleryHangGaps("standard"), "phone", measure);
-  const areas = boxes.map(({ left, right, top, bottom }) => (right - left) * (bottom - top)).sort((a, b) => a - b);
-  for (const [index, work] of GALLERY_ARTWORKS.entries())
-    if (ratio(work) >= 1.2) assert.ok(boxes[index].right - boxes[index].left > measure - 1, work.id);
-  // The justified rows before 2026-12-17 had a median of 57.8k px² at 390px.
-  assert.ok(areas[areas.length >> 1] > 57_800, `median ${areas[areas.length >> 1]}`);
+  for (const density of DENSITIES) {
+    const boxes = layOut(GALLERY_ARTWORKS, hangGallery(GALLERY_ARTWORKS, density), galleryHangGaps(density), "phone", measure);
+    const areas = boxes.map(({ left, right, top, bottom }) => (right - left) * (bottom - top)).sort((a, b) => a - b);
+    for (const [index, work] of GALLERY_ARTWORKS.entries())
+      if (ratio(work) >= 1.2) assert.ok(boxes[index].right - boxes[index].left > measure - 1, `${density} ${work.id}`);
+    // The justified rows before 2026-12-17 had a median of 57.8k px² at 390px.
+    assert.ok(areas[areas.length >> 1] > 57_800, `${density}: median ${areas[areas.length >> 1]}`);
+  }
 });
 
-test("the wall's rhythm, and three densities that differ on every wall", () => {
-  for (const name of Object.keys(GALLERY_WALLS)) {
+test("the wall's rhythm, and three densities that differ on every wall wider than a phone", () => {
+  for (const name of ["tablet", "desktop"]) {
     const [compact, standard, spacious] = DENSITIES_IN_ORDER.map((density) => planGalleryWall(GALLERY_ARTWORKS, name, density));
     assert.ok(compact.length < standard.length * 0.78, `${name}: ${compact.length} rows against ${standard.length}`);
     assert.ok(standard.length < spacious.length * 0.78, `${name}: ${standard.length} rows against ${spacious.length}`);
