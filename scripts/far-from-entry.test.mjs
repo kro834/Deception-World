@@ -710,3 +710,13 @@ test("round 2: every plate is built in the air before it is thrown, the embers e
   assert.match(sheet, /--ffe-cam: 0\.55;/);
   assert.doesNotMatch(sheet, /ffeCamera[A-Za-z]+ [^;]*infinite/);
 });
+
+test("the engine's end sets no React state: the page behind the call is waiting to commit", () => {
+  // Any update on the root cancels a commit that waits for its stylesheets and builds the whole page
+  // again (2026-12-17: 6,435 elements made for 3,375 on every first entry, the first copy kept).
+  assert.match(sequence, /onFinish: \(\) => undefined,/);
+  assert.doesNotMatch(sequence, /"finished"/);
+  // The finished figure is the engine's own canvas; no sheet asks for its end.
+  assert.match(engine, /settled\.drawImage\(figure, 0, 0, FIG\.width \* s, FIG\.height \* s\);\s*lit = true;\s*onFinish\(\);/);
+  assert.doesNotMatch(sheet, /data-nanites/);
+});
