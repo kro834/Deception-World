@@ -15,7 +15,7 @@ const hash = (i, salt) => {
  * Answers sites (x, y pairs, figure px). */
 export function shardSites(size, core, coarse = false) {
   const sites = [];
-  const unit = size.width / 571;
+  const unit = size.height / 1040;
   const piece = (r) => (coarse ? 1.3 : 1) * Math.min(104 * unit, 34 * unit + 0.17 * r);
   let ring = 0;
   for (let r = 26 * unit; r < size.height; r += piece(r), ring += 1) {
@@ -159,8 +159,8 @@ export function planShards(size, core, cols, rows, solid, coarse = false) {
     const cy = y + h / 2;
     const reach = Math.hypot(cx - core[0], cy - core[1]);
     // Out from the reactor; towards the floor, aside along it.
-    const dx = 1.5 * (cx - core[0]) + (hash(i, 11) - 0.5) * size.width * 0.3;
-    const dy = (cy > core[1] ? 0.5 : 1) * (cy - core[1]) + (hash(i, 12) - 0.6) * size.width * 0.2;
+    const dx = 1.5 * (cx - core[0]) + (hash(i, 11) - 0.5) * size.height * 0.165;
+    const dy = (cy > core[1] ? 0.5 : 1) * (cy - core[1]) + (hash(i, 12) - 0.6) * size.height * 0.11;
     const d = Math.hypot(dx, dy) || 1;
     // Nearest the blast, thrown the furthest; some come at the reader.
     const near = 1 - Math.min(1, reach / (size.height * 0.75));
