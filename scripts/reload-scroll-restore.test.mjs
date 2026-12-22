@@ -452,8 +452,8 @@ test("a reload is a history arrival: no fresh-entry reset, and the restore is wi
     gate,
     /useElementScrollRestoration\(\{\s*getElement: \(\) => \(typeof window === "undefined" \? undefined : window\),\s*\}\)/,
   );
-  // The router's own offset, or the one kept for a page it never saw scroll.
-  assert.match(gate, /const \[reloadTarget\] = useState\(\(\) => reloadPosition\(savedWindow \?\? reloadedPlace\(\)\)\);/);
+  // The place read as the page was left; the router's own offset can be an older one.
+  assert.match(gate, /const \[reloadTarget\] = useState\(\(\) => reloadPosition\(reloadedPlace\(\) \?\? savedWindow\)\);/);
   assert.match(
     gate,
     /const reloaded = previousPathname\.current === null && reloadArrival\.current;/,

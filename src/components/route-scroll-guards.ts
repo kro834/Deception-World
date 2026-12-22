@@ -530,7 +530,10 @@ export function AppGuards() {
   const savedWindow = useElementScrollRestoration({
     getElement: () => (typeof window === "undefined" ? undefined : window),
   });
-  const [reloadTarget] = useState(() => reloadPosition(savedWindow ?? reloadedPlace()));
+  // The place read as the page was left goes first. The router files an offset
+  // again only for a page that scrolled after its own render: one passed on the
+  // way, while the app was still loading, could stay filed and win over it.
+  const [reloadTarget] = useState(() => reloadPosition(reloadedPlace() ?? savedWindow));
   const reloadArrival = useRef(reloadTarget !== null);
   const locationHash = useRouterState({ select: (state) => state.location.hash });
   const previousPathname = useRef<string | null>(null);
