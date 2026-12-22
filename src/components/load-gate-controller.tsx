@@ -59,6 +59,8 @@ import {
   preloadRouteWithDeadline,
   ROUTE_WARMUP_DEADLINE_MS,
 } from "@/lib/route-warmup-deadline";
+import { canOpenRoute } from "@/lib/offline-chunk-failure";
+import { preloadRouteSheets } from "@/lib/route-sheets";
 import {
   prepareRexonanceTransition,
   type RexonanceTransitionRenderer,
@@ -1235,12 +1237,17 @@ function watchForMain(onReady: (interacted: boolean) => void, onDelay: (interact
 
 // A link to the current #section normally performs only a fragment jump.
 // The document itself needs a fresh request if its content is still missing.
+// Without a connection the link could only open the browser's error page in
+// place of the one being read; it waits for the connection.
 function retryCurrentFragment(event: MouseEvent<HTMLAnchorElement>) {
   const link = event.currentTarget;
   const here = window.location;
   if (
     event.defaultPrevented || event.button !== 0 ||
-    event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+    event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+  ) return;
+  if (navigator.onLine === false) return event.preventDefault();
+  if (
     !link.hash || link.origin !== here.origin ||
     link.pathname !== here.pathname || link.search !== here.search
   ) return;
@@ -1897,8 +1904,9 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             // Build both warmups inside the guarded region. Besides turning a
             // synchronous router/preloader failure into a handled rejection,
             // this guarantees the shared handoff is released by `finally`.
+            preloadRouteSheets(router, to);
             const routeWarmup = preloadRouteWithDeadline(
-              () => router.preloadRoute({ to: to as never }),
+              () => router.preloadRoute({ to: to as never }).then((matches) => canOpenRoute(router, matches)),
               requestSignal,
             );
             if (assets.length) {
@@ -2030,10 +2038,13 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         let destinationWarmup: Promise<boolean> | undefined;
         const startDestinationWarmup = () =>
           (destinationWarmup ??= preloadRouteWithDeadline(
-            () => router.preloadRoute({ to: to as never }),
+            () => router.preloadRoute({ to: to as never }).then((matches) => canOpenRoute(router, matches)),
             requestSignal,
           ));
         const warmCoveredDestination = async () => {
+          // (Here, not beside the code above: an entry's own pieces have had
+          // the line to themselves until its cover stands.)
+          preloadRouteSheets(router, to);
           setDestinationPending("covered");
           const ready = await startDestinationWarmup();
           if (!isCurrent()) return false;
@@ -2077,6 +2088,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
               await settleUnderCover(requestSignal, 1);
             }
             if (!isCurrent()) return;
+            if (changesDocument) preloadRouteSheets(router, to);
             // navigate() writes history before a lazy route finishes. Keep the
             // current document and URL together if the requested chunk stalls.
             if (changesDocument) {

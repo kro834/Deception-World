@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 // 2026-11-23: the menu is an orbital dial; a row is shown once its region is chosen.
 import { showMenuRow } from "./verify-menu-region.mjs";
 
@@ -101,6 +101,50 @@ try {
       results.push({ width, destination, pass: true });
       await page.close();
     }
+  }
+  // A destination's sheets are asked for beside its code, not after it, and the
+  // page still appears only with them (src/lib/route-sheets.ts): React shows a
+  // page at once when it finds a sheet preloaded under the sheet's own address.
+  for (const engine of ["chrome", "webkit"]) {
+    const own = engine === "webkit" ? await webkit.launch() : browser;
+    const page = await own.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    await page.goto(new URL("/world", base).href);
+    await page.waitForTimeout(1200);
+    const code = Promise.withResolvers();
+    const sheets = Promise.withResolvers();
+    const asked = [];
+    await page.route(/\/assets\/search-route-page-[\w-]{8}\.js/, async (route) => {
+      await code.promise;
+      await route.continue().catch(() => undefined);
+    });
+    await page.route(/\/assets\/styles-(?:search|ring-library)-[\w-]{8}\.css/, async (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      await sheets.promise;
+      await route.continue().catch(() => undefined);
+    });
+    const link = '.side-panel-links a[href="/search"]';
+    await page.locator(".side-panel-trigger").click();
+    await showMenuRow(page, link);
+    await page.locator(link).click();
+    for (let tries = 0; asked.length < 2 && tries < 50; tries++) await page.waitForTimeout(100);
+    assert.equal(asked.length, 2, `${engine}: the sheets do not wait for the code`);
+    code.resolve();
+    await page.waitForTimeout(1500);
+    const destination = page.locator("main.search-main");
+    assert.equal(await destination.count(), 0, `${engine}: the page waits for its sheets`);
+    sheets.resolve();
+    await destination.waitFor({ timeout: 10_000 });
+    assert.equal(
+      await page.evaluate(
+        () => [...document.querySelectorAll('link[rel="stylesheet"]')].filter((sheet) => !sheet.sheet).length,
+      ),
+      0,
+      `${engine}: every sheet is in when the page appears`,
+    );
+    assert.equal(asked.length, 2, `${engine}: each sheet is asked for once`);
+    results.push({ engine, destination: "search", sheets: "beside the code", pass: true });
+    if (own === browser) await page.close();
+    else await own.close();
   }
   console.log(JSON.stringify({ results }, null, 2));
 } finally {

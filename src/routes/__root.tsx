@@ -121,6 +121,7 @@ import { SIDE_MENU_EARLY_INPUT_SCRIPT } from "@/lib/side-menu-early-input.js";
 import { EARLY_PRESS_SCRIPT } from "@/lib/early-press.js";
 import { initialHashScrollScript } from "@/lib/route-initial-hash-scroll.js";
 import { STARTUP_RECOVERY_SCRIPT } from "@/lib/startup-recovery.js";
+import { STYLESHEET_RECOVERY_SCRIPT } from "@/lib/stylesheet-recovery.js";
 import { CAST_SIDE_SCRIPT } from "@/lib/cast-side";
 import { getPresentedPathname } from "@/lib/route-family";
 import androidPerformanceCss from "../styles-android-performance.css?url";
@@ -503,6 +504,8 @@ export const Route = createRootRoute({
       // These capture interactions only before the initial document hydrates.
       ...(import.meta.env.SSR
         ? [
+            // Moved ahead of the stylesheets by its id (scripts/grok-pwa-shared.mjs).
+            { id: "stylesheet-recovery", children: STYLESHEET_RECOVERY_SCRIPT },
             { children: SIDE_MENU_EARLY_INPUT_SCRIPT },
             // After the menu's own script, which stops the presses it keeps.
             { children: EARLY_PRESS_SCRIPT },

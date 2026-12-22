@@ -221,6 +221,7 @@ function mount(
     fallbacks = [],
     queries = [],
     routePreloads = [],
+    routeSheets = [],
     signals = [];
   let serial = 0;
   let suitWarmHolds = 0;
@@ -279,6 +280,7 @@ function mount(
     scrollTo: ({ top }) => (win.scrollY = top),
     performance: { getEntriesByType: () => [{ type: navigationType }] },
     matchMedia: () => motion,
+    navigator: { onLine: true },
     requestAnimationFrame: (callback) => {
       frames.set(++serial, callback);
       return serial;
@@ -345,6 +347,9 @@ function mount(
     exports,
     IntersectionObserver: intersectionObserver,
     window: win,
+    get navigator() {
+      return win.navigator;
+    },
     History,
     document: doc,
     AbortController,
@@ -428,6 +433,10 @@ function mount(
       if (name === "@/lib/transition-decoration-clock") return { createTransitionDecorationClock };
       if (name === "@/lib/route-warmup-deadline")
         return { preloadRouteWithDeadline, ROUTE_WARMUP_DEADLINE_MS };
+      if (name === "@/lib/offline-chunk-failure")
+        return { canOpenRoute: () => win.navigator.onLine !== false };
+      if (name === "@/lib/route-sheets")
+        return { preloadRouteSheets: (_router, to) => routeSheets.push([to, routePreloads.length, gates.length]) };
       if (name === "./skip-link") return { isShownElement: () => true };
       if (name === "@/lib/rexonance-calls")
         return {
@@ -543,6 +552,7 @@ function mount(
     fallbacks,
     queries,
     routePreloads,
+    routeSheets,
     signals,
     releaseWarmup,
     setSuitReady: (ready) => {
@@ -1293,6 +1303,56 @@ test("a retry of the current fragment loads a fresh document without replacing n
   click();
   assert.deepEqual([prevented, reloads], [2, 2]);
   ui.cleanup();
+});
+
+for (const to of ["/library", "/final-stage"]) {
+  test(`with no connection ${to} keeps the page being read, and its retry waits for the connection`, async () => {
+    const ui = mount("/world");
+    ui.reduceMotion();
+    ui.releaseWarmup();
+    ui.window.navigator.onLine = false;
+    await settleGo(ui, ui.go({ to }));
+    assert.deepEqual(ui.navigations, [], "the address and the page stay");
+    const retry = ui.delayAlert().children[1].props.children[0];
+    assert.equal(retry.props.href, to);
+    let prevented = 0;
+    const click = () => retry.props.onClick({
+      button: 0,
+      currentTarget: new URL(retry.props.href, ui.location),
+      preventDefault: () => prevented++,
+    });
+    click();
+    assert.equal(prevented, 1, "offline the link would open the browser's error page");
+    ui.window.navigator.onLine = true;
+    click();
+    assert.equal(prevented, 1, "online it is the ordinary link again");
+    ui.cleanup();
+  });
+}
+
+// [destination, code requests so far, cover states so far] at each request.
+test("a page's sheets are asked for with its code, and under a cover once the cover stands", async () => {
+  const plain = mount("/world");
+  const library = plain.go({ to: "/library" });
+  await flushUntil(plain, () => plain.routePreloads.length === 1, "the code is asked for");
+  assert.deepEqual(plain.routeSheets, [["/library", 0, 0]], "not after the code has arrived");
+  plain.releaseWarmup();
+  await settleGo(plain, library);
+  assert.equal(plain.routeSheets.length, 1);
+  plain.cleanup();
+
+  // Rexonance's suit has its preparation to itself; the sheets load while the
+  // call plays, not after it.
+  const covered = mount("/world");
+  const rexonance = covered.go({ to: "/rexonance-saga" });
+  await flushUntil(covered, () => covered.routeSheets.length === 1, "the sheets are asked for");
+  const [[to, , covers]] = covered.routeSheets;
+  assert.equal(to, "/rexonance-saga");
+  assert.ok(covers > 0, "the cover is on screen");
+  assert.deepEqual(covered.navigations, []);
+  covered.releaseWarmup();
+  await settleGo(covered, rexonance);
+  covered.cleanup();
 });
 
 test("an uncovered route can wait for navigation, then clears its status before hash alignment", async () => {
