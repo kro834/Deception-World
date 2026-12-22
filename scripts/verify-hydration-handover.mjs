@@ -26,6 +26,14 @@ const owned = (selector) => {
   );
 };
 
+const entrancesOver = () =>
+  document.getAnimations().every(
+    ({ timeline, playState, effect }) =>
+      timeline !== document.timeline ||
+      playState !== "running" ||
+      !Number.isFinite(effect?.getComputedTiming().endTime),
+  );
+
 /** Open `path` with the app's scripts held until `release()`. */
 async function open(path, device, storage = {}) {
   const context = await browser.newContext({ ...device, serviceWorkers: "block" });
@@ -51,14 +59,9 @@ async function open(path, device, storage = {}) {
   await page.locator("main").first().waitFor({ state: "visible" });
   // Read until the server's page is at rest: its own first-paint entrances are not the hand-over.
   await page.waitForTimeout(900);
-  await page.waitForFunction(() =>
-    document.getAnimations().every(
-      ({ timeline, playState, effect }) =>
-        timeline !== document.timeline ||
-        playState !== "running" ||
-        !Number.isFinite(effect?.getComputedTiming().endTime),
-    ),
-  );
+  await page.waitForFunction(entrancesOver);
+  // The browser lands on a fragment by itself, on a busy machine after all this.
+  if (path.includes("#")) await page.waitForFunction(() => scrollY > 0);
   assert.equal(await page.evaluate(owned, "main"), false, `${path}: still the server's page`);
   return {
     page,
@@ -67,6 +70,8 @@ async function open(path, device, storage = {}) {
       gate.resolve();
       await page.waitForFunction(owned, "main");
       await page.waitForTimeout(1300);
+      // Far From's own entrance starts here and can take longer on a busy machine.
+      await page.waitForFunction(entrancesOver);
     },
     async close() {
       gate.resolve();
