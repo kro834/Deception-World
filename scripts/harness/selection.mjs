@@ -629,6 +629,12 @@ const browserSuites = [
     browsers: ["webkit"],
     requiresProductionBuild: true,
     localOnly: true,
+    // The same cases as one run, in two halves: together they fill the whole
+    // limit on a runner that draws in software.
+    variants: [
+      { env: { LAB_PART: "transport" } },
+      { suffix: "-figure", env: { LAB_PART: "figure" } },
+    ],
   },
   {
     id: "teloboros-assembly",

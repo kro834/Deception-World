@@ -12,6 +12,12 @@ const browser = await webkit.launch(process.platform === "linux"
   ? { env: { ...process.env, LP_NUM_THREADS: "1" } }
   : {});
 const progress = "0.62";
+// CI runs the two halves as two checks (scripts/harness/selection.mjs), each
+// within the same time limit. Without LAB_PART every case runs.
+const part = process.env.LAB_PART;
+assert.ok([undefined, "transport", "figure"].includes(part), `Unknown LAB_PART ${part}`);
+const transport = part !== "figure";
+const figure = part !== "transport";
 
 async function drawn(page, count, at = progress) {
   await page.waitForFunction(
@@ -500,343 +506,349 @@ async function checkSlowFormLink() {
 }
 
 try {
-  await checkSoloControlLayout();
-  await checkBeatTargets();
-  await checkNaturalLoop();
-  await checkReplayDirection();
-  await checkSlowFormLink();
-  const page = await browser.newPage({
-    viewport: { width: 768, height: 1024 },
-    isMobile: true,
-    hasTouch: true,
-    deviceScaleFactor: 2,
-  });
-  await page.goto(
-    url + "?rider=illusionculum&form=ultraMore&compare=meta-unitas&side=b&at=" + progress,
-  );
-  await drawn(page, 2);
-  const [a, b] = await page
-    .locator(".rzn-canvas")
-    .evaluateAll((canvases) =>
-      canvases.map((c) => [
-        c.offsetWidth,
-        c.offsetHeight,
-        c.getBoundingClientRect().top,
-        c.width,
-        c.height,
-      ]),
+  if (transport) {
+    await checkSoloControlLayout();
+    await checkBeatTargets();
+    await checkNaturalLoop();
+    await checkReplayDirection();
+    await checkSlowFormLink();
+    const page = await browser.newPage({
+      viewport: { width: 768, height: 1024 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 2,
+    });
+    await page.goto(
+      url + "?rider=illusionculum&form=ultraMore&compare=meta-unitas&side=b&at=" + progress,
     );
-  assert.deepEqual(a, b, "a wrapped form name must not displace its frame");
-  assert.ok(a[3] >= a[0] && a[4] >= a[1], "live backing stores must fill the optical frames");
-  const selected = await page.locator(".lab-side-b .rzn-canvas").elementHandle();
-  for (const [width, height] of [
-    [320, 568],
-    [390, 844],
-    [667, 375],
-    [844, 390],
-    [1024, 768],
-    [1194, 834],
-    [1440, 900],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await drawn(page, width <= 680 ? 1 : 2);
-    await checkControlLayout(page, "comparison");
-    assert.ok(
-      await selected.evaluate(
-        (c) =>
-          c === document.querySelector(".lab-side-b .rzn-canvas") && c.width > 0 && c.height > 0,
-      ),
-      "resize discarded the selected engine",
-    );
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-    if (width === 390) await checkCloseUps(page);
-    if (width === 320) {
-      const buttons = await page
-        .locator(".lab-transport")
-        .first()
-        .locator("button")
-        .evaluateAll((items) => items.map((b) => b.getBoundingClientRect().toJSON()));
-      assert.ok(buttons.every((b) => b.top === buttons[0].top && b.width >= 44 && b.height >= 44));
-
-      const setup = page.locator(".lab-setup");
-      const disclosure = setup.locator("summary");
-      await disclosure.tap();
-      const groups = await setup.locator(".lab-chips").evaluateAll((rails) =>
-        rails.map((rail) => {
-          const frame = rail.getBoundingClientRect();
-          return {
-            selected: rail.querySelectorAll('button[aria-pressed="true"]').length,
-            fits: rail.scrollWidth <= rail.clientWidth,
-            buttons: [...rail.querySelectorAll("button")].map((button) => {
-              const { left, right, width, height } = button.getBoundingClientRect();
-              return (
-                width >= 44 &&
-                height >= 44 &&
-                left >= frame.left - 1 &&
-                right <= frame.right + 1 &&
-                button.scrollWidth <= button.clientWidth + 1
-              );
-            }),
-          };
-        }),
+    await drawn(page, 2);
+    const [a, b] = await page
+      .locator(".rzn-canvas")
+      .evaluateAll((canvases) =>
+        canvases.map((c) => [
+          c.offsetWidth,
+          c.offsetHeight,
+          c.getBoundingClientRect().top,
+          c.width,
+          c.height,
+        ]),
       );
-      assert.equal(groups.length, 4, "both riders and forms are available in the setup");
+    assert.deepEqual(a, b, "a wrapped form name must not displace its frame");
+    assert.ok(a[3] >= a[0] && a[4] >= a[1], "live backing stores must fill the optical frames");
+    const selected = await page.locator(".lab-side-b .rzn-canvas").elementHandle();
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [667, 375],
+      [844, 390],
+      [1024, 768],
+      [1194, 834],
+      [1440, 900],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await drawn(page, width <= 680 ? 1 : 2);
+      await checkControlLayout(page, "comparison");
       assert.ok(
-        groups.every(({ selected, fits, buttons }) => selected === 1 && fits && buttons.every(Boolean)),
-        "each setup choice fits the phone with its label and a full touch target",
+        await selected.evaluate(
+          (c) =>
+            c === document.querySelector(".lab-side-b .rzn-canvas") && c.width > 0 && c.height > 0,
+        ),
+        "resize discarded the selected engine",
       );
-      await disclosure.tap();
-    }
-    if (height <= 390) {
-      // The frames stay pinned beside the controls here, so their own top says
-      // nothing about the scroll: line up the workbench both of them start in.
-      await page.locator(".lab-workbench").evaluate((e) => {
-        window.scrollBy({ top: e.getBoundingClientRect().top - 4, behavior: "instant" });
-      });
-      const visible = await page
-        .locator(".lab-engine, .lab-seek input, .lab-transport:first-child button")
-        .evaluateAll((items) =>
-          items.every((item) => {
-            const r = item.getBoundingClientRect();
-            return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      if (width === 390) await checkCloseUps(page);
+      if (width === 320) {
+        const buttons = await page
+          .locator(".lab-transport")
+          .first()
+          .locator("button")
+          .evaluateAll((items) => items.map((b) => b.getBoundingClientRect().toJSON()));
+        assert.ok(buttons.every((b) => b.top === buttons[0].top && b.width >= 44 && b.height >= 44));
+
+        const setup = page.locator(".lab-setup");
+        const disclosure = setup.locator("summary");
+        await disclosure.tap();
+        const groups = await setup.locator(".lab-chips").evaluateAll((rails) =>
+          rails.map((rail) => {
+            const frame = rail.getBoundingClientRect();
+            return {
+              selected: rail.querySelectorAll('button[aria-pressed="true"]').length,
+              fits: rail.scrollWidth <= rail.clientWidth,
+              buttons: [...rail.querySelectorAll("button")].map((button) => {
+                const { left, right, width, height } = button.getBoundingClientRect();
+                return (
+                  width >= 44 &&
+                  height >= 44 &&
+                  left >= frame.left - 1 &&
+                  right <= frame.right + 1 &&
+                  button.scrollWidth <= button.clientWidth + 1
+                );
+              }),
+            };
           }),
         );
-      assert.ok(
-        visible,
-        `the comparison frames and transport must fit together at ${width}×${height}`,
-      );
-      const sliderReceivesPointer = await page.getByRole("slider").evaluate((slider) => {
-        const r = slider.getBoundingClientRect();
-        return [0.1, 0.5, 0.9].every(
-          (position) =>
-            document.elementFromPoint(r.left + r.width * position, r.top + r.height / 2) === slider,
+        assert.equal(groups.length, 4, "both riders and forms are available in the setup");
+        assert.ok(
+          groups.every(({ selected, fits, buttons }) => selected === 1 && fits && buttons.every(Boolean)),
+          "each setup choice fits the phone with its label and a full touch target",
         );
-      });
-      assert.ok(sliderReceivesPointer, `the seek track must remain operable at ${width}×${height}`);
-      const zoomFits = await page
-        .getByRole("button", { name: "リアクター", exact: true })
-        .evaluate((button) => {
-          const label = document.createRange();
-          const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
-          const rects = [];
-          // Count the text fragments, since a phrase wrapper can return the
-          // same box as its text when measuring the whole button.
-          for (let node = text.nextNode(); node; node = text.nextNode()) {
-            label.selectNodeContents(node);
-            rects.push(...label.getClientRects());
-          }
-          const [first] = rects;
-          const bounds = button.getBoundingClientRect();
-          return (
-            !!first &&
-            rects.every(
-              (rect) =>
-                Math.abs(rect.top - first.top) < 1 &&
-                rect.left >= bounds.left &&
-                rect.right <= bounds.right,
-            )
+        await disclosure.tap();
+      }
+      if (height <= 390) {
+        // The frames stay pinned beside the controls here, so their own top says
+        // nothing about the scroll: line up the workbench both of them start in.
+        await page.locator(".lab-workbench").evaluate((e) => {
+          window.scrollBy({ top: e.getBoundingClientRect().top - 4, behavior: "instant" });
+        });
+        const visible = await page
+          .locator(".lab-engine, .lab-seek input, .lab-transport:first-child button")
+          .evaluateAll((items) =>
+            items.every((item) => {
+              const r = item.getBoundingClientRect();
+              return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+            }),
+          );
+        assert.ok(
+          visible,
+          `the comparison frames and transport must fit together at ${width}×${height}`,
+        );
+        const sliderReceivesPointer = await page.getByRole("slider").evaluate((slider) => {
+          const r = slider.getBoundingClientRect();
+          return [0.1, 0.5, 0.9].every(
+            (position) =>
+              document.elementFromPoint(r.left + r.width * position, r.top + r.height / 2) === slider,
           );
         });
-      assert.ok(zoomFits, `the zoom label must fit on one line at ${width}×${height}`);
-    }
-  }
-  await page.close();
-  console.log(
-    "Passed aligned comparison, mounted canvas continuity, phone transport and landscape seek.",
-  );
-
-  for (const viewport of [
-    { width: 1440, height: 900 },
-    { width: 720, height: 1300 },
-  ]) {
-    const scale = await browser.newPage({ viewport, reducedMotion: "no-preference" });
-    try {
-      await scale.goto(url + "?rider=rexonance&compare=far-from&at=1");
-      await drawn(scale, 2, "1");
-      const figures = await scale.locator(".lab-engine .rzn-canvas").evaluateAll((canvases) =>
-        canvases.map((canvas) => {
-          const { width, height } = canvas;
-          const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
-          let top = height;
-          let bottom = 0;
-          for (let y = 0; y < height; y += 1) {
-            for (let x = 0; x < width; x += 1) {
-              if (data[(y * width + x) * 4 + 3] <= 128) continue;
-              top = Math.min(top, y);
-              bottom = y + 1;
-              break;
+        assert.ok(sliderReceivesPointer, `the seek track must remain operable at ${width}×${height}`);
+        const zoomFits = await page
+          .getByRole("button", { name: "リアクター", exact: true })
+          .evaluate((button) => {
+            const label = document.createRange();
+            const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+            const rects = [];
+            // Count the text fragments, since a phrase wrapper can return the
+            // same box as its text when measuring the whole button.
+            for (let node = text.nextNode(); node; node = text.nextNode()) {
+              label.selectNodeContents(node);
+              rects.push(...label.getClientRects());
             }
-          }
-          const cssScale = canvas.clientHeight / height;
-          return { height: (bottom - top) * cssScale, sole: bottom * cssScale };
-        }),
-      );
-      const [rexonance, farFrom] = figures;
-      // Inspect the same canvas that grew the armour, including its alpha.
-      // Its decoded painting remains available as a pixel-exact reference.
-      const rex = scale.locator('.lab-stage[data-rider="rexonance"]');
-      const pose = rex.locator("canvas.rx-prism-growth[data-ready]");
-      await pose.waitFor({ state: "visible" });
-      const source = rex.locator(".rx-prism-finish[data-ready]");
-      assert.equal(await source.getAttribute("src"), REXONANCE_PRISM_FIGURE);
-      assert.equal(await source.isVisible(), false, "the finished image never covers the print");
-      const samplePose = () => pose.evaluate((print) => {
-        const box = print.getBoundingClientRect();
-        const parent = print.parentElement;
-        const image = parent.querySelector(".rx-prism-finish");
-        const assembly = parent.querySelector(".rzn-canvas").getBoundingClientRect();
-        const canvas = document.createElement("canvas");
-        const natural = print.width === image.naturalWidth && print.height === image.naturalHeight;
-        const fit = Math.min(print.clientWidth, print.clientHeight * image.naturalWidth / image.naturalHeight);
-        const scaledWidth = Math.min(image.naturalWidth, Math.ceil(fit * Math.max(2, devicePixelRatio)));
-        canvas.width = print.width;
-        canvas.height = print.height;
-        const context = canvas.getContext("2d");
-        context.imageSmoothingQuality = "high";
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
-        const shown = print.getContext("2d").getImageData(0, 0, print.width, print.height).data;
-        let top = canvas.height, bottom = 0;
-        let mismatches = 0;
-        for (let i = 0; i < shown.length; i += 4) {
-          if (rgba[i + 3] !== shown[i + 3] || (rgba[i + 3] === 255 &&
-            (rgba[i] !== shown[i] || rgba[i + 1] !== shown[i + 1] || rgba[i + 2] !== shown[i + 2])))
-            mismatches++;
-          if (shown[i + 3] <= 128) continue;
-          const row = Math.floor(i / (4 * print.width));
-          top = Math.min(top, row);
-          bottom = row + 1;
-        }
-        const k = Math.min(box.width / print.width, box.height / print.height);
-        return {
-          opacity: getComputedStyle(print).opacity,
-          matches: !mismatches,
-          natural,
-          deviceFit: print.width === scaledWidth &&
-            print.height === Math.round(scaledWidth * image.naturalHeight / image.naturalWidth),
-          covered: [...parent.querySelectorAll(".rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver")]
-            .map((node) => getComputedStyle(node).opacity),
-          height: k * (bottom - top),
-          sole: box.bottom - assembly.top - k * (canvas.height - bottom),
-        };
-      });
-      const finished = await samplePose();
-      assert.ok(finished.deviceFit, "the full-body view is resampled at the actual display resolution");
-      assert.equal(finished.opacity, "1");
-      assert.ok(finished.matches, "the settled print retains the painting's full alpha and opaque RGB");
-      assert.deepEqual(finished.covered, ["0", "0", "0"], "finished art replaces every underlying body and buckle");
-      assert.equal(await scale.locator('.lab-stage[data-rider="far-from"] :is(.rx-prism-finish, .rx-prism-growth)').count(), 0);
-      assert.ok(rexonance.height > 0 && farFrom.height > 0, "both suits must be painted");
-      for (const key of ["height", "sole"]) {
-        assert.ok(Math.abs(finished[key] - farFrom[key]) <= 2,
-          `painted ${key} at ${viewport.width}×${viewport.height}: ${JSON.stringify({ finished, farFrom })}`);
-        assert.ok(
-          Math.abs(rexonance[key] - farFrom[key]) <= 2,
-          `full-body ${key} must match at ${viewport.width}×${viewport.height}: ${JSON.stringify(figures)}`,
-        );
+            const [first] = rects;
+            const bounds = button.getBoundingClientRect();
+            return (
+              !!first &&
+              rects.every(
+                (rect) =>
+                  Math.abs(rect.top - first.top) < 1 &&
+                  rect.left >= bounds.left &&
+                  rect.right <= bounds.right,
+              )
+            );
+          });
+        assert.ok(zoomFits, `the zoom label must fit on one line at ${width}×${height}`);
       }
-      // Still require full-size pixel equality on the same canvas for
-      // inspection and check the same seeks in each optical mode.
-      const camera = scale.getByRole("group", { name: "拡大する部位" });
-      await camera.getByRole("button", { name: "頭部", exact: true }).click();
-      await scale.waitForFunction(() => document.querySelector(".rx-prism-growth")?.width === 1024);
-      const closeUp = await samplePose();
-      assert.ok(closeUp.natural && closeUp.matches, "the enlarged print keeps every native alpha and opaque RGB value");
-      await checkPrismGrowth(pose);
-      await camera.getByRole("button", { name: "全身", exact: true }).click();
-      await checkPrismGrowth(pose);
-    } finally {
-      await scale.close();
     }
+    await page.close();
+    console.log(
+      "Passed aligned comparison, mounted canvas continuity, phone transport and landscape seek.",
+    );
   }
-  console.log("Passed full-body height and sole alignment at both aspect ratios.");
 
-  // No animated engines are running here. Overlap the independent static
-  // settling windows in separate contexts, retaining all four direct loads.
-  async function checkStill(width, mode) {
-    const still = await browser.newPage({
-      viewport: { width, height: width === 320 ? 740 : 844 },
-      reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
+  if (figure) {
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 720, height: 1300 },
+    ]) {
+      const scale = await browser.newPage({ viewport, reducedMotion: "no-preference" });
+      try {
+        await scale.goto(url + "?rider=rexonance&compare=far-from&at=1");
+        await drawn(scale, 2, "1");
+        const figures = await scale.locator(".lab-engine .rzn-canvas").evaluateAll((canvases) =>
+          canvases.map((canvas) => {
+            const { width, height } = canvas;
+            const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
+            let top = height;
+            let bottom = 0;
+            for (let y = 0; y < height; y += 1) {
+              for (let x = 0; x < width; x += 1) {
+                if (data[(y * width + x) * 4 + 3] <= 128) continue;
+                top = Math.min(top, y);
+                bottom = y + 1;
+                break;
+              }
+            }
+            const cssScale = canvas.clientHeight / height;
+            return { height: (bottom - top) * cssScale, sole: bottom * cssScale };
+          }),
+        );
+        const [rexonance, farFrom] = figures;
+        // Inspect the same canvas that grew the armour, including its alpha.
+        // Its decoded painting remains available as a pixel-exact reference.
+        const rex = scale.locator('.lab-stage[data-rider="rexonance"]');
+        const pose = rex.locator("canvas.rx-prism-growth[data-ready]");
+        await pose.waitFor({ state: "visible" });
+        const source = rex.locator(".rx-prism-finish[data-ready]");
+        assert.equal(await source.getAttribute("src"), REXONANCE_PRISM_FIGURE);
+        assert.equal(await source.isVisible(), false, "the finished image never covers the print");
+        const samplePose = () => pose.evaluate((print) => {
+          const box = print.getBoundingClientRect();
+          const parent = print.parentElement;
+          const image = parent.querySelector(".rx-prism-finish");
+          const assembly = parent.querySelector(".rzn-canvas").getBoundingClientRect();
+          const canvas = document.createElement("canvas");
+          const natural = print.width === image.naturalWidth && print.height === image.naturalHeight;
+          const fit = Math.min(print.clientWidth, print.clientHeight * image.naturalWidth / image.naturalHeight);
+          const scaledWidth = Math.min(image.naturalWidth, Math.ceil(fit * Math.max(2, devicePixelRatio)));
+          canvas.width = print.width;
+          canvas.height = print.height;
+          const context = canvas.getContext("2d");
+          context.imageSmoothingQuality = "high";
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          const shown = print.getContext("2d").getImageData(0, 0, print.width, print.height).data;
+          let top = canvas.height, bottom = 0;
+          let mismatches = 0;
+          for (let i = 0; i < shown.length; i += 4) {
+            if (rgba[i + 3] !== shown[i + 3] || (rgba[i + 3] === 255 &&
+              (rgba[i] !== shown[i] || rgba[i + 1] !== shown[i + 1] || rgba[i + 2] !== shown[i + 2])))
+              mismatches++;
+            if (shown[i + 3] <= 128) continue;
+            const row = Math.floor(i / (4 * print.width));
+            top = Math.min(top, row);
+            bottom = row + 1;
+          }
+          const k = Math.min(box.width / print.width, box.height / print.height);
+          return {
+            opacity: getComputedStyle(print).opacity,
+            matches: !mismatches,
+            natural,
+            deviceFit: print.width === scaledWidth &&
+              print.height === Math.round(scaledWidth * image.naturalHeight / image.naturalWidth),
+            covered: [...parent.querySelectorAll(".rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver")]
+              .map((node) => getComputedStyle(node).opacity),
+            height: k * (bottom - top),
+            sole: box.bottom - assembly.top - k * (canvas.height - bottom),
+          };
+        });
+        const finished = await samplePose();
+        assert.ok(finished.deviceFit, "the full-body view is resampled at the actual display resolution");
+        assert.equal(finished.opacity, "1");
+        assert.ok(finished.matches, "the settled print retains the painting's full alpha and opaque RGB");
+        assert.deepEqual(finished.covered, ["0", "0", "0"], "finished art replaces every underlying body and buckle");
+        assert.equal(await scale.locator('.lab-stage[data-rider="far-from"] :is(.rx-prism-finish, .rx-prism-growth)').count(), 0);
+        assert.ok(rexonance.height > 0 && farFrom.height > 0, "both suits must be painted");
+        for (const key of ["height", "sole"]) {
+          assert.ok(Math.abs(finished[key] - farFrom[key]) <= 2,
+            `painted ${key} at ${viewport.width}×${viewport.height}: ${JSON.stringify({ finished, farFrom })}`);
+          assert.ok(
+            Math.abs(rexonance[key] - farFrom[key]) <= 2,
+            `full-body ${key} must match at ${viewport.width}×${viewport.height}: ${JSON.stringify(figures)}`,
+          );
+        }
+        // Still require full-size pixel equality on the same canvas for
+        // inspection and check the same seeks in each optical mode.
+        const camera = scale.getByRole("group", { name: "拡大する部位" });
+        await camera.getByRole("button", { name: "頭部", exact: true }).click();
+        await scale.waitForFunction(() => document.querySelector(".rx-prism-growth")?.width === 1024);
+        const closeUp = await samplePose();
+        assert.ok(closeUp.natural && closeUp.matches, "the enlarged print keeps every native alpha and opaque RGB value");
+        await checkPrismGrowth(pose);
+        await camera.getByRole("button", { name: "全身", exact: true }).click();
+        await checkPrismGrowth(pose);
+      } finally {
+        await scale.close();
+      }
+    }
+    console.log("Passed full-body height and sole alignment at both aspect ratios.");
+
+    // No animated engines are running here. Overlap the independent static
+    // settling windows in separate contexts, retaining all four direct loads.
+    async function checkStill(width, mode) {
+      const still = await browser.newPage({
+        viewport: { width, height: width === 320 ? 740 : 844 },
+        reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
+      });
+      try {
+        if (mode === "economy") {
+          await still.addInitScript(() => localStorage.setItem("deception-world:render-quality:v1", "lightweight"));
+        }
+        await still.goto(url + "?rider=rexonance&at=1");
+        const stage = still.locator('.lab-stage[data-rider="rexonance"][data-fallback]');
+        await stage.locator(".rx-prism-finish[data-ready]").waitFor({ state: "visible" });
+        assert.equal(await stage.locator(".rx-prism-growth[data-ready]").count(), 0);
+        await still.locator(".zeus-button").first().waitFor({ state: "visible" });
+        // Check the settled position, after the stage has switched to its
+        // static layout and the floating control has chosen its final side.
+        await still.waitForTimeout(2500);
+        const layout = await stage.evaluate((root) => {
+          const engine = root.querySelector(".lab-engine");
+          const frame = engine.getBoundingClientRect();
+          const title = root.querySelector("h2").getBoundingClientRect();
+          const note = root.querySelector(".lab-stage-status").getBoundingClientRect();
+          const zeus = document.querySelector(".zeus-button").getBoundingClientRect();
+          const transport = document.querySelector(".lab-controls > .lab-transport").getBoundingClientRect();
+          const separate = (rect) => zeus.right <= rect.left || zeus.left >= rect.right ||
+            zeus.top >= rect.bottom || zeus.bottom <= rect.top;
+          return {
+            static: engine.dataset.rznLoad === "static",
+            clear: title.bottom <= frame.top && note.height > 0 && note.top >= frame.bottom,
+            unobstructed: separate(note) && separate(transport),
+            fits: note.left >= 0 && note.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth,
+          };
+        });
+        assert.deepEqual(layout, { static: true, clear: true, unobstructed: true, fits: true }, mode);
+      } finally {
+        await still.close();
+      }
+    }
+    for (const mode of ["reduce", "economy"]) {
+      await Promise.all([checkStill(320, mode), checkStill(390, mode)]);
+      console.log("Passed full-body clearance at 320 and 390:", mode);
+    }
+    console.log("Passed full-body clearance under reduced motion and economy.");
+  }
+
+  if (transport) {
+    const pending = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
     });
     try {
-      if (mode === "economy") {
-        await still.addInitScript(() => localStorage.setItem("deception-world:render-quality:v1", "lightweight"));
-      }
-      await still.goto(url + "?rider=rexonance&at=1");
-      const stage = still.locator('.lab-stage[data-rider="rexonance"][data-fallback]');
-      await stage.locator(".rx-prism-finish[data-ready]").waitFor({ state: "visible" });
-      assert.equal(await stage.locator(".rx-prism-growth[data-ready]").count(), 0);
-      await still.locator(".zeus-button").first().waitFor({ state: "visible" });
-      // Check the settled position, after the stage has switched to its
-      // static layout and the floating control has chosen its final side.
-      await still.waitForTimeout(2500);
-      const layout = await stage.evaluate((root) => {
-        const engine = root.querySelector(".lab-engine");
-        const frame = engine.getBoundingClientRect();
-        const title = root.querySelector("h2").getBoundingClientRect();
-        const note = root.querySelector(".lab-stage-status").getBoundingClientRect();
-        const zeus = document.querySelector(".zeus-button").getBoundingClientRect();
-        const transport = document.querySelector(".lab-controls > .lab-transport").getBoundingClientRect();
-        const separate = (rect) => zeus.right <= rect.left || zeus.left >= rect.right ||
-          zeus.top >= rect.bottom || zeus.bottom <= rect.top;
-        return {
-          static: engine.dataset.rznLoad === "static",
-          clear: title.bottom <= frame.top && note.height > 0 && note.top >= frame.bottom,
-          unobstructed: separate(note) && separate(transport),
-          fits: note.left >= 0 && note.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth,
-        };
+      const secondaryImages = /\/[^?]*meta-unitas[^?]*\.(?:webp|avif|png)(?:\?|$)/;
+      await pending.route(secondaryImages, async (route) => {
+        await gate;
+        await route.continue();
       });
-      assert.deepEqual(layout, { static: true, clear: true, unobstructed: true, fits: true }, mode);
+      await pending.goto(url + "?rider=illusionculum&compare=meta-unitas&at=" + progress);
+      await drawn(pending, 1);
+      const play = pending.locator(".lab-transport button").first();
+      await play.click();
+      const loading = pending.waitForRequest(secondaryImages);
+      await pending.setViewportSize({ width: 1024, height: 768 });
+      await loading;
+      await pending.locator(".lab-side-b .lab-stage-status").waitFor();
+      // Headless WebKit keeps its pages visible. Exercise the same document
+      // lifecycle signal while the new panel is held at an actual image request.
+      await pending.evaluate(() => {
+        Object.defineProperty(document, "hidden", { value: true, configurable: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await pending.waitForFunction(
+        () => document.querySelector(".lab-transport button").textContent === "再生",
+      );
+      const pausedAt = await pending.getByRole("slider").inputValue();
+      await pending.evaluate(() => {
+        delete document.hidden;
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      release();
+      await pending.waitForFunction(() => !document.querySelector(".lab-transport button").disabled);
+      assert.equal(await pending.getByRole("slider").inputValue(), pausedAt);
+      assert.equal(await play.textContent(), "再生");
+      console.log("Passed pause and exact playhead retention while a second engine loads.");
     } finally {
-      await still.close();
+      release();
     }
-  }
-  for (const mode of ["reduce", "economy"]) {
-    await Promise.all([checkStill(320, mode), checkStill(390, mode)]);
-    console.log("Passed full-body clearance at 320 and 390:", mode);
-  }
-  console.log("Passed full-body clearance under reduced motion and economy.");
-
-  const pending = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
-  let release;
-  const gate = new Promise((resolve) => {
-    release = resolve;
-  });
-  try {
-    const secondaryImages = /\/[^?]*meta-unitas[^?]*\.(?:webp|avif|png)(?:\?|$)/;
-    await pending.route(secondaryImages, async (route) => {
-      await gate;
-      await route.continue();
-    });
-    await pending.goto(url + "?rider=illusionculum&compare=meta-unitas&at=" + progress);
-    await drawn(pending, 1);
-    const play = pending.locator(".lab-transport button").first();
-    await play.click();
-    const loading = pending.waitForRequest(secondaryImages);
-    await pending.setViewportSize({ width: 1024, height: 768 });
-    await loading;
-    await pending.locator(".lab-side-b .lab-stage-status").waitFor();
-    // Headless WebKit keeps its pages visible. Exercise the same document
-    // lifecycle signal while the new panel is held at an actual image request.
-    await pending.evaluate(() => {
-      Object.defineProperty(document, "hidden", { value: true, configurable: true });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await pending.waitForFunction(
-      () => document.querySelector(".lab-transport button").textContent === "再生",
-    );
-    const pausedAt = await pending.getByRole("slider").inputValue();
-    await pending.evaluate(() => {
-      delete document.hidden;
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    release();
-    await pending.waitForFunction(() => !document.querySelector(".lab-transport button").disabled);
-    assert.equal(await pending.getByRole("slider").inputValue(), pausedAt);
-    assert.equal(await play.textContent(), "再生");
-    console.log("Passed pause and exact playhead retention while a second engine loads.");
-  } finally {
-    release();
   }
 } finally {
   await browser.close();
