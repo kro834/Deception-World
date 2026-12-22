@@ -146,6 +146,31 @@ test("an identical URL in a new history entry does not inherit the initial readi
   assert.equal(ui.preserve(), false);
 });
 
+// 2026-12-22: Shift+Tab twice, 3 ms apart. The scroll of the first press carried
+// its frame's time, 438, and the second press was already at 440: the reader on the
+// previous quote was taken back to the ED (10 of 12 visits).
+test("a second quick key does not hide the scroll that the first one made", async () => {
+  const ui = landing();
+  ui.scroll(47_783, 337); // the browser's own fragment jump
+  ui.emit("keydown", { key: "Tab", timeStamp: 427 });
+  ui.emit("keydown", { key: "Tab", timeStamp: 440 });
+  ui.scroll(47_410, 438);
+  await ui.check({ restore: false, align: false });
+});
+
+test("a jump from before the keys, or long after an unanswered one, is not the reader's", async () => {
+  const before = landing();
+  before.emit("keydown", { key: "Tab", timeStamp: 427 });
+  before.emit("keydown", { key: "Tab", timeStamp: 440 });
+  before.scroll(47_783, 420);
+  await before.check();
+  const stale = landing();
+  stale.emit("keydown", { key: "Tab", timeStamp: 427 });
+  stale.emit("keydown", { key: "Tab", timeStamp: 2000 });
+  stale.scroll(47_783, 1990);
+  await stale.check();
+});
+
 test("Tab and Shift+Tab keep the newly focused control in view on a delayed ED landing", async () => {
   for (const shiftKey of [false, true]) {
     for (const gateFirst of [true, false]) {
