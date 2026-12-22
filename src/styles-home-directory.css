@@ -30,8 +30,8 @@
 }
 
 /* ---- The line of time -----------------------------------------------------
-   Three prints grow towards the present and stand on one line that crosses
-   the window. Each stretch of the line has its phase's own light. On a phone
+   Three prints stand on one line that crosses the window and rise towards the
+   present in two equal steps; the heading stands on the lowest. Each stretch of the line has its phase's own light. On a phone
    the same line runs down the page and ends in the newest episode. */
 .command-deck-chrono-rail {
   position: relative;
@@ -188,8 +188,9 @@
   }
 
   .command-deck-chrono-steps {
-    grid-template: auto auto auto auto auto / minmax(0, 28fr) minmax(0, 23fr) minmax(0, 67fr);
-    gap: 0 clamp(20px, 4.4vw, 76px);
+    /* Heights 289, 359 and 429 at their own ratios (4:3, 2:3, 3:2). */
+    grid-template: auto auto auto auto auto / minmax(0, 385.3fr) minmax(0, 239.3fr) minmax(0, 643.5fr);
+    gap: 0 clamp(14px, 1.95vw, 36px);
     padding: 0;
   }
 

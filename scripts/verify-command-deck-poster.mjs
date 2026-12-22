@@ -38,8 +38,9 @@ const cases = [
   [844, 390, 3, 384],
   [768, 1024, 2, 720],
   [1024, 768, 3, 1024],
-  [1440, 900, 1, 384],
-  [1440, 900, 2, 720],
+  // The wide stage stands the print over the full height (2026-12-23).
+  [1440, 900, 1, 640],
+  [1440, 900, 2, 1024],
   [1440, 900, 3, 1024],
   [1440, 1200, 3, 1024], // Beyond the source ceiling: report the shortfall.
 ];

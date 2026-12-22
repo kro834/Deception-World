@@ -177,8 +177,10 @@ const SCENES = [
   },
 ] as const;
 
-// The line of time stands one print over each point. The middle one is the
-// form that woke in the Azato incident (world-map-data.ts, ERA 04).
+// The line of time stands one print over each point, each the picture the site
+// already gives that point: Dream's lead print, the record art of ヴィンクルム
+// (world-map-data.ts ties the form to Azato and to ERA 04 「アザト事変＆
+// ヴィンクルム覚醒」, with this very record as evidence), the episode's cover.
 const CHRONO_NODES = [
   {
     phase: "PHASE 01 · 本編一年前",
@@ -190,7 +192,7 @@ const CHRONO_NODES = [
       src: "/dream-chapter-poster-05-768.webp",
       srcSet:
         "/work-posters/dream-1-384.webp 384w, /dream-chapter-poster-05-768.webp 768w, /dream-chapter-poster-05-1088.webp 1088w",
-      sizes: "(max-width: 759px) 116px, min(20.2vw, 390px)",
+      sizes: "(max-width: 759px) 116px, min(26.8vw, 520px)",
       width: 1448,
       height: 1086,
     },
@@ -204,7 +206,7 @@ const CHRONO_NODES = [
     print: {
       src: "/record-art/saga-vinculum-480.webp",
       srcSet: "/record-art/saga-vinculum-480.webp 480w, /record-art/saga-vinculum-960.webp 960w",
-      sizes: "(max-width: 759px) 96px, min(16.4vw, 320px)",
+      sizes: "(max-width: 759px) 96px, min(16.6vw, 325px)",
       width: 480,
       height: 720,
     },
@@ -218,7 +220,7 @@ const CHRONO_NODES = [
     print: {
       src: LATEST_PUBLISHED_EPISODE.src,
       ...episodeThumbnail(LATEST_PUBLISHED_EPISODE.src, "hero"),
-      sizes: "(max-width: 759px) 76vw, min(46vw, 900px)",
+      sizes: "(max-width: 759px) 76vw, min(44.7vw, 870px)",
       width: 1536,
       height: 1024,
     },
@@ -242,6 +244,10 @@ const RIDERS = [
   ["over-zeztz", "オーバーゼッツ"],
   ["cipher", "サイファー"],
 ] as const;
+
+// サーガ's launcher art stands on white, the brightest ground on a dark wall.
+// At four places the wall takes the World programme's dark print of him.
+const SAGA_WALL_PRINT = posterImage("/poster-card-18.jpeg");
 
 // Three rooms in order of size: the lab with the same rider in three forms,
 // then the map and the gallery, each on a print shown whole.
@@ -1513,13 +1519,13 @@ export function CommandDeck({
                   className="command-deck-rider"
                 >
                   <img
-                    src={variants[1].path}
-                    srcSet={`${variants[0].path} 240w, ${variants[1].path} 400w, ${source} 720w`}
-                    sizes={
-                      id === "saga"
-                        ? "(max-width: 759px) 47vw, min(31vw, 600px)"
-                        : "(max-width: 759px) 24vw, min(16vw, 300px)"
-                    }
+                    {...(id === "saga"
+                      ? SAGA_WALL_PRINT
+                      : {
+                          src: variants[1].path,
+                          srcSet: `${variants[0].path} 240w, ${variants[1].path} 400w, ${source} 720w`,
+                          sizes: "(max-width: 759px) 24vw, min(16vw, 300px)",
+                        })}
                     alt=""
                     width="240"
                     height="320"

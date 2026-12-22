@@ -1465,7 +1465,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 
   .command-deck:not(#d) .command-deck-works {
-    --bay-column: min(36.8vw, 717px, (100svh - 196px) * 0.75);
+    --bay-column: min(35vw, 717px, (100svh - 196px) * 0.75);
     --bay-gap: clamp(28px, 3.9vw, 76px);
     grid-template:
       auto minmax(0, 1fr) / minmax(0, 1fr) calc(min(52.8vw, 1028px) - var(--bay-column) - var(--bay-gap))

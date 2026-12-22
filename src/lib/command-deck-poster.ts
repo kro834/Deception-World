@@ -158,7 +158,7 @@ export function commandDeckArtworkSizes(width: number, height: number) {
   // stylesheet. World's print fills the height; its bay is 3:4 at the widest.
   const bayRatio = Math.min(ratio, 0.75);
   const wide = worldPrint
-    ? `min(36.8vw, 717px, calc(${+(100 * bayRatio).toFixed(2)}svh - ${Math.ceil(196 * bayRatio)}px))`
+    ? `min(35vw, 717px, calc(${+(100 * bayRatio).toFixed(2)}svh - ${Math.ceil(196 * bayRatio)}px))`
     : `min(52.8vw, 1028px, calc(${+(100 * ratio).toFixed(2)}svh - ${px(336)}))`;
   const upright = worldPrint
     ? `min(42vw, clamp(${px(240)}, ${svh(56)}, ${px(570)}))`
