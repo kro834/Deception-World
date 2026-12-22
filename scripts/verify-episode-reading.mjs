@@ -438,7 +438,22 @@ async function verifyTeaserPrints(browser) {
       assert.ok(visible.image.includes(print) && visible.position && visible.size, JSON.stringify(visible));
     }
     large.resolve();
-    await expect(art).toHaveJSProperty("complete", true);
+    // The portrait is lazy, and the rotation may have carried it off the screen: there the
+    // browser may leave it unasked for. On the screen it has to arrive by itself; off it, once
+    // the reader comes to it.
+    const arrived = () =>
+      expect(art).toHaveJSProperty("complete", true).then(() => true, () => false);
+    if (!(await arrived())) {
+      const state = await art.evaluate((node) => {
+        const { top, bottom } = node.getBoundingClientRect();
+        return { top, bottom, height: innerHeight, y: scrollY, shown: bottom > 0 && top < innerHeight };
+      });
+      const report = `${JSON.stringify(state)}, ${fullRequests} request(s)`;
+      console.log(`EP.03: the full portrait waits after the rotation: ${report}`);
+      assert.equal(state.shown, false, `the portrait on the screen did not arrive: ${report}`);
+      await art.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+      assert.ok(await arrived(), `the portrait did not arrive once it was reached: ${report}`);
+    }
     await art.evaluate((node) => node.decode());
     await expect(panel).not.toHaveAttribute("data-preview", "");
     assert.equal(fullRequests, 1);
