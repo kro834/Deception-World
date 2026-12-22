@@ -452,6 +452,7 @@ export interface RexonanceAssemblyConfig {
         readonly max: string;
         readonly ultra: string;
         readonly excelsior?: string;
+        readonly prism?: string;
         /** How much wider either side the EXCELSIOR picture is than the frame. */
         readonly pad?: number;
         readonly chain?: undefined;

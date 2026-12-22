@@ -1,3 +1,4 @@
+import { prismBurn } from "./rexonance-prism-driver.js";
 import { loadDirectFormSheets, createRexonanceDirectAssembly, createRexonanceWearerFit } from "./rexonance-direct-assembly.js";
 import { createRexonanceUltraBurn, ultraBurnEmbers } from "./rexonance-ultra-burn.js";
 import { MAX_BLAST, createRexonanceMaxBlast, maxBlastFire } from "./rexonance-max-blast.js";
@@ -1694,6 +1695,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   const accents = config.accents ?? null;
   const formChain = Array.isArray(config.forms?.chain) ? config.forms.chain : null;
   const directRexonance = config.forms && !formChain;
+  const burn = directRexonance && config.forms.prism ? prismBurn(config.size) : null;
+  const burnSize = burn?.size ?? config.size;
+  const burnCore = burn?.core ?? config.core;
   const directSelected = () => {
     const key = runway.dataset.form;
     return directRexonance && key === "excelsior" && config.forms[key];
@@ -1736,14 +1740,15 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       pendingBurn = null;
       if (disposed || !live || !near || !pageActive || document.hidden ||
           runway.dataset.form !== key || !images?.figure) return;
-      const art = directArt.get(key)?.[key];
+      const sheets = directArt.get(key);
+      const art = sheets?.[key];
       if (!art) return;
       if (key === "max" && !maxBlast) {
-        maxBlast = createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
-        maxBlast.prepare(images.figure, art);
+        maxBlast = createRexonanceMaxBlast(document, burnSize, burnCore, coarse.matches);
+        maxBlast.prepare(sheets.prism ?? images.figure, art);
       } else if (key === "ultra" && !ultraBurn) {
-        ultraBurn = createRexonanceUltraBurn(document, config.size, config.core, coarse.matches);
-        ultraBurn.prepare(images.figure, art);
+        ultraBurn = createRexonanceUltraBurn(document, burnSize, burnCore, coarse.matches);
+        ultraBurn.prepare(sheets.prism ?? images.figure, art);
       }
     };
     job.id = job.idle ? environment.requestIdleCallback(warm, { timeout: 500 }) : environment.setTimeout(warm, 0);
@@ -3696,6 +3701,38 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       ? selected
       : null;
   }
+  const drawBurn = (context, progress, high, ultraArt, maxArt, flameClock) => {
+    // ULTRA's completion light blooms in with its fire (ULTRA_SCROLL_AURA).
+    const kindled = ultraArt ? Math.round(50 * smooth(span(progress, ULTRA_SCROLL_AURA))) : 0;
+    if (kindled !== ultraKindled) {
+      ultraKindled = kindled;
+      if (kindled) runway.style?.setProperty?.("--rzn-ultra-kindle", String(kindled / 50));
+      else runway.style?.removeProperty?.("--rzn-ultra-kindle");
+    }
+    // ULTRA: the finished standard suit burns into ULTRA.
+    if (ultraArt && progress > ULTRA_SCROLL_BURN[0] && images.figure) {
+      ultraBurn ??= createRexonanceUltraBurn(document, burnSize, burnCore, coarse.matches);
+      context.globalCompositeOperation = "source-over";
+      ultraBurn.draw(context, span(progress, ULTRA_SCROLL_BURN), high, ultraArt, flameClock);
+      context.globalAlpha = 1;
+      context.globalCompositeOperation = "source-over";
+    }
+    // MAX's completion light blooms in as it stands in the blast.
+    const maxKindle = maxArt ? Math.round(50 * smooth(span(progress, MAX_SCROLL_AURA))) : 0;
+    if (maxKindle !== maxKindled) {
+      maxKindled = maxKindle;
+      if (maxKindle) runway.style?.setProperty?.("--rzn-max-kindle", String(maxKindle / 50));
+      else runway.style?.removeProperty?.("--rzn-max-kindle");
+    }
+    // MAX: the finished standard suit burns in green fire and explodes apart.
+    if (maxArt && progress > MAX_SCROLL_BLAST[0] && images.figure) {
+      maxBlast ??= createRexonanceMaxBlast(document, burnSize, burnCore, coarse.matches);
+      context.globalCompositeOperation = "source-over";
+      maxBlast.draw(context, span(progress, MAX_SCROLL_BLAST), high, maxArt, flameClock);
+      context.globalAlpha = 1;
+      context.globalCompositeOperation = "source-over";
+    }
+  };
   const draw = (progress, calm = false, dq = 0) => {
     const B = ASSEMBLY_BEATS;
     // The field's layer, when a frame needs it before the preparation (or
@@ -3719,6 +3756,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     if (maxBlast && (formKey !== "max" || progress <= MAX_SCROLL_BLAST[0] || progress >= B.form[1]))
       maxBlast.resetHeat();
     if (directSelected()) {
+      delete runway.dataset.rznPrismBurn;
       if (field && fieldProgress >= 0) {
         fieldProgress = -1;
         field.clear();
@@ -3739,7 +3777,12 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     const ultraArt = ultraSelected() ? directFigures("ultra")?.ultra : null;
     const maxArt = maxSelected() ? directFigures("max")?.max : null;
     const finalArt = ultraArt ?? maxArt;
-    if (finalArt && progress >= B.form[1]) {
+    const burning = burn && finalArt && progress >= (maxArt ? MAX_SCROLL_BLAST : ULTRA_SCROLL_BURN)[0];
+    if (burning) {
+      if (!("rznPrismBurn" in runway.dataset)) runway.dataset.rznPrismBurn = "";
+    } else if ("rznPrismBurn" in runway.dataset) delete runway.dataset.rznPrismBurn;
+    const finished = finalArt && progress >= B.form[1];
+    if (burning || finished) {
       if (field && fieldProgress >= 0) {
         fieldProgress = -1;
         field.clear();
@@ -3749,7 +3792,17 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       drawnVx = view.x;
       drawnVy = view.y;
       context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
-      context.drawImage(finalArt, 0, 0, config.size.width, config.size.height);
+      if (finished) {
+        context.drawImage(finalArt, burn?.left ?? 0, 0, burnSize.width, burnSize.height);
+      } else {
+        // Fire punches holes in the painted High, never in the older plate
+        // atlas. Keep the whole ribbon span on the same camera as the print.
+        const high = directArt.get(formKey).prism;
+        context.translate(burn.left, 0);
+        context.drawImage(high, 0, 0, burnSize.width, burnSize.height);
+        drawBurn(context, progress, high, ultraArt, maxArt,
+          config.directProgress ? progress * 12 : started / 1000);
+      }
       lastDrawMs = (environment.performance?.now?.() ?? 0) - started;
       return;
     }
@@ -3847,7 +3900,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     // classic boot guideways would otherwise appear around .13, vanish
     // at handoff, then form a second time. Keep the 2D fallback intact.
     const prismPrelude = coveredAt && progress < B.rexonance[0] &&
-      runway.dataset.form === "standard" && "rznSkin" in runway.dataset;
+      (runway.dataset.form === "standard" || burn) && "rznSkin" in runway.dataset;
     // FAR UP！: the scan wakes the undersuit, top to bottom.
     const scan = span(progress, B.scan);
     if (seal < 1) {
@@ -4399,36 +4452,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       }
     }
     context.globalAlpha = 1;
-    // ULTRA's completion light blooms in with its fire (ULTRA_SCROLL_AURA).
-    const kindled = ultraArt ? Math.round(50 * smooth(span(progress, ULTRA_SCROLL_AURA))) : 0;
-    if (kindled !== ultraKindled) {
-      ultraKindled = kindled;
-      if (kindled) runway.style?.setProperty?.("--rzn-ultra-kindle", String(kindled / 50));
-      else runway.style?.removeProperty?.("--rzn-ultra-kindle");
-    }
-    // ULTRA: the finished standard suit burns into ULTRA.
-    if (ultraArt && progress > ULTRA_SCROLL_BURN[0] && images.figure) {
-      ultraBurn ??= createRexonanceUltraBurn(document, config.size, config.core, coarse.matches);
-      context.globalCompositeOperation = "source-over";
-      ultraBurn.draw(context, span(progress, ULTRA_SCROLL_BURN), images.figure, ultraArt, flameClock);
-      context.globalAlpha = 1;
-      context.globalCompositeOperation = "source-over";
-    }
-    // MAX's completion light blooms in as it stands in the blast.
-    const maxKindle = maxArt ? Math.round(50 * smooth(span(progress, MAX_SCROLL_AURA))) : 0;
-    if (maxKindle !== maxKindled) {
-      maxKindled = maxKindle;
-      if (maxKindle) runway.style?.setProperty?.("--rzn-max-kindle", String(maxKindle / 50));
-      else runway.style?.removeProperty?.("--rzn-max-kindle");
-    }
-    // MAX: the finished standard suit burns in green fire and explodes apart.
-    if (maxArt && progress > MAX_SCROLL_BLAST[0] && images.figure) {
-      maxBlast ??= createRexonanceMaxBlast(document, config.size, config.core, coarse.matches);
-      context.globalCompositeOperation = "source-over";
-      maxBlast.draw(context, span(progress, MAX_SCROLL_BLAST), images.figure, maxArt, flameClock);
-      context.globalAlpha = 1;
-      context.globalCompositeOperation = "source-over";
-    }
+    drawBurn(context, progress, images.figure, ultraArt, maxArt, flameClock);
     // A page's own accents over the figure (allocation-free by contract).
     if (accents?.front) {
       accents.front(context, progress, calm, W, H);
@@ -4762,7 +4786,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         lastProgress = -1;
         schedule();
       };
-      const task = loadDirectFormSheets(config.forms, key, intermediate, picture).then(loaded).catch(() => {
+      const source = burn && (key === "max" || key === "ultra") ? "prism" : intermediate;
+      const task = loadDirectFormSheets(config.forms, key, source, picture).then(loaded).catch(() => {
         if (disposed || directPending.get(key) !== task) return;
         if (automatic && (!live || runway.dataset.form !== key)) return;
         directRetry.set(key, clock() + 1000);
@@ -5149,6 +5174,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     delete runway.dataset.rznState;
     delete runway.dataset.rznArming;
     delete runway.dataset.rznLine;
+    delete runway.dataset.rznPrismBurn;
     delete runway.dataset.rznPhase;
     delete runway.dataset.rznFormComplete;
     setFlag(runway, "data-rzn-complete", false);

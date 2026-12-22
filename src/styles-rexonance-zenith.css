@@ -215,12 +215,12 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
   visibility: var(--rx-finish, hidden);
 }
 html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
-  > .rzn-suitup[data-form="standard"][data-rzn-state="live"]:not([data-rzn-burst])
+  > .rzn-suitup[data-rzn-state="live"]:not([data-rzn-burst], [data-rzn-prism-burn])
   > .rzn-frame:has(> .rx-prism-growth[data-ready]) {
   --rx-assembly: hidden;
 }
 html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
-  > .rzn-suitup[data-form="standard"][data-rzn-state="live"]:not([data-rzn-burst])
+  > .rzn-suitup[data-rzn-state="live"]:not([data-rzn-burst], [data-rzn-prism-burn])
   > .rzn-frame > .rx-prism-growth[data-ready] {
   visibility: visible;
 }
@@ -231,7 +231,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
   --rx-assembly: hidden;
 }
 html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
-  > .rzn-suitup[data-form="standard"] > .rzn-frame
+  > .rzn-suitup:not([data-form="excelsior"]) > .rzn-frame
   > :is(.rzn-still, .rzn-under, .rzn-driver-standin, .rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver) {
   visibility: var(--rx-assembly, visible);
 }
@@ -3468,6 +3468,15 @@ html[data-family="special"]
   > .rzn-still {
   width: calc(var(--rzn-fig-w) * 100% * 811 / 571);
   max-width: 100%;
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup:is([data-form="max"], [data-form="ultra"]) > .rzn-frame > .rzn-still {
+  width: calc(var(--rzn-fig-w) * 100% * 1024 / 1475 * 1040 / 571);
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup:is([data-form="max"], [data-form="ultra"]) > .rzn-frame > .rx-prism-driver {
+  visibility: hidden;
 }
 
 /* Very tall, narrow screens can reach the width limit before the height

@@ -1,4 +1,4 @@
-import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
+import { PRISM_FORMS, REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
 import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
@@ -427,6 +427,7 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
     REXONANCE_PRISM_ARRIVAL,
+    ...Object.values(PRISM_FORMS),
     ...SAGA_RIDER_PORTRAIT_PATHS,
     ...REXONANCE_PORTRAIT_DELIVERIES,
     ...CIEL_INFERNO_PATHS,
@@ -512,6 +513,8 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
     ...["/extra", "%2fextra", ".bak", "?x=1", "#extra", "\n", "\r\n"].map(
       (suffix) => REXONANCE_PRISM_ARRIVAL + suffix,
     ),
+    PRISM_FORMS.max + ".old",
+    PRISM_FORMS.ultra + "/extra",
     "/rexonance-prism-arrival-20261220.png",
     "/rexonance-prism-arrival-20261221.webp",
     "/rexonance-flame-20261019/unknown.webp",
@@ -563,7 +566,7 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
           path.startsWith("/exhibition-metal/") ||
           path.startsWith("/exhibition-studio/") ||
           path.startsWith("/rexonance-flame-") ||
-          path.startsWith("/rexonance-prism-arrival-") ||
+          path.startsWith("/rexonance-prism-") ||
           path.startsWith("/ciel-button-") ||
           path.startsWith("/ciel-inferno-") ||
           path.startsWith("/saga-cinema-assets/"),
@@ -746,6 +749,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
   ).replace(/^import .*;\n/gmu, "");
   let written;
   runInNewContext(source, {
+    PRISM_FORMS,
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
     REXONANCE_PRISM_ARRIVAL,
@@ -813,6 +817,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
     REXONANCE_PRISM_ARRIVAL,
+    ...Object.values(PRISM_FORMS),
     ...SAGA_RIDER_PORTRAIT_PATHS,
     ...REXONANCE_PORTRAIT_DELIVERIES,
   ]) {

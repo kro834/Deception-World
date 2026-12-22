@@ -32,7 +32,7 @@ function markReady(image: HTMLImageElement | null) {
   if (image?.complete && image.naturalWidth) image.dataset.ready = "";
 }
 
-/** Only the standard suit mounts these layers. The whole painting also backs
+/** High also forms under the MAX and ULTRA burns. The whole painting also backs
  * the still tiers and the original assembly if the growth surface fails. */
 export function RexonanceDriver({ hidden }: { hidden?: boolean }) {
   return (

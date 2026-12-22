@@ -1,3 +1,4 @@
+import { PRISM_FORMS } from "../src/lib/rexonance-prism-driver.js";
 // Production-build regression (audit #31): leaving /rexonance-saga for /world
 // releases the whole page — its canvases, scroll engine and listeners — however
 // the reader leaves. Five genuine SPA round trips from /world, each leaving a
@@ -29,6 +30,7 @@ const baseline = process.argv.includes("--record-baseline");
 const STALLED = [
   "/rider-rexonance-max-20261221.webp",
   "/rider-rexonance-ultra-20261221.webp",
+  ...Object.values(PRISM_FORMS),
   "/rexonance-forms-20261011/",
 ];
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
