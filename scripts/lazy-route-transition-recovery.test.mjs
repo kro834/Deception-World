@@ -100,6 +100,7 @@ function fixture() {
       subscribe: () => () => undefined,
     },
     preloadAssets: () => never,
+    preloadRouteSheets: () => undefined,
     setOpeningSnapshot: (value) => events.push(["snapshot", value]),
     setDocumentLoading: (value) => events.push(["loading", value]),
     navigate: async ({ to }) => events.push(["navigate", to]),

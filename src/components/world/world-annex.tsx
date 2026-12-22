@@ -805,11 +805,16 @@ function useMeasuredGlossaryCards() {
       // Multi-column fragmentation and fonts in flight retain normal layout.
       if (window.matchMedia("(min-width: 1100px)").matches || document.fonts?.status === "loading")
         return;
+      const seen = new Set<Element>();
       const current = new IntersectionObserver((entries) => {
         if (observer !== current) return;
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
           const card = entry.target as HTMLElement;
+          // A card starts skipping as it leaves, not under the reader's eyes:
+          // on screen the switch laid it out twice in one frame, and Chrome
+          // counted every card as a layout shift (0.67 over the register).
+          if (entry.isIntersecting) seen.add(card);
+          if (entry.isIntersecting || !seen.has(card)) continue;
           const style = getComputedStyle(card);
           // IntersectionObserver supplies the actual border box. The intrinsic
           // fallback is its content box, so padding and borders are not doubled.

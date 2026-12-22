@@ -282,7 +282,7 @@ const SUIT_HALOS = [
 // One resonance ring per FAR FROM！ quarter-beat, from the reactor.
 const SUIT_RINGS = ["ice", "violet", "gold", "ice"] as const;
 
-function FarFromEntryNanites({ onEngine }: { onEngine: (state: "canvas" | "whole" | "finished") => void }) {
+function FarFromEntryNanites({ onEngine }: { onEngine: (state: "canvas" | "whole") => void }) {
   const host = useRef<HTMLDivElement>(null);
   const report = useRef(onEngine);
   report.current = onEngine;
@@ -320,7 +320,12 @@ function FarFromEntryNanites({ onEngine }: { onEngine: (state: "canvas" | "whole
           coarse,
           sources,
           clock,
-          onFinish: () => report.current("finished"),
+          // The finished figure stands on the engine's canvas, and nothing in the
+          // sheets or the DOM waits for the end. It must not set React state: by
+          // then the page is rendered and its commit is waiting for its sheets,
+          // and any update on the root cancels that commit and builds the whole
+          // page (3,052 elements) again.
+          onFinish: () => undefined,
           onError: () => report.current("whole"),
         });
         if (engine.start(now)) report.current("canvas");
@@ -344,9 +349,9 @@ function FarFromEntryNanites({ onEngine }: { onEngine: (state: "canvas" | "whole
 function Suit({ suit, animate, stage, onReady }: { suit: "build" | "whole"; animate: boolean; stage: FarFromStageKey; onReady: () => void }) {
   const { motes, pixels } = suitSquares();
   const [fallback, setFallback] = useState(false);
-  const [engine, setEngine] = useState<"dom" | "canvas" | "finished">("dom");
+  const [engine, setEngine] = useState<"dom" | "canvas">("dom");
   const markReady = useCallback(() => onReady(), [onReady]);
-  const onEngine = useCallback((state: "canvas" | "whole" | "finished") => {
+  const onEngine = useCallback((state: "canvas" | "whole") => {
     if (state === "whole") setFallback(true);
     else setEngine(state);
     markReady();

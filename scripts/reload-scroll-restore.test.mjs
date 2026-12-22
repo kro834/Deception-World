@@ -91,10 +91,12 @@ function load({ type = "reload", hash = "", pathname = "/rexonance-saga" } = {})
     }
   }
   const exports = {};
+  const foot = { held: false };
   runInNewContext(code, {
     exports,
     window,
     document,
+    holdsReturnedFoot: () => foot.held,
     KeyboardEvent,
     Element,
     performance: { now: () => now },
@@ -109,6 +111,7 @@ function load({ type = "reload", hash = "", pathname = "/rexonance-saga" } = {})
       return exports.restoreReloadPosition(target, dossier);
     },
     KeyboardEvent,
+    foot,
     document,
     window,
     root,
@@ -195,6 +198,20 @@ test("other routes and fragments retain their own arrival rules", () => {
     const ui = load({ pathname, hash, type: "back_forward" });
     assert.equal(ui.reloadPosition({ scrollX: 0, scrollY: 1450 }), null, pathname + hash);
   }
+});
+
+// The foot of a page is held by its own end (src/lib/route-return-position.ts), the instant the page
+// is short of it. The saved offset would then fit, and can be 98 px off (Dream Chapter at pagehide).
+test("the foot of a reloaded page is not moved by the saved offset", () => {
+  const ui = load();
+  ui.startRestore(47_904);
+  ui.tick();
+  ui.foot.held = true;
+  ui.root.scrollHeight = 48_902;
+  ui.window.scrollY = 48_002;
+  ui.tick();
+  assert.deepEqual(ui.scrolls, []);
+  assert.equal(ui.frames.size + ui.listeners.size, 0);
 });
 
 test("the saved place is applied once the page is tall enough to hold it", () => {
@@ -429,7 +446,8 @@ test("a reload is a history arrival: no fresh-entry reset, and the restore is wi
     gate,
     /useElementScrollRestoration\(\{\s*getElement: \(\) => \(typeof window === "undefined" \? undefined : window\),\s*\}\)/,
   );
-  assert.match(gate, /const \[reloadTarget\] = useState\(\(\) => reloadPosition\(savedWindow\)\);/);
+  // The router's own offset, or the one kept for a page it never saw scroll.
+  assert.match(gate, /const \[reloadTarget\] = useState\(\(\) => reloadPosition\(savedWindow \?\? reloadedPlace\(\)\)\);/);
   assert.match(
     gate,
     /const reloaded = previousPathname\.current === null && reloadArrival\.current;/,

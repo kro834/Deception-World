@@ -21,8 +21,14 @@ html body .name-word--protected {
 }
 
 /* Protected phrase units: keep tokens whole; fit-marked & narrow cells wrap safely. */
+/* word-break: a line may end between two units (レミリア・｜スカーレット,
+   ファイナル｜ステージ). In a keep-all block WebKit reads the break before a unit
+   from the unit itself, so an inherited keep-all held the pair on one line and
+   ran it out of its card; Blink reads it from the block. Nothing inside a unit
+   changes: it is nowrap. */
 dw-u {
   white-space: nowrap;
+  word-break: normal;
 }
 dw-u[data-dw-fit] {
   white-space: normal;

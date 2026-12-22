@@ -2233,148 +2233,100 @@ html[data-family="dream"]
    archive and glossary indexes changed the records' drawn heights, and
    again after the label layer came off (Owner, 2026-10-23: the act cards,
    scene heads, cards and folds lost their kickers, codes and tallies).
+   All re-measured 2026-12-17: the glossary had grown by 4000px on a phone,
+   the cast, the chronicle and the case notes with it.
    ---------------------------------------------------------------- */
 html[data-family="dream"] main.dream-page.dream-page #posters {
-  contain-intrinsic-size: auto 1080px;
-}
-
-html[data-family="dream"] main.dream-page.dream-page #characters {
   contain-intrinsic-size: auto 960px;
 }
 
+html[data-family="dream"] main.dream-page.dream-page #characters {
+  contain-intrinsic-size: auto 950px;
+}
+
 html[data-family="dream"] main.dream-page.dream-page #dolminence {
-  contain-intrinsic-size: auto 1045px;
+  contain-intrinsic-size: auto 935px;
 }
 
 html[data-family="dream"] main.dream-page.dream-page #cast-roster {
-  contain-intrinsic-size: auto 3280px;
+  contain-intrinsic-size: auto 4755px;
 }
 
 html[data-family="dream"] main.dream-page.dream-page #factions {
-  contain-intrinsic-size: auto 4710px;
+  contain-intrinsic-size: auto 4960px;
 }
 
 html[data-family="dream"] main.dream-page.dream-page #case-notes {
-  contain-intrinsic-size: auto 765px;
+  contain-intrinsic-size: auto 1160px;
 }
 
 html[data-family="dream"] main.dream-page.dream-page #chronicle {
-  contain-intrinsic-size: auto 5395px;
+  contain-intrinsic-size: auto 5515px;
 }
 
 html[data-family="dream"] main.dream-page.dream-page #atlas {
-  contain-intrinsic-size: auto 3560px;
+  contain-intrinsic-size: auto 3465px;
 }
 
 html[data-family="dream"] main.dream-page.dream-page #relations {
-  contain-intrinsic-size: auto 1720px;
+  contain-intrinsic-size: auto 1750px;
 }
 
 html[data-family="dream"] main.dream-page.dream-page #arsenal {
-  contain-intrinsic-size: auto 785px;
+  contain-intrinsic-size: auto 810px;
 }
 
 html[data-family="dream"] main.dream-page.dream-page #glossary {
-  contain-intrinsic-size: auto 3580px;
+  contain-intrinsic-size: auto 5100px;
 }
 
 html[data-family="dream"] main.dream-page.dream-page #quotes {
-  contain-intrinsic-size: auto 1530px;
+  contain-intrinsic-size: auto 1475px;
 }
 
 @media (max-width: 1299px) {
   html[data-family="dream"] main.dream-page.dream-page #posters {
-    contain-intrinsic-size: auto 1000px;
+    contain-intrinsic-size: auto 880px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #characters {
-    contain-intrinsic-size: auto 860px;
+    contain-intrinsic-size: auto 880px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #dolminence {
-    contain-intrinsic-size: auto 975px;
+    contain-intrinsic-size: auto 855px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #cast-roster {
-    contain-intrinsic-size: auto 3415px;
+    contain-intrinsic-size: auto 5335px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #factions {
-    contain-intrinsic-size: auto 5030px;
+    contain-intrinsic-size: auto 5885px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #case-notes {
-    contain-intrinsic-size: auto 785px;
+    contain-intrinsic-size: auto 1215px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #chronicle {
-    contain-intrinsic-size: auto 5530px;
+    contain-intrinsic-size: auto 5760px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #atlas {
-    contain-intrinsic-size: auto 3915px;
+    contain-intrinsic-size: auto 3925px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #relations {
-    contain-intrinsic-size: auto 1740px;
-  }
-
-  html[data-family="dream"] main.dream-page.dream-page #arsenal {
-    contain-intrinsic-size: auto 775px;
-  }
-
-  html[data-family="dream"] main.dream-page.dream-page #glossary {
-    contain-intrinsic-size: auto 3810px;
-  }
-
-  html[data-family="dream"] main.dream-page.dream-page #quotes {
-    contain-intrinsic-size: auto 1520px;
-  }
-}
-
-@media (max-width: 1100px) {
-  html[data-family="dream"] main.dream-page.dream-page #posters {
-    contain-intrinsic-size: auto 915px;
-  }
-
-  html[data-family="dream"] main.dream-page.dream-page #characters {
-    contain-intrinsic-size: auto 750px;
-  }
-
-  html[data-family="dream"] main.dream-page.dream-page #dolminence {
     contain-intrinsic-size: auto 1770px;
   }
 
-  html[data-family="dream"] main.dream-page.dream-page #cast-roster {
-    contain-intrinsic-size: auto 3640px;
-  }
-
-  html[data-family="dream"] main.dream-page.dream-page #factions {
-    contain-intrinsic-size: auto 4535px;
-  }
-
-  html[data-family="dream"] main.dream-page.dream-page #case-notes {
-    contain-intrinsic-size: auto 1085px;
-  }
-
-  html[data-family="dream"] main.dream-page.dream-page #chronicle {
-    contain-intrinsic-size: auto 5835px;
-  }
-
-  html[data-family="dream"] main.dream-page.dream-page #atlas {
-    contain-intrinsic-size: auto 3475px;
-  }
-
-  html[data-family="dream"] main.dream-page.dream-page #relations {
-    contain-intrinsic-size: auto 2660px;
-  }
-
   html[data-family="dream"] main.dream-page.dream-page #arsenal {
-    contain-intrinsic-size: auto 760px;
+    contain-intrinsic-size: auto 805px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #glossary {
-    contain-intrinsic-size: auto 4355px;
+    contain-intrinsic-size: auto 5460px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #quotes {
@@ -2382,353 +2334,403 @@ html[data-family="dream"] main.dream-page.dream-page #quotes {
   }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1100px) {
   html[data-family="dream"] main.dream-page.dream-page #posters {
-    contain-intrinsic-size: auto 1345px;
+    contain-intrinsic-size: auto 825px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #characters {
-    contain-intrinsic-size: auto 1500px;
+    contain-intrinsic-size: auto 790px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #dolminence {
-    contain-intrinsic-size: auto 1585px;
+    contain-intrinsic-size: auto 760px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #cast-roster {
-    contain-intrinsic-size: auto 4425px;
+    contain-intrinsic-size: auto 5785px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #factions {
-    contain-intrinsic-size: auto 6225px;
+    contain-intrinsic-size: auto 4710px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #case-notes {
-    contain-intrinsic-size: auto 1105px;
+    contain-intrinsic-size: auto 1485px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #chronicle {
-    contain-intrinsic-size: auto 6650px;
+    contain-intrinsic-size: auto 5960px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #atlas {
-    contain-intrinsic-size: auto 4095px;
+    contain-intrinsic-size: auto 3470px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #relations {
-    contain-intrinsic-size: auto 2685px;
+    contain-intrinsic-size: auto 2700px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #arsenal {
-    contain-intrinsic-size: auto 780px;
+    contain-intrinsic-size: auto 795px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #glossary {
-    contain-intrinsic-size: auto 4715px;
+    contain-intrinsic-size: auto 6320px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #quotes {
-    contain-intrinsic-size: auto 1900px;
+    contain-intrinsic-size: auto 1585px;
+  }
+}
+
+@media (max-width: 980px) {
+  html[data-family="dream"] main.dream-page.dream-page #posters {
+    contain-intrinsic-size: auto 1130px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #characters {
+    contain-intrinsic-size: auto 595px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #dolminence {
+    contain-intrinsic-size: auto 1330px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #cast-roster {
+    contain-intrinsic-size: auto 7165px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #factions {
+    contain-intrinsic-size: auto 6575px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #case-notes {
+    contain-intrinsic-size: auto 1530px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #chronicle {
+    contain-intrinsic-size: auto 6970px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #atlas {
+    contain-intrinsic-size: auto 4290px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #relations {
+    contain-intrinsic-size: auto 2730px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #arsenal {
+    contain-intrinsic-size: auto 815px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #glossary {
+    contain-intrinsic-size: auto 6835px;
+  }
+
+  html[data-family="dream"] main.dream-page.dream-page #quotes {
+    contain-intrinsic-size: auto 1960px;
   }
 }
 
 @media (max-width: 760px) {
   html[data-family="dream"] main.dream-page.dream-page #posters {
-    contain-intrinsic-size: auto 1055px;
+    contain-intrinsic-size: auto 970px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #characters {
-    contain-intrinsic-size: auto 1110px;
+    contain-intrinsic-size: auto 1855px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #dolminence {
-    contain-intrinsic-size: auto 1080px;
+    contain-intrinsic-size: auto 1045px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #cast-roster {
-    contain-intrinsic-size: auto 2365px;
+    contain-intrinsic-size: auto 3380px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #factions {
-    contain-intrinsic-size: auto 4390px;
+    contain-intrinsic-size: auto 4495px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #case-notes {
-    contain-intrinsic-size: auto 450px;
+    contain-intrinsic-size: auto 515px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #chronicle {
-    contain-intrinsic-size: auto 10215px;
+    contain-intrinsic-size: auto 11230px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #atlas {
-    contain-intrinsic-size: auto 1355px;
+    contain-intrinsic-size: auto 1420px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #relations {
-    contain-intrinsic-size: auto 3105px;
+    contain-intrinsic-size: auto 3235px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #arsenal {
-    contain-intrinsic-size: auto 890px;
+    contain-intrinsic-size: auto 930px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #glossary {
-    contain-intrinsic-size: auto 6105px;
+    contain-intrinsic-size: auto 9750px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #quotes {
-    contain-intrinsic-size: auto 1730px;
+    contain-intrinsic-size: auto 1780px;
   }
 }
 
 @media (max-width: 400px) {
   html[data-family="dream"] main.dream-page.dream-page #posters {
-    contain-intrinsic-size: auto 1030px;
+    contain-intrinsic-size: auto 970px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #characters {
-    contain-intrinsic-size: auto 1075px;
+    contain-intrinsic-size: auto 1795px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #dolminence {
-    contain-intrinsic-size: auto 1050px;
+    contain-intrinsic-size: auto 1020px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #cast-roster {
-    contain-intrinsic-size: auto 2365px;
+    contain-intrinsic-size: auto 3405px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #factions {
-    contain-intrinsic-size: auto 4445px;
+    contain-intrinsic-size: auto 4720px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #case-notes {
-    contain-intrinsic-size: auto 450px;
+    contain-intrinsic-size: auto 515px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #chronicle {
-    contain-intrinsic-size: auto 10555px;
+    contain-intrinsic-size: auto 11575px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #atlas {
-    contain-intrinsic-size: auto 1355px;
+    contain-intrinsic-size: auto 1450px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #relations {
-    contain-intrinsic-size: auto 3180px;
+    contain-intrinsic-size: auto 3255px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #arsenal {
-    contain-intrinsic-size: auto 890px;
+    contain-intrinsic-size: auto 930px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #glossary {
-    contain-intrinsic-size: auto 6200px;
+    contain-intrinsic-size: auto 10170px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #quotes {
-    contain-intrinsic-size: auto 1730px;
+    contain-intrinsic-size: auto 1780px;
   }
 }
 
 @media (max-width: 359px) {
   html[data-family="dream"] main.dream-page.dream-page #posters {
-    contain-intrinsic-size: auto 1025px;
+    contain-intrinsic-size: auto 970px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #characters {
-    contain-intrinsic-size: auto 940px;
+    contain-intrinsic-size: auto 1590px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #dolminence {
-    contain-intrinsic-size: auto 1090px;
+    contain-intrinsic-size: auto 1060px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #cast-roster {
-    contain-intrinsic-size: auto 2950px;
+    contain-intrinsic-size: auto 3955px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #factions {
-    contain-intrinsic-size: auto 5150px;
+    contain-intrinsic-size: auto 5245px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #case-notes {
-    contain-intrinsic-size: auto 510px;
+    contain-intrinsic-size: auto 575px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #chronicle {
-    contain-intrinsic-size: auto 11920px;
+    contain-intrinsic-size: auto 13040px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #atlas {
-    contain-intrinsic-size: auto 1650px;
+    contain-intrinsic-size: auto 1740px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #relations {
-    contain-intrinsic-size: auto 3565px;
+    contain-intrinsic-size: auto 3680px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #arsenal {
-    contain-intrinsic-size: auto 950px;
+    contain-intrinsic-size: auto 985px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #glossary {
-    contain-intrinsic-size: auto 6950px;
+    contain-intrinsic-size: auto 11450px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #quotes {
-    contain-intrinsic-size: auto 1840px;
+    contain-intrinsic-size: auto 1870px;
   }
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
   html[data-family="dream"] main.dream-page.dream-page #posters {
-    contain-intrinsic-size: auto 1045px;
+    contain-intrinsic-size: auto 970px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #characters {
-    contain-intrinsic-size: auto 660px;
+    contain-intrinsic-size: auto 620px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #dolminence {
-    contain-intrinsic-size: auto 1525px;
+    contain-intrinsic-size: auto 670px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #cast-roster {
-    contain-intrinsic-size: auto 1285px;
+    contain-intrinsic-size: auto 1860px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #factions {
-    contain-intrinsic-size: auto 6050px;
+    contain-intrinsic-size: auto 6275px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #case-notes {
-    contain-intrinsic-size: auto 1055px;
+    contain-intrinsic-size: auto 1450px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #chronicle {
-    contain-intrinsic-size: auto 6075px;
+    contain-intrinsic-size: auto 6400px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #atlas {
-    contain-intrinsic-size: auto 3790px;
+    contain-intrinsic-size: auto 3870px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #relations {
-    contain-intrinsic-size: auto 2665px;
+    contain-intrinsic-size: auto 2710px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #arsenal {
-    contain-intrinsic-size: auto 790px;
+    contain-intrinsic-size: auto 825px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #glossary {
-    contain-intrinsic-size: auto 4380px;
+    contain-intrinsic-size: auto 6405px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #quotes {
-    contain-intrinsic-size: auto 1910px;
+    contain-intrinsic-size: auto 1965px;
   }
 }
 
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
   html[data-family="dream"] main.dream-page.dream-page #posters {
-    contain-intrinsic-size: auto 1010px;
+    contain-intrinsic-size: auto 960px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #characters {
-    contain-intrinsic-size: auto 615px;
+    contain-intrinsic-size: auto 590px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #dolminence {
-    contain-intrinsic-size: auto 1340px;
+    contain-intrinsic-size: auto 1260px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #cast-roster {
-    contain-intrinsic-size: auto 1870px;
+    contain-intrinsic-size: auto 2445px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #factions {
-    contain-intrinsic-size: auto 3620px;
+    contain-intrinsic-size: auto 3765px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #case-notes {
-    contain-intrinsic-size: auto 450px;
+    contain-intrinsic-size: auto 515px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #chronicle {
-    contain-intrinsic-size: auto 7085px;
+    contain-intrinsic-size: auto 7455px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #atlas {
-    contain-intrinsic-size: auto 1340px;
+    contain-intrinsic-size: auto 1350px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #relations {
-    contain-intrinsic-size: auto 2805px;
+    contain-intrinsic-size: auto 2885px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #arsenal {
-    contain-intrinsic-size: auto 770px;
+    contain-intrinsic-size: auto 810px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #glossary {
-    contain-intrinsic-size: auto 5110px;
+    contain-intrinsic-size: auto 7580px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #quotes {
-    contain-intrinsic-size: auto 1645px;
+    contain-intrinsic-size: auto 1690px;
   }
 }
 
 @media (min-width: 1600px) {
   html[data-family="dream"] main.dream-page.dream-page #posters {
-    contain-intrinsic-size: auto 1205px;
+    contain-intrinsic-size: auto 1025px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #characters {
-    contain-intrinsic-size: auto 1020px;
+    contain-intrinsic-size: auto 950px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #dolminence {
-    contain-intrinsic-size: auto 1105px;
+    contain-intrinsic-size: auto 950px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #cast-roster {
-    contain-intrinsic-size: auto 3280px;
+    contain-intrinsic-size: auto 4660px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #factions {
-    contain-intrinsic-size: auto 4800px;
+    contain-intrinsic-size: auto 4810px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #case-notes {
-    contain-intrinsic-size: auto 765px;
+    contain-intrinsic-size: auto 1160px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #chronicle {
-    contain-intrinsic-size: auto 5395px;
+    contain-intrinsic-size: auto 5515px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #atlas {
-    contain-intrinsic-size: auto 3560px;
+    contain-intrinsic-size: auto 3380px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #relations {
-    contain-intrinsic-size: auto 1720px;
+    contain-intrinsic-size: auto 1750px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #arsenal {
-    contain-intrinsic-size: auto 785px;
+    contain-intrinsic-size: auto 810px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #glossary {
-    contain-intrinsic-size: auto 3580px;
+    contain-intrinsic-size: auto 5010px;
   }
 
   html[data-family="dream"] main.dream-page.dream-page #quotes {
-    contain-intrinsic-size: auto 1530px;
+    contain-intrinsic-size: auto 1475px;
   }
 }
 

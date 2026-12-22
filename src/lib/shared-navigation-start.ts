@@ -94,7 +94,12 @@ export function createNavigationStart(
         // alone keeps the current guide and the original query encoding.
         const here = window.location;
         const local = options.hash && !options.search && options.to === here.pathname && here.search;
-        here.assign(local ? `#${options.hash}` : href);
+        // Offline, another document could only be the browser's error page in
+        // place of the one being read. A jump inside this one needs no network.
+        const target = local ? `#${options.hash}` : href;
+        const { href: to, hash } = new URL(target, from);
+        if (navigator.onLine === false && !(hash && to.split("#")[0] === from.split("#")[0])) return;
+        here.assign(target);
         return;
       }
       if (source) {

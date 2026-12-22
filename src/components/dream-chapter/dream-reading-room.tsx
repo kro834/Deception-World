@@ -411,7 +411,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
         }
       : null;
     // Back closes only the room (owner, 2026-12-12); claimed before the lock.
-    const releaseEntry = claimDreamDialogEntry(router);
+    const releaseEntry = claimDreamDialogEntry(router, trigger);
     const releaseScroll = acquireViewportScrollLock({ freezeBody: true });
     html.dataset.dreamDialogOpen = "true";
     modal.showModal();

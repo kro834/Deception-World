@@ -96,8 +96,13 @@ test("fresh and unsupported cards keep natural layout, and only an actually visi
   const state = mount();
   assert.ok(state.cards.every((card) => !card.dataset.readingMeasured));
   state.reveal(state.cards[0], false);
-  assert.ok(!state.cards[0].dataset.readingMeasured);
+  assert.ok(!state.cards[0].dataset.readingMeasured, "below the fold, never seen");
   state.reveal();
+  assert.ok(
+    !state.cards[0].dataset.readingMeasured,
+    "a card on screen keeps its layout: switching it there is a layout shift per card",
+  );
+  state.reveal(state.cards[0], false);
   assert.equal(
     state.cards[0].style.values["--reading-block-size"],
     "98px",
@@ -114,19 +119,25 @@ test("fresh and unsupported cards keep natural layout, and only an actually visi
 
 test("width, font and column changes discard measured heights, including callbacks from a retired observer", () => {
   const state = mount();
-  state.reveal();
+  const read = () => [true, false].forEach((visible) => state.reveal(state.cards[0], visible));
+  read();
+  assert.equal(state.cards[0].dataset.readingMeasured, "true");
   const stale = state.ios[0];
   state.ros[0].fn([{ contentRect: { width: 320 } }]);
   assert.ok(!state.cards[0].dataset.readingMeasured);
-  stale.fn([{ target: state.cards[0], isIntersecting: true, boundingClientRect: { height: 120 } }]);
+  for (const isIntersecting of [true, false])
+    stale.fn([{ target: state.cards[0], isIntersecting, boundingClientRect: { height: 120 } }]);
   assert.ok(!state.cards[0].dataset.readingMeasured);
-  state.reveal();
+  read();
+  assert.equal(state.cards[0].dataset.readingMeasured, "true");
   state.fonts.status = "loading";
   state.fonts.dispatchEvent(new Event("loading"));
   assert.ok(!state.cards[0].dataset.readingMeasured);
   state.fonts.status = "loaded";
   state.fonts.dispatchEvent(new Event("loadingdone"));
-  state.reveal();
+  state.reveal(state.cards[0], false);
+  assert.ok(!state.cards[0].dataset.readingMeasured, "seen before the font, not since");
+  read();
   assert.equal(state.cards[0].dataset.readingMeasured, "true");
   state.columns.matches = true;
   state.columns.dispatchEvent(new Event("change"));
@@ -144,6 +155,11 @@ test("only measured single-column static terms defer rendering, while hashes, fo
   assert.match(css, /html:not\(\[data-route-restoring\]\):not\(:has\(:target\)\)/);
   assert.match(css, /\.wa-glossary\s*> div\[data-reading-measured="true"\]:not\(:focus-within\)/);
   assert.match(css, /contain-intrinsic-block-size: auto var\(--reading-block-size\)/);
+  // A card that skips is no scroll anchor: WebKit moved the page as it came back.
+  assert.match(
+    css,
+    /contain-intrinsic-block-size: auto var\(--reading-block-size\);\s*(?:\/\*[^*]*\*\/\s*)?overflow-anchor: none;/,
+  );
   assert.equal([...css.matchAll(/content-visibility:\s*auto;/g)].length, 1);
   assert.match(annex, /<dl ref=\{register\} className="wa-glossary">/);
 });

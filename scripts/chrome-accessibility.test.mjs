@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import postcss from "postcss";
 
@@ -59,4 +59,27 @@ test("the compact saga chapter menu keeps a solid surface and a visible focus ou
   assert.ok(backgrounds.some(([, , value]) => value.endsWith("linear-gradient(180deg, #0e1624, #060a11)")));
   assert.ok(focusRules.some((rule) =>
     rule.nodes.some((decl) => decl.prop === "outline" && decl.value === "2px solid currentColor")));
+});
+
+// Safari does not know prefers-reduced-transparency. A query that needs its negation (or its
+// no-preference value) is then never true: the saga pages' calm reading panels never arrived on any
+// iPhone, iPad or Mac Safari. Each such query carries an alternative.
+test("no look is held back from Safari by a preference it does not know", () => {
+  const held = [];
+  const src = new URL("../src/", import.meta.url);
+  for (const file of readdirSync(src, { recursive: true })) {
+    if (!file.endsWith(".css")) continue;
+    postcss.parse(readFileSync(new URL(file, src), "utf8")).walkAtRules("media", ({ params }) => {
+      const negated = /not\s*\(\s*prefers-reduced-transparency|prefers-reduced-transparency:\s*no-preference/;
+      if (!negated.test(params)) return;
+      const open = postcss.list
+        .comma(params)
+        .some((query) => !negated.test(query) && query.includes("(inverted-colors: none)"));
+      held.push([file, open]);
+    });
+  }
+  assert.deepEqual(held.sort(), [
+    ["styles-far-from-edition.css", true],
+    ["styles-saga-reading.css", true],
+  ]);
 });

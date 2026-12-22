@@ -2509,10 +2509,11 @@ html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(
   }
 }
 
-/* The form cards: the art fills each card from its top edge. */
+/* The form cards: the art fills each card from its top edge, down to the strip
+   that holds the HOLD + SLIDE control (styles-final-stage-lamplight.css). */
 html[data-family="special"] body #top.rxs-page.fst-page:not(#p4a):not(#p4b):not(#p4c) > #riders .fst-pickup-visual {
   overflow: hidden;
-  padding: 0;
+  padding: 0 0 var(--fst-strip);
   border-radius: 18px 18px 0 0;
 }
 

@@ -2963,7 +2963,9 @@ html[data-family="special"]
   }
 }
 
-@media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+/* The second line is Safari's (styles-saga-reading.css, "reading surfaces"). */
+@media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)),
+  (forced-colors: none) and (prefers-contrast: no-preference) and (inverted-colors: none) {
   html[data-family="special"] body #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e)
     :is(
       #p16 .ffs-p16-lineage,

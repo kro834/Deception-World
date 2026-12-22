@@ -3831,15 +3831,8 @@ html[data-family="world"]:root:not(#r):not(#r) body main.site-shell.film-edition
 }
 
 /* DW Relay is scoped to the poster's Latin branding and frame index.
-   The Japanese film title and the opening handoff focus stay untouched. */
-@font-face {
-  font-family: "DW Relay";
-  src: url("/fonts/dw-relay.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  unicode-range: U+0020-007E;
-}
+   The Japanese film title and the opening handoff focus stay untouched.
+   (Declared in styles-site-metric-faces.css.) */
 html[data-family="world"] #top.world-artwork-hero
   .world-stage-identity .anime-work-title > b {
   font-family: "DW Relay", var(--world-latin-display), sans-serif;

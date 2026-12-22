@@ -13,7 +13,7 @@ const areaStems = {
   opening:
     /^(?:a-opening|cinematic|opening|command-deck|home-directory|home-menu|ring-home|pwa|grok-pwa|favicon|app-icon|logo-title|atlas-scene-image)(?:[./-]|$)/,
   navigation:
-    /^(?:b-routing|load-gate|loading-gate|load-error|load-while-document-active|not-found|error-component|route|router|skip-link|side-menu|home-menu|iphone-edge-menu|menu|compact-menu|orbit-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
+    /^(?:b-routing|load-gate|loading-gate|load-error|load-while-document-active|offline-chunk-failure|not-found|error-component|route|router|skip-link|side-menu|home-menu|iphone-edge-menu|menu|compact-menu|orbit-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
   world:
     /^(?:c-world|e2-world|stage-world|tablet-world|world|world_\.ep|ring-world|rising|mirage|pickup|re-dive|quote-transcript|episode|turn-card|turn-track|cast-side|cast-turn|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal|anime-ui|film-motion|film-direction|motion-edition|orbit-wheel|other-artwork|ready-poster-loader|selection-arrival)(?:[./-]|$)/,
   dossiers:
@@ -45,7 +45,7 @@ const areaStems = {
   forms:
     /^(?:form-signature|form-pickup|form-slider|over-zeztz|kemonohen|explom|transformation-lab|(?:build-)?ex-saga-driver)(?:[./-]|$)/,
   shared:
-    /^(?:chunk-retry|asset-loader|entry-artwork|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|dynamic-gui|fx-motion|interaction-choreography|chrome-unify|command-chrome|ring|phrase-terms|phrase|build-phrase-terms|visual-paint|scroll-playhead|startup|measure-startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery|legacy-data-retirement|name-text|optional-part-boundary|backdrop-press|compact-stylesheet-groups|dialog-open-flag|image-recovery|name-break-rules|name-breaks|perf-hud|perf-hud-gate|preview-embedder-origin|release-pending-images|render-quality|retired-ultra-mode|thumbnail-images|android-performance|future-spectrum|inner-interface|ios18-performance|ios27-enhancements|saga-streamline|site-chrome|site-display-fonts|site-metric-faces)(?:[./-]|$)/,
+    /^(?:chunk-retry|asset-loader|entry-artwork|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|early-press|dynamic-gui|fx-motion|interaction-choreography|chrome-unify|command-chrome|ring|phrase-terms|phrase|build-phrase-terms|visual-paint|scroll-playhead|startup|stylesheet-recovery|measure-startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery|legacy-data-retirement|name-text|optional-part-boundary|backdrop-press|compact-stylesheet-groups|component-sheet|dialog-open-flag|image-recovery|name-break-rules|name-breaks|perf-hud|perf-hud-gate|preview-embedder-origin|release-pending-images|render-quality|retired-ultra-mode|thumbnail-images|android-performance|future-spectrum|inner-interface|ios18-performance|ios27-enhancements|saga-streamline|site-chrome|site-display-fonts|site-metric-faces)(?:[./-]|$)/,
   delivery:
     /^(?:build-release-identity|build-thumbnail-variants|build-embedded-archives|brand-check|nanite-surface-assets|vercel|delivery-verify|public-deployment|previous-production-main|switch-vercel-production|destructive-migration|preview-production|production-release|embedded-archives|assemble-source|fetch-source|fetch-public-assets|sync-source-parts|source-parts-parity|migrate)(?:[./-]|$)/,
   harness: /^(?:harness|web-harness|t3-harness|t3-worktree|site-health)(?:[./-]|$)/,
@@ -189,6 +189,11 @@ const localProductionChecks = [
     id: "startup-reading",
     match:
       /\/(?:__root|router|load-gate(?:-controller)?|shared-navigation-[^/]+|route-scroll-guards|startup-recovery|entry-artwork|route-initial-hash-scroll)\.(?:[jt]sx?)$/,
+  },
+  {
+    id: "stylesheet-recovery",
+    match:
+      /^(?:src\/(?:lib\/stylesheet-recovery\.js|routes\/__root\.tsx)|scripts\/(?:grok-pwa-shared|verify-stylesheet-recovery)\.mjs)$/,
   },
   {
     id: "side-menu-input",
@@ -467,7 +472,7 @@ const browserSuites = [
     id: "world-reading-recovery",
     browsers: ["chromium"],
     match:
-      /\/(?:use-world-cast-directory|rider-return-state|world-annex(?:-early-input|-sections)?|world-home)\.tsx?$/,
+      /\/(?:use-world-cast-directory|rider-return-state|world-annex(?:-early-input|-sections)?|world-home|zeus-button-context)\.tsx?$/,
     requiresProductionBuild: true,
     localOnly: true,
   },
@@ -694,6 +699,19 @@ const browserSuites = [
     localOnly: true,
   },
   {
+    // What is on screen keeps its place while web faces, comments and measured
+    // cards arrive.
+    id: "first-visit-layout",
+    match:
+      /^src\/(?:styles-(?:stage-final-stage|search|discussion|world-common)\.css|components\/(?:discussion\/discussion(?:-shell)?|world\/world-annex)\.tsx)$/,
+    requiresProductionBuild: true,
+    localOnly: true,
+    variants: [
+      { env: { PW_ENGINE: "chromium" } },
+      { suffix: "-webkit", browsers: ["webkit"], env: { PW_ENGINE: "webkit" } },
+    ],
+  },
+  {
     id: "quick-search-recovery",
     browsers: ["chrome", "webkit"],
     match:
@@ -708,6 +726,19 @@ const browserSuites = [
     browsers: ["chrome", "webkit"],
     requiresProductionBuild: true,
     localOnly: true,
+  },
+  {
+    // What a reader on a slow line already has when React takes the page over.
+    id: "hydration-handover",
+    match:
+      /^src\/(?:routes\/__root\.tsx|lib\/(?:early-press|route-family)\.js|lib\/zeus-button-context\.ts|components\/world\/use-world-mode\.ts|components\/account\/login-page\.tsx|styles(?:-world-addon|-account-login)?\.css)$/,
+    requiresProductionBuild: true,
+    localOnly: true,
+    timeoutMs: 300_000,
+    variants: [
+      { env: { BROWSER: "chrome" } },
+      { suffix: "-webkit", browsers: ["webkit"], env: { BROWSER: "webkit" } },
+    ],
   },
   {
     id: "search-observatory",

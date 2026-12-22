@@ -56,7 +56,8 @@ try {
       oldImageRequests = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("request", (request) => {
-      if (/\/zeus-button(?:-|\.)/.test(new URL(request.url()).pathname))
+      // The component's own chunk is /assets/zeus-button-*.js.
+      if (/\/zeus-button(?:-|\.)(?!.*\.js$)/.test(new URL(request.url()).pathname))
         oldImageRequests.push(request.url());
     });
     await page.goto(new URL("/library?kind=person", base).href);
@@ -87,8 +88,9 @@ try {
     assert.equal(await button.getAttribute("data-return-loading"), "false");
 
     await openMenu(page);
-    await showMenuRow(page, ".side-panel-zeus-toggle");
-    const toggle = page.locator(".side-panel-zeus-toggle");
+    const switchRow = ".side-panel-zeus-toggle";
+    await showMenuRow(page, switchRow);
+    const toggle = page.locator(switchRow);
     assert.match(await toggle.innerText(), /シエルボタン/);
     assert.doesNotMatch(await toggle.innerText(), /ゼウスボタン/);
     await toggle.click();
@@ -97,6 +99,7 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.worldPageVisible === "true");
     assert.equal(await page.locator(".ciel-button").count(), 0, "saved OFF survives reload");
     await openMenu(page);
+    await showMenuRow(page, switchRow);
     assert.equal(await toggle.getAttribute("aria-pressed"), "false");
     await toggle.click();
     await page.locator(".side-panel-close").click();

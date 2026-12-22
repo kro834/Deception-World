@@ -4,16 +4,6 @@
    classes so the dossier sheets never reach it.
    Design language: Theatrical Cinema Monograph × Astronomical Obsidian Glass. */
 
-/* Without React's placement script the whole episode stays in its streamed
-   wrapper. Match the base layer of [hidden] and leave native details intact. */
-@layer base {
-  @media (scripting: none) {
-    div[hidden][id^="S:"]:has(> main.episode-page > #ep-story) {
-      display: block !important;
-    }
-  }
-}
-
 main.manager-page.episode-page {
   --ep-tone: #a66aff;
   --ep-gold: #f2dfb0;

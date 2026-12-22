@@ -674,14 +674,17 @@ function workCover(ui, id) {
 }
 
 test("the active World print recovers from a retained landscape source after rotation", () => {
-  let resize;
+  let measure;
+  let settle;
   let observations = 0;
   let disconnected = false;
   const view = {
     devicePixelRatio: 3,
+    setTimeout: (callback) => { settle = callback; return 1; },
+    clearTimeout: () => { settle = undefined; },
     ResizeObserver: class {
       constructor(callback) {
-        resize = (width, height) => callback([{ contentRect: { width, height } }]);
+        measure = (width, height) => callback([{ contentRect: { width, height } }]);
       }
       observe(node) { assert.equal(node, image); observations++; }
       unobserve(node) { assert.equal(node, image); }
@@ -697,6 +700,7 @@ test("the active World print recovers from a retained landscape source after rot
     srcset: sources.join(", "),
   });
   const stop = poster.observeCommandDeckLead(image);
+  const resize = (width, height) => { measure(width, height); settle(); };
   resize(192, 287.984375);
   image.currentSrc = "https://local.test/work-posters/world-1-384.webp";
   // A landscape image can finish before layout reports the smaller slot.
@@ -704,6 +708,10 @@ test("the active World print recovers from a retained landscape source after rot
   assert.equal(image.srcset, sources.join(", "), "ignore the previous portrait measurement");
   resize(83.203125, 124.796875);
   assert.equal(image.srcset, sources.join(", "), "a sufficient print stays untouched");
+  // A turn passes through the new height with the old width.
+  measure(380, 570);
+  resize(83.203125, 124.796875);
+  assert.equal(image.srcset, sources.join(", "), "only the size that holds can ask for a larger print");
   resize(192, 287.984375);
   assert.equal(image.srcset, sources.slice(1).join(", "), "576px needs the 640w candidate");
   image.currentSrc = "https://local.test/deception-world-poster-delivery-640.webp";
@@ -718,7 +726,9 @@ test("the active World print recovers from a retained landscape source after rot
   assert.equal(image.srcset, sources.slice(2).join(", "), "648px needs the 720w candidate");
   resize(380, 570);
   assert.equal(image.srcset, sources[3], "never exceed the original 1024w ceiling");
+  measure(192, 287.984375);
   stop();
+  assert.equal(settle, undefined, "leaving cancels the pending look");
   assert.ok(disconnected);
   const after = observations;
   image.dispatchEvent(new Event("load"));

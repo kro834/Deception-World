@@ -70,7 +70,8 @@ function harness({
     return {
       textContent: text,
       glyphs,
-      querySelectorAll: () => glyphs,
+      // (The only lookup it may use: WebKit's document keeps a querySelectorAll result.)
+      getElementsByClassName: (name) => (name === "wa-transcript-glyph" ? glyphs : []),
       getAttribute: (name) => attrs.get(name) ?? null,
       hasAttribute: (name) => attrs.has(name),
       setAttribute: (name, value) => attrs.set(name, value),

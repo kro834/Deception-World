@@ -3,6 +3,7 @@ export const ROUTE_WARMUP_DEADLINE_MS = 12_000;
 // A route preload has not changed the URL yet. If its chunk never answers,
 // stop waiting before navigation starts, so the old document remains usable.
 // A rejected preload is different: let the router show its error/retry page.
+// A preload that answers `false` has nothing to open (no connection): stay.
 export function preloadRouteWithDeadline(
   load: () => Promise<unknown>,
   signal?: AbortSignal,
@@ -24,7 +25,7 @@ export function preloadRouteWithDeadline(
     Promise.resolve()
       .then(() => (signal?.aborted ? undefined : load()))
       .then(
-        () => finish(true),
+        (result) => finish(result !== false),
         () => finish(proceedOnError),
       );
   });

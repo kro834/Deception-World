@@ -8,6 +8,9 @@ function installInitialHashScroll(environment) {
   if (entry?.type !== "navigate") return;
 
   let y = environment.scrollY;
+  // The gestures since the last scroll event, first and latest. A scroll event
+  // carries its frame's time, which a second quick key can already be past.
+  let first = Infinity;
   let intent = -Infinity;
   let read = false;
   const input = (e) => {
@@ -23,15 +26,22 @@ function installInitialHashScroll(environment) {
         e.target?.closest?.("input, textarea, select, [contenteditable]"))
     )
       return;
+    if (first === Infinity || e.timeStamp - intent >= 500) first = e.timeStamp;
     intent = e.timeStamp;
   };
   const scroll = (event) => {
-    const elapsed = event.timeStamp - intent;
-    if (event.isTrusted && elapsed >= 0 && elapsed < 500 && Math.abs(environment.scrollY - y) > 1) {
+    const from = Math.min(first, intent);
+    if (
+      event.isTrusted &&
+      event.timeStamp >= from &&
+      event.timeStamp - intent < 500 &&
+      Math.abs(environment.scrollY - y) > 1
+    ) {
       read = true;
       stopInput();
     }
     y = environment.scrollY;
+    first = Infinity;
   };
   const inputs = ["wheel", "touchmove", "keydown"];
   const exits = ["hashchange", "popstate", "pagehide"];

@@ -1,5 +1,3 @@
-  return match ? unescapeHtml(match[1]).trim() : "";
-}
 
 /** The document head's <meta> tags as { key, content }, keyed by property or name. */
 function documentMetaTags(html) {
@@ -140,18 +138,22 @@ function insertBeforeHeadClose(html, snippet) {
 }
 
 // React hoists stylesheets ahead of route head scripts. A parser-blocking
-// script there waits for those styles before it can select the gallery image.
-// Keep charset and viewport first so mobile responsive preload picks the same
-// candidate as the eventual img. Only the gallery marks its SSR-only script.
-function promoteGalleryArtworkHint(head) {
-  if (!head.includes('id="gallery-early-artwork"')) return head;
-  const viewport = /<meta\b[^>]*\bname="viewport"[^>]*>/i.exec(head);
-  const script = /<script\b[^>]*\bid="gallery-early-artwork"[^>]*>[\s\S]*?<\/script>/i.exec(head);
-  if (!viewport || !script) return head;
-  const afterViewport = viewport.index + viewport[0].length;
-  if (script.index <= afterViewport) return head;
-  return head.slice(0, afterViewport) + script[0] + head.slice(afterViewport, script.index) +
-    head.slice(script.index + script[0].length);
+// script there waits for those styles before it can select the gallery image,
+// or notice that one of the styles never arrives. Keep charset and viewport
+// first so mobile responsive preload picks the same candidate as the eventual
+// img. Only these two SSR-only scripts carry an id for this.
+function promoteEarlyScripts(head) {
+  for (const id of ["stylesheet-recovery", "gallery-early-artwork"]) {
+    if (!head.includes(`id="${id}"`)) continue;
+    const viewport = /<meta\b[^>]*\bname="viewport"[^>]*>/i.exec(head);
+    const script = new RegExp(`<script\\b[^>]*\\bid="${id}"[^>]*>[\\s\\S]*?</script>`, "i").exec(head);
+    if (!viewport || !script) continue;
+    const afterViewport = viewport.index + viewport[0].length;
+    if (script.index <= afterViewport) continue;
+    head = head.slice(0, afterViewport) + script[0] + head.slice(afterViewport, script.index) +
+      head.slice(script.index + script[0].length);
+  }
+  return head;
 }
 
 export function normalizeHeadContext(ctx = {}) {
@@ -240,7 +242,7 @@ export function injectGrokPwaHead(html, ctx = {}, legacyProjectId, legacyCreator
     if (!next.includes('property="x:creator:id"')) missing.push(creatorTags[1]);
   }
 
-  return promoteGalleryArtworkHint(missing.length ? insertBeforeHeadClose(next, missing.join("")) : next);
+  return promoteEarlyScripts(missing.length ? insertBeforeHeadClose(next, missing.join("")) : next);
 }
 
 function findHeadClose(buf) {

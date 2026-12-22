@@ -722,7 +722,10 @@ html[data-family="gallery"] {
     animation: ring-orbit-turn var(--ring-dur-bounce) var(--ring-spring-bounce) backwards;
   }
 
-  html[data-ring-ready]:not([data-world-effects="economy"])
+  /* [lang], not the ready flag: this rule can name any element, so the flag
+     restyled the whole page when the helper set it after hydration. Only the
+     helper sets data-ring-in, so the flag added nothing here. */
+  html[lang]:not([data-world-effects="economy"])
     .ring-orbit.ring-enter[data-ring-in]
     > .ring-orbit-item
     > * {

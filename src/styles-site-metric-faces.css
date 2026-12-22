@@ -61,3 +61,21 @@
   src: url(https://fonts.gstatic.com/l/font?kit=PN_zRfy9qWD8fEagAMg_rz7b_srp7lgG-awxfvIhj-Ijq7bkddaQz7AxuDq5bWQIrA1QSEuZMyOJQPTgO9wOEmOJ2REP6mo&skey=967406fa199edd66&v=v21) format('woff2');
   unicode-range: U+20, U+23, U+25-26, U+2b, U+2d-3a, U+3c, U+3e, U+41-5a, U+7c, U+b7;
 }
+
+/* DW Relay (the command deck and the World's poster) and Saga Michroma (Saga Cinema).
+ * Declared here, in a sheet every route keeps, and fetched only where they are drawn,
+ * as before. In the routes' own sheets a face arrived while the page being left was
+ * still shown, and a new face makes the browser lay out all of that page again. */
+@font-face {
+  font-family: "Saga Michroma";
+  src: url("/saga-cinema-assets/michroma-latin.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "DW Relay";
+  src: url("/fonts/dw-relay.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0020-007E;
+}

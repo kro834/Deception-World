@@ -33,6 +33,31 @@ try {
   assert.equal(new URL(page.url()).hash, "#characters");
   assert.equal(await toggle.getAttribute("aria-expanded"), "false");
   console.log("Final Stage chapter toggle: open, focus, Escape and chapter selection passed");
+
+  // A rider's slide control rests in the strip under the still, clear of the picture and of the comment
+  // button on it. A later sheet's padding once took the strip away and put the control back on the art.
+  for (const width of [390, 820, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Layout boxes: the still is drawn a little larger while it settles.
+    const cards = await page.locator("#riders .fst-pickup-visual").evaluateAll((frames) =>
+      frames.map((frame) => {
+        const picture = frame.querySelector("img");
+        const control = frame.querySelector(".fst-pickup-plus");
+        const pictureFoot = picture.offsetTop + picture.offsetHeight;
+        return {
+          gap: control.offsetTop - pictureFoot,
+          foot: frame.clientHeight - control.offsetTop - control.offsetHeight,
+          scrimPastPicture: frame.clientHeight - parseFloat(getComputedStyle(frame, "::after").bottom) - pictureFoot,
+        };
+      }),
+    );
+    assert.equal(cards.length, 2);
+    for (const { gap, foot, scrimPastPicture } of cards) {
+      assert.ok(gap >= 12 && foot >= 12, `${width}px: control ${gap}px below the picture, ${foot}px above the foot`);
+      assert.ok(Math.abs(scrimPastPicture) < 2, `${width}px: the scrim ends ${scrimPastPicture}px from the picture's foot`);
+    }
+  }
+  console.log("Final Stage rider cards: the slide control rests under the picture at 390, 820 and 1440");
 } finally {
   await browser.close();
 }

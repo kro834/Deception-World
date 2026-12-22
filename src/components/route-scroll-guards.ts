@@ -10,6 +10,7 @@ import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { isScrollIntent, scheduleDossierFrame, SCROLL_KEYS } from "@/lib/dossier-anchor-frame";
 import { isWorldReadingSection } from "@/lib/world-reading-section";
 import { parseDreamReaderHash } from "@/lib/dream-reader-hash.js";
+import { holdsReturnedFoot, reloadedPlace, watchReturnedPages } from "@/lib/route-return-position";
 import { readRiderReturn, retireUnrelatedRiderReturn } from "./world/rider-return-state";
 
 // Capture the initiating card even if this is the first press and its
@@ -378,7 +379,8 @@ function restoreReloadPosition(
     if (
       window.location.href !== target.href ||
       window.history.state?.__TSR_key !== target.key ||
-      performance.now() - started > RELOAD_RESTORE_MS
+      performance.now() - started > RELOAD_RESTORE_MS ||
+      holdsReturnedFoot()
     ) {
       stop();
       return;
@@ -521,7 +523,7 @@ export function AppGuards() {
   const savedWindow = useElementScrollRestoration({
     getElement: () => (typeof window === "undefined" ? undefined : window),
   });
-  const [reloadTarget] = useState(() => reloadPosition(savedWindow));
+  const [reloadTarget] = useState(() => reloadPosition(savedWindow ?? reloadedPlace()));
   const reloadArrival = useRef(reloadTarget !== null);
   const locationHash = useRouterState({ select: (state) => state.location.hash });
   const previousPathname = useRef<string | null>(null);
@@ -652,6 +654,21 @@ export function AppGuards() {
     if (!reloadTarget) return;
     return restoreReloadPosition(reloadTarget, DETAIL_ROUTE.test(window.location.pathname));
   }, [reloadTarget]);
+
+  // Back/Forward to a page that is not whole yet, and a reload at its foot. The
+  // button a dossier was opened from is a more exact landmark than its offset.
+  useEffect(
+    () =>
+      watchReturnedPages(router, {
+        watchInput: (onInput) => {
+          const stops = [watchReadingInput(onInput), watchSkipActivation(onInput)];
+          return () => stops.forEach((stop) => stop());
+        },
+        skip: () => readRiderReturn()?.viewportFraction != null,
+        reloaded: reloadTarget !== null,
+      }),
+    [router, reloadTarget],
+  );
 
   // A dossier's arrival is clock-timed: the first scroll settles what is
   // still below the first screen (src/lib/dossier-arrival-follow.ts).

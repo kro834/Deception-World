@@ -654,6 +654,14 @@
   align-items: center;
   min-height: 44px;
 }
+/* WebKit sizes this link to the whole title on one line where the title has no
+   space, so 映画四部作『仮面ライダーサーガ』 was cut at the card's edge. Held to
+   the column, it wraps at its names' seams. */
+@supports not (word-break: auto-phrase) {
+  .library-card h3 a {
+    max-width: 100%;
+  }
+}
 .library-card h3 a:hover {
   color: var(--library-ice);
 }

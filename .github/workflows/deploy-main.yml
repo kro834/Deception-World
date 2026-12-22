@@ -135,14 +135,20 @@ jobs:
           for (const [key, count] of [['rx', 8], ['dream', 2], ['meta', 2]]) {
             const spans = Array.from({length: count}, (_, i) => {
               const value = results[key + i];
-              assert.match(value, /^\d+,\d+$/);
-              const [start, end] = value.split(',').map(Number);
-              assert.ok(end > start && start > 0);
-              return {start, end};
+              assert.match(value, /^\d+,\d+,\d+$/);
+              const [start, end, attempt] = value.split(',').map(Number);
+              assert.ok(end > start && start > 0 && attempt > 0);
+              return {start, end, attempt};
             });
-            const elapsed = Math.max(...spans.map(s => s.end)) - Math.min(...spans.map(s => s.start));
-            console.log(key, 'all partitions took', elapsed, 'ms');
-            assert.ok(elapsed <= 180000);
+            // "Re-run failed jobs" keeps the partitions that already passed.
+            // Their clocks are from another attempt, so a span across both
+            // only measures the wait before the rerun. Time each by itself.
+            for (const attempt of new Set(spans.map(s => s.attempt))) {
+              const own = spans.filter(s => s.attempt === attempt);
+              const elapsed = Math.max(...own.map(s => s.end)) - Math.min(...own.map(s => s.start));
+              console.log(key, own.length, 'of', count, 'partitions took', elapsed, 'ms in attempt', attempt);
+              assert.ok(elapsed <= 180000);
+            }
           }
           JS
 

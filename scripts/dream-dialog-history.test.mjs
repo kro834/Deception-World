@@ -24,6 +24,8 @@ const compiled = ts.transpileModule(
 function setup({ delayBack = false } = {}) {
   const attributes = new Set();
   const timers = [];
+  const frames = [];
+  const body = { name: "body" };
   const entries = [{ href: "/dream-chapter#cast", state: { __TSR_key: "page", __TSR_index: 0 } }];
   let index = 0;
   let now = 0;
@@ -31,6 +33,9 @@ function setup({ delayBack = false } = {}) {
   const subscribers = new Set();
   const rendered = new Set();
   const calls = [];
+  // Traversals asked for and not landed yet, once `ui.hold()` is called.
+  let flight;
+  const traverse = (go) => (flight ? flight.push(go) : go());
   const notify = (type) => subscribers.forEach((callback) => callback({ action: { type } }));
   const history = {
     get location() {
@@ -52,17 +57,20 @@ function setup({ delayBack = false } = {}) {
       calls.push("back");
       if (index === 0) return;
       const complete = () => {
+        if (index === 0) return;
         index -= 1;
         notify("BACK");
       };
       if (delayBack) pendingBack = complete;
-      else complete();
+      else traverse(complete);
     },
     forward() {
       calls.push("forward");
-      if (index === entries.length - 1) return;
-      index += 1;
-      notify("FORWARD");
+      traverse(() => {
+        if (index === entries.length - 1) return;
+        index += 1;
+        notify("FORWARD");
+      });
     },
     subscribe(callback) {
       subscribers.add(callback);
@@ -78,17 +86,19 @@ function setup({ delayBack = false } = {}) {
     },
   };
   const exports = {};
+  const document = { body, activeElement: body };
   runInNewContext(compiled, {
     exports,
     window: {},
     Date,
     URLSearchParams,
-    document: {
+    requestAnimationFrame: (callback) => frames.push(callback),
+    document: Object.assign(document, {
       documentElement: {
         setAttribute: (name) => attributes.add(name),
         removeAttribute: (name) => attributes.delete(name),
       },
-    },
+    }),
     setTimeout: (callback, delay) => timers.push({ callback, at: now + delay }) && timers.length,
     clearTimeout: (id) => {
       if (id) timers[id - 1] = null;
@@ -104,6 +114,9 @@ function setup({ delayBack = false } = {}) {
     get index() {
       return index;
     },
+    /** From here a traversal lands only when the browser gets to it. */
+    hold: () => (flight = []),
+    land: () => flight.shift()?.(),
     /** A traversal the reader makes (Back/Forward button, iOS edge swipe). */
     browserBack: () => history.back(),
     browserForward: () => history.forward(),
@@ -118,6 +131,19 @@ function setup({ delayBack = false } = {}) {
     finishBack: () => pendingBack(),
     get subscriptions() {
       return subscribers.size + rendered.size;
+    },
+    runFrames: () => frames.splice(0).forEach((callback) => callback()),
+    document,
+    /** The card or button a dialog was opened from. */
+    opener(isConnected = true) {
+      const element = {
+        isConnected,
+        focus(options) {
+          assert.equal(options?.preventScroll, true, "the page stays where the reader left it");
+          document.activeElement = element;
+        },
+      };
+      return element;
     },
     /** The router's onRendered for the entry now current (or a stale one). */
     render: (location = history.location) =>
@@ -151,6 +177,50 @@ test("Back closes only the dialog: release forgets the entry without a second st
   ui.runTimers();
   assert.equal(ui.index, 0);
   assert.deepEqual(ui.calls, ["push", "flush", "back"], "only the reader's own Back");
+});
+
+/* 2026-12-17: each dialog leaves focus alone when history closes it, a rule
+   from when Back left the page. Back then dropped a keyboard's place at the top
+   of a 50,000 px page, where × and Escape return it to the opener. */
+test("Back onto the page beneath gives the keyboard its opener back", () => {
+  const ui = setup();
+  const opener = ui.opener();
+  const release = ui.claimDreamDialogEntry(ui.router, opener);
+  ui.browserBack();
+  release();
+  ui.runTimers();
+  assert.equal(ui.document.activeElement, ui.document.body, "after the dossier's own blur");
+  ui.runFrames();
+  assert.equal(ui.document.activeElement, opener);
+});
+
+test("focus is not handed back where the reader has gone on", () => {
+  // A pointer opened the dossier; the card has gone; something else has focus.
+  for (const change of ["pointer", "gone", "taken"]) {
+    const ui = setup();
+    const opener = change === "pointer" ? null : ui.opener(change !== "gone");
+    const elsewhere = {};
+    const release = ui.claimDreamDialogEntry(ui.router, opener);
+    ui.browserBack();
+    release();
+    ui.runTimers();
+    if (change === "taken") ui.document.activeElement = elsewhere;
+    ui.runFrames();
+    assert.equal(ui.document.activeElement, change === "taken" ? elsewhere : ui.document.body);
+  }
+  // The history menu went past the page beneath, or the dialog's own × closed it.
+  for (const leave of ["jump", "close"]) {
+    const ui = setup();
+    const release = ui.claimDreamDialogEntry(ui.router, ui.opener());
+    if (leave === "jump") {
+      ui.entries[0] = { href: "/world", state: { __TSR_key: "other", __TSR_index: 0 } };
+      ui.browserBack();
+    }
+    release();
+    ui.runTimers();
+    ui.runFrames();
+    assert.equal(ui.document.activeElement, ui.document.body, leave);
+  }
 });
 
 test("× or Escape steps back over the entry, so the next Back leaves the page", () => {
@@ -324,6 +394,33 @@ test("a link followed from inside the dialog leaves the entry for the watcher to
   ui.browserForward(); // From the page beneath: go on to the link's destination.
   assert.equal(ui.index, 2);
   assert.deepEqual(ui.calls, ["forward", "forward"]);
+  stop();
+});
+
+/* 2026-12-17: a Back pressed straight after a link inside a dossier. The page it
+   left is still shown and steps off the dialog's entry; that step takes its time,
+   the page mounts again on the same entry, and stepped once more: out of the site. */
+test("one Back is one step, however late it lands", () => {
+  const ui = setup();
+  let stop = ui.watchDreamDialogEntries(ui.router);
+  const release = ui.claimDreamDialogEntry(ui.router);
+  release("navigation");
+  ui.history.push("/characters/yoake-mamori", {});
+  ui.calls.length = 0;
+  ui.hold();
+  ui.browserBack();
+  ui.land();
+  assert.equal(ui.index, 1, "on the dialog's own entry");
+  assert.deepEqual(ui.calls, ["back", "back"], "the reader's, and the watcher's step off it");
+  stop();
+  stop = ui.watchDreamDialogEntries(ui.router);
+  assert.equal(ui.calls.length, 2, "mounting again asks for nothing more");
+  ui.land();
+  assert.equal(ui.index, 0, "the page the dossier was opened from");
+  // Landed: the next arrival on such an entry is stepped off again.
+  ui.browserForward();
+  ui.land();
+  assert.equal(ui.calls.length, 4);
   stop();
 });
 
