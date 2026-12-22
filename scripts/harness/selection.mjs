@@ -339,6 +339,16 @@ const browserSuites = [
     ],
   },
   {
+    // The wall of pictures that builds itself below the first screen.
+    id: "home-assembly",
+    match:
+      /^(?:src\/(?:lib\/command-deck-assembly\.ts|styles-home-directory\.css)|scripts\/verify-home-assembly\.mjs)$/,
+    browsers: ["chrome", "webkit"],
+    requiresProductionBuild: true,
+    localOnly: true,
+    timeoutMs: 300_000,
+  },
+  {
     id: "opening-controls",
     browsers: ["chromium"],
     areas: ["opening"],

@@ -304,6 +304,19 @@
   }
 }
 
+@media (min-width: 760px) and (max-width: 1099px) {
+  .command-deck-chrono-card > small {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  /* The oldest phase's title takes two lines here. Hold both from the start:
+     on a tall tablet the row is in the first window when the face arrives. */
+  .command-deck-chrono-steps > li:first-child strong {
+    min-block-size: 2lh;
+  }
+}
+
 /* ---- The eight riders -----------------------------------------------------
    Twelve places of 3:4. サーガ holds four of them; the other seven and
    すべて見る hold one each. Six across on wide screens, four on phones. */

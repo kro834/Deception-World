@@ -8,7 +8,7 @@
  * One canvas and one WebGL2 context serve all pictures. The canvas lies in the
  * document under all text, so the browser scrolls it with the page; each frame
  * moves it to the window and draws in document coordinates. A picture is drawn
- * from its own <img>. Whole, the <img> itself is shown and nothing is drawn.
+ * from the file its <img> chose. Whole, the <img> is shown and nothing is drawn.
  *
  * `data-build="a b"`: the picture starts when its top is `a` of the window above
  * the lower edge, and is whole when its foot is `b` above it.
