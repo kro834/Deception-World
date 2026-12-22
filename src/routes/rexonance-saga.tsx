@@ -32,6 +32,7 @@ import rexonanceApexCssUrl from "@/styles-rexonance-apex.css?url";
 import rexonanceLayoutCssUrl from "@/styles-rexonance-layout-20261021.css?url";
 import rexonanceTypeCssUrl from "@/styles-rexonance-type-20261021.css?url";
 import rexonanceKineticCssUrl from "@/styles-rexonance-motion-20261021.css?url";
+import rexonanceChaptersCssUrl from "@/styles-rexonance-chapters.css?url";
 import assemblyMovieCssUrl from "@/styles-assembly-movie.css?url";
 import { rexonanceImage } from "@/lib/rexonance-images";
 import { REXONANCE_SITE_ARTWORK } from "@/lib/rexonance-site-artwork";
@@ -124,6 +125,10 @@ export const Route = createFileRoute("/rexonance-saga")({
       // src/lib/rexonance-choreography.js arms and plays them). Last of the
       // page's sheets, after the layout.
       { rel: "stylesheet", href: rexonanceKineticCssUrl },
+      // CHAPTERS (2026-12-23): each chapter's own composition and scale, in
+      // classes of their own (styles-rexonance-chapters.css). Last of the
+      // page's sheets: it also seats the hero, whose parts keep their names.
+      { rel: "stylesheet", href: rexonanceChaptersCssUrl },
       CINEMATIC_STYLESHEET_LINK,
       {
         rel: "preload",

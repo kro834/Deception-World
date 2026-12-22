@@ -67,6 +67,7 @@ import {
   warpPicture,
 } from "@/lib/rexonance-overwrite.js";
 import { autoSizedImageRef } from "@/lib/auto-sized-image";
+import { REXONANCE_PRISM_FIGURE } from "@/lib/rexonance-prism-driver.js";
 import { REXONANCE_SITE_ARTWORK } from "@/lib/rexonance-site-artwork";
 import { supportsIOS27Enhancements } from "@/lib/rendering-profile";
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
@@ -1124,12 +1125,9 @@ const P14Comparator = memo(function P14Comparator({
   const [p14Baseline, setP14Baseline] = useState<P14Baseline>("p1");
   const syncP14Baseline = (value: number) => setP14Baseline(value >= 2 ? "p2" : "p1");
   return (
-    <div className="rxs-p14-comparator rxs-reveal">
-      <header>
-        <div>
-          <h3>P14 / {p14Baseline.toUpperCase()}比</h3>
-        </div>
-      </header>
+    <div className="rxc-calibration">
+      <div className="rxc-calibration-lead">
+        <h3>P14 / {p14Baseline.toUpperCase()}比</h3>
 
       <div className="rxs-p14-range-control" data-baseline={p14Baseline}>
         <div className="rxs-p14-range-labels">
@@ -1229,22 +1227,44 @@ const P14Comparator = memo(function P14Comparator({
         </p>
       </div>
 
-      <div
-        className="rxs-p14-metrics"
+        <p className="rxc-note">
+          <small>
+            選択したP1またはP2を100%として、P14を相対換算しています。損失割合、高負荷時の出力低下、応答時間は、値が小さいほど高性能なため削減率・短縮率で表示しています。
+          </small>
+        </p>
+      </div>
+
+      {/* One head row names the two generations; the rows are only readings.
+          The roles are written out for the phones' grid rows. */}
+      <table
+        role="table"
+        className="rxc-table rxc-generations"
         data-baseline={p14Baseline}
         aria-live="polite"
         aria-atomic="true"
       >
-        {P14_METRICS.map((metric) => (
-          <article key={`${p14Baseline}-${metric.label}`}>
-            <small>{metric.label}</small>
-            <div className="rxs-p14-values">
-              <span>
-                <i>{p14Baseline.toUpperCase()}（基準）</i>
+        <thead role="rowgroup">
+          <tr role="row">
+            <td role="cell" />
+            <th role="columnheader" scope="col">
+              {p14Baseline.toUpperCase()}（基準）
+            </th>
+            <th role="columnheader" scope="col">
+              P14（換算）
+            </th>
+            <td role="cell" />
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {P14_METRICS.map((metric) => (
+            <tr role="row" key={`${p14Baseline}-${metric.label}`}>
+              <th role="rowheader" scope="row">
+                {metric.label}
+              </th>
+              <td role="cell" className="rxc-base">
                 <b>100%</b>
-              </span>
-              <span>
-                <i>P14（換算）</i>
+              </td>
+              <td role="cell" className="rxc-now">
                 {/* owner 2026-10-17: the read-out counts and locks like the
                 headline figures (it was skipped); the value stays its own text. */}
                 <strong data-rsn-count="">
@@ -1253,32 +1273,41 @@ const P14Comparator = memo(function P14Comparator({
                     {metric.relative[p14Baseline]}
                   </b>
                 </strong>
-              </span>
-            </div>
-            <p key={`${metric.label}-${p14Baseline}`}>
-              <span>{metric.deltaLabel}</span>
-              <b>{metric.delta[p14Baseline]}</b>
-            </p>
-          </article>
-        ))}
-      </div>
-      <p className="rxs-p14-method-note">
-        選択したP1またはP2を100%として、P14を相対換算しています。損失割合、高負荷時の出力低下、応答時間は、値が小さいほど高性能なため削減率・短縮率で表示しています。
-      </p>
+              </td>
+              <td role="cell" className="rxc-delta">
+                <span>{metric.deltaLabel}</span> <b>{metric.delta[p14Baseline]}</b>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 });
+
+/* A specification line breaks only after its "/" or "·": each part stays
+   whole, so neither mark begins a line (the text is unchanged). */
+const renderSpecLine = (line: string) =>
+  / · | \/ /.test(line)
+    ? line.split(" · ").flatMap((unit, index, units) =>
+        unit.split(" / ").flatMap((part, at, parts) => [
+          index > 0 || at > 0 ? " " : null,
+          <span key={`${index}-${at}`} className="rxp-nowrap">
+            {at < parts.length - 1 ? `${part} /` : index < units.length - 1 ? `${part} ·` : part}
+          </span>,
+        ]),
+      )
+    : line;
 
 // Keep performance selection updates inside their own chapter.
 const RexonancePerformance = memo(function RexonancePerformance() {
   const [performanceBaseline, setPerformanceBaseline] = useState<PerformanceBaseline>("extreme");
   const activePerformanceBaseline = PERFORMANCE_BASELINES[performanceBaseline];
   return (
-    <section id="performance" className="rxs-performance rxs-section">
-      {/* Owner (2026-10-23): 「不要なセカンダリラベルや説明を避ける。」 The head is
-          the forged numeral and the catchphrase (no kicker, no "0N / 05"
-          index: the bar numbers the chapter); the lede keeps the facts. */}
-      <header className="rxs-section-heading rxs-reveal">
+    <section id="performance" className="rxs-section rxc rxc-power">
+      {/* CHAPTERS (2026-12-23): the two figures are the story and hold the
+          screen; the catalogue is one table beneath them, the evidence. */}
+      <header className="rxc-head">
         <h2>
           これで、
           <br />
@@ -1286,7 +1315,7 @@ const RexonancePerformance = memo(function RexonancePerformance() {
         </h2>
         {/* Keep each phrase intact on narrow screens; the selected baseline
             applies to the standard-value comparison below. */}
-        <span>
+        <p className="rxc-lede">
           <span>
             <span>{activePerformanceBaseline.label}サーガと、</span>
             <span>標準値で比較。</span>
@@ -1295,145 +1324,138 @@ const RexonancePerformance = memo(function RexonancePerformance() {
             <span>マックスとウルトラの数値は、</span>
             <span>未公表です。</span>
           </span>
-        </span>
-        <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-          <b />
-        </i>
+        </p>
       </header>
 
-      {/* RESONANCE (rx11): each cut holds the screen. The figure keeps the
-          owner's value as its text; the hidden <b> is the counter that runs
-          over it once, and the field rings out from it on the lock. */}
-      <div className="rxs-headline-metrics">
-        <article className="rxs-reveal">
+      {/* The figure keeps the owner's value as its text; the hidden <b> is
+          the counter that runs over it once. */}
+      <div className="rxc-figures">
+        <figure className="rxc-figure is-reaction">
           <strong data-rsn-count="">
             650<span>%+</span>
             <b className="rsn-count" aria-hidden="true">
               650<span>%+</span>
             </b>
           </strong>
-          <p>ヴィンクルムサーガと比較した反応速度</p>
-          <i className="rxp-gauge" aria-hidden="true" />
-          <span className="rsn-field" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-        </article>
-        <article className="rxs-reveal">
+          <figcaption>ヴィンクルムサーガと比較した反応速度</figcaption>
+        </figure>
+        <figure className="rxc-figure is-mobility">
           <strong data-rsn-count="">
             900<span>%</span>
             <b className="rsn-count" aria-hidden="true">
               900<span>%</span>
             </b>
           </strong>
-          <p>エクスプリームサーガと比較した最大機動力</p>
-          <i className="rxp-gauge" aria-hidden="true" />
-          <span className="rsn-field" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-        </article>
+          <figcaption>エクスプリームサーガと比較した最大機動力</figcaption>
+        </figure>
       </div>
 
-      <div className="rxs-comparison rxs-reveal" role="group" aria-label="標準カタログ値の比較">
-        <label className="rxs-comparison-selector">
-          <span>比較する相手</span>
-          <select
-            value={performanceBaseline}
-            aria-label="比較する相手：レクソナンスの比較対象"
-            onPointerDown={(event) => {
-              event.currentTarget.dataset.pointerFocus = "true";
-            }}
-            onInput={(event) => {
-              setPerformanceBaseline(event.currentTarget.value as PerformanceBaseline);
-            }}
-            onChange={(event) => {
-              setPerformanceBaseline(event.currentTarget.value as PerformanceBaseline);
-            }}
-          >
-            <option value="vertex">ヴァーテックスサーガ</option>
-            <option value="vinculum">ヴィンクルムサーガ</option>
-            <option value="extreme">エクスプリームサーガ</option>
-          </select>
-        </label>
-        <p className="rxs-comparison-formula">
-          比較基準：<b>{activePerformanceBaseline.label}＝100%</b>
-        </p>
-        <div className="rxs-comparison-key" aria-hidden="true">
-          <span>
-            <i className="is-rexonance" />
-            レクソナンス
-          </span>
-          <span>
-            <i className="is-extreme" />
-            {activePerformanceBaseline.label}
-          </span>
+      <div className="rxc-evidence" role="group" aria-label="標準カタログ値の比較">
+        <div className="rxc-evidence-bar">
+          <label className="rxs-comparison-selector">
+            <span>比較する相手</span>
+            <select
+              value={performanceBaseline}
+              aria-label="比較する相手：レクソナンスの比較対象"
+              onPointerDown={(event) => {
+                event.currentTarget.dataset.pointerFocus = "true";
+              }}
+              onInput={(event) => {
+                setPerformanceBaseline(event.currentTarget.value as PerformanceBaseline);
+              }}
+              onChange={(event) => {
+                setPerformanceBaseline(event.currentTarget.value as PerformanceBaseline);
+              }}
+            >
+              <option value="vertex">ヴァーテックスサーガ</option>
+              <option value="vinculum">ヴィンクルムサーガ</option>
+              <option value="extreme">エクスプリームサーガ</option>
+            </select>
+          </label>
+          <small className="rxc-formula">
+            比較基準：<b>{activePerformanceBaseline.label}＝100%</b>
+          </small>
         </div>
-        <div
-          className="rxs-comparison-metrics"
+        {/* A real table: its roles are written out because phones lay the rows
+            out as grids, which drops a table's own semantics in WebKit. The
+            legend's two names head the columns they colour. */}
+        <table
+          role="table"
+          className="rxc-table rxc-versus"
           data-baseline={performanceBaseline}
           aria-live="polite"
           aria-atomic="true"
         >
-          {activePerformanceBaseline.metrics.map((metric) => (
-            <article key={`${performanceBaseline}-${metric.label}`}>
-              <header>
-                <div>
-                  <small>{metric.label}</small>
-                  {/* owner 2026-10-17: the comparison figures count and lock
-                  like the headline ones (they were skipped). */}
+          <thead role="rowgroup">
+            <tr role="row">
+              <td role="cell" />
+              <th role="columnheader" scope="col" className="is-rexonance">
+                レクソナンス
+              </th>
+              <th role="columnheader" scope="col">
+                基準比
+              </th>
+              <th role="columnheader" scope="col" className="is-extreme">
+                {activePerformanceBaseline.label}
+              </th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {activePerformanceBaseline.metrics.map((metric) => (
+              <tr role="row" key={`${performanceBaseline}-${metric.label}`}>
+                <th role="rowheader" scope="row">
+                  {metric.label}
+                </th>
+                <td role="cell" className="rxc-now">
                   <strong data-rsn-count="">
                     {metric.current}
                     <b className="rsn-count" aria-hidden="true">
                       {metric.current}
                     </b>
                   </strong>
-                </div>
-                <span className="rxs-comparison-result">
-                  <i>基準比</i>
+                </td>
+                <td role="cell" className="rxc-ratio">
                   <b data-rsn-count="">
                     {metric.relative}
                     <span className="rsn-count" aria-hidden="true">
                       {metric.relative}
                     </span>
                   </b>
-                  {/* FORGE (rx18): the slash ends a line, never starts one, and the
-                  delta stays whole (「（推定値比）」 never splits). */}
+                  {/* The slash ends a line, never starts one, and the delta
+                  stays whole (「（推定値比）」 never splits). */}
                   <em>
                     <span className="rxp-nowrap">{metric.multiplier} /</span>{" "}
                     <span className="rxp-nowrap">{metric.delta}</span>
                   </em>
-                </span>
-              </header>
-              <div
-                className="rxs-bars"
-                role="img"
-                aria-label={`${metric.label}、${activePerformanceBaseline.label}を100%としたレクソナンスの性能は${metric.relative}、${metric.multiplier}、増加分${metric.delta}`}
-              >
-                <i className="is-rexonance" />
-                <i className="is-extreme" style={{ width: `${metric.bar}%` }} />
-              </div>
-              {/* FORGE (rx18): each slash ends its line; the text is unchanged. */}
-              <p>
-                <span className="rxp-nowrap">{activePerformanceBaseline.code} /</span>{" "}
-                {metric.note ? (
-                  <>
-                    <span className="rxp-nowrap">{metric.previous} /</span> {metric.note}
-                  </>
-                ) : (
-                  metric.previous
-                )}
-              </p>
-            </article>
-          ))}
-        </div>
+                </td>
+                <td role="cell" className="rxc-was">
+                  <div
+                    className="rxc-bars"
+                    role="img"
+                    aria-label={`${metric.label}、${activePerformanceBaseline.label}を100%としたレクソナンスの性能は${metric.relative}、${metric.multiplier}、増加分${metric.delta}`}
+                  >
+                    <i className="is-rexonance" />
+                    <i className="is-extreme" style={{ width: `${metric.bar}%` }} />
+                  </div>
+                  {/* Each slash ends its line; the text is unchanged. */}
+                  <small>
+                    <span className="rxp-nowrap">{activePerformanceBaseline.code} /</span>{" "}
+                    {metric.note ? (
+                      <>
+                        <span className="rxp-nowrap">{metric.previous} /</span> {metric.note}
+                      </>
+                    ) : (
+                      metric.previous
+                    )}
+                  </small>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <section
           key={`${performanceBaseline}-processing`}
-          className="rxs-processing-comparison"
+          className="rxc-processing"
           aria-label={`${activePerformanceBaseline.label}とレクソナンスの演算構成比較`}
         >
           <header>
@@ -1442,26 +1464,9 @@ const RexonancePerformance = memo(function RexonancePerformance() {
           <div>
             <section>
               <h4>{activePerformanceBaseline.label}</h4>
-              {/* FORGE (rx18): a line breaks only after its "/" or "·"; each part
-              stays whole, so neither begins a line (the text is unchanged). */}
               <ul>
                 {activePerformanceBaseline.processing.baseline.map((line) => (
-                  <li key={line}>
-                    {/ · | \/ /.test(line)
-                      ? line.split(" · ").flatMap((unit, index, units) =>
-                          unit.split(" / ").flatMap((part, at, parts) => [
-                            index > 0 || at > 0 ? " " : null,
-                            <span key={`${index}-${at}`} className="rxp-nowrap">
-                              {at < parts.length - 1
-                                ? `${part} /`
-                                : index < units.length - 1
-                                  ? `${part} ·`
-                                  : part}
-                            </span>,
-                          ]),
-                        )
-                      : line}
-                  </li>
+                  <li key={line}>{renderSpecLine(line)}</li>
                 ))}
               </ul>
             </section>
@@ -1469,31 +1474,20 @@ const RexonancePerformance = memo(function RexonancePerformance() {
               <h4>レクソナンス</h4>
               <ul>
                 {activePerformanceBaseline.processing.rexonance.map((line) => (
-                  <li key={line}>
-                    {/ · | \/ /.test(line)
-                      ? line.split(" · ").flatMap((unit, index, units) =>
-                          unit.split(" / ").flatMap((part, at, parts) => [
-                            index > 0 || at > 0 ? " " : null,
-                            <span key={`${index}-${at}`} className="rxp-nowrap">
-                              {at < parts.length - 1
-                                ? `${part} /`
-                                : index < units.length - 1
-                                  ? `${part} ·`
-                                  : part}
-                            </span>,
-                          ]),
-                        )
-                      : line}
-                  </li>
+                  <li key={line}>{renderSpecLine(line)}</li>
                 ))}
               </ul>
             </section>
           </div>
-          <p>{activePerformanceBaseline.processing.verdict}</p>
+          <p>
+            <small>{activePerformanceBaseline.processing.verdict}</small>
+          </p>
         </section>
       </div>
-      <p className="rxs-comparison-note rxs-reveal">
-        主表示は選択した形態を100%としたレクソナンスの性能比です。「+」は100%を超えた増加分を示します。走力は100m所要時間の逆数から速度性能を換算し、所要時間の短縮率を補足表示しています。「est.」は推定値を示し、演算はYOPSとTOPSを別指標として比較しています。各値は最大出力ではなく標準運用値であり、マックス／ウルトラの定量上限を示すものではありません。
+      <p className="rxc-note">
+        <small>
+          主表示は選択した形態を100%としたレクソナンスの性能比です。「+」は100%を超えた増加分を示します。走力は100m所要時間の逆数から速度性能を換算し、所要時間の短縮率を補足表示しています。「est.」は推定値を示し、演算はYOPSとTOPSを別指標として比較しています。各値は最大出力ではなく標準運用値であり、マックス／ウルトラの定量上限を示すものではありません。
+        </small>
       </p>
     </section>
   );
@@ -2173,33 +2167,6 @@ export function RexonanceSaga() {
             <i className="rsn-shard" />
             <i className="rsn-shard" />
           </span>
-          {/* ZENITH (rx15): while the stage holds beside 01 and 02, it locks
-              onto what the script is saying — the figure alone, a lock-on per
-              beat (owner, 2026-10-23: no captions; the script names them). */}
-          <span className="rzn-callouts">
-            <span className="rzn-callout is-reaction">
-              <span>
-                <i />
-                <b>
-                  650<small>%+</small>
-                </b>
-              </span>
-            </span>
-            <span className="rzn-callout is-mobility">
-              <span>
-                <i />
-                <b>
-                  900<small>%</small>
-                </b>
-              </span>
-            </span>
-            <span className="rzn-callout is-core">
-              <span>
-                <i />
-                <b>P14</b>
-              </span>
-            </span>
-          </span>
         </div>
         {/* The cue is its line: the way down; its words name it for
             assistive tech only (owner, 2026-10-23: no instruction on screen). */}
@@ -2214,77 +2181,72 @@ export function RexonanceSaga() {
       {step >= 1 ? <RexonancePerformance /> : null}
 
       {step >= 2 ? (
-        <section id="p14" className="rxs-p14 rxs-section" aria-labelledby="rxs-p14-title">
-          <header className="rxs-section-heading rxs-reveal">
+        <section id="p14" className="rxs-section rxc rxc-core" aria-labelledby="rxs-p14-title">
+          <figure className="rxc-chip">
+            <img
+              src="/rexonance-p14-core.jpg"
+              {...rexonanceImage("/rexonance-p14-core.jpg", true)}
+              ref={p14ImageRef}
+              alt="青い回路に接続されたP14演算コア"
+              width="1000"
+              height="1000"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+          <header className="rxc-head">
             <h2 id="rxs-p14-title">
               同じエーテルで、
               <br />
               P1の9倍。
             </h2>
-            <span>
+            <p className="rxc-lede">
               『P14』は、出力変換・位相制御・能力間調停を
               <span className="rxp-nowrap">一体化した</span>
               <span className="rxp-nowrap">第14世代</span>
               演算基盤を、第五の犬の能力へ特化させた専用仕様です。同じエーテル量からP1の9倍に相当する性能を引き出し、熱・位相ノイズ・能力間干渉による損失を合計7%まで抑えます。
-            </span>
-            <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-              <b />
-            </i>
+            </p>
           </header>
 
-          <div className="rxs-p14-overview rxs-reveal">
-            <figure>
-              <img
-                src="/rexonance-p14-core.jpg"
-                {...rexonanceImage("/rexonance-p14-core.jpg", true)}
-                ref={p14ImageRef}
-                alt="青い回路に接続されたP14演算コア"
-                width="1000"
-                height="1000"
-                loading="lazy"
-                decoding="async"
-              />
-              {/* RESONANCE (rx11): the light the chip catches as it turns. */}
-              <i className="rsn-glint" aria-hidden="true" />
-            </figure>
-            <div className="rxs-p14-copy">
-              <h3>最大出力を支える、安定性。</h3>
+          <div className="rxc-stability">
+            <h3>最大出力を支える、安定性。</h3>
+            <div className="rxc-prose">
               <p>
                 P14の基本設計を維持しながら、神性、終焉、超自己進化、自己共鳴へ特化した調整を施したレクソナンス専用仕様です。演算資源を終焉の適用判断、超自己進化の構造生成、共鳴機構の同期へ最適化し、神性出力と演算加速の同期を優先します。
               </p>
               <p>
                 入力されたエーテルを攻撃・機動・防御へ変換する際の損失を局所ごとに抑え、必要な部位へ出力を再配分します。急激な負荷変動にも99.4%で追従し、連続最大出力でも96%の安定率を維持します。マックスでは、このP14を完全加速して全神飾の連続実装を支えます。
               </p>
-              <dl aria-label="P14の主要指標">
-                <div>
-                  <dt>実効変換率</dt>
-                  <dd data-rsn-count="">
-                    90%
-                    <b className="rsn-count" aria-hidden="true">
-                      90%
-                    </b>
-                  </dd>
-                </div>
-                <div>
-                  <dt>応答時間</dt>
-                  <dd data-rsn-count="">
-                    約0.06ms
-                    <b className="rsn-count" aria-hidden="true">
-                      約0.06ms
-                    </b>
-                  </dd>
-                </div>
-                <div>
-                  <dt>最大出力安定率</dt>
-                  <dd data-rsn-count="">
-                    96%
-                    <b className="rsn-count" aria-hidden="true">
-                      96%
-                    </b>
-                  </dd>
-                </div>
-              </dl>
             </div>
+            <dl className="rxc-readings" aria-label="P14の主要指標">
+              <div>
+                <dt>実効変換率</dt>
+                <dd data-rsn-count="">
+                  90%
+                  <b className="rsn-count" aria-hidden="true">
+                    90%
+                  </b>
+                </dd>
+              </div>
+              <div>
+                <dt>応答時間</dt>
+                <dd data-rsn-count="">
+                  約0.06ms
+                  <b className="rsn-count" aria-hidden="true">
+                    約0.06ms
+                  </b>
+                </dd>
+              </div>
+              <div>
+                <dt>最大出力安定率</dt>
+                <dd data-rsn-count="">
+                  96%
+                  <b className="rsn-count" aria-hidden="true">
+                    96%
+                  </b>
+                </dd>
+              </div>
+            </dl>
           </div>
 
           <P14Comparator nativeIOSSelection={nativeIOSSelection} />
@@ -2295,15 +2257,12 @@ export function RexonanceSaga() {
         <>
           <RexonanceSuitUp stage={stage} onSelect={selectAssemblyStage} />
 
-          <section id="stages" className="rxs-stages rxs-section">
-            <header className="rxs-section-heading rxs-reveal">
+          <section id="stages" className="rxs-section rxc rxc-forms">
+            <header className="rxc-head">
               <h2>まだ、次元は変わる。</h2>
-              <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-                <b />
-              </i>
             </header>
 
-            <div className="rxs-stage-switcher rxs-reveal">
+            <div className="rxc-form-stage">
               <FormSlider
                 ref={stageTabsRef}
                 items={SHOWN_STAGES.map((key) => ({
@@ -2406,16 +2365,13 @@ export function RexonanceSaga() {
             />
           </section>
 
-          <section id="system" className="rxs-system rxs-section">
-            <header className="rxs-section-heading rxs-reveal">
+          <section id="system" className="rxs-section rxc rxc-resonance">
+            <header className="rxc-head">
               <h2>
                 悠真自身が、
                 <br />
                 終焉を制御する。
               </h2>
-              <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
-                <b />
-              </i>
             </header>
 
             {/* Three system layers converge on Yuma's self-resonance. */}
@@ -2431,95 +2387,81 @@ export function RexonanceSaga() {
               <i className="rzn-tri-core" />
             </div>
 
-            <div className="rxs-system-grid">
+            <ol className="rxc-systems">
               {CORE_SYSTEMS.map((system) => (
-                <article key={system.number} className="rxs-reveal">
-                  {/* The plate's numeral, the rings' own (owner, 2026-10-23:
+                <li key={system.number}>
+                  {/* The row's numeral, the rings' own (owner, 2026-10-23:
                       the English code that restated the title went). */}
-                  <header aria-hidden="true">
-                    <span>{system.number}</span>
-                  </header>
+                  <b aria-hidden="true">{system.number}</b>
                   <h3>{renderPlateTitle(system.title)}</h3>
                   <p>{renderStageLede(system.body)}</p>
-                </article>
+                </li>
               ))}
-            </div>
+            </ol>
 
-            <div className="rxs-specs rxs-reveal">
+            {/* The two units stand side by side and are never multiplied
+                (rx2/COPY2.md C8). */}
+            <dl className="rxc-engines">
               <div>
-                <small>KHAOS DeuX</small>
-                {/* FORGE (rx18): the wave is set as a figure's mark, not a CJK
-                glyph at the digits' size (the text is unchanged). */}
-                <strong data-rsn-count="">
-                  50,000<i className="rxf-wave">〜</i>
-                  <span lang="en">YOPS</span>
-                  <b className="rsn-count" aria-hidden="true">
+                <dt lang="en">KHAOS DeuX</dt>
+                {/* The wave is set as a figure's mark, not a CJK glyph at the
+                digits' size (the text is unchanged). */}
+                <dd>
+                  <strong data-rsn-count="">
                     50,000<i className="rxf-wave">〜</i>
-                    <span>YOPS</span>
-                  </b>
-                </strong>
-                {/* FORGE (rx18): the Japanese word is printed, not etched. */}
-                <p>
+                    <span lang="en">YOPS</span>
+                    <b className="rsn-count" aria-hidden="true">
+                      50,000<i className="rxf-wave">〜</i>
+                      <span>YOPS</span>
+                    </b>
+                  </strong>
+                </dd>
+                <dd>
                   ∞ <span lang="en">CORE</span> / <span>基準値</span>
-                </p>
+                </dd>
               </div>
-              {/* A drawn hairline, not a multiplication sign: the two units stand
-              side by side and are never multiplied (rx2/COPY2.md C8). */}
-              <i aria-hidden="true" />
               <div>
-                <small>KOSMOS DeuX</small>
-                <strong data-rsn-count="">
-                  9,000<span lang="en">TOPS</span>
-                  <b className="rsn-count" aria-hidden="true">
-                    9,000<span>TOPS</span>
-                  </b>
-                </strong>
-                <p>
+                <dt lang="en">KOSMOS DeuX</dt>
+                <dd>
+                  <strong data-rsn-count="">
+                    9,000<span lang="en">TOPS</span>
+                    <b className="rsn-count" aria-hidden="true">
+                      9,000<span>TOPS</span>
+                    </b>
+                  </strong>
+                </dd>
+                <dd>
                   300 <span lang="en">CORE</span>
-                </p>
+                </dd>
               </div>
-            </div>
+            </dl>
           </section>
 
-          <footer className="rxs-footer" role="contentinfo">
-            {/* ZENITH (rx15): the suit, finished, stands behind the last line. */}
+          <footer className="rxc-end" role="contentinfo">
+            {/* The suit, finished, stands behind the last line: the owner's
+                standing art, which the suit-up above has already loaded. */}
             <img
-              className="rzn-end-figure"
-              src={REXONANCE_SUIT_FIGURE}
+              className="rxc-end-figure"
+              src={REXONANCE_PRISM_FIGURE}
               alt=""
               aria-hidden="true"
-              width={REXONANCE_SUIT_SIZE.width}
-              height={REXONANCE_SUIT_SIZE.height}
+              width={1024}
+              height={1475}
               loading="lazy"
               decoding="async"
             />
-            {/* RESONANCE (rx11): the last wave, gold — the decision is his. */}
-            <span className="rsn-coda" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            {/* Back to this page's own top (the floating button's top is the
-                World's; sweep 2, F92): first in the end card, so its closing
-                row still ends on the way home. */}
-            <p className="rxs-footer-top">
-              <a href="#top">
-                <span>ページの先頭へ</span>
-                <i aria-hidden="true">↑</i>
-              </a>
-            </p>
-            <div>
+            <div className="rxc-end-line">
               <h2>
                 理不尽すら
                 <wbr />
                 殺して見せろ。
               </h2>
             </div>
-            <GuardedLink to="/riders/saga" assets={[]}>
+            <GuardedLink to="/riders/saga" assets={[]} className="rxc-door is-first">
               <span>人物・能力の詳細を見る</span>
               <i aria-hidden="true">↗</i>
             </GuardedLink>
-            <GuardedLink to="/form-archive" assets={[]}>
+            <GuardedLink to="/form-archive" assets={[]} className="rxc-door">
               <span>全形態を比較する</span>
               <i aria-hidden="true">↗</i>
             </GuardedLink>
@@ -2527,11 +2469,17 @@ export function RexonanceSaga() {
               to="/world"
               hash="top"
               assets={WORLD_ENTER_ASSETS}
-              className="rxs-footer-return dg-control dg-focus"
+              className="rxc-door is-return dg-control dg-focus"
             >
               <span>メインサイトへ戻る</span>
               <i aria-hidden="true">←</i>
             </GuardedLink>
+            {/* Back to this page's own top (the floating button's top is the
+                World's; sweep 2, F92). */}
+            <a href="#top" className="rxc-door is-top">
+              <span>ページの先頭へ</span>
+              <i aria-hidden="true">↑</i>
+            </a>
           </footer>
         </>
       ) : null}
