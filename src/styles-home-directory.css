@@ -147,6 +147,10 @@
   font-feature-settings: "palt", "kern";
 }
 
+.command-deck-chrono-card > strong > span {
+  display: inline-block;
+}
+
 .command-deck-chrono-card > span {
   color: #b9c6d1;
   font-size: 13px;

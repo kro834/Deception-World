@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useCallback,
   useEffect,
   useRef,
@@ -1535,13 +1534,10 @@ export function CommandDeck({
                 )}
                 <DeckLink href={node.href} className="command-deck-chrono-card">
                   <small>{node.phase}</small>
-                  {/* WebKit breaks inside a katakana word without the seam. */}
+                  {/* Two units: WebKit breaks inside the word, or after 「（」. */}
                   <strong>
-                    {node.title.split(/(?=（)/).map((part, seam) => (
-                      <Fragment key={part}>
-                        {seam > 0 && <wbr />}
-                        {part}
-                      </Fragment>
+                    {node.title.split(/(?=（)/).map((part) => (
+                      <span key={part}>{part}</span>
                     ))}
                   </strong>
                   <span>{node.sub}</span>
