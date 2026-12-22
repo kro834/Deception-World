@@ -179,15 +179,33 @@ function reloadThenBack({ contents, y, cold, width }) {
   return ui;
 }
 
-test("an empty page gets the reader's place as soon as it can hold it", () => {
+test("an empty page follows its growth down to the reader's place, and no further", () => {
   const ui = reloadThenBack({ contents: 4181, y: 2500, cold: 0 });
   assert.equal(ui.window.scrollY, 0);
   ui.grow({ contents: 1400 });
-  assert.equal(ui.scrolls.length, 0, "still too short");
+  assert.equal(ui.window.scrollY, 500, "still too short: its end");
   ui.grow({ contents: 4119 });
-  assert.deepEqual(ui.scrolls, [{ top: 2500, left: 0, behavior: "instant" }]);
+  assert.equal(ui.window.scrollY, 2500);
+  assert.deepEqual(ui.scrolls.at(-1), { top: 2500, left: 0, behavior: "instant" });
+  const { length } = ui.scrolls;
   ui.grow({ contents: 4181 });
-  assert.equal(ui.scrolls.length, 1, "already there");
+  assert.equal(ui.scrolls.length, length, "already there");
+  assert.ok(ui.settled());
+});
+
+// 2026-12-22: on a phone six times slower the World was still an empty screen when
+// the router put 11,000 back. Its chapters are asked for as a reader comes near them,
+// so left at its top it stood 11,516 px tall for good, 172 px too short for the place.
+test("a World rendered onto an empty screen is taken near the chapters it waits for", () => {
+  const ui = tab(new Map(), { width: 390, height: 844 });
+  ui.read(42_109, 11_000);
+  ui.go("a", "b", { contents: 9_000 });
+  ui.go("b", "a", { contents: 0, restored: 11_000 });
+  assert.equal(ui.window.scrollY, 0);
+  ui.grow({ contents: 11_516 });
+  assert.equal(ui.window.scrollY, 10_672, "its foot, where the chapters are near");
+  ui.grow({ contents: 42_109 }, 41_265);
+  assert.equal(ui.window.scrollY, 11_000);
   assert.ok(ui.settled());
 });
 

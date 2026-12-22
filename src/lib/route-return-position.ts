@@ -136,7 +136,10 @@ export function watchReturnedPages(
       if (window.history.state?.__TSR_key !== key) return stop();
       const end = contentEnd();
       if (!foot) {
-        if (root.scrollHeight - window.innerHeight >= place.y - 1) put(place.y);
+        // As far down as the page goes yet. Rendered onto a slow phone's empty
+        // screen it stands at its top, and the World asks for its chapters only
+        // once a reader comes near them: from there it would never grow.
+        put(Math.min(place.y, Math.max(0, root.scrollHeight - window.innerHeight)));
         // As tall as it was, no more: text can stand taller until its font is in.
         if (Math.abs(end - place.end) <= 1) stop();
         return;
