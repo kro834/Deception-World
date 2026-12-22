@@ -308,6 +308,17 @@ test("a short line's opening bracket stays with the character it opens on", () =
   assert.equal(html("p", ["前（後", jsx("b", { children: "強" })]), "<p>前（後<b>強</b></p>");
 });
 
+// WebKit's text-wrap-style: pretty sets every line of a paragraph short, not only the ones before the last.
+test("long prose fills its lines where pretty re-breaks the whole paragraph; short copy keeps pretty", () => {
+  const css = read("src/styles-future-interface.css");
+  const block = css.match(/@supports not \(word-break: auto-phrase\) \{\s*(:is\([\s\S]*?)\{\s*text-wrap-style: auto !important;\s*\}\s*\}/);
+  assert.ok(block, "the rule is for engines without auto-phrase alone");
+  for (const prose of [".wa-prose", ".fst-copy", ".ffs-report-body", ".dream-story-case-body", "[data-prose]"])
+    assert.ok(block[1].includes(prose), prose);
+  assert.match(block[1], /p:not\(\.mus-lead\)/);
+  assert.match(css, /:where\(p, li\) \{\s*word-break: auto-phrase;\s*text-wrap-style: pretty;\s*\}/);
+});
+
 test("fit: inline wrappers are skipped to the block, vertical text uses its height", () => {
   assert.equal(verdict([{ display: "inline" }, { inner: 85 }, {}], 118).fit.length, 1);
   const vertical = tree([{ writingMode: "vertical-rl" }, {}], 0);
