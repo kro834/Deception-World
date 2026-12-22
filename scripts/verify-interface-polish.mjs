@@ -134,12 +134,14 @@ async function verifyEpisodeKeys(page, width) {
 
 async function verifySpecs(page, route, width) {
   await ready(page, route);
-  const specs = page.locator(".rxs-specs");
+  // Rexonance's two engines are a list of terms since 2026-12-23.
+  const list = route === "/rexonance-saga";
+  const specs = page.locator(list ? ".rxc-engines" : ".rxs-specs");
   await specs.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.waitForTimeout(500);
-  const labels = await specs.locator("small, strong span, p").evaluateAll((nodes) =>
+  const labels = await specs.locator(list ? "dt, strong > span, dd:last-child" : "small, strong span, p").evaluateAll((nodes) =>
     nodes.map((node) => {
-      const bounds = node.closest(".rxs-specs").getBoundingClientRect();
+      const bounds = node.closest(".rxs-specs, .rxc-engines").getBoundingClientRect();
       const rect = node.getBoundingClientRect();
       return {
         text: node.textContent,

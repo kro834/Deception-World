@@ -1,4 +1,5 @@
-// Actual rendered sticky cuts, anchors and rotation; no injected CSS or clocks.
+// Actual rendered headline figures, anchors and rotation; no injected CSS or clocks.
+// (2026-12-23: the two figures are lines of the page, no longer sticky cuts.)
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -25,7 +26,7 @@ const settle = (page) => page.waitForFunction(() =>
   !document.documentElement.hasAttribute("data-route-scroll-settling"),
 );
 const geometry = (page) => page.evaluate(() => {
-  const stack = document.querySelector(".rxs-headline-metrics");
+  const stack = document.querySelector(".rxc-figures");
   const rect = (element) => {
     const box = element.getBoundingClientRect();
     return { top: box.top + scrollY, height: element.offsetHeight, width: element.offsetWidth };
@@ -54,21 +55,15 @@ try {
       assert.equal(initial.cuts.length, 2);
       assert.ok(initial.overflow <= 1);
       for (const cut of initial.cuts) {
-        const expectCv = profile.viewport.height >= 700 && process.env.BASELINE_MODE !== "1";
-        assert.equal(cut.cv, expectCv ? "auto" : "visible");
-        // 2026-11-28: the cuts stopped being viewport-sized on 2026-11-17 (58eb0043
-        // set min-height:0 and a 24px first-cut margin, so each cut is its natural
-        // content height). What content-visibility:auto must still guarantee is that
-        // a cut never collapses to its 0px intrinsic size; the scroll samples below
-        // check that the height and the anchors then stay put.
-        if (profile.viewport.height >= 700) assert.ok(cut.height > 0 && cut.minHeight === 0, JSON.stringify(cut));
+        assert.equal(cut.cv, "visible");
+        assert.ok(cut.height > 0, JSON.stringify(cut));
       }
       const samples = [];
       for (const progress of [0.15, 0.55, 0.95, 0.55, 0.15]) {
         await page.evaluate(y => scrollTo({ top: y, behavior: "instant" }), initial.stack.top + initial.stack.height * progress);
         await page.waitForTimeout(180);
         const state = await page.evaluate(() => {
-          const stack = document.querySelector(".rxs-headline-metrics");
+          const stack = document.querySelector(".rxc-figures");
           return [...stack.children].map(node => {
             const box = node.getBoundingClientRect();
             const style = getComputedStyle(node);
@@ -80,18 +75,13 @@ try {
           });
         });
         for (const [i, cut] of state.entries()) {
-          assert.equal(cut.position, "sticky");
+          assert.equal(cut.position, "relative");
           assert.ok(Math.abs(cut.height - initial.cuts[i].height) <= 1, JSON.stringify(state));
         }
-        // 2026-11-28: with the cuts at their natural height (58eb0043, 2026-11-17)
-        // the stack has no spare height to pin them in, so the second cut no longer
-        // holds under the bar. What the page shows (checked in screenshots at 1440x900)
-        // is the scroll-linked overlap: at mid-stack the second cut lies over the first.
-        if (profile.viewport.height >= 700 && progress === 0.55)
-          assert.ok(state[1].top < state[0].bottom, `${profile.name}: the second cut must overlap the first ${JSON.stringify(state)}`);
+        assert.ok(state[1].top >= state[0].bottom, `${profile.name}: the figures stand one under the other ${JSON.stringify(state)}`);
         const forward = samples.find(sample => sample.progress === progress);
         if (forward) for (const [i, cut] of state.entries())
-          assert.ok(Math.abs(cut.layoutTop - forward.state[i].layoutTop) <= 1, `${profile.name}: reverse scrolling must restore the same sticky position`);
+          assert.ok(Math.abs(cut.layoutTop - forward.state[i].layoutTop) <= 1, `${profile.name}: reverse scrolling must restore the same position`);
         samples.push({ progress, state });
       }
       await page.screenshot({ path: join(out, `${profile.name}-stack.png`) });
@@ -133,7 +123,7 @@ try {
       for (const id of Object.keys(initial.anchors)) assert.ok(Math.abs(initial.anchors[id] - restored.anchors[id]) <= 1, `${profile.name} ${id}: rotation left a height estimate`);
       assert.deepEqual(errors, []);
       rows.push({ profile: profile.name, initial, samples, after, landing, restored });
-      console.log(`PASS ${engine} ${profile.name}: sticky geometry, stable anchor positions, history and rotation`);
+      console.log(`PASS ${engine} ${profile.name}: figure geometry, stable anchor positions, history and rotation`);
     } finally {
       await context.close();
     }

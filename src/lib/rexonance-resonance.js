@@ -76,7 +76,8 @@ const SCENE_MS = 1800;
 const EASE = 0.085;
 const SETTLED = 0.002;
 // ZENITH (rx15): the trinity's rings fall into phase on the same flag.
-const SCENES = ".rzn-trinity";
+const SCENES =
+  ".rxs-section-heading, .rxs-p14-overview, .rxs-system-grid, .rzn-trinity, .rxs-footer";
 
 /** The number inside a figure's text and how to print it at any value. */
 export function countTemplate(text) {
@@ -185,7 +186,7 @@ export function mountRexonanceResonance(page, environment = window) {
         node,
         rendered: node.data,
         template,
-        duration: host.closest(".rxc-figures") ? COUNT_MS : READOUT_MS,
+        duration: host.closest(".rxs-headline-metrics") ? COUNT_MS : READOUT_MS,
         state: "idle",
         start: 0,
         printed: node.data,

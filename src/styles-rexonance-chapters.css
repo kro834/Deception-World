@@ -339,6 +339,11 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
   /* ================================================================
      01: the two figures, then the evidence
      ================================================================ */
+  /* The first chapter follows the map at once. */
+  &:not(#rxd) > .rxc-power {
+    padding-top: clamp(56px, 5.6vw, 96px);
+  }
+
   .rxc-power > .rxc-head {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
@@ -1689,8 +1694,8 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
 }
 
 /* The rows, the text and the readings come up out of the same depth as the
-   matter, on the scroll itself (the compositor's timeline, no script), and
-   stand whole a fifth of the screen in. Only while the assembly layer is
+   matter, on the scroll itself (the compositor's timeline, no script). A line
+   is fully lit as soon as it is on the screen, and seated a little later. Only while the assembly layer is
    live: without it, or without scroll timelines, the page is simply there. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% cover 16%) {
   @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -1712,9 +1717,13 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
         .rxc-systems > li > *,
         .rxc-engines > div
       ) {
-        animation: rxc-seat linear both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 16%;
+        animation:
+          rxc-light linear both,
+          rxc-seat linear both;
+        animation-timeline: view(), view();
+        animation-range:
+          entry 0px entry 56px,
+          entry 0% cover 16%;
       }
 
       .rxc-end-figure {
@@ -1726,18 +1735,22 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
   }
 }
 
-@keyframes rxc-seat {
+@keyframes rxc-light {
   from {
     opacity: 0;
-    transform: perspective(900px) translate3d(0, 54px, -190px) rotateX(16deg);
-  }
-
-  70% {
-    opacity: 1;
   }
 
   to {
     opacity: 1;
+  }
+}
+
+@keyframes rxc-seat {
+  from {
+    transform: perspective(900px) translate3d(0, 54px, -190px) rotateX(16deg);
+  }
+
+  to {
     transform: none;
   }
 }

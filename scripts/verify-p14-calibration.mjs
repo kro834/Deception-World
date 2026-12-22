@@ -8,7 +8,7 @@ await mkdir(out, { recursive: true });
 
 async function ready(page) {
   await page.goto(`${base}/rexonance-saga#p14`, { waitUntil: "networkidle" });
-  await page.locator(".rxs-p14-comparator").waitFor();
+  await page.locator(".rxc-calibration").waitFor();
   await page.locator(".rxs-p14-range-control").scrollIntoViewIfNeeded();
   await page.waitForTimeout(650);
 }
@@ -17,8 +17,8 @@ async function settleP14Metrics(page, label, { allowStatic = false } = {}) {
   // The data's first P2 figure is 500% since ebba2629 (2026-10-22: 同じエーテル量で
   // 発揮する性能, p2 "500%"); this list follows P14_METRICS in rexonance-saga.tsx.
   const expectedP2 = ["500%", "500%", "12.0%", "11.1%", "14.3%", "約22.2%", "約13.3%", "122.7%", "121.5%"];
-  await page.waitForFunction(() => document.querySelectorAll(".rxs-p14-values strong[data-rsn-count]").length === 9);
-  const initialFigures = await page.locator(".rxs-p14-values strong[data-rsn-count]").evaluateAll((figures) =>
+  await page.waitForFunction(() => document.querySelectorAll(".rxc-ratios strong[data-rsn-count]").length === 9);
+  const initialFigures = await page.locator(".rxc-ratios strong[data-rsn-count]").evaluateAll((figures) =>
     figures.map((figure) => ({
       value: [...figure.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)?.textContent.trim(),
       state: figure.dataset.rsnState ?? "idle",
@@ -42,7 +42,7 @@ async function settleP14Metrics(page, label, { allowStatic = false } = {}) {
   }
   for (let index = 0; index < expectedP2.length; index += 1) {
     await page.evaluate((figureIndex) => {
-      const figure = document.querySelectorAll(".rxs-p14-values strong[data-rsn-count]")[figureIndex];
+      const figure = document.querySelectorAll(".rxc-ratios strong[data-rsn-count]")[figureIndex];
       window.scrollTo({
         top: window.scrollY + figure.getBoundingClientRect().top - innerHeight * 0.4,
         behavior: "instant",
@@ -50,14 +50,14 @@ async function settleP14Metrics(page, label, { allowStatic = false } = {}) {
     }, index);
     await page.waitForFunction(
       (figureIndex) => {
-        const figure = document.querySelectorAll(".rxs-p14-values strong[data-rsn-count]")[figureIndex];
+        const figure = document.querySelectorAll(".rxc-ratios strong[data-rsn-count]")[figureIndex];
         return figure?.dataset.rsnState === "done";
       },
       index,
       { timeout: 6000 },
     ).catch(async (error) => {
       const state = await page.evaluate((figureIndex) => {
-        const figure = document.querySelectorAll(".rxs-p14-values strong[data-rsn-count]")[figureIndex];
+        const figure = document.querySelectorAll(".rxc-ratios strong[data-rsn-count]")[figureIndex];
         return {
           state: figure?.dataset.rsnState ?? "idle",
           value: [...(figure?.childNodes ?? [])].find((node) => node.nodeType === Node.TEXT_NODE)?.textContent,
@@ -77,7 +77,7 @@ async function settleP14Metrics(page, label, { allowStatic = false } = {}) {
     });
   });
   await page.waitForFunction(() => {
-    const figures = [...document.querySelectorAll(".rxs-p14-values strong[data-rsn-count]")];
+    const figures = [...document.querySelectorAll(".rxc-ratios strong[data-rsn-count]")];
     return (
       figures.length === 9 &&
       figures.every(
@@ -85,7 +85,7 @@ async function settleP14Metrics(page, label, { allowStatic = false } = {}) {
       )
     );
   });
-  const settledValues = await page.locator(".rxs-p14-values strong[data-rsn-count]").evaluateAll((figures) =>
+  const settledValues = await page.locator(".rxc-ratios strong[data-rsn-count]").evaluateAll((figures) =>
     figures.map((figure) => ({
       value: [...figure.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)?.textContent.trim(),
       state: figure.dataset.rsnState,
@@ -105,7 +105,7 @@ async function inspectRange(page, suffix) {
   await slider.focus();
   await page.keyboard.press("End");
   assert.equal(await slider.inputValue(), "2", `${suffix}: End should select P2`);
-  assert.equal(await page.locator(".rxs-p14-metrics").getAttribute("data-baseline"), "p2");
+  assert.equal(await page.locator(".rxc-ratios").getAttribute("data-baseline"), "p2");
   await page.keyboard.press("Home");
   assert.equal(await slider.inputValue(), "1", `${suffix}: Home should select P1`);
   await page.getByRole("button", { name: "P2比", exact: true }).click();
@@ -255,7 +255,7 @@ try {
   // selectOption still exercises the real native-select input/change handlers.
   if (keyboardSelection !== "p2") await select.selectOption("p2");
   await page.waitForFunction(() => document.querySelector(".rxs-p14-native-rail")?.dataset.value === "p2");
-  assert.equal(await page.locator(".rxs-p14-metrics").getAttribute("data-baseline"), "p2");
+  assert.equal(await page.locator(".rxc-ratios").getAttribute("data-baseline"), "p2");
   assert.equal(await page.locator(".rxs-p14-range-labels button[aria-pressed=true]").innerText(), "P2比");
   await page.getByRole("button", { name: "P1比", exact: true }).click();
   assert.equal(await page.locator(".rxs-p14-native-rail").getAttribute("data-value"), "p1");

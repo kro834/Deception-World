@@ -144,13 +144,13 @@ try {
     );
     for (const baseline of ["p1", "p2"]) {
       await select.selectOption(baseline);
-      await page.locator(`.rxs-p14-metrics[data-baseline="${baseline}"]`).waitFor();
+      await page.locator(`.rxc-ratios[data-baseline="${baseline}"]`).waitFor();
       const labels = await page
-        .locator(".rxs-p14-values i, .rxs-p14-metrics article > p span")
+        .locator(".rxc-ratios thead th, .rxc-ratios tbody th, .rxc-ratios .rxc-delta span")
         .evaluateAll((nodes) =>
           nodes.map((node) => {
             const box = node.getBoundingClientRect();
-            const card = node.closest("article").getBoundingClientRect();
+            const card = node.closest("tr").getBoundingClientRect();
             return {
               font: parseFloat(getComputedStyle(node).fontSize),
               inside: box.left >= card.left && box.right <= card.right + 1,

@@ -290,7 +290,9 @@ test("the layer never stands between the first paint and the page", () => {
   assert.match(hook, /import\("@\/lib\/rexonance-page-matter"\)/);
   assert.match(hook, /document\.readyState !== "complete" \|\| root\.hasAttribute\("data-loading"\)/);
   assert.match(hook, /requestIdleCallback/);
-  // Reduced motion and economy come in as `allowed`; the rest is read here.
+  // Reduced motion comes in as `allowed`; the rest is read, and followed, here.
+  assert.match(hook, /dataset\.worldEffects === "economy"/);
+  assert.match(hook, /attributeFilter: \["data-loading", "data-world-effects"\]/);
   assert.match(page, /usePageMatter\(pageRef, matterRef, lower && motionReady\)/);
   assert.match(hook, /\(forced-colors: active\)/);
   assert.match(hook, /saveData/);
@@ -310,14 +312,17 @@ test("a frame allocates nothing, reads no layout and never moves the scroll", ()
 });
 
 test("the rows rise only with a live layer, on the scroll's own timeline, by transform and opacity", () => {
-  const block = sheet.slice(sheet.indexOf("@supports (animation-timeline: view())"), sheet.indexOf("@keyframes rxc-seat"));
+  const block = sheet.slice(sheet.indexOf("@supports (animation-timeline: view())"), sheet.indexOf("@keyframes rxc-light"));
   assert.match(block, /prefers-reduced-motion: no-preference/);
   assert.match(block, /:not\(\[data-world-effects="economy"\]\)/);
   assert.match(block, /\[data-rxc-matter="live"\]/);
-  assert.equal(block.match(/animation: rxc-/g).length, block.match(/animation-timeline: view\(\);/g).length);
+  const rules = block.slice(block.indexOf("{"));
+  assert.equal(rules.match(/animation:/g).length, rules.match(/animation-timeline: view\(\)/g).length);
+  // A line on the screen is fully lit, however tall its row or paragraph.
+  assert.match(rules, /animation-range:\s*entry 0px entry 56px,\s*entry 0% cover 16%;/);
   const outside = sheet.replace(/@keyframes[\s\S]*?\n\}\n/g, "").replace(block, "");
   assert.doesNotMatch(outside, /opacity: 0;/, "nothing rests hidden without the layer");
-  for (const name of ["rxc-seat", "rxc-stand"]) {
+  for (const name of ["rxc-light", "rxc-seat", "rxc-stand"]) {
     const keyframes = sheet.slice(sheet.indexOf(`@keyframes ${name}`)).split("\n}\n")[0];
     for (const [, property] of keyframes.matchAll(/^\s+([\w-]+):/gm))
       assert.ok(["opacity", "transform"].includes(property), `${name}: ${property}`);

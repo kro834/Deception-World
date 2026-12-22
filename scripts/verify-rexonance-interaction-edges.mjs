@@ -160,19 +160,19 @@ async function verifyKeyboardMenu(page) {
 async function verifyComparisons(page) {
   const comparison = page.getByLabel("比較する相手：レクソナンスの比較対象", { exact: true });
   await comparison.selectOption("extreme");
-  await page.locator('.rxs-comparison-metrics[data-baseline="extreme"]').waitFor();
+  await page.locator('.rxc-versus[data-baseline="extreme"]').waitFor();
   const p14Select = page.locator('.rxs-p14-native-select select');
   if (await p14Select.count()) {
     await p14Select.selectOption("p2");
   } else {
     await page.locator('.rxs-p14-range-labels button[aria-pressed="false"]').last().click();
   }
-  await page.locator('.rxs-p14-metrics[data-baseline="p2"]').waitFor();
+  await page.locator('.rxc-ratios[data-baseline="p2"]').waitFor();
   const state = await page.evaluate(() => ({
     comparison: document.querySelector(".rxs-comparison-selector select")?.value,
-    comparisonData: document.querySelector(".rxs-comparison-metrics")?.getAttribute("data-baseline"),
+    comparisonData: document.querySelector(".rxc-versus")?.getAttribute("data-baseline"),
     p14: document.querySelector(".rxs-p14-range-control")?.getAttribute("data-baseline"),
-    p14Data: document.querySelector(".rxs-p14-metrics")?.getAttribute("data-baseline"),
+    p14Data: document.querySelector(".rxc-ratios")?.getAttribute("data-baseline"),
   }));
   assert.deepEqual(state, { comparison: "extreme", comparisonData: "extreme", p14: "p2", p14Data: "p2" });
   return state;
