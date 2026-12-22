@@ -20,3 +20,25 @@ test("preparation waits for exactly the eight Rexonance, two Dream or two Meta s
   assert.throws(() => waitingFor(jobs, 1), /failed/);
   assert.throws(() => waitingFor(jobs, 12), /Unknown/);
 });
+
+test("a server error is asked again, a few times at most; a refusal is not", async () => {
+  const { readJobs } = await import("./ci-browser-ready.mjs");
+  const answers = (...statuses) => {
+    let calls = 0;
+    const ask = async () => {
+      const status = statuses[Math.min(calls++, statuses.length - 1)];
+      if (!status) throw new Error("socket closed");
+      return { ok: status === 200, status, json: async () => ({ jobs: ["job"] }) };
+    };
+    return { ask, pause: async () => {}, calls: () => calls };
+  };
+  const passing = answers(502, 0, 200);
+  assert.deepEqual(await readJobs("url", "token", passing), ["job"]);
+  assert.equal(passing.calls(), 3);
+  const down = answers(502);
+  await assert.rejects(readJobs("url", "token", down), /HTTP 502/);
+  assert.equal(down.calls(), 5);
+  const refused = answers(403);
+  await assert.rejects(readJobs("url", "token", refused), /HTTP 403/);
+  assert.equal(refused.calls(), 1);
+});

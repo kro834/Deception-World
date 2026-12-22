@@ -19,18 +19,36 @@ export function waitingFor(jobs, shard) {
   return waiting;
 }
 
+/** GitHub's own API answers 5xx or drops a request now and then (HTTP 502 on
+ * 2026-12-23 ended two suites before their first check). Those are asked again,
+ * a few times in a row at most; any other answer still ends the suite. */
+export async function readJobs(url, token, { ask = fetch, pause = delay, tries = 5 } = {}) {
+  for (let left = tries - 1; ; left--) {
+    let fault;
+    try {
+      const response = await ask(url, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (response.ok) return (await response.json()).jobs;
+      fault = new Error(`Cannot read suite readiness: HTTP ${response.status}`);
+      if (response.status < 500) left = 0;
+    } catch (error) {
+      fault = error;
+    }
+    if (left <= 0) throw fault;
+    console.log(`${fault.message}; asking again`);
+    await pause(10000);
+  }
+}
+
 async function waitForPeers() {
   const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GH_TOKEN } = process.env;
   const url = `${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100`;
   let previous;
   let polls = 0;
   for (;;) {
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${GH_TOKEN}`, Accept: "application/vnd.github+json" },
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!response.ok) throw new Error(`Cannot read suite readiness: HTTP ${response.status}`);
-    const pending = waitingFor((await response.json()).jobs, Number(process.argv[2]));
+    const pending = waitingFor(await readJobs(url, GH_TOKEN), Number(process.argv[2]));
     if (!pending.length) return;
     const key = pending.join(",");
     if (previous !== key) console.log("Waiting for browser builds", key);
