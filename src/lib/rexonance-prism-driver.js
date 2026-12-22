@@ -26,11 +26,11 @@ export const PRISM_CLASP = [
 ];
 
 export const PRISM_FORMS = {
-  max: "/rexonance-prism-max-20261222.webp",
-  ultra: "/rexonance-prism-ultra-20261222.webp",
+  max: "/rexonance-prism-max-standing-20261222.webp",
+  ultra: "/rexonance-prism-ultra-standing-20261222.webp",
 };
 
-// The three paintings have identical tip, sole and core coordinates. Work
+// The three full figures share a registered driver and height. Work
 // in height-registered pixels so the fire also reaches the outer ribbons.
 export const PRISM_WIDTH = 1024 * 1040 / 1475;
 export function prismBurn(size) {

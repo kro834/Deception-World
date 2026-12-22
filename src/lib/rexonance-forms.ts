@@ -1,6 +1,6 @@
 import { PRISM_FORMS, REXONANCE_PRISM_FIGURE } from "./rexonance-prism-driver.js";
 
-// MAX and ULTRA share High's standing pose and use its full 1024 × 1475 frame.
+// MAX and ULTRA have their own standing art in High's 1024 × 1475 frame.
 export const REXONANCE_FORM_FIGURES = {
   ...PRISM_FORMS,
   // Owner's frontal alpha cutout, head-to-toe aligned with room for both ribbons.
