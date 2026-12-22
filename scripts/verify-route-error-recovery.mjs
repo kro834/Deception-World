@@ -50,6 +50,52 @@ try {
       await page.close();
     }
   }
+  // No connection. The site's own navigation keeps the page being read; the
+  // router's plain links open the recovery page in place. Neither may hand the
+  // reader to the browser's error page, and both work once the network is back.
+  {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    await page.goto(new URL("/world", base).href);
+    await page.waitForTimeout(1200);
+    const link = '.side-panel-links a[href="/library"]';
+    await page.locator(".side-panel-trigger").click();
+    await showMenuRow(page, link);
+    await context.setOffline(true);
+    await page.locator(link).click();
+    const panel = page.locator(".route-load-delay");
+    await panel.waitFor({ timeout: 20000 });
+    assert.equal(new URL(page.url()).pathname, "/world");
+    assert.ok(await page.locator("main.site-shell").isVisible());
+    await panel.locator("a").first().click();
+    await page.waitForTimeout(300);
+    assert.equal(new URL(page.url()).pathname, "/world", "the retry waits for the connection");
+    await context.setOffline(false);
+    await panel.locator("a").first().click();
+    await page.locator("main#library-main, .library-intro-copy").first().waitFor({ timeout: 20000 });
+    results.push({ recovery: "offline menu", pass: true });
+
+    await page.goto(new URL("/gallery", base).href);
+    await page.locator(".gallery-brand").waitFor();
+    await page.waitForFunction(() =>
+      Object.keys(document.querySelector(".gallery-brand") ?? {}).some((key) => key.startsWith("__reactProps")),
+    );
+    await context.setOffline(true);
+    await page.locator(".gallery-brand").click();
+    const error = page.locator(".app-load-error");
+    await error.waitFor({ timeout: 20000 });
+    assert.match(await error.innerText(), /オフラインです。/);
+    const reload = page.getByRole("button", { name: "ページを再読み込み" });
+    assert.ok(await reload.isDisabled());
+    await context.setOffline(false);
+    await reload.click();
+    await page.locator(".hero#top").waitFor({ timeout: 20000 });
+    results.push({ recovery: "offline router link", pass: true });
+    await context.close();
+  }
   console.log(JSON.stringify({ results }, null, 2));
 } finally {
   await browser.close();

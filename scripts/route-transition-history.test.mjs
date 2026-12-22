@@ -279,6 +279,7 @@ function mount(
     scrollTo: ({ top }) => (win.scrollY = top),
     performance: { getEntriesByType: () => [{ type: navigationType }] },
     matchMedia: () => motion,
+    navigator: { onLine: true },
     requestAnimationFrame: (callback) => {
       frames.set(++serial, callback);
       return serial;
@@ -345,6 +346,9 @@ function mount(
     exports,
     IntersectionObserver: intersectionObserver,
     window: win,
+    get navigator() {
+      return win.navigator;
+    },
     History,
     document: doc,
     AbortController,
@@ -422,6 +426,8 @@ function mount(
       if (name === "@/lib/transition-decoration-clock") return { createTransitionDecorationClock };
       if (name === "@/lib/route-warmup-deadline")
         return { preloadRouteWithDeadline, ROUTE_WARMUP_DEADLINE_MS };
+      if (name === "@/lib/offline-chunk-failure")
+        return { canOpenRoute: () => win.navigator.onLine !== false };
       if (name === "./skip-link") return { isShownElement: () => true };
       if (name === "@/lib/rexonance-calls")
         return {
@@ -1288,6 +1294,31 @@ test("a retry of the current fragment loads a fresh document without replacing n
   assert.deepEqual([prevented, reloads], [2, 2]);
   ui.cleanup();
 });
+
+for (const to of ["/library", "/final-stage"]) {
+  test(`with no connection ${to} keeps the page being read, and its retry waits for the connection`, async () => {
+    const ui = mount("/world");
+    ui.reduceMotion();
+    ui.releaseWarmup();
+    ui.window.navigator.onLine = false;
+    await settleGo(ui, ui.go({ to }));
+    assert.deepEqual(ui.navigations, [], "the address and the page stay");
+    const retry = ui.delayAlert().children[1].props.children[0];
+    assert.equal(retry.props.href, to);
+    let prevented = 0;
+    const click = () => retry.props.onClick({
+      button: 0,
+      currentTarget: new URL(retry.props.href, ui.location),
+      preventDefault: () => prevented++,
+    });
+    click();
+    assert.equal(prevented, 1, "offline the link would open the browser's error page");
+    ui.window.navigator.onLine = true;
+    click();
+    assert.equal(prevented, 1, "online it is the ordinary link again");
+    ui.cleanup();
+  });
+}
 
 test("an uncovered route can wait for navigation, then clears its status before hash alignment", async () => {
   let finish;

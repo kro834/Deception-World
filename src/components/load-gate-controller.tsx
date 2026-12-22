@@ -59,6 +59,7 @@ import {
   preloadRouteWithDeadline,
   ROUTE_WARMUP_DEADLINE_MS,
 } from "@/lib/route-warmup-deadline";
+import { canOpenRoute } from "@/lib/offline-chunk-failure";
 import {
   prepareRexonanceTransition,
   type RexonanceTransitionRenderer,
@@ -1228,12 +1229,17 @@ function watchForMain(onReady: (interacted: boolean) => void, onDelay: (interact
 
 // A link to the current #section normally performs only a fragment jump.
 // The document itself needs a fresh request if its content is still missing.
+// Without a connection the link could only open the browser's error page in
+// place of the one being read; it waits for the connection.
 function retryCurrentFragment(event: MouseEvent<HTMLAnchorElement>) {
   const link = event.currentTarget;
   const here = window.location;
   if (
     event.defaultPrevented || event.button !== 0 ||
-    event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+    event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+  ) return;
+  if (navigator.onLine === false) return event.preventDefault();
+  if (
     !link.hash || link.origin !== here.origin ||
     link.pathname !== here.pathname || link.search !== here.search
   ) return;
@@ -1891,7 +1897,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             // synchronous router/preloader failure into a handled rejection,
             // this guarantees the shared handoff is released by `finally`.
             const routeWarmup = preloadRouteWithDeadline(
-              () => router.preloadRoute({ to: to as never }),
+              () => router.preloadRoute({ to: to as never }).then((matches) => canOpenRoute(router, matches)),
               requestSignal,
             );
             if (assets.length) {
@@ -2023,7 +2029,7 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
         let destinationWarmup: Promise<boolean> | undefined;
         const startDestinationWarmup = () =>
           (destinationWarmup ??= preloadRouteWithDeadline(
-            () => router.preloadRoute({ to: to as never }),
+            () => router.preloadRoute({ to: to as never }).then((matches) => canOpenRoute(router, matches)),
             requestSignal,
           ));
         const warmCoveredDestination = async () => {
