@@ -10,6 +10,7 @@ import {
   readRiderReturn,
   retireUnrelatedRiderReturn,
   restoreRiderControl,
+  restoreReadingControl,
 } from "../src/components/world/rider-return-state.ts";
 
 test("Back and the dossier list link restore only their own World entry", () => {
@@ -371,4 +372,26 @@ test("a direct jump between two /world#riders entries stops the earlier return",
   stopEarlier();
   assert.equal(getEventListeners(window, "pagehide").length, 0);
   assert.equal(getEventListeners(window, "wheel").length, 0);
+});
+
+test("a delayed hashchange for the restored cast entry keeps the opener, another hash releases it", (t) => {
+  const { window, document, control, ticket, frames, timers, runFrame } = mountRider(t);
+  window.location.hash = "cast-roster";
+  const stop = restoreReadingControl(ticket, control);
+  const changed = (oldURL) =>
+    window.dispatchEvent(
+      Object.assign(new Event("hashchange"), { oldURL, newURL: window.location.href }),
+    );
+  changed("https://world.example/managers/shuza?from=cast-roster");
+  assert.equal(frames.size, 1, "Back's own hashchange does not cancel the first alignment");
+  runFrame();
+  assert.equal(control.top, 190);
+  assert.equal(document.activeElement, control);
+  const previous = window.location.href;
+  window.location.hash = "story";
+  changed(previous);
+  assert.equal(timers.size, 0);
+  window.dispatchEvent(new Event("resize"));
+  assert.equal(frames.size, 0);
+  stop();
 });

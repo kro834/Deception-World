@@ -178,7 +178,16 @@ export function watchReturnedPages(
     // Now, in the same task as the router's own restore, so the page is never
     // painted at the clamped offset.
     check();
-    if (pending === entry) observer.observe(document.body);
+    if (pending === entry) {
+      observer.observe(document.body);
+      // The file can grow by exactly what the comments lose on reload. Its
+      // end moved even though the body did not. Match offsetHeight's box.
+      if (foot) {
+        for (const main of document.querySelectorAll("main")) {
+          observer.observe(main, { box: "border-box" });
+        }
+      }
+    }
   };
 
   const stopLeaving = router.subscribe("onBeforeLoad", ({ fromLocation, toLocation }) => {

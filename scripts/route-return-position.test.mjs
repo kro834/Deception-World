@@ -81,7 +81,9 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
     constructor(callback) {
       this.callback = callback;
     }
-    observe() {
+    targets = new Set();
+    observe(target) {
+      this.targets.add(target);
       observers.add(this);
     }
     disconnect() {
@@ -142,10 +144,15 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
       emit("onRendered", { fromLocation: entry(name), toLocation: entry(name) }),
     /** Late parts mount; `anchored` is where the browser's scroll anchoring leaves the page. */
     grow({ contents = page.main, below = page.below }, anchored = window.scrollY) {
+      const resized = new Set();
+      if (contents !== page.main) resized.add(main);
+      if (contents + below !== page.main + page.below) resized.add(body);
       Object.assign(page, { main: contents, below });
       // Layout comes before the observer: the browser has cut the offset by then.
       window.scrollY = Math.min(anchored, reach());
-      observers.forEach((observer) => observer.callback());
+      observers.forEach((observer) => {
+        if ([...resized].some((node) => observer.targets.has(node))) observer.callback();
+      });
       clamp();
     },
     input: () => input?.(),
@@ -398,6 +405,22 @@ test("the foot of a page this document had not loaded is found too", () => {
   ui.grow({ below: COMMENTS });
   assert.equal(ui.window.scrollY, 3278);
   assert.equal(ui.room(), 0);
+});
+
+test("a reloaded Saga keeps its end when the comments shrink as the file grows", () => {
+  const storage = new Map();
+  const desktop = { width: 1280, height: 800 };
+  const before = tab(storage, desktop);
+  before.read(2096, 1662, 366);
+  before.pagehide();
+  const ui = tab(storage, { ...desktop, reloaded: true });
+  ui.grow({ contents: 2096, below: 366 });
+  assert.equal(ui.page.main - ui.window.scrollY, 434);
+  // Body stays 2462 px. Only the file's own size changes above the comments.
+  ui.grow({ contents: 2106, below: 356 });
+  assert.equal(ui.page.main - ui.window.scrollY, 434);
+  ui.grow({ below: 366 });
+  assert.equal(ui.page.main - ui.window.scrollY, 434);
 });
 
 test("a reload keeps the foot; a reload that opens its section does not", () => {

@@ -169,17 +169,35 @@ async function checkCastReturn(width, height) {
       assert.equal(await rows.filter({ visible: true }).count(), 3);
       assert.equal(await details.getAttribute("open"), "");
       assert.equal(await another.getAttribute("open"), "", "also restore the filtered-out profile");
-      await page.waitForFunction(
-        ({ href, keyboard, sourceY }) => {
+      try {
+        await page.waitForFunction(
+          ({ href, keyboard, sourceY }) => {
+            const link = [...document.querySelectorAll(".wa-open")].find((a) => a.href === href);
+            if (!link || (document.activeElement === link) !== keyboard) return false;
+            const rect = link.getBoundingClientRect();
+            const expected = Math.max(0, Math.min(innerHeight - rect.height, sourceY));
+            return Math.abs(rect.top - expected) <= 4;
+          },
+          { href: dossier.href, keyboard, sourceY },
+          { timeout: 6000 },
+        );
+      } catch (error) {
+        const returned = await page.evaluate((href) => {
           const link = [...document.querySelectorAll(".wa-open")].find((a) => a.href === href);
-          if (!link || (document.activeElement === link) !== keyboard) return false;
-          const rect = link.getBoundingClientRect();
-          const expected = Math.max(0, Math.min(innerHeight - rect.height, sourceY));
-          return Math.abs(rect.top - expected) <= 4;
-        },
-        { href: dossier.href, keyboard, sourceY },
-        { timeout: 6000 },
-      );
+          const rect = link?.getBoundingClientRect();
+          return {
+            found: !!link,
+            focused: document.activeElement === link,
+            top: rect?.top,
+            height: rect?.height,
+          };
+        }, dossier.href).catch(() => null);
+        console.error(
+          "FAIL World cast return",
+          JSON.stringify({ width, visit: visit + 1, keyboard, sourceY, returned }),
+        );
+        throw error;
+      }
       await page.goForward();
       await page.waitForURL(dossier.href);
     }

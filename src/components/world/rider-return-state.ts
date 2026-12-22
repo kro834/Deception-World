@@ -152,7 +152,7 @@ export function restoreRiderControl(
 export function restoreReadingControl(
   value: ReadingPosition,
   control: HTMLElement,
-  entryKey?: string,
+  entryKey: string | undefined = window.history.state?.__TSR_key,
   entranceOffset?: () => number,
 ) {
   const fraction = value.viewportFraction;
@@ -172,8 +172,12 @@ export function restoreReadingControl(
     "hashchange",
     "pagehide",
   ] as const;
-  const stop = () => {
-    if (stopped) return;
+  // The hashchange for Back itself can arrive after the directory has mounted
+  // and before its first alignment. Only a different entry ends the return.
+  const sameEntry = () =>
+    location.href === href && (!entryKey || window.history.state?.__TSR_key === entryKey);
+  const stop = (event?: Event) => {
+    if (stopped || (event?.type === "hashchange" && sameEntry())) return;
     stopped = true;
     cancelAnimationFrame(frame);
     for (const timer of timers) window.clearTimeout(timer);
@@ -185,9 +189,7 @@ export function restoreReadingControl(
   };
   const align = () => {
     frame = 0;
-    if (!control.isConnected || location.href !== href) return stop();
-    // A jump between two /world#riders entries emits no hashchange.
-    if (entryKey && window.history.state?.__TSR_key !== entryKey) return stop();
+    if (!control.isConnected || !sameEntry()) return stop();
     const height = viewport?.height ?? window.innerHeight;
     const rect = control.getBoundingClientRect();
     const savedTop = height * fraction;

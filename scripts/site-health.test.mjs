@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
+import { runInNewContext } from "node:vm";
 
 const landings = new Map([
   ["/?opening=1", "/?opening=true"],
@@ -28,26 +29,64 @@ test("site health checks both the document and the settled page, including alias
   let change;
   const seen = new Set();
   const contexts = new Set();
-  const makeContext = ({ viewport }) => {
+  const makeContext = (options) => {
+    const { viewport } = options;
+    assert.deepEqual(options, {
+      viewport: { width: viewport.width, height: 900 },
+      hasTouch: true,
+      reducedMotion: "reduce",
+    });
     contexts.add(viewport.width);
     let location, settled;
-    let open = 0;
+    let override;
+    const listeners = new Map();
+    const observationWindows = [];
+    let opened = false;
+    let visiting = false;
+    let historyReset = true;
+    let init;
+    let origin;
     let steps = 0, observed = 0, limit = 0;
     const page = {
       async close() {
-        assert.equal(steps, Math.min(limit, 30), "visit the bottom or all thirty scroll positions");
-        assert.equal(observed, steps, "observe even the final scroll");
-        open--;
+        assert.equal(visiting, false, "retire the last document before closing the tab");
       },
-      on() {},
+      async addInitScript(fn, baseOrigin) {
+        init = fn;
+        origin = baseOrigin;
+      },
+      on(event, listener) {
+        assert.equal(listeners.has(event), false, "do not accumulate listeners between routes");
+        listeners.set(event, listener);
+      },
       async goto(href) {
-        const { pathname, search } = new URL(href);
+        if (href === "about:blank") {
+          assert.equal(visiting, true);
+          assert.equal(steps, Math.min(limit, 30), "visit the bottom or all thirty scroll positions");
+          assert.equal(observed, steps, "observe even the final scroll");
+          assert.deepEqual(observationWindows, [900, ...Array(steps).fill(65), 300]);
+          visiting = false;
+          return null;
+        }
+        assert.equal(visiting, false, "retire the previous document before the next visit");
+        assert.equal(historyReset, true, "the next document starts with clean tab history");
+        const { pathname, search, origin: pageOrigin } = new URL(href);
+        const window = {};
+        window.top = window;
+        const sessionStorage = new Map([["from-previous-visit", "1"]]);
+        runInNewContext(`(${init.toString()})(origin)`, {
+          window, location: { origin: pageOrigin }, sessionStorage, origin,
+        });
+        assert.equal(sessionStorage.size, 0, "clear tab storage before app scripts run");
+        visiting = true;
+        historyReset = false;
         const route = pathname + search;
         steps = observed = 0;
+        observationWindows.length = 0;
         limit = viewport.width === 320 ? 40 : 7;
         seen.add(route);
         const expected = landings.get(route) ?? route;
-        const override = change?.route === route ? change : {};
+        override = change?.route === route ? change : {};
         const document = new URL(override.document ?? expected, href);
         document.hash = ""; // HTTP responses do not include fragments.
         location = new URL(expected, href);
@@ -61,7 +100,18 @@ test("site health checks both the document and the settled page, including alias
       },
       url: () => location.href,
       async waitForTimeout(ms) {
+        observationWindows.push(ms);
         if (ms === 65) observed++;
+        if (ms === 300 && override.pageError) {
+          listeners.get("pageerror")(new Error(override.pageError));
+        }
+        if (ms === 300 && override.httpError) {
+          listeners.get("response")({
+            status: () => 500,
+            url: () => new URL(override.httpError, location).href,
+            request: () => ({ resourceType: () => "script" }),
+          });
+        }
         location = settled;
       },
       async evaluate(fn) {
@@ -79,11 +129,25 @@ test("site health checks both the document and the settled page, including alias
         };
       },
     };
-    return { newPage: async () => {
-      assert.equal(open++, 0, "each visit releases its page before the next route");
-      return page;
-    }, newCDPSession: async () => ({ send: async () => ({}) }),
-    async close() { assert.equal(open, 0); } };
+    return {
+      async newPage() {
+        assert.equal(opened, false, "keep one tab for this viewport");
+        opened = true;
+        return page;
+      },
+      async newCDPSession() {
+        return {
+          async send(command) {
+            if (command === "Page.resetNavigationHistory") {
+              assert.equal(visiting, false, "reset history with the previous document retired");
+              historyReset = true;
+            }
+            return {};
+          },
+        };
+      },
+      async close() { assert.equal(visiting, false); },
+    };
   };
   let launches = 0;
   let closes = 0;
@@ -104,7 +168,9 @@ test("site health checks both the document and the settled page, including alias
   assert.equal(launches, 3);
   assert.equal(closes, launches);
   assert.deepEqual([...contexts], [320, 768, 1440]);
-  for (const route of [...landings.keys(), "/no-such-record"]) assert.ok(seen.has(route), route);
+  for (const route of [...landings.keys(), "/world/ep/02", "/no-such-record"]) {
+    assert.ok(seen.has(route), route);
+  }
   for (const [index, fault] of [
     { route: "/gallery", document: "/world" },
     { route: "/library", page: "/gallery" },
@@ -114,6 +180,8 @@ test("site health checks both the document and the settled page, including alias
     { route: "/login", document: "/login?returnTo=%2Fgallery" },
     { route: "/teloboros-saga", document: "/teloboros-saga" },
     { route: "/search", page: "https://elsewhere.invalid/search" },
+    { route: "/search", pageError: "script did not start" },
+    { route: "/search", httpError: "/assets/missing-script.js" },
     { route: "/no-such-record", page: "/world" },
     { route: "/no-such-record", status: 200 },
   ].entries()) {

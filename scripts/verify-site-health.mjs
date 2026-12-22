@@ -119,35 +119,39 @@ try {
       hasTouch: true,
       reducedMotion: "reduce",
     });
-    // Keep the HTTP cache for this width, but release the previous document,
-    // its history and its GPU surfaces before starting another direct visit.
+    // A new tab for every route has repeatedly stalled Chrome on Linux. Reuse
+    // the tab, with a fresh document and tab state for each direct visit.
+    const page = await context.newPage();
+    const session = await context.newCDPSession(page);
+    await session.send("Debugger.enable");
+    await page.addInitScript((origin) => {
+      if (window === window.top && location.origin === origin) sessionStorage.clear();
+    }, baseOrigin);
+    let pageErrors = [];
+    let httpErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("response", (response) => {
+      if (
+        response.status() >= 400 &&
+        new URL(response.url()).origin === baseOrigin &&
+        response.request().resourceType() !== "document"
+      ) {
+        const url = new URL(response.url());
+        // Local preview without Supabase env intentionally returns 503 on GET /api/gallery.
+        const expectedUnconfiguredGallery =
+          isLocalPreview &&
+          response.status() === 503 &&
+          response.request().method() === "GET" &&
+          (url.pathname === "/api/gallery" || url.pathname === "/api/gallery/");
+        if (!expectedUnconfiguredGallery) {
+          httpErrors.push([response.status(), response.url()]);
+        }
+      }
+    });
     for (const route of routes) {
       active.set(width, "open " + route);
-      const page = await context.newPage();
-      // Opened now: a page that has stalled does not answer a new debugger.
-      const session = await context.newCDPSession(page);
-      await session.send("Debugger.enable");
-      const pageErrors = [];
-      const httpErrors = [];
-      page.on("pageerror", (error) => pageErrors.push(error.message));
-      page.on("response", (response) => {
-        if (
-          response.status() >= 400 &&
-          new URL(response.url()).origin === baseOrigin &&
-          response.request().resourceType() !== "document"
-        ) {
-          const url = new URL(response.url());
-          // Local preview without Supabase env intentionally returns 503 on GET /api/gallery.
-          const expectedUnconfiguredGallery =
-            isLocalPreview &&
-            response.status() === 503 &&
-            response.request().method() === "GET" &&
-            (url.pathname === "/api/gallery" || url.pathname === "/api/gallery/");
-          if (!expectedUnconfiguredGallery) {
-            httpErrors.push([response.status(), response.url()]);
-          }
-        }
-      });
+      pageErrors = [];
+      httpErrors = [];
       const response = await page.goto(new URL(route, base).href, {
         waitUntil: "domcontentloaded",
       });
@@ -223,10 +227,15 @@ try {
         pageErrors,
         httpErrors,
       };
-      await page.close();
+      // Retire the old document and discard its history before listening for
+      // errors from the next direct visit. The context keeps its HTTP cache.
+      active.set(width, "retire " + route);
+      await page.goto("about:blank", { waitUntil: "domcontentloaded" });
+      await session.send("Page.resetNavigationHistory");
       results.push(result);
       console.log(JSON.stringify(result));
     }
+    await page.close();
     await context.close();
     active.delete(width);
   })).finally(() => clearInterval(progress));
