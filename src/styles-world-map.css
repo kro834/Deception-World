@@ -1810,6 +1810,11 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
     box-shadow: none;
   }
 
+  /* Without this the text's own backplate hides HighlightText. */
+  .wm-neighbor-groups > button[aria-pressed="true"] {
+    forced-color-adjust: none;
+  }
+
   .wm-filters button[aria-pressed="true"] .wm-filter-count {
     background: Highlight;
     color: HighlightText;
