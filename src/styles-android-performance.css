@@ -42,7 +42,7 @@ html[data-world-effects="economy"][data-android-renderer]
 }
 
 html[data-world-effects="economy"][data-android-renderer]
-  :is(.grain, .ambient-orb, .world-column-orbit-glow, .liquid-contact-glow, .liquid-pointer-glow) {
+  :is(.grain, .ambient-orb, .world-column-orbit-glow) {
   display: none !important;
 }
 

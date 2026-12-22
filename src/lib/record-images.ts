@@ -149,7 +149,8 @@ export function recordImage(source: string, slot: RecordArtSlot = "card") {
   const sizes = RECORD_ART_SLOT_SIZES[slot];
   const form = /^\/archive-media\/thumbs\/(saga|realm)-([\w-]+)\.webp$/.exec(source);
   if (form) {
-    const set = FORM_RECORD_IMAGES[`${form[1]}-${form[2]}`];
+    const key = `${form[1]}-${form[2]}`.replace(/-20261221$/, "");
+    const set = FORM_RECORD_IMAGES[key];
     if (set) return { src: set.variants[0].path, srcSet: srcSetOf(set.variants), sizes };
   }
   const index = INDEX_ART_IMAGES[source];

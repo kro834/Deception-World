@@ -628,15 +628,21 @@ try {
       await page.locator('#site-side-panel[data-open="true"]').waitFor();
       const seen = new Set();
       for (let i = 0; i < 24; i += 1) {
+        // 2026-12-17 (D3): the angle is the dial's own, not the panel's.
         seen.add(
           await page.evaluate(() =>
-            document.getElementById("site-side-panel")?.style.getPropertyValue("--orbit-turn"),
+            document
+              .querySelector("#site-side-panel .command-atlas-index")
+              ?.style.getPropertyValue("--orbit-turn"),
           ),
         );
         await page.waitForTimeout(60);
       }
       await page.keyboard.press("Escape");
       await settle(page, 900);
+      // The dial carries its angle from the first frame: an empty read would
+      // pass this check without looking at the dial at all.
+      if (![...seen].some((value) => value && Number.isInteger(Number(value)))) return -1;
       return [...seen].filter((value) => value && !Number.isInteger(Number(value))).length;
     };
     check("phone: the first open leaves the dial still", (await turns()) === 0);

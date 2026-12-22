@@ -947,7 +947,7 @@ html[data-family="special"]
     .rxs-page.rxs-page.rxs-page.rxs-rexonance-page
     > .rxs-hero
     .rxs-hero-visual
-    img {
+    .rx-hero-portrait {
     max-width: 96%;
     height: 93%;
     bottom: 1%;
@@ -1308,7 +1308,7 @@ html[data-family="special"]
     align-self: center;
   }
 
-  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-visual img {
+  html[data-family="special"] body #top.rxs-rexonance-page[data-command-special] > .rxs-hero .rxs-hero-visual .rx-hero-portrait {
     max-width: 98%;
     object-position: center;
     bottom: 4%;

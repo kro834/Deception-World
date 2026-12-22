@@ -46,10 +46,7 @@ import { RecordArtFrame } from "./record-art";
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
 
 const byPath = new Map(LIBRARY_ENTRIES.map((entry) => [entry.path, entry]));
-// Counts on the three archive entrances.
-const KIND_COUNTS = (Object.keys(LIBRARY_KINDS) as LibraryKind[]).map(
-  (id) => [id, LIBRARY_ENTRIES.filter((entry) => entry.kind === id).length] as const,
-);
+const LIBRARY_KIND_IDS = Object.keys(LIBRARY_KINDS) as LibraryKind[];
 const KIND_ART: Record<LibraryKind, string> = {
   page: "/world",
   person: "/managers/zeus",
@@ -164,6 +161,60 @@ function EntryCard({
     </article>
   );
 }
+
+// During document teardown Chromium can drop a font and wrap the filters onto
+// another line. By pagehide the browser has already anchored to the taller
+// layout and the router saves that offset. Keep anchoring for ordinary reads.
+function watchLibraryTraversal() {
+  const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+  if (!navigation?.addEventListener) return;
+  const root = document.documentElement;
+  const flag = "data-library-traversal";
+  let release: (() => void) | undefined;
+  const start = (event: Event) => {
+    release?.();
+    const { navigationType, destination, signal } = event as Event & {
+      navigationType?: string;
+      destination?: { sameDocument: boolean };
+      signal?: AbortSignal;
+    };
+    if (
+      navigationType !== "traverse" ||
+      destination?.sameDocument !== false ||
+      event.defaultPrevented ||
+      !signal ||
+      signal.aborted ||
+      window.location.pathname !== "/library" ||
+      window.location.hash !== "#library-browser" ||
+      root.hasAttribute(flag)
+    )
+      return;
+
+    root.setAttribute(flag, "");
+    const pending = new AbortController();
+    const stop = () => {
+      if (release !== stop) return;
+      release = undefined;
+      pending.abort();
+      if (root.getAttribute(flag) === "") root.removeAttribute(flag);
+    };
+    release = stop;
+    const options = { signal: pending.signal };
+    signal.addEventListener("abort", stop, options);
+    navigation.addEventListener("navigateerror", stop, options);
+    navigation.addEventListener("navigatesuccess", stop, options);
+    window.addEventListener("pageshow", stop, options);
+    queueMicrotask(() => {
+      if (event.defaultPrevented) stop();
+    });
+  };
+  navigation.addEventListener("navigate", start);
+  return () => {
+    release?.();
+    navigation.removeEventListener("navigate", start);
+  };
+}
+
 export function LibraryPage({
   guide,
   query,
@@ -180,6 +231,7 @@ export function LibraryPage({
   onGuideChange: (id: string) => void;
 }) {
   useWorldMode();
+  useEffect(watchLibraryTraversal, []);
   const { go } = useLoadGate();
   const [draft, setDraft] = useState(query);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -351,7 +403,7 @@ export function LibraryPage({
   const otherKinds =
     kind === "all"
       ? []
-      : (Object.keys(LIBRARY_KINDS) as LibraryKind[])
+      : LIBRARY_KIND_IDS
           .filter((id) => id !== kind && counts[id] > 0)
           .map((id) => [id, counts[id]] as const);
   const savedKnown = ready && (!error || saved.bookmarks.length > 0);
@@ -426,19 +478,15 @@ export function LibraryPage({
     inputRef.current?.focus({ preventScroll: true });
     inputRef.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   };
-  const changeKind = (next: LibraryKind | "all") => {
+  const changeKind = (next: LibraryKind | "all", revealResults = false) => {
     openSequenceRef.current += 1;
     void writeBrowse({ ...selection(), kind: next }, false).catch(() => undefined);
-  };
-  // The hero's kinds: the shelf takes that kind, and the reader is taken to
-  // its read-out (focus there too, as after a submitted search).
-  const openKind = (next: LibraryKind) => {
-    changeKind(next);
-    window.requestAnimationFrame(() => {
-      const motion = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
-      resultsRef.current?.scrollIntoView({ block: "start", behavior: motion ? "smooth" : "auto" });
-      resultsRef.current?.focus({ preventScroll: true });
-    });
+    if (revealResults && resultsRef.current) {
+      window.requestAnimationFrame(() => {
+        resultsRef.current?.focus({ preventScroll: true });
+        resultsRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      });
+    }
   };
   const changeScope = (next: LibraryBrowseScope) => {
     openSequenceRef.current += 1;
@@ -488,13 +536,13 @@ export function LibraryPage({
   }, [saved.bookmarks, scope, error]);
 
   // Browsing everything reads best shelved by kind; a search or filter is one list.
-  const shelves =
-    kind === "all" && !draft.trim() && scope === "all"
-      ? (Object.keys(LIBRARY_KINDS) as LibraryKind[]).map((id) => ({
-          id,
-          entries: visible.filter((entry) => entry.kind === id),
-        }))
-      : [{ id: "results" as const, entries: visible }];
+  const showShelves = kind === "all" && !draft.trim() && scope === "all";
+  const shelves = showShelves
+    ? LIBRARY_KIND_IDS.map((id) => ({
+        id,
+        entries: visible.filter((entry) => entry.kind === id),
+      }))
+    : [{ id: "results" as const, entries: visible }];
   return (
     <>
       <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
@@ -509,87 +557,16 @@ export function LibraryPage({
           </div>
         </header>
         <main id="library-main" className="dg-focus-scope" tabIndex={-1} data-skip-native-target="">
-          <section className="library-intro library-hero">
-            <div className="library-intro-copy">
-              <h1>
-                世界を辿る、
-                <br />
-                資料を見つける。
-              </h1>
-              <p className="library-hero-lede">
-                人物の記録、ドリームチャプター、展示と世界観アーカイブを横断し、しおりや問いの道標から何度でも再訪できます。
-              </p>
-              <nav className="library-jump-links" aria-label="資料室内の移動">
-                <a href="#library-browser" onClick={quietFlush}>
-                  資料を探す
-                </a>
-                <a href="#my-library" onClick={quietFlush}>
-                  しおり・履歴
-                </a>
-                <a href="#inquiry" onClick={quietFlush}>
-                  問いから辿る
-                </a>
-                <span
-                  onClickCapture={(event) => {
-                    if (
-                      event.defaultPrevented ||
-                      event.button !== 0 ||
-                      event.metaKey ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.altKey
-                    )
-                      return;
-                    const link = (event.target as Element).closest<HTMLAnchorElement>(
-                      'a[href="/search"]',
-                    );
-                    if (!link || !event.currentTarget.contains(link)) return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    const request = ++openSequenceRef.current;
-                    const source = selection();
-                    const fromKeyboard = event.detail === 0;
-                    void writeBrowse(source)
-                      .then(() => {
-                        if (
-                          !mountedRef.current ||
-                          request !== openSequenceRef.current ||
-                          window.location.pathname !== "/library"
-                        )
-                          return;
-                        const actual = validateLibraryBrowseSearch(
-                          defaultParseSearch(window.location.search),
-                        );
-                        if (
-                          libraryBrowseKey({
-                            q: actual.q ?? "",
-                            kind: actual.kind ?? "all",
-                            scope: actual.scope ?? "all",
-                          }) !== libraryBrowseKey(source)
-                        )
-                          return;
-                        return go({ to: "/search", assets: [], focusDestination: fromKeyboard });
-                      })
-                      .catch(() => link.focus({ preventScroll: true }));
-                  }}
-                >
-                  <GuardedLink to="/search" assets={[]} className="library-fulltext-link">
-                    全文検索 <span aria-hidden="true">↗</span>
-                  </GuardedLink>
-                </span>
-                <GuardedLink
-                  to="/world-map"
-                  search={{ q: draft.trim(), view: "list" }}
-                  assets={[]}
-                  beforeNavigate={flushQuery}
-                  className="library-fulltext-link"
-                >
-                  世界関係図 <span aria-hidden="true">↗</span>
-                </GuardedLink>
-              </nav>
-            </div>
-            <div className="library-screen" aria-hidden="true">
-              <i className="ring-halo ring-bounce" />
+          <section className="library-archive-intro" aria-labelledby="library-title">
+            <h1 id="library-title">
+              世界を辿る、
+              <br />
+              資料を見つける。
+            </h1>
+            <p className="library-hero-lede">
+              人物の記録、ドリームチャプター、展示と世界観アーカイブを横断し、しおりや問いの道標から何度でも再訪できます。
+            </p>
+            <div className="library-archive-poster" aria-hidden="true">
               <RecordArtFrame
                 art={pathArt("/world")}
                 title="DECEPTION WORLD"
@@ -597,72 +574,79 @@ export function LibraryPage({
                 eager
               />
             </div>
+            <nav className="library-archive-links" aria-label="資料室内の移動">
+              <a href="#library-browser" onClick={quietFlush}>
+                資料を探す
+              </a>
+              <a href="#my-library" onClick={quietFlush}>
+                しおり・履歴
+              </a>
+              <a href="#inquiry" onClick={quietFlush}>
+                問いから辿る
+              </a>
+              <span
+                onClickCapture={(event) => {
+                  if (
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  const link = (event.target as Element).closest<HTMLAnchorElement>(
+                    'a[href="/search"]',
+                  );
+                  if (!link || !event.currentTarget.contains(link)) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  const request = ++openSequenceRef.current;
+                  const source = selection();
+                  const fromKeyboard = event.detail === 0;
+                  void writeBrowse(source)
+                    .then(() => {
+                      if (
+                        !mountedRef.current ||
+                        request !== openSequenceRef.current ||
+                        window.location.pathname !== "/library"
+                      )
+                        return;
+                      const actual = validateLibraryBrowseSearch(
+                        defaultParseSearch(window.location.search),
+                      );
+                      if (
+                        libraryBrowseKey({
+                          q: actual.q ?? "",
+                          kind: actual.kind ?? "all",
+                          scope: actual.scope ?? "all",
+                        }) !== libraryBrowseKey(source)
+                      )
+                        return;
+                      return go({ to: "/search", assets: [], focusDestination: fromKeyboard });
+                    })
+                    .catch(() => link.focus({ preventScroll: true }));
+                }}
+              >
+                <GuardedLink to="/search" assets={[]} className="library-fulltext-link">
+                  全文検索 <span aria-hidden="true">↗</span>
+                </GuardedLink>
+              </span>
+              <GuardedLink
+                to="/world-map"
+                search={{ q: draft.trim(), view: "list" }}
+                assets={[]}
+                beforeNavigate={flushQuery}
+                className="library-fulltext-link"
+              >
+                世界関係図 <span aria-hidden="true">↗</span>
+              </GuardedLink>
+            </nav>
           </section>
-          <LibraryHub
-            saved={saved}
-            ready={ready}
-            error={error}
-            canClearUnreadable={canClearUnreadable}
-            onInPageJump={quietFlush}
-            onBrowseSaved={() => {
-              changeScope("saved");
-              window.requestAnimationFrame(() => {
-                resultsRef.current?.scrollIntoView({ block: "start" });
-                resultsRef.current?.focus({ preventScroll: true });
-              });
-            }}
-          />
-          <i className="ring-divider ring-enter" aria-hidden="true" />
-          {/* Ring system (2026-11-23): the kinds have no first or last,
-              so they sit on one orbit around their heading. Each node is a
-              wrapper (the orbit places it with a transform); the button
-              inside keeps its own press and focus. */}
           <section
-            className="library-discovery ring-kinds"
-            aria-labelledby="library-discovery-title"
-          >
-            <h2 id="library-discovery-title">種類から探す</h2>
-            <div
-              className="ring-kinds-orbit ring-orbit ring-orbit-keep ring-enter"
-              role="group"
-              aria-label="種類から探す"
-              style={{ "--ring-n": KIND_COUNTS.length } as CSSProperties}
-            >
-              <span className="ring-orbit-track" aria-hidden="true" />
-              {KIND_COUNTS.map(([id, count], index) => (
-                <span
-                  key={id}
-                  className="ring-orbit-item"
-                  style={{ "--ring-i": index } as CSSProperties}
-                >
-                  <button
-                    type="button"
-                    className="ring-kind"
-                    data-kind={id}
-                    aria-pressed={kind === id}
-                    onClick={() => openKind(id)}
-                  >
-                    <span className="ring-kind-art ring-frame">
-                      <RecordArtFrame
-                        art={pathArt(KIND_ART[id])}
-                        title={LIBRARY_KINDS[id]}
-                        slot="continue"
-                      />
-                    </span>
-                    <span className="ring-kind-label">
-                      <span className="ring-kind-name">{LIBRARY_KINDS[id]}</span>
-                      <span className="ring-kind-count">
-                        <b>{count}</b> 件の資料
-                      </span>
-                    </span>
-                  </button>
-                </span>
-              ))}
-            </div>
-          </section>
-          <section
-            className="library-browser"
+            className="library-browser library-archive-browser"
             id="library-browser"
+            tabIndex={-1}
             aria-labelledby="library-browser-title"
           >
             <div className="library-browser-heading">
@@ -788,41 +772,41 @@ export function LibraryPage({
                   </span>
                 </button>
               </div>
-              <div className="library-filter-row" role="group" aria-label="資料の種類">
+              <div className="library-filter-row" role="group" aria-label="種類から探す">
                 <button
                   type="button"
                   aria-pressed={kind === "all"}
                   onClick={() => changeKind("all")}
                 >
-                  すべて <span>{savedUnavailable ? "—" : counts.all}</span>
+                  <span className="library-facet-label">すべて</span>
+                  <span className="library-facet-count">{savedUnavailable ? "—" : counts.all}</span>
                 </button>
-                {Object.entries(LIBRARY_KINDS).map(([id, label]) => (
+                {LIBRARY_KIND_IDS.map((id) => (
                   <button
                     key={id}
                     type="button"
+                    className="ring-kind"
+                    data-kind={id}
                     aria-pressed={kind === id}
-                    onClick={() => changeKind(id as LibraryKind)}
+                    onClick={() => changeKind(id, true)}
                   >
-                    {label} <span>{savedUnavailable ? "—" : counts[id as LibraryKind]}</span>
+                    <RecordArtFrame
+                      art={pathArt(KIND_ART[id])}
+                      title={LIBRARY_KINDS[id]}
+                      slot="row"
+                    />
+                    <span className="library-facet-label">{LIBRARY_KINDS[id]}</span>
+                    <span className="library-facet-count">{savedUnavailable ? "—" : counts[id]}</span>
                   </button>
                 ))}
               </div>
-              <div className="library-active-filters" aria-label="現在の絞り込み">
-                <p>
-                  {scope === "saved" ? "しおりに保存した資料" : "すべての資料"} /{" "}
-                  {kind === "all" ? "すべての種類" : LIBRARY_KINDS[kind]}
-                </p>
-                {draft.trim() ? (
-                  <span className="library-query-summary">「{draft.trim()}」</span>
-                ) : null}
-                {filtersActive ? (
+              {filtersActive ? (
+                <div className="library-active-filters">
                   <button type="button" onClick={clearFilters}>
                     条件をリセット <span aria-hidden="true">×</span>
                   </button>
-                ) : (
-                  <span>条件は、このページのURLに保存されます。</span>
-                )}
-              </div>
+                </div>
+              ) : null}
             </form>
             {error ? (
               <p className="library-error" role="status">
@@ -863,6 +847,26 @@ export function LibraryPage({
                 </Link>
               ) : null}
             </div>
+            {showShelves ? (
+              <nav className="library-result-links" aria-label="資料の棚へ移動">
+                {LIBRARY_KIND_IDS.filter((id) => counts[id] > 0).map((id) => (
+                  <a
+                    key={id}
+                    href={`#library-shelf-${id}`}
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      const href = event.currentTarget.hash;
+                      const heading = document.getElementById(href.slice(1));
+                      heading?.focus({ preventScroll: true });
+                      heading?.scrollIntoView({ block: "start", behavior: "instant" });
+                    }}
+                  >
+                    {LIBRARY_KINDS[id]} <span aria-hidden="true">↓</span>
+                  </a>
+                ))}
+              </nav>
+            ) : null}
             {savedUnavailable ? (
               <div className="library-empty library-saved-state">
                 <h3>{!ready ? "保存データを確認しています" : "保存データを利用できません"}</h3>
@@ -884,7 +888,7 @@ export function LibraryPage({
                     aria-label={shelf.id === "results" ? undefined : LIBRARY_KINDS[shelf.id]}
                   >
                     {shelf.id === "results" ? null : (
-                      <h3 className="library-shelf-title">
+                      <h3 className="library-shelf-title" id={`library-shelf-${shelf.id}`} tabIndex={-1}>
                         {LIBRARY_KINDS[shelf.id]}
                         <span>{shelf.entries.length}</span>
                       </h3>
@@ -953,6 +957,21 @@ export function LibraryPage({
               </div>
             )}
           </section>
+          <i className="ring-divider ring-enter" aria-hidden="true" />
+          <LibraryHub
+            saved={saved}
+            ready={ready}
+            error={error}
+            canClearUnreadable={canClearUnreadable}
+            onInPageJump={quietFlush}
+            onBrowseSaved={() => {
+              changeScope("saved");
+              window.requestAnimationFrame(() => {
+                resultsRef.current?.scrollIntoView({ block: "start" });
+                resultsRef.current?.focus({ preventScroll: true });
+              });
+            }}
+          />
           <LibraryInquiry
             guide={guide}
             onGuideChange={(id) => {

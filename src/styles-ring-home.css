@@ -745,18 +745,6 @@
   }
 }
 
-@media (prefers-contrast: more), (forced-colors: active) {
-  html[data-button-style="liquid"] .command-deck-scene-buttons > a.is-selected::after {
-    inset: auto 24% 4px;
-    padding: 0;
-    border-bottom: 2px solid currentColor;
-    border-radius: 0;
-    background: none;
-    -webkit-mask: none;
-    mask: none;
-  }
-}
-
 @media (forced-colors: active) {
   .command-deck-scene-buttons > a.is-selected {
     outline: 2px solid Highlight;

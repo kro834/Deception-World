@@ -92,12 +92,17 @@ for (const type of [chromium, webkit]) {
       const image = document.querySelector(selector);
       return image?.naturalWidth && image.currentSrc.includes("/g02-");
     }, print);
+    // At 390 CSS px and DPR 1 the stage first selects 480w. When that
+    // fails, ArtworkStage drops srcset and tries the 900w src. Pin both
+    // URLs so an extra request for either width cannot pass as a fallback.
     assert.deepEqual(
-      requests
-        .filter(({ pathname }) => pathname.startsWith("/gallery/g04-"))
-        .map(({ retry }) => retry),
-      [null, "1"],
-      "a persistent stage failure must stop after one retry",
+      requests.filter(({ pathname }) => pathname.startsWith("/gallery/g04-")),
+      [
+        { pathname: "/gallery/g04-480.webp", retry: null },
+        { pathname: "/gallery/g04-900.webp", retry: null },
+        { pathname: "/gallery/g04-900.webp", retry: "1" },
+      ],
+      "the responsive print falls back once and retries only that fallback once",
     );
 
     const beforeFilter = gridRequests();

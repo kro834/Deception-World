@@ -757,6 +757,9 @@ document.addEventListener('DOMContentLoaded', () => {
       centerChip(next);
       warmImage(next);
       warmNeighbors(index, direction);
+      if (options.focus) {
+        try { next.chip.focus({ preventScroll: true }); } catch (_) { next.chip.focus(); }
+      }
       if (options.closeSheet) closeSelectorSheet({ restoreFocus: true });
       return;
     }
@@ -952,7 +955,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function resetSearch() {
     searchInput.value = '';
     filterForms();
-    searchInput.focus();
+    searchInput.focus({ preventScroll: sheetOpen });
   }
   clearSearch.addEventListener('click', resetSearch);
   noResults.querySelector('.selector-empty-reset').addEventListener('click', resetSearch);
@@ -989,7 +992,7 @@ document.addEventListener('DOMContentLoaded', () => {
       window.setTimeout(() => {
         if (lightbox.hasAttribute('open')) return;
         if (window.matchMedia('(max-width: 620px)').matches && !sheetOpen) return;
-        searchInput.focus();
+        searchInput.focus({ preventScroll: sheetOpen });
       }, reducedMotion.matches ? 0 : 160);
     }
   });

@@ -15,6 +15,7 @@
 // (the card's own source is narrower than the step it serves).
 type Variant = { path: string; width: number; build?: boolean; from?: string; quality?: number };
 type ImageSet = { source: string; variants: Variant[]; fallback?: string };
+type EpisodeImageSet = Omit<ImageSet, "variants"> & { heroAspect?: number; variants: (Variant & { heroOnly?: true })[] };
 
 const launcher = (stem: string, source = `${stem}.webp`): ImageSet => ({
   source,
@@ -70,6 +71,12 @@ for (const id of ["saga", "vandal", "leddic", "argenome", "over-zeztz", "cipher"
   }
 }
 
+// Saga's portrait in the Eight Riders panel is separate from launcher art.
+riderPanelSets.set("/rider-saga-world-portrait-20261220.webp", {
+  small: "/rider-saga-world-portrait-20261220-400.webp",
+  srcSet: "/rider-saga-world-portrait-20261220-400.webp 400w, /rider-saga-world-portrait-20261220.webp 680w",
+});
+
 const riderWebp = (source: string) => source.replace(/\.jpe?g$/i, ".webp");
 
 export function riderArtCandidates(source: string) {
@@ -89,35 +96,46 @@ export function recoverRiderArt(image: HTMLImageElement) {
   image.removeAttribute("sizes");
 }
 
-const episode = (source: string, full: string, fullWidth: number): ImageSet => {
+const episode = (
+  source: string,
+  full: string,
+  fullWidth: number,
+  heroHeight?: number,
+  hero?: { path: string; width: number; quality: number },
+): EpisodeImageSet => {
   const stem = full.replace(/\.webp$/, "");
   return {
     source,
+    heroAspect: heroHeight === undefined ? undefined : fullWidth / heroHeight,
     variants: [
       { path: `${stem}-600.webp`, width: 600, build: true },
       { path: `${stem}-900.webp`, width: 900, build: true },
+      ...(hero ? [{ ...hero, build: true, heroOnly: true as const }] : []),
       { path: full, width: fullWidth },
     ],
   };
 };
 
-export const EPISODE_THUMBNAILS: Record<string, ImageSet> = {
+export const EPISODE_THUMBNAILS: Record<string, EpisodeImageSet> = {
   "/episode-01-hide-and-seek.jpeg": episode(
     "/episode-01-hide-and-seek.jpeg",
     "/episode-01-hide-and-seek-delivery.webp",
     1086,
+    1448,
   ),
   "/episode-02-legends.jpeg": episode(
     "/episode-02-legends.jpeg",
     "/episode-02-legends-delivery.webp",
     1448,
+    1086,
   ),
   "/episode-03-deception-world.jpeg": episode(
     "/episode-03-deception-world.jpeg",
     "/episode-03-deception-world-delivery.webp",
     1086,
+    1448,
   ),
-  "/episode-04-kill.jpeg": episode("/episode-04-kill.jpeg", "/episode-04-kill-delivery.webp", 1122),
+  "/episode-04-kill.jpeg": episode("/episode-04-kill.jpeg", "/episode-04-kill-delivery.webp", 1122, 1402),
   "/episode-05-farce.jpeg": episode(
     "/episode-05-farce.jpeg",
     "/episode-05-farce-delivery.webp",
@@ -125,13 +143,21 @@ export const EPISODE_THUMBNAILS: Record<string, ImageSet> = {
   ),
   // 2026-11-28: the owner's EP5 and EP6 thumbnails (EP6 is REXONANCE); the
   // unused EP6 DEUS file takes no slot here any more.
-  "/episode-05-arrival.webp": episode("/episode-05-arrival.webp", "/episode-05-arrival.webp", 1536),
+  "/episode-05-arrival.webp": episode("/episode-05-arrival.webp", "/episode-05-arrival.webp", 1536, 1024),
   "/episode-06-rexonance.webp": episode(
     "/episode-06-rexonance.webp",
     "/episode-06-rexonance.webp",
     1672,
+    941,
+    { path: "/episodes/06/cover-1344.webp", width: 1344, quality: 0.81 },
   ),
-  "/episode-07-ragnarok.webp": episode("/episode-07-ragnarok.webp", "/episode-07-ragnarok.webp", 1536),
+  "/episode-07-ragnarok.webp": episode(
+    "/episode-07-ragnarok.webp",
+    "/episode-07-ragnarok.webp",
+    1536,
+    1024,
+    { path: "/episodes/07/cover-1344.webp", width: 1344, quality: 0.8 },
+  ),
 };
 
 // Card slots: phones calc(100vw - 84px) by 169-181 px; 561-700 px about
@@ -617,22 +643,43 @@ function srcSet(set: ImageSet) {
   return set.variants.map((variant) => `${variant.path} ${variant.width}w`).join(", ");
 }
 
-export function episodeThumbnail(source: string) {
+function episodeCardSrcSet(set: EpisodeImageSet) {
+  return srcSet({ ...set, variants: set.variants.filter((variant) => !variant.heroOnly) });
+}
+
+export function episodeThumbnail(source: string, slot: "card" | "hero" = "card") {
   const set = EPISODE_THUMBNAILS[source];
-  return set ? { srcSet: srcSet(set), sizes: EPISODE_THUMBNAIL_SIZES } : {};
+  if (!set) return {};
+  return {
+    srcSet: slot === "hero" ? srcSet(set) : episodeCardSrcSet(set),
+    sizes: EPISODE_THUMBNAIL_SIZES,
+  };
+}
+
+export function episodeHeroImage(source: string) {
+  const set = EPISODE_THUMBNAILS[source];
+  if (!set?.heroAspect) return undefined;
+  // The 4:3 phone and 16:10 desktop slots crop with object-fit: cover.
+  // Wider art needs enough pixels to cover the slot's height.
+  const mobile = Math.max(1, (set.heroAspect * 3) / 4);
+  const desktop = Math.max(1, (set.heroAspect * 10) / 16);
+  return {
+    srcSet: srcSet(set),
+    sizes: `(max-width: 899px) ${Math.ceil(100 * mobile)}vw, min(${Math.ceil(49 * desktop)}vw, ${Math.ceil(574 * desktop)}px)`,
+  };
 }
 
 // The World brief's art stage (world-brief-art.tsx, 1101 px and up): a sticky
 // box min(65vh, 680px) tall and 299-370 px wide that crops with cover, so a
 // still needs the box's height times its aspect ratio: 780-907 px for EP2's
 // landscape still, which only had its 900 px step before (1.7 times enlarged
-// at DPR 2). Every step of the episode's set is a candidate; src stays the
+// at DPR 2). Every card step is a candidate; src stays the
 // 900 px step it loaded before.
 export function briefStageArt(source: string, aspect: number) {
   const set = EPISODE_THUMBNAILS[source];
   return {
     src: set.variants[1].path,
-    srcSet: srcSet(set),
+    srcSet: episodeCardSrcSet(set),
     sizes: `max(min(27vw, 370px), calc(min(65vh, 680px) * ${+aspect.toFixed(3)}))`,
   };
 }

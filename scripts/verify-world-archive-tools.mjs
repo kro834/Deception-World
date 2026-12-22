@@ -262,6 +262,34 @@ try {
     await show(filters);
     await page.screenshot({ path: `${output}/${label}-directory.png` });
 
+    if (scenario.width === 320) {
+      const riderFilter = filter("ライダーの資料");
+      const chigiri = page.getByRole("link", { name: "無神千桐の個別資料を開く", exact: true });
+      const hanabi = page.getByRole("link", { name: "在原華火の個別資料を開く", exact: true });
+      const chigiriProfile = page.locator('[aria-labelledby="wa-person-chigiri"] .wa-profile');
+      const chigiriHref = "/riders/leddic?from=cast-roster#partner-record";
+      await riderFilter.click();
+      assert.equal(await hanabi.getAttribute("href"), "/riders/leddic?from=cast-roster");
+      assert.equal(await chigiri.getAttribute("href"), chigiriHref);
+      await chigiriProfile.locator("summary").click();
+      await chigiri.press("Enter");
+      await page.waitForURL(new URL(chigiriHref, base).href);
+      await ready(page);
+      await withinViewport(page, page.locator("#partner-record"), "千桐の個別資料");
+      assert.match(await page.locator("#partner-record h2").innerText(), /無神\s*千桐/);
+      await page.goBack({ waitUntil: "commit" });
+      await page.waitForURL("**/world#cast-roster");
+      await ready(page);
+      await page.waitForFunction((href) => {
+        const link = document.activeElement;
+        if (link?.getAttribute("href") !== href) return false;
+        const { top, bottom } = link.getBoundingClientRect();
+        return bottom > 0 && top < innerHeight;
+      }, chigiriHref);
+      assert.equal(await riderFilter.getAttribute("aria-pressed"), "true");
+      assert.equal(await chigiriProfile.getAttribute("open"), "");
+    }
+
     // Native fragments and the real same-document router/search path both
     // need to reveal an excluded person, without unmounting the cast wall.
     await filter("プロフィールのみ").click();

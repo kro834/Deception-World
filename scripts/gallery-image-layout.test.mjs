@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
@@ -18,6 +19,17 @@ test("standard and full images share a bounded grid track without disabling zoom
   assert.match(
     baseCss,
     /\.gallery-viewer-image\[data-zoomed="true"\] \.gallery-image-canvas\s*\{[^}]*width:\s*200%;[^}]*height:\s*200%;/,
+  );
+});
+
+test("reduced motion exposes the zoom geometry immediately for the first arrow key", () => {
+  // A short transition-duration still animates the default 'all' for one
+  // frame. Both the mat padding and canvas size must switch on the first paint.
+  const reduced = baseCss.match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(reduced);
+  assert.match(
+    reduced,
+    /\.gallery-image-viewport,\s*\.gallery-image-canvas\s*\{[^}]*transition-property:\s*none;/,
   );
 });
 
@@ -57,3 +69,56 @@ test("gallery recovery changes only the failed width, retaining other candidates
     assert.deepEqual(current, { ...failed, ...state });
   }
 });
+
+for (const signal of ["online", "pageshow", "focus", "visibilitychange"]) {
+  test(`offline gallery images recover on ${signal} without reviving filtered cards`, async (t) => {
+    const { recoverGalleryThumbnails, recoverGalleryPrint } =
+      await import("../src/components/gallery/gallery-image-recovery.ts");
+    const page = new EventTarget();
+    const doc = Object.assign(new EventTarget(), { hidden: false });
+    const network = { onLine: false };
+    for (const [key, value] of Object.entries({ window: page, navigator: network, document: doc })) {
+      const old = Object.getOwnPropertyDescriptor(globalThis, key);
+      Object.defineProperty(globalThis, key, { configurable: true, value });
+      t.after(() => {
+        if (old) Object.defineProperty(globalThis, key, old);
+        else delete globalThis[key];
+      });
+    }
+    const reconnect = () => (signal === "visibilitychange" ? doc : page).dispatchEvent(new Event(signal));
+    const picture = (id) => ({
+      complete: true,
+      naturalWidth: 0,
+      currentSrc: `https://example.org/gallery/${id}-288.webp`,
+      srcset: `/gallery/${id}-288.webp 288w, /gallery/${id}-480.webp 480w`,
+    });
+    for (const watch of [recoverGalleryThumbnails, recoverGalleryPrint]) {
+      const removed = picture("g08");
+      const current = picture("g09");
+      let images = [removed, current];
+      const root = Object.assign(new EventTarget(), { querySelectorAll: () => images });
+      const stop = watch(root);
+      images = [current];
+      if (signal !== "online") reconnect();
+      assert.doesNotMatch(current.srcset, /retry/);
+      network.onLine = true;
+      reconnect();
+      assert.equal(current.srcset, "/gallery/g09-288.webp?retry=1 288w, /gallery/g09-480.webp 480w");
+      assert.doesNotMatch(removed.srcset, /retry/);
+      images = [removed];
+      reconnect();
+      assert.doesNotMatch(removed.srcset, /retry/, "a successful recovery retires every listener");
+      stop();
+
+      network.onLine = false;
+      watch(root)();
+      network.onLine = true;
+      reconnect();
+      assert.doesNotMatch(removed.srcset, /retry/, "an unmounted gallery never retries");
+      for (const name of ["online", "pageshow", "focus"])
+        assert.equal(getEventListeners(page, name).length, 0);
+      assert.equal(getEventListeners(doc, "visibilitychange").length, 0);
+      network.onLine = false;
+    }
+  });
+}

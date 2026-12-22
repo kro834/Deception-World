@@ -148,6 +148,12 @@
   }
 }
 
+@media (max-width: 1099.98px) and (forced-colors: active) {
+  #top .rxs-local-nav[data-chapters-open="true"] #saga-reading-chapters {
+    background: Canvas;
+  }
+}
+
 /* At 320-340px the chapter button, once it names the current chapter ("01 概要"),
    leaves the Illusionculum brand 97-107px: its name's longest unit (イリュージョン,
    109px) no longer fits, so it was clipped to "イリュージ…" over three lines. A
@@ -478,7 +484,7 @@
     border-radius: 20px;
     background:
       radial-gradient(90% 70% at 20% 0%, rgb(var(--cs-key-rgb) / 0.16), transparent 70%),
-      linear-gradient(180deg, rgb(14 22 36 / 0.97), rgb(6 10 17 / 0.97));
+      linear-gradient(180deg, #0e1624, #060a11);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.14),
       0 24px 48px -16px rgb(0 0 0 / 0.86);

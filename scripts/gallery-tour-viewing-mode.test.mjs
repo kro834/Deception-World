@@ -28,6 +28,7 @@ function mount({ index = 0, ready = true, playing = false, nextTour = true, stag
     document: { getElementById: (id) => (id === "gallery-tour-stage" ? stage : null) },
     require(name) {
       if (name === "./tour-data") return data;
+      if (name === "@/lib/release-pending-images.js") return require("../src/lib/release-pending-images.js");
       if (name === "@/lib/artwork-stage-gestures") return require("../src/lib/artwork-stage-gestures.ts");
       if (name !== "react") return require(name);
       return {
@@ -54,11 +55,11 @@ function mount({ index = 0, ready = true, playing = false, nextTour = true, stag
       };
     },
   });
-  function render() {
+  function render(nextIndex = index) {
     cursor = 0;
     const tree = exports.GalleryTourTheatre({
       tour,
-      index,
+      index: nextIndex,
       onIndexChange: (value) => changes.push(value),
       onExit: () => exits++,
       nextTour: nextTour ? data.GALLERY_TOURS[1] : undefined,
@@ -165,3 +166,29 @@ test("replaying from the ending focuses the first work and brings its stage into
   assert.deepEqual(view.changes, [0]);
   assert.deepEqual(events, [["focus", true], ["scroll", "start", "instant"]]);
 });
+
+for (const start of [0, data.GALLERY_TOURS[0].stops.length - 1]) {
+  test(`returning to stop ${start + 1} during another load waits for its new original`, () => {
+    const view = mount({ index: start, ready: true });
+    assert.equal(view.render().find("gallery-tour-stage").props["data-ready"], true);
+    assert.equal(view.render(2).find("gallery-tour-stage").props["data-ready"], undefined);
+
+    // The intervening work never reported either load or error. Coming back
+    // mounts another image, whose load can still be delayed or fail.
+    const returning = view.render(start);
+    assert.equal(returning.find("gallery-tour-stage").props["data-ready"], undefined);
+    assert.equal(returning.find("gallery-tour-play-button").props.disabled, true);
+    assert.equal(returning.find("gallery-tour-ending"), undefined);
+
+    const frame = returning.nodes.find((node) => node.type?.name === "TourArtwork");
+    frame.props.onStatus("error");
+    assert.equal(view.render().find("gallery-tour-play-button").props.disabled, true);
+    frame.props.onStatus("loading");
+    assert.equal(view.render().find("gallery-tour-stage").props["data-ready"], undefined);
+    frame.props.onStatus("ready");
+    const loaded = view.render();
+    assert.equal(loaded.find("gallery-tour-stage").props["data-ready"], true);
+    assert.equal(loaded.find("gallery-tour-play-button").props.disabled, false);
+    assert.equal(!!loaded.find("gallery-tour-ending"), start !== 0);
+  });
+}

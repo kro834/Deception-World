@@ -411,7 +411,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 
 /* The primary plate gets a charged prism border (a finite sweep at boot
    and on hover). Neo's inset focus ring stays. */
-.site-shell.film-edition.mirage-edition :is(.hero, .finale-content) .primary-action.ios26-glass {
+.site-shell.film-edition.mirage-edition :is(.hero, .finale-content) .primary-action.dw-control-surface {
   border-color: transparent;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 56%) 0%, transparent 48%) padding-box,
@@ -1563,7 +1563,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
   html:not([data-world-effects="economy"])
     .site-shell.film-edition.mirage-edition
     :is(.hero, .finale-content)
-    .primary-action.ios26-glass:hover {
+    .primary-action.dw-control-surface:hover {
     animation: mr-charge 900ms var(--mr-ease-io) 1;
   }
 
@@ -1687,7 +1687,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 
   html:not([data-world-effects="economy"]):not([data-mirage-quiet])
     .site-shell.film-edition.mirage-edition:not([data-mirage-boot="done"])
-    :is(.hero .primary-action.ios26-glass, .film-edition-mark) {
+    :is(.hero .primary-action.dw-control-surface, .film-edition-mark) {
     animation: mr-charge 900ms var(--mr-ease-io) 760ms both;
   }
 
@@ -1736,7 +1736,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
       .hero h1 > span,
       .hero h1 > strong,
       .poster-media,
-      .hero .primary-action.ios26-glass,
+      .hero .primary-action.dw-control-surface,
       .film-edition-mark,
       .hero-metadata > span
     ),
@@ -1788,61 +1788,47 @@ html[data-mode="world"]:not([data-world-effects="economy"])
    ================================================================ */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .hero {
+      .hero:not([inert], [inert] *) {
       view-timeline: --mr-hero block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      :is(.story-section, .riders-section, .records-section) {
+      :is(.story-section, .riders-section, .records-section):not([inert], [inert] *) {
       view-timeline: --mr-chapter block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .threat-panel {
+      .threat-panel:not([inert], [inert] *) {
       view-timeline: --mr-archive block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .world-column {
+      .world-column:not([inert], [inert] *) {
       view-timeline: --mr-column block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .episode-archive {
+      .episode-archive:not([inert], [inert] *) {
       view-timeline: --mr-records block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .finale-section {
+      .finale-section:not([inert], [inert] *) {
       view-timeline: --mr-finale block;
     }
 
     /* Hero depth planes: identity at scrollY 0 (the hero is never shorter
        than the viewport), so the handoff still measures a resting rect. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .hero-backdrop {
+      .hero-backdrop:not([inert], [inert] *) {
       animation: mr-par-back linear both;
       animation-timeline: --mr-hero;
       /* From the hero's top edge at the scrollport's top (page top) until
@@ -1853,267 +1839,220 @@ html[data-mode="world"]:not([data-world-effects="economy"])
       animation-range: exit-crossing 0% exit-crossing 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .mr-hero-floor
-      > i {
+      > i:not([inert], [inert] *) {
       animation: mr-par-floor linear both;
       animation-timeline: --mr-hero;
       animation-range: exit-crossing 0% exit-crossing 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .poster-stage:not(.is-shuffling)
-      .orbit {
+      .orbit:not([inert], [inert] *) {
       animation: mr-dial-turn linear both;
       animation-timeline: --mr-hero;
       animation-range: exit-crossing 0% exit-crossing 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .poster-stage:not(.is-shuffling)
-      .orbit.orbit-two {
+      .orbit.orbit-two:not([inert], [inert] *) {
       animation-name: mr-dial-turn-back;
     }
 
     /* After the boot, the wordmark splits apart as the page descends. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition[data-mirage-boot="done"]
-      .mr-word {
+      .mr-word:not([inert], [inert] *) {
       animation: mr-split-left linear both;
       animation-timeline: --mr-hero;
       animation-range: exit-crossing 0% exit-crossing 520px;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition[data-mirage-boot="done"]
       .mr-word
-      + .mr-word {
+      + .mr-word:not([inert], [inert] *) {
       animation-name: mr-split-right;
     }
 
     /* Signal bands move only while the reader scrolls. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .mr-ticker-row {
+      .mr-ticker-row:not([inert], [inert] *) {
       animation: mr-marquee linear both;
       animation-timeline: view(block);
       animation-range: cover 0% cover 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .mr-ticker-row.is-outline {
+      .mr-ticker-row.is-outline:not([inert], [inert] *) {
       animation-name: mr-marquee-back;
     }
 
     /* Chapter entrances. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      :is(.story-section, .riders-section, .records-section)::before {
+      :is(.story-section, .riders-section, .records-section):not([inert], [inert] *)::before {
       animation: mr-draw-x var(--mr-ease-io) both;
       animation-timeline: --mr-chapter;
       animation-range: entry 0% entry 520px;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      :is(.story-section, .riders-section, .records-section)::after {
+      :is(.story-section, .riders-section, .records-section):not([inert], [inert] *)::after {
       animation: mr-curtain linear both;
       animation-timeline: --mr-chapter;
       animation-range: entry 0% entry 900px;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .section-index
-      > span {
+      > span:not([inert], [inert] *) {
       animation: mr-numeral steps(6, jump-end) both;
       animation-timeline: view(block);
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       :is(
         .section-index > small,
         .story-heading .eyebrow > span,
         .section-title .eyebrow > span,
         .records-heading .eyebrow > span
-      ) {
+      ):not([inert], [inert] *) {
       animation: mr-type var(--mr-ease-out) both;
       animation-timeline: view(block);
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      :is(.story-copy > .story-lead-sequel, .section-title > .eyebrow) {
+      :is(.story-copy > .story-lead-sequel, .section-title > .eyebrow):not([inert], [inert] *) {
       animation: mr-rise-soft var(--mr-ease-out) both;
       animation-timeline: view(block);
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      :is(.story-layout, .rider-console)::after {
+      :is(.story-layout, .rider-console):not([inert], [inert] *)::after {
       animation: mr-lock steps(4, jump-end) both;
       animation-timeline: view(block);
       animation-range: entry 0% entry 40%;
     }
 
     /* Panels with overflow:hidden drive their contents by name. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .threat-panel::after {
+      .threat-panel:not([inert], [inert] *)::after {
       animation: mr-lock steps(4, jump-end) both;
       animation-timeline: --mr-archive;
       animation-range: entry 0% entry 320px;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .threat-copy
-      h3 {
+      h3:not([inert], [inert] *) {
       animation: mr-wipe var(--mr-ease-io) both;
       animation-timeline: --mr-archive;
       animation-range: entry 0px entry 140px;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .threat-copy
-      .system-label {
+      .system-label:not([inert], [inert] *) {
       animation: mr-type var(--mr-ease-out) both;
       animation-timeline: --mr-archive;
       animation-range: entry 0px entry 60px;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      :is(.signal > img, .other-archive-card > img, .dante-visual img) {
+      :is(.signal > img, .other-archive-card > img, .dante-visual img):not([inert], [inert] *) {
       animation: mr-materialize var(--mr-ease-out) both;
       animation-timeline: --mr-archive;
       animation-range: entry 0% entry 55%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .world-column::after {
+      .world-column:not([inert], [inert] *)::after {
       animation: mr-lock steps(4, jump-end) both;
       animation-timeline: --mr-column;
       animation-range: entry 0% entry 320px;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .episode-archive::after {
+      .episode-archive:not([inert], [inert] *)::after {
       animation: mr-lock steps(4, jump-end) both;
       animation-timeline: --mr-records;
       animation-range: entry 0% entry 320px;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .episode-archive-meta
       p
-      strong {
+      strong:not([inert], [inert] *) {
       animation: mr-numeral steps(6, jump-end) both;
       animation-timeline: --mr-records;
       animation-range: entry 0px entry 100px;
     }
 
     /* The warp gate. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
-      .finale-sticky::before {
+      .finale-sticky:not([inert], [inert] *)::before {
       animation: mr-iris linear both;
       animation-timeline: --mr-finale;
       animation-range: entry 40% exit 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .finale-content
-      h2::after {
+      h2:not([inert], [inert] *)::after {
       animation: mr-converge var(--mr-ease-out) both;
       animation-timeline: --mr-finale;
       animation-range: entry 30% contain 30%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .finale-content
-      > span {
+      > span:not([inert], [inert] *) {
       animation: mr-type var(--mr-ease-out) both;
       animation-timeline: --mr-finale;
       animation-range: entry 40px entry 220px;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .mr-endmark
-      :is(span, b) {
+      :is(span, b):not([inert], [inert] *) {
       animation: mr-type var(--mr-ease-out) both;
       animation-timeline: view(block);
       animation-range: entry 0% entry 100%;
     }
 
-    /* The reading-progress line takes the prism colours. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
-      .site-shell.film-edition.motion-on.mirage-edition {
+    /* The reading-progress line takes the prism colours. They are set on
+       the bar that draws the line (its only reader), not inherited from the
+       page root, so the open menu's gate restyles the bar alone (O5). */
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
+      .site-shell.film-edition.motion-on.mirage-edition
+      .topbar:not([inert], [inert] *) {
       --mx-progress-from: #7ae8ff;
       --mx-progress-to: #ff5cc8;
     }
@@ -3149,11 +3088,11 @@ html:not([data-world-effects="economy"])[data-android-renderer]
        opacity and translate only, so Samsung Internet 28-30's main-thread
        clip-path no longer applies to them and Android runs the PC reveals.
        The iris stays at rest: it is part of the tile-memory budget. */
-    html:not([data-world-effects="economy"])[data-android-renderer]:not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html:not([data-world-effects="economy"])[data-android-renderer]:not([data-loading]):not(
+        [data-dialog-open]
+      )
       .site-shell.film-edition.mirage-edition
-      .finale-sticky::before {
+      .finale-sticky:not([inert], [inert] *)::before {
       animation: none;
     }
   }

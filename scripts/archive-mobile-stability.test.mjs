@@ -34,8 +34,8 @@ test("the app uses memory-safe embedded archives and recreates the iframe when s
   // before the labels sheet, which re-versions them again (ring1).
   // 2026-11-23: bumped with the archive motion profile change (phones equal PC).
   // Both documents deliver artwork retries and fragment history restoration together.
-  assert.match(route, /saga-form-archive-embedded\.html\?v=20261215-recovery/);
-  assert.match(route, /realm-form-archive-embedded\.html\?v=20261215-recovery/);
+  assert.match(route, /saga-form-archive-embedded\.html\?v=20261221-portraits/);
+  assert.match(route, /realm-form-archive-embedded\.html\?v=20261220-compare/);
   assert.match(route, /<iframe[\s\S]*?key=\{`\$\{archive\}:\$\{transitionGeneration\}`\}/);
   assert.doesNotMatch(route, /-standalone\.html/);
   // A history step to another form of the same archive reopens it (reopen).

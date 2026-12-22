@@ -274,27 +274,6 @@ html[data-family="utility"] body .lab-seek > :is(.lab-seek-slider, .lab-seek-tic
   }
 }
 
-@media (min-width: 1100px) {
-  /* Wide screens: the stage ring stands beside the transport and slider. */
-  html[data-family="utility"] body .lab-controls:not(#ring-x#ring-x) {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--ring-space-5);
-    align-items: center;
-  }
-
-  html[data-family="utility"] body .lab-controls:not(#ring-x#ring-x) > * {
-    grid-column: 1;
-    min-width: 0;
-  }
-
-  html[data-family="utility"] body .lab-controls:not(#ring-x#ring-x) > .lab-ring {
-    grid-row: 1 / span 6;
-    grid-column: 2;
-    margin: 0 var(--ring-space-3);
-  }
-}
-
 /* ---------------------------------------------------------------
    5. /download: the sigil has a machined edge.
    --------------------------------------------------------------- */

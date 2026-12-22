@@ -1179,7 +1179,7 @@ html .rxs-page.rxs-page .rxs-scroll-cue::before {
   padding: 6px;
 }
 
-.rxs-stage-tabs.liquid-swipe-tabs > .liquid-rail-surface {
+.rxs-stage-tabs.liquid-swipe-tabs > .rail-track-fill {
   border-color: rgb(255 255 255 / 26%);
   background:
     radial-gradient(circle at 22% -12%, rgb(255 255 255 / 22%), transparent 38%),
@@ -1196,25 +1196,25 @@ html .rxs-page.rxs-page .rxs-scroll-cue::before {
   backdrop-filter: blur(26px) saturate(165%);
 }
 
-.rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens {
+.rxs-stage-tabs.liquid-swipe-tabs > .rail-indicator {
   border-radius: 16px;
 }
 
 /* The rail writes the 80ms translation itself, including interrupted moves. */
 @supports (translate: 0px) {
-  .rxs-rexonance-page .form-slider.liquid-swipe-tabs > .liquid-selection-lens {
+  .rxs-rexonance-page .form-slider.liquid-swipe-tabs > .rail-indicator {
     transform: none;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     html body .rxs-rexonance-page .form-slider.liquid-swipe-tabs:not([data-liquid-dragging="true"])
-      > .liquid-selection-lens {
+      > .rail-indicator {
       transition-property: width, height, opacity !important;
     }
   }
 }
 
-.rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens > .liquid-selection-surface {
+.rxs-stage-tabs.liquid-swipe-tabs > .rail-indicator > .rail-indicator-fill {
   -webkit-backdrop-filter: blur(30px) saturate(185%);
   backdrop-filter: blur(30px) saturate(185%);
 }
@@ -1225,11 +1225,11 @@ html .rxs-page.rxs-page .rxs-scroll-cue::before {
 }
 
 .rxs-stage-tabs.liquid-swipe-tabs[data-liquid-held="true"]
-  > .liquid-selection-lens
-  > .liquid-selection-surface,
+  > .rail-indicator
+  > .rail-indicator-fill,
 .rxs-stage-tabs.liquid-swipe-tabs[data-liquid-dragging="true"]
-  > .liquid-selection-lens
-  > .liquid-selection-surface {
+  > .rail-indicator
+  > .rail-indicator-fill {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 34%),
     0 8px 24px rgb(0 0 0 / 28%),
@@ -2192,12 +2192,12 @@ html .rxs-page.rxs-page .rxs-scroll-cue::before {
     backdrop-filter: saturate(140%) blur(14px);
   }
 
-  .rxs-stage-tabs.liquid-swipe-tabs > .liquid-rail-surface {
+  .rxs-stage-tabs.liquid-swipe-tabs > .rail-track-fill {
     -webkit-backdrop-filter: blur(14px) saturate(145%);
     backdrop-filter: blur(14px) saturate(145%);
   }
 
-  .rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens > .liquid-selection-surface {
+  .rxs-stage-tabs.liquid-swipe-tabs > .rail-indicator > .rail-indicator-fill {
     -webkit-backdrop-filter: blur(16px) saturate(155%);
     backdrop-filter: blur(16px) saturate(155%);
   }

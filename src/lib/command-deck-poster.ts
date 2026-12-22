@@ -19,6 +19,7 @@ export const COMMAND_DECK_LEAD_POSTER = {
   width: 1024,
   height: 1536,
   fallbackSrc: "/deception-world-poster-delivery-640.webp",
+  previewSrc: "/work-posters/world-1-112.webp",
   smallestSrc: prints[0][0],
   srcSet: printSources(0),
 } as const;
@@ -45,6 +46,33 @@ export function retainCommandDeckLead(image: HTMLImageElement) {
     }
   }
   return source;
+}
+
+// Share the document's selected lead while its image cache is still being
+// built. Giving the same URL to the cover after window.load can revalidate it.
+export function shareCommandDeckDocumentLead(document: Document) {
+  if (document.readyState === "complete") return;
+
+  const share = () => {
+    const lead = document.querySelector<HTMLImageElement>(
+      '[data-artwork-id="world-0"] .artwork-stage__image--current:not([aria-hidden]) img',
+    );
+    if (!lead?.complete || !lead.naturalWidth || !lead.currentSrc) return;
+    const cover = document.querySelector<HTMLImageElement>("#command-deck-tab-world .command-deck-work-cover");
+    // The server preview has only src. A client-rendered cover already has
+    // its own source handling, and a recovered cover has a different source.
+    if (!cover || cover.getAttribute("src") !== COMMAND_DECK_LEAD_POSTER.previewSrc ||
+        cover.getAttribute("srcset") !== null) return;
+    stop();
+    cover.src = retainCommandDeckLead(lead);
+  };
+  const stop = () => {
+    document.removeEventListener("load", share, { capture: true });
+    document.defaultView?.removeEventListener("load", stop);
+  };
+  document.addEventListener("load", share, { capture: true });
+  document.defaultView?.addEventListener("load", stop, { once: true });
+  share();
 }
 
 // WebKit can retain the landscape print after the aperture grows again.

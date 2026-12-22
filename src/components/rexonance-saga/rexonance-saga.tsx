@@ -1,10 +1,11 @@
 import { AssemblyComparisonLink } from "@/components/special/assembly-comparison-link";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { useHydrated, useRouterState } from "@tanstack/react-router";
 import { RexonanceCallSequence } from "./rexonance-call-sequence";
 import { RexonanceAperture } from "./rexonance-aperture";
 import { REXONANCE_MOVIE_CLIPS } from "@/lib/rexonance-movie-clips";
 import { movieRate } from "@/lib/rexonance-movie-rate";
+import { RexonanceDriver } from "./rexonance-driver";
 import { AssemblyMovie } from "./rexonance-assembly-movie";
 import { REXONANCE_CHAPTER_EVENT, requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
 import { ScrollSkinCanvas, ScrollSurgeCanvas, useScrollSurge } from "./rexonance-suit-surge";
@@ -31,7 +32,7 @@ import { DisplayName } from "@/components/name-text";
 import { FormSlider } from "@/components/special/form-slider";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
-import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
+import { releaseRexonanceHero, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { initRail } from "@/lib/liquid/boot.js";
 import {
   ASSEMBLY_PARTS,
@@ -453,6 +454,9 @@ const CORE_SYSTEMS = [
   },
 ] as const;
 
+// LEGS, ARMS, CHEST, WAIST, TAIL, HEAD, in the existing HUD's order.
+const PRISM_PARTS = [0.412, 0.351, 0.255, 0.369, 0.355, 0.645] as const;
+
 // ZENITH: use the suit atlas's shape masks, not the overlapping part boxes.
 const SUIT_UP: RexonanceAssemblyConfig = {
   forms: { ...REXONANCE_FORM_FIGURES, pad: REXONANCE_FORM_PAD },
@@ -498,7 +502,9 @@ const SUIT_UP: RexonanceAssemblyConfig = {
   // flags the runway): each HUD part lights as the skin's front reaches it,
   // and the scene draws nothing while that layer holds its canvases hidden
   // (the layer's own flag, set only once their opacity is 0).
-  hudParts: (runway) => ("rznSkin" in runway.dataset ? SKIN_SCROLL_PARTS : null),
+  hudParts: (runway) => "rznSkin" in runway.dataset
+    ? runway.dataset.form === "standard" ? PRISM_PARTS : SKIN_SCROLL_PARTS
+    : null,
   // The call's five lines (owner's canon, 2026-11-23): Ultra DEUS！ over
   // the scan, REXONANCE！ over the motes, then the chant, the response and
   // REXONANCE DEUS！: one line a beat.
@@ -621,6 +627,7 @@ const RexonanceSuitUp = memo(function RexonanceSuitUp({
           />
           <canvas className="rzn-canvas" width={0} height={0} />
           <ScrollSkinCanvas />
+          {stage === "standard" && <RexonanceDriver />}
           <ScrollSurgeCanvas layer="front" />
           <div className="rzn-call">
             <p className="rzn-kicker">
@@ -1202,18 +1209,7 @@ const P14Comparator = memo(function P14Comparator({
               aria-valuetext={`${p14Baseline.toUpperCase()}を100%とした比較`}
               onInput={(event) => syncP14Baseline(event.currentTarget.valueAsNumber)}
               onChange={(event) => syncP14Baseline(event.currentTarget.valueAsNumber)}
-              // The glass knob swells while held (styles-liquid-glass.css).
-              onPointerDown={(event) => {
-                const slider = event.currentTarget.parentElement;
-                if (slider) slider.dataset.held = "true";
-              }}
-              onPointerCancel={(event) => {
-                const slider = event.currentTarget.parentElement;
-                if (slider) slider.dataset.held = "false";
-              }}
               onPointerUp={(event) => {
-                const slider = event.currentTarget.parentElement;
-                if (slider) slider.dataset.held = "false";
                 syncP14Baseline(event.currentTarget.valueAsNumber);
                 releaseControlFocus(event.currentTarget);
               }}
@@ -1503,6 +1499,41 @@ const RexonancePerformance = memo(function RexonancePerformance() {
   );
 });
 
+const heroSource = REXONANCE_SITE_ARTWORK.standard;
+const heroCandidates = rexonanceImage(REXONANCE_SITE_ARTWORK.standard);
+
+// React may build and abandon a route before any of its cleanup effects
+// can run. A detached img with width descriptors already registers a
+// viewport listener in Chromium. Only start selection at commit on SPA entry.
+function attachRexonanceHero(image: HTMLImageElement | null) {
+  if (!image?.isConnected) return;
+  if (heroCandidates.sizes) image.sizes = heroCandidates.sizes;
+  if (heroCandidates.srcSet) image.srcset = heroCandidates.srcSet;
+  image.src = heroSource;
+}
+
+const heroPresentation = {
+  className: "rx-hero-portrait",
+  onLoad: releaseRexonanceHero,
+  onError: releaseRexonanceHero,
+  alt: "",
+  width: 1086,
+  height: 1448,
+  decoding: "async",
+} as const;
+
+const RexonanceHeroImage = memo(function RexonanceHeroImage() {
+  // Keep server-rendered attributes (also the no-JS fallback) throughout
+  // hydration. The initial mode belongs to this image's lifetime.
+  const hydrated = useHydrated();
+  const [clientEntry] = useState(hydrated);
+  return clientEntry ? (
+    <img fetchPriority="high" {...heroPresentation} ref={attachRexonanceHero} />
+  ) : (
+    <img fetchPriority="high" {...heroPresentation} src={REXONANCE_SITE_ARTWORK.standard} {...heroCandidates} />
+  );
+});
+
 export function RexonanceSaga() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1770,7 +1801,22 @@ export function RexonanceSaga() {
   // canvases and all, until the network gives up. Runs after the removal.
   useEffect(() => {
     const page = pageRef.current;
-    return () => releasePendingImages(page);
+    return () => {
+      releasePendingImages(page);
+      if (!page || page.isConnected) return;
+      // A completed responsive hero can still retain the detached page through
+      // Chromium's viewport listener. Pin the decoded candidate first so losing
+      // srcset cannot request the full-size fallback during teardown.
+      const hero = page.querySelector<HTMLImageElement>(".rxs-hero-visual > img[srcset]");
+      if (!hero?.complete) return;
+      if (hero.naturalWidth && hero.currentSrc) {
+        if (hero.src !== hero.currentSrc) hero.src = hero.currentSrc;
+      } else {
+        hero.removeAttribute("src");
+      }
+      hero.removeAttribute("srcset");
+      hero.removeAttribute("sizes");
+    };
   }, []);
 
   useEffect(() => {
@@ -2107,15 +2153,7 @@ export function RexonanceSaga() {
           <i className="rxp-ring is-gold" />
           <span className="rxs-orbit rxs-orbit-a" />
           <span className="rxs-orbit rxs-orbit-b" />
-          <img
-            src={REXONANCE_SITE_ARTWORK.standard}
-            {...rexonanceImage(REXONANCE_SITE_ARTWORK.standard)}
-            alt=""
-            width="1086"
-            height="1448"
-            decoding="async"
-            fetchPriority="high"
-          />
+          <RexonanceHeroImage />
           {/* RESONANCE (rx11): the stage in depth. Prism shafts behind the
               armour, waves from its core, the burst each locked figure rings
               into it, shards in front; each layer drifts at its own rate. */}

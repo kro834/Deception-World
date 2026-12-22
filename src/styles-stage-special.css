@@ -300,7 +300,7 @@ html[data-family="special"]
   .rxs-page.rxs-page:is(.rxs-rexonance-page, .exs-page, .fst-page)
   > .rxs-section
   .rxs-stage-tabs.liquid-swipe-tabs
-  > .liquid-rail-surface {
+  > .rail-track-fill {
   --liquid-shell-radius: 4px !important;
   --liquid-control-radius: 3px !important;
   border-radius: 4px !important;
@@ -316,14 +316,14 @@ html[data-family="special"]
   .rxs-page.rxs-page:is(.rxs-rexonance-page, .exs-page, .fst-page)
   > .rxs-section
   .rxs-stage-tabs.liquid-swipe-tabs
-  > :is(button[role="tab"], .liquid-selection-lens),
+  > :is(button[role="tab"], .rail-indicator),
 html[data-family="special"]
   body
   .rxs-page.rxs-page:is(.rxs-rexonance-page, .exs-page, .fst-page)
   > .rxs-section
   .rxs-stage-tabs.liquid-swipe-tabs
-  > .liquid-selection-lens
-  > .liquid-selection-surface {
+  > .rail-indicator
+  > .rail-indicator-fill {
   border-radius: 3px !important;
 }
 
@@ -332,8 +332,8 @@ html[data-family="special"]
   .rxs-page.rxs-page:is(.rxs-rexonance-page, .exs-page, .fst-page)
   > .rxs-section
   .rxs-stage-tabs.liquid-swipe-tabs
-  > .liquid-selection-lens
-  > .liquid-selection-surface {
+  > .rail-indicator
+  > .rail-indicator-fill {
   background: linear-gradient(
     180deg,
     rgb(var(--dx-edition-rgb) / 26%),

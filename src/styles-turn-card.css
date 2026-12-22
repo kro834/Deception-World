@@ -702,12 +702,10 @@ html[data-family="world"][data-side="rider"]:not(#r):not(#r):not(#r):not(#r):not
    materialize on .signal > img), and lifts with it under a fine pointer. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .site-shell.film-edition.mirage-edition
       .signal
-      > .turn-face {
+      > .turn-face:not([inert], [inert] *) {
       animation: mr-materialize var(--mr-ease-out) both;
       animation-timeline: --mr-archive;
       animation-range: entry 0% entry 55%;

@@ -94,6 +94,20 @@ async function land(input, { pending = true, afterReady } = {}) {
   return landed;
 }
 
+test("a reader leaving the ED with a document shortcut stays there as chapters arrive", async () => {
+  const atEd = (event) => land((events, location) => {
+    location.hash = "#ed";
+    events.get("hashchange")();
+    events.get("keydown")(event);
+  });
+  for (const key of ["ArrowUp", "ArrowDown"]) {
+    assert.deepEqual(await atEd({ key, metaKey: true }), []);
+    assert.deepEqual(await atEd({ key, metaKey: true, target: new Field() }), ["ed"]);
+    assert.deepEqual(await atEd({ key, ctrlKey: true }), ["ed"]);
+  }
+  for (const key of ["Home", "End"]) assert.deepEqual(await atEd({ key, ctrlKey: true }), []);
+});
+
 test("a late World term still lands without reading input or while editing text", async () => {
   assert.deepEqual(await land(), [term]);
   const edit = (events) => events.get("keydown")({ key: "ArrowUp", target: new Field() });

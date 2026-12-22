@@ -507,7 +507,7 @@ test("each HUD label lights when the front reaches the part it names", () => {
   // shared engine reads the page's marks while the skin is live over it,
   // and its own (each part's last tile) otherwise and on every other page.
   const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
-  assert.match(page, /hudParts: \(runway\) => \("rznSkin" in runway\.dataset \? SKIN_SCROLL_PARTS : null\),/);
+  assert.match(page, /hudParts: \(runway\) => "rznSkin" in runway\.dataset\s*\? runway\.dataset\.form === "standard" \? PRISM_PARTS : SKIN_SCROLL_PARTS\s*: null,/);
   const engine = read("src/lib/rexonance-resonance.js");
   assert.match(engine, /const hudPartsOf = typeof config\.hudParts === "function" \? config\.hudParts : null;/);
   assert.match(engine, /const partAt = hudPartsOf\?\.\(runway\) \?\? null;/);
@@ -692,6 +692,11 @@ test("the retract plays where the suit leaves; a plain scroll back stays the bui
     surge,
     /const step = leave\.step\(\s*now,\s*target,\s*!retracting \|\| skinLive,\s*retracting && grown \? grown\.lib\.SKIN_RETRACT_MS : Number\.POSITIVE_INFINITY,\s*slack,\s*\);/,
   );
+  assert.match(surge, /const sagaFlow = form === "standard" && !leaving && !bursting;/);
+  assert.match(surge, /const clock = sagaFlow \? grown\?\.lib\.SKIN_PRISM : grown\?\.lib\.SKIN_SCROLL;/);
+  assert.match(surge, /const field = \(printing && grown && growth\?\.field\(grown\)\) \|\| \(sagaFlow \? grown\?\.prism : grown\?\.field\);/);
+  assert.match(surge, /const printQ = leaving && grown\s*\? 0\.85 \* Math\.max\(0, 1 - leave\.ms \/ grown\.lib\.SKIN_RETRACT_MS\)\s*: q;/);
+  assert.match(surge, /const printing = standardPrint && Boolean\(growth\?\.draw\(printQ\)\);/);
   assert.match(surge, /const slack = direct \? 0 : LEAVE_SLACK;/);
   assert.equal(LEAVE_SLACK, 0.012);
   // Without a retract in play the skin is the playhead's alone: scrubbing
@@ -699,8 +704,10 @@ test("the retract plays where the suit leaves; a plain scroll back stays the bui
   assert.match(surge, /const leaving = step !== "" && step !== "moved" && retracting;/);
   assert.match(
     surge,
-    /\? leaving\s*\? grown\.lib\.skinRetractFrame\(grown\.frame, leave\.ms\)\s*: grown\.lib\.skinFrame\(grown\.frame, grown\.lib\.SKIN_SCROLL, q\)/,
+    /\? leaving\s*\? grown\.lib\.skinRetractFrame\(grown\.frame, leave\.ms\)\s*: grown\.lib\.skinFrame\(grown\.frame, clock, skinQ\)/,
   );
+  // The standard suit's own playhead; only MAX's and ULTRA's change moves it on.
+  assert.match(surge, /const skinQ = runway\.dataset\.form === "standard" \? q : Math\.max\(q, turn\.at\);/);
   assert.equal(surge.match(/leave\.begin\("retract"/g).length, 1, "only a leave starts it");
   assert.equal(surge.match(/skinRetractFrame\(/g).length, 1);
   // The entry has no retract: the call hands the suit to the page.
@@ -708,7 +715,10 @@ test("the retract plays where the suit leaves; a plain scroll back stays the bui
   assert.doesNotMatch(entry, /skinRetractFrame|RETRACT_EVENT/);
   // The driver stays on the body, finished: the retract ends on the skin's
   // base (the undersuit with the driver), and the body never moves.
-  assert.match(surge, /grown\.renderer\.render\(growing, now \/ 1000, 1\);/);
+  assert.match(
+    surge,
+    /grown\.renderer\.render\(growing, now \/ 1000, 1, sagaFlow \? scrollMaskAmount\(q\) : -1\);/,
+  );
 });
 
 
@@ -895,7 +905,7 @@ test("the skin takes over only when it and the nanite engine are ready, and hand
   const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
   assert.match(
     page,
-    /<canvas className="rzn-canvas" width=\{0\} height=\{0\} \/>\s*<ScrollSkinCanvas \/>\s*<ScrollSurgeCanvas layer="front" \/>/,
+    /<canvas className="rzn-canvas" width=\{0\} height=\{0\} \/>\s*<ScrollSkinCanvas \/>\s*\{stage === "standard" && <RexonanceDriver \/>\}\s*<ScrollSurgeCanvas layer="front" \/>/,
   );
   // The driver is on the body, finished, throughout: the skin's own base
   // carries it in the scroll scene, the DOM plate in the call.
@@ -1036,6 +1046,32 @@ test("entry, scroll movie and retract use all four clasp poses after a late mate
     }
     assert.equal(sampled.size, 16, "four tones rotate through all four physical poses");
   }
+});
+
+test("the finer standard movie chips keep the original forging poses and landing points", () => {
+  const budget = skinBudget(cellDevice(true, 390, 844));
+  const field = skinSamples(cellRgba, W, H, budget.samples);
+  const atlas = { current: {} };
+  const cells = new SkinCells(budget.large, 0, SHEET, CELL, FIGURE, atlas);
+  function sample(fine) {
+    const back = spriteContext();
+    const front = spriteContext();
+    cells.draw(back, front, field, SKIN_SCROLL, 0.32, 0, PHONE_SCALE, HEX, undefined, 1, 1, 1.5, fine);
+    return [...back.calls, ...front.calls].filter((item) => item.image === atlas.current);
+  }
+  const regular = sample(false);
+  const fine = sample(true);
+  assert.ok(regular.length > 0);
+  assert.equal(fine.length, regular.length);
+  for (const [i, cell] of fine.entries()) {
+    assert.equal(cell.sx, regular[i].sx);
+    assert.equal(cell.sy, regular[i].sy);
+    assert.equal(cell.alpha, regular[i].alpha);
+    assert.ok(Math.abs(cell.dw / regular[i].dw - 0.46 / 0.82) < 1e-6);
+    assert.equal(cell.dx * 2, -cell.dw);
+    assert.equal(cell.dy * 2, -cell.dh);
+  }
+  assert.deepEqual(sample(false), regular);
 });
 
 test("the cells: budgeted per device in two sizes, shed by the governor, none under reduced motion", () => {
@@ -1532,7 +1568,7 @@ test("the cells keep nothing of their own: a seek, a stop, a scrub either way le
   const surge = read("src/components/rexonance-saga/rexonance-suit-surge.tsx");
   assert.equal(surge.match(/grown\.cells\.draw\(/g).length, 2);
   assert.match(surge, /grown\.lib\.SKIN_ENTRY,\s*t,\s*now,\s*layers\.scale,\s*grown\.renderer\.hex,\s*cellBounds\(layers\),\s*grown\.lib\.SKIN_CELL_SHARE\[level\],/);
-  assert.match(surge, /leaving \? null : grown\.lib\.SKIN_SCROLL,\s*leaving \? leave\.ms : q,\s*now,\s*surfaces\.scale,\s*grown\.renderer\.hex,\s*cellBounds\(surfaces\),/);
+  assert.match(surge, /grown\.cells\.draw\(\s*surfaces\.back,\s*surfaces\.front,\s*field,\s*leaving \? null : clock,\s*leaving \? leave\.ms : q,\s*now,\s*surfaces\.scale,\s*grown\.renderer\.hex,\s*cellBounds\(surfaces\),/);
   assert.match(surge, /if \(t >= grown\.lib\.SKIN_ENTRY\.light\) grown\.cells\.clear\(\);/);
   assert.match(surge, /if \(!leaving && q >= grown\.lib\.SKIN_SCROLL\.light\) grown\.cells\.clear\(\);/);
   assert.match(surge, /new lib\.SkinCells\(\s*budget\.large,\s*budget\.fine,\s*lib\.buildSkinCellSheet\(/);

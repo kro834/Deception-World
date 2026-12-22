@@ -118,7 +118,7 @@ test("the head script sets html[data-side] from storage before the first paint",
   assert.equal(runHeadScript("RIDER"), "human");
   assert.equal(runHeadScript("rider", { throws: true }), "human");
   const root = read("src/routes/__root.tsx");
-  assert.match(root, /\{ children: BUTTON_STYLE_SCRIPT \},\n(?: {6}\/\/[^\n]*\n)* {6}\{ children: CAST_SIDE_SCRIPT \},/);
+  assert.match(root, /\{ children: RETIRED_ULTRA_MODE_SCRIPT \},\n(?: {6}\/\/[^\n]*\n)* {6}\{ children: CAST_SIDE_SCRIPT \},/);
 });
 
 function runDossierScript({ side, hash = "", part = "dossier-profile", tabs = 4, forms = true, restoring = false, state = null }) {

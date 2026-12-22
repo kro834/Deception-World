@@ -65,7 +65,7 @@ const profileNames = (process.env.RISING_PROFILES || Object.keys(PROFILES).join(
   .split(",")
   .filter((name) => PROFILES[name]);
 
-const RIDER_ART = "rider-rexonance-saga-pickup-20260923-delivery-640.webp";
+const RIDER_ART = "rider-rexonance-saga-pickup-20261221-delivery-640.webp";
 const warnings = [];
 const warn = (message) => {
   warnings.push(message);

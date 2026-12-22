@@ -53,9 +53,9 @@
   .manager-topbar,
   .rider-archive-topbar,
   .liquid-swipe-tabs,
-  .liquid-rail-surface,
-  .liquid-selection-lens,
-  .liquid-selection-surface,
+  .rail-track-fill,
+  .rail-indicator,
+  .rail-indicator-fill,
   .poster-control-cluster,
   .poster-shuffle,
   .poster-reset,
@@ -91,8 +91,8 @@
   .manager-topbar,
   .rider-archive-topbar,
   .liquid-swipe-tabs,
-  .liquid-rail-surface,
-  .liquid-selection-lens,
+  .rail-track-fill,
+  .rail-indicator,
   .poster-control-cluster,
   .poster-shuffle,
   .poster-reset,
@@ -112,15 +112,8 @@
     background: #0c1520;
   }
 
-  .liquid-rail-surface {
+  .rail-track-fill {
     background: #0c1520;
-  }
-
-  .liquid-contact-glow,
-  .liquid-contact-reflection,
-  .liquid-lens-reflection,
-  .liquid-refraction-canvas {
-    display: none;
   }
 
   .poster-dialog {
@@ -129,7 +122,7 @@
     backdrop-filter: none;
   }
 
-  .liquid-selection-surface {
+  .rail-indicator-fill {
     background: color-mix(in srgb, var(--liquid-current-accent) 34%, #101824);
     border-color: color-mix(in srgb, var(--liquid-current-accent) 64%, #fff);
   }
@@ -170,8 +163,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .liquid-swipe-tabs,
-  .liquid-rail-surface,
-  .liquid-selection-surface,
+  .rail-track-fill,
+  .rail-indicator-fill,
   .liquid-swipe-tabs > button[role="tab"],
   .manager-back,
   .poster-shuffle,

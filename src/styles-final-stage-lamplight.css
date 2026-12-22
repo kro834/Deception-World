@@ -1047,69 +1047,55 @@ html .fst-page.fst-page .fst-cast-copy > a:focus-visible::after {
        (the elevation's --fst-plate, from the plate's top at the top of the
        screen to its foot at the foot), and each station lights as the lamp
        reaches it. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
-      .fsl-route::after {
+      .fsl-route:not([inert], [inert] *)::after {
       animation: fsl-travel linear both;
       animation-timeline: --fst-plate;
       animation-range: contain 0% contain 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .fsl-route
-      b::after {
+      b:not([inert], [inert] *)::after {
       animation: fsl-light linear both;
       animation-timeline: --fst-plate;
       animation-range: contain -3% contain 3%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .fsl-route
-      b:nth-child(2)::after {
+      b:nth-child(2):not([inert], [inert] *)::after {
       animation-range: contain 17% contain 23%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .fsl-route
-      b:nth-child(3)::after {
+      b:nth-child(3):not([inert], [inert] *)::after {
       animation-range: contain 37% contain 43%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .fsl-route
-      b:nth-child(4)::after {
+      b:nth-child(4):not([inert], [inert] *)::after {
       animation-range: contain 57% contain 63%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .fsl-route
-      b:nth-child(5)::after {
+      b:nth-child(5):not([inert], [inert] *)::after {
       animation-range: contain 77% contain 83%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .fsl-route
-      b:nth-child(6)::after {
+      b:nth-child(6):not([inert], [inert] *)::after {
       animation-range: contain 97% contain 100%;
     }
   }
@@ -1140,61 +1126,49 @@ html .fst-page.fst-page .fst-cast-copy > a:focus-visible::after {
 
   @media (prefers-reduced-motion: no-preference) {
     /* Lit while the chapter crosses the middle of the screen. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .rxs-local-nav
       nav
-      a::after {
+      a:not([inert], [inert] *)::after {
       animation: fsl-current linear both;
       animation-timeline: --fsl-story;
       animation-range: entry 50% exit 50%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .rxs-local-nav
       nav
-      a[href="#characters"]::after {
+      a[href="#characters"]:not([inert], [inert] *)::after {
       animation-timeline: --fsl-cast;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]
       .rxs-local-nav
       nav
-      a[href="#riders"]::after {
+      a[href="#riders"]:not([inert], [inert] *)::after {
       animation-timeline: --fsl-riders;
     }
 
     /* While the live lamp runs, the jump's prism underline (which stayed on
        the jumped-to link however far the reader went) gives way to it. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]:has(#story:target)
       .rxs-local-nav
       nav
-      a[href="#story"],
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+      a[href="#story"]:not([inert], [inert] *),
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]:has(#characters:target)
       .rxs-local-nav
       nav
-      a[href="#characters"],
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+      a[href="#characters"]:not([inert], [inert] *),
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .fst-page.fst-page[data-motion-ready="true"]:has(#riders:target)
       .rxs-local-nav
       nav
-      a[href="#riders"] {
+      a[href="#riders"]:not([inert], [inert] *) {
       background: none;
     }
   }

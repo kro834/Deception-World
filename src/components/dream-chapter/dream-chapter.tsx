@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type MouseEvent,
@@ -15,9 +16,7 @@ import { ScreeningEndedNotice } from "@/components/screening-ended";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
-import { bootLiquidGlassAfterPaint } from "@/lib/liquid/boot-after-paint";
-import { DreamLiquidOptics } from "./dream-liquid-optics";
-import { LiquidPointerGlow } from "@/components/world/liquid-rail";
+import { bootRailsAfterPaint } from "@/lib/liquid/boot-after-paint";
 import { settlePickupScroll } from "@/components/world/pickup-scroll-reset";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
@@ -665,16 +664,14 @@ function CharacterDialog({
       <div className="dream-dossier-shell">
         <button
           ref={closeRef}
-          className="dream-dossier-close ios26-glass"
+          className="dream-dossier-close dw-control-surface"
           type="button"
           aria-label="詳細資料を閉じる"
-          data-liquid-pointer="true"
           onClick={(event) => {
             onClose();
             if (event.detail !== 0) event.currentTarget.blur();
           }}
         >
-          <LiquidPointerGlow />
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -990,16 +987,14 @@ function DolminenceDialog({
       <div className="dream-dossier-shell" style={{ ["--dream-accent" as string]: record.accent }}>
         <button
           ref={closeRef}
-          className="dream-dossier-close ios26-glass"
+          className="dream-dossier-close dw-control-surface"
           type="button"
           aria-label="機密資料を閉じる"
-          data-liquid-pointer="true"
           onClick={(event) => {
             onClose();
             if (event.detail !== 0) event.currentTarget.blur();
           }}
         >
-          <LiquidPointerGlow />
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
@@ -1068,6 +1063,51 @@ export function DreamChapter() {
   // hides the switch there, so the server markup is right at every width).
   const [openProfiles, setOpenProfiles] = useState<ReadonlySet<string>>(() => new Set());
   const [rosterFilter, setRosterFilter] = useState<RosterFilterId>("all");
+  // A wide programme opens with the full profiles. Keep the compact tiles'
+  // individual disclosures intact across rotation and split-view changes.
+  const [compactRoster, setCompactRoster] = useState(false);
+  const [wideProfiles, setWideProfiles] = useState(true);
+  useLayoutEffect(() => {
+    const mode = matchMedia("(max-width: 760px), (max-height: 520px) and (orientation: landscape)");
+    const sync = () => setCompactRoster(mode.matches);
+    sync();
+    mode.addEventListener("change", sync);
+    return () => mode.removeEventListener("change", sync);
+  }, []);
+  const allProfilesOpen = compactRoster ? openProfiles.size === DREAM_CAST_ROSTER.length : wideProfiles;
+  // In a two-column row a single open profile can use both columns below
+  // the switches. Pair the visible people again after each filter change.
+  const rosterRows = useMemo(() => {
+    const visible = DREAM_CAST_ROSTER.filter((entry) => matchesRosterFilter(entry.affiliation, rosterFilter));
+    const positions = new Map<string, "left" | "right" | undefined>();
+    visible.forEach(({ id }, index) => {
+      const right = index % 2 === 1;
+      const neighbour = visible[right ? index - 1 : index + 1];
+      const alone = openProfiles.has(id) && (!neighbour || !openProfiles.has(neighbour.id));
+      positions.set(id, alone ? (right ? "right" : "left") : undefined);
+    });
+    return positions;
+  }, [rosterFilter, openProfiles]);
+  const revealProfile = useCallback((id: string) => {
+    if (!id.startsWith("dream-roster-")) return;
+    const person = DREAM_CAST_ROSTER.find((entry) => id === `dream-roster-${entry.id}`);
+    if (!person) return;
+    setRosterFilter((filter) => (matchesRosterFilter(person.affiliation, filter) ? filter : "all"));
+    setWideProfiles(true);
+    setOpenProfiles((current) => current.has(person.id) ? current : new Set(current).add(person.id));
+  }, []);
+  useEffect(() => {
+    if (!dossierHash.startsWith("dream-roster-")) return;
+    // Quick search can choose the same person again after a filter has
+    // hidden their card. There is then no new hash or history entry.
+    // Reveal before the router measures the destination, without changing
+    // the filter for a Back/Forward arrival or a guide-only query change.
+    return router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+      if (fromLocation?.href === toLocation.href &&
+          fromLocation.state.__TSR_key === toLocation.state.__TSR_key &&
+          toLocation.hash === dossierHash) revealProfile(dossierHash);
+    });
+  }, [router, dossierHash, revealProfile]);
   const characterTriggerRef = useRef<HTMLButtonElement | null>(null);
   const dolminenceTriggerRef = useRef<HTMLButtonElement | null>(null);
   const pageRef = useRef<HTMLElement | null>(null);
@@ -1219,6 +1259,7 @@ export function DreamChapter() {
       link.getAttribute("href") !== window.location.hash
     )
       return;
+    revealProfile(link.hash.slice(1));
     if (openDossier(link.hash)) event.preventDefault();
   };
 
@@ -1249,17 +1290,12 @@ export function DreamChapter() {
       reveal.dataset.dreamVisible = "true";
       frame = window.requestAnimationFrame(() => reveal.style.removeProperty("transition"));
     }
-    const rosterEntry = DREAM_CAST_ROSTER.find((entry) => id === `dream-roster-${entry.id}`);
-    if (rosterEntry) {
-      setOpenProfiles((current) =>
-        current.has(rosterEntry.id) ? current : new Set(current).add(rosterEntry.id),
-      );
-    }
+    revealProfile(id);
     return () => {
       window.cancelAnimationFrame(frame);
       release();
     };
-  }, [dossierHash]);
+  }, [dossierHash, revealProfile]);
 
   const cancelShuffle = useCallback(() => {
     posterSelectionId.current += 1;
@@ -1282,9 +1318,9 @@ export function DreamChapter() {
 
   useEffect(() => {
     document.documentElement.dataset.dreamChapter = "true";
-    const disposeGlass = bootLiquidGlassAfterPaint();
+    const disposeRails = bootRailsAfterPaint();
     return () => {
-      disposeGlass();
+      disposeRails();
       delete document.documentElement.dataset.dreamChapter;
     };
   }, []);
@@ -1708,10 +1744,10 @@ export function DreamChapter() {
       <SideMenuLayer context="movie" open={menuOpen} onOpenChange={setMenuOpen} />
 
       <DreamSectionNav />
-      <DreamLiquidOptics pageRef={pageRef} />
 
       <section
         ref={heroRef}
+        id="dream-cover"
         className="dream-hero"
         aria-labelledby="dream-title"
         data-dream-hero-active={heroVisible ? "true" : "false"}
@@ -1761,13 +1797,15 @@ export function DreamChapter() {
               <span>物語を辿る</span>
               <span aria-hidden="true">↗</span>
             </a>
-            <a href="#characters">
-              <span>登場人物</span>
+            <a href="#posters">
+              <span>絵看板を見る</span>
               <span aria-hidden="true">↗</span>
             </a>
           </nav>
           <div className="dream-hero-footer">
-            <span className="dream-hero-obi">劇場版第二作『ディセプションワールド』へ続く</span>
+            <span className="dream-hero-obi">
+              劇場版第二作<span>『ディセプションワールド』</span>へ続く
+            </span>
             <DreamStageLantern />
           </div>
         </div>
@@ -1952,8 +1990,7 @@ export function DreamChapter() {
                 aria-controls="dream-poster-panel"
                 aria-selected={posterIndex === index}
                 tabIndex={posterIndex === index ? 0 : -1}
-                className={`ios26-glass${posterIndex === index ? " is-active" : ""}`}
-                data-liquid-pointer="true"
+                className={`dw-control-surface${posterIndex === index ? " is-active" : ""}`}
                 onClick={(event) => {
                   cancelShuffle();
                   selectPoster(index);
@@ -1983,7 +2020,6 @@ export function DreamChapter() {
                     [next]?.focus();
                 }}
               >
-                <LiquidPointerGlow />
                 <img
                   src={`/dream-chapter-poster-thumb-${String(index + 1).padStart(2, "0")}.jpeg`}
                   {...dreamPosterTab(index, poster.width / poster.height)}
@@ -2000,8 +2036,7 @@ export function DreamChapter() {
           <div className="dream-poster-controls" aria-label="ポスター操作">
             <button
               type="button"
-              className="dream-poster-shuffle ios26-glass"
-              data-liquid-pointer="true"
+              className="dream-poster-shuffle dw-control-surface"
               aria-label="ポスターをシャッフル"
               aria-disabled={posterShuffling}
               aria-busy={posterShuffling}
@@ -2011,14 +2046,12 @@ export function DreamChapter() {
                 if (event.detail !== 0) event.currentTarget.blur();
               }}
             >
-              <LiquidPointerGlow />
               <span>SHUFFLE</span>
               <b aria-hidden="true">↝</b>
             </button>
             <button
               type="button"
-              className="dream-poster-reset ios26-glass"
-              data-liquid-pointer="true"
+              className="dream-poster-reset dw-control-surface"
               aria-label="最初のポスターへ戻す"
               onClick={(event) => {
                 cancelShuffle();
@@ -2026,14 +2059,12 @@ export function DreamChapter() {
                 if (event.detail !== 0) event.currentTarget.blur();
               }}
             >
-              <LiquidPointerGlow />
               <span>RESET</span>
               <b aria-hidden="true">01</b>
             </button>
             <button
               type="button"
-              className="dream-poster-lock ios26-glass"
-              data-liquid-pointer="true"
+              className="dream-poster-lock dw-control-surface"
               aria-label={
                 posterLocked
                   ? "ポスターを固定解除して自動切替を再開"
@@ -2046,12 +2077,15 @@ export function DreamChapter() {
                 if (event.detail !== 0) event.currentTarget.blur();
               }}
             >
-              <LiquidPointerGlow />
               <span>{posterLocked ? "UNLOCK" : "LOCK"}</span>
               <b aria-hidden="true">{posterLocked ? "◇" : "◆"}</b>
             </button>
           </div>
         </div>
+        <nav className="dream-poster-exits" aria-label="絵看板から移動">
+          <a href="#characters">登場人物 <span aria-hidden="true">↓</span></a>
+          <a href="#cases">物語を辿る <span aria-hidden="true">↗</span></a>
+        </nav>
       </section>
 
       <section
@@ -2087,8 +2121,7 @@ export function DreamChapter() {
               <button
                 id={`dream-character-${item.id}`}
                 type="button"
-                className="ios26-glass"
-                data-liquid-pointer="true"
+                className="dw-control-surface"
                 onClick={(event) => {
                   characterTriggerRef.current = event.currentTarget;
                   setCharacterOpenedByKeyboard(event.detail === 0);
@@ -2098,7 +2131,6 @@ export function DreamChapter() {
                 }}
                 aria-label={`${item.name} 人物資料を開く`}
               >
-                <LiquidPointerGlow />
                 <img
                   src={item.portrait}
                   {...dossierImage(item.portrait)}
@@ -2127,7 +2159,19 @@ export function DreamChapter() {
         <header className="dream-annex-heading">
           <h2 id="cast-roster-title">人物一覧</h2>
         </header>
-        <div className="dream-roster-toolbar" role="toolbar" aria-label="人物一覧の絞り込み">
+        <div className="dream-roster-toolbar" role="group" aria-label="人物一覧の絞り込み">
+          <select
+            className="dream-roster-select"
+            aria-label="所属で絞り込む"
+            value={rosterFilter}
+            onChange={(event) => setRosterFilter(event.currentTarget.value as RosterFilterId)}
+          >
+            {ROSTER_FILTERS.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.id === "all" ? "全ての所属" : group.label}
+              </option>
+            ))}
+          </select>
           <div className="dream-roster-filters">
             {ROSTER_FILTERS.map((group) => (
               <button
@@ -2143,26 +2187,28 @@ export function DreamChapter() {
           <button
             type="button"
             className="dream-roster-bulk"
-            onClick={() =>
-              setOpenProfiles((current) =>
-                current.size === DREAM_CAST_ROSTER.length
-                  ? new Set()
-                  : new Set(DREAM_CAST_ROSTER.map((entry) => entry.id)),
-              )
-            }
+            aria-controls="dream-profiles"
+            aria-expanded={allProfilesOpen}
+            onClick={(event) => {
+              if (compactRoster) {
+                setOpenProfiles(
+                  allProfilesOpen ? new Set() : new Set(DREAM_CAST_ROSTER.map(({ id }) => id)),
+                );
+              } else {
+                setWideProfiles((shown) => !shown);
+              }
+              event.currentTarget.dispatchEvent(new Event("toggle"));
+            }}
           >
-            {openProfiles.size === DREAM_CAST_ROSTER.length
-              ? "全プロフィールを閉じる"
-              : "全プロフィールを展開"}
+            {allProfilesOpen ? "全プロフィールを閉じる" : "全プロフィールを展開"}
           </button>
         </div>
-        <ol className="dream-roster" data-dream-reveal>
+        <ol className="dream-roster" id="dream-profiles" data-brief={!wideProfiles || undefined} data-dream-reveal>
           {DREAM_CAST_ROSTER.map((entry) => (
             <li
               key={entry.id}
-              data-roster-dimmed={
-                !matchesRosterFilter(entry.affiliation, rosterFilter) ? "true" : undefined
-              }
+              hidden={!rosterRows.has(entry.id)}
+              data-read-from={rosterRows.get(entry.id)}
             >
               <article
                 aria-labelledby={`dream-roster-${entry.id}`}
@@ -2248,8 +2294,7 @@ export function DreamChapter() {
               <button
                 id={`dream-dolminence-${record.id}`}
                 type="button"
-                className="ios26-glass"
-                data-liquid-pointer="true"
+                className="dw-control-surface"
                 onClick={(event) => {
                   dolminenceTriggerRef.current = event.currentTarget;
                   setDolminenceOpenedByKeyboard(event.detail === 0);
@@ -2259,7 +2304,6 @@ export function DreamChapter() {
                 }}
                 aria-label={`${record.name} 機密記録を開く`}
               >
-                <LiquidPointerGlow />
                 <img
                   src={record.image}
                   {...dossierImage(record.image)}
@@ -2428,11 +2472,12 @@ export function DreamChapter() {
         <div className="dream-reading-doors">
           <DreamReadingLauncher />
           <nav className="dream-reading-crosslinks" aria-label="物語の案内">
-            <a href="#dream-chrono-bridge">夢境×現実ブリッジ</a>
-            <a href="#dream-chapter-stage">舞台で章をめくる</a>
             <a href="#dream-chapter-index">章の目次</a>
+            <a href="#dream-chapter-stage">舞台で章をめくる</a>
+            <a href="#dream-chrono-bridge">夢境×現実ブリッジ</a>
             <a href="#dream-reading-archive">読んだところまでの資料室</a>
             <a href="#dream-research-notes">引用と思索</a>
+            <a href="#posters">絵看板を見る</a>
           </nav>
         </div>
         <DreamStoryIndex router={router} />

@@ -61,6 +61,10 @@ async function inspect(control, label, pressed = false, checkLabels = true) {
     const path = svg.querySelector("path");
     const rect = (el) => el.getBoundingClientRect().toJSON();
     return {
+      opticalLayer: node.matches("[data-lens], [data-lens-travel]") ||
+        Boolean(node.querySelector(".ios-slide-open-lens, .lg-lens-target")),
+      thumbCount: node.querySelectorAll(".ios-slide-open-thumb").length,
+      labelCount: node.querySelectorAll(".ios-slide-open-label").length,
       button: rect(node),
       thumb: rect(thumb),
       labelSmall: Boolean(node.querySelector(".ios-slide-open-label small")),
@@ -83,6 +87,9 @@ async function inspect(control, label, pressed = false, checkLabels = true) {
       ring: getComputedStyle(thumb.querySelector("i")).display,
     };
   });
+  assert.equal(metrics.opticalLayer, false, `${label}: no lens on the slider`);
+  assert.equal(metrics.thumbCount, 1, `${label}: one visible thumb`);
+  assert.equal(metrics.labelCount, 1, `${label}: a single label`);
   const { button, thumb, svg, path } = metrics;
   const buttonBackground = parseColor(metrics.buttonBackground);
   if (noFrost && !baselineCaptured) {

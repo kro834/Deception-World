@@ -27,8 +27,8 @@ const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 const baseline = process.argv.includes("--record-baseline");
 // The form change's art (the panel originals) and the suit-up's form figures.
 const STALLED = [
-  "/rider-rexonance-max-20260923.webp",
-  "/rider-rexonance-ultra-20260923.webp",
+  "/rider-rexonance-max-20261221.webp",
+  "/rider-rexonance-ultra-20261221.webp",
   "/rexonance-forms-20261011/",
 ];
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });

@@ -33,7 +33,7 @@ try {
     );
     assert.ok(hit, `Slider covered at ${x}, ${y}`);
     // The rider grid is long-press-to-select on touch: contact alone leaves
-    // the page free, and the hold (350 ms) hands the finger to the rail.
+    // the page free, and the hold hands the finger to the rail.
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
     await page.waitForTimeout(180);
     assert.equal(
@@ -49,6 +49,12 @@ try {
     );
     await rail.evaluate((root) => {
       window.railRectReads = 0;
+      window.railOpticalWrites = 0;
+      const setProperty = CSSStyleDeclaration.prototype.setProperty;
+      CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+        if (/^--liquid-(?:lens|pointer)-/.test(name)) window.railOpticalWrites++;
+        return setProperty.call(this, name, value, priority);
+      };
       const original = Element.prototype.getBoundingClientRect;
       Element.prototype.getBoundingClientRect = function () {
         if (root === this || root.contains(this)) window.railRectReads++;
@@ -68,6 +74,7 @@ try {
       await page.waitForTimeout(17);
     }
     const reads = await page.evaluate(() => window.railRectReads);
+    assert.equal(await page.evaluate(() => window.railOpticalWrites), 0, "no optical work on drag");
     assert.ok(reads <= 2, `Repeated geometry work during drag: ${reads}`);
     assert.equal(
       await page.evaluate(() => document.documentElement.hasAttribute("data-rail-lock")),

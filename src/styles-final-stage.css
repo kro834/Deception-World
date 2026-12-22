@@ -237,7 +237,7 @@ html body .fst-page .fst-cast-tabs.liquid-swipe-tabs {
   border-radius: 28px !important;
 }
 
-html body .fst-page .fst-cast-tabs.liquid-swipe-tabs > .liquid-rail-surface {
+html body .fst-page .fst-cast-tabs.liquid-swipe-tabs > .rail-track-fill {
   border-radius: 28px !important;
 }
 

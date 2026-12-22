@@ -1234,13 +1234,222 @@ html[data-family="dream"] main#top.dream-page.dream-page.dream-image-cinema {
       0 2px 10px rgb(0 0 0 / 74%);
   }
 
-  & .dream-roster-toolbar button {
+  /* Keep the cast tools in the flow. The old absolutely placed strip sat
+     on the title rule, and disappeared entirely on tablets and phones. */
+  & #cast-roster > header {
+    margin-bottom: 14px;
+    padding-block: 14px;
+  }
+
+  & #cast-roster-title {
+    color: var(--dc-gold-bright);
+    -webkit-text-fill-color: currentColor;
+    background-image: none;
+    text-shadow: 0 2px 8px rgb(0 0 0 / 42%);
+  }
+
+  & #cast-roster .dream-roster-toolbar {
+    position: static;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 18px;
+  }
+
+  & .dream-roster-select { display: none; }
+
+  & .dream-roster-toolbar :is(button, select) {
+    min-height: 44px;
     border: 1px solid rgb(232 196 126 / 54%);
     color: #faf0de;
     background: linear-gradient(180deg, #22142e 0%, #100918 100%);
     box-shadow:
       inset 0 1px 0 rgb(255 246 218 / 22%),
       0 6px 16px rgb(0 0 0 / 44%);
+  }
+
+  & .dream-roster-toolbar .dream-roster-bulk {
+    display: inline-flex;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  & .dream-roster-bulk::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-bottom: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+
+  & .dream-roster-bulk[aria-expanded="true"]::before {
+    transform: translateY(2px) rotate(225deg);
+  }
+
+  & #cast-roster .dream-roster > li[hidden] { display: none; }
+  & #cast-roster .dream-roster {
+    outline: none;
+    box-shadow: none;
+    border: 0;
+    gap: 12px;
+    padding: 0;
+  }
+
+  & #cast-roster .dream-roster > li {
+    box-shadow: none;
+    min-width: 0;
+  }
+
+  & #cast-roster .dream-roster > li > article {
+    min-width: 0;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px rgb(238 202 132 / 24%);
+  }
+
+  & #cast-roster .dream-roster h3 {
+    color: var(--dc-gold-bright);
+    -webkit-text-fill-color: currentColor;
+    scroll-margin-top: calc(var(--dream-nav-offset, 106px) + 56px);
+    /* Allow a break between protected name units (レミリア・ / スカーレット)
+       while each unit still owns its internal wrapping. */
+    min-inline-size: 0;
+    word-break: normal;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  & #cast-roster .dream-roster-affiliation {
+    color: #eed7b2;
+    background: none;
+  }
+
+  & #cast-roster .dream-roster-switch {
+    border: 0;
+    border-top: 1px solid rgb(238 202 132 / 32%);
+    outline: none;
+    padding-inline: 0;
+    color: var(--dc-gold-bright);
+    background: transparent;
+  }
+  & #cast-roster .dream-roster-switch[aria-expanded="true"] { color: #fffaf1; }
+  & #cast-roster :is(.dream-roster-switch, .dream-roster-toolbar > *):focus-visible {
+    outline: 2px solid var(--dx-focus, #fff0b5);
+    outline-offset: 2px;
+  }
+  @media (min-width: 761px) and (min-height: 521px) {
+    & .dream-roster[data-brief] .dream-roster-body { display: none; }
+    /* Include the right bearing of vertical type in the heading and its
+       focus outline. Give that space back to the column gutter. */
+    & #cast-roster .dream-roster h3 {
+      padding-block-start: 0.22em;
+      margin-block-start: -0.22em;
+    }
+  }
+  @media (max-width: 900px), (max-height: 520px) {
+    & #cast-roster .dream-roster-filters { display: none; }
+    & #cast-roster .dream-roster-select {
+      display: block;
+      /* Native WebKit select chrome draws a 29px face even when the
+         surrounding line is 44px high. Keep its picker and draw the face. */
+      appearance: none;
+      -webkit-appearance: none;
+      flex: 1 1 11.5rem;
+      box-sizing: border-box;
+      min-width: 0;
+      max-width: 26rem;
+      min-height: 44px;
+      color-scheme: dark;
+      font: inherit;
+      font-size: 16px;
+      letter-spacing: 0;
+      padding: 8px 24px 8px 10px;
+      border-radius: 999px;
+      background:
+        linear-gradient(45deg, transparent 42%, currentColor 44% 62%, transparent 65%) right 17px center / 6px 6px no-repeat,
+        linear-gradient(-45deg, transparent 42%, currentColor 44% 62%, transparent 65%) right 12px center / 6px 6px no-repeat,
+        linear-gradient(180deg, #22142e, #100918);
+      text-overflow: ellipsis;
+    }
+    & #cast-roster .dream-roster-bulk {
+      flex: 0 0 auto;
+      padding-inline: 8px;
+      gap: 6px;
+      font-size: 13px;
+      letter-spacing: normal;
+      border-radius: 999px;
+    }
+  }
+  @media (max-width: 384px) {
+    & #cast-roster .dream-roster-bulk { flex-basis: 100%; }
+  }
+  @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+    & #cast-roster .dream-roster {
+      --profile-pad: 14px;
+      container: dream-cast / inline-size;
+      row-gap: 0;
+      column-gap: 10px;
+    }
+    & #cast-roster .dream-roster > li {
+      padding-block-end: 10px;
+      background: none;
+    }
+    & #cast-roster .dream-roster > li > article { padding: 14px var(--profile-pad) 6px; }
+    & #cast-roster .dream-roster-switch { margin-block-start: 10px; }
+
+    /* Two 160px tiles with a 10px gutter. Keep the controls on their
+       shared track; the detail fills the next one below the open pair. */
+    @container dream-cast (330px <= width < 500px) {
+      & #cast-roster .dream-roster > li[data-read-from] {
+        overflow: visible;
+        z-index: 1;
+      }
+      & #cast-roster .dream-roster > li[data-read-from] > article {
+        overflow: visible;
+      }
+      & #cast-roster li[data-read-from] .dream-roster-body {
+        box-sizing: border-box;
+        position: relative;
+        z-index: 1;
+        inline-size: 100cqi;
+        max-inline-size: none;
+        justify-self: start;
+        margin: 8px calc(-1 * var(--profile-pad)) -6px;
+        padding: 17px 18px 18px;
+        border: 1px solid rgb(238 202 132 / 28%);
+        border-radius: 3px;
+        background: linear-gradient(150deg, #2c1928, #18111e 75%);
+      }
+      & #cast-roster li[data-read-from="right"] .dream-roster-body {
+        justify-self: end;
+      }
+      & #cast-roster li[data-read-from] .dream-roster-body::before {
+        content: "";
+        position: absolute;
+        top: -1px;
+        left: 0;
+        width: calc(50% - 5px);
+        height: 2px;
+        background: #e1ba7d;
+      }
+      & #cast-roster li[data-read-from="right"] .dream-roster-body::before {
+        left: auto;
+        right: 0;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    & #cast-roster .dream-roster-select { appearance: auto; }
+    & #cast-roster .dream-roster > li > article { border: 1px solid CanvasText; }
+    & #cast-roster .dream-roster-toolbar :is(select, button) {
+      border-color: ButtonText;
+      color: ButtonText;
+      background: ButtonFace;
+    }
   }
 
   & .dream-roster-toolbar button[aria-pressed="true"] {

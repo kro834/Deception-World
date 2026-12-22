@@ -254,3 +254,106 @@ test("a synchronous fallback decode error retains the already loaded image", asy
   const request = loader.load("figure"); const image = FakeImage.instances[0]; image.onload();
   assert.equal(await request, image); loader.dispose();
 });
+
+test("a retry bypasses two stuck bitmap decoders, without queuing more stale work or losing late results", async () => {
+  FakeImage.instances = [];
+  const timers = new Map(), decodes = [];
+  let id = 0, fetches = 0;
+  const loader = createIllusionculumImageLoader({
+    Image: FakeImage,
+    setTimeout(run) { timers.set(++id, run); return id; },
+    clearTimeout(key) { timers.delete(key); },
+    async fetch() {
+      fetches++;
+      return { ok: true, blob: async () => ({}) };
+    },
+    createImageBitmap() {
+      const task = defer();
+      decodes.push(task);
+      return task.promise;
+    },
+  });
+  const expire = () => [...timers.values()].forEach((run) => run());
+  const stalled = ["figure", "undersuit", "optional"].map((src) => assert.rejects(loader.load(src), /timeout/));
+  await tick();
+  expire();
+  await Promise.all(stalled);
+  assert.equal(fetches, 2);
+  assert.equal(FakeImage.instances.length, 0, "expired queued work never starts");
+  const second = assert.rejects(loader.load("figure"), /timeout/);
+  await tick();
+  assert.equal(FakeImage.instances.length, 1, "the retry starts before the old bitmaps return");
+  expire();
+  await second;
+  assert.equal(FakeImage.instances[0].url, "");
+  const retry = loader.load("figure");
+  assert.equal(loader.load("figure"), retry);
+  const under = loader.load("undersuit");
+  const other = loader.load("optional");
+  await tick();
+  assert.equal(FakeImage.instances.length, 3);
+  const old = bitmap();
+  decodes[0].resolve(old);
+  decodes[1].resolve(bitmap());
+  await tick();
+  assert.equal(old.closed, 1);
+  assert.equal(fetches, 2, "late decodes must not release either current slot");
+  assert.equal(loader.load("figure"), retry);
+  FakeImage.instances[1].onload();
+  FakeImage.instances[2].onload();
+  assert.equal(await retry, FakeImage.instances[1]);
+  assert.equal(await under, FakeImage.instances[2]);
+  await tick();
+  assert.equal(decodes.length, 3, "the bitmap path recovers after the stalled pair drains");
+  const last = bitmap();
+  decodes[2].resolve(last);
+  assert.equal(await other, last);
+  assert.equal(last.closed, 0);
+  assert.equal(timers.size, 0);
+  loader.dispose();
+});
+
+test("a stalled fetch that ignores abort cannot block a new request or start a stale decode", async () => {
+  const first = defer(), second = defer(), timers = new Map();
+  let id = 0, fetches = 0, decodes = 0, blobs = 0;
+  const response = { ok: true, blob: async () => { blobs++; return {}; } };
+  const loader = createIllusionculumImageLoader({
+    setTimeout(run) { timers.set(++id, run); return id; },
+    clearTimeout(key) { timers.delete(key); },
+    fetch: () => [first.promise, second.promise, Promise.resolve(response)][fetches++],
+    createImageBitmap: async () => { decodes++; return bitmap(); },
+  });
+  const stalled = ["a", "b"].map((src) => assert.rejects(loader.load(src), /timeout/));
+  [...timers.values()].forEach((run) => run());
+  await Promise.all(stalled);
+  const retry = loader.load("a");
+  await tick();
+  assert.equal(fetches, 3);
+  const current = await retry;
+  first.resolve(response);
+  second.resolve(response);
+  await tick();
+  assert.equal(blobs, 1);
+  assert.equal(decodes, 1);
+  assert.equal(current.closed, 0);
+  assert.equal(timers.size, 0);
+  loader.dispose();
+});
+
+test("a younger queued request can use a slot released by an older timeout", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const loader = createIllusionculumImageLoader({
+    fetch: (src) => src === "new" ? Promise.resolve({ ok: true, blob: async () => ({}) }) : new Promise(() => {}),
+    createImageBitmap: async () => bitmap(),
+  });
+  const stalled = ["old1", "old2"].map((src) => assert.rejects(loader.load(src), /timeout/));
+  t.mock.timers.tick(3000);
+  let source;
+  const queued = loader.load("new").then((image) => { source = image; });
+  t.mock.timers.tick(5001);
+  await Promise.all(stalled);
+  await tick();
+  assert.ok(source);
+  await queued;
+  loader.dispose();
+});

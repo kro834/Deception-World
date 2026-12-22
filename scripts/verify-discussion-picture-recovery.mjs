@@ -121,9 +121,200 @@ async function checkDeferredModule(name) {
 
 }
 
+// Leave the document just as a login round trip would. A hash-only jump
+// keeps the chosen still mounted and would mask a broken return.
+async function checkEpisodeReturn(no, group, index) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, hasTouch: true,
+    reducedMotion: "reduce", serviceWorkers: "block",
+  });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    const threads = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await context.routeWebSocket("**/*", (socket) => socket.close());
+    await context.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== base.origin || route.request().method() !== "GET") return route.abort();
+      if (url.pathname !== "/api/discussion")
+        return url.pathname.startsWith("/api/") ? route.abort() : route.continue();
+      if (url.searchParams.get("view") === "viewer")
+        return route.fulfill({ json: { signedIn: false, canModerate: false, liked: false, likedCommentIds: [], ownCommentIds: [] } });
+      const thread = url.searchParams.get("target");
+      if (thread?.startsWith("image:")) threads.push(thread);
+      return route.fulfill({ json: { comments: [], commentCount: 0, likeCount: 0, nextCursor: null } });
+    });
+    const path = `/world/ep/${no}`;
+    await page.goto(new URL(`${path}#${group}`, base).href);
+    await page.waitForFunction(() => document.documentElement.dataset.worldPageVisible === "true");
+    const strip = page.locator(`#${group} .ep-glimpse-strip`);
+    const chosen = strip.getByRole("tab").nth(index);
+    await chosen.tap();
+    assert.equal(await chosen.getAttribute("aria-selected"), "true");
+    const art = page.locator(`#${group} .ep-glimpse-stage > img`);
+    const src = await art.getAttribute("src");
+    const alt = await art.getAttribute("alt");
+    const id = await discussionImageTarget(src, base.origin);
+    assert.ok(id);
+    const list = page.locator(".discussion-picture-index");
+    await list.locator("summary").click();
+    await list.getByRole("button", { name: alt, exact: true }).first().click();
+    const dialog = page.locator(".discussion-dialog[open]");
+    const signIn = dialog.getByRole("link", { name: "ログインして参加" });
+    const returnTo = new URL(await signIn.getAttribute("href"), base).searchParams.get("returnTo");
+    assert.equal(returnTo, path + hashFor(id));
+    await page.goto("about:blank");
+    await page.goto(new URL(returnTo, base).href);
+    await signIn.waitFor();
+    assert.deepEqual(threads, [id, id], "only the chosen artwork's thread was opened");
+    assert.equal(await dialog.getByRole("heading").innerText(), alt + "のコメント");
+    assert.equal(await art.getAttribute("src"), src);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await chosen.and(page.locator(":focus")).waitFor();
+    assert.equal(await chosen.getAttribute("aria-selected"), "true");
+    assert.equal(new URL(page.url()).hash, "");
+    assert.equal(await page.evaluate(() => document.body.style.position), "");
+    const commentsModule = /\/site-discussion(?:-[\w-]+\.js|\.tsx)(?:\?|$)/;
+    // EP.06's cover comments are usable while the index that handles the
+    // teaser's login return is still loading. The newer choice must win.
+    if (no === "06") {
+      for (const closeEarly of [false, true]) {
+        const held = Promise.withResolvers();
+        const prior = [...threads];
+        try {
+          await page.goto("about:blank");
+          await page.route(commentsModule, async (route) => {
+            await held.promise;
+            await route.continue();
+          });
+          await Promise.all([
+            page.waitForRequest(commentsModule),
+            page.goto(new URL(returnTo, base).href, { waitUntil: "domcontentloaded" }),
+          ]);
+          await page.waitForFunction(() => document.documentElement.dataset.worldPageVisible === "true");
+          const before = await art.getAttribute("src");
+          assert.notEqual(before, src);
+          const cover = page.locator(".discussion-trigger--cover").first();
+          await cover.tap();
+          await signIn.waitFor();
+          const heading = await dialog.getByRole("heading").innerText();
+          assert.match(heading, /表紙のコメント/);
+          assert.equal(new URL(page.url()).hash, "");
+          if (closeEarly) {
+            await page.keyboard.press("Escape");
+            await dialog.waitFor({ state: "detached" });
+          }
+          held.resolve();
+          await list.locator("li").first().waitFor({ state: "attached" });
+          await page.evaluate(() => new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+          assert.deepEqual(await dialog.locator("h2").allTextContents(), closeEarly ? [] : [heading]);
+          assert.deepEqual(threads, [...prior, "image:ep06-cover"]);
+          assert.equal(await art.getAttribute("src"), before);
+          if (!closeEarly) await page.keyboard.press("Escape");
+          await cover.and(page.locator(":focus")).waitFor();
+        } finally {
+          held.resolve();
+          await page.unroute(commentsModule);
+        }
+      }
+    }
+    if (group === "ep-gallery") {
+      // A modifier or IME key on its own while the register is unavailable
+      // must not silently consume a valid login return.
+      const gate = Promise.withResolvers();
+      const prior = [...threads];
+      try {
+        await page.goto("about:blank");
+        await page.route(registryScript, async (route) => {
+          await gate.promise;
+          await route.continue();
+        });
+        await Promise.all([
+          page.waitForRequest(registryScript),
+          page.goto(new URL(returnTo, base).href, { waitUntil: "domcontentloaded" }),
+        ]);
+        await page.locator("footer.site-discussion").waitFor({ state: "attached" });
+        await page.evaluate(() => new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await page.keyboard.press("Shift");
+        await page.keyboard.press("Control");
+        assert.equal(await dialog.count(), 0);
+        gate.resolve();
+        await signIn.waitFor();
+        assert.deepEqual(threads, [...prior, id]);
+        assert.equal(await art.getAttribute("src"), src);
+        await page.keyboard.press("Escape");
+        await chosen.and(page.locator(":focus")).waitFor();
+      } finally {
+        gate.resolve();
+        await page.unroute(registryScript);
+      }
+      // An unrelated, even valid, artwork cannot select a tab on this page.
+      await page.goto(new URL(path + hashFor(foreign), base).href);
+      await page.waitForFunction(() => document.querySelector(".discussion-picture-index li"));
+      assert.equal(await dialog.count(), 0);
+      for (const delayedScript of [registryScript, commentsModule]) {
+        const held = Promise.withResolvers();
+        const earlierReads = [...threads];
+        try {
+          await page.goto("about:blank");
+          await page.route(delayedScript, async (route) => {
+            await held.promise;
+            await route.continue();
+          });
+          await Promise.all([
+            page.waitForRequest(delayedScript),
+            page.goto(new URL(returnTo, base).href, { waitUntil: "domcontentloaded" }),
+          ]);
+          await strip.getByRole("tab").nth(1).tap();
+          const deliberate = await art.getAttribute("src");
+          assert.equal(new URL(page.url()).hash, "", "a fresh choice retires a stale return URL");
+          assert.notEqual(deliberate, src);
+          held.resolve();
+          await page.locator(".discussion-picture-index li").first().waitFor({ state: "attached" });
+          await page.evaluate(() => new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          assert.equal(await dialog.count(), 0);
+          assert.equal(await art.getAttribute("src"), deliberate);
+          assert.deepEqual(threads, earlierReads, "a late module cannot undo the reader's choice");
+          const otherId = await discussionImageTarget(deliberate, base.origin);
+          const otherAlt = await art.getAttribute("alt");
+          await list.locator("summary").click();
+          await list.getByRole("button", { name: otherAlt, exact: true }).first().click();
+          await signIn.waitFor();
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "detached" });
+          await strip.getByRole("tab").first().tap();
+          const first = await art.getAttribute("src");
+          const firstAlt = await art.getAttribute("alt");
+          await list.getByRole("button", { name: firstAlt, exact: true }).first().waitFor({ state: "attached" });
+          await page.evaluate(() => new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+          assert.equal(await art.getAttribute("src"), first, "closing another thread cannot revive the cancelled return");
+          assert.deepEqual(threads, [...earlierReads, otherId]);
+          assert.equal(await dialog.count(), 0);
+        } finally {
+          held.resolve();
+          await page.unroute(delayedScript);
+        }
+      }
+    }
+    assert.deepEqual(errors, []);
+    console.log("PASS episode image comment returns to its tab", no, group, engine.name());
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await checkDeferredModule("editor");
   await checkDeferredModule("account");
+  await checkEpisodeReturn("07", "ep-gallery", 2);
+  await checkEpisodeReturn("06", "ep-next", 1);
   for (const path of ["/world", dossier]) {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },

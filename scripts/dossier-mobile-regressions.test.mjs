@@ -129,7 +129,7 @@ test("Zeus ignores iOS rubber-band offsets and coalesces viewport placement", ()
   assert.match(zeusButton, /const settleMs = isAndroidRenderer\(navigator\) \? 140 : 72;/);
 });
 
-test("form sliders size their fill from the rendered Liquid Glass thumb", () => {
+test("form sliders size their fill from the rendered selector thumb", () => {
   assert.match(
     slideControl,
     /const thumbWidth = thumbRef\.current\?\.getBoundingClientRect\(\)\.width/,

@@ -1,10 +1,6 @@
 /* Shared material contract. Geometry overrides are deliberate: older page
    styles have held/mobile variants that must not restore square corners. */
-:root {
-  --liquid-frosted: 1;
-}
-
-html body .liquid-swipe-tabs:not(.liquid-glass-action):not(.rider-tabs) {
+html body .liquid-swipe-tabs:not(.rider-tabs) {
   display: flex !important;
   flex-flow: row nowrap !important;
   align-items: stretch;
@@ -26,7 +22,7 @@ html body .rxs-p14-ios-slider {
   border-radius: 999px !important;
 }
 
-html body .rider-tabs > .liquid-rail-surface {
+html body .rider-tabs > .rail-track-fill {
   border-radius: var(--liquid-shell-radius) !important;
 }
 html body .rider-tabs.liquid-swipe-tabs {
@@ -142,7 +138,7 @@ html body .rider-tabs[data-liquid-held="true"] > button[data-liquid-contact="tru
     inset 0 0.5px 0 #f2fcff,
     inset 0 0 0 1px #d2f2ff;
 }
-html body .rider-tabs[data-liquid-held="true"] > .liquid-selection-lens {
+html body .rider-tabs[data-liquid-held="true"] > .rail-indicator {
   transition: none !important;
 }
 html body .rider-tabs[data-liquid-held="true"] > button[role="tab"] {
@@ -192,11 +188,11 @@ html body .rider-tabs[data-liquid-held="true"] > button[role="tab"] > * {
     border-color: color-mix(in srgb, #8eeeff 86%, rgb(255 255 255 / 26%));
   }
 }
-html body .liquid-swipe-tabs > .liquid-selection-lens {
+html body .liquid-swipe-tabs > .rail-indicator {
   scale: 1 !important;
   transition: transform 80ms linear, width 80ms linear, height 80ms linear, opacity 80ms linear !important;
 }
-html body .liquid-selection-surface {
+html body .rail-indicator-fill {
   scale: 1;
   transition: scale 120ms ease-out !important;
   transform-origin: center;
@@ -218,23 +214,20 @@ html body .rider-tabs.liquid-swipe-tabs * {
 
 /* Scale the material, not the positioning layer: scaling the latter also
    magnifies its translate3d offset and makes lower/right tabs drift. */
-html body .liquid-swipe-tabs[data-liquid-held="true"] > .liquid-selection-lens > .liquid-selection-surface {
+html body .liquid-swipe-tabs[data-liquid-held="true"] > .rail-indicator > .rail-indicator-fill {
   scale: var(--liquid-held-scale-x, 1.06) var(--liquid-held-scale-y, 1.16) !important;
 }
-html body .rider-tabs .liquid-selection-lens::before {
-  display: none;
-}
-html body .liquid-swipe-tabs[data-liquid-dragging="true"] > .liquid-selection-lens {
+html body .liquid-swipe-tabs[data-liquid-dragging="true"] > .rail-indicator {
   transition: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   html body .rider-tabs[data-liquid-held="true"] > button[role="tab"] > * {
     transition: none !important;
   }
-  html body .liquid-swipe-tabs > .liquid-selection-lens {
+  html body .liquid-swipe-tabs > .rail-indicator {
     transition: none !important;
   }
-  html body .liquid-selection-surface {
+  html body .rail-indicator-fill {
     transition: none !important;
   }
 }
@@ -275,7 +268,7 @@ html body .film-edition .hero-lead {
   color: #e0e8f2;
   text-shadow: 0 1px 3px #000;
 }
-html body .film-edition .primary-action.ios26-glass {
+html body .film-edition .primary-action.dw-control-surface {
   color: #f5f8ff;
   -webkit-text-fill-color: currentColor;
 }
@@ -303,9 +296,9 @@ html body .film-edition .hero img {
 }
 
 html body .liquid-swipe-tabs > button[role="tab"],
-html body .liquid-rail-surface,
-html body .liquid-selection-lens,
-html body .liquid-selection-surface,
+html body .rail-track-fill,
+html body .rail-indicator,
+html body .rail-indicator-fill,
 html body .ios-slide-open::before,
 html body .ios-slide-open::after,
 html body .ios-slide-open-thumb,
@@ -315,10 +308,9 @@ html body .rxs-p14-ios-thumb {
 }
 
 html body .liquid-swipe-tabs,
-html body .liquid-rail-surface,
+html body .rail-track-fill,
 html body .ios-slide-open,
-html body .ios26-glass,
-html body .side-panel[data-liquid-pointer],
+html body .dw-control-surface,
 html body .rxs-p14-ios-slider {
   background:
     linear-gradient(180deg, rgb(224 248 255 / 10%) 0%, transparent 48%),
@@ -338,7 +330,7 @@ html body .rxs-p14-ios-slider {
     0 6px 18px rgb(0 0 0 / 34%) !important;
 }
 
-html body .liquid-selection-surface,
+html body .rail-indicator-fill,
 html body .ios-slide-open-thumb,
 html body .rxs-p14-ios-thumb {
   background:
@@ -361,8 +353,8 @@ html body .rxs-p14-ios-thumb {
   opacity: 1 !important;
 }
 
-html body .liquid-rail-surface,
-html body .liquid-selection-surface {
+html body .rail-track-fill,
+html body .rail-indicator-fill {
   transform: none !important;
   will-change: auto;
 }
@@ -395,12 +387,7 @@ html body .is-playing .cine-logo-wrap {
   }
 }
 
-/* A quiet static highlight supplies the frosted texture without a moving
-   refraction canvas, nested blurs, or continuously animated reflections. */
-html body .liquid-contact-glow,
-html body .liquid-pointer-glow,
-html body .liquid-contact-reflection,
-html body .liquid-lens-reflection,
+/* The solid thumb uses the shared fill and border. */
 html body .ios-slide-open-thumb::before,
 html body .ios-slide-open-thumb::after {
   display: none !important;

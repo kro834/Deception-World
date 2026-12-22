@@ -183,7 +183,32 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   const finaleDelivery = "{...posterImage(WORLD_ENTER_ASSETS[0], WORLD_BACKDROP_SIZES)}";
   assert.equal(homeView.split(finaleDelivery).length, 2, "one finale slot");
   assert.ok(homeView.includes('className="finale-backdrop" aria-hidden="true">\n            <img\n              ' + finaleDelivery));
+  // The redesigned World adds direct cast links after the story heading and
+  // in-place rider browsing. Check those additions before retaining the
+  // existing fingerprint for all of the original content and layout.
+  const storyPaths = /^ {12}<nav className="world-story-paths"[^\n]*>\n[\s\S]+?^ {12}<\/nav>\n/gm;
+  const [castPaths, ...otherStoryPaths] = [...homeView.matchAll(storyPaths)];
+  assert.ok(castPaths, "one cast navigation is adjacent to the story heading");
+  assert.equal(otherStoryPaths.length, 0);
+  assert.ok(homeView.slice(0, castPaths.index).trimEnd().endsWith("</h2>"));
+  assert.deepEqual(
+    [...castPaths[0].matchAll(/href="(#(?:riders|manager-archive|cast-roster))"/g)].map(([, hash]) => hash),
+    ["#riders", "#manager-archive", "#cast-roster"],
+  );
+  assert.match(castPaths[0], /href="#manager-archive"[\s\S]*setManagerTab\(0\);\s*syncRail\(managerRail.current, 0\);/);
+  const riderBrowse = /^ {14}<div className="world-rider-browse"[^\n]*>\n[\s\S]+?^ {14}<\/div>\n/gm;
+  const [riderControls, ...otherRiderControls] = [...homeView.matchAll(riderBrowse)];
+  assert.ok(riderControls, "one pair of adjacent rider controls");
+  assert.equal(otherRiderControls.length, 0);
+  assert.match(riderControls[0], /\(\[-1, 1\] as const\)\.map/);
+  assert.match(riderControls[0], /\(riderTab \+ step \+ RIDERS.length\) % RIDERS.length/);
+  assert.match(riderControls[0], /aria-controls="rider-active-panel"\s+onClick=\{\(\) => selectRider\(target\)\}/);
+  const riderLiveHeading = 'aria-label={`仮面ライダー${rider.ja}`} aria-live="polite" aria-atomic="true"';
+  assert.equal(homeView.split(riderLiveHeading).length, 2, "the current rider is announced once");
   const preservedHomeView = homeView
+    .replace(storyPaths, "")
+    .replace(riderBrowse, "")
+    .replace(riderLiveHeading, 'aria-label={`仮面ライダー${rider.ja}`}')
     .replace(finaleDelivery, "{...posterImage(WORLD_ENTER_ASSETS[0])}")
     .replace(placeholderTabs, '$&\n          aria-controls="manager-panel-$1"')
     .replace(
@@ -252,7 +277,9 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // Owner 2026-11-01: restore the EP4 rider name to ファルス.
     // 2026-11-28: owner supplied EP5's thumbnail (EP5 art and alt) and EP6 REXONANCE's card (title, art, alt).
     // 2026-12-15: EP7 RAGNAROK uses the supplied jacket and Cipher pickup.
-    records: "e9b9494f78fa0c8e18206656733b0e928824a740828d1eae2304e39376ec38d9",
+    // 2026-12-20: the owner supplied a new portrait for Saga in Eight Riders.
+    // 2026-12-21: new Rexonance High portrait in the episode pickup and its warmup.
+    records: "7281905e3ea874f7f92de9e23a83f6ddb02f9758c5107637a5b2f26827eaa1dc",
     // rx14 F3/F29: responsive poster and WebP related-image attributes only.
     // The owner's records and exact copy above remain unchanged.
     // Each pickup may now land on its matching form's hash via GuardedLink.
@@ -269,15 +296,16 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // Owner (2026-10-30): film composition removes two decorative HUD layers; original copy and records stay.
     // Owner 2026-10-31: original artwork stage replaces the hero composition only.
     // 2026-11-25: focus and retry are scoped to the decoded poster layers.
-    markup: "259986b760c635f1f820e6c8daaa8733fef03c2ae87922d8c873a040856b31e2",
+    // 2026-12-20: remove the pointer overlays and use the plain rail indicator.
+    markup: "8b2e8c799b4c1ef4c33c42db8c63fb5079cc5a681107da1d42a36f6605f373f6",
   });
-  // Both values are independently pinned from pre-stage HEAD 95eb55fe.
+  // Hero words retain the baseline; the surrounding controls no longer include the decorative overlay.
   // The new error status is functional copy. All previously visible hero words
   // and every JSX node outside the hero keep their independent pins.
   const posterError = '<span role="status">画像を読み込めませんでした。</span>';
   assert.equal(preservedHomeView.split(posterError).length, 2);
   assert.deepEqual(worldArtworkBoundaryContract(preservedHomeView.replace(posterError, "")), {
-    outsideHero: "0846d3f5626222597db807efc886d312cb22802c671d5524ddae2c0cb65a35a2",
+    outsideHero: "d7154742016b12921968043890f23d23b5c3e8dc4b5011f6534c963ca6a2323a",
     heroWords: "2f6895ba018c5cf288f07508185eb1498d475b231a0930f85540b12d7f4d2825",
   });
   // The WorldAnnexRiders hook stays where it was (this file is pinned), but

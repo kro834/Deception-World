@@ -1,7 +1,9 @@
+import { defaultParseSearch } from "@tanstack/react-router";
 import { EPISODE_SCENE_NATIVE_KEY } from "./episode-scene-early-link.js";
 import {
   isWorldEpisodePath,
   isWorldEpisodeSceneId,
+  makeEpisodeSceneOrigin,
   type EpisodeSceneJourney,
 } from "./episode-scene-paths.ts";
 
@@ -66,7 +68,7 @@ export function readEpisodeSceneDocumentVisit(
     if (!dossier && !dreamDossier && !map) return undefined;
 
     return {
-      origin: { pathname: source.pathname, hash },
+      origin: makeEpisodeSceneOrigin(source.pathname, hash, defaultParseSearch(source.search)),
       destination: { pathname: target.pathname, hash: targetHash, node },
       sourceHasSceneHash: new URL(pending.source).hash === `#${hash}`,
       href,

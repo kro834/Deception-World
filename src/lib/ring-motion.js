@@ -374,12 +374,20 @@ export function watchRingMotion(doc = document) {
     image.fetchPriority = "low";
     image.src = COVER_IMAGE;
   };
+  // Check the connection when idle work runs. A direct press or focus can
+  // still warm the band immediately, even after a skipped background request.
+  const fetchCoverWhenIdle = () => {
+    coverIdle = 0;
+    const type = /** @type {{ connection?: { effectiveType?: string } }} */ (view.navigator)
+      .connection?.effectiveType;
+    if (type !== "2g" && type !== "slow-2g") fetchCover();
+  };
   const scheduleCover = () => {
     if (coverRequested || coverIdle) return;
     coverIdle =
       typeof view.requestIdleCallback === "function"
-        ? view.requestIdleCallback(fetchCover, { timeout: 4000 })
-        : view.setTimeout(fetchCover, 1800);
+        ? view.requestIdleCallback(fetchCoverWhenIdle, { timeout: 4000 })
+        : view.setTimeout(fetchCoverWhenIdle, 1800);
   };
 
   /** @type {Set<HTMLElement>} */

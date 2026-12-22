@@ -94,6 +94,16 @@ export function DreamScreeningLauncher({
     };
     const events = new AbortController();
     const options = { capture: true, signal: events.signal };
+    // The poster preloader sees an extra 80px on either side and its
+    // first observation can arrive after the reader has already left.
+    // While the room is pending only, let a real viewport exit cancel it.
+    const stage = triggerRef.current?.closest(".dream-poster-stage");
+    if (stage) {
+      window.addEventListener("scroll", () => {
+        const box = stage.getBoundingClientRect();
+        if (box.height > 0 && (box.bottom <= 0 || box.top >= window.innerHeight)) cancel();
+      }, { passive: true, signal: events.signal });
+    }
     window.addEventListener("keydown", onKey, options);
     window.addEventListener("click", onAction, options);
     window.addEventListener("focusin", onAction, options);

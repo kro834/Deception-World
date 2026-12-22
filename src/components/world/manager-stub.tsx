@@ -7,7 +7,6 @@ import { useWorldMode } from "./use-world-mode";
 import { DossierNav, RIKUEI_NAV, NameText } from "./dossier-nav";
 import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
-import { LiquidPointerGlow } from "./liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
 import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
@@ -23,7 +22,7 @@ import { FormArrival, FormGate } from "./form-signature-gate";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { WordPortalText } from "@/components/portal/word-portal-text";
 import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
-import { wordPortalDossierPart } from "@/lib/word-portal-records";
+import { wordPortalDossierPart } from "@/lib/word-portal-dossier";
 import {
   formGate,
   measureGateScene,
@@ -475,11 +474,9 @@ export function FormPickup({
         <button
           type="button"
           className="form-pickup-close"
-          data-liquid-pointer="true"
           onClick={close}
           aria-label="閉じる"
         >
-          <LiquidPointerGlow />
           <span>CLOSE</span>
           <i aria-hidden="true">
             <UiVectorIcon kind="close" size={16} />

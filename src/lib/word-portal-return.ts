@@ -87,7 +87,9 @@ export function wordPortalReturnFrom(
 }
 
 const TAKE_OVER = ["pointerdown", "wheel", "touchmove"] as const;
-const SCROLL_KEYS = new Set([" ", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"]);
+const RETURN_KEYS = new Set([
+  " ", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", "Tab", "Enter", "Escape",
+]);
 
 /**
  * Put the name's line back where it was in the viewport: reopen a folded
@@ -101,6 +103,10 @@ export function alignWordPortalReturn(
   const root = document.documentElement;
   const started = performance.now();
   let frame = 0;
+  const href = window.location.href;
+  const key = window.history.state?.__TSR_key;
+  const events = new AbortController();
+  const options = { capture: true, passive: true, signal: events.signal };
   let steady = 0;
   let opened = false;
   let stopped = false;
@@ -108,21 +114,24 @@ export function alignWordPortalReturn(
     if (stopped) return;
     stopped = true;
     window.cancelAnimationFrame(frame);
-    for (const type of TAKE_OVER) document.removeEventListener(type, stop, true);
-    document.removeEventListener("keydown", onKey, true);
+    events.abort();
     done?.();
   };
-  const onKey = (event: KeyboardEvent) => {
-    if (SCROLL_KEYS.has(event.key)) stop();
-  };
-  for (const type of TAKE_OVER)
-    document.addEventListener(type, stop, { capture: true, passive: true });
-  document.addEventListener("keydown", onKey, true);
+  for (const type of TAKE_OVER) document.addEventListener(type, stop, options);
+  window.addEventListener("pagehide", stop, options);
+  document.addEventListener("keydown", (event) => {
+    if (!event.isComposing && event.keyCode !== 229 && RETURN_KEYS.has(event.key)) stop();
+  }, options);
+  document.addEventListener("focusin", (event) => {
+    // Allow router focus on a temporary non-tabbable page heading.
+    if (event.target instanceof HTMLElement && event.target.tabIndex >= 0) stop();
+  }, options);
 
   const step = () => {
     frame = 0;
     if (stopped) return;
     if (performance.now() - started > 4000) return stop();
+    if (window.location.href !== href || window.history.state?.__TSR_key !== key) return stop();
     frame = window.requestAnimationFrame(step);
     if (root.hasAttribute("data-loading") || root.hasAttribute("data-route-scroll-settling"))
       return;

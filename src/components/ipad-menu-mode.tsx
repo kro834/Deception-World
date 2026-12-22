@@ -27,21 +27,29 @@ export function IpadMenuToggle() {
   );
   if (mode === "unavailable") return null;
   const enabled = mode === "on";
+  // One switch row for every setting (2026-12-17): the button is a row of
+  // the settings list itself, wearing the shared switch (the same track and
+  // knob as シエルボタン), and its description follows it.
   return (
-    <div className="ipad-menu-setting">
+    <>
       <button
         type="button"
-        className="side-panel-link-button ipad-menu-toggle"
+        className="side-panel-zeus-toggle ipad-menu-toggle"
         aria-pressed={enabled}
         aria-describedby={descriptionId}
         onClick={() => setIpadMenuMode(!enabled)}
       >
-        <span>iPad省スペースメニュー</span>
-        <i aria-hidden="true">{enabled ? "ON" : "OFF"}</i>
+        <span>
+          <b>iPad省スペースメニュー</b>
+        </span>
+        <i aria-hidden="true">
+          <em>{enabled ? "ON" : "OFF"}</em>
+          <u />
+        </i>
       </button>
       <p id={descriptionId} className="ipad-menu-description">
         iPadでは自動でオンになります。上部のバーが画面外に出ると、小さなメニューボタンに変わります。設定はこのiPadに保存されます。
       </p>
-    </div>
+    </>
   );
 }

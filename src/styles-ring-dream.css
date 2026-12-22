@@ -223,7 +223,7 @@ html[data-family="dream"]
   body
   main#top.dream-page.dream-image-cinema:not(#ring-b)
   .dream-character-grid
-  button.ios26-glass::after,
+  button.dw-control-surface::after,
 html[data-family="dream"]
   body
   main#top.dream-page.dream-image-cinema:not(#ring-b)
@@ -236,7 +236,7 @@ html[data-family="dream"]
   body
   main#top.dream-page.dream-image-cinema:not(#ring-b)
   .dream-character-grid
-  button.ios26-glass {
+  button.dw-control-surface {
   justify-items: center;
   overflow: visible;
   border-color: transparent;
@@ -249,7 +249,7 @@ html[data-family="dream"]
   body
   main#top.dream-page.dream-image-cinema:not(#ring-b)
   .dream-character-grid
-  button.ios26-glass
+  button.dw-control-surface
   > img {
   width: min(100% - 42px, 340px);
   height: auto;
@@ -397,7 +397,7 @@ html[data-family="dream"]
     body
     main#top.dream-page.dream-image-cinema:not(#ring-b)
     .dream-character-grid
-    button.ios26-glass:hover
+    button.dw-control-surface:hover
     > img {
     box-shadow:
       0 0 0 2px #f6dfa8,
@@ -411,7 +411,7 @@ html[data-family="dream"]
     body
     main#top.dream-page.dream-image-cinema:not(#ring-b)
     .dream-character-grid
-    button.ios26-glass:hover
+    button.dw-control-surface:hover
     .dream-character-copy {
     border-color: rgb(240 207 134 / 0.68);
     border-top-color: #fff2cc;
@@ -568,7 +568,7 @@ html[data-family="dream"]
     body
     main#top.dream-page.dream-image-cinema:not(#ring-b)
     .dream-character-grid
-    button.ios26-glass
+    button.dw-control-surface
     > img {
     transition:
       scale var(--ring-dur-bounce) var(--ring-spring-bounce),
@@ -580,7 +580,7 @@ html[data-family="dream"]
     body
     main#top.dream-page.dream-image-cinema:not(#ring-b)
     .dream-character-grid
-    button.ios26-glass
+    button.dw-control-surface
     .dream-character-copy {
     transition:
       translate var(--ring-dur-spring) var(--ring-spring),
@@ -592,7 +592,7 @@ html[data-family="dream"]
     body
     main#top.dream-page.dream-image-cinema:not(#ring-b)
     .dream-character-grid
-    button.ios26-glass:active
+    button.dw-control-surface:active
     > img {
     scale: 0.94;
     translate: 0 2px;
@@ -758,7 +758,7 @@ html[data-family="dream"]
     body
     main#top.dream-page.dream-image-cinema:not(#ring-b)
     .dream-character-grid
-    button.ios26-glass:hover
+    button.dw-control-surface:hover
     > img {
     scale: 1.065;
     translate: 0 -6px;
@@ -768,7 +768,7 @@ html[data-family="dream"]
     body
     main#top.dream-page.dream-image-cinema:not(#ring-b)
     .dream-character-grid
-    button.ios26-glass:hover
+    button.dw-control-surface:hover
     .dream-character-copy {
     translate: 0 -2px;
   }
@@ -777,7 +777,7 @@ html[data-family="dream"]
     body
     main#top.dream-page.dream-image-cinema:not(#ring-b)
     .dream-character-grid
-    button.ios26-glass:hover
+    button.dw-control-surface:hover
     .dream-cinema-record-link
     i,
   html[data-family="dream"]:not([data-world-effects="economy"])

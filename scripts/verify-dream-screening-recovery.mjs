@@ -37,6 +37,22 @@ async function open(page) {
 async function freshPage(name) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const page = await context.newPage();
+  if (name === "pending-scroll-unobserved") {
+    // Delay just the poster preloader. The trigger may be usable before
+    // the first visibility notification arrives on a busy page.
+    await page.addInitScript(() => {
+      const Observer = window.IntersectionObserver;
+      window.IntersectionObserver = class extends Observer {
+        observe(target) {
+          if (target.matches(".dream-poster-stage") && this.rootMargin.startsWith("80px")) {
+            window.__heldPosterObservation = true;
+            return;
+          }
+          super.observe(target);
+        }
+      };
+    });
+  }
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(new URL("/dream-chapter", base).href, { waitUntil: "domcontentloaded" });
@@ -52,7 +68,9 @@ async function closePage(test) {
 try {
   // Delay real first entry while the rest of the programme remains usable.
   // Tab also exercises a load failure arriving after the user moved on.
-  for (const intent of ["Escape", "Tab", "poster", "dossier", "summary", "scroll", "retry"]) {
+  for (const intent of [
+    "Escape", "Tab", "poster", "dossier", "summary", "scroll", "scroll-unobserved", "retry",
+  ]) {
     const test = await freshPage(`pending-${intent}`);
     const { page } = test;
     const trigger = page.locator(".dream-screening-trigger");
@@ -95,7 +113,10 @@ try {
         report.push({ scenario: test.name, passed: true });
         continue;
       }
-      if (intent === "scroll") {
+      if (intent === "scroll" || intent === "scroll-unobserved") {
+        if (intent === "scroll-unobserved") {
+          assert.ok(await page.evaluate(() => window.__heldPosterObservation));
+        }
         await page.mouse.wheel(0, 1700);
         await page.waitForFunction(
           () => document.querySelector(".dream-poster-stage").getBoundingClientRect().bottom < 0,

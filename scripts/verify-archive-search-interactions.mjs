@@ -9,6 +9,54 @@ const browser = await (engine === "webkit"
   ? webkit.launch()
   : chromium.launch({ channel: "chrome" }));
 
+async function openSelectorFromDock(page, root) {
+  const dock = root.locator(".dock-current");
+  if (iframeMode) {
+    // The fixed dock enters separately from its containing document.
+    // A 48px button can still be translated below the clip at this point.
+    await dock.evaluate(async (button) => {
+      let last;
+      for (let i = 0; i < 60; i++) {
+        await new Promise(requestAnimationFrame);
+        const rect = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        if (rect.top >= 0 && rect.bottom <= innerHeight && button.contains(hit) &&
+            last?.x === rect.x && last?.y === rect.y) return;
+        last = rect;
+      }
+      throw new Error("the current-form button did not settle inside the frame");
+    });
+    // A programmatic jump in the child can also move the parent. If that
+    // happens between pointerdown and pointerup the press straddles two
+    // documents. Require a stationary, exposed dock before the single click.
+    await page.locator("#form-archive-frame").evaluate(async (frame) => {
+      let previous = frame.getBoundingClientRect().top;
+      let steady = 0;
+      for (let i = 0; i < 60; i++) {
+        await new Promise(requestAnimationFrame);
+        const top = frame.getBoundingClientRect().top;
+        steady = top === previous ? steady + 1 : 0;
+        if (steady === 3) return;
+        previous = top;
+      }
+      throw new Error("archive frame did not stop moving");
+    });
+    const box = await dock.boundingBox();
+    assert.ok(box && box.width >= 44 && box.height >= 44);
+    const hit = await page.evaluate(({ x, y, width, height }) => {
+      const target = document.elementFromPoint(x + width / 2, y + height / 2);
+      return target?.id || target?.tagName || "outside";
+    }, box);
+    assert.equal(hit, "form-archive-frame", `exposed dock at ${JSON.stringify(box)}`);
+    assert.ok(await dock.evaluate((button) => {
+      const rect = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    }), "the centre of the dock must hit the current form");
+  }
+  await dock.click();
+  await root.locator(".selector-sheet-close").waitFor({ state: "visible" });
+}
+
 async function assertSelectionMarker(root) {
   const styles = await root.locator(".form-chip.is-selected .chip-mark").evaluate((marker) => {
     const style = getComputedStyle(marker);
@@ -157,7 +205,7 @@ try {
         await root
           .locator(".detail-toolbar")
           .evaluate((node) => node.scrollIntoView({ block: "start" }));
-        await root.locator(".dock-current").click();
+        await openSelectorFromDock(page, root);
         await page.waitForTimeout(100);
         assert.equal(
           await root
@@ -229,6 +277,15 @@ try {
       );
       const nextForm = archive === "saga" ? "last-multi" : "royal-wrath";
       assert.equal(await root.getAttribute("data-active-form"), nextForm);
+      await search.press("ArrowDown");
+      assert.equal(await candidates.first().evaluate((node) => node === document.activeElement), true);
+      await page.keyboard.press("ArrowRight");
+      assert.equal(
+        await candidates.nth(1).evaluate((node) => node === document.activeElement),
+        true,
+        "arrowing to the already displayed form still moves keyboard focus",
+      );
+      assert.equal(await root.getAttribute("data-active-form"), nextForm);
       await candidates.nth(1).press("ArrowLeft");
       assert.equal(
         await candidates.first().evaluate((node) => node === document.activeElement),
@@ -251,10 +308,10 @@ try {
         await root
           .locator(".detail-toolbar")
           .evaluate((node) => node.scrollIntoView({ block: "start" }));
-        await root.locator(".dock-current").click();
+        await openSelectorFromDock(page, root);
         await search.fill("does-not-exist-archival-form");
         await root.locator(".selector-sheet-close").click();
-        await root.locator(".dock-current").click();
+        await openSelectorFromDock(page, root);
         await page.waitForTimeout(100);
         assert.equal(
           await search.evaluate((node) => node === document.activeElement),
@@ -270,7 +327,28 @@ try {
       const beforeReset = await root.getAttribute("data-active-form");
       await search.fill("does-not-exist-archival-form");
       assert.equal(await candidates.count(), 0);
-      await root.locator(".selector-empty-reset").click();
+      if (iframeMode) {
+        // WebKit may scroll the containing document on focus. The footer
+        // must stay below the frame even before the reset is activated.
+        const clearance = await page.locator(".site-discussion").evaluate((footer) => {
+          const frame = document.getElementById("form-archive-frame");
+          return footer.getBoundingClientRect().top - frame.getBoundingClientRect().bottom;
+        });
+        assert.ok(clearance >= -0.5, `discussion intersects the archive by ${-clearance}px`);
+      }
+      const reset = root.locator(".selector-empty-reset");
+      const ink = await reset.evaluate((button) => {
+        const paint = getComputedStyle(button);
+        return {
+          color: paint.webkitTextFillColor || paint.color,
+          background: paint.backgroundImage,
+          height: button.getBoundingClientRect().height,
+        };
+      });
+      assert.equal(ink.color, "rgb(4, 18, 28)", "the luminous reset button keeps its dark label");
+      assert.match(ink.background, /linear-gradient/);
+      assert.ok(ink.height >= 44);
+      await reset.click();
       assert.equal(await search.inputValue(), "");
       assert.equal(await candidates.count(), archive === "saga" ? 22 : 9);
       assert.equal(await root.getAttribute("data-active-form"), beforeReset);

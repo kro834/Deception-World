@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { MIRAGE_BOOT_GATE_SCRIPT, MIRAGE_BOOT_KEY } from "../src/lib/mirage-boot-gate.js";
 import { prefersLightweightRendering } from "../src/lib/rendering-profile.js";
+import { menuGated } from "./helpers/menu-gate.mjs";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 const readCss = async () =>
@@ -171,13 +172,12 @@ test("scroll choreography binds to the document, never to a clipping panel", asy
     if (!/animation-timeline|view-timeline/.test(body)) continue;
     for (const part of splitSelectors(selector)) {
       const flat = part.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")");
-      for (const lock of [
-        ":not([data-side-menu-open])",
-        ":not([data-loading])",
-        ":not([data-dialog-open])",
-      ]) {
+      for (const lock of [":not([data-loading])", ":not([data-dialog-open])"]) {
         assert.ok(flat.includes(lock), `${part} lacks ${lock}`);
       }
+      // Owner 2026-12-17 (O5): under the side menu's lock the choreography
+      // stands down with the page branch the menu makes inert.
+      assert.ok(menuGated(flat), `${part} lacks the menu gate`);
       assert.doesNotMatch(flat, /data-rail-lock/, part);
     }
   }
@@ -291,7 +291,7 @@ test("ornaments never take input, and pinned controls are left alone", async () 
   assert.match(css, forcedThumb);
   assert.doesNotMatch(
     css.replace(forcedThumb, ""),
-    /ios-slide-open|liquid-selection-lens|liquid-rail-surface|rider-tabs|episode-pickup-plus/,
+    /ios-slide-open|rail-indicator|rail-track-fill|rider-tabs|episode-pickup-plus/,
   );
   for (const match of css.matchAll(/([^;{}]+)!important/g)) {
     assert.match(match[1], /^\s*(?:background|box-shadow):/, match[0]);

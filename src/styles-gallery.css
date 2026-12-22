@@ -1297,7 +1297,7 @@ html[data-route-cover] .gallery-arrival {
 }
 
 .gallery-image-status,
-.gallery-image-viewport > .gallery-image-error {
+.gallery-viewer-image > .gallery-image-error {
   position: absolute;
   inset: 0;
   display: grid;
@@ -1311,7 +1311,7 @@ html[data-route-cover] .gallery-arrival {
   pointer-events: none;
 }
 
-.gallery-image-viewport > .gallery-image-error {
+.gallery-viewer-image > .gallery-image-error {
   pointer-events: auto;
 }
 
@@ -1728,6 +1728,13 @@ html[data-route-cover] .gallery-arrival {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  /* Even this short transition delays the new scroll extent by one frame.
+     The first arrow after zoom must already pan the enlarged artwork. */
+  .gallery-image-viewport,
+  .gallery-image-canvas {
+    transition-property: none;
   }
 
   .gallery-work-hint {

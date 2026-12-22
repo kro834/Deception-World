@@ -217,9 +217,13 @@ export class RexonanceScrollSwarm {
     scale: number,
     share: number,
     ratio = 1.5,
+    continuousAir = false,
   ) {
     if (q <= scrollFlameAt(NANITE_FIRE_PHASES.materialStart) || q >= 0.86) return 0;
-    const groups = Math.floor(this.groups.length * Math.max(0, Math.min(1, share)));
+    const fraction = Math.max(0, Math.min(1, share));
+    const edge = continuousAir ? this.groups.length * 0.08 : 0;
+    const boundary = (this.groups.length + edge) * fraction;
+    const groups = Math.min(this.groups.length, Math.floor(boundary));
     const screen = this.screen;
     const grains = this.grains;
     // Nano pass (2026-11-21): a grain is a nanite cluster far below a
@@ -227,6 +231,11 @@ export class RexonanceScrollSwarm {
     // backing px per CSS px) and dimmer — a fine haze docking on the seam.
     const point = 1 / Math.max(0.05, scale * ratio);
     const minWidth = Math.min(1.2 / Math.max(0.05, scale), point);
+    const openingSpan = continuousAir ? 0.055 : 0.042;
+    const emergenceSpan = continuousAir ? 0.016 : 0.007;
+    const orbitScale = continuousAir ? 0.78 : 1;
+    const leadLimit = continuousAir ? 0.008 : 0.026;
+    const leadFraction = continuousAir ? 0.18 : 0.4;
     let live = 0;
     for (let g = 0; g < groups; g++) {
       const group = this.groups[g];
@@ -237,13 +246,14 @@ export class RexonanceScrollSwarm {
         for (let i = first; i < first + perFamily; i++) screen[i * facetStride + 2] = 0;
         continue;
       }
-      const open = ease(age / 0.042);
+      const budget = edge ? ease((boundary - g - 1) / edge) : 1;
+      const open = ease(age / openingSpan);
       const capture = Math.min(0.195, (land - group.birth) * 0.72);
       // Seat just ahead of the surface and let it take over at the same
       // mark. The hold follows scroll progress in both directions.
       // The visor stream must arrive with its metal; an early dock freezes
       // both cheeks in place while the bridge is still uncovered.
-      const lead = group.face ? 0 : Math.min(0.026, capture * 0.4);
+      const lead = group.face ? 0 : Math.min(leadLimit, capture * leadFraction);
       const dock = ease(1 - (land - lead - q) / (capture - lead));
       const facetAngle = group.seamAngle * dock;
       group.facetCos = Math.cos(facetAngle);
@@ -253,8 +263,8 @@ export class RexonanceScrollSwarm {
         sin = Math.sin(angle);
       // Eject, bank around the body in depth, then peel off the flank. The
       // whole school turns before its grains fan out along the seam.
-      const coast = Math.min(age, 0.04) * (1 - open);
-      const radius = group.radius + 76 * cos;
+      const coast = (continuousAir ? age : Math.min(age, 0.04)) * (1 - open);
+      const radius = (group.radius + 76 * cos) * orbitScale;
       const orbitX = axis + group.side * radius;
       const orbitY = group.y * 0.38 + group.targetY * 0.62 + sin * 122;
       const startX = group.x + group.vx * coast;
@@ -267,13 +277,15 @@ export class RexonanceScrollSwarm {
         ? eyeX + group.side * 49
         : group.targetX + group.side * (78 + 50 * group.drift);
       const gateY = group.face ? eyeY + 39 : group.targetY + 96 * cos;
+      const emergence = ease(age / emergenceSpan);
+      const visorHeight = group.face ? 9 : 20;
       for (let i = first; i < first + perFamily; i++) {
         const a = i * grainStride,
           b = i * facetStride;
         const lag = grains[a + 4];
         const fadeStart = land - 0.004 * lag;
         const fade = ease((q - fadeStart) / (land + dockHold - fadeStart));
-        const presence = ease(age / 0.007) * (1 - fade);
+        const presence = emergence * (1 - fade);
         const approach = dock * (1 - 0.65 * lag * (1 - dock));
         const free = 1 - approach;
         const spread = free * (0.12 + 1.18 * open);
@@ -295,15 +307,30 @@ export class RexonanceScrollSwarm {
           fork * cos;
         // Protect the unlit visor and the stationary reactor disc throughout
         // flight. Grains on their outskirts can still trace the real seam.
-        const behind =
-          (sin < -0.24 && approach < 0.75) ||
-          (px - axis) ** 2 + (py - coreY) ** 2 < 38 ** 2 ||
-          ((px - eyeX) / 39) ** 2 + ((py - eyeY) / (group.face ? 9 : 20)) ** 2 < 1;
-        const width =
-          Math.min(point, Math.max(minWidth, grains[a + 5] * (behind ? 0.7 : 1))) * presence;
         screen[b] = px;
         screen[b + 1] = py;
-        screen[b + 2] = width < 0.25 ? 0 : behind ? -width : width;
+        if (continuousAir) {
+          // Fade through the silhouette's depth plane. The grain stays in
+          // one of the six batches and never appears on the visor or core.
+          const depth = sin + 0.24 + 1.0 * ease((approach - 0.5) / 0.45);
+          const near = depth >= 0;
+          const guard = near
+            ? ease(((px - axis) ** 2 + (py - coreY) ** 2 - 38 ** 2) / (54 ** 2 - 38 ** 2)) *
+              ease((((px - eyeX) / 39) ** 2 + ((py - eyeY) / visorHeight) ** 2 - 1) / 0.75)
+            : 1;
+          const light = presence * budget * guard * ease(Math.abs(depth) / 0.54);
+          const size = Math.min(point, Math.max(minWidth * 0.65, grains[a + 5] * 0.48));
+          const radius = size * Math.sqrt(light);
+          screen[b + 2] = near ? radius : -radius;
+        } else {
+          const behind =
+            (sin < -0.24 && approach < 0.75) ||
+            (px - axis) ** 2 + (py - coreY) ** 2 < 38 ** 2 ||
+            ((px - eyeX) / 39) ** 2 + ((py - eyeY) / visorHeight) ** 2 < 1;
+          const size =
+            Math.min(point, Math.max(minWidth, grains[a + 5] * (behind ? 0.7 : 1))) * presence;
+          screen[b + 2] = size < 0.25 ? 0 : behind ? -size : size;
+        }
         if (screen[b + 2]) live++;
       }
     }
@@ -311,7 +338,7 @@ export class RexonanceScrollSwarm {
     for (let side = 0; side < 2; side++) {
       const context = side ? front : back;
       context.globalCompositeOperation = "source-over";
-      context.globalAlpha = side ? 0.62 : 0.36;
+      context.globalAlpha = continuousAir ? (side ? 0.39 : 0.27) : (side ? 0.62 : 0.36);
       for (let tone = 0; tone < colours.length; tone++) {
         context.beginPath();
         for (let g = 0; g < groups; g++) {

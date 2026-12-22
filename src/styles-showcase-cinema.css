@@ -444,11 +444,9 @@ html[data-world-effects="economy"] .rxs-page.rxs-page .rxs-section-heading::befo
    a zero duration in the shorthand would collapse the range into a step. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .rxs-page.rxs-page[data-motion-ready="true"]
-      .rxs-section-heading::before {
+      .rxs-section-heading:not([inert], [inert] *)::before {
       animation-name: sx-numeral;
       animation-duration: auto;
       animation-timing-function: var(--sx-out);

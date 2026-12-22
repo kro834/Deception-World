@@ -145,7 +145,10 @@ export function getInquiryStop(
   pathname: string,
 ): InquiryStop | undefined {
   if (!guide || typeof pathname !== "string") return undefined;
-  return guide.stops.find((stop) => stop.to === pathname);
+  // Back can restore the reader's spelling of an episode URL. Compare to
+  // the exact published stop without changing this history entry.
+  const path = /^\/world\/ep\//i.test(pathname) ? pathname.toLowerCase().replace(/\/$/, "") : pathname;
+  return guide.stops.find((stop) => stop.to === path);
 }
 
 export function inquiryHref(guideId: InquiryGuideId, stop: InquiryStop): string {

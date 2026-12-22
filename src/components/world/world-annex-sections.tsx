@@ -180,7 +180,9 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
       }
       if (event.altKey || !SCROLL_KEYS.has(event.key)) return;
       const edPageJump =
-        pendingAnchor.current?.id === "ed" && (event.key === "Home" || event.key === "End");
+        pendingAnchor.current?.id === "ed" &&
+        (event.key === "Home" || event.key === "End" ||
+          (event.metaKey && (event.key === "ArrowUp" || event.key === "ArrowDown")));
       if (!edPageJump && (event.ctrlKey || event.metaKey)) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;

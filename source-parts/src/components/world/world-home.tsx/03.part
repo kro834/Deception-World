@@ -22,7 +22,7 @@
   const pickupRail = useRef<HTMLDivElement>(null);
   const pickupCloseTimer = useRef<number | null>(null);
   const cancelColumnPickupScrollReset = useRef<(() => void) | null>(null);
-  const cancelPickupGlass = useRef<(() => void) | null>(null);
+  const cancelPickupRails = useRef<(() => void) | null>(null);
   const shuffleTimers = useRef<number[]>([]);
   const shuffleActive = useRef(false);
   const shuffleRunId = useRef(0);
@@ -327,13 +327,13 @@
       revealRiderPanel();
     });
     const off4 = bindRail(pickupRail.current, setColumnTab);
-    const disposeGlass = bootLiquidGlassAfterPaint();
+    const disposeRails = bootRailsAfterPaint();
     return () => {
       off1();
       off2();
       off3();
       off4();
-      disposeGlass();
+      disposeRails();
     };
   }, [selectRider, revealRiderPanel]);
 

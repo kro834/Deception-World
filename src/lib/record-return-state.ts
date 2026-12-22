@@ -1,9 +1,10 @@
 import { isSearchCategory } from "./search-categories.ts";
 import { validateLibraryBrowseSearch } from "./library-browse-state.ts";
 import { isWorldEpisodePath, readEpisodeSceneJourney } from "./episode-scene-paths.ts";
+import { RECORD_RETURN_KEY } from "./reading-return-keys.js";
 
 /** A small, tab-local reading journey. Never imports the full search index. */
-export const RECORD_RETURN_KEY = "dw-record-return-v1";
+export { RECORD_RETURN_KEY };
 export const RECORD_RETURN_LIFETIME = 30 * 60_000;
 export const RECORD_RETURN_PENDING = 15_000;
 
@@ -228,13 +229,17 @@ export function advanceRecordReturn(
     return { context: null };
   if (!opening && context.phase === "leaving" && now - context.createdAt >= RECORD_RETURN_PENDING)
     return { context: null };
-  if (matchesRecordReturnTarget(context, location))
+  if (matchesRecordReturnTarget(context, location)) {
+    // Only a history traversal can revive the old reading entry. Opening
+    // this record again from the list starts a fresh "leaving" capture.
+    if (context.phase === "source" && !traversal) return { context: null };
     return {
       context:
         context.phase === "reading" || context.phase === "returning"
           ? context
           : { ...context, phase: "reading" },
     };
+  }
   if (context.phase === "leaving" && matchesRecordReturnSource(context.source, location))
     return { context };
   // A scene opened from search can visit a dossier or the event map and
@@ -355,17 +360,25 @@ export function clearRecordReturn() {
 export function beginRecordReturn() {
   if (snapshot?.phase === "reading") publish({ ...snapshot, phase: "returning" });
 }
+
+export function cancelRecordReturn(request: RecordReturnContext) {
+  if (snapshot === request && request.phase === "returning")
+    publish({ ...request, phase: "reading" });
+}
+
 // The history entry index of the last reconciled location in this document.
 let lastEntryIndex: number | undefined;
 let reconciled = false;
 
 /** Whether this arrival moved through existing history instead of adding to it. */
-function arrivedByTraversal(location: RecordReturnLocation) {
+function arrivedByTraversal(location: RecordReturnLocation, traversedKey?: string) {
   const index = object(location.state) ? location.state.__TSR_index : undefined;
   const previous = lastEntryIndex;
   const first = !reconciled;
   reconciled = true;
   lastEntryIndex = typeof index === "number" ? index : undefined;
+  if (traversedKey && object(location.state) && location.state.__TSR_key === traversedKey)
+    return true;
   if (first) {
     // A document load: Back from another document, or a new visit.
     try {
@@ -381,13 +394,13 @@ function arrivedByTraversal(location: RecordReturnLocation) {
   return index < previous;
 }
 
-export function reconcileRecordReturn(location: RecordReturnLocation) {
+export function reconcileRecordReturn(location: RecordReturnLocation, traversedKey?: string) {
   const result = advanceRecordReturn(
     snapshot,
     location,
     Date.now(),
     opening?.context === snapshot,
-    arrivedByTraversal(location),
+    arrivedByTraversal(location, traversedKey),
   );
   publish(result.context);
   return result.restore;

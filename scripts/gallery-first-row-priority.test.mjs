@@ -301,3 +301,116 @@ test("hash restoration and unstable layout retain native lazy auto sizing", () =
     else globalThis.getComputedStyle = previous;
   }
 });
+
+function earlyGridSelection() {
+  const view = new EventTarget();
+  const doc = Object.assign(new EventTarget(), { readyState: "loading", hidden: false });
+  const timers = new Map();
+  const assignments = [];
+  let tick = 0;
+  Object.assign(view, {
+    location: {
+      pathname: "/gallery", origin: "https://example.test", href: "https://example.test/gallery",
+      assign: (href) => assignments.push(href),
+    },
+    setTimeout(callback) { timers.set(++tick, callback); return tick; },
+    clearTimeout(id) { timers.delete(id); },
+  });
+  class Item {
+    constructor(id) {
+      this.dataset = { galleryArtwork: id };
+      this.origin = view.location.origin;
+      this.pathname = "/gallery/" + id + "-1024.webp";
+      this.href = this.origin + this.pathname;
+      this.isConnected = true;
+      this.target = "";
+    }
+    closest(selector) {
+      return [".gallery-grid a.gallery-work-open", "[data-gallery-artwork]"].includes(selector)
+        ? this : null;
+    }
+    hasAttribute(name) { return name === "download" && this.download; }
+  }
+  let handler;
+  const add = doc.addEventListener.bind(doc);
+  doc.addEventListener = (type, callback, options) => {
+    if (type === "click") handler = callback;
+    add(type, callback, options);
+  };
+  runInNewContext(galleryFirstRowPriorityBridgeScript(), {
+    window: view, document: doc, Element: Item, URL, AbortController,
+  });
+  return {
+    view, doc, timers, assignments, Item,
+    pick(opener, extras = {}) {
+      let prevented = 0, stopped = 0;
+      handler({
+        button: 0, detail: 1, target: opener, isTrusted: true,
+        preventDefault() { prevented++; },
+        stopImmediatePropagation() { stopped++; },
+        ...extras,
+      });
+      return [prevented, stopped];
+    },
+    take: () => view.__galleryFirstRowPriorityController.handoff(),
+    expire() { for (const cb of [...timers.values()]) cb(); },
+  };
+}
+
+test("a streamed grid keeps only the most recent plain tap or keyboard choice for the viewer", () => {
+  for (const detail of [0, 1]) {
+    const ui = earlyGridSelection();
+    const item = new ui.Item("g02");
+    assert.deepEqual(ui.pick(new ui.Item("g01")), [1, 1]);
+    assert.deepEqual(ui.pick(item, { detail }), [1, 1]);
+    assert.equal(ui.timers.size, 1);
+    const claimed = ui.take();
+    assert.equal(claimed?.opener, item);
+    assert.equal(claimed.id, "g02");
+    assert.equal(claimed.keyboard, detail === 0);
+    assert.equal(ui.take(), undefined);
+    assert.equal(ui.timers.size, 0);
+    ui.expire();
+    assert.deepEqual(ui.assignments, []);
+    assert.deepEqual(ui.pick(item), [0, 0]);
+  }
+});
+
+test("modifier clicks, downloads, outside URLs and shared viewer entries stay native before hydration", () => {
+  const ui = earlyGridSelection();
+  for (const flags of [
+    { metaKey: true }, { ctrlKey: true }, { altKey: true }, { shiftKey: true },
+    { button: 1 }, { defaultPrevented: true }, { isTrusted: false },
+  ]) assert.deepEqual(ui.pick(new ui.Item("g02"), flags), [0, 0]);
+  for (const attr of [
+    { target: "_blank" }, { download: true }, { origin: "https://else.test" },
+    { pathname: "/gallery/g01-1024.webp" }, { pathname: "/gallery/g02-not-a-size.webp" },
+    { hash: "#other" }, { search: "?other=1" },
+  ])
+    assert.deepEqual(ui.pick(Object.assign(new ui.Item("g02"), attr)), [0, 0]);
+  assert.deepEqual(ui.pick(new ui.Item("u-1234")), [0, 0]);
+  ui.view.location.href += "?work=g01";
+  assert.deepEqual(ui.pick(new ui.Item("g02")), [0, 0]);
+  assert.equal(ui.take(), undefined);
+  assert.equal(ui.timers.size, 0);
+});
+
+test("an abandoned early artwork never opens late, but a failed start retains the native image fallback", () => {
+  for (const change of ["Escape", "Tab", "popstate", "pagehide", "hashchange", "visibilitychange",
+    "wheel", "pointerdown", "replaced", "detached", "other location", "startup stalled"]) {
+    const ui = earlyGridSelection();
+    const item = new ui.Item("g02");
+    assert.deepEqual(ui.pick(item), [1, 1]);
+    if (change === "Escape" || change === "Tab")
+      ui.view.dispatchEvent(Object.assign(new Event("keydown"), { key: change }));
+    else if (change === "replaced") item.href = "https://example.test/gallery/g03-1536.webp";
+    else if (change === "detached") item.isConnected = false;
+    else if (change === "other location") ui.view.location.href += "#top";
+    else if (change === "visibilitychange") ui.doc.dispatchEvent(new Event(change));
+    else if (change !== "startup stalled") ui.view.dispatchEvent(new Event(change));
+    ui.expire();
+    assert.deepEqual(ui.assignments, change === "startup stalled" ? [item.href] : [], change);
+    assert.equal(ui.take(), undefined);
+    assert.equal(ui.timers.size, 0);
+  }
+});

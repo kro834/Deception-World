@@ -1,3 +1,6 @@
+import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
+import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
+import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
 import { SHARED_UNDERSUIT_DELIVERIES } from "./shared-undersuit-deliveries.mjs";
 import { TELOBOROS_DELIVERIES } from "./teloboros-deliveries.mjs";
@@ -344,9 +347,14 @@ export async function verifyPublicDeployment({
       });
       for (const asset of identity.assets) {
         if (
-          (!NANITE_FORGE_DELIVERIES.includes(asset.path) &&
+          (asset.path !== REXONANCE_PRISM_DRIVER &&
+            asset.path !== REXONANCE_PRISM_FIGURE &&
+            asset.path !== REXONANCE_PRISM_ARRIVAL &&
+            !NANITE_FORGE_DELIVERIES.includes(asset.path) &&
             !TELOBOROS_DELIVERIES.includes(asset.path) &&
             !SHARED_UNDERSUIT_DELIVERIES.includes(asset.path) &&
+            !SAGA_RIDER_PORTRAIT_DELIVERIES.includes(asset.path) &&
+            !REXONANCE_PORTRAIT_DELIVERIES.includes(asset.path) &&
             asset.path !== "/far-from-fire-20261118/plumes.webp" &&
             asset.path !== "/far-from-exhibit-20261119/forms.webp" &&
             asset.path !== "/far-from-exhibit-20261119/core.webp" &&

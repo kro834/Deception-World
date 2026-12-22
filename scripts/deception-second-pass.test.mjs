@@ -85,7 +85,7 @@ test("the menu's SYSTEM group drops its codes under 431px, without :has()", () =
 test("the files' menu trigger is square from the first paint (root sheet, same 4px)", () => {
   assert.match(
     chrome,
-    /html body \.detail-topbar-actions > \.side-panel-trigger\.ios26-glass \{ border-radius: 4px; background: rgb\(4 8 15 \/ 92%\) !important;/,
+    /html body \.detail-topbar-actions > \.side-panel-trigger\.dw-control-surface \{ border-radius: 4px; background: rgb\(4 8 15 \/ 92%\) !important;/,
   );
 });
 

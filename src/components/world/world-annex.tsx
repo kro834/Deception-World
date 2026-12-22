@@ -384,6 +384,7 @@ export function CastFiles() {
                   to={entry.to}
                   search={CAST_ROSTER_SEARCH}
                   assets={DOSSIER_ASSETS.get(entry.to) ?? []}
+                  hash={entry.dossierHash}
                   beforeNavigate={() => rememberOpener(entry.id)}
                   aria-label={`${entry.name}の個別資料を開く`}
                 >

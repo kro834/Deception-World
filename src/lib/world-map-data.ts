@@ -405,6 +405,7 @@ export function filterMapNodes(query: string, kind: string) {
   });
 }
 export { clipMapQuery };
+export { readMapQuery } from "./world-map-search.ts";
 export function validateMapSearch(search: Record<string, unknown>) {
   // Resolve a dossier at this route boundary, so shared navigation never imports
   // the graph's story datasets into every dossier bundle.
@@ -851,3 +852,39 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
     }),
   ),
 ];
+
+export function filterMapTimelineEras(
+  query: string,
+  kind: MapKind | "all",
+  matchingNodes: readonly MapNode[],
+) {
+  const filtering = Boolean(query.trim()) || kind !== "all";
+  const terms = kind === "all" ? recordQueryWords(query) : [];
+  // Story references must still match the numbered records attached to the era.
+  const matchEraText = terms.length > 0 && terms.every(({ reference }) => !reference);
+  const byId = new Map(matchingNodes.map((node) => [node.id, node]));
+  const resolveNodes = (ids: readonly string[]) => {
+    const nodes: MapNode[] = [];
+    for (const id of new Set(ids)) {
+      const node = byId.get(id);
+      if (node) nodes.push(node);
+    }
+    return nodes;
+  };
+
+  return WORLD_MAP_TIMELINE_ERAS.flatMap((era) => {
+    const nodes = resolveNodes(era.nodeIds);
+    const fronts = era.fronts
+      ?.map((front) => ({ ...front, nodes: resolveNodes(front.nodeIds) }))
+      .filter((front) => !filtering || front.nodes.length > 0);
+    if (!filtering || nodes.length > 0 || (fronts?.length ?? 0) > 0)
+      return [{ ...era, nodes, fronts }];
+    if (matchEraText) {
+      const text = `${era.period} ${era.title} ${era.summary} ${era.kicker}`
+        .normalize("NFKC")
+        .toLocaleLowerCase("ja");
+      if (terms.every((term) => text.includes(term.text))) return [{ ...era, nodes, fronts }];
+    }
+    return [];
+  });
+}

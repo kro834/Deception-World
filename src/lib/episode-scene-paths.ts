@@ -17,7 +17,21 @@ export function isWorldEpisodeSceneId(hash: string) {
   return /^ep-scene-(?:0[1-9]|[1-9]\d+)$/.test(hash);
 }
 
-export type EpisodeSceneOrigin = { pathname: string; hash: string };
+export type EpisodeSceneOrigin = { pathname: string; hash: string; guide?: string };
+
+export function makeEpisodeSceneOrigin(
+  pathname: string,
+  hash: string,
+  search: Record<string, unknown>,
+): EpisodeSceneOrigin {
+  // Carry only an unambiguous candidate. The lazy return UI checks whether
+  // this guide actually visits the origin before building its link.
+  const { guide } = search;
+  return typeof guide === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(guide)
+    ? { pathname, hash, guide }
+    : { pathname, hash };
+}
+
 type SceneDestination = { pathname: string; hash: string; node?: string };
 
 export type EpisodeSceneJourney = {

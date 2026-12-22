@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { GALLERY_DETAIL } from "./gallery-detail-assets";
 import { galleryDetailPlan } from "./gallery-image-delivery";
 import type { GalleryImageViewport } from "./gallery-viewer-state";
+import { attachGalleryViewerImage } from "./gallery-viewer-image-owner";
 
 export function GalleryDetailTiles({
   viewport,
@@ -49,7 +50,10 @@ export function GalleryDetailTiles({
           height={tile.height}
           decoding="async"
           draggable={false}
-          onError={onFallback}
+          ref={attachGalleryViewerImage}
+          onError={(event) => {
+            if (event.currentTarget.isConnected) onFallback();
+          }}
           style={{
             left: `${(tile.left / GALLERY_DETAIL.width) * 100}%`,
             top: `${(tile.top / GALLERY_DETAIL.height) * 100}%`,

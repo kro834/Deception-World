@@ -259,7 +259,7 @@ test("reset and lock are available to cancel image work while shuffle is busy", 
   assert.match(source, /const requestPoster = async[\s\S]*?cancelPosterShuffle\(\);/);
   assert.match(source, /const requestPoster = async[\s\S]*?await goPoster\(next/);
   const lock = home.slice(
-    home.indexOf('"poster-lock ios26-glass is-locked"'),
+    home.indexOf('"poster-lock dw-control-surface is-locked"'),
     home.indexOf("<output"),
   );
   assert.doesNotMatch(lock, /disabled=\{shuffling\}/);

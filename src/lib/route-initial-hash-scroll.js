@@ -56,10 +56,15 @@ function installInitialHashScroll(environment) {
 // The initial layout effect and the router's first onRendered callback can
 // arrive in either order. Stop listening at the first and share its decision.
 let readHref;
+let readEntryKey;
 export function preserveInitialHashScroll(environment = globalThis.window) {
   if (!environment) return false;
-  readHref ??= environment.__dwTakeInitialHashScroll?.() ?? "";
-  return !!readHref && readHref === environment.location.href;
+  const entryKey = environment.history?.state?.__TSR_key;
+  if (readHref === undefined) {
+    readHref = environment.__dwTakeInitialHashScroll?.() ?? "";
+    readEntryKey = entryKey;
+  }
+  return !!readHref && readHref === environment.location.href && readEntryKey === entryKey;
 }
 
 // Only the server needs the listener setup. The client reads the result.

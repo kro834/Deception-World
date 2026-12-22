@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import postcss from "postcss";
-import { specificity } from "./glass-selector-buckets.mjs";
 
 function forcedRules(file) {
   const sheet = postcss.parse(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"));
@@ -52,15 +51,6 @@ test("both selected counts use the same system pair even in a dark scheme", () =
 });
 
 test("the selection has a border and only keyboard focus adds the outer ring", () => {
-  const glass = forcedRules("styles-liquid-glass-controls.css").find(({ selector }) =>
-    selector.includes("[data-lg-seg-current]"),
-  );
-  // The library's normal outline must beat the glass pill but yield to :focus-visible.
-  assert.doesNotMatch(glass.styles.outline, /!important/);
-  const a = specificity(pressed.selector);
-  const b = specificity(glass.selector);
-  const first = a.findIndex((value, i) => value !== b[i]);
-  assert.ok(a[first] > b[first]);
   assert.equal(pressed.styles.border, "2px solid Highlight !important");
   assert.equal(pressed.styles.outline, "none");
   assert.equal(pressed.styles["outline-offset"], "3px");

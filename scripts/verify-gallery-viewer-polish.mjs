@@ -11,11 +11,71 @@ const nextNavigationWork = GALLERY_ARTWORKS[20];
 const results = [];
 await mkdir(output, { recursive: true });
 
+// At 320px the selected file is 480w, but both the fallback src and the
+// requested zoom are 900w. Hold the 900w response to inspect the handoff.
+async function checkResponsiveZoom(browser, engine) {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 740 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
+  });
+  const sample = GALLERY_ARTWORKS.find((entry) => entry.id === "g03");
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  let zooming = false;
+  try {
+    await page.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== new URL(base).origin) return route.abort();
+      if (zooming && url.pathname === sample.medium) await gate;
+      await route.continue();
+    });
+    await page.goto(`${base}/gallery?work=${sample.id}`, { waitUntil: "domcontentloaded" });
+    const fit = page.locator('.gallery-viewer[open] .gallery-image-full[data-ready="true"]');
+    await fit.waitFor();
+    const original = await fit.elementHandle();
+    const selected = await original.evaluate((image) => image.currentSrc);
+    assert.notEqual(new URL(selected).pathname, sample.medium);
+    zooming = true;
+    const requested = page.waitForRequest((r) => new URL(r.url()).pathname === sample.medium);
+    await page.getByRole("button", { name: "2倍で鑑賞", exact: true }).tap();
+    await requested;
+    const kept = await original.evaluate(async (image, previous) => {
+      for (let i = 0; i < 6; i++) {
+        await new Promise(requestAnimationFrame);
+        const box = image.getBoundingClientRect();
+        const viewport = image.closest(".gallery-image-viewport")?.getBoundingClientRect();
+        if (!image.isConnected || !image.complete || !image.naturalWidth ||
+            image.currentSrc !== previous || getComputedStyle(image).opacity !== "1" ||
+            !viewport || box.width < viewport.width * 1.9 ||
+            Math.abs(box.top + box.height / 2 - viewport.top - viewport.height / 2) > 2)
+          return false;
+      }
+      return true;
+    }, selected);
+    assert.equal(kept, true, "every pending zoom frame keeps the fitted artwork centered");
+    const message = await page.locator(".gallery-image-status").boundingBox();
+    const windowBox = await page.locator(".gallery-image-viewport").boundingBox();
+    assert.ok(message && windowBox && message.x >= windowBox.x &&
+      message.x + message.width <= windowBox.x + windowBox.width &&
+      message.y >= windowBox.y && message.y + message.height <= windowBox.y + windowBox.height,
+      "the pending zoom message must not pan off the edge");
+    release();
+    await fit.waitFor();
+    assert.equal(await fit.evaluate((img) => new URL(img.currentSrc).pathname), sample.medium);
+    assert.equal(await original.evaluate((img) => img.isConnected), false);
+    await original.dispose();
+    console.log(`${engine} 320px: responsive preview stayed visible through zoom`);
+  } finally {
+    release();
+    await page.close();
+  }
+}
+
 for (const engine of ["chromium", "webkit"]) {
   const browser = await (engine === "webkit"
     ? webkit.launch()
     : chromium.launch({ channel: "chrome" }));
   try {
+    await checkResponsiveZoom(browser, engine);
     for (const width of [320, 834]) {
       const context = await browser.newContext({
         viewport: { width, height: 844 },
@@ -245,6 +305,19 @@ for (const engine of ["chromium", "webkit"]) {
               .locator(".gallery-image-viewport")
               .evaluate((node) => node === document.activeElement),
           );
+          // Focus starts on a programmatically focusable image. Walk the
+          // neighbouring controls before returning focus to await the retry.
+          const heldViewport = recoveryPage.locator(".gallery-image-viewport");
+          for (const [key, selector] of [
+            ["Tab", '.gallery-viewer-stage button[aria-label$="のコメントを開く"]'],
+            ["Shift+Tab", ".gallery-viewer-tools > summary"],
+          ]) {
+            await recoveryPage.keyboard.press(key);
+            assert.ok(await recoveryPage.locator(selector).first().evaluate(
+              (node) => node === document.activeElement,
+            ), `${key} continues from the retry viewport`);
+            await heldViewport.focus();
+          }
           release();
           await retry.waitFor();
           assert.ok(await retry.evaluate((node) => node === document.activeElement));

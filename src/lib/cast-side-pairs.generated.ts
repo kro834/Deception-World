@@ -74,7 +74,7 @@ export const CAST_SIDE_RIDERS = {
         "img": "/saga-extreme-ultra-20261006.jpeg"
       },
       {
-        "img": "/rider-rexonance-saga-pickup-20260922.webp",
+        "img": "/rider-rexonance-saga-pickup-20261221.webp",
         "featured": true
       }
     ],

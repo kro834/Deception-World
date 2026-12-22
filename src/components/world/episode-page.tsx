@@ -1,4 +1,5 @@
 import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion-shell";
+import { retireEpisodePictureReturn } from "@/components/discussion/discussion-anchor";
 import { DISCUSSION_EPISODE_TARGET, discussionEpisodeImage } from "@/lib/discussion/contract";
 import {
   Fragment,
@@ -11,9 +12,10 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
-import { useRouter, useRouterState } from "@tanstack/react-router";
+import { useElementScrollRestoration, useRouter, useRouterState } from "@tanstack/react-router";
 import { episodeReadingHistory } from "@/lib/episode-reading-history";
 import { EPISODE_CHAPTERS } from "@/lib/menu-page-context";
+import { withWordBreaks } from "@/lib/name-breaks";
 import { isWorldEpisodeSceneId } from "@/lib/episode-scene-paths";
 import {
   EARLY_EPISODE_SCENE_LINK_SCRIPT,
@@ -24,11 +26,13 @@ import {
 import { episodeScene } from "./episode-scenes";
 import { EpisodeSceneIndex, EpisodeSceneReferences } from "./episode-scene-navigation";
 import { GuardedLink } from "@/components/load-gate";
-import { episodeThumbnail } from "@/lib/thumbnail-images";
+import { episodeHeroImage, episodeThumbnail } from "@/lib/thumbnail-images";
 import { dossierImage } from "@/lib/dossier-images";
 import { watchArtworkStage } from "@/lib/artwork-stage-gestures";
 import { useImageRecovery } from "@/lib/image-recovery";
+import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import { castTurn, type CastPair } from "@/lib/cast-side-pairs";
+import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { CastTurnCard } from "@/components/turn-card/turn-face";
 import { CastTurnEdge } from "@/components/turn-card/turn-edges";
 import { useTurnGroup } from "@/components/turn-card/use-turn-group";
@@ -50,6 +54,8 @@ import {
   type EpisodePage as EpisodePageData,
 } from "./episode-pages-data";
 
+const EPISODE_BRAND = "DECEPTION WORLD";
+
 // Story stills and cast portraits ship as full JPEGs with a lighter
 // "-delivery.webp" copy beside them. Offer that copy as a single-candidate
 // srcSet (src stays the JPEG, which the discussion layer reads), and skip the
@@ -65,17 +71,21 @@ function EpisodeTitle({ page }: { page: EpisodePageData }) {
 
 /**
  * Switch stills through thumbnail tabs, the arrow keys, or the side buttons.
+ * `showLabel={false}` prints no caption text under the picture: the labels stay
+ * as the tabs' and the picture's accessible names only.
  */
 function GlimpseSwitcher({
   glimpses,
   label,
   fullFrame = false,
+  showLabel = true,
   discussionEnabled = false,
   initialIndex = 0,
 }: {
   glimpses: readonly EpisodeGlimpse[];
   label: string;
   fullFrame?: boolean;
+  showLabel?: boolean;
   discussionEnabled?: boolean;
   initialIndex?: number;
 }) {
@@ -116,10 +126,12 @@ function GlimpseSwitcher({
     const preview = () => {
       if (!thumb.naturalWidth || picture.naturalWidth) return;
       stage.style.setProperty("--ep-preview", 'url("' + thumb.currentSrc + '")');
+      stage.style.setProperty("--ep-preview-position", picture.style.objectPosition);
       stage.dataset.preview = "";
     };
     const clear = () => {
       stage.style.removeProperty("--ep-preview");
+      stage.style.removeProperty("--ep-preview-position");
       delete stage.dataset.preview;
     };
     preview();
@@ -147,15 +159,24 @@ function GlimpseSwitcher({
   }, [discussionEnabled, glimpses]);
   const count = glimpses.length;
   const showTabs = count > 1 || !fullFrame;
-  const go = (next: number) => setIndex((next + count) % count);
+  const chooseStill = (next: number) => {
+    retireEpisodePictureReturn(window);
+    setIndex(next);
+  };
+  // The step buttons and a swipe change the picture while focus stays where
+  // it was, so the new picture is announced: its label and its place.
+  // Tabs announce themselves and write nothing here.
+  const [announced, setAnnounced] = useState("");
+  const go = (next: number) => {
+    const target = (next + count) % count;
+    chooseStill(target);
+    setAnnounced(`${glimpses[target].label} ${target + 1} / ${count}`);
+  };
   const stageRef = useRef<HTMLDivElement>(null);
   useEffect(
-    () =>
-      watchArtworkStage(
-        stageRef.current,
-        count > 1 ? (step) => setIndex((index + step + count) % count) : null,
-      ),
-    [count, index],
+    () => watchArtworkStage(stageRef.current, count > 1 ? (step) => go(index + step) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- go is rebuilt on every render from these.
+    [count, glimpses, index],
   );
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -171,7 +192,7 @@ function GlimpseSwitcher({
     if (next == null) return;
     event.preventDefault();
     const target = (next + count) % count;
-    setIndex(target);
+    chooseStill(target);
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[target]?.focus();
   };
 
@@ -195,11 +216,17 @@ function GlimpseSwitcher({
               aria-controls={`${baseId}-panel`}
               tabIndex={i === index ? 0 : -1}
               className={i === index ? "is-active" : undefined}
-              onClick={() => setIndex(i)}
+              onClick={(event) => event.isTrusted ? chooseStill(i) : setIndex(i)}
             >
               <img
                 src={glimpse.thumbnail ?? glimpse.src}
                 {...(glimpse.thumbnail ? {} : lightStill(glimpse.src))}
+                onError={!fullFrame && glimpse.thumbnail ? (event) => {
+                  const tab = event.currentTarget;
+                  if (tab.isConnected && navigator.onLine !== false &&
+                      tab.getAttribute("src")?.split("?")[0] === glimpse.thumbnail)
+                    tab.src = lightStill(glimpse.src).srcSet ?? glimpse.src;
+                } : undefined}
                 alt=""
                 width={glimpse.width}
                 height={glimpse.height}
@@ -232,14 +259,16 @@ function GlimpseSwitcher({
           loading="lazy"
           decoding="async"
         />
-        <p className={`ep-glimpse-caption${imageDiscussion ? " discussion-still-caption" : ""}`}>
-          {showTabs ? (
-            <span>
-              {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-            </span>
-          ) : null}
-          {current.label}
-        </p>
+        {showTabs || showLabel ? (
+          <p className={`ep-glimpse-caption${imageDiscussion ? " discussion-still-caption" : ""}`}>
+            {showTabs ? (
+              <span>
+                {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+              </span>
+            ) : null}
+            {showLabel ? current.label : null}
+          </p>
+        ) : null}
         {imageDiscussion && (
           <ImageDiscussion
             key={imageDiscussion.anchor}
@@ -269,6 +298,11 @@ function GlimpseSwitcher({
           </>
         ) : null}
       </div>
+      {count > 1 ? (
+        <p className="ep-visually-hidden" aria-live="polite" aria-atomic="true">
+          {announced}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -314,6 +348,9 @@ function EpisodeStory({
   const [openAtArrival] = useState(initiallyOpen);
   const story = useRef<HTMLDivElement>(null);
   const location = useRouterState({ select: (state) => state.location });
+  const savedWindowY = useElementScrollRestoration({
+    getElement: () => (typeof window === "undefined" ? undefined : window),
+  })?.scrollY;
   const scenes = useMemo(
     () => paragraphs.map((text, index) => episodeScene(no, index, text)),
     [no, paragraphs],
@@ -321,7 +358,6 @@ function EpisodeStory({
   const portal = wordPortalRecord(paragraphs);
   const path = episodePagePath(no);
   const { hash, state } = location;
-  const hasReadingSnapshot = initiallyOpen || sceneIndexOpen || Boolean(openReferences?.length);
 
   useLayoutEffect(() => {
     releaseEpisodeSceneEarlyLink();
@@ -333,20 +369,25 @@ function EpisodeStory({
     if (!target || !story.current?.contains(target)) return;
     const fold = target.closest("details");
     const wasFolded = fold?.open === false;
+    // The router already lands visible fragments. Only a closed fold or an
+    // explicit return from a scene's record needs help from the story.
+    if (!wasFolded && !state.episodeSceneFocus) return;
+    if (preserveInitialHashScroll()) return;
     if (wasFolded) fold.open = true;
+    // Keep the router's window offset even when the story was left in its
+    // default layout and there is no disclosure snapshot for the entry.
+    if (Number.isFinite(savedWindowY)) return;
     if (state.episodeSceneFocus) openEpisodeSceneReferences(story.current, hash);
-    // Keep the router's native Back offset when the saved layout is already
-    // available. New and previously folded anchors need explicit alignment.
-    if (hasReadingSnapshot && !wasFolded && !state.episodeSceneFocus) return;
     // The browser may have measured this fragment while its story fold was
     // closed. Recheck after the current router commit applies its scroll.
     const frame = requestAnimationFrame(() => {
       if (window.location.pathname !== path || window.location.hash !== `#${hash}`) return;
+      if (state.__TSR_key && window.history.state?.__TSR_key !== state.__TSR_key) return;
       target.scrollIntoView({ block: "start", behavior: "instant" });
       if (state.episodeSceneFocus) target.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [hash, hasReadingSnapshot, path, state.__TSR_key, state.episodeSceneFocus]);
+  }, [hash, path, savedWindowY, state.__TSR_key, state.episodeSceneFocus]);
 
   const renderScene = (scene: (typeof scenes)[number]) => (
     <Fragment key={scene.id}>
@@ -453,21 +494,15 @@ function EpisodeNav({ no }: { no: string }) {
   );
 }
 
-function episodeHeroSizes({ width, height }: EpisodePageData["key"]): string {
-  // The cover's slot is 4:3 on phones and 16:10 in the desktop grid.
-  // For wider artwork, count the pixels needed to cover the slot's height.
-  const aspect = width / height;
-  const mobile = Math.max(1, (aspect * 3) / 4);
-  const desktop = Math.max(1, (aspect * 10) / 16);
-  return `(max-width: 899px) ${Math.ceil(100 * mobile)}vw, min(${Math.ceil(49 * desktop)}vw, ${Math.ceil(574 * desktop)}px)`;
-}
-
 export function EpisodePage({ no }: { no: string }) {
   useWorldMode();
   useReadingFit("episode", no);
   const castId = useId();
   const castGroup = useTurnGroup<HTMLUListElement>();
   const mainRef = useRef<HTMLElement>(null);
+  // A switch removes the previous still immediately, including while offline.
+  // The page itself also survives navigation to the following episode.
+  useEffect(() => watchRemovedImages(mainRef.current), []);
   // The current still and its rail can fail independently of the covers.
   useImageRecovery(mainRef, ".ep-hero-art img, .ep-neighbour-art img, .ep-glimpse img");
   const router = useRouter();
@@ -525,8 +560,7 @@ export function EpisodePage({ no }: { no: string }) {
           <img
             key={page.key.src}
             src={page.key.src}
-            {...episodeThumbnail(page.key.src)}
-            sizes={episodeHeroSizes(page.key)}
+            {...episodeHeroImage(page.key.src)}
             alt={page.key.alt}
             width={page.key.width}
             height={page.key.height}
@@ -537,19 +571,21 @@ export function EpisodePage({ no }: { no: string }) {
           />
         </figure>
         <div className="ep-hero-copy">
-          <p className="ep-kicker">
-            DECEPTION WORLD <span aria-hidden="true">/</span> EPISODE {page.no}
-          </p>
           <h1 id="episode-title" tabIndex={-1} data-skip-native-target="">
-            <span className="ep-hero-no">EP.{page.no}</span>
+            <span className="ep-hero-ident">
+              {page.title !== EPISODE_BRAND && (
+                <span className="ep-kicker" lang="en" aria-hidden="true">{EPISODE_BRAND}</span>
+              )}
+              <span className="ep-hero-no">EP.{page.no}</span>
+            </span>
             <span className="ep-hero-title">
               <EpisodeTitle page={page} />
             </span>
           </h1>
           {page.stage ? (
             <p className="ep-stage">
-              <span>舞台</span>
-              {page.stage}
+              <span className="ep-stage-label">舞台</span>
+              <span className="ep-stage-names">{withWordBreaks(page.stage)}</span>
             </p>
           ) : null}
           <dl className="ep-hero-specs" aria-label="エピソードの構成情報">
@@ -602,7 +638,7 @@ export function EpisodePage({ no }: { no: string }) {
         aria-labelledby="ep-story-title"
       >
         <div className="ep-section-heading">
-          <span>STORY</span>
+          <span aria-hidden="true">STORY</span>
           <h2 id="ep-story-title">あらすじ</h2>
         </div>
         {page.synopsis.length ? (
@@ -650,7 +686,7 @@ export function EpisodePage({ no }: { no: string }) {
         aria-labelledby="ep-guide-title"
       >
         <div className="ep-section-heading">
-          <span>GUIDE</span>
+          <span aria-hidden="true">GUIDE</span>
           <h2 id="ep-guide-title">解説</h2>
         </div>
         <div className="ep-guide">
@@ -720,6 +756,7 @@ export function EpisodePage({ no }: { no: string }) {
             initialIndex={saved?.galleryIndex}
             label={`EP.${page.no}の画像集`}
             fullFrame
+            showLabel={false}
             discussionEnabled={no === "06"}
           />
         </section>
@@ -733,7 +770,7 @@ export function EpisodePage({ no }: { no: string }) {
         aria-labelledby="ep-next-title"
       >
         <div className="ep-section-heading">
-          <span>NEXT EPISODE</span>
+          <span aria-hidden="true">NEXT EPISODE</span>
           <h2 id="ep-next-title">次回予告</h2>
         </div>
         {next ? (
@@ -756,7 +793,7 @@ export function EpisodePage({ no }: { no: string }) {
               <GuardedLink
                 to={episodePagePath(next.no)}
                 assets={[next.key.src]}
-                className="ep-next-link ios26-glass"
+                className="ep-next-link dw-control-surface"
               >
                 <span>EP.{next.no}を見る</span>
                 <UiVectorIcon kind="arrow-right" size={14} />

@@ -4,6 +4,8 @@
    Scope: .exd-* strictly isolated
    ========================================================================== */
 
+@import "./components/ex-saga-driver/ex-saga-driver-previews.generated.css";
+
 .exd-page {
   --exd-bg-base: #050a13;
   --exd-bg-stage: #091220;
@@ -597,6 +599,14 @@
     0 4px 14px -4px rgb(240 207 134 / 44%);
 }
 
+/* Keep line breaks fixed when the selected loading state changes. */
+.exd-stage .exd-pill {
+  min-inline-size: 48px;
+  min-block-size: 48px;
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+
 .exd-stage-tools {
   display: inline-flex;
   flex-wrap: wrap;
@@ -612,7 +622,8 @@
   font-family: var(--exd-font-mono);
   font-size: 12px;
   letter-spacing: 0.04em;
-  min-height: 36px;
+  min-inline-size: 48px;
+  min-block-size: 48px;
   padding: 6px 13px;
   border-radius: 9999px;
   cursor: pointer;
@@ -637,17 +648,32 @@
   overflow: hidden;
 }
 
-.exd-stage-img {
+.exd-stage-plate,
+.exd-split-plate {
   position: absolute;
   inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.exd-stage-img,
+.exd-split-img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.exd-stage [data-exd-pending] {
+  opacity: 0;
+}
+
+.exd-stage-plate {
   opacity: 0;
   pointer-events: none;
 }
 
-.exd-stage-img[data-visible="true"] {
+.exd-stage-plate[data-visible="true"] {
   opacity: 1;
   pointer-events: auto;
 }
@@ -793,6 +819,9 @@
   color: var(--exd-ink-muted);
   font-family: var(--exd-font-sans);
   font-size: 12px;
+  font-weight: 600;
+  min-inline-size: 48px;
+  min-block-size: 48px;
   padding: 5px 11px;
   border-radius: 9999px;
   cursor: pointer;
@@ -802,22 +831,31 @@
   background: linear-gradient(135deg, #fff5dc 0%, var(--exd-gold) 100%);
   color: var(--exd-ink-inverse);
   border-color: #fff5d6;
-  font-weight: 600;
 }
 
 .exd-split-viewport {
   --exd-split: 50%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  aspect-ratio: auto;
 }
 
-.exd-split-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+/* The artwork and divider share the first row. Titles have room below it. */
+.exd-split-viewport::before {
+  content: "";
+  grid-column: 1 / -1;
+  grid-row: 1;
+  inline-size: 100%;
+  aspect-ratio: 1672 / 941;
 }
 
-.exd-split-img.is-left {
+.exd-split-plate,
+.exd-split-line {
+  grid-column: 1 / -1;
+  grid-row: 1 / 2;
+}
+
+.exd-split-plate.is-left {
   clip-path: inset(0 calc(100% - var(--exd-split)) 0 0);
 }
 
@@ -850,22 +888,28 @@
 }
 
 .exd-split-label {
-  position: absolute;
-  bottom: 14px;
-  padding: 4px 10px;
-  border-radius: 9999px;
+  display: grid;
+  align-content: center;
+  grid-row: 2;
+  min-block-size: calc(1lh + 10px);
+  margin: 8px clamp(4px, 1.3vw, 14px);
+  padding: 4px clamp(6px, 1.3vw, 10px);
+  border-radius: 12px;
   background-color: rgb(6 7 10 / 82%);
   border: 1px solid var(--exd-hairline);
   font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
   color: var(--exd-ink-primary);
 }
 
 .exd-split-label.is-left {
-  left: 14px;
+  grid-column: 1;
 }
 
 .exd-split-label.is-right {
-  right: 14px;
+  grid-column: 2;
+  text-align: end;
 }
 
 .exd-range-bar {
@@ -878,6 +922,7 @@
 }
 
 .exd-range-meta {
+  flex: 0 0 18ch;
   font-family: var(--exd-font-mono);
   font-size: 12px;
   color: var(--exd-ink-muted);
@@ -886,7 +931,10 @@
 }
 
 .exd-range-bar input[type="range"] {
-  width: 100%;
+  flex: 1 1 0;
+  min-inline-size: 48px;
+  block-size: 48px;
+  margin: 0;
   accent-color: var(--exd-ink-primary);
   cursor: pointer;
 }
@@ -2069,7 +2117,7 @@
    ========================================================================== */
 
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .exd-stage-img {
+  html:not([data-world-effects="economy"]) .exd-stage-plate {
     transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -2191,6 +2239,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .exd-split-label {
+    min-block-size: calc(2lh + 10px);
+  }
+
   .exd-trace-item {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
@@ -2220,6 +2272,15 @@
 
   .exd-release-divider {
     display: none;
+  }
+
+  .exd-split-label {
+    min-block-size: calc(3lh + 10px);
+  }
+
+  .exd-range-bar {
+    padding-inline: 16px;
+    gap: 12px;
   }
 }
 

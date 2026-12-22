@@ -51,6 +51,9 @@ export interface ExhibitionStudioOptions {
   artworkHeight: number;
   quality: "high" | "cinema";
   signal?: AbortSignal;
+  /** Returns a wake-up promise while the initial draw is blocked. */
+  waitForActivation?: () => Promise<void> | undefined;
+  subscribeToActivity?: (update: (active: boolean) => void) => () => void;
   onStatus?: (status: ExhibitionStudioStatus) => void;
 }
 export interface ExhibitionStudio {
@@ -120,6 +123,62 @@ function abortError() {
   return new DOMException("Exhibition loading was cancelled.", "AbortError");
 }
 
+// Use the gallery tour's 30-second artwork response limit for visible waiting.
+const ASSET_RESPONSE_LIMIT_MS = 30_000;
+
+function createAssetDeadline(
+  sceneSignal: AbortSignal,
+  subscribe: ExhibitionStudioOptions["subscribeToActivity"],
+) {
+  sceneSignal.throwIfAborted();
+  const controller = new AbortController();
+  const { signal } = controller;
+  // Fetch can abort, but an in-progress ImageBitmap decode may still resolve later.
+  const stopped = new Promise<never>((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let remaining = ASSET_RESPONSE_LIMIT_MS;
+  let startedAt = 0;
+  const pause = () => {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
+    remaining = Math.max(0, remaining - (performance.now() - startedAt));
+  };
+  const stop = (reason: unknown) => {
+    if (signal.aborted) return;
+    pause();
+    controller.abort(reason);
+  };
+  const cancel = () => stop(sceneSignal.reason ?? abortError());
+  const update = (active: boolean) => {
+    if (!active) {
+      pause();
+      return;
+    }
+    if (timer !== undefined || signal.aborted) return;
+    startedAt = performance.now();
+    timer = setTimeout(() => {
+      stop(new DOMException("Exhibition asset loading timed out.", "TimeoutError"));
+    }, remaining);
+  };
+  sceneSignal.addEventListener("abort", cancel, { once: true });
+  const unsubscribe = subscribe?.(update);
+  if (!subscribe) update(true);
+  return {
+    signal,
+    withDeadline<T>(request: Promise<T>) {
+      return Promise.race([request, stopped]);
+    },
+    dispose() {
+      unsubscribe?.();
+      sceneSignal.removeEventListener("abort", cancel);
+      cancel();
+    },
+  };
+}
+
 /**
  * Opaque, metre-scaled exhibition. There is no idle animation loop: a draw is scheduled only
  * for a changed camera/size or restored context. Every asynchronous load is abortable.
@@ -140,6 +199,7 @@ export async function createExhibitionStudio(
   let disposed = false;
   let paused = false;
   let contextLost = false;
+  let resolveContextWait: (() => void) | undefined;
   let ready = false;
   let frameId = 0;
   let renderCount = 0;
@@ -183,12 +243,18 @@ export async function createExhibitionStudio(
     object.castShadow = object.receiveShadow = true;
     return object;
   };
+  function wakeContextWaiter() {
+    const resolve = resolveContextWait;
+    resolveContextWait = undefined;
+    resolve?.();
+  }
   function dispose() {
     if (disposed) return;
     disposed = true;
     ready = false;
     dollyProgress = 1;
     controller.abort();
+    wakeContextWaiter();
     if (frameId) cancelAnimationFrame(frameId);
     frameId = 0;
     options.signal?.removeEventListener("abort", onExternalAbort);
@@ -223,6 +289,8 @@ export async function createExhibitionStudio(
     bitmaps.clear();
     environmentTarget?.dispose();
     environmentTarget = null;
+    environmentInput = null;
+    scene.environment = null;
     // The rect-area light's LTC tables are four module-wide DataTextures that no studio owns. A
     // renderer that draws with them puts a 'dispose' listener on each, and the listener (the
     // renderer's closure, its WebGL2 context, its canvas and, through it, the whole removed page)
@@ -252,6 +320,12 @@ export async function createExhibitionStudio(
   function onContextRestored() {
     contextLost = false;
     if (disposed || !renderer) return;
+    // Restoration during loading must leave the first scene build to initialization.
+    if (!environmentTarget) {
+      wakeContextWaiter();
+      notify("loading");
+      return;
+    }
     try {
       // PMREM is a GPU-generated target; its pixels must be regenerated after context loss.
       rebuildEnvironment();
@@ -353,21 +427,23 @@ export async function createExhibitionStudio(
     updateCamera(true);
     scheduleRender();
   }
-  async function imageTexture(url: string, colour: boolean) {
+  async function decodeTexture(url: string, colour: boolean, signal: AbortSignal) {
     const response = await fetch(url, {
-      signal: controller.signal,
+      signal,
       mode: "cors",
       credentials: "same-origin",
     });
+    signal.throwIfAborted();
     if (!response.ok) throw new Error(`Exhibition texture request failed (${response.status}).`);
     const blob = await response.blob();
+    signal.throwIfAborted();
     const bitmap = await createImageBitmap(blob, {
       imageOrientation: "flipY",
       premultiplyAlpha: "none",
     });
-    if (disposed || controller.signal.aborted) {
+    if (signal.aborted) {
       bitmap.close();
-      throw abortError();
+      signal.throwIfAborted();
     }
     bitmaps.add(bitmap);
     const texture = ownTexture(new Texture(bitmap));
@@ -377,14 +453,33 @@ export async function createExhibitionStudio(
     texture.needsUpdate = true;
     return { texture, bitmap };
   }
-  async function studioEnvironment() {
+  async function studioEnvironment(signal: AbortSignal) {
     const response = await fetch("/exhibition-studio/studio-light.hdr", {
-      signal: controller.signal,
+      signal,
     });
+    signal.throwIfAborted();
     if (!response.ok) throw new Error(`Exhibition lighting request failed (${response.status}).`);
     const buffer = await response.arrayBuffer();
-    if (disposed || controller.signal.aborted) throw abortError();
+    signal.throwIfAborted();
     return ownTexture(new HDRLoader().createDataTexture(buffer));
+  }
+  async function loadAssets() {
+    const deadline = createAssetDeadline(controller.signal, options.subscribeToActivity);
+    const imageTexture = (url: string, colour: boolean) =>
+      deadline.withDeadline(decodeTexture(url, colour, deadline.signal));
+    try {
+      const artwork = imageTexture(options.artworkUrl, true);
+      const optionalMaps = Promise.allSettled([
+        imageTexture("/exhibition-metal/brushed-alloy-normal.png", false),
+        imageTexture("/exhibition-metal/brushed-alloy-roughness.png", false),
+        deadline.withDeadline(studioEnvironment(deadline.signal)),
+        imageTexture("/exhibition-studio/plaster-normal.png", false),
+        imageTexture("/exhibition-studio/plaster-roughness.png", false),
+      ] as const);
+      return await Promise.all([artwork, optionalMaps]);
+    } finally {
+      deadline.dispose();
+    }
   }
   options.signal?.addEventListener("abort", onExternalAbort, { once: true });
   if (options.signal?.aborted) {
@@ -406,16 +501,21 @@ export async function createExhibitionStudio(
     renderer.shadowMap.type = PCFShadowMap;
     canvas.addEventListener("webglcontextlost", onContextLost);
     canvas.addEventListener("webglcontextrestored", onContextRestored);
-    const artworkRequest = imageTexture(options.artworkUrl, true);
-    const optionalMapsRequest = Promise.allSettled([
-      imageTexture("/exhibition-metal/brushed-alloy-normal.png", false),
-      imageTexture("/exhibition-metal/brushed-alloy-roughness.png", false),
-      studioEnvironment(),
-      imageTexture("/exhibition-studio/plaster-normal.png", false),
-      imageTexture("/exhibition-studio/plaster-roughness.png", false),
-    ]);
-    const [artwork, optionalMaps] = await Promise.all([artworkRequest, optionalMapsRequest]);
-    if (disposed || controller.signal.aborted) throw abortError();
+    const [artwork, optionalMaps] = await loadAssets();
+    // Both the WebGL context and room visibility can change during decoding.
+    // Recheck both after a wake before constructing the first frame.
+    for (;;) {
+      if (disposed || controller.signal.aborted) throw abortError();
+      if (contextLost) {
+        await new Promise<void>((resolve) => {
+          resolveContextWait = resolve;
+        });
+        continue;
+      }
+      const activation = options.waitForActivation?.();
+      if (!activation) break;
+      await activation;
+    }
     decodedSize = [artwork.bitmap.width, artwork.bitmap.height];
     dimensions = getExhibitionDimensions(...decodedSize);
     const normalMap = optionalMaps[0].status === "fulfilled" ? optionalMaps[0].value.texture : null;

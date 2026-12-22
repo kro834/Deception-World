@@ -67,9 +67,10 @@ test("the dark glossary restores the local palette for headings, citations and i
 });
 
 test("open reading sheets stay fully opaque while the chapter seal retains its own timeline", () => {
+  // Owner 2026-12-17 (O5): the stop carries the menu gate on its own element.
   assert.match(
     kinema,
-    /\.dream-story-cases > li:has\(> \.dream-story-case\[open\]\) \{ animation-name: none;/,
+    /\.dream-story-cases > li:has\(> \.dream-story-case\[open\]\):not\(\[inert\], \[inert\] \*\) \{ animation-name: none;/,
   );
   assert.match(zenith, /linear-gradient\(180deg, #96322b 0%, #822c26 100%\)/);
 });

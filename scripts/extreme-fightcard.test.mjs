@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { CLASH_MS, mountExtremeFightCard } from "../src/lib/extreme-fightcard.js";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 /* FIGHT CARD (rx15) on /extreme-saga: src/styles-extreme-fightcard.css, the
    tale-of-the-tape engine src/lib/extreme-fightcard.js and the silent boxes
@@ -90,8 +91,10 @@ const declarations = (body, property) =>
 const { rules, keyframes } = parse(source);
 const SCOPE =
   /^html\[data-family="special"\](?::not\(\[[^\]]+\]\))* body \.rxs-page\.rxs-page\.exs-page(?:[\s[>:.#]|$)/;
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.exs-page\[data-motion-ready="true"\]/;
+  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.exs-page\[data-motion-ready="true"\]/;
 const KEYS = /\[data-exi-(?:hit|impact|arrival)="true"\]|\[data-exf-clash="true"\]/;
 const moving = (body) =>
   [...declarations(body, "animation"), ...declarations(body, "animation-name")].some(
@@ -179,7 +182,7 @@ test("every beat plays from a one-shot key behind every gate and ends by 2 s", (
     if (!moving(body)) continue;
     assert.ok(context.includes("@media (prefers-reduced-motion: no-preference)"), selector);
     for (const part of splitTopLevel(selector)) {
-      assert.match(part, FULL_GATE, part);
+      assert.ok(FULL_GATE.test(part) && menuGated(part), part);
       assert.match(part, KEYS, part);
     }
     for (const value of declarations(body, "animation")) {
@@ -202,7 +205,7 @@ test("every beat plays from a one-shot key behind every gate and ends by 2 s", (
   const stops = rules.filter(({ body }) => declarations(body, "animation").length && !moving(body));
   assert.ok(stops.length >= 2);
   for (const { selector } of stops)
-    for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
 });
 
 test("unreached beats are held back only while an engine waits on them", () => {
@@ -217,16 +220,16 @@ test("unreached beats are held back only while an engine waits on them", () => {
   for (const { selector, context, body } of [...rows, ...sliver]) {
     assert.ok(context.includes("@media (prefers-reduced-motion: no-preference)"), selector);
     assert.doesNotMatch(body, /animation/);
-    for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
   }
   for (const { selector } of sliver) assert.match(selector, /\[data-exi-armed="true"\]/);
   // Pass 2: the end card's billing waits off the slab until the card is reached.
   const billing = rules.filter(({ selector }) =>
-    /> \.rxs-footer\[data-exi-hit=""\] > \.exf-billing$/.test(selector),
+    /> \.rxs-footer\[data-exi-hit=""\] > \.exf-billing$/.test(withoutMenuGate(selector)),
   );
   assert.equal(billing.length, 1);
   assert.match(billing[0].body, /^\s*opacity: 0;\s*$/);
-  assert.match(billing[0].selector, FULL_GATE);
+  assert.ok(FULL_GATE.test(billing[0].selector) && menuGated(billing[0].selector), billing[0].selector);
   assert.match(billing[0].selector, /\[data-exi-armed="true"\]/);
   assert.ok(billing[0].context.includes("@media (prefers-reduced-motion: no-preference)"));
   // Nothing else waits on a scene key.
@@ -260,7 +263,7 @@ test("the seam's art stands still while it travels, and always shows the other f
   const rest = (form, art) =>
     translateOf(
       rules.find(({ selector }) =>
-        selector.endsWith(`figure[data-form="${form}"] > .exf-rival${art ? " > span" : ""}`),
+        withoutMenuGate(selector).endsWith(`figure[data-form="${form}"] > .exf-rival${art ? " > span" : ""}`),
       ).body,
     );
   for (const s of [0.24, 0.2]) {
@@ -312,7 +315,7 @@ test("the seam's art stands still while it travels, and always shows the other f
   // key (1000 ms), so the body never dips and rises.
   const shade = rules.find(
     ({ selector, context }) =>
-      !context.length && selector.endsWith("> figure > .exf-rival > span::before"),
+      !context.length && withoutMenuGate(selector).endsWith("> figure > .exf-rival > span::before"),
   );
   assert.ok(shade);
   assert.match(shade.body, /background: rgb\(5 4 3 \/ \d+%\);/);
@@ -320,7 +323,7 @@ test("the seam's art stands still while it travels, and always shows the other f
   const shadeIn = rules.filter(({ body }) => /exf-shade/.test(body));
   assert.equal(shadeIn.length, 1);
   assert.match(
-    shadeIn[0].selector,
+    withoutMenuGate(shadeIn[0].selector),
     /figure\[data-exi-impact="true"\] > \.exf-rival > span::before$/,
   );
   const [shadeMs, shadeDelay] = [...shadeIn[0].body.matchAll(/(\d+)ms/g)].map((m) => Number(m[1]));
@@ -337,13 +340,13 @@ test("the seam's art stands still while it travels, and always shows the other f
   // after the quake (as the impact key retired, the image fell back to the
   // wipe and was wiped in a second time a second after the change).
   const wipe = rules.find(({ selector }) =>
-    selector.endsWith(
+    withoutMenuGate(selector).endsWith(
       '#exs-stage-panel[data-exo-cut="true"] > figure:not([data-exi-impact="true"]) > img',
     ),
   );
   assert.ok(wipe);
   assert.match(wipe.body, /^\s*animation: none;\s*$/);
-  assert.match(wipe.selector, FULL_GATE);
+  assert.ok(FULL_GATE.test(wipe.selector) && menuGated(wipe.selector), wipe.selector);
 });
 
 // Pass 2: the corners. On wide screens the form switch stands inside the duel
@@ -356,7 +359,7 @@ test("on wide screens the form switch stands inside the duel, in markup order, o
   assert.ok(corner.length >= 6, String(corner.length));
   for (const { selector, context } of corner)
     assert.ok(context.includes("@media (min-width: 1100px)"), selector);
-  const find = (end) => corner.find(({ selector }) => selector.endsWith(end));
+  const find = (end) => corner.find(({ selector }) => withoutMenuGate(selector).endsWith(end));
   const switcher = find("> #stages .rxs-stage-switcher");
   assert.match(switcher.body, /grid-template-rows: auto auto minmax\(0, 1fr\);/);
   assert.match(
@@ -401,14 +404,14 @@ test("on wide screens the tape starts right under its formula", () => {
     ({ selector, context }) =>
       context.length === 1 &&
       context[0] === "@media (min-width: 1100px)" &&
-      selector.endsWith("> #performance .rxs-comparison"),
+      withoutMenuGate(selector).endsWith("> #performance .rxs-comparison"),
   );
   assert.ok(wide);
   assert.match(wide.body, /grid-template-rows: auto auto 1fr;/);
   const architectures = rules.find(
     ({ selector, context }) =>
       context[0] === "@media (min-width: 1100px)" &&
-      selector.endsWith(".rxs-comparison > .rxs-processing-comparison"),
+      withoutMenuGate(selector).endsWith(".rxs-comparison > .rxs-processing-comparison"),
   );
   assert.match(architectures.body, /grid-row: 2 \/ span 2;/);
 });
@@ -418,7 +421,7 @@ test("the cuts between rounds keep the slant's runway and lose the long walk", (
   const atTop = (end, property) =>
     rules.find(
       ({ selector, body, context }) =>
-        !context.length && selector.endsWith(end) && new RegExp(`${property}:`).test(body),
+        !context.length && withoutMenuGate(selector).endsWith(end) && new RegExp(`${property}:`).test(body),
     );
   assert.match(
     atTop("> :is(#performance, #p14, #stages, #system)", "padding-top").body,
@@ -506,13 +509,15 @@ test("the component adds only silent boxes, keeps one image per form and the own
 // The readout's own opacity cannot reveal an ancestor that hides the whole row.
 test("P14 TUNING keeps its parent visible while reusing the translate-only reveal", () => {
   const tuningRule = parse(overdrive).rules.find(({ selector }) =>
-    selector.endsWith(".rxs-p14-copy .exo-read:nth-child(3)"),
+    withoutMenuGate(selector).endsWith(".rxs-p14-copy .exo-read:nth-child(3)"),
   );
   assert.ok(tuningRule, "TUNING retains its dedicated entry rule");
   assert.ok(tuningRule.context.includes("@media (prefers-reduced-motion: no-preference)"));
   const selector = tuningRule.selector.replace(/\s+/g, " ");
-  for (const gate of ["[data-world-effects=\"economy\"]", "[data-side-menu-open]", "[data-loading]", "[data-dialog-open]"])
+  for (const gate of ["[data-world-effects=\"economy\"]", "[data-loading]", "[data-dialog-open]"])
     assert.ok(selector.includes(`:not(${gate})`), `missing gate ${gate}`);
+  // Owner 2026-12-17 (O5): the menu gate sits on the element itself.
+  assert.ok(menuGated(selector), "missing the menu gate");
   assert.match(tuningRule.body, /animation-name:\s*exo-jab-in;/);
   assert.match(tuningRule.body, /animation-range:\s*entry 36% entry 71%;/);
   const jabIn = parse(overdrive).keyframes.find(({ name }) => name === "exo-jab-in");
@@ -536,9 +541,9 @@ test("both stage-tab names and codes fit on one line at 320px", () => {
 test("the later editorial sheet preserves both wide heading corners", () => {
   const editorial = parse(read("src/styles-extreme-editorial.css"));
   const wide = editorial.rules.filter(({ context }) => context.includes("@media (min-width: 1100px)"));
-  assert.ok(wide.some(({ selector, body }) => selector.endsWith(".rxs-section-heading > h2") && /display:\s*grid;/.test(body)));
-  assert.ok(wide.some(({ selector, body }) => selector.endsWith("h2 > br") && /display:\s*none;/.test(body)));
-  assert.ok(wide.some(({ selector, body }) => selector.endsWith(".rxs-section-heading > span") && /grid-column:\s*3;/.test(body)));
+  assert.ok(wide.some(({ selector, body }) => withoutMenuGate(selector).endsWith(".rxs-section-heading > h2") && /display:\s*grid;/.test(body)));
+  assert.ok(wide.some(({ selector, body }) => withoutMenuGate(selector).endsWith("h2 > br") && /display:\s*none;/.test(body)));
+  assert.ok(wide.some(({ selector, body }) => withoutMenuGate(selector).endsWith(".rxs-section-heading > span") && /grid-column:\s*3;/.test(body)));
 });
 
 /* ---------- The engine ---------- */

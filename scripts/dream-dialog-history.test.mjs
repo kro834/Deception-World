@@ -21,11 +21,13 @@ const compiled = ts.transpileModule(
 ).outputText;
 
 /** A fresh module (its entry bookkeeping is module state) over a fake session history. */
-function setup() {
+function setup({ delayBack = false } = {}) {
   const attributes = new Set();
   const timers = [];
   const entries = [{ href: "/dream-chapter#cast", state: { __TSR_key: "page", __TSR_index: 0 } }];
   let index = 0;
+  let now = 0;
+  let pendingBack;
   const subscribers = new Set();
   const rendered = new Set();
   const calls = [];
@@ -49,8 +51,12 @@ function setup() {
     back() {
       calls.push("back");
       if (index === 0) return;
-      index -= 1;
-      notify("BACK");
+      const complete = () => {
+        index -= 1;
+        notify("BACK");
+      };
+      if (delayBack) pendingBack = complete;
+      else complete();
     },
     forward() {
       calls.push("forward");
@@ -76,13 +82,14 @@ function setup() {
     exports,
     window: {},
     Date,
+    URLSearchParams,
     document: {
       documentElement: {
         setAttribute: (name) => attributes.add(name),
         removeAttribute: (name) => attributes.delete(name),
       },
     },
-    setTimeout: (callback) => timers.push(callback) && timers.length,
+    setTimeout: (callback, delay) => timers.push({ callback, at: now + delay }) && timers.length,
     clearTimeout: (id) => {
       if (id) timers[id - 1] = null;
     },
@@ -100,7 +107,18 @@ function setup() {
     /** A traversal the reader makes (Back/Forward button, iOS edge swipe). */
     browserBack: () => history.back(),
     browserForward: () => history.forward(),
-    runTimers: () => timers.splice(0).forEach((callback) => callback?.()),
+    runTimers(ms = 0) {
+      now += ms;
+      timers.forEach((timer, id) => {
+        if (!timer || timer.at > now) return;
+        timers[id] = null;
+        timer.callback();
+      });
+    },
+    finishBack: () => pendingBack(),
+    get subscriptions() {
+      return subscribers.size + rendered.size;
+    },
     /** The router's onRendered for the entry now current (or a stale one). */
     render: (location = history.location) =>
       [...rendered].forEach((callback) => callback({ toLocation: location })),
@@ -164,6 +182,130 @@ test("one file replacing another inside the dialog keeps the single entry", () =
   ui.runTimers();
   assert.equal(ui.index, 0);
   assert.equal(ui.calls.filter((call) => call === "push").length, 1);
+});
+
+test("immediate re-entry waits only for the closing dialog's own history return", async () => {
+  const ui = setup();
+  const release = ui.claimDreamDialogEntry(ui.router);
+  ui.render();
+  release();
+  const returning = ui.readDreamDialogReturn(ui.router);
+  assert.ok(returning, "the close is visible even before the browser gets Back");
+  assert.equal(ui.readDreamDialogReturn({ history: ui.history }), null);
+  assert.equal(returning.matches(ui.entries[0]), true);
+  assert.equal(returning.matches(ui.entries[1]), false);
+  assert.equal(returning.matches({ ...ui.entries[0], href: "/dream-chapter#cases" }), false);
+  assert.equal(returning.matches({ ...ui.entries[0], state: { __TSR_index: 0, __TSR_key: "other" } }), false);
+
+  let finished = false;
+  returning.ready.then(() => { finished = true; });
+  ui.runTimers();
+  ui.render(ui.entries[1]);
+  await Promise.resolve();
+  assert.equal(finished, false, "a render of the closing entry cannot authorize reopening");
+  ui.render();
+  await returning.ready;
+  assert.equal(ui.readDreamDialogReturn(ui.router), null);
+  ui.claimDreamDialogEntry(ui.router);
+  assert.deepEqual(ui.calls, ["push", "flush", "back", "push", "flush"]);
+  assert.equal(ui.index, 1, "reopening takes one new history entry above the original page");
+});
+
+for (const delay of [70, 1100]) {
+  test(`re-entry follows the exact rendered return even if Back takes ${delay} ms`, async () => {
+    const ui = setup({ delayBack: true });
+    const release = ui.claimDreamDialogEntry(ui.router);
+    ui.render();
+    release();
+    ui.runTimers();
+    const returning = ui.readDreamDialogReturn(ui.router);
+    let ready;
+    returning.ready.then((value) => { ready = value; });
+    ui.runTimers(delay);
+    await Promise.resolve();
+    assert.equal(ready, undefined);
+    assert.equal(ui.attributes.has("data-dream-dialog-history"), delay < 1000);
+    ui.finishBack();
+    await Promise.resolve();
+    assert.equal(ready, undefined, "arrival alone still needs the right render");
+    ui.render();
+    assert.equal(await returning.ready, true);
+    assert.equal(ui.subscriptions, 0);
+  });
+}
+
+test("a rendered return may re-encode the search only on the exact page entry", async () => {
+  const ui = setup({ delayBack: true });
+  const page = ui.entries[0];
+  page.href = "/dream-chapter?q=share%20modal&from=%2fworld#cast";
+  const rendered = "/dream-chapter?q=share+modal&from=%2Fworld#cast";
+  const release = ui.claimDreamDialogEntry(ui.router);
+  ui.render();
+  release();
+  ui.runTimers();
+  const returning = ui.readDreamDialogReturn(ui.router);
+  let ready;
+  returning.ready.then((value) => { ready = value; });
+  assert.equal(returning.matches({ ...page, href: rendered }), false, "the live history URL stays exact");
+  ui.render({ ...page, href: rendered });
+  await Promise.resolve();
+  assert.equal(ready, undefined, "a render before Back is not enough");
+  ui.finishBack();
+  for (const href of [
+    rendered.replace("/dream-chapter", "/world"),
+    rendered.replace("share+modal", "share%2Bmodal"),
+    rendered.replace("from=%2Fworld", "from=%2Fother"),
+    rendered.replace("#cast", "&q=another#cast"),
+    rendered.replace("#cast", "#cases"),
+    rendered.replace("#cast", "#cast#another"),
+  ]) {
+    ui.render({ ...page, href });
+    await Promise.resolve();
+    assert.equal(ready, undefined, href);
+  }
+  for (const change of [{ __TSR_key: "other" }, { __TSR_index: 3 }, { [ENTRY]: "stale" }]) {
+    ui.render({ href: rendered, state: { ...page.state, ...change } });
+    await Promise.resolve();
+    assert.equal(ready, undefined, "rendered state must identify the page beneath the dialog");
+  }
+  ui.render({ ...page, href: rendered });
+  await Promise.resolve();
+  assert.equal(ready, true, "equivalent query encoding must not wait for the timeout");
+  assert.equal(ui.subscriptions, 0);
+});
+
+test("expired re-entry releases listeners and refuses to reopen on the obsolete entry", async () => {
+  const ui = setup({ delayBack: true });
+  const release = ui.claimDreamDialogEntry(ui.router);
+  ui.render();
+  release();
+  ui.runTimers();
+  const returning = ui.readDreamDialogReturn(ui.router);
+  ui.runTimers(5000);
+  assert.equal(await returning.ready, false);
+  assert.equal(ui.subscriptions, 0);
+  assert.equal(await ui.readDreamDialogReturn(ui.router).ready, false);
+  ui.finishBack();
+  assert.equal(ui.readDreamDialogReturn(ui.router), null);
+  ui.claimDreamDialogEntry(ui.router);
+  assert.equal(ui.index, 1, "the normal opener is available after arrival");
+});
+
+test("re-entry refuses navigation to another URL or another entry for the same URL", async () => {
+  for (const [href, key] of [["/world", "page"], ["/dream-chapter#cast", "other"]]) {
+    const ui = setup({ delayBack: true });
+    const release = ui.claimDreamDialogEntry(ui.router);
+    ui.render();
+    release();
+    ui.runTimers();
+    const returning = ui.readDreamDialogReturn(ui.router);
+    ui.entries[0].href = href;
+    ui.entries[0].state.__TSR_key = key;
+    ui.finishBack();
+    ui.render();
+    assert.equal(await returning.ready, false);
+    assert.equal(ui.readDreamDialogReturn(ui.router), null);
+  }
 });
 
 test("a link followed from inside the dialog leaves the entry for the watcher to pass over", () => {

@@ -233,6 +233,8 @@ function runtimeFixture({
   sourceFailure = false,
   mapFailure = false,
   decodeDeferred = false,
+  deferredImageUrl = "/unchanged-original.webp",
+  lightingDeferred = false,
   renderFailure = false,
   devicePixelRatio = 3,
   quality = "cinema",
@@ -242,13 +244,19 @@ function runtimeFixture({
     render: 0,
     dispose: 0,
     contextLoss: 0,
+    hdrDecodes: 0,
     targetDispose: 0,
+    environmentBuilds: 0,
     sharedDispose: 0,
     closed: 0,
     closedUrls: [],
+    startedDecodes: [],
     errors: [],
   };
   const frames = new Map();
+  const timers = new Map();
+  let now = 0;
+  let nextTimer = 0;
   const statuses = [];
   const canvas = new EventTarget();
   const listeners = new Map();
@@ -264,6 +272,7 @@ function runtimeFixture({
   const pendingDecode = new Promise((resolve) => {
     resolveDecode = resolve;
   });
+  const { promise: pendingLighting, resolve: resolveLighting } = Promise.withResolvers();
   let frameId = 0;
   class Renderer {
     shadowMap = {};
@@ -294,6 +303,7 @@ function runtimeFixture({
         WebGLRenderer: Renderer,
         PMREMGenerator: class {
           fromScene() {
+            calls.environmentBuilds++;
             return {
               texture: new three.Texture(),
               dispose() {
@@ -302,6 +312,7 @@ function runtimeFixture({
             };
           }
           fromEquirectangular() {
+            calls.environmentBuilds++;
             return {
               texture: new three.Texture(),
               dispose() {
@@ -338,6 +349,7 @@ function runtimeFixture({
       "three/examples/jsm/loaders/HDRLoader.js": {
         HDRLoader: class {
           createDataTexture() {
+            calls.hdrDecodes++;
             return new three.Texture();
           }
         },
@@ -346,6 +358,15 @@ function runtimeFixture({
     {
       console: { error: (...args) => calls.errors.push(args) },
       window: { devicePixelRatio },
+      performance: { now: () => now },
+      setTimeout(callback, delay) {
+        const id = ++nextTimer;
+        timers.set(id, { callback, at: now + delay });
+        return id;
+      },
+      clearTimeout(id) {
+        timers.delete(id);
+      },
       requestAnimationFrame(fn) {
         frames.set(++frameId, fn);
         return frameId;
@@ -355,6 +376,7 @@ function runtimeFixture({
       },
       async fetch(url, options) {
         calls.fetch.push({ url, options });
+        if (lightingDeferred && url.endsWith(".hdr")) await pendingLighting;
         return {
           ok: !(url === "/unchanged-original.webp" ? sourceFailure : mapFailure),
           status: 404,
@@ -363,7 +385,8 @@ function runtimeFixture({
         };
       },
       async createImageBitmap(blob) {
-        if (decodeDeferred && blob.url === "/unchanged-original.webp") await pendingDecode;
+        calls.startedDecodes.push(blob.url);
+        if (decodeDeferred && blob.url === deferredImageUrl) await pendingDecode;
         return {
           width: 1536,
           height: 1024,
@@ -378,12 +401,22 @@ function runtimeFixture({
   return {
     calls,
     frames,
+    timers,
     statuses,
     listeners,
     canvas,
     resolveDecode,
+    resolveLighting,
     scene: () => lastScene,
     camera: () => lastCamera,
+    advanceTime(ms) {
+      now += ms;
+      for (const [id, { at, callback }] of timers) {
+        if (at > now) continue;
+        timers.delete(id);
+        callback();
+      }
+    },
     setRect(next) {
       rect = next;
     },
@@ -392,14 +425,22 @@ function runtimeFixture({
       frames.clear();
       next.forEach((fn) => fn());
     },
-    create(signal) {
+    create(
+      signal,
+      { onStatus, waitForActivation, subscribeToActivity, artworkUrl = "/unchanged-original.webp" } = {},
+    ) {
       return api.createExhibitionStudio(canvas, {
-        artworkUrl: "/unchanged-original.webp",
+        artworkUrl,
         artworkWidth: 100,
         artworkHeight: 100,
         quality,
         signal,
-        onStatus: (status) => statuses.push(status),
+        waitForActivation,
+        subscribeToActivity,
+        onStatus(status) {
+          statuses.push(status);
+          onStatus?.(status);
+        },
       });
     },
   };
@@ -580,10 +621,12 @@ test("late image decode after abort is closed, never rendered, and never reports
   const f = runtimeFixture({ decodeDeferred: true });
   const controller = new AbortController();
   const pending = f.create(controller.signal);
-  await Promise.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.calls.startedDecodes.length, 5);
   controller.abort();
   f.resolveDecode();
   await assert.rejects(pending, { name: "AbortError" });
+  assert.equal(f.timers.size, 0);
   assert.deepEqual(
     f.calls.closedUrls.sort(),
     f.calls.fetch.map(({ url }) => url).filter((url) => !url.endsWith(".hdr")).sort(),
@@ -600,6 +643,7 @@ test("optional material map failures remain usable; source or draw failures clea
   const rendered = await optional.create();
   assert.equal(optional.statuses.at(-1), "ready");
   assert.equal(rendered.getDiagnostics().environment, "room-fallback");
+  assert.equal(optional.timers.size, 0);
   rendered.dispose();
   for (const options of [{ sourceFailure: true }, { renderFailure: true }]) {
     const f = runtimeFixture(options);
@@ -607,17 +651,57 @@ test("optional material map failures remain usable; source or draw failures clea
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(f.calls.fetch.length, 6);
     assert.ok(f.calls.fetch.every(({ options }) => options.signal.aborted));
+    // A failed required response cancels sibling assets before they reach decoding.
+    const expectedDecodes = options.sourceFailure
+      ? []
+      : f.calls.fetch.map(({ url }) => url).filter((url) => !url.endsWith(".hdr")).sort();
+    assert.deepEqual(f.calls.startedDecodes.sort(), expectedDecodes);
     assert.deepEqual(
       f.calls.closedUrls.sort(),
-      f.calls.fetch.map(({ url }) => url).filter(
-        (url) => !url.endsWith(".hdr") && (!options.sourceFailure || url !== "/unchanged-original.webp"),
-      ).sort(),
+      expectedDecodes,
     );
     assert.equal(f.statuses.includes("ready"), false);
     assert.equal(f.statuses.at(-1), "error");
     assert.equal(f.calls.dispose, 1);
     assert.equal(f.listeners.size, 0);
     assert.equal(f.frames.size, 0);
+    assert.equal(f.timers.size, 0);
+  }
+});
+
+test("unresolved optional assets time out without delaying the 3D artwork indefinitely", async () => {
+  const optionalMap = "/exhibition-studio/plaster-normal.png";
+  for (const options of [
+    { lightingDeferred: true, environment: "room-fallback" },
+    { decodeDeferred: true, deferredImageUrl: optionalMap, environment: "blender-studio-hdr" },
+  ]) {
+    const f = runtimeFixture(options);
+    const controller = new AbortController();
+    const pending = f.create(controller.signal);
+    try {
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(f.timers.size, 1, "the ongoing asset requests have a shared deadline");
+      f.advanceTime(29_999);
+      assert.equal(f.calls.render, 0);
+      f.advanceTime(1);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(f.statuses.at(-1), "ready");
+      const renderer = await pending;
+      assert.equal(renderer.getDiagnostics().environment, options.environment);
+      assert.equal(f.timers.size, 0);
+      assert.equal(f.calls.fetch.every(({ options }) => options.signal.aborted), true);
+
+      f.resolveLighting();
+      f.resolveDecode();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(f.calls.hdrDecodes, options.lightingDeferred ? 0 : 1);
+      assert.equal(f.calls.closedUrls.filter((url) => url === optionalMap).length, options.decodeDeferred ? 1 : 0);
+    } finally {
+      controller.abort();
+      f.resolveLighting();
+      f.resolveDecode();
+      await pending.catch(() => {});
+    }
   }
 });
 
@@ -759,7 +843,12 @@ const flushPromises = async () => {
   for (let index = 0; index < 12; index++) await Promise.resolve();
 };
 
-function componentFixture({ deferAllocation = false, failAllocation = false } = {}) {
+function componentFixture({
+  deferAllocation = false,
+  failAllocation = false,
+  createRenderer,
+  artworkUrl = "/original.webp",
+} = {}) {
   let cursor = 0;
   let blocked = false;
   let tree;
@@ -803,7 +892,13 @@ function componentFixture({ deferAllocation = false, failAllocation = false } = 
       return { environment: "blender-studio-hdr" };
     },
   };
-  const host = { dataset: {} };
+  let bottom = 400;
+  const host = {
+    dataset: {},
+    getBoundingClientRect() {
+      return { top: bottom - 400, bottom, left: 0, right: 320, width: 320, height: 400 };
+    },
+  };
   const canvas = {};
   let allocatedOptions;
   const jsx = (type, props) => ({ type, props });
@@ -834,11 +929,15 @@ function componentFixture({ deferAllocation = false, failAllocation = false } = 
   const observer = () =>
     class {
       disconnected = false;
-      constructor(callback) {
+      observed = 0;
+      constructor(callback, options) {
         this.callback = callback;
+        this.options = options;
         observations.push(this);
       }
-      observe() {}
+      observe() { this.observed++; }
+      unobserve(node) { assert.equal(node, host); }
+      takeRecords() { return []; }
       disconnect() {
         this.disconnected = true;
       }
@@ -853,6 +952,7 @@ function componentFixture({ deferAllocation = false, failAllocation = false } = 
           calls.imported++;
           calls.allocated++;
           allocatedOptions = options;
+          if (createRenderer) return createRenderer(options.signal, options);
           if (deferAllocation) await deferred;
           if (failAllocation) throw new Error("fixture allocation failed");
           options.onStatus("ready");
@@ -878,7 +978,7 @@ function componentFixture({ deferAllocation = false, failAllocation = false } = 
           calls.stopVisibility++;
         },
       },
-      window: { matchMedia: () => ({ matches: false }) },
+      window: { innerHeight: 740, innerWidth: 320, matchMedia: () => ({ matches: false }) },
       ResizeObserver: observer(),
       IntersectionObserver: observer(),
       MutationObserver: observer(),
@@ -892,7 +992,7 @@ function componentFixture({ deferAllocation = false, failAllocation = false } = 
   };
   const render = () => {
     const outer = module.ExhibitionStudio({
-      artworkUrl: "/original.webp",
+      artworkUrl,
       artworkWidth: 100,
       artworkHeight: 200,
       artworkReady: true,
@@ -920,8 +1020,9 @@ function componentFixture({ deferAllocation = false, failAllocation = false } = 
     get options() {
       return allocatedOptions;
     },
-    intersect(value) {
-      observations[1].callback([{ isIntersecting: value }]);
+    moveTo(nextBottom) { bottom = nextBottom; },
+    intersect(value, ratio = value ? 1 : 0) {
+      observations[1].callback([{ isIntersecting: value, intersectionRatio: ratio }]);
     },
     setBlocked(value) {
       blocked = value;
@@ -986,6 +1087,302 @@ test("wrapper allocates only when visible, pauses for original/sidebar mode and 
   assert.ok(f.observations.every((entry) => entry.disconnected));
 });
 
+test("a delayed first draw waits for the original view, menu, and viewport to release it", async () => {
+  for (const blockedBy of ["original", "menu", "viewport"]) {
+    const runtime = runtimeFixture({ lightingDeferred: true });
+    const room = componentFixture({ createRenderer: runtime.create });
+    try {
+      room.intersect(true);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(runtime.calls.fetch.length, 6);
+      if (blockedBy === "original") room.button("原画表示").props.onClick();
+      if (blockedBy === "menu") room.setBlocked(true);
+      if (blockedBy === "viewport") room.intersect(false);
+      runtime.resolveLighting();
+      await new Promise((resolve) => setImmediate(resolve));
+      room.render();
+      assert.equal(runtime.calls.environmentBuilds, 0, blockedBy);
+      assert.equal(runtime.calls.render, 0, blockedBy);
+      assert.deepEqual(runtime.statuses, ["loading"], blockedBy);
+      assert.equal(room.stage().props["data-studio-ready"], "false", blockedBy);
+      assert.equal(room.button("斜めから").props.disabled, true, blockedBy);
+
+      if (blockedBy === "original") room.button("展示空間に戻す").props.onClick();
+      if (blockedBy === "menu") {
+        room.setBlocked(false);
+        room.setBlocked(true);
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(runtime.calls.render, 0, "the menu reopened before the wake-up completed");
+        room.setBlocked(false);
+      }
+      if (blockedBy === "viewport") room.intersect(true);
+      await new Promise((resolve) => setImmediate(resolve));
+      room.render();
+      assert.equal(runtime.calls.environmentBuilds, 1, blockedBy);
+      assert.equal(runtime.calls.render, 1, blockedBy);
+      assert.equal(runtime.statuses.at(-1), "ready", blockedBy);
+      assert.equal(room.stage().props["data-studio-ready"], "true", blockedBy);
+      assert.equal(room.button("斜めから").props.disabled, false, blockedBy);
+    } finally {
+      runtime.resolveLighting();
+      room.cleanup();
+    }
+  }
+});
+
+test("a scroll ahead of the visibility notification cannot start a hidden first frame", async () => {
+  for (const position of [-2, 0, 1141]) {
+    const runtime = runtimeFixture({ lightingDeferred: true });
+    const room = componentFixture({ createRenderer: runtime.create });
+    const observer = room.observations[1];
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    try {
+      room.intersect(true);
+      await flush();
+      room.moveTo(position);
+      runtime.resolveLighting();
+      await flush();
+      assert.equal(runtime.calls.environmentBuilds, 0);
+      assert.equal(runtime.calls.render, 0);
+      assert.equal(observer.observed, 2, "refresh once even if the reader scrolls right back");
+      if (position === 0) {
+        // Edge contact can be reported as intersecting with zero visible area.
+        room.intersect(true, 0);
+        await flush();
+        assert.equal(observer.observed, 2, "do not re-observe on every edge frame");
+        assert.ok(observer.options.threshold.some((item) => item > 0));
+      }
+      assert.equal(runtime.frames.size, 0);
+      assert.equal(runtime.timers.size, 0);
+      room.moveTo(400);
+      room.intersect(true);
+      await flush();
+      assert.equal(runtime.calls.environmentBuilds, 1);
+      assert.equal(runtime.calls.render, 1);
+      assert.equal(runtime.statuses.at(-1), "ready");
+    } finally {
+      room.cleanup();
+    }
+  }
+});
+
+test("leaving a blocked first draw frees the old work before another work starts", async () => {
+  const oldRuntime = runtimeFixture({ lightingDeferred: true });
+  const oldRoom = componentFixture({ createRenderer: oldRuntime.create });
+  oldRoom.intersect(true);
+  await new Promise((resolve) => setImmediate(resolve));
+  oldRoom.intersect(false);
+  oldRuntime.resolveLighting();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(oldRuntime.calls.dispose, 0);
+  oldRoom.cleanup();
+
+  const nextArtwork = "/second-original.webp";
+  const nextRuntime = runtimeFixture();
+  const nextRoom = componentFixture({
+    createRenderer: nextRuntime.create,
+    artworkUrl: nextArtwork,
+  });
+  try {
+    nextRoom.intersect(true);
+    await new Promise((resolve) => setImmediate(resolve));
+    nextRoom.render();
+    assert.equal(oldRoom.options.signal.aborted, true);
+    assert.deepEqual(oldRuntime.statuses, ["loading"]);
+    assert.equal(oldRuntime.calls.render, 0);
+    assert.equal(oldRuntime.calls.dispose, 1);
+    assert.equal(oldRuntime.calls.contextLoss, 1);
+    assert.equal(oldRuntime.calls.closed, 5);
+    assert.equal(oldRuntime.listeners.size, 0);
+    assert.equal(oldRuntime.frames.size, 0);
+    assert.equal(nextRuntime.calls.fetch[0].url, nextArtwork);
+    assert.equal(nextRoom.stage().props["data-studio-ready"], "true");
+  } finally {
+    nextRoom.cleanup();
+  }
+});
+
+test("restoring WebGL before the first draw keeps the original until the lit room is ready", async () => {
+  for (const waitingFor of ["artwork", "lighting", "menu"]) {
+    const artworkUrl = "/unchanged-original.webp";
+    const runtime = runtimeFixture({
+      decodeDeferred: waitingFor === "artwork",
+      lightingDeferred: waitingFor !== "artwork",
+    });
+    const room = componentFixture({ createRenderer: runtime.create, artworkUrl });
+    try {
+      room.intersect(true);
+      await new Promise((resolve) => setImmediate(resolve));
+      if (waitingFor === "menu") {
+        room.setBlocked(true);
+        runtime.resolveLighting();
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      runtime.listeners.get("webglcontextlost")({ preventDefault() {} });
+      runtime.listeners.get("webglcontextrestored")();
+      runtime.flushFrames();
+      room.render();
+      assert.equal(runtime.calls.render, 0, waitingFor);
+      assert.equal(runtime.calls.environmentBuilds, 0, waitingFor);
+      assert.equal(runtime.statuses.at(-1), "loading", waitingFor);
+      assert.equal(room.stage().props["data-studio-ready"], "false", waitingFor);
+      assert.equal(room.button("斜めから").props.disabled, true, waitingFor);
+
+      runtime.resolveDecode();
+      runtime.resolveLighting();
+      if (waitingFor === "menu") room.setBlocked(false);
+      await new Promise((resolve) => setImmediate(resolve));
+      room.render();
+      assert.equal(runtime.calls.render, 1, waitingFor);
+      assert.equal(runtime.calls.environmentBuilds, 1, waitingFor);
+      const print = runtime.scene().getObjectByName("uncropped-original-artwork-print");
+      assert.ok(print?.material.map, waitingFor);
+      assert.equal(room.stage().props["data-studio-ready"], "true", waitingFor);
+
+      runtime.listeners.get("webglcontextlost")({ preventDefault() {} });
+      runtime.listeners.get("webglcontextrestored")();
+      runtime.flushFrames();
+      room.render();
+      assert.equal(runtime.calls.render, 2, waitingFor);
+      assert.equal(runtime.calls.environmentBuilds, 2, waitingFor);
+      assert.equal(runtime.scene().getObjectByName("uncropped-original-artwork-print"), print);
+      assert.equal(room.stage().props["data-studio-ready"], "true", waitingFor);
+    } finally {
+      runtime.resolveDecode();
+      runtime.resolveLighting();
+      room.cleanup();
+    }
+  }
+});
+
+test("assets that finish during context loss wait for restoration before drawing", async () => {
+  for (const hidden of [false, true]) {
+    const runtime = runtimeFixture({ lightingDeferred: true });
+    const room = componentFixture({ createRenderer: runtime.create });
+    try {
+      room.intersect(true);
+      await new Promise((resolve) => setImmediate(resolve));
+      runtime.listeners.get("webglcontextlost")({ preventDefault() {} });
+      if (hidden) room.intersect(false);
+      runtime.resolveLighting();
+      await new Promise((resolve) => setImmediate(resolve));
+      room.render();
+      assert.equal(runtime.statuses.at(-1), "context-lost");
+      assert.equal(runtime.calls.dispose, 0);
+      assert.equal(runtime.calls.environmentBuilds, 0);
+      assert.equal(runtime.timers.size, 0);
+      assert.equal(room.stage().props["data-studio-ready"], "false");
+
+      runtime.listeners.get("webglcontextrestored")();
+      if (hidden) {
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.equal(runtime.calls.render, 0);
+        assert.equal(runtime.calls.environmentBuilds, 0);
+        room.intersect(true);
+      }
+      await new Promise((resolve) => setImmediate(resolve));
+      room.render();
+      assert.equal(runtime.calls.render, 1);
+      assert.equal(runtime.calls.environmentBuilds, 1);
+      assert.ok(runtime.scene().getObjectByName("uncropped-original-artwork-print"));
+      assert.equal(room.stage().props["data-studio-ready"], "true");
+    } finally {
+      runtime.resolveLighting();
+      room.cleanup();
+    }
+  }
+});
+
+test("leaving while initial assets wait for WebGL restoration settles and frees the scene", async () => {
+  const runtime = runtimeFixture({ lightingDeferred: true });
+  const controller = new AbortController();
+  const pending = runtime.create(controller.signal);
+  const cancelled = assert.rejects(pending, { name: "AbortError" });
+  await new Promise((resolve) => setImmediate(resolve));
+  runtime.listeners.get("webglcontextlost")({ preventDefault() {} });
+  runtime.resolveLighting();
+  await new Promise((resolve) => setImmediate(resolve));
+  controller.abort();
+  await cancelled;
+  assert.equal(runtime.calls.render, 0);
+  assert.equal(runtime.calls.environmentBuilds, 0);
+  assert.equal(runtime.calls.dispose, 1);
+  assert.equal(runtime.calls.closed, 5);
+  assert.equal(runtime.listeners.size, 0);
+  assert.equal(runtime.timers.size, 0);
+});
+
+test("a failed first draw after resuming keeps the original and exposes the retry", async () => {
+  const runtime = runtimeFixture({ lightingDeferred: true, renderFailure: true });
+  const room = componentFixture({ createRenderer: runtime.create });
+  try {
+    room.intersect(true);
+    await new Promise((resolve) => setImmediate(resolve));
+    room.setBlocked(true);
+    runtime.resolveLighting();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(runtime.statuses, ["loading"]);
+    room.setBlocked(false);
+    await new Promise((resolve) => setImmediate(resolve));
+    room.render();
+    assert.equal(runtime.statuses.at(-1), "error");
+    assert.equal(runtime.statuses.includes("ready"), false);
+    assert.equal(runtime.calls.dispose, 1);
+    assert.equal(room.stage().props["data-studio-ready"], "false");
+    assert.ok(room.button("3D表示を再試行"));
+  } finally {
+    runtime.resolveLighting();
+    room.cleanup();
+  }
+});
+
+test("only active waiting counts toward a stuck artwork decode and its late result cannot replace the retry", async () => {
+  const artworkUrl = "/unchanged-original.webp";
+  const runtime = runtimeFixture({ decodeDeferred: true });
+  const room = componentFixture({ createRenderer: runtime.create, artworkUrl });
+  try {
+    room.intersect(true);
+    await new Promise((resolve) => setImmediate(resolve));
+    runtime.advanceTime(20_000);
+    room.setBlocked(true);
+    assert.equal(runtime.timers.size, 0);
+    runtime.advanceTime(60_000);
+    assert.deepEqual(runtime.statuses, ["loading"]);
+    room.setBlocked(false);
+    assert.equal(runtime.timers.size, 1);
+    runtime.advanceTime(9_999);
+    assert.equal(runtime.calls.dispose, 0);
+    runtime.advanceTime(1);
+    await new Promise((resolve) => setImmediate(resolve));
+    room.render();
+    assert.equal(runtime.statuses.at(-1), "error");
+    assert.equal(runtime.statuses.includes("ready"), false);
+    assert.equal(runtime.calls.dispose, 1);
+    assert.equal(runtime.calls.contextLoss, 1);
+    assert.equal(runtime.timers.size, 0);
+    assert.equal(room.stage().props["data-studio-ready"], "false");
+    assert.ok(room.button("3D表示を再試行"));
+
+    runtime.resolveDecode();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(runtime.calls.closedUrls.filter((url) => url === artworkUrl).length, 1);
+    assert.equal(runtime.statuses.at(-1), "error");
+    assert.equal(runtime.calls.render, 0);
+    room.button("3D表示を再試行").props.onClick();
+    room.render();
+    room.observations[4].callback([{ isIntersecting: true, intersectionRatio: 1 }]);
+    await new Promise((resolve) => setImmediate(resolve));
+    room.render();
+    assert.equal(runtime.statuses.at(-1), "ready");
+    assert.equal(runtime.calls.render, 1);
+    assert.equal(room.stage().props["data-studio-ready"], "true");
+    assert.equal(runtime.timers.size, 0);
+  } finally {
+    runtime.resolveDecode();
+    room.cleanup();
+  }
+});
+
 test("wrapper disposes late allocations after route unmount and retains original on allocation errors", async () => {
   const late = componentFixture({ deferAllocation: true });
   late.intersect(true);
@@ -1022,7 +1419,7 @@ test("explicit retry rebuilds a failed renderer without visibility-driven retry 
   assert.equal(f.options.signal.aborted, true);
   assert.equal(f.stage().props["aria-busy"], true);
   // A replacement observer must confirm visibility before another allocation.
-  f.observations[4].callback([{ isIntersecting: true }]);
+  f.observations[4].callback([{ isIntersecting: true, intersectionRatio: 1 }]);
   await flushPromises();
   assert.equal(f.calls.allocated, 2);
   f.cleanup();
@@ -1042,7 +1439,7 @@ test("context-loss retry retains the selected camera and aborts the superseded s
   f.render();
   assert.equal(previousOptions.signal.aborted, true);
   assert.equal(f.calls.dispose, 1);
-  f.observations[4].callback([{ isIntersecting: true }]);
+  f.observations[4].callback([{ isIntersecting: true, intersectionRatio: 1 }]);
   await flushPromises();
   f.render();
   assert.equal(f.stage().props["data-studio-ready"], "true");

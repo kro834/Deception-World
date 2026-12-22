@@ -2882,8 +2882,7 @@ html[data-world-effects="economy"]
 /* ================================================================
    Canonical Timeline View (?view=timeline), Chrono Presets &
    Episode Direct Links (2026-12-06):
-   Appended strictly below line 2505 with zero @container rules so
-   world-map-narrow.test.mjs's first-@container check stays intact.
+   Use a named container for era titles, separate from narrow buttons.
    ================================================================ */
 
 .wm-page .wm-detail li[data-link="bridge"] {
@@ -2956,8 +2955,7 @@ html[data-world-effects="economy"]
   overflow-wrap: anywhere;
 }
 
-/* Long episode names keep a complete row on small screens and a wider
-   cell on tablets. The same buttons stay reachable without a hidden rail. */
+/* Leave extra width for the two episode titles. */
 .wm-chrono-presets > button[data-accent="continuation"] {
   grid-column: span 2;
 }
@@ -3154,6 +3152,10 @@ html[data-world-effects="economy"]
   margin-bottom: 10px;
 }
 
+.wm-timeline-up {
+  display: none;
+}
+
 .wm-timeline-order {
   padding: 3px 10px;
   border-radius: 999px;
@@ -3186,6 +3188,32 @@ html[data-world-effects="economy"]
   line-height: 1.48;
   color: #ffffff;
   overflow-wrap: anywhere;
+}
+
+.wm-timeline-era[data-accent="continuation"] > h3 {
+  container: wm-era-title / inline-size;
+}
+
+.wm-era-phrase,
+.wm-era-phrase > span {
+  display: inline-block;
+  max-inline-size: 100%;
+  vertical-align: top;
+  font-feature-settings: "palt", "kern";
+  line-break: strict;
+  text-wrap: balance;
+}
+
+.wm-era-phrase > .wm-era-name {
+  word-break: keep-all;
+}
+
+/* Local condensed faces keep the name intact at large text sizes.
+   The wrap opportunity remains usable without these faces. */
+@container wm-era-title (width < 8em) {
+  .wm-era-name {
+    font-family: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  }
 }
 
 .wm-timeline-summary {
@@ -3436,10 +3464,11 @@ html[data-world-effects="economy"]
   }
 
   .wm-chrono-presets {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .wm-chrono-presets > button {
+    grid-column: span 2;
     flex-direction: column;
     text-align: center;
     padding: 3px 1px;
@@ -3448,19 +3477,67 @@ html[data-world-effects="economy"]
   }
 
   .wm-chrono-presets > button[data-accent="continuation"] {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    gap: 10px;
+    grid-column: span 3;
   }
 
   .wm-workspace[data-view="timeline"] > .wm-timeline {
-    max-block-size: clamp(360px, 68svh, 660px);
     padding: 16px 12px;
   }
 
   .wm-workspace[data-view="timeline"] > .wm-detail {
     position: static;
     max-block-size: none;
+  }
+}
+
+/* On handheld and short screens, read the chronology with the page scroll
+   so the toolbar leaves the screen and an era isn't clipped by an inner pane. */
+@media (max-width: 1024px), (max-height: 500px), (pointer: coarse) {
+  /* This view's header moves with the page; the usual fixed-header inset
+     would leave part of the previous era above the one the reader chose. */
+  html:has(#world-map-main .wm-workspace[data-view="timeline"]) {
+    scroll-padding-block-start: calc(16px + env(safe-area-inset-top, 0px));
+  }
+
+  .wm-workspace[data-view="timeline"] {
+    /* Override the archive skin's specific overflow rule without creating
+       a scroll container that can trap the sticky detail panel. */
+    overflow: clip !important;
+  }
+
+  .wm-workspace[data-view="timeline"] > .wm-timeline {
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  /* Let a reader pick another era without scrolling through the intervening
+     chapters. The first era already touches the index. */
+  .wm-page .wm-timeline-up {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 44px;
+    margin-block: -6px;
+    margin-inline-start: auto;
+    padding-inline: 4px;
+    color: color-mix(in srgb, var(--era-tone) 62%, white);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  @media (min-width: 651px) {
+    /* Body must not become the sticky panel's scroll container. Dialogs
+       can still lock the viewport with their own styles. */
+    html:not([data-loading], [data-dialog-open], [data-rail-lock])
+      body:has(#world-map-main .wm-workspace[data-view="timeline"]) {
+      overflow: clip visible;
+    }
+
+    .wm-workspace[data-view="timeline"] > .wm-detail {
+      max-block-size: min(640px, calc(100svh - 32px));
+    }
   }
 }
 
@@ -3520,6 +3597,7 @@ html[data-world-effects="economy"]
 
   .wm-chrono-presets,
   .wm-timeline-nav,
+  .wm-page .wm-timeline-up,
   .wm-timeline-selected-jump {
     display: none;
   }
@@ -3531,5 +3609,228 @@ html[data-world-effects="economy"]
     border: 1px solid #999999;
     box-shadow: none;
     break-inside: avoid;
+  }
+}
+
+/* Keep the map itself close to its search and view switcher. The era strip
+   scrolls independently, so eight shortcuts do not bury the graph on phones. */
+@media screen {
+  #world-map-main .wm-intro {
+    align-items: baseline;
+    padding-block: clamp(16px, 2.2vw, 30px) 14px;
+  }
+
+  #world-map-main .wm-intro h1 {
+    letter-spacing: 0.035em;
+    line-height: 1.12;
+  }
+
+  #world-map-main .wm-intro p {
+    font-size: 13px;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+
+  #world-map-main .wm-tools {
+    grid-template:
+      "search views" auto
+      "filters filters" auto
+      "eras eras" auto / minmax(0, 1fr) minmax(248px, 0.55fr);
+    gap: 4px 14px;
+    margin-bottom: clamp(12px, 1.6vw, 22px);
+    padding: 8px 0 4px;
+    border: 0;
+    border-block: 1px solid var(--wm-seam);
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  #world-map-main .wm-search-shell {
+    grid-area: search;
+    min-block-size: 48px;
+    box-shadow: none;
+  }
+
+  #world-map-main .wm-search-shell:focus-within {
+    border-color: currentColor;
+  }
+
+  #world-map-main .wm-search input {
+    min-block-size: 44px;
+  }
+
+  #world-map-main .wm-display-mode {
+    grid-area: views;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  #world-map-main .wm-display-mode > button {
+    min-block-size: 48px;
+    padding-inline: 4px;
+    border: 0;
+    border-block-end: 2px solid transparent;
+    border-radius: 7px 7px 0 0;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  #world-map-main .wm-filters {
+    grid-area: filters;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  #world-map-main :is(.wm-filters, .wm-chrono-presets) > button {
+    min-block-size: 48px;
+  }
+
+  #world-map-main .wm-filters > button {
+    min-inline-size: min(100%, 44px);
+    padding-inline: 1px;
+  }
+
+  #world-map-main .wm-chrono-presets {
+    grid-area: eras;
+    display: flex;
+    gap: 2px;
+    padding: 2px 3px 5px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 4px;
+    scrollbar-width: thin;
+  }
+
+  #world-map-main .wm-chrono-presets > button {
+    flex: 1 0 auto;
+    min-inline-size: 88px;
+    flex-direction: row;
+    padding: 4px 8px;
+    text-align: start;
+    gap: 6px;
+  }
+
+  #world-map-main .wm-chrono-presets > button > span {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
+  #world-map-main .wm-chrono-presets > button:focus-visible,
+  #world-map-main .wm-search input:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* ring-archive loads after this sheet and applies its radii as important. */
+  #world-map-main:not(#ring-x#ring-x) :is(.wm-tools, .wm-display-mode, .wm-chrono-presets) {
+    border-radius: 0 !important;
+  }
+
+  #world-map-main:not(#ring-x#ring-x) :is(.wm-filters, .wm-chrono-presets) > button,
+  #world-map-main:not(#ring-x#ring-x) .wm-search-shell {
+    border-radius: 8px !important;
+  }
+
+  #world-map-main .wm-timeline-head {
+    align-items: center;
+  }
+
+  #world-map-main .wm-timeline-head > h2 {
+    margin: 0;
+  }
+
+  #world-map-main .wm-detail-head > h2 {
+    font-size: clamp(1.5rem, 2.12vw, 2.125rem);
+    line-height: 1.2;
+    letter-spacing: 0.025em;
+    text-wrap: pretty;
+  }
+}
+
+@media screen and (min-width: 1200px) {
+  #world-map-main .wm-tools {
+    grid-template:
+      "search views" auto
+      "filters eras" auto / minmax(320px, 29fr) minmax(0, 71fr);
+  }
+
+  #world-map-main .wm-display-mode {
+    justify-self: end;
+    inline-size: min(100%, 30rem);
+  }
+}
+
+@media screen and (max-width: 650px) {
+  #world-map-main .wm-intro {
+    align-items: stretch;
+    gap: 4px;
+    padding-bottom: 10px;
+  }
+
+  #world-map-main .wm-tools {
+    grid-template:
+      "search" auto
+      "views" auto
+      "filters" auto
+      "eras" auto / minmax(0, 1fr);
+  }
+
+  #world-map-main .wm-chrono-presets > button {
+    flex-grow: 0;
+  }
+}
+
+@media screen and (forced-colors: none) {
+  #world-map-main .wm-display-mode {
+    border-block-end: 1px solid rgb(183 213 224 / 23%);
+  }
+
+  #world-map-main .wm-display-mode button[aria-pressed="true"] {
+    border-block-end-color: #efd4a4;
+    background: #193040;
+    box-shadow: none;
+    color: #fff3d9;
+  }
+
+  #world-map-main .wm-filters button[aria-pressed="true"] {
+    border-color: #849ea9;
+    background: #182c38;
+    box-shadow: none;
+    color: #fff4db;
+  }
+
+  #world-map-main .wm-chrono-presets > button {
+    border-color: rgb(166 196 212 / 20%);
+    background: #0e1925;
+    box-shadow: none;
+  }
+
+  #world-map-main .wm-chrono-presets > button[aria-pressed="true"] {
+    border-color: var(--preset-tone);
+    background: #20313d;
+    color: #fff4dd;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #world-map-main :is(.wm-display-mode, .wm-filters, .wm-chrono-presets) > button:hover:not([aria-pressed="true"]) {
+      border-color: #7897a7;
+      background: #1a2c39;
+    }
+  }
+
+  #world-map-main {
+    background: #070c14;
+  }
+
+  html:not([data-world-effects="economy"]) #world-map-main {
+    background:
+      radial-gradient(ellipse 62rem 23rem at 70% 0, #142d3c, transparent),
+      #070c14;
   }
 }

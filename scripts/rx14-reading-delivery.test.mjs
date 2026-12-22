@@ -109,10 +109,11 @@ test("World reading-stage motion is finite and paused by all rendering guards", 
     'data-world-effects="economy"',
     "data-loading",
     "data-route-cover",
-    "data-side-menu-open",
     "data-dialog-open",
   ])
     assert.ok(css.replace(/\s+/g, "").includes(`:not([${guard}])`));
+  // Owner 2026-12-17 (O5): the menu's guard sits on the animated still itself.
+  assert.match(css, /> \.is-current:not\(\[inert\], \[inert\] \*\) \{\s*animation: sw-brief-art-in/);
   assert.match(css, /prefers-reduced-motion: no-preference/);
   assert.match(css, /animation: sw-brief-art-in 360ms ease-out both/);
   assert.doesNotMatch(css, /infinite|backdrop-filter/);

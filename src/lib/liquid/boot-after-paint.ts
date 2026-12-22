@@ -1,9 +1,9 @@
-type BootLiquidGlass = typeof import("./boot.js").bootLiquidGlass;
-let boot: BootLiquidGlass | undefined;
+type BootRails = typeof import("./boot.js").bootRails;
+let boot: BootRails | undefined;
 
-// Keep the renderer out of the initial module graph. A caller can cancel
+// Keep rail interactions out of the initial module graph. A caller can cancel
 // while the module loads, so it will never initialize a departed surface.
-export function scheduleLiquidGlassBoot(mount: (boot: BootLiquidGlass) => void) {
+export function scheduleRailBoot(mount: (boot: BootRails) => void) {
   let active = true;
   const frame = window.requestAnimationFrame(() => {
     if (boot) {
@@ -12,11 +12,11 @@ export function scheduleLiquidGlassBoot(mount: (boot: BootLiquidGlass) => void) 
     }
     void import("./boot.js").then(
       (module) => {
-        boot = module.bootLiquidGlass;
+        boot = module.bootRails;
         if (active) mount(boot);
       },
       () => {
-        // The native controls and CSS fallback remain available.
+        // The native controls remain available if loading fails.
       },
     );
   });
@@ -26,9 +26,9 @@ export function scheduleLiquidGlassBoot(mount: (boot: BootLiquidGlass) => void) 
   };
 }
 
-export function bootLiquidGlassAfterPaint() {
+export function bootRailsAfterPaint() {
   let dispose: (() => void) | undefined;
-  const cancel = scheduleLiquidGlassBoot((boot) => {
+  const cancel = scheduleRailBoot((boot) => {
     dispose = boot(document);
   });
   return () => {

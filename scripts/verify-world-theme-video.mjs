@@ -9,8 +9,10 @@ assert.ok(["http:", "https:"].includes(base.protocol));
 assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(base.hostname));
 const edUrl = "https://www.youtube.com/embed/fglwAtunAj4?playsinline=1";
 const opUrl = "https://www.youtube-nocookie.com/embed/4Qh2xfLqa0g?playsinline=1&autoplay=1";
+const dreamOpUrl = "https://www.youtube-nocookie.com/embed/9qevjbq4ELM?playsinline=1&autoplay=1";
 const watchUrl = "https://www.youtube.com/watch?v=fglwAtunAj4";
 const playerHosts = new Set([new URL(edUrl).hostname, new URL(opUrl).hostname]);
+const openingPaths = new Set([new URL(opUrl).pathname, new URL(dreamOpUrl).pathname]);
 const edPath = new URL(edUrl).pathname;
 const frameSelector = `#ed iframe[src="${edUrl}"]`;
 const watchLink = (page) => page.locator("#ed").getByRole("link", { name: /YouTubeで見る/ });
@@ -54,14 +56,14 @@ async function worldSession(
     const request = route.request();
     const url = new URL(request.url());
     // Count unexpected preloads and alternate query strings even when blocked.
-    if (playerHosts.has(url.hostname) && url.pathname === new URL(opUrl).pathname) openingRequests.push(url.href);
+    if (playerHosts.has(url.hostname) && openingPaths.has(url.pathname)) openingRequests.push(url.href);
     if (playerHosts.has(url.hostname) && url.pathname === edPath) requests.push(url.href);
     if (!["GET", "HEAD"].includes(request.method())) return route.abort();
     if (url.origin === base.origin) return route.continue();
     if (url.href === watchUrl && request.resourceType() === "document") {
       return route.fulfill({ contentType: "text/html", body: "<title>Watch stub</title>" });
     }
-    if (![edUrl, opUrl].includes(url.href) || request.resourceType() !== "document")
+    if (![edUrl, opUrl, dreamOpUrl].includes(url.href) || request.resourceType() !== "document")
       return route.abort();
     if (url.href === edUrl) {
       const outcome = await holdED;
@@ -139,7 +141,22 @@ async function playStub(page, input) {
   const play = frame.getByRole("button", { name: "Play" });
   await play.waitFor();
   if (input === "tap") {
+    // The frame alone can receive the tap. Check the child's actual hit
+    // area too, then require the single viewport tap to activate Play.
+    await play.evaluate((button) => {
+      if (!button.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)))
+        throw new Error("The player does not expose Play at the frame center");
+    });
     const { x, y } = await hitPoint(page.locator(frameSelector));
+    const viewport = page.viewportSize();
+    if (viewport.width > viewport.height) {
+      const frameBox = await page.locator(frameSelector).boundingBox();
+      assert.ok(frameBox && frameBox.height >= 200 && frameBox.y + frameBox.height <= viewport.height + 3,
+        "the landscape ED and its controls fit below the heading");
+    }
+    const box = await play.boundingBox();
+    assert.ok(box && x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height,
+      "the original viewport tap must land on Play without scrolling");
     await page.touchscreen.tap(x, y);
   } else {
     await watchLink(page).focus();
@@ -242,7 +259,8 @@ async function checkDeferredAnnex(action) {
       destination = '.finale-section a[href="#top"]';
     } else if (action === "home") {
       await watchLink(page).focus();
-      await page.keyboard.press("Control+Home");
+      // Use the platform shortcut for the start of the document.
+      await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowUp" : "Control+Home");
       await page.waitForFunction(() => location.hash === "#ed" && scrollY === 0);
     }
     if (destination) await page.waitForFunction(visibleFocus, destination);
@@ -336,8 +354,49 @@ async function checkEarlyQuoteFocus() {
   }
 }
 
+async function checkEarlyOpening(path, expectedUrl, { keyboard = false } = {}) {
+  const { context, page, openingRequests, errors } = await worldSession(390);
+  const gate = Promise.withResolvers();
+  const isEntry = (url) => url.origin === base.origin && /\/assets\/index-[\w-]+\.js$/.test(url.pathname);
+  try {
+    await page.route(isEntry, async (route) => {
+      await gate.promise;
+      return route.continue().catch(() => {});
+    });
+    const entry = page.waitForRequest((request) => isEntry(new URL(request.url())));
+    await page.goto(new URL(`${path}#op`, base).href, { waitUntil: "commit" });
+    const app = page.locator('body > script[type="module"][src^="/assets/"]');
+    assert.equal(await app.evaluate((script) => script.src), (await entry).url());
+    const play = page.locator("#op .theme-video-play");
+    await play.waitFor();
+    const { x, y } = await hitPoint(play);
+    if (keyboard) await play.press("Enter");
+    else await page.touchscreen.tap(x, y);
+    assert.equal(await page.locator("#op details[open]").count(), 1, "early activation is preserved");
+    assert.equal(await page.locator("#op iframe").count(), 0);
+    assert.deepEqual(openingRequests, []);
+
+    // A reader can move to the existing watch link while the application is still loading.
+    const watch = page.locator("#op header a");
+    if (keyboard) await watch.focus();
+    gate.resolve();
+    const frame = page.locator(`#op iframe[src="${expectedUrl}"]`);
+    await frame.waitFor();
+    await page.frameLocator(`#op iframe[src="${expectedUrl}"]`).getByRole("button", { name: "Play" }).waitFor();
+    assert.deepEqual(openingRequests, [expectedUrl]);
+    if (keyboard) assert.equal(await watch.evaluate((node) => document.activeElement === node), true);
+    assert.deepEqual(errors, []);
+    console.log(`PASS ${path}: early OP ${keyboard ? "keyboard activation" : "tap"} starts one player after hydration`);
+  } finally {
+    gate.resolve();
+    await context.close();
+  }
+}
+
 try {
   await checkEarlyQuoteFocus();
+  await checkEarlyOpening("/world", opUrl);
+  await checkEarlyOpening("/dream-chapter", dreamOpUrl, { keyboard: true });
   for (const width of [320, 390, 1280]) {
     const { context, page, requests, errors, openingRequests } = await worldSession(width);
     try {

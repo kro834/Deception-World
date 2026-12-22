@@ -44,11 +44,14 @@ const QUALITIES = [84, 80, 76, 72, 68];
 // about half way (Rexonance and Meta Unitas: 5% and 50%). The key visual's
 // marks: helmet tips y 190, reactor y 700, belt y 1080 (of 2000).
 const TILE_CROP = { left: 0, top: 119, width: 1333, height: 1777 };
-const tile = async (input, output) => {
+// 400 for the tile; 640 because the side menu's phone cover draws the same
+// cut up to about 600 device pixels wide (2026-12-17).
+const TILE_WIDTHS = [400, 640];
+const tile = async (input, output, width = 400) => {
   const result = await sharp(input)
     .rotate()
     .extract(TILE_CROP)
-    .resize({ width: 400, withoutEnlargement: true })
+    .resize({ width, withoutEnlargement: true })
     .webp({ quality: 74, effort: 6 })
     .toFile(output);
   console.log(`  menu tile: ${result.width}x${result.height}, ${result.size} bytes`);
@@ -90,7 +93,10 @@ for (const [stem, expected] of JOBS) {
       );
   }
   if (stem === ILLUSIONCULUM_HERO_STEM)
-    await tile(input, fileURLToPath(new URL(ILLUSIONCULUM_MENU_TILE.split("/").pop(), publicDir)));
+    for (const width of TILE_WIDTHS) {
+      const name = ILLUSIONCULUM_MENU_TILE.split("/").pop().replace("-400.webp", `-${width}.webp`);
+      await tile(input, fileURLToPath(new URL(name, publicDir)), width);
+    }
 }
 
 // The transparent cutouts (the owner's, one frame for all four), for the

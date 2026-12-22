@@ -58,33 +58,46 @@ export function readCinemaViewHash(hash: string) {
   return index < 0 ? null : { view: match[1] as "film" | "poster", index };
 }
 
-// A stalled request neither loads nor errors; without a deadline the hero
-// rotation would wait on it for good with no notice.
-const POSTER_DEADLINE_MS = 20000;
+// A stalled request neither loads nor errors. Both poster views offer recovery after this deadline.
+export const POSTER_DEADLINE_MS = 20000;
 
-export async function loadCinemaPoster(index: number) {
-  const image = new Image();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    // The download goes on into the cache, so the next try can still use it.
-    timer = setTimeout(() => reject(new Error("Poster unavailable")), POSTER_DEADLINE_MS);
+const posterLoads = new Map<number, { image: HTMLImageElement; ready: Promise<void> | null }>();
+
+async function decodePoster(image: HTMLImageElement, source: string) {
+  // A decode started during the transfer can stay pending in Chromium
+  // when a retry replaces that URL. Decode only after the transfer ends.
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error("Poster unavailable"));
+    image.src = source;
   });
-  try {
-    if (typeof image.decode === "function") {
-      image.src = SAGA_CINEMA_FILMS[index].image;
-      await Promise.race([image.decode(), deadline]);
-      if (!image.naturalWidth) throw new Error("Poster unavailable");
-      return;
-    }
-    await Promise.race([
-      new Promise<void>((resolve, reject) => {
-        image.onload = () => resolve();
-        image.onerror = () => reject(new Error("Poster unavailable"));
-        image.src = SAGA_CINEMA_FILMS[index].image;
-      }),
-      deadline,
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
+  await image.decode?.();
+  if (!image.naturalWidth) throw new Error("Poster unavailable");
+}
+
+export function loadCinemaPoster(index: number): Promise<void> {
+  const previous = posterLoads.get(index);
+  if (previous?.ready) return previous.ready;
+
+  // Rapidly cycling through the same chapters shares one decode per film.
+  // Its caller still owns the selection, so only the last choice can appear.
+  const image = new Image();
+  const decoded = decodePoster(image, SAGA_CINEMA_FILMS[index].image).finally(() => {
+    image.onload = image.onerror = null;
+    if (posterLoads.get(index)?.image === image) posterLoads.delete(index);
+  });
+  let timer: ReturnType<typeof setTimeout>;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      // A late download can still warm the cache, but cannot block a retry.
+      const current = posterLoads.get(index);
+      if (current?.image === image) current.ready = null;
+      reject(new Error("Poster unavailable"));
+    }, POSTER_DEADLINE_MS);
+  });
+  const ready = Promise.race([decoded, deadline]).finally(() => clearTimeout(timer));
+  posterLoads.set(index, { image, ready });
+  // Start the new request before retiring a stalled copy of the same file.
+  if (previous?.image.complete === false) previous.image.src = "";
+  return ready;
 }

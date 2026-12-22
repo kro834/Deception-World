@@ -6,6 +6,16 @@ type ThemeVideoProps = {
   videoId: string;
 };
 
+// A route restored through history can have the right fragment without a
+// corresponding CSS :target, notably in WebKit.
+function isVideoDestination(target: HTMLElement) {
+  try {
+    return decodeURIComponent(window.location.hash.slice(1)) === target.id;
+  } catch {
+    return false;
+  }
+}
+
 export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
   const label = theme === "op" ? "オープニング" : "エンディング";
   const youtubeHost = theme === "ed" ? "www.youtube.com" : "www.youtube-nocookie.com";
@@ -15,24 +25,58 @@ export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
   // only as the section approaches or is linked directly. OP requires play intent.
   const [nearby, setNearby] = useState(false);
   const [playing, setPlaying] = useState<string | null>(null);
+  const opening = useRef<HTMLDetailsElement>(null);
+  const focusOpening = useRef(true);
   const player = useRef<HTMLIFrameElement>(null);
   const playOpening = theme === "op" && playing === videoId;
   useEffect(() => {
-    if (playOpening) player.current?.focus({ preventScroll: true });
+    const disclosure = opening.current;
+    if (!disclosure?.open) return;
+    // Native activation can happen before the application's event handlers are ready.
+    focusOpening.current = disclosure.contains(document.activeElement);
+    setPlaying(videoId);
+  }, [videoId]);
+  useEffect(() => {
+    if (playOpening && focusOpening.current) player.current?.focus({ preventScroll: true });
   }, [playOpening]);
+  useEffect(() => {
+    const target = section.current;
+    if (theme !== "ed" || !target) return;
+    // After a direct #ed landing, WebKit can start its first Tab at the
+    // opening disclosure several chapters above. Continue from the visible
+    // watch link only if the user hasn't focused anything and no UI covers it.
+    const firstTab = (event: KeyboardEvent) => {
+      if (
+        event.key !== "Tab" ||
+        event.defaultPrevented ||
+        event.repeat ||
+        event.shiftKey ||
+        event.metaKey ||
+        event.ctrlKey ||
+        document.activeElement !== document.body ||
+        !isVideoDestination(target)
+      )
+        return;
+      // Once the reader has scrolled off the landing, leave Tab to the browser.
+      const margin = Number.parseFloat(getComputedStyle(target).scrollMarginTop);
+      if (!Number.isFinite(margin) || Math.abs(target.getBoundingClientRect().top - margin) > 3)
+        return;
+      const link = target.querySelector<HTMLAnchorElement>("header a");
+      if (!link) return;
+      const { left, top, width, height } = link.getBoundingClientRect();
+      if (!link.contains(document.elementFromPoint(left + width / 2, top + height / 2))) return;
+      link.focus({ preventScroll: true });
+      if (document.activeElement === link) event.preventDefault();
+    };
+    window.addEventListener("keydown", firstTab);
+    return () => window.removeEventListener("keydown", firstTab);
+  }, [theme]);
   useEffect(() => {
     if (theme !== "ed" || nearby) return;
     const target = section.current;
     if (!target) return;
     // Hash landings can precede (or get no update from) the observer.
-    const isTarget = () => {
-      try {
-        return decodeURIComponent(window.location.hash.slice(1)) === target.id;
-      } catch {
-        return false;
-      }
-    };
-    if (isTarget() || typeof IntersectionObserver !== "function") {
+    if (isVideoDestination(target) || typeof IntersectionObserver !== "function") {
       setNearby(true);
       return;
     }
@@ -40,7 +84,7 @@ export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
     let active = true;
     let observer: IntersectionObserver | undefined;
     const onHashChange = () => {
-      if (isTarget()) setNearby(true);
+      if (isVideoDestination(target)) setNearby(true);
     };
     try {
       observer = new IntersectionObserver(
@@ -88,15 +132,20 @@ export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
         </a>
       </header>
       {theme === "op" && !playOpening ? (
-        <button
-          type="button"
-          className="theme-video-placeholder theme-video-play"
-          aria-label={`${title}を再生（YouTube）`}
-          onClick={() => setPlaying(videoId)}
-        >
-          <span aria-hidden="true">▶</span>
-          OPを再生
-        </button>
+        <details className="theme-video-opening" ref={opening} suppressHydrationWarning>
+          <summary
+            className="theme-video-placeholder theme-video-play"
+            aria-label={`${title}を再生（YouTube）`}
+            onClick={(event) => {
+              event.preventDefault();
+              focusOpening.current = true;
+              setPlaying(videoId);
+            }}
+          >
+            <span aria-hidden="true">▶</span>
+            OPを再生
+          </summary>
+        </details>
       ) : playOpening || nearby ? (
         <iframe
           ref={player}
@@ -104,7 +153,11 @@ export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
           src={`https://${youtubeHost}/embed/${videoId}?playsinline=1${playOpening ? "&autoplay=1" : ""}`}
           loading={playOpening ? "eager" : "lazy"}
           referrerPolicy="strict-origin-when-cross-origin"
-          allow={playOpening ? "autoplay; encrypted-media; picture-in-picture" : "encrypted-media; picture-in-picture"}
+          allow={
+            playOpening
+              ? "autoplay; encrypted-media; picture-in-picture"
+              : "encrypted-media; picture-in-picture"
+          }
           allowFullScreen
         />
       ) : (

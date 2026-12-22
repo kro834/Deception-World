@@ -26,6 +26,8 @@ function mount(
   const requests = [];
   const updates = [];
   const timers = [];
+  const timerDelays = [];
+  const clearedTimers = [];
   let stateIndex = 0;
   const tour = data.GALLERY_TOURS[0];
   const exports = {};
@@ -37,6 +39,7 @@ function mount(
       exports,
       require(name) {
         if (name === "./tour-data") return data;
+        if (name === "@/lib/release-pending-images.js") return require("../src/lib/release-pending-images.js");
         if (name === "@/lib/artwork-stage-gestures") return require("../src/lib/artwork-stage-gestures.ts");
         if (name === "react")
           return {
@@ -66,13 +69,18 @@ function mount(
       navigator: { connection: { saveData } },
       document: { visibilityState: "visible" },
       window: {
-        setTimeout(callback) {
+        setTimeout(callback, delay) {
           timers.push(callback);
+          timerDelays.push(delay);
           return timers.length;
         },
-        clearTimeout() {},
+        clearTimeout(id) { clearedTimers.push(id); },
       },
       Image: class {
+        complete = false;
+        removeAttribute(name) {
+          assert.equal(name, "srcset");
+        }
         set src(value) {
           requests.push(value);
         }
@@ -100,7 +108,10 @@ function mount(
     visit(frame.type(frame.props));
     return nodes.slice(previous);
   };
-  return { nodes, changes, refs, effects, requests, updates, timers, tour, renderFrame };
+  return {
+    nodes, changes, refs, effects, requests, updates, timers, timerDelays,
+    clearedTimers, tour, renderFrame,
+  };
 }
 
 function key(key, extra = {}) {
@@ -213,10 +224,15 @@ test("autoplay warms only the adjacent artwork when the theatre can advance", ()
     const view = mount(2, suspended, ready, true, saveData);
     const prefetch = view.effects.find((effect) => String(effect).includes("new Image"));
     assert.ok(prefetch);
-    prefetch();
+    const stop = prefetch();
     assert.equal(view.requests.length, expected);
-    if (expected)
+    if (expected) {
       assert.equal(view.requests[0], data.getTourArtwork(view.tour.stops[3].artworkId).full);
+      stop();
+      assert.deepEqual(view.requests, [data.getTourArtwork(view.tour.stops[3].artworkId).full, ""]);
+    } else {
+      assert.equal(stop, undefined);
+    }
   }
 });
 
@@ -263,6 +279,78 @@ test("image failure stops playback and a successful retry does not restart it", 
   frame.props.onStatus("ready");
   assert.equal(view.updates.filter(([state]) => state === 1).length, 0);
   assert.equal(view.updates.at(-1)[1].status, "ready");
+});
+
+function pendingOriginal() {
+  const view = mount(2, false, false, true);
+  const mountEffect = view.effects.length;
+  const original = view.renderFrame().find(
+    (node) => node.props?.className === "gallery-tour-full-image",
+  );
+  const image = { complete: false, naturalWidth: 0 };
+  original.props.ref.current = image;
+  const cleanup = view.effects[mountEffect]();
+  return { view, image, original, cleanup };
+}
+
+test("an unanswered original offers a manual retry and late success leaves the tour paused", () => {
+  const { view, image, original } = pendingOriginal();
+  assert.equal(view.updates.find(([state]) => state === 0)?.[1].status, "loading");
+  assert.deepEqual(view.timerDelays, [30_000]);
+  view.timers[0]();
+  assert.equal(view.updates.filter(([state]) => state === 0).at(-1)[1].status, "error");
+  assert.ok(view.updates.some(([state, next]) => state === 1 && next === false));
+  assert.deepEqual(view.requests, []);
+
+  view.updates.length = 0;
+  image.complete = true;
+  image.naturalWidth = 1086;
+  original.props.onLoad({ currentTarget: image });
+  assert.equal(view.updates.find(([state]) => state === 0)?.[1].status, "ready");
+  assert.ok(!view.updates.some(([state]) => state === 1));
+});
+
+test("painting a new work or closing the tour clears the previous original's recovery timer", () => {
+  for (const replacement of [{ complete: false, naturalWidth: 0 }, null]) {
+    const { view, image, original, cleanup } = pendingOriginal();
+    original.props.ref.current = replacement;
+    cleanup();
+    assert.ok(view.clearedTimers.includes(1));
+
+    view.updates.length = 0;
+    view.timers[0]();
+    original.props.onError({ currentTarget: image });
+    original.props.onLoad({ currentTarget: image });
+    assert.deepEqual(view.updates, []);
+  }
+});
+
+test("late recovery keeps keyboard users at the work only if focus was in the outgoing controls", () => {
+  for (const focused of [true, false]) {
+    const view = mount(2, false, false, false, false, true);
+    const nodes = view.renderFrame();
+    const image = nodes.find((node) => node.props?.className === "gallery-tour-full-image");
+    const fallback = nodes.find((node) => node.props?.role === "alert");
+    const retryButton = {};
+    let moved = 0;
+    fallback.props.ref.current = {
+      ownerDocument: { activeElement: focused ? retryButton : {} },
+      contains: (active) => active === retryButton,
+      closest(selector) {
+        assert.equal(selector, "#gallery-tour-stage");
+        return {
+          focus(options) {
+            assert.equal(options.preventScroll, true);
+            moved++;
+          },
+        };
+      },
+    };
+    const original = {};
+    image.props.ref.current = original;
+    image.props.onLoad({ currentTarget: original });
+    assert.equal(moved, focused ? 1 : 0);
+  }
 });
 
 test("removing the tour retry button leaves keyboard focus on this artwork without scrolling", () => {

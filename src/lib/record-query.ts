@@ -12,6 +12,9 @@ export function recordQueryWords(query: string): RecordQueryWord[] {
     .trim()
     .replace(/(^|\s)第\s*(\d{1,2}|[一二三四五六七八九十])\s*話/g, "$1第$2話")
     .replace(/(^|\s)(ep(?:isode)?|case|エピソード|えぴそーど|ケース|けーす)\.?\s+(?=\d)/g, "$1$2")
+    .replace(/(^|\s)([^\s:]+)\s*:\s*(?=\S)/g, (match, space, label) =>
+      referenceFor(label) ? space + label + " " : match,
+    )
     // Copied links can end in を開く / 本編を開く or append an English
     // motto after a dash. Keep the title and motto as required search terms.
     .replace(
@@ -19,6 +22,15 @@ export function recordQueryWords(query: string): RecordQueryWord[] {
       (match, space, label, title) =>
         referenceFor(label) ? space + label + " " + (title ?? "") + " " : match,
     )
+    // Quotes around a copied term and a standalone separator between terms
+    // are typography. Keep punctuation inside a term, including names and times.
+    .replace(/(^|\s)(?:「([^「」]+)」|『([^『』]+)』)(?=\s|$)/g,
+      (match, space, quote, innerQuote) => {
+        const text = (quote ?? innerQuote).trim();
+        return text ? space + text : match;
+      },
+    )
+    .replace(/(?<=\S)\s+\/\s+(?=\S)/g, " ")
     .split(/\s+/)
     .filter(Boolean);
 

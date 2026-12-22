@@ -121,13 +121,10 @@ test("entry keeps the room out of the initial module and opens it only on click"
   const style = source("dream-reading-style.ts");
   assert.doesNotMatch(launcher, /^import\s+\{?\s*DreamReadingRoom\s*\}?\s+from/m);
   assert.match(launcher, /import type \{ DreamReadingRoom \}/);
-  assert.ok(
-    launcher.indexOf("const enter = async () =>") <
-      launcher.indexOf('import("./dream-reading-room")'),
-  );
+  assert.match(launcher, /const loadReadingRoom = keepRetriedImport\(\(\) => import\("\.\/dream-reading-room"\)\)/);
   assert.match(
     launcher,
-    /Promise\.all\(\[import\("\.\/dream-reading-room"\), prepareReadingStyle\(\)\]\)/,
+    /const enter = useCallback\(async[^]*?await Promise\.all\(\[\s*loadReadingRoom\([^\n]+\),\s*prepareReadingStyle\(\),\s*previousRoom\?\.ready\.then\(/,
   );
   assert.doesNotMatch(room, /import ["']\.\/dream-reading-room\.css["']/);
   assert.match(style, /import stylesheet from "\.\/dream-reading-room\.css\?url"/);

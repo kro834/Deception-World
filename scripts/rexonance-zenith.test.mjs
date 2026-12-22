@@ -27,6 +27,7 @@ import { inspectBodyFlame } from "../src/lib/rexonance-flame.js";
 import { POSE_TIME } from "../src/lib/rexonance-fire/fire-pose.js";
 import { scrollFlameAt } from "../src/lib/rexonance-field/field-clock.js";
 import { runInNewContext } from "node:vm";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 /* 2026-10-11 rx15: Rexonance, ZENITH — the suit-up on the page
    (src/styles-rexonance-zenith.css, mountRexonanceAssembly and
@@ -113,8 +114,10 @@ const sheet = parse(css);
 const REDUCED = /prefers-reduced-motion:\s*no-preference/;
 const SUPPORTS =
   /^@supports \(animation-timeline: view\(\)\) and \(animation-range: entry 0% entry 100%\)$/;
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.rxs-rexonance-page:not\(\[data-route-covered\]\)/;
+  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.rxs-rexonance-page:not\(\[data-route-covered\]\)/;
 
 test("loading gates are local to the Rexonance page, not the document root", () => {
   assert.doesNotMatch(css, /data-loading/);
@@ -264,7 +267,7 @@ test("scroll-linked motion rides named timelines behind the full gate", () => {
       context.some((at) => REDUCED.test(at)),
       selector,
     );
-    for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
     for (const timeline of splitTopLevel(declaration(body, "animation-timeline") ?? "")) {
       assert.match(timeline, /^--[\w-]+$/, `${selector}: ${timeline}`);
     }
@@ -303,7 +306,7 @@ test("time-based motion is gated, keyed to the transient form flag, finite and q
       selector,
     );
     for (const part of splitTopLevel(selector)) {
-      assert.match(part, FULL_GATE, part);
+      assert.ok(FULL_GATE.test(part) && menuGated(part), part);
       // The form's transient flag, or the trinity's (its time-based
       // fallback where scroll timelines are missing).
       assert.match(part, /\[data-rsn-form\]|> \.rzn-trinity\[data-rsn-in\]/, part);
@@ -320,7 +323,7 @@ test("time-based motion is gated, keyed to the transient form flag, finite and q
   assert.ok(checked >= 8, String(checked));
   // The mesh's diagonal stagger stays inside the transformation's window.
   const mesh = sheet.rules.find(
-    ({ selector }) => /\.rzn-mesh > i$/.test(selector) && /data-rsn-form/.test(selector),
+    ({ selector }) => /\.rzn-mesh > i$/.test(withoutMenuGate(selector)) && /data-rsn-form/.test(selector),
   );
   assert.match(mesh.body, /var\(--rzn-d, 0\) \* 34ms/);
   assert.match(page, /length: 12/);
@@ -336,7 +339,7 @@ test("transitions answer the engine's flags on the compositor, gated", () => {
       context.some((at) => REDUCED.test(at)),
       selector,
     );
-    for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
     for (const layer of splitTopLevel(declaration(body, "transition"))) {
       assert.match(layer, /^(?:opacity|translate|scale) \d+ms /, `${selector}: ${layer}`);
     }
@@ -347,7 +350,7 @@ test("the pinned runway is a layout of the persistent preferences, never of the 
   const sticky = sheet.rules.filter(({ body }) => /position: sticky/.test(body));
   assert.equal(sticky.length, 1);
   const runway = sheet.rules.filter(
-    ({ selector, body }) => /> \.rzn-suitup$/.test(selector) && /height: max\(/.test(body),
+    ({ selector, body }) => /> \.rzn-suitup$/.test(withoutMenuGate(selector)) && /height: max\(/.test(body),
   );
   assert.equal(runway.length, 2);
   for (const { selector, context } of [...sticky, ...runway]) {
@@ -368,7 +371,7 @@ test("the pinned runway is a layout of the persistent preferences, never of the 
 test("longer vortex travel belongs only to the animated runway, with still fallbacks left unpinned", () => {
   const runways = sheet.rules.filter(
     ({ selector, body, context }) =>
-      /> \.rzn-suitup$/.test(selector) &&
+      /> \.rzn-suitup$/.test(withoutMenuGate(selector)) &&
       declaration(body, "height") &&
       !context.includes("@media print"),
   );
@@ -1601,12 +1604,12 @@ test("never the finished suit before the scroll: near and not yet live, the unde
   // (except while it is the one held under the first frame); the undersuit
   // still only while loading or held.
   const hidden = sheet.rules.filter(
-    ({ selector, body }) => /> \.rzn-still$/.test(selector) && /visibility: hidden/.test(body),
+    ({ selector, body }) => /> \.rzn-still$/.test(withoutMenuGate(selector)) && /visibility: hidden/.test(body),
   );
   assert.equal(hidden.length, 1);
   assert.match(hidden[0].selector, /\[data-rzn-state\]:not\(\[data-rzn-arming="still"\]\)/);
   const under = sheet.rules.filter(({ selector }) =>
-    /> :is\(\.rzn-under, \.rzn-driver-standin\)$/.test(selector),
+    /> :is\(\.rzn-under, \.rzn-driver-standin\)$/.test(withoutMenuGate(selector)),
   );
   assert.ok(under.some(({ body }) => /display: none/.test(body)));
   const shown = under.filter(({ body }) => /display: block/.test(body));
@@ -1618,7 +1621,7 @@ test("never the finished suit before the scroll: near and not yet live, the unde
   // (the handover, below), it is at 0 once its transition ends.
   for (const { selector, body } of sheet.rules.filter(
     ({ selector, body }) =>
-      /> \.rzn-(?:under|driver-standin)$/.test(selector) && /display: block/.test(body),
+      /> \.rzn-(?:under|driver-standin)$/.test(withoutMenuGate(selector)) && /display: block/.test(body),
   )) {
     assert.equal(declaration(body, "opacity"), "0", selector);
     assert.match(selector, /\[data-rzn-state="live"\]:not\(\[data-rzn-arming\]\)/);
@@ -1631,10 +1634,10 @@ test("the handover: the live canvas fades in over the stand-in from its first fr
   // more than 24 levels at once at 1440).
   const gated = (rule) =>
     rule.context.some((at) => REDUCED.test(at)) &&
-    splitTopLevel(rule.selector).every((part) => FULL_GATE.test(part));
+    splitTopLevel(rule.selector).every((part) => FULL_GATE.test(part) && menuGated(part));
   const find = (pattern, extra = () => true) => {
     const rules = sheet.rules.filter(
-      ({ selector, ...rest }) => pattern.test(selector) && extra({ selector, ...rest }),
+      ({ selector, ...rest }) => pattern.test(withoutMenuGate(selector)) && extra({ selector, ...rest }),
     );
     assert.equal(rules.length, 1, String(pattern));
     assert.ok(
@@ -2737,7 +2740,7 @@ test("the layer over the scene learns where the change stands, so the standard s
   assert.equal(formTurn(t.runway).at, 0, "back under it the standard suit has its light");
   assert.match(
     readFileSync(new URL("../src/components/rexonance-saga/rexonance-suit-surge.tsx", import.meta.url), "utf8"),
-    /const skinQ = Math\.max\(q, turn\.at\);[\s\S]*SKIN_SCROLL, skinQ\)/,
+    /const skinQ = runway\.dataset\.form === "standard" \? q : Math\.max\(q, turn\.at\);[\s\S]*SKIN_SCROLL;[\s\S]*skinFrame\(grown\.frame, clock, skinQ\)/,
   );
 });
 
@@ -3246,7 +3249,7 @@ test("04: the trinity is a scene — three rings fall into phase, at rest locked
   for (const { selector, body } of base) {
     assert.doesNotMatch(body, /(?:^|; )(?:rotate|scale|transform):/, selector);
     // (Centring offsets of the marks and the lock line are not motion.)
-    if (!/rzn-tri-lock$|::(?:before|after)$/.test(selector)) {
+    if (!/rzn-tri-lock$|::(?:before|after)$/.test(withoutMenuGate(selector))) {
       assert.doesNotMatch(body, /(?:^|; )translate:/, selector);
     }
   }
@@ -3263,13 +3266,13 @@ test("the suit-up's read-out keeps clear of the Zeus button", () => {
   // Desktop: the stamp lands under the parts, high in the column, never in
   // the frame's bottom right corner where the button sits.
   const stamp = sheet.rules.find(
-    ({ selector, context }) => /> \.rzn-suitup \.rzn-stamp$/.test(selector) && !context.length,
+    ({ selector, context }) => /> \.rzn-suitup \.rzn-stamp$/.test(withoutMenuGate(selector)) && !context.length,
   );
   assert.match(stamp.body, /grid-row: 4;/);
   assert.match(stamp.body, /align-self: start;/);
   // Stacked: the parts stop short of the button's column; the narrowest
   // phones take two columns.
-  const parts = sheet.rules.filter(({ selector }) => /> \.rzn-suitup \.rzn-parts$/.test(selector));
+  const parts = sheet.rules.filter(({ selector }) => /> \.rzn-suitup \.rzn-parts$/.test(withoutMenuGate(selector)));
   assert.ok(parts.some(({ body }) => /max-width: calc\(100% - 84px\);/.test(body)));
   assert.ok(
     parts.some(

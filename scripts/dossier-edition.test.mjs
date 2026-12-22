@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { menuGated } from "./helpers/menu-gate.mjs";
 
 /* The character files in the World page's projection grammar
    (src/styles-dossier-edition.css). A re-skin only: the sheet adds no text,
@@ -118,8 +119,10 @@ test("motion is scroll-linked, finite, compositor-only and gated", async () => {
     for (const part of splitSelector(selector)) {
       assert.match(
         part,
-        /html:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-loading\]\):not\(\s*\[data-dialog-open\]\s*\)/,
+        /html:not\(\[data-world-effects="economy"\]\):not\(\[data-loading\]\):not\(\s*\[data-dialog-open\]\s*\)/,
       );
+      // Owner 2026-12-17 (O5): the menu gate sits on the styled element.
+      assert.ok(menuGated(part), part);
     }
     assert.match(body, /animation-timeline: view\(block\);/);
     assert.doesNotMatch(body, /infinite/);

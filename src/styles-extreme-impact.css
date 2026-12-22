@@ -783,60 +783,60 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > .ex
    ================================================================ */
 @media (prefers-reduced-motion: no-preference) {
   /* Unreached arrivals wait while the engine is armed. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     :is(.rxs-section-heading, .rxs-footer)[data-exi-hit=""]
     h2
-    > .exo-line {
+    > .exo-line:not([inert], [inert] *) {
     opacity: 0;
     animation: none;
   }
 
   /* A figure not yet reached stands at zero on its copy. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     .exi-figure[data-exi-waiting]
-    > .exi-real {
+    > .exi-real:not([inert], [inert] *) {
     opacity: 0;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     .exi-figure[data-exi-waiting]
-    > .exi-tally {
+    > .exi-tally:not([inert], [inert] *) {
     visibility: visible;
   }
 
   /* ROUND 1's punch waits off stage, its meter empty, until its hit. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     #performance
     .exi-stage
     > article:first-child[data-exi-hit=""]
-    > strong {
+    > strong:not([inert], [inert] *) {
     opacity: 0;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     #performance
     .exi-stage
-    > article:first-child[data-exi-hit=""]::after {
+    > article:first-child[data-exi-hit=""]:not([inert], [inert] *)::after {
     scale: 0.04 1;
   }
 
@@ -844,96 +844,99 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > .ex
      stops scrolling never holds it half-thrown), counting as it lands,
      and its meter charges with the count. The overdrive's scroll slam on
      the same figure stands down. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #performance
     .exi-stage
     > article:first-child:not([data-exi-hit="true"])
-    > strong {
+    > strong:not([inert], [inert] *) {
     animation: none;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #performance
     .exi-stage
     > article:first-child[data-exi-hit="true"]
-    > strong {
+    > strong:not([inert], [inert] *) {
     transform-origin: 0 80%;
     animation: exi-throw 520ms var(--exi-hit) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #performance
     .exi-stage
-    > article:first-child[data-exi-hit="true"]::after {
+    > article:first-child[data-exi-hit="true"]:not([inert], [inert] *)::after {
     animation: exi-meter 900ms var(--exi-charge) both;
   }
 
   /* Smashed in: the first line from the left, the second from the right. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     :is(.rxs-section-heading, .rxs-footer)[data-exi-hit="true"]
     h2
-    > .exo-line:first-child {
+    > .exo-line:first-child:not([inert], [inert] *) {
     animation: exi-smash-l 460ms var(--exi-hit) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     :is(.rxs-section-heading, .rxs-footer)[data-exi-hit="true"]
     h2
-    > .exo-line:last-child {
+    > .exo-line:last-child:not([inert], [inert] *) {
     animation: exi-smash-r 460ms var(--exi-hit) 90ms both;
   }
 
   /* Once landed they stand: the scroll jab never takes them back. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     :is(.rxs-section-heading, .rxs-footer)[data-exi-hit="done"]
     h2
-    > .exo-line {
+    > .exo-line:not([inert], [inert] *) {
     animation: none;
   }
 
   /* The overdrive's dropped label stays down (the heading's seam is drawn
      at rest, unlit: the blade along the cut and the smash carry the hit). */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     > .rxs-section
-    > .rxs-section-heading::after {
+    > .rxs-section-heading:not([inert], [inert] *)::after {
     animation: none;
   }
 
   /* The blade runs the cut as the scene arrives. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
-    > :is(#performance, #p14, #stages, #system, .rxs-footer)[data-exi-hit="true"]::after {
+    > :is(#performance, #p14, #stages, #system, .rxs-footer)[data-exi-hit="true"]:not(
+      [inert],
+      [inert] *
+    )::after {
     animation: exi-blade 500ms var(--exi-blade) both;
   }
 
@@ -941,94 +944,94 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > .ex
      the core, the shards are blasted out and the colossus takes the hit.
      The drawings move inside their boxes (the boxes keep the scroll's
      depth), with whole transforms the compositor runs on an SVG. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-arrival="true"]
     > .exs-hero
     > .exi-rays
-    > svg {
+    > svg:not([inert], [inert] *) {
     transform-origin: 50% 50%;
     animation: exi-ray-slam 700ms var(--exi-hit) 760ms both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-arrival="true"]
     > .exs-hero
     > .exi-shards
-    > svg {
+    > svg:not([inert], [inert] *) {
     transform-origin: 50% 50%;
     animation: exi-shard-burst 620ms var(--exi-out) 800ms both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-arrival="true"]
     > .exs-hero
-    .rxs-hero-visual {
+    .rxs-hero-visual:not([inert], [inert] *) {
     transform-origin: 50% 100%;
     animation: exi-tremor 420ms linear 820ms both;
   }
 
   /* Every figure that has counted lands with a punch; its focus
      lines flare and a shock ring leaves it. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     :is(strong, dd, b)
-    > .exi-figure[data-exi-landed="true"] {
+    > .exi-figure[data-exi-landed="true"]:not([inert], [inert] *) {
     transform-origin: 50% 70%;
     animation: exi-land 420ms var(--exi-hit) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     .exi-figure[data-exi-landed="true"]
-    ~ .exi-rays {
+    ~ .exi-rays:not([inert], [inert] *) {
     animation: exi-ray-punch 480ms var(--exi-hit) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     .exi-figure[data-exi-landed="true"]
-    ~ .exi-ring {
+    ~ .exi-ring:not([inert], [inert] *) {
     animation: exi-shock 560ms var(--exi-out) both;
   }
 
   /* P14: the result stays readable while both counts land, then stamps. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     .rxs-p14-overview[data-exi-hit=""]
     .exo-read:nth-child(3)
-    dd {
+    dd:not([inert], [inert] *) {
     opacity: 1;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     .rxs-p14-overview[data-exi-hit="true"]
     .exo-read:nth-child(3)
-    dd {
+    dd:not([inert], [inert] *) {
     transform-origin: 0 60%;
     animation: exi-stamp 520ms var(--exi-hit) 950ms forwards;
   }
@@ -1036,224 +1039,224 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > .ex
   /* ROUND 2. When the core is reached the chip stands up from its board
      in 3-D, the focus lines converge on the dial and the bezel turns like
      a dial being set; until then the chip lies flat and the dial is open. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     > #p14
     .rxs-p14-overview[data-exi-hit=""]
     figure
-    img {
+    img:not([inert], [inert] *) {
     transform: perspective(900px) rotateX(66deg) rotateZ(-34deg);
     scale: 0.78;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     > #p14
     .rxs-p14-overview[data-exi-hit=""]
     figure
-    > .exi-rays {
+    > .exi-rays:not([inert], [inert] *) {
     opacity: 0;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     > #p14
     .rxs-p14-overview[data-exi-hit=""]
-    figure::before {
+    figure:not([inert], [inert] *)::before {
     rotate: -96deg;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     > #p14
     .rxs-p14-overview[data-exi-hit="true"]
     figure
-    img {
+    img:not([inert], [inert] *) {
     animation: exi-chip-turn 720ms var(--exi-out) 60ms both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     > #p14
     .rxs-p14-overview[data-exi-hit="true"]
     figure
-    > .exi-rays {
+    > .exi-rays:not([inert], [inert] *) {
     animation: exi-converge 640ms var(--exi-out) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     > #p14
     .rxs-p14-overview[data-exi-hit="true"]
-    figure::before {
+    figure:not([inert], [inert] *)::before {
     animation: exi-dial-set 720ms var(--exi-out) both;
   }
 
   /* ROUND 4. When the drive train is reached, power runs plate to plate:
      each coupling charges a beat after the one before. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     > #system
     .rxs-system-grid[data-exi-hit=""]
     > article
-    + article::before {
+    + article:not([inert], [inert] *)::before {
     scale: 0 1;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     > #system
     .rxs-system-grid[data-exi-hit="true"]
     > article
-    + article::before {
+    + article:not([inert], [inert] *)::before {
     transform-origin: 0 50%;
     animation: exi-couple 380ms var(--exi-wind) 260ms both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     > #system
     .rxs-system-grid[data-exi-hit="true"]
     > article
     + article
-    + article::before {
+    + article:not([inert], [inert] *)::before {
     animation-delay: 640ms;
   }
 
   /* On a phone the train runs down the page. */
   @media (max-width: 760px) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
       > #system
       .rxs-system-grid[data-exi-hit=""]
       > article
-      + article::before {
+      + article:not([inert], [inert] *)::before {
       scale: 1 0;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       > #system
       .rxs-system-grid[data-exi-hit="true"]
       > article
-      + article::before {
+      + article:not([inert], [inert] *)::before {
       transform-origin: 50% 0;
       animation: exi-couple-down 380ms var(--exi-wind) 260ms both;
     }
   }
 
   /* The end card: ink focus lines converge on the slab as it arrives. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     > .rxs-footer[data-exi-hit=""]
-    > .exi-rays {
+    > .exi-rays:not([inert], [inert] *) {
     opacity: 0;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     > .rxs-footer[data-exi-hit="true"]
-    > .exi-rays {
+    > .exi-rays:not([inert], [inert] *) {
     animation: exi-converge 700ms var(--exi-out) both;
   }
 
   /* The change of form: speed lines ride the seam, the focus lines go
      off as it lands, the new form takes the hit. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #exs-stage-panel
     > figure[data-exi-impact="true"]
-    > .exi-streaks {
+    > .exi-streaks:not([inert], [inert] *) {
     animation: exi-streak-pass 460ms var(--exi-blade) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #exs-stage-panel
     > figure[data-exi-impact="true"]
-    > .exi-rays {
+    > .exi-rays:not([inert], [inert] *) {
     animation: exi-impact-rays 520ms var(--exi-out) 560ms both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #exs-stage-panel
     > figure[data-exi-impact="true"]
-    > img {
+    > img:not([inert], [inert] *) {
     /* rx15: the seam (styles-extreme-fightcard.css) carries the change of
        form across the body, so the art is no longer clipped in; it takes
        the hit as the seam lands. */
     animation: exi-quake 300ms linear 600ms both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #exs-stage-panel
     > figure[data-exi-impact="true"]
-    > .exo-frame {
+    > .exo-frame:not([inert], [inert] *) {
     animation: exi-frame-clamp 480ms var(--exi-hit) 420ms both;
   }
 
   /* The chosen tab answers with a spring. */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     .exs-stage-tabs[data-exi-pop="true"]
     > button[aria-selected="true"]
-    > :is(span, small) {
+    > :is(span, small):not([inert], [inert] *) {
     animation: exi-pop 440ms var(--exi-spring) both;
   }
 }
@@ -1268,99 +1271,99 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > .ex
 @media (prefers-reduced-motion: no-preference) {
   /* The time waits off its lane until it is reached (never shown, then
      taken back for the dash). */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     #performance
     .exi-stage
     > article:nth-child(2)[data-exi-hit=""]
-    > strong {
+    > strong:not([inert], [inert] *) {
     opacity: 0;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     #performance
     .exi-stage
-    > article:nth-child(2)[data-exi-hit=""]::after {
+    > article:nth-child(2)[data-exi-hit=""]:not([inert], [inert] *)::after {
     scale: 0.04 1;
   }
 
   /* The overdrive's dash on the same figure stands down (its timeline is
      gone, so it held the figure drawn over the wait above). */
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #performance
     .exi-stage
     > article:nth-child(2):not([data-exi-hit="true"])
-    > strong {
+    > strong:not([inert], [inert] *) {
     animation: none;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-armed="true"]
     #performance
     .exi-stage
     > article:nth-child(2)[data-exi-hit=""]
-    ~ .exi-band::before {
+    ~ .exi-band:not([inert], [inert] *)::before {
     scale: 0 1;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #performance
     .exi-stage
     > article:nth-child(2)[data-exi-hit="true"]
-    ~ .exi-band::before {
+    ~ .exi-band:not([inert], [inert] *)::before {
     animation: exi-cut-across 420ms var(--exi-blade) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #performance
     .exi-stage
     > article:nth-child(2)[data-exi-hit="true"]
-    > strong {
+    > strong:not([inert], [inert] *) {
     animation: exi-dash 520ms var(--exi-hit) 140ms both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #performance
     .exi-stage
-    > article:nth-child(2)[data-exi-hit="true"]::after {
+    > article:nth-child(2)[data-exi-hit="true"]:not([inert], [inert] *)::after {
     animation: exi-meter 820ms var(--exi-charge) 140ms both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
     #performance
     .exi-stage
     > article:nth-child(2)[data-exi-hit="true"]
-    > .exi-streaks {
+    > .exi-streaks:not([inert], [inert] *) {
     animation: exi-streak-in 640ms var(--exi-out) 120ms both;
   }
 }
@@ -1371,24 +1374,24 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > .ex
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
     /* Named timelines. */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
-      > .exs-hero {
+      > .exs-hero:not([inert], [inert] *) {
       view-timeline: --exi-hero block;
     }
 
     /* The cold open falls away in depth: the focus lines lag furthest and
        open out, the colossus lags behind the page, the shards fly ahead. */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       > .exs-hero
-      > .exi-rays {
+      > .exi-rays:not([inert], [inert] *) {
       animation-name: exi-ray-exit;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1397,13 +1400,13 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > .ex
       animation-range: exit 0% exit 100%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       > .exs-hero
-      > .exi-shards {
+      > .exi-shards:not([inert], [inert] *) {
       animation-name: exi-shard-exit;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1412,13 +1415,13 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > .ex
       animation-range: exit 0% exit 100%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       > .exs-hero
-      .rxs-hero-visual {
+      .rxs-hero-visual:not([inert], [inert] *) {
       animation-name: exi-lag;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -1430,14 +1433,14 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > .ex
     /* ROUND 1. The punch is thrown on its hit (time-based, above); the
        overdrive's metric timelines no longer drive anything in the stage,
        so they are not tracked. */
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"]
       #performance
       .exi-stage
-      > article {
+      > article:not([inert], [inert] *) {
       view-timeline: none;
     }
   }
@@ -1448,13 +1451,13 @@ html[data-family="special"] body .rxs-page.rxs-page.exs-page > .rxs-footer > .ex
    property. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.exs-page[data-motion-ready="true"][data-exi-arrival="true"]
       > .exs-hero
-      .rxs-hero-visual {
+      .rxs-hero-visual:not([inert], [inert] *) {
       transform-origin: 50% 100%;
       animation-name: exi-lag, exi-tremor;
       animation-duration: auto, 420ms;

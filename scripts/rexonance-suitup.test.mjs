@@ -5,6 +5,7 @@ import {
   REXONANCE_SUIT_BEATS,
   REXONANCE_CHANT_ANSWER,
   REXONANCE_ENTRY_TIMINGS,
+  REXONANCE_ENTRY_BLACKOUT_MS,
   REXONANCE_SUIT_ACCENTS,
   REXONANCE_SUIT_CASCADE,
   REXONANCE_SUIT_DRIVER,
@@ -243,6 +244,7 @@ test("the suit is entry-only, the badge stage-only, both inside the aria-hidden 
 // Production inline clocks are remapped separately below and in the native
 // browser verifier; the reticle's fixed keyframes use real elapsed time.
 const CLOCK = {
+  "--rx-call-blackout": REXONANCE_ENTRY_BLACKOUT_MS,
   "--rx-call-rider-start": REXONANCE_SUIT_BEATS[1].start,
   "--rx-call-chant-start": REXONANCE_SUIT_BEATS[2].start,
   "--rx-call-chant-duration": REXONANCE_SUIT_BEATS[2].duration,

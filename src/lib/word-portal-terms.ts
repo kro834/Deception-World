@@ -14,10 +14,10 @@
 // `to` is always a pathname; the href is written from the whole term
 // (wordPortalHref) and never read back.
 import {
-  WORLD_CAST_ROSTER,
-  WORLD_GLOSSARY,
-  WORLD_LOCATIONS,
-} from "../components/world/world-annex-data.ts";
+  WORD_PORTAL_CAST,
+  WORD_PORTAL_PLACE_NAMES,
+  WORD_PORTAL_TERM_NAMES,
+} from "./word-portal-world.generated.ts";
 import { WORD_PORTAL_FORM_ROWS } from "./word-portal-forms.generated.ts";
 
 export type WordPortalKind = "person" | "place" | "term" | "form";
@@ -33,39 +33,35 @@ export type WordPortalTerm = {
   thumb?: { src: string; pos: string };
 };
 
-/** The dossier routes a roster `to` may name (the set world-annex.test allows). */
-export const WORD_PORTAL_DOSSIER = /^\/(?:riders|managers|characters)\/[\w-]+$/;
+// The generator applies the same public-name and dossier guards before
+// writing either the inline names or the window's opening paragraphs.
+export { WORD_PORTAL_DOSSIER } from "./word-portal-world.generated.ts";
 
-// The rule of world-map-data.ts: a placeholder or unpublished name is never shown.
-const publicName = (name: string) => !/[?？]{2}|未公開|非公開/.test(name);
-
-export const WORD_PORTAL_TERMS: readonly WordPortalTerm[] = WORLD_CAST_ROSTER.flatMap((entry) =>
-  entry.to && WORD_PORTAL_DOSSIER.test(entry.to) && publicName(entry.name)
-    ? [{ kind: "person" as const, key: entry.id, name: entry.name, to: entry.to }]
-    : [],
+export const WORD_PORTAL_TERMS: readonly WordPortalTerm[] = WORD_PORTAL_CAST.map(
+  ({ id, name, to }) => ({ kind: "person", key: id, name, to }),
 );
 
 /** /world 舞台: each place's own entry (world-annex.tsx `wa-location-${place.name}`). */
-export const WORD_PORTAL_PLACES: readonly WordPortalTerm[] = WORLD_LOCATIONS.filter((place) =>
-  publicName(place.name),
-).map((place) => ({
-  kind: "place",
-  key: `place:${place.name}`,
-  name: place.name,
-  to: "/world",
-  hash: `wa-location-${place.name}`,
-}));
+export const WORD_PORTAL_PLACES: readonly WordPortalTerm[] = WORD_PORTAL_PLACE_NAMES.map(
+  (name) => ({
+    kind: "place",
+    key: `place:${name}`,
+    name,
+    to: "/world",
+    hash: `wa-location-${name}`,
+  }),
+);
 
 /** /world 用語集: each term's own entry (world-annex.tsx `wa-term-${entry.term}`). */
-export const WORD_PORTAL_GLOSSARY: readonly WordPortalTerm[] = WORLD_GLOSSARY.filter((entry) =>
-  publicName(entry.term),
-).map((entry) => ({
-  kind: "term",
-  key: `term:${entry.term}`,
-  name: entry.term,
-  to: "/world",
-  hash: `wa-term-${entry.term}`,
-}));
+export const WORD_PORTAL_GLOSSARY: readonly WordPortalTerm[] = WORD_PORTAL_TERM_NAMES.map(
+  (name) => ({
+    kind: "term",
+    key: `term:${name}`,
+    name,
+    to: "/world",
+    hash: `wa-term-${name}`,
+  }),
+);
 
 /** The archive's forms with one destination: the archive opened on the form. */
 export const WORD_PORTAL_FORMS: readonly WordPortalTerm[] = WORD_PORTAL_FORM_ROWS.map((row) => ({

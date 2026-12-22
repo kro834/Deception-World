@@ -11,6 +11,41 @@ const code = ts.transpileModule(
   { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
 ).outputText;
 
+test("a returning discussion selects only its own occurrence in an episode strip", async () => {
+  const matcher = ts.transpileModule(
+    source.slice(source.indexOf("async function episodePictureTab"), source.indexOf("function SiteDiscussion(")),
+    { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
+  ).outputText;
+  const root = {
+    Node: { DOCUMENT_POSITION_FOLLOWING: 4 },
+    discussionImageTarget: async (src) => {
+      if (src === "offline") throw new Error("offline");
+      return src === "poster-thumb" ? "image:poster" : null;
+    },
+  };
+  runInNewContext(code + matcher + "\nglobalThis.findTab = episodePictureTab;", root);
+  const image = (src) => ({
+    isConnected: true, closest: () => null, getAttribute: () => src,
+    compareDocumentPosition: () => 4,
+  });
+  const cover = { image: image("cover"), source: "cover", target: "image:poster" };
+  const tab = { querySelector: () => image("poster-thumb") };
+  const panel = { closest: () => null };
+  const strip = {
+    parentElement: { querySelector: () => panel },
+    querySelectorAll: () => [{ querySelector: () => image("offline") }, tab],
+  };
+  const episode = { querySelectorAll: () => [strip] };
+  const lookup = (anchor) => root.findTab(episode, "discussion-picture-" + anchor, [cover]);
+  assert.equal(await lookup("poster~2"), tab);
+  for (const invalid of ["poster", "poster~0", "poster~1", "poster~3", "other~2", "poster~2?"])
+    assert.equal(await lookup(invalid), undefined);
+  cover.image.isConnected = false;
+  assert.equal(await lookup("poster~1"), tab);
+  panel.closest = () => ({ hidden: true });
+  assert.equal(await lookup("poster~1"), undefined);
+});
+
 function fixture(count, resolve = async (src) => "image:" + src) {
   class Photo {
     constructor(src) { this.src = src; this.alt = src; }
@@ -68,6 +103,54 @@ function fixture(count, resolve = async (src) => "image:" + src) {
     close() { cleanup(); },
   };
 }
+
+test("a delayed picture return ignores a lone modifier or composition, but yields to navigation", async () => {
+  const start = source.indexOf("  useEffect(() => {\n    let live = true;", source.indexOf("function SiteDiscussion("));
+  const end = "}, [pictures, open]);";
+  const finish = source.indexOf(end, start);
+  assert.ok(start >= 0 && finish > start);
+  const effect = ts.transpileModule(
+    source.slice(source.indexOf("async function episodePictureTab"), source.indexOf("function SiteDiscussion(")) +
+      "\nglobalThis.mount = (pictures) => {" + source.slice(start, finish + end.length) + "};",
+    { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
+  ).outputText;
+  const anchor = "discussion-picture-episode-still~1";
+  const src = "/episodes/07/still-01.webp";
+  const picture = {
+    anchor, source: src, target: "image:episode-still",
+    image: { isConnected: true, getAttribute: () => src, closest: () => null, scrollIntoView() {} },
+  };
+  for (const [key, expected] of [
+    ["Shift", 1], ["Control", 1], ["Meta", 1], ["Alt", 1], ["CapsLock", 1],
+    ["Process", 1], ["IME", 1], ["Escape", 0], ["Tab", 0], ["ArrowRight", 0],
+  ]) {
+    let frame, dispose, opens = 0;
+    const window = Object.assign(new EventTarget(), {
+      location: { hash: "#" + anchor },
+      requestAnimationFrame(callback) { frame = callback; return 1; },
+      cancelAnimationFrame() {},
+    });
+    const context = {
+      window, AbortController, restoredHash: { current: "" },
+      document: { querySelector: () => ({ querySelectorAll: () => [] }) },
+      open() { opens++; },
+      setActive() {},
+      useEffect(fn) { dispose = fn(); },
+    };
+    runInNewContext(code + effect, context);
+    context.mount([]);
+    frame();
+    window.dispatchEvent(Object.assign(new Event("keydown"), {
+      key, isComposing: key === "Process", keyCode: key === "IME" ? 229 : 0,
+    }));
+    dispose();
+    context.mount([picture]);
+    frame();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(opens, expected, key);
+    dispose();
+  }
+});
 
 test("switching a single picture does not query the entire discussion registry again", async () => {
   const view = fixture(159);

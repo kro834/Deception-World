@@ -47,7 +47,7 @@ test("poster controls are named and automatic rotations do not create live annou
 
 test("shuffle keeps keyboard focus while suppressing intermediate announcements", () => {
   const button = home.slice(
-    home.indexOf('className="poster-shuffle ios26-glass"'),
+    home.indexOf('className="poster-shuffle dw-control-surface"'),
     home.indexOf("onClick={shufflePoster}"),
   );
   assert.match(button, /aria-disabled=\{shuffling\}/);

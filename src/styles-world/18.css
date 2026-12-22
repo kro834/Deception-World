@@ -45,7 +45,7 @@
   }
 }
 
-/* Android/WebView compositor profile. The artwork, Liquid Glass, glow and
+/* Android/WebView compositor profile. The artwork, tab controls, glow and
    interaction layers stay intact; only raster area, update cadence and layer
    ownership are tuned so ANGLE/Vulkan compositors do less repeated work.
    In-flow min-heights use svh: dvh changes whenever the URL bar shows or
@@ -94,19 +94,10 @@ html[data-android-renderer] .poster-image,
 html[data-android-renderer] .poster-sheen,
 html[data-android-renderer] .world-column-orbit,
 html[data-android-renderer] .world-column-orbit-glow,
-html[data-android-renderer] .liquid-rail-surface,
-html[data-android-renderer] .liquid-selection-lens,
-html[data-android-renderer] .liquid-selection-surface,
-html[data-android-renderer] .liquid-contact-glow,
-html[data-android-renderer] .liquid-contact-reflection,
-html[data-android-renderer] .liquid-lens-reflection {
+html[data-android-renderer] .rail-track-fill,
+html[data-android-renderer] .rail-indicator,
+html[data-android-renderer] .rail-indicator-fill {
   backface-visibility: hidden;
-}
-
-html[data-android-renderer] .liquid-contact-glow,
-html[data-android-renderer] .liquid-contact-reflection,
-html[data-android-renderer] .liquid-lens-reflection {
-  contain: paint;
 }
 
 html[data-android-renderer] .poster-frame,
@@ -228,18 +219,13 @@ html[data-android-renderer] [data-motion-active="true"] [data-motion-layer="medi
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-update-button,
-  .site-update-button[data-liquid-pressed="true"] {
+  .site-update-button {
     scale: 1;
     transition-duration: 0.001ms !important;
   }
 
   .site-update-button[aria-busy="true"] > i {
     animation: none;
-  }
-
-  .site-update-glow {
-    display: none;
   }
 }
 
@@ -368,8 +354,8 @@ html::-webkit-scrollbar-thumb:hover {
 }
 
 /* The shell itself settles back a touch, which is what sells the two planes. */
-.liquid-swipe-tabs[data-liquid-held="true"] > .liquid-rail-surface,
-.liquid-swipe-tabs[data-liquid-dragging="true"] > .liquid-rail-surface {
+.liquid-swipe-tabs[data-liquid-held="true"] > .rail-track-fill,
+.liquid-swipe-tabs[data-liquid-dragging="true"] > .rail-track-fill {
   filter: brightness(0.88) saturate(0.9);
 }
 

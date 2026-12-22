@@ -24,12 +24,16 @@
    come in through `CrescendoSuit`, and it is fetched on its own, lazily,
    only where Rexonance's suit-up plays. */
 
-export type CrescendoSuit = {
-  width: number;
-  height: number;
+type CrescendoMarks = {
   core: readonly [number, number];
   visor: readonly [number, number];
   belt: readonly [number, number];
+};
+
+export type CrescendoSuit = CrescendoMarks & {
+  width: number;
+  height: number;
+  prism?: CrescendoMarks;
   /** Each group's anchor (figure px). */
   anchors: ReadonlyArray<readonly [number, number]>;
   /** The plates: seat x, seat y, box x, y, w, h — six numbers each. */
@@ -414,14 +418,19 @@ export type CrescendoArt = {
 export class CrescendoEngine {
   readonly governor: CrescendoGovernor;
   private suit: CrescendoSuit;
+  private marks: CrescendoMarks;
   private tier: CrescendoTier;
   private sprites: HTMLCanvasElement[] = [];
   private flare: HTMLCanvasElement | null = null;
   private art: CrescendoArt = { edge: null, rim: null };
+  // The finished pose has a wider silhouette. Never project the assembly's
+  // outline on it, even if the new rim has not finished baking yet.
+  private finish: (CrescendoArt & { width: number }) | null = null;
   private lastNow = 0;
 
   constructor(suit: CrescendoSuit, tier: CrescendoTier) {
     this.suit = suit;
+    this.marks = suit;
     this.tier = tier;
     this.governor = new CrescendoGovernor(tier.level);
     if (typeof document !== "undefined") {
@@ -439,11 +448,16 @@ export class CrescendoEngine {
     this.art = art;
   }
 
+  setFinish(art: CrescendoArt, width: number) {
+    this.finish = { ...art, width };
+  }
+
   get wantsArt() {
     return this.tier.edge > 0 && !this.art.edge;
   }
 
-  draw(layers: CrescendoLayers, frame: CrescendoFrame, paced = false) {
+  draw(layers: CrescendoLayers, frame: CrescendoFrame, paced = false, finished = false) {
+    this.marks = (finished && this.suit.prism) || this.suit;
     const dt = frame.now - this.lastNow;
     this.lastNow = frame.now;
     const level = CRESCENDO_LEVELS[this.governor.sample(dt, paced)];
@@ -453,8 +467,8 @@ export class CrescendoEngine {
     front.globalCompositeOperation = "lighter";
     this.drawPlates(front, frame, px);
     if (level.edges && this.art.edge) this.drawGroupLines(front, frame);
-    if (frame.charge > 0.01 && frame.finale < 0) this.drawCharge(back, front, frame, layers, px);
-    if (frame.finale >= 0) this.drawFinale(back, front, frame, layers, level, px);
+    if (frame.charge > 0.01 && frame.finale < 0) this.drawCharge(back, front, frame, layers, px, finished);
+    if (frame.finale >= 0) this.drawFinale(back, front, frame, layers, level, px, finished);
     back.globalAlpha = 1;
     front.globalAlpha = 1;
     back.globalCompositeOperation = "source-over";
@@ -541,6 +555,7 @@ export class CrescendoEngine {
     r: number,
     w: number,
     alpha: number,
+    width = this.suit.width,
   ) {
     if (alpha <= 0.01) return;
     context.save();
@@ -549,7 +564,7 @@ export class CrescendoEngine {
     if (r > w / 2) context.arc(x, y, r - w / 2, 0, Math.PI * 2, true);
     context.clip();
     context.globalAlpha = alpha;
-    context.drawImage(image, 0, 0, this.suit.width, this.suit.height);
+    context.drawImage(image, (this.suit.width - width) / 2, 0, width, this.suit.height);
     context.restore();
   }
 
@@ -576,10 +591,11 @@ export class CrescendoEngine {
     frame: CrescendoFrame,
     layers: CrescendoLayers,
     px: number,
+    finished: boolean,
   ) {
     const c = frame.charge;
     const t = frame.now;
-    const [cx, cy] = this.suit.core;
+    const [cx, cy] = this.marks.core;
     const reach = Math.min(layers.reachX * 0.92, this.suit.height * 0.34);
     // Two rings drawing in.
     for (let ring = 0; ring < 2; ring += 1) {
@@ -592,7 +608,8 @@ export class CrescendoEngine {
       back.stroke();
     }
     // (Faint: at half light the whole chest went frost-white before the light.)
-    if (this.art.edge) this.band(front, this.art.edge, cx, cy, 0, 150 + 190 * c, 0.32 * c);
+    const edge = finished ? this.finish?.edge : this.art.edge;
+    if (edge) this.band(front, edge, cx, cy, 0, 150 + 190 * c, 0.32 * c, finished ? this.finish?.width : undefined);
     this.bloom(front, c * (0.5 + 0.12 * Math.sin(t / 37)), 0.6 + 0.5 * c);
   }
 
@@ -600,8 +617,8 @@ export class CrescendoEngine {
   private bloom(front: CanvasRenderingContext2D, light: number, size: number) {
     if (!this.sprites.length || light <= 0.01) return;
     const H = this.suit.height;
-    const [cx, cy] = this.suit.core;
-    const [bx, by] = this.suit.belt;
+    const [cx, cy] = this.marks.core;
+    const [bx, by] = this.marks.belt;
     const r = 0.085 * H * size;
     front.globalAlpha = Math.min(1, light);
     front.drawImage(this.sprites[0], cx - r, cy - r, r * 2, r * 2);
@@ -618,39 +635,44 @@ export class CrescendoEngine {
     layers: CrescendoLayers,
     level: (typeof CRESCENDO_LEVELS)[number],
     px: number,
+    finished: boolean,
   ) {
     const a = frame.finale;
     const W = this.suit.width;
     const H = this.suit.height;
-    const [cx, cy] = this.suit.core;
+    const [cx, cy] = this.marks.core;
+    const art = finished ? this.finish : this.art;
+    const width = finished && this.finish ? this.finish.width : W;
+    const left = (W - width) / 2;
     const rx = layers.reachX * 0.97;
     const up = Math.min(layers.reachUp * 0.97, H * 0.62);
     const down = Math.min(layers.reachDown * 0.97, H * 0.62);
     // The settle first (under the impact): the silhouette's rim, the lines.
-    if (level.rim && this.art.rim) {
+    if (level.rim && art?.rim) {
       const rim = finale.rim(a);
       if (rim > 0.01) {
         front.globalAlpha = 0.5 * rim;
-        front.drawImage(this.art.rim, 0, 0, W, H);
+        front.drawImage(art.rim, left, 0, width, H);
       }
     }
-    if (level.edges && this.art.edge) {
+    if (level.edges && art?.edge) {
       const glowing = finale.linesGlow(a);
       if (glowing > 0.01) {
         front.globalAlpha = 0.22 * glowing;
-        front.drawImage(this.art.edge, 0, 0, W, H);
+        front.drawImage(art.edge, left, 0, width, H);
         // Inner hot-core reinforcement along armor lines
         front.globalAlpha = 0.12 * Math.pow(glowing, 1.8);
-        front.drawImage(this.art.edge, 0, 0, W, H);
+        front.drawImage(art.edge, left, 0, width, H);
       }
       this.band(
         front,
-        this.art.edge,
+        art.edge,
         cx,
         cy,
         finale.waveReach(a) * H * 0.8,
         130,
         0.75 * finale.waveLight(a),
+        width,
       );
       // The punch: the lines' echo swells off the armour (the body is still).
       if (level.echo) {
@@ -658,7 +680,7 @@ export class CrescendoEngine {
         if (light > 0.01) {
           const k = finale.echoScale(a);
           front.globalAlpha = 0.45 * light;
-          front.drawImage(this.art.edge, cx - cx * k, cy - cy * k, W * k, H * k);
+          front.drawImage(art.edge, cx + (left - cx) * k, cy - cy * k, width * k, H * k);
         }
       }
       front.globalAlpha = 1;
@@ -738,7 +760,7 @@ export class CrescendoEngine {
     // lens's ghosts toward the frame's centre.
     const glint = finale.glint(a);
     if (glint > 0.01 && this.flare && this.sprites.length) {
-      const [vx, vy] = this.suit.visor;
+      const [vx, vy] = this.marks.visor;
       const k = span(a, 170, 900);
       const long = Math.min(
         rx * 0.98,
@@ -789,12 +811,13 @@ export class CrescendoEngine {
       this.flare.height = 0;
       this.flare = null;
     }
-    for (const image of [this.art.edge, this.art.rim])
+    for (const image of [this.art.edge, this.art.rim, this.finish?.edge, this.finish?.rim])
       if (image && "width" in image && "getContext" in image) {
         image.width = 0;
         image.height = 0;
       }
     this.art = { edge: null, rim: null };
+    this.finish = null;
   }
 }
 

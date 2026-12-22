@@ -16,6 +16,7 @@ import {
   ASSEMBLY_BEATS,
   ULTRA_SCROLL_BURN,
 } from "../src/lib/rexonance-resonance.js";
+import { menuGated } from "./helpers/menu-gate.mjs";
 
 /* 2026-10-10 rx11: Rexonance, RESONANCE — the page made dynamic
    (src/styles-rexonance-resonance.css, src/lib/rexonance-resonance.js).
@@ -591,15 +592,28 @@ test("standard reactor glow waits for sealed armor and selecting MAX requests on
     // clock of its own, and only then does MAX stand finished.
     t.scroll(0.975);
     assert.equal(t.runway.dataset.rznFormComplete, undefined);
-    for (let i = 0; i < 100 && t.runway.dataset.rznFormComplete !== "true"; i += 1) {
+    // (MAX stands a few frames before the last ember of its change is drawn.)
+    for (
+      let i = 0;
+      i < 100 && (t.runway.dataset.rznFormComplete !== "true" || t.frames.size > 0);
+      i += 1
+    ) {
       await new Promise((resolve) => setTimeout(resolve, 0));
       t.settle();
     }
     assert.equal(t.runway.dataset.rznFormComplete, "true");
     assert.equal(t.frames.size, 0, "nothing is left to draw at rest");
+    // Scrolled back into it, the scroll takes the change back with it; under
+    // the kindle the standard suit stands sealed again, and rests.
     t.scroll(0.914);
+    for (let i = 0; i < 8; i += 1) t.frame();
     assert.equal(t.runway.dataset.rznFormComplete, undefined);
-    assert.equal(t.runway.dataset.rznPhase, "ignite");
+    assert.equal(t.runway.dataset.rznPhase, "evolve");
+    t.scroll(0.895);
+    t.settle();
+    assert.equal(t.runway.dataset.rznFormComplete, undefined);
+    assert.equal(t.runway.dataset.rznPhase, "seal");
+    assert.equal(t.frames.size, 0);
   } finally {
     dispose();
   }
@@ -910,8 +924,10 @@ test("gold converges while scroll rests, reverse work stays bounded, touch art r
 const REDUCED = /prefers-reduced-motion:\s*no-preference/;
 const SUPPORTS =
   /^@supports \(animation-timeline: view\(\)\) and \(animation-range: entry 0% entry 100%\)$/;
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.rxs-rexonance-page:not\(\[data-route-covered\]\)\[data-motion-ready="true"\]/;
+  /^html\[data-family="special"\]:not\(\[data-world-effects="economy"\]\):not\(\[data-dialog-open\]\) body \.rxs-page\.rxs-page\.rxs-rexonance-page:not\(\[data-route-covered\]\)\[data-motion-ready="true"\]/;
 
 test("loading gates are local to the Rexonance page, not the document root", () => {
   assert.doesNotMatch(css, /data-loading/);
@@ -1001,7 +1017,7 @@ test("scroll-linked motion rides named timelines, behind the full gate, with no 
       context.some((at) => REDUCED.test(at)),
       selector,
     );
-    for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
     for (const timeline of splitTopLevel(declaration(body, "animation-timeline") ?? "")) {
       assert.match(timeline, /^(?:--[\w-]+|auto)$/, `${selector}: ${timeline}`);
     }
@@ -1045,7 +1061,7 @@ test("time-based hits are gated, keyed to transient flags, finite and quick", ()
       selector,
     );
     for (const part of splitTopLevel(selector)) {
-      assert.match(part, FULL_GATE, part);
+      assert.ok(FULL_GATE.test(part) && menuGated(part), part);
       assert.match(part, /\[data-rsn-(?:state|hit|arrive|form|in)/, part);
     }
     for (const layer of splitTopLevel(declaration(body, "animation") ?? "")) {

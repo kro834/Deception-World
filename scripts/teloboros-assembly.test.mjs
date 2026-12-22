@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { registerHooks } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
 import sharp from "sharp";
 import { ASSEMBLY_BEATS } from "../src/lib/rexonance-resonance.js";
@@ -363,7 +364,7 @@ class Node {
   getBoundingClientRect() { return this.box; }
 }
 
-function environment({ reduced = false, covered = false, decodeStill, checkpoint } = {}) {
+function environment({ reduced = false, covered = false, decodeStill, checkpoint, mount = mountTeloborosAssembly } = {}) {
   const original = new Map();
   const install = (name, value) => {
     original.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
@@ -436,7 +437,7 @@ function environment({ reduced = false, covered = false, decodeStill, checkpoint
   install("ResizeObserver", Resize);
   install("MutationObserver", Observer);
   const changes = [];
-  const controller = mountTeloborosAssembly(root, { form: "max", checkpoint, onFormChange: (form) => changes.push(form) });
+  const controller = mount(root, { form: "max", checkpoint, onFormChange: (form) => changes.push(form) });
   const mutate = (target) => observers.filter((o) => o.target === target).forEach((o) => o.callback([]));
   return {
     root, host, stage, figure, still, range, play, zoom, link, output, description, phases, forms, frames, idle, media, win, doc, html, observers, controller, changes, mutate,
@@ -469,6 +470,116 @@ test("the engine is fetched only once the page is idle, and never under the rout
     assert.equal(env.root.dataset.render, "canvas");
   } finally { env.restore(); }
 });
+
+for (const recovery of ["online", "reconnecting", "press", "hidden", "dispose"]) {
+  test(`a rejected assembly import: ${recovery} keeps only the final suit and held pose`, async (t) => {
+    // The real idle callback and retry loader run. Only the two dynamic
+    // modules are substituted. The original URL stays failed for this visit.
+    const { mountTeloborosAssembly: mount } = await import(
+      `../src/components/teloboros-saga/teloboros-assembly-engine.ts?recovery=${recovery}`
+    );
+    const requests = [];
+    let offline = true;
+    const stub = (source) => ({ url: "data:text/javascript," + encodeURIComponent(source), shortCircuit: true });
+    const hooks = registerHooks({
+      resolve(specifier, context, next) {
+        if (specifier.endsWith("/teloboros-suit-surge.ts"))
+          return stub("export function mountTeloborosSurge() { return null; }");
+        if (!specifier.includes("/teloboros-rx-engine.ts")) return next(specifier, context);
+        requests.push(specifier);
+        if (offline || !specifier.includes("?retry=")) return stub('throw new TypeError("Load failed")');
+        return stub(`
+          ${recovery === "hidden" ? 'await new Promise(resolve => window.addEventListener("qa-release", resolve));' : ""}
+          export function mountTeloborosRxEngine(host, progress) {
+          host.mounts = (host.mounts ?? 0) + 1;
+          host.pose = [host.dataset.form, progress()];
+          Object.assign(host.dataset, { rznLoad: "ready", rznState: "live", rznDrawnAt: String(progress()) });
+          return () => {};
+        }`);
+      },
+    });
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const env = environment({ mount });
+    const flush = () => new Promise((resolve) => setImmediate(resolve));
+    const idle = async () => {
+      for (const [id, fn] of env.idle) { env.idle.delete(id); fn(); }
+      await flush();
+    };
+    try {
+      const status = env.root.querySelector("[data-assembly-status]");
+      env.forms[1].fire("click");
+      await idle();
+      if (recovery === "press") {
+        // The still can already be up when a slow import finally rejects.
+        env.host.dataset.rznLoad = "error";
+        env.mutate(env.host);
+        assert.equal(status.textContent, "", "a pending request cannot be retried yet");
+      }
+      t.mock.timers.tick(1000);
+      if (recovery === "reconnecting") env.win.fire("online");
+      await flush();
+      env.mutate(env.host);
+      env.frame();
+      assert.equal(env.host.dataset.rznLoad, "error");
+      assert.equal(env.play.disabled, true);
+      if (recovery === "reconnecting") assert.equal(status.textContent, "", "already retrying automatically");
+      else assert.match(status.textContent, /形態.*再試行/, "a failed engine can be retried with either form");
+      assert.equal(requests.length, 2, "one bounded retry, then wait for the reader or network");
+      for (let i = 0; i < 5; i++) env.win.fire("resize");
+      assert.equal(env.idle.size, recovery === "reconnecting" ? 1 : 0,
+        "only a reconnect can restart the failure, never layout changes");
+      offline = false;
+      if (recovery === "online") {
+        env.win.fire("pagehide");
+        env.win.fire("online");
+        assert.equal(env.idle.size, 0);
+        env.win.fire("pageshow");
+        assert.equal(env.idle.size, 1, "the hidden reconnect takes effect on return");
+      } else if (recovery !== "reconnecting") {
+        env.forms[1].fire("click");
+        assert.equal(env.idle.size, 1, "the same form can be retried without switching");
+      }
+      assert.equal(status.textContent, "", "clear the prompt as soon as a retry is accepted");
+      await idle();
+      for (const index of [0, 1, 0, 1, 1, 0, 0]) env.forms[index].fire("click");
+      env.range.value = "613";
+      env.range.fire("input");
+      env.frame();
+      assert.equal(env.idle.size, 0, "all taps share the in-flight request");
+      if (recovery === "dispose") env.controller.dispose();
+      t.mock.timers.tick(1000);
+      await flush();
+      if (recovery === "dispose") {
+        assert.equal(requests.length, 3, "no new URL requested after disposal");
+        assert.equal(env.host.mounts, undefined);
+        assert.equal(env.frames.size, 0);
+        return;
+      }
+      assert.equal(requests.length, 4);
+      assert.match(requests.at(-1), /teloboros-rx-engine\.ts\?retry=/);
+      if (recovery === "hidden") {
+        env.win.fire("pagehide");
+        env.win.fire("qa-release");
+        await flush();
+        assert.equal(env.host.mounts, undefined, "a late arrival cannot mount in a hidden page");
+        env.win.fire("pageshow");
+        await idle();
+        assert.equal(requests.length, 4, "return uses the recovered chunk without a new download");
+      }
+      assert.equal(env.host.mounts, 1);
+      assert.deepEqual(env.host.pose, ["standard", 0.613]);
+      assert.equal(status.textContent, "");
+      assert.equal(env.play.disabled, false);
+      assert.deepEqual(env.controller.checkpoint(), { form: "max", progress: 0.613 });
+      env.win.fire("online");
+      env.forms[0].fire("click");
+      assert.equal(env.idle.size, 0);
+    } finally {
+      env.restore();
+      hooks.deregister();
+    }
+  });
+}
 
 test("playback updates only the visible readout changes and keeps the progress style on the slider", () => {
   const env = environment();

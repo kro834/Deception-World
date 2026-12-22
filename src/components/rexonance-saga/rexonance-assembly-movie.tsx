@@ -78,11 +78,11 @@ export function AssemblyMovie({
   site: "rexonance" | "far-from" | "illusionculum" | "meta-unitas";
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const router = useRouter();
   // Its pause and its speed reach MAX's and ULTRA's changes too.
   useEffect(() => {
     if (site === "rexonance" && ref.current) return watchMovieRate(ref.current);
   }, [site]);
+  const router = useRouter();
   useEffect(() => {
     if (site !== "rexonance") return;
     // The menu and search navigate through the router. Neither a pushState

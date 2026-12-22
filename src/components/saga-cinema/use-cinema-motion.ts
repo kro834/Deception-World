@@ -1,5 +1,7 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { SAGA_CINEMA_FILMS } from "./saga-cinema-data";
+
+const SETTLE_MS = 1400;
 
 export function useCinemaPreferences() {
   const [preferences, setPreferences] = useState({ calm: true, ready: false, visible: true });
@@ -34,6 +36,8 @@ export function useCinemaMotion(
   ready: boolean,
   paused: boolean,
 ) {
+  const syncProjection = useRef<((paused: boolean) => void) | null>(null);
+
   useEffect(() => {
     const page = pageRef.current;
     if (!page || !ready) return;
@@ -77,13 +81,16 @@ export function useCinemaMotion(
     let frame = 0;
     let width = 0;
     let height = 0;
+    let ratio = 0;
+    let isPaused = true;
+    let painted = false;
+    let elapsed = 0;
+    let startedAt = 0;
+    let lastDraw = 0;
+    let dustCount = 26;
     const [r, g, b] = SAGA_CINEMA_FILMS[chapter].palette;
     const color = `${r},${g},${b}`;
-    // 2026-11-23 (owner: phones get PC quality in high mode): one dust count
-    // for every width; only the lightweight tier thins it.
-    const dustCount =
-      document.documentElement.getAttribute("data-world-effects") === "economy" ? 14 : 26;
-    const particles = Array.from({ length: dustCount }, (_, index) => {
+    const createParticle = (index: number) => {
       const u = ((index * 0.61803398875) % 1 + Math.random() * 0.18) % 1;
       const v = ((index * 0.38196601125) % 1 + Math.random() * 0.18) % 1;
       return {
@@ -92,12 +99,14 @@ export function useCinemaMotion(
         radius: 0.55 + (index % 4) * 0.32 + Math.random() * 0.35,
         luster: 0.45 + (index % 3) * 0.22,
       };
-    });
-    const draw = (elapsed = 0) => {
+    };
+    const particles: ReturnType<typeof createParticle>[] = [];
+    const draw = (time: number) => {
       drawing.clearRect(0, 0, width, height);
-      if (paused || width <= 0 || height <= 0) return;
-      const settle = calm ? 0.78 : 0.62 + 0.38 * Math.min(1, elapsed / 1400);
-      const drift = calm ? 0 : elapsed * 0.006;
+      painted = width > 0 && height > 0;
+      if (!painted) return;
+      const settle = calm ? 0.78 : 0.62 + 0.38 * Math.min(1, time / SETTLE_MS);
+      const drift = calm ? 0 : time * 0.006;
 
       // Diagonal anamorphic projection cone from upper-right booth across the stage.
       const srcX = width * 0.89;
@@ -159,7 +168,11 @@ export function useCinemaMotion(
       drawing.fillRect(0, 0, width, height);
 
       // Volumetric dust scattering illuminated within the projection cone.
-      particles.forEach((particle) => {
+      for (let index = particles.length; index < dustCount; index++) {
+        particles.push(createParticle(index));
+      }
+      for (let index = 0; index < dustCount; index++) {
+        const particle = particles[index];
         const beamT = 0.08 + particle.u * 0.84;
         const axisX = srcX + (width * 0.38 - srcX) * beamT;
         const axisY = srcY + (height * 0.86 - srcY) * beamT;
@@ -178,34 +191,82 @@ export function useCinemaMotion(
         drawing.beginPath();
         drawing.arc(px, py, particle.radius, 0, Math.PI * 2);
         drawing.fill();
-      });
-    };
-    const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      drawing.setTransform(ratio, 0, 0, ratio, 0, 0);
-      draw(calm ? 1400 : 0);
-    };
-    resize();
-    window.addEventListener("resize", resize, { passive: true });
-    // A finite settling beat; the canvas is static after this, with no idle loop.
-    const start = performance.now();
-    let last = 0;
-    const tick = (now: number) => {
-      if (now - last >= 1000 / 30) {
-        last = now;
-        draw(Math.min(now - start, 1400));
       }
-      if (now - start < 1400) frame = requestAnimationFrame(tick);
     };
-    if (!calm && !paused) frame = requestAnimationFrame(tick);
+    const resizeBuffer = () => {
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      const nextRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      if (width === nextWidth && height === nextHeight && ratio === nextRatio) return false;
+      width = nextWidth;
+      height = nextHeight;
+      ratio = nextRatio;
+      const pixelWidth = Math.round(width * ratio);
+      const pixelHeight = Math.round(height * ratio);
+      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+      drawing.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return true;
+    };
+    const animationTime = (now: number) => Math.min(SETTLE_MS, elapsed + now - startedAt);
+    const resize = () => {
+      if (!isPaused && resizeBuffer()) draw(frame ? animationTime(performance.now()) : elapsed);
+    };
+    const tick = (now: number) => {
+      frame = 0;
+      const time = animationTime(now);
+      if (time === SETTLE_MS || now - lastDraw >= 1000 / 30) {
+        lastDraw = now;
+        draw(time);
+      }
+      if (time < SETTLE_MS) frame = requestAnimationFrame(tick);
+      else elapsed = SETTLE_MS;
+    };
+    const clear = () => {
+      if (!painted) return;
+      drawing.clearRect(0, 0, width, height);
+      painted = false;
+    };
+    syncProjection.current = (nextPaused) => {
+      // High quality keeps the same dust count at every width. The preference
+      // can change the density while reduced motion is already active.
+      const nextDustCount =
+        calm && document.documentElement.getAttribute("data-world-effects") === "economy" ? 14 : 26;
+      const densityChanged = dustCount !== nextDustCount;
+      dustCount = nextDustCount;
+      if (isPaused === nextPaused) {
+        if (!isPaused && densityChanged) draw(elapsed);
+        return;
+      }
+      isPaused = nextPaused;
+      if (isPaused) {
+        if (frame) {
+          elapsed = animationTime(performance.now());
+          cancelAnimationFrame(frame);
+          frame = 0;
+        }
+        clear();
+        return;
+      }
+      resizeBuffer();
+      draw(elapsed);
+      if (!calm && elapsed < SETTLE_MS) {
+        startedAt = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    window.addEventListener("resize", resize, { passive: true });
     return () => {
+      syncProjection.current = null;
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
-      drawing.clearRect(0, 0, width, height);
+      clear();
     };
-  }, [canvasRef, chapter, calm, ready, paused]);
+  }, [canvasRef, chapter, calm, ready]);
+
+  // Apply visibility after attaching the chapter's canvas. Keep its elapsed
+  // time and particles for a return to the same chapter.
+  useEffect(() => {
+    syncProjection.current?.(paused);
+  });
 }

@@ -16,6 +16,7 @@ import {
   CRESCENDO_SCROLL_CHARGE,
   CRESCENDO_SCROLL_LIGHT,
   CRESCENDO_SLOW_MS,
+  CrescendoEngine,
   CrescendoGovernor,
   CrescendoScrollClock,
   createCrescendoFrame,
@@ -412,4 +413,40 @@ test("full motion only, and the body never moves", () => {
     read("src/components/rexonance-saga/rexonance-saga.tsx"),
     /useEffect\(\(\) => mountRexonanceAssembly\(runwayRef\.current, SUIT_UP\), \[\]\);/,
   );
+});
+
+test("at ignition only the new pose casts a rim, with the full span of the ribbons", () => {
+  const width = 571, height = 1040;
+  const engine = new CrescendoEngine({
+    width, height, core: [284, 275], visor: [284, 152], belt: [284, 417],
+    anchors: [], plates: new Float32Array(0),
+  }, crescendoTier(device()));
+  const lines = () => ({ edge: {}, rim: {} });
+  const old = lines(), pose = lines();
+  engine.setArt(old);
+  const frame = createCrescendoFrame(0, 0);
+  frame.finale = 800;
+  const calls = [];
+  const context = {
+    drawImage: (...args) => calls.push(args),
+    beginPath() {}, stroke() {}, ellipse() {},
+  };
+  const render = (finished) => {
+    calls.length = 0;
+    engine.draw({ front: context, back: context, scale: 1, reachUp: 500, reachDown: 500, reachX: 330 }, frame, false, finished);
+    return calls.map(([image, x, y, w, h]) => ({ image, x, y, w, h }));
+  };
+  assert.deepEqual(render(true), [], "a late rim must never borrow the old legs");
+  const span = height * 1024 / 1475;
+  engine.setFinish(pose, span);
+  for (const [finished, art, w] of [[true, pose, span], [false, old, width]]) {
+    const strokes = render(finished);
+    assert.ok(strokes.some((v) => v.image === art.rim));
+    assert.ok(strokes.some((v) => v.image === art.edge));
+    for (const stroke of strokes) {
+      assert.ok(stroke.image === art.rim || stroke.image === art.edge);
+      assert.deepEqual([stroke.x, stroke.y, stroke.w, stroke.h], [(width - w) / 2, 0, w, height]);
+    }
+  }
+  engine.dispose();
 });

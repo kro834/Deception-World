@@ -123,7 +123,7 @@ function mountDialog(name, record, keyboard = true) {
     noteBackdropPress: () => {}, pressBeganOnBackdrop: () => false,
     document: { activeElement: trigger }, HTMLElement: Element,
     window: { requestAnimationFrame: (callback) => frames.push(callback) },
-    LiquidPointerGlow: () => {}, DossierContent: () => {}, DolminenceContent: () => {},
+    DossierContent: () => {}, DolminenceContent: () => {},
   });
   const tree = exports.Dialog({ character: record, record, openedByKeyboard: keyboard,
     trigger, onClose: () => events.push("close-state") });

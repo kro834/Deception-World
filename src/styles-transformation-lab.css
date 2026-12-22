@@ -760,8 +760,11 @@
   overflow: hidden;
 }
 .lab-viewport {
-  transform: scale(1);
-  transform-origin: 50% 45%;
+  /* Interpolate position and scale in the same coordinate space. Changing
+     origin mid-flight used to kick the previous pose outside the frame.
+     The offset is (1 - scale) × the original focal height. */
+  transform-origin: 50% 0;
+  transform: translateY(0%) scale(1);
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"]):not([data-rzn-constrained]) .lab-viewport {
@@ -773,17 +776,63 @@
   width: 100%;
   height: 100%;
 }
+.lab-engine:not([data-zoom="full"]) .rzn-canvas {
+  /* One backing size across close-ups. Panning should never reallocate
+     the drawing surface between head, reactor and legs. */
+  --rzn-optical-scale: 2.8;
+}
 .lab-engine[data-zoom="head"] .lab-viewport {
-  transform: scale(2.8);
-  transform-origin: 50% 22%;
+  transform: translateY(-39.6%) scale(2.8);
+}
+.lab-stage[data-rider="meta-unitas"] .lab-engine[data-zoom="head"] .lab-viewport {
+  /* Keep the rim of the halo above the crown in the frame. */
+  transform: translateY(-34.2%) scale(2.8);
 }
 .lab-engine[data-zoom="reactor"] .lab-viewport {
-  transform: scale(2.6);
-  transform-origin: 50% 39%;
+  transform: translateY(-62.4%) scale(2.6);
 }
 .lab-engine[data-zoom="legs"] .lab-viewport {
-  transform: scale(1.8);
-  transform-origin: 50% 82%;
+  transform: translateY(-65.6%) scale(1.8);
+}
+.lab-viewport > :is(.rx-prism-driver, .rx-prism-finish, .rx-prism-growth) {
+  position: absolute;
+  bottom: calc(100% * var(--rzn-fig-b));
+  left: 50%;
+  width: calc(100% * var(--rzn-fig-w));
+  height: calc(100% * var(--rzn-fig-h));
+  translate: -50% 0;
+  object-fit: contain;
+  object-position: 50% 100%;
+  pointer-events: none;
+}
+.lab-viewport > :is(.rx-prism-finish, .rx-prism-growth) {
+  width: calc(100% * var(--rzn-fig-w) * 1024 / 1475 * 1040 / 571);
+  max-width: none;
+  visibility: hidden;
+}
+.lab-viewport > .rx-prism-finish {
+  visibility: var(--rx-finish, hidden);
+}
+.lab-engine[data-rzn-state="live"][data-form="standard"]:not([data-rzn-burst])
+  .lab-viewport:has(> .rx-prism-growth[data-ready]:not([hidden])) {
+  --rx-assembly-opacity: 0;
+}
+.lab-engine[data-rzn-state="live"][data-form="standard"]:not([data-rzn-burst])
+  .lab-viewport > .rx-prism-growth[data-ready]:not([hidden]) {
+  visibility: visible;
+}
+/* Use the assembly playhead, including backward seeks and direct links.
+   Keep the canvas accessible to readers when its artwork is covered. */
+.lab-stage[data-rider="rexonance"] .lab-engine[data-form="standard"]:is([data-rzn-phase="ignite"], [data-rzn-phase="complete"], [data-rzn-load="static"], [data-rzn-load="error"]):not([data-rzn-retract], [data-rzn-burst])
+  .lab-viewport:has(> .rx-prism-finish[data-ready]:not([hidden])):not(:has(> .rx-prism-growth:is([data-ready], [data-fallback]))),
+.lab-stage[data-rider="rexonance"][data-fallback]
+  .lab-viewport:has(> .rx-prism-finish[data-ready]:not([hidden])) {
+  --rx-finish: visible;
+  --rx-assembly-opacity: 0;
+}
+.lab-viewport:has(> .rx-prism-finish[data-ready])
+  > :is(.rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver, .lab-static) {
+  opacity: var(--rx-assembly-opacity, revert-layer);
 }
 .lab-static {
   position: absolute;
@@ -989,12 +1038,6 @@
   overflow: hidden;
   pointer-events: none;
 }
-html[data-button-style="liquid"] .lab-seek-rail {
-  top: auto;
-  bottom: 0;
-  height: 4px;
-  transform: none;
-}
 .lab-seek-fill {
   display: block;
   position: absolute;
@@ -1034,27 +1077,27 @@ html[data-button-style="liquid"] .lab-seek-rail {
   margin: 0;
   accent-color: rgb(var(--lab-gauge-rgb));
 }
-html:not([data-button-style="liquid"]) .lab-seek input {
+html:root .lab-seek input {
   background: transparent;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
 }
-html:not([data-button-style="liquid"]) .lab-seek input::-webkit-slider-runnable-track {
+html:root .lab-seek input::-webkit-slider-runnable-track {
   height: 10px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
   box-shadow: none;
 }
-html:not([data-button-style="liquid"]) .lab-seek input::-moz-range-track {
+html:root .lab-seek input::-moz-range-track {
   height: 10px;
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
   box-shadow: none;
 }
-html:not([data-button-style="liquid"]) .lab-seek input::-webkit-slider-thumb {
+html:root .lab-seek input::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   margin-top: -6px;
@@ -1070,7 +1113,7 @@ html:not([data-button-style="liquid"]) .lab-seek input::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
 }
-html:not([data-button-style="liquid"]) .lab-seek input::-moz-range-thumb {
+html:root .lab-seek input::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border: 1.5px solid #ffffff;
@@ -1213,26 +1256,6 @@ html:not([data-button-style="liquid"]) .lab-seek input::-moz-range-thumb {
   .lab-compare .lab-field {
     display: grid;
     gap: 6px;
-  }
-  /* One line each: the options run sideways under the finger. */
-  .lab-selectors .lab-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-    padding: 3px 12px 3px 3px;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
-  }
-  .lab-selectors .lab-chips::-webkit-scrollbar {
-    display: none;
-  }
-  .lab-selectors .lab-chips button {
-    scroll-snap-align: start;
-    scroll-margin-inline: 3px 12px;
-    font-size: 13px;
-    padding-inline: 12px;
   }
   .lab-selectors .lab-chips button:focus-visible {
     outline-offset: 1px;
@@ -1790,15 +1813,6 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
 }
 @media (max-width: 680px) {
   .lab-records { grid-template-columns: minmax(0, 1fr); }
-  .lab-setup-panels .lab-chips {
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    scrollbar-width: thin;
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-  .lab-setup-panels .lab-chips::-webkit-scrollbar { display: block; height: 3px; }
   .lab-controls .lab-zoom { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
   .lab-controls .lab-zoom button { padding: 4px; letter-spacing: normal; }
   .lab-controls .lab-transport-more .lab-field { flex-wrap: wrap; }
@@ -1816,6 +1830,20 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
 }
 .lab-stage[data-fallback] .lab-viewport > :is(.rzn-canvas, .rzn-field, .rzn-surge) {
   visibility: hidden;
+}
+/* At rest the opaque nameplate and the notice each get a row outside
+   the artwork. Keep the optical viewport and the comparison scale intact. */
+.lab-stages:has(.rx-prism-finish) .lab-stage[data-fallback] {
+  --lab-nameplate-position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto;
+}
+.lab-stages:has(.rx-prism-finish) .lab-stage[data-fallback] > .lab-stage-status {
+  position: relative;
+  inset: auto;
+  margin: 0 12px 10px;
+  padding-block: 6px;
 }
 .lab-retained[hidden] { display: none; }
 html[data-family="utility"] body .transformation-lab .lab-ring button {
@@ -2277,16 +2305,73 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-titl
   margin-bottom: clamp(18px, 2vw, 28px);
 }
 
-/* Keep the seek track clear of the expanded Safari toolbar on entry.
-   Reclaim space above the stage, preserving its canvas and touch targets. */
+/* Fit the part controls with the portrait stage. The title shares the
+   top bar between the DW mark and the menu. Both targets and the actual
+   projection keep their size. At text zoom the header can grow vertically. */
 @media (max-width: 680px) and (orientation: portrait) {
+  .transformation-lab .lab-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .transformation-lab .lab-header > :is(.lab-topbar, .lab-title) {
+    grid-area: 1 / 1;
+  }
+  .transformation-lab .lab-header :is(.lab-home-name, .lab-title p) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
   html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-title {
-    margin-block: 12px 10px;
-    row-gap: 3px;
+    min-width: 0;
+    z-index: 1;
+    align-items: center;
+    justify-content: center;
+    margin: env(safe-area-inset-top, 0px) 54px 0;
+    padding: 8px 0;
+    text-align: center;
+    background: none;
+    border: 0;
+  }
+  .transformation-lab .lab-title h1 {
+    font-size: clamp(0.9375rem, 4.55vw, 1.3125rem);
+    overflow-wrap: anywhere;
   }
   .transformation-lab .lab-setup {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
+  .transformation-lab .lab-mobile-switch {
+    margin-bottom: 8px;
+  }
+}
+
+/* In short portrait windows prefer less space between controls over a
+   shorter view of the suit. Both comparison names can still wrap. */
+@media (max-width: 680px) and (orientation: portrait) and (max-height: 820px) {
+  .transformation-lab .lab-mobile-switch button {
+    min-height: 44px;
+    padding: 3px 6px;
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  .transformation-lab .lab-header,
+  .transformation-lab .lab-setup,
+  .transformation-lab .lab-mobile-switch {
+    margin-bottom: 6px;
+  }
+  .transformation-lab .lab-controls {
+    margin-top: 6px;
+    padding-block-start: 8px;
+  }
+  .transformation-lab .lab-seek { margin-block: 4px; }
+  .transformation-lab .lab-seek output { padding-block: 1px; line-height: 1.3; }
+  .transformation-lab .lab-seek-slider { margin-top: 0; }
+  .transformation-lab .lab-seek-ticks { margin-block: -6px 5px; }
 }
 
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-title h1 {
@@ -2337,7 +2422,7 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stag
 
 /* The rider's name rides over the stage's top edge. */
 html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-stage > h2 {
-  position: absolute;
+  position: var(--lab-nameplate-position, absolute);
   z-index: 3;
   top: 0;
   left: 0;
@@ -2860,5 +2945,268 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="uti
     border-color: Highlight;
     background: Highlight;
     color: HighlightText;
+  }
+}
+
+/* The scene carries the light; the surrounding controls use solid surfaces
+   and shared dividers so the selected rider, form and controls read first. */
+@media screen {
+  #lab-main .lab-setup {
+    padding-inline: 0;
+    border-radius: 0;
+  }
+
+  #lab-main .lab-setup summary {
+    min-block-size: 48px;
+    padding-inline: 14px 10px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  #lab-main .lab-setup-panels {
+    column-gap: clamp(18px, 3vw, 40px);
+    margin: 0;
+    padding: 8px 12px 16px;
+  }
+
+  #lab-main .lab-setup-panels .lab-selectors {
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 !important;
+  }
+
+  #lab-main .lab-setup-panels .lab-field {
+    gap: 4px;
+  }
+
+  #lab-main .lab-setup-panels .lab-chips {
+    display: flex;
+    flex-wrap: wrap;
+    inline-size: 100%;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 !important;
+  }
+
+  #lab-main .lab-setup-panels .lab-chips > button {
+    flex: 1 1 auto;
+    min-block-size: 48px;
+    max-inline-size: 100%;
+    padding-inline: 10px;
+    border-radius: 7px !important;
+    font-size: 13px;
+    letter-spacing: 0;
+    line-break: strict;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #lab-main .lab-controls .lab-transport-more .lab-field {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-transport-more .lab-chips {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 !important;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-transport-more .lab-chips > button {
+    padding-inline: 2px;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) {
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 !important;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-controls
+    :is(.lab-transport:first-child, .lab-transport-more, .lab-zoom) button {
+    min-block-size: 48px;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-controls
+    :is(.lab-transport:first-child, .lab-zoom, .lab-transport-more .lab-chips) > button,
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-setup-panels .lab-chips > button {
+    border-radius: 7px !important;
+  }
+
+  #lab-main .lab-seek output {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media screen and (max-width: 680px) {
+  #lab-main .lab-setup-panels .lab-chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #lab-main .lab-setup-panels .lab-compare {
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--lab-edge);
+  }
+
+  #lab-main .lab-controls {
+    padding-inline: 10px;
+  }
+}
+
+/* A full-width deck can place the dial beside its controls. The deck
+   beside a single stage has its own layout below. */
+@media screen and (min-width: 1100px) and (height > 450px) {
+  #lab-main .lab-workbench > .lab-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--ring-space-5);
+    align-items: center;
+  }
+
+  #lab-main .lab-workbench > .lab-controls > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  #lab-main .lab-workbench > .lab-controls > .lab-ring {
+    grid-row: 1 / span 6;
+    grid-column: 2;
+    margin: 0 var(--ring-space-3);
+  }
+}
+
+@media screen and (min-width: 1100px) and (min-height: 700px) {
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-title {
+    margin-block: clamp(24px, 3vw, 40px) 16px;
+  }
+
+  #lab-main .lab-workbench:has(> .lab-stages[data-compare="false"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(352px, 32%);
+    align-items: start;
+    column-gap: clamp(14px, 2vw, 26px);
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+  }
+
+  #lab-main .lab-workbench:has(> .lab-stages[data-compare="false"]) > :is(.lab-stages, .lab-controls) {
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+  }
+
+  /* The controls are beside the full-body shot here. Spend their former
+     row on the figure while reserving the title and setup bar above it. */
+  #lab-main .lab-stages[data-compare="false"] .lab-engine {
+    height: clamp(410px, calc(100svh - 298px), 700px);
+  }
+
+  #lab-main .lab-workbench:has(> .lab-stages[data-compare="false"]) > .lab-controls {
+    display: block;
+    padding: 14px;
+  }
+
+  #lab-main .lab-workbench:has(> .lab-stages[data-compare="false"]) > .lab-controls > .lab-ring {
+    margin: 12px auto 0;
+  }
+}
+
+@media screen and (forced-colors: none) {
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) {
+    background: #070c14;
+  }
+
+  html:not([data-world-effects="economy"], [data-rzn-constrained]) #lab-main.transformation-lab:not(#p5t#p5t#p5t) {
+    background:
+      radial-gradient(ellipse 66rem 24rem at 46% 0, #142a36, transparent),
+      #070c14;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) :is(.lab-setup, .lab-setup-panels .lab-selectors) {
+    background: none;
+    box-shadow: none;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-setup {
+    border-color: rgb(186 217 232 / 32%);
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-setup[open] {
+    background: #0c1621;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-controls {
+    border-color: rgb(186 217 232 / 25%);
+    background: #0c1621;
+    box-shadow: none;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) :is(
+    .lab-controls :is(.lab-transport:first-child, .lab-zoom, .lab-transport-more .lab-chips),
+    .lab-setup-panels .lab-chips,
+    .lab-field-label,
+    .lab-seek output
+  ) {
+    background: none;
+    box-shadow: none;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) :is(.lab-field-label, .lab-seek output) {
+    padding: 0;
+    border: 0;
+    text-shadow: none;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) :is(
+    .lab-controls :is(.lab-transport:first-child, .lab-zoom, .lab-transport-more .lab-chips),
+    .lab-setup-panels .lab-chips
+  ) > button:not(:focus-visible) {
+    border-color: #3b5564;
+    background: #152532;
+    box-shadow: none;
+    color: #eaf4f7;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) :is(
+    .lab-controls :is(.lab-transport:first-child, .lab-zoom, .lab-transport-more .lab-chips),
+    .lab-setup-panels .lab-chips,
+    .lab-mobile-switch
+  ) > button[aria-pressed="true"] {
+    border-color: #b9dae0;
+    background: #293f4a;
+    box-shadow: inset 0 -2px 0 rgb(var(--lab-key-rgb));
+    color: #ffffff;
+  }
+
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-controls > .lab-transport:first-child > button:first-child:not(:disabled) {
+    border-color: #fff1c9;
+    background: #ebd8ac;
+    box-shadow: none;
+    color: #151b20;
+  }
+
+  #lab-main.transformation-lab[data-direction="reverse"]:not(#p5t#p5t#p5t) .lab-transport:first-child > button[aria-pressed="true"] {
+    border-color: #f2ce91;
+    box-shadow: inset 0 -2px 0 rgb(var(--lab-gauge-rgb));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #lab-main.transformation-lab:not(#p5t#p5t#p5t) :is(
+      .lab-controls :is(.lab-transport:first-child, .lab-zoom, .lab-transport-more .lab-chips),
+      .lab-setup-panels .lab-chips
+    ) > button:hover:not(:disabled, :focus-visible, [aria-pressed="true"]) {
+      border-color: #7897a7;
+    }
   }
 }

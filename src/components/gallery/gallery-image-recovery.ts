@@ -17,12 +17,22 @@ function watchCatalogue(root: HTMLElement, selector: string) {
   const pending = new Map<HTMLImageElement, number>();
   // Search/filter can replace every card while offline. Keep one listener per
   // container and inspect only the images still present when connectivity returns.
+  // A frozen tab may not receive online. Listen for its return only while
+  // there is an offline failure, then retire all listeners before retrying.
+  const signals = ["online", "pageshow", "focus"] as const;
+  function stopWaiting() {
+    for (const type of signals) window.removeEventListener(type, reconnect);
+    document.removeEventListener("visibilitychange", reconnect);
+  }
   function reconnect() {
+    if (!navigator.onLine || document.hidden) return;
+    stopWaiting();
     for (const image of root.querySelectorAll<HTMLImageElement>(selector))
       retryGalleryCandidate(image);
   }
   function waitForConnection() {
-    window.addEventListener("online", reconnect, { once: true });
+    for (const type of signals) window.addEventListener(type, reconnect);
+    document.addEventListener("visibilitychange", reconnect);
   }
   function queue(image: HTMLImageElement) {
     if (pending.has(image) || !image.currentSrc || new URL(image.currentSrc).search) return;
@@ -44,7 +54,7 @@ function watchCatalogue(root: HTMLElement, selector: string) {
     if (image.complete && !image.naturalWidth) queue(image);
   return () => {
     root.removeEventListener("error", failed, true);
-    window.removeEventListener("online", reconnect);
+    stopWaiting();
     for (const timer of pending.values()) window.clearTimeout(timer);
   };
 }

@@ -113,8 +113,8 @@ export function TeloborosAssembly({ form, formReady, entryKey, visit, onFormChan
               <button type="button" data-assembly-link hidden>スクロールに戻す</button>
               <span className="tb-assembly__scroll-hint">スクロールで装着</span>
             </div>
+            <p className="tb-assembly__status" data-assembly-status role="status" aria-live="polite" />
           </div>
-          <p className="tb-assembly__status" data-assembly-status role="status" aria-live="polite" />
         </div>
       </div>
       <noscript>

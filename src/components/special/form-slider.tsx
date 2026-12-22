@@ -1,10 +1,10 @@
 import { forwardRef, type PointerEvent } from "react";
-import { LiquidLens } from "@/components/world/liquid-rail";
+import { RailIndicator } from "@/components/world/liquid-rail";
 
 /* The special sites' form slider (owner, 2026-10-24: 「スライダーの形も統一させて」):
    ONE shape for every form selector — Rexonance's #stages rail is the
-   canonical design (.rxs-stage-tabs.liquid-swipe-tabs: a liquid-glass rail,
-   its lens under the chosen form, each form's light as --liquid-accent).
+   canonical design (.rxs-stage-tabs.liquid-swipe-tabs: a swipe rail,
+   its indicator under the chosen form, each form's light as --liquid-accent).
    A tablist of buttons, roving tabindex, aria-selected/-controls; the page
    wires the rail's gestures (initRail: tap, long-press, drag, arrow keys)
    on the forwarded element and keeps the state. `className` adds the page's
@@ -53,10 +53,9 @@ function FormSliderInner<K extends string>(
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       aria-describedby={ariaDescribedBy}
-      data-liquid-glass="true"
       data-stage={value}
     >
-      <LiquidLens />
+      <RailIndicator />
       {items.map(({ key, label, accent }) => (
         <button
           key={key}

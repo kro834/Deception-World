@@ -251,7 +251,7 @@ html[data-world-effects="economy"]
   html:not([data-world-effects="economy"])
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])
     .rxs-hero-visual
-    img {
+    .rx-hero-portrait {
     animation: rxp-iris 900ms var(--rxp-resolve) backwards;
   }
 
@@ -313,7 +313,7 @@ html[data-world-effects="economy"]
     html:not([data-world-effects="economy"])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
-      img {
+      .rx-hero-portrait {
       animation:
         rxp-iris 900ms var(--rxp-resolve) backwards,
         mx-recede linear both;
@@ -852,53 +852,41 @@ html[data-world-effects="economy"]
   @media (prefers-reduced-motion: no-preference) {
     /* Named timelines (the elevation's --sc-chapter, --sc-tile and --sc-end
        are reused). */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-headline-metrics
-      article {
+      article:not([inert], [inert] *) {
       view-timeline: --rxp-metric block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      .rxs-p14-overview {
+      .rxs-p14-overview:not([inert], [inert] *) {
       view-timeline: --rxp-core block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-p14-copy
-      dl {
+      dl:not([inert], [inert] *) {
       view-timeline: --rxp-readout block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      .rxs-stage-switcher {
+      .rxs-stage-switcher:not([inert], [inert] *) {
       view-timeline: --rxp-stage block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      .rxs-system-grid {
+      .rxs-system-grid:not([inert], [inert] *) {
       view-timeline: --rxp-grid block;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      .rxs-specs {
+      .rxs-specs:not([inert], [inert] *) {
       view-timeline: --rxp-specs block;
     }
 
@@ -906,11 +894,9 @@ html[data-world-effects="economy"]
        stepped; only position is), the line clicks into register from a
        small lateral offset, and the intro only fades: body text never
        moves. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      .rxs-section-heading::before {
+      .rxs-section-heading:not([inert], [inert] *)::before {
       animation-name: rxp-fade, rxp-lock;
       animation-duration: auto;
       animation-timing-function: linear, steps(3, jump-end);
@@ -921,12 +907,10 @@ html[data-world-effects="economy"]
         entry 0% entry 50%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-section-heading
-      h2 {
+      h2:not([inert], [inert] *) {
       animation-name: rxp-fade, rxp-lock-x;
       animation-duration: auto;
       animation-timing-function: linear, steps(3, jump-end);
@@ -937,12 +921,10 @@ html[data-world-effects="economy"]
         entry 10% entry 55%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-footer
-      h2 {
+      h2:not([inert], [inert] *) {
       animation-name: rxp-fade, rxp-lock-x;
       animation-duration: auto;
       animation-timing-function: linear, steps(3, jump-end);
@@ -953,12 +935,10 @@ html[data-world-effects="economy"]
         entry 10% entry 55%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-section-heading
-      > span {
+      > span:not([inert], [inert] *) {
       animation-name: rxp-fade;
       animation-duration: auto;
       animation-timing-function: linear;
@@ -969,34 +949,28 @@ html[data-world-effects="economy"]
 
     /* iOS 27 enters the heading natively: there the line keeps only its
        stepped lock and the intro its native fade. */
-    html[data-ios27-enhanced="true"]:not([data-world-effects="economy"]):not(
-        [data-side-menu-open]
-      ):not([data-dialog-open])
+    html[data-ios27-enhanced="true"]:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-section-heading
-      h2 {
+      h2:not([inert], [inert] *) {
       animation-name: rxp-lock-x;
       animation-timing-function: steps(3, jump-end);
       animation-range: entry 10% entry 55%;
     }
 
-    html[data-ios27-enhanced="true"]:not([data-world-effects="economy"]):not(
-        [data-side-menu-open]
-      ):not([data-dialog-open])
+    html[data-ios27-enhanced="true"]:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-section-heading
-      > span {
+      > span:not([inert], [inert] *) {
       animation-name: none;
     }
 
     /* 01 PERFORMANCE: the numerals lock like a gauge; the arc sweeps. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-headline-metrics
       article
-      strong {
+      strong:not([inert], [inert] *) {
       transform-origin: 0 100%;
       animation-name: rxp-fade, rxp-gauge;
       animation-duration: auto;
@@ -1008,12 +982,10 @@ html[data-world-effects="economy"]
         entry 0% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-headline-metrics
-      .rxp-gauge {
+      .rxp-gauge:not([inert], [inert] *) {
       animation-name: rxp-sweep;
       animation-duration: auto;
       animation-timing-function: var(--rxp-out);
@@ -1023,12 +995,10 @@ html[data-world-effects="economy"]
     }
 
     /* 02 P14: the core powers on; the readout ticks in reading order. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-p14-overview
-      figure::before {
+      figure:not([inert], [inert] *)::before {
       animation-name: rxp-bracket;
       animation-duration: auto;
       animation-timing-function: steps(4, jump-end);
@@ -1037,13 +1007,11 @@ html[data-world-effects="economy"]
       animation-range: entry 10% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-p14-copy
       dl
-      div {
+      div:not([inert], [inert] *) {
       animation-name: rxp-fade, rxp-tick;
       animation-duration: auto;
       animation-timing-function: linear, steps(4, jump-end);
@@ -1054,36 +1022,30 @@ html[data-world-effects="economy"]
         entry 0% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-p14-copy
       dl
-      div:nth-child(2) {
+      div:nth-child(2):not([inert], [inert] *) {
       animation-range:
         entry 10% entry 50%,
         entry 10% entry 70%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-p14-copy
       dl
-      div:nth-child(3) {
+      div:nth-child(3):not([inert], [inert] *) {
       animation-range:
         entry 20% entry 60%,
         entry 20% entry 80%;
     }
 
     /* 03 STAGES: the prism hairline lights in three ticks, one per form. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      .rxs-stage-panel::before {
+      .rxs-stage-panel:not([inert], [inert] *)::before {
       animation-name: rxp-draw;
       animation-duration: auto;
       animation-timing-function: steps(3, jump-end);
@@ -1094,12 +1056,10 @@ html[data-world-effects="economy"]
 
     /* 04 TRINITY: three plates converge from three sides, transform only
        (plates never fade); HUMAN WILL lands last and locks in gold. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-system-grid
-      article {
+      article:not([inert], [inert] *) {
       animation-name: rxp-from-left;
       animation-duration: auto;
       animation-timing-function: var(--rxp-out);
@@ -1108,32 +1068,26 @@ html[data-world-effects="economy"]
       animation-range: entry 0% entry 70%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-system-grid
-      article:nth-child(2) {
+      article:nth-child(2):not([inert], [inert] *) {
       animation-name: rxp-from-below;
       animation-range: entry 10% entry 80%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-system-grid
-      article:nth-child(3) {
+      article:nth-child(3):not([inert], [inert] *) {
       animation-name: rxp-from-right;
       animation-range: entry 20% entry 90%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-system-grid
-      article:nth-child(3)::after {
+      article:nth-child(3):not([inert], [inert] *)::after {
       animation-name: rxp-lock;
       animation-duration: auto;
       animation-timing-function: steps(3, jump-end);
@@ -1142,11 +1096,9 @@ html[data-world-effects="economy"]
       animation-range: entry 60% entry 90%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      .rxs-system-grid::after {
+      .rxs-system-grid:not([inert], [inert] *)::after {
       transform-origin: 50% 0;
       animation-name: rxp-bus;
       animation-duration: auto;
@@ -1158,12 +1110,10 @@ html[data-world-effects="economy"]
 
     /* The two processors slide in from opposite sides; the joint between
        them draws itself; the figures lock like the headline ones. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-specs
-      > div {
+      > div:not([inert], [inert] *) {
       animation-name: rxp-from-left;
       animation-duration: auto;
       animation-timing-function: var(--rxp-out);
@@ -1172,21 +1122,17 @@ html[data-world-effects="economy"]
       animation-range: entry 0% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-specs
-      > div:last-child {
+      > div:last-child:not([inert], [inert] *) {
       animation-name: rxp-from-right;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-specs
-      > i {
+      > i:not([inert], [inert] *) {
       animation-name: rxp-joint;
       animation-duration: auto;
       animation-timing-function: var(--rxp-out);
@@ -1195,13 +1141,11 @@ html[data-world-effects="economy"]
       animation-range: entry 20% entry 70%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-specs
       > div
-      strong {
+      strong:not([inert], [inert] *) {
       transform-origin: 50% 100%;
       animation-name: rxp-fade, rxp-gauge;
       animation-duration: auto;
@@ -1215,12 +1159,10 @@ html[data-world-effects="economy"]
 
     /* The end card: the plates step up in reading order; the gold
        terminal plugs in last. */
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-footer
-      > a {
+      > a:not([inert], [inert] *) {
       animation-name: rxp-step-up;
       animation-duration: auto;
       animation-timing-function: var(--rxp-out);
@@ -1229,29 +1171,23 @@ html[data-world-effects="economy"]
       animation-range: entry 10% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-footer
-      > a:nth-of-type(2) {
+      > a:nth-of-type(2):not([inert], [inert] *) {
       animation-range: entry 20% entry 70%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-footer
-      > a:nth-of-type(3) {
+      > a:nth-of-type(3):not([inert], [inert] *) {
       animation-range: entry 30% entry 80%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
-      .rxs-footer::after {
+      .rxs-footer:not([inert], [inert] *)::after {
       animation-name: rxp-plug;
       animation-duration: auto;
       animation-timing-function: steps(3, jump-end);
@@ -1265,7 +1201,7 @@ html[data-world-effects="economy"]
 /* Under a scroll lock (the side menu, a dialog, a cover) the page rests
    drawn: the shared motion sheet's anonymous rules would otherwise take
    these elements back and replay them. */
-html[data-side-menu-open]
+html
   .rxs-page.rxs-page.rxs-rexonance-page
   :is(
     .rxs-section-heading h2,
@@ -1279,8 +1215,8 @@ html[data-side-menu-open]
     .rxs-specs > i,
     .rxs-specs > div strong,
     .rxs-footer > a
-  ),
-html[data-side-menu-open]
+  ):is([inert], [inert] *),
+html
   .rxs-page.rxs-page.rxs-rexonance-page
   :is(
     .rxs-section-heading,
@@ -1289,10 +1225,13 @@ html[data-side-menu-open]
     .rxs-system-grid article:nth-child(3),
     .rxs-system-grid,
     .rxs-footer
-  )::before,
-html[data-side-menu-open]
+  ):is([inert], [inert] *)::before,
+html
   .rxs-page.rxs-page.rxs-rexonance-page
-  :is(.rxs-system-grid article:nth-child(3), .rxs-system-grid, .rxs-footer)::after {
+  :is(.rxs-system-grid article:nth-child(3), .rxs-system-grid, .rxs-footer):is(
+    [inert],
+    [inert] *
+  )::after {
   animation: none;
 }
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { mountDreamChapterNavigation } from "../src/lib/dream-chapter-navigation.js";
 
@@ -9,7 +10,7 @@ function setup(hash = "#cases", router) {
   let frameId = 0;
   let focus = 0;
   const landings = [];
-  const chapters = Array.from({ length: 6 }, (_, no) => ({
+  const chapters = Array.from({ length: 7 }, (_, no) => ({
     id: `dream-case-${no}`,
     dataset: { caseNo: String(no) },
     open: false,
@@ -77,10 +78,12 @@ function setup(hash = "#cases", router) {
     cancelAnimationFrame: (id) => frames.delete(id),
   };
   let latest;
+  const visits = [];
   const cleanup = mountDreamChapterNavigation(
     root,
-    (value) => {
+    (value, landed) => {
       latest = value;
+      if (landed) visits.push(value.current);
     },
     environment,
     router,
@@ -103,6 +106,7 @@ function setup(hash = "#cases", router) {
     });
   return {
     chapters,
+    visits,
     targets,
     landings,
     chronicle,
@@ -120,6 +124,19 @@ function setup(hash = "#cases", router) {
     frames,
   };
 }
+
+test("reselecting the current chapter is a visit but toggling another fold is not", () => {
+  const h = setup("#dream-case-6");
+  assert.deepEqual(h.visits, ["6"]);
+  h.chapters[2].open = true;
+  h.rootListeners.get("toggle")({ target: { matches: () => true } });
+  assert.deepEqual(h.visits, ["6"]);
+  h.click("#dream-case-6");
+  assert.deepEqual(h.visits, ["6", "6"]);
+  h.click("#dream-case-0");
+  assert.deepEqual(h.visits, ["6", "6", "0"]);
+  h.cleanup();
+});
 
 function routedReader({ lateNative = false } = {}) {
   let history;
@@ -638,6 +655,32 @@ function followCrossLink(h, href, key, sourceClass = ".dream-reader-backlinks", 
   h.flush();
   return link;
 }
+
+test("the programme opens the first case without the room and restores the reading link on Back", () => {
+  const launcher = readFileSync(
+    new URL("../src/components/dream-chapter/dream-reading-launcher.tsx", import.meta.url),
+    "utf8",
+  );
+  const start = launcher.match(/<a className="([^"]*dream-reading-start[^"]*)" href="([^"]+)"/);
+  assert.ok(start);
+  assert.ok(start[1].split(" ").includes("dream-reader-related"));
+  assert.equal(start[2], "#dream-case-0");
+
+  const h = setup("#cases");
+  visit(h, "#cases", "programme");
+  const link = followCrossLink(h, start[2], "first", ".dream-reader-related");
+  assert.equal(h.chapters[0].open, true);
+  assert.equal(h.focus(), 1);
+  visit(h, "#cases", "programme");
+  h.flush();
+  assert.equal(link.focused, 1);
+  h.chapters[0].open = false;
+  visit(h, start[2], "first");
+  h.flush();
+  assert.equal(h.chapters[0].open, true);
+  assert.equal(h.focus(), 2);
+  h.cleanup();
+});
 
 function mixedReturn({ lateNative, searches = 1, skip = false }) {
   const h = routedReader({ lateNative });

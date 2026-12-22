@@ -47,7 +47,7 @@ const CHAPTERS: readonly Chapter[] = [
     no: "02",
     phase: "riders",
     title: "八人の戦いが交わる。",
-    image: "/archive-media/thumbs/saga-rexonance.webp",
+    image: "/archive-media/thumbs/saga-rexonance-20261221.webp",
   },
   {
     href: "#records",
@@ -189,7 +189,7 @@ const DOORS = [
     to: "/rexonance-saga",
     edition: "rexonance",
     name: "レクソナンスサーガ",
-    art: "/archive-media/thumbs/saga-rexonance.webp",
+    art: "/archive-media/thumbs/saga-rexonance-20261221.webp",
     size: [240, 320],
     assets: REXONANCE_SAGA_ENTER_ASSETS,
   },

@@ -425,6 +425,30 @@ export function henshinMatrix(
   return out;
 }
 
+/** The entry's words sit directly below the wearer on portrait screens.
+ * Keep the boots inside the figure's box during the close-ups. Apply the
+ * offset to the camera so the overlay follows exactly the same projection. */
+export function frameRexonanceEntry(
+  camera: HenshinCamera, view: HenshinView, figure: HenshinFigure,
+  shakeX: number, shakeY: number, matrix: Float64Array,
+) {
+  const stacked = view.width < 1.3 * view.height;
+  if (stacked && camera.zoom > 1) {
+    const push = camera.zoom - 1;
+    camera.zoom = 1 + push / (1 + 6 * push);
+  }
+  henshinMatrix(camera, view, figure, shakeX, shakeY, matrix);
+  if (!stacked || !view.s) return;
+  // Include roll: the lower of the two corners depends on its sign.
+  const bottom = view.y + figure.size.height * view.s;
+  const x = view.x + (matrix[1] > 0 ? figure.size.width * view.s : 0);
+  const excess = matrix[1] * x + matrix[3] * bottom + matrix[5] - bottom;
+  if (excess > 0) {
+    camera.dropY -= excess / view.s;
+    matrix[5] -= excess;
+  }
+}
+
 /** A figure point (figure px) on screen (host px) through the camera. */
 const project = (m: Float64Array, view: HenshinView, fx: number, fy: number, out: Float64Array) => {
   const x = view.x + fx * view.s;
@@ -875,7 +899,7 @@ export function henshinOf(runway: Element | null | undefined) {
 }
 
 const TARGETS =
-  ":scope > :is(.rzn-canvas, .rzn-field, .rzn-surge, .rzn-under, .rzn-driver-standin, .mus-boost)";
+  ":scope > :is(.rzn-canvas, .rzn-field, .rzn-surge, .rzn-under, .rzn-driver-standin, .rx-prism-driver, .rx-prism-finish, .rx-prism-growth, .mus-boost)";
 
 /**
  * Mounts the bank's direction on a scroll runway (#assembly-runway, Meta
@@ -1240,7 +1264,7 @@ export function mountHenshinEntry(
       }
       last = now;
       henshinCamera(options.sheet, t, camera);
-      henshinMatrix(camera, view, options.figure, shakeX, shakeY, matrix);
+      frameRexonanceEntry(camera, view, options.figure, shakeX, shakeY, matrix);
       const [a, b, c, d, e, f] = matrix;
       const ex = a * view.x + c * view.y + e - view.x;
       const ey = b * view.x + d * view.y + f - view.y;

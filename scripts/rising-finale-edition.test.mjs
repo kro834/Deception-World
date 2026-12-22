@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 // The finale brush-up (2026-09-29): the RISING gate as a closing act, the end
 // still's frame and control deck, the burnt 六詠 box in RE DIVE and the 404
@@ -93,8 +94,9 @@ test("the gate's stage is still paint: only the three discovery rises move", asy
   for (const rule of rules(gate)) {
     if (!rule.selector || !/animation\s*:/.test(rule.body)) continue;
     if (/animation\s*:\s*none/.test(rule.body)) continue;
+    // Owner 2026-12-17 (O5): a rise carries its menu gate on the element.
     assert.match(
-      rule.selector,
+      withoutMenuGate(rule.selector),
       /\.rw-gate-(button|horizon|rule)$/,
       `${rule.selector} moves; the lock frame, floor and boundary stay still`,
     );

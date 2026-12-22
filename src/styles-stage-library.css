@@ -3093,19 +3093,18 @@ html[data-family="library"] .library-page .library-search input {
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"])[data-family="library"]:not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
-    :is(.library-card, .search-result-card, .search-more-option, .library-cast-tile):hover {
+  html:not([data-world-effects="economy"])[data-family="library"]:not([data-dialog-open])
+    :is(.library-card, .search-result-card, .search-more-option, .library-cast-tile):hover:not(
+      [inert],
+      [inert] *
+    ) {
     transform: translateY(-3px);
   }
 
-  html:not([data-world-effects="economy"])[data-family="library"]:not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
+  html:not([data-world-effects="economy"])[data-family="library"]:not([data-dialog-open])
     :is(.library-card, .search-result-card, .library-cast-tile, .inquiry-choice):hover
     :is(.dxl-art, .library-cast-art, .inquiry-choice-art)
-    > img {
+    > img:not([inert], [inert] *) {
     transform: scale(1.045);
   }
 }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { everyMenuGated, menuGated } from "./helpers/menu-gate.mjs";
 
 /* The sovereign file (/managers/zeus, src/styles-sovereign-file.css): the
    rank-I file in its own gold edition. The sheet is linked on the Zeus
@@ -254,9 +255,11 @@ test("the scroll-linked layer is gated and runs on named timelines only", () => 
     for (const part of splitTopLevel(selector)) {
       assert.match(
         part,
-        /^html:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\)\s/,
+        /^html:not\(\[data-world-effects="economy"\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\)\s/,
         part,
       );
+      // Owner 2026-12-17 (O5): the menu gate sits on the element itself.
+      assert.ok(menuGated(part), part);
     }
     for (const timeline of splitTopLevel(declaration(body, "animation-timeline"))) {
       assert.ok(timeline === "auto" || declared.has(timeline), `${selector}: ${timeline}`);
@@ -266,7 +269,7 @@ test("the scroll-linked layer is gated and runs on named timelines only", () => 
   // captured by a clipping ancestor), and declared under the same gate.
   for (const { selector, body } of rules.filter(({ body }) => /view-timeline:/.test(body))) {
     assert.match(declaration(body, "view-timeline"), /^--sv-[\w-]+ block$/, selector);
-    assert.match(selector, /:not\(\[data-side-menu-open\]\)/, selector);
+    assert.ok(everyMenuGated(selector), selector);
   }
 });
 

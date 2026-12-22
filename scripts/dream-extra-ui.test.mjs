@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DREAM_ARCHIVE_CORNERS } from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 /* 2026-10-02 Track D: the Dream Chapter archive UI — four corners (出来事, 舞台, 繋がり, 武装)
    between 章の言葉 and 用語集, the VOICES leaf inside 名台詞 and the supplements bound into
@@ -20,8 +21,10 @@ const extra = read("src/components/dream-chapter/dream-chapter-extra.tsx");
 const route = read("src/routes/dream-chapter.tsx");
 const css = strip(read("src/styles-dream-extra.css"));
 
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  'html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not([data-dialog-open]) .dream-page.dream-page';
+  'html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open]) .dream-page.dream-page';
 
 // Selector groups with their at-rule context, and keyframe blocks by name.
 const parse = (source) => {
@@ -134,17 +137,21 @@ test("motion is finite or on one named view timeline, under the full gate, trans
   const timed = rules.filter(({ body }) => /animation-timeline|view-timeline/.test(body));
   assert.equal(timed.length, 2);
   for (const { selector, context } of timed) {
-    assert.ok(selector.startsWith(FULL_GATE), selector);
+    assert.ok(selector.startsWith(FULL_GATE) && menuGated(selector), selector);
     assert.deepEqual(context, [
       "@media (prefers-reduced-motion: no-preference)",
       "@supports (animation-timeline: --ts-archive) and (animation-range: entry 0% entry 100%)",
     ]);
   }
-  const spine = timed.find(({ selector }) => selector.endsWith(".dream-chronicle-list::before"));
+  const spine = timed.find(({ selector }) =>
+    withoutMenuGate(selector).endsWith(".dream-chronicle-list::before"),
+  );
   assert.match(spine.body, /animation: ts-archive-spine linear both;/);
   assert.match(spine.body, /animation-timeline: --ts-archive;/);
   assert.match(spine.body, /animation-range: entry 0% cover 50%;/);
-  const timeline = timed.find(({ selector }) => selector.endsWith(" .dream-chronicle-list"));
+  const timeline = timed.find(({ selector }) =>
+    withoutMenuGate(selector).endsWith(" .dream-chronicle-list"),
+  );
   assert.match(timeline.body, /view-timeline: --ts-archive block;/);
   // Every transition is gated the same way or switched off.
   for (const { selector, body, context } of rules) {

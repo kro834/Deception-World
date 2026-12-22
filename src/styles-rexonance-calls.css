@@ -1194,12 +1194,13 @@ html[data-world-effects="economy"] .rx-call-sequence[data-phase="revealing"] {
    artwork's aspect (--rx-suit-ar). */
 .rx-call-sequence[data-mode="entry"] {
   --rx-suit-ar: 0.5446;
+  --rx-seat-ar: var(--rx-suit-ar);
   --rx-suit-top: max(72px, calc(env(safe-area-inset-top) + 52px));
   --rx-suit-band: clamp(210px, 31vh, 360px);
   --rx-suit-h: min(
     960px,
     100vh - var(--rx-suit-band) - var(--rx-suit-top),
-    (100vw - 32px) / var(--rx-suit-ar)
+    (100vw - 32px) / var(--rx-seat-ar)
   );
   --rx-suit-cx: 50%;
   --rx-suit-cy: calc(var(--rx-suit-top) + var(--rx-suit-h) / 2);
@@ -1212,7 +1213,7 @@ html[data-world-effects="economy"] .rx-call-sequence[data-phase="revealing"] {
     --rx-suit-h: min(
       960px,
       100svh - var(--rx-suit-band) - var(--rx-suit-top),
-      (100vw - 32px) / var(--rx-suit-ar)
+      (100vw - 32px) / var(--rx-seat-ar)
     );
   }
 }
@@ -1819,15 +1820,15 @@ html[data-world-effects="economy"] .rx-call-sequence[data-phase="revealing"] {
   .rx-call-sequence[data-mode="entry"] {
     --rx-suit-edge: max(28px, 4vw);
     --rx-suit-h: min(960px, 100vh - 120px);
-    --rx-suit-cx: calc(100% - var(--rx-suit-edge) - var(--rx-suit-h) * var(--rx-suit-ar) / 2);
+    --rx-suit-cx: calc(100% - var(--rx-suit-edge) - var(--rx-suit-h) * var(--rx-seat-ar) / 2);
     --rx-suit-cy: 50%;
     --rx-call-zone: calc(
-      100vw - 2 * var(--rx-suit-edge) - var(--rx-suit-h) * var(--rx-suit-ar) - 24px
+      100vw - 2 * var(--rx-suit-edge) - var(--rx-suit-h) * var(--rx-seat-ar) - 24px
     );
   }
 
   .rx-call-sequence[data-mode="entry"] .rx-call-words {
-    padding: 64px calc(var(--rx-suit-edge) + var(--rx-suit-h) * var(--rx-suit-ar) + 24px) 64px
+    padding: 64px calc(var(--rx-suit-edge) + var(--rx-suit-h) * var(--rx-seat-ar) + 24px) 64px
       var(--rx-suit-edge);
   }
 
@@ -3136,4 +3137,273 @@ html[data-world-effects="economy"] .rx-call-sequence .rx-suit-figure {
   to {
     opacity: 0;
   }
+}
+
+/* Keep the nanite coordinates, but reserve the full span of the new
+   ribbons and tail before the first frame. No resizing on the lock. */
+.rx-call-sequence[data-prism-entry]:has(> .rx-suit) {
+  --rx-seat-ar: calc(1024 / 1475);
+}
+/* Leave the tail's arch clear. On phones the head label reads on the
+   open side of the crown, and the other two sit below the tail tip. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .rx-call-sequence[data-prism-entry] .rx-suit-callout.is-head {
+    right: calc(100% - var(--rx-suit-cx) + 0.05 * var(--rx-suit-h));
+    left: max(16px, calc(env(safe-area-inset-left) + 16px));
+    flex-direction: row;
+  }
+  .rx-call-sequence[data-prism-entry] .rx-suit-callout.is-head > i {
+    background: linear-gradient(90deg, rgb(121 232 255 / 16%), rgb(121 232 255 / 55%));
+    transform-origin: 100% 50%;
+  }
+  .rx-call-sequence[data-prism-entry] .rx-suit-callout.is-head > i::after {
+    left: auto;
+    right: -2px;
+  }
+  .rx-call-sequence[data-prism-entry] .rx-suit-callout.is-arms {
+    --rx-suit-y: 0.32;
+  }
+  .rx-call-sequence[data-prism-entry] .rx-suit-callout.is-chest {
+    --rx-suit-y: 0.365;
+  }
+}
+@media (orientation: landscape) and (min-aspect-ratio: 13 / 10) and (min-height: 561px) {
+  .rx-call-sequence[data-prism-entry]:has(> .rx-suit) {
+    --rx-suit-edge: max(80px, 4vw);
+  }
+}
+.rx-call-sequence .rx-suit-figure > :is(.rx-prism-finish, .rx-prism-growth) {
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  height: 100%;
+  width: calc(var(--rx-suit-h) * 1024 / 1475);
+  max-width: none;
+  pointer-events: none;
+  visibility: hidden;
+}
+.rx-call-sequence .rx-suit-figure > .rx-prism-finish[data-ready] {
+  visibility: visible;
+  opacity: var(--rx-seated, 1);
+}
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-finish[data-ready])
+  > :is(.rx-suit-build, .rx-suit-scan, .rx-prism-driver) {
+  opacity: calc(1 - var(--rx-seated, 1));
+}
+
+/* The front carries the flame and approaching cells. Keep the print behind
+   it, and never let a fallback plate or buckle show through the ribbons. */
+.rx-call-sequence .rx-suit-figure > .rx-prism-growth[data-ready] {
+  visibility: visible;
+}
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-growth[data-fallback]) {
+  --rx-seated: 0;
+}
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-growth[data-ready])
+  > :is(.rx-suit-build, .rx-prism-driver, .rx-prism-finish),
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-growth[data-ready]) > .rx-suit-scan > i {
+  opacity: 0;
+  visibility: hidden;
+}
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-growth[data-ready]) > :is(.rx-suit-surge.is-front, .rx-suit-scan) {
+  z-index: 1;
+}
+.rx-call-sequence .rx-suit-figure:has(> .rx-prism-growth[data-ready]) > .rx-buckle-light {
+  left: calc(50% - 49.75%);
+  top: calc(39.255% - 40.1%);
+}
+
+/* The light-up begins before the first canvas frame on slower devices.
+   Keep just the painted buckle on screen while the fitted wearer warms. */
+.rx-call-sequence[data-prism-entry][data-tier="full"][data-phase="covering"]
+  .rx-suit[data-suit="build"] .rx-suit-figure:has(> .rx-prism-growth:not([data-ready], [data-fallback]))
+  > :is(.rx-suit-build, .rx-prism-driver, .rx-suit-scan) {
+  visibility: hidden;
+  opacity: 0;
+}
+.rx-call-sequence[data-prism-entry][data-tier="full"][data-phase="covering"]
+  .rx-suit[data-suit="build"] .rx-suit-figure:has(> .rx-prism-growth:not([data-ready], [data-fallback]))
+  > .rx-prism-finish {
+  clip-path: var(--rx-clasp);
+  visibility: visible;
+  opacity: 1;
+}
+
+/* The assembly meter switches both opacities together at the seal.
+   Still modes and the whole-image fallback use the pose immediately. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html:not([data-world-effects="economy"])
+    .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="covering"][data-prism-entry]
+    .rx-suit[data-suit="build"]:not([data-prism-seated]) {
+    --rx-seated: 0;
+  }
+}
+
+/* Rexonance alone. The call clock and the native skip button stay in charge. */
+.rx-call-sequence .rx-suit-figure > .rx-prism-driver,
+.rx-call-sequence .rx-suit-figure > .rx-buckle-light {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+.rx-call-sequence .rx-prism-title,
+.rx-call-sequence .rx-prism-orbit,
+.rx-call-sequence .rx-suit-figure > .rx-buckle-light {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html:not([data-world-effects="economy"])
+    .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="covering"]
+    .rx-prism-title {
+    display: flex;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(98vw, 1420px, 200vh);
+    translate: -50% -50%;
+    animation: rxPrismTitle var(--rx-call-blackout) linear both;
+  }
+  html:not([data-world-effects="economy"])
+    .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="covering"]
+    .rx-prism-title > svg {
+    display: block;
+    width: 50%;
+    color: var(--rx-call-pink);
+    transform-origin: 50% 50%;
+    animation: rxPrismLatch var(--rx-call-blackout) linear both;
+  }
+  .rx-call-sequence .rx-prism-title > svg + svg,
+  .rx-call-sequence .rx-prism-orbit > svg + svg {
+    scale: -1 1;
+    color: var(--rx-call-cyan);
+  }
+  html:not([data-world-effects="economy"])
+    .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="covering"]
+    .rx-prism-title > svg + svg {
+    color: var(--rx-call-cyan);
+  }
+  html:not([data-world-effects="economy"])
+    .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="covering"]
+    .rx-prism-orbit {
+    display: block;
+    position: absolute;
+    top: var(--rx-suit-cy);
+    left: var(--rx-suit-cx);
+    height: var(--rx-suit-h);
+    width: calc(var(--rx-suit-h) * 0.62);
+    translate: -50% -50%;
+    color: var(--rx-call-pink);
+    transform-origin: 50% 40%;
+    animation: rxPrismLift var(--rx-call-cover) linear both;
+  }
+  html:not([data-world-effects="economy"])
+    .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="covering"]
+    .rx-prism-orbit > svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    inset: 0;
+    overflow: visible;
+    animation: rxPrismOrbit var(--rx-call-cover) cubic-bezier(.24,.52,.35,1) both;
+  }
+  html:not([data-world-effects="economy"])
+    .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="covering"]
+    .rx-buckle-light {
+    display: block;
+    background:
+      radial-gradient(ellipse 2% 1.3% at 49.75% 40.1%, #f6ffff, transparent),
+      radial-gradient(ellipse 29% 0.42% at 49.75% 40.1%, #ecfbff, #8ae9ff80 45%, transparent),
+      radial-gradient(ellipse 13% 5% at 45% 40.1%, #da54ff78, transparent),
+      radial-gradient(ellipse 13% 5% at 55% 40.1%, #48cfff78, transparent);
+    transform-origin: 49.75% 40.1%;
+    animation: rxPrismWake 780ms ease-out 115ms both;
+  }
+
+  /* Two sloped panels split on the last call. Their edges overlap at rest,
+     so the destination never bleeds through while the figure is on top. */
+  html:not([data-world-effects="economy"])
+    .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="revealing"][data-prism-entry]
+    .rx-call-ground > i {
+    --rx-shutter: #fb74c9;
+    --rx-travel: -105%;
+    position: absolute;
+    top: -1%;
+    left: auto;
+    right: calc(50% - 1px);
+    width: calc(50% + 18vh + 3px);
+    height: 102%;
+    margin: 0;
+    rotate: none;
+    transform-origin: 50% 50%;
+    background: linear-gradient(270deg, #253555 0, #0f1930 2%, #030714 12%, #02050b 55%);
+    border-right: 2px solid var(--rx-shutter);
+    animation: rxPrismOpen var(--rx-call-reveal) cubic-bezier(.65,0,.19,1) both;
+  }
+  html:not([data-world-effects="economy"])
+    .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="revealing"][data-prism-entry]
+    .rx-call-ground > i:nth-child(2) {
+    --rx-shutter: #68e5ff;
+    --rx-travel: 105%;
+    right: auto;
+    left: calc(50% - 1px);
+    background: linear-gradient(90deg, #253555 0, #0f1930 2%, #030714 12%, #02050b 55%);
+    border-right: 0;
+    border-left: 2px solid var(--rx-shutter);
+    animation-delay: 0ms;
+  }
+  .rx-call-sequence[data-prism-entry] .rx-call-ground > i::before {
+    height: 100%;
+    inset: 0 5px 0 auto;
+    width: 16px;
+    background: repeating-linear-gradient(0deg, transparent 0 5px, var(--rx-shutter) 5px 6px);
+  }
+  .rx-call-sequence[data-prism-entry] .rx-call-ground > i:nth-child(2)::before {
+    right: auto;
+    left: 5px;
+  }
+  html:not([data-world-effects="economy"])
+    .rx-call-sequence[data-mode="entry"][data-tier="full"][data-phase="revealing"][data-prism-entry]
+    .rx-call-ground > i:last-child {
+    display: none;
+    animation: none;
+  }
+}
+@keyframes rxPrismTitle {
+  0%, 100% { opacity: 0; }
+  12%, 85% { opacity: 1; }
+}
+@keyframes rxPrismLatch {
+  0% { transform: translate3d(-58%,0,0) scaleY(.2); }
+  19% { transform: translate3d(-9%,0,0) scaleY(.93); }
+  39% { transform: translate3d(-7%,0,0) scaleY(.93); }
+  48% { transform: translate3d(0,0,0) scaleY(1.07); }
+  56%, 83% { transform: translate3d(0,0,0) scaleY(1); }
+  100% { transform: translate3d(0,0,0) scaleY(.08); }
+}
+@keyframes rxPrismLift {
+  0% { opacity: 0; transform: scale3d(.3,.03,1); }
+  12% { opacity: .8; transform: scale3d(.78,.22,1); }
+  28% { opacity: .55; transform: scale3d(1.18,1.02,1); }
+  70% { opacity: .83; transform: scale3d(1.36,1.13,1); }
+  82% { opacity: .62; transform: scale3d(1.54,1.18,1); }
+  100% { opacity: 0; transform: scale3d(1.65,1.2,1); }
+}
+@keyframes rxPrismOrbit {
+  from { transform: perspective(900px) rotateY(54deg) rotateZ(-62deg); }
+  48% { transform: perspective(900px) rotateY(18deg) rotateZ(-14deg); }
+  to { transform: perspective(900px) rotateY(-20deg) rotateZ(46deg); }
+}
+@keyframes rxPrismWake {
+  0% { opacity: 0; transform: scaleX(.16); }
+  30% { opacity: .98; transform: scaleX(.93); }
+  100% { opacity: 0; transform: scaleX(1.62); }
+}
+@keyframes rxPrismOpen {
+  0%, 20% { transform: translate3d(0,0,0) skewX(-16deg); }
+  100% { transform: translate3d(var(--rx-travel),0,0) skewX(-16deg); }
 }

@@ -1737,48 +1737,36 @@ main.manager-page:not(.is-sovereign) .rider-nightmare-dialog.rider-nightmare-dia
    ================================================================ */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page:not(.is-sovereign)
-      .manager-quotes::after,
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+      .manager-quotes:not([inert], [inert] *)::after,
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page:not(.is-sovereign)
-      .manager-copy-section::before,
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+      .manager-copy-section:not([inert], [inert] *)::before,
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page:not(.is-sovereign)
-      .dossier-contents::after,
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+      .dossier-contents:not([inert], [inert] *)::after,
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page:not(.is-sovereign)
       .manager-pagination
-      .dossier-index-return::after {
+      .dossier-index-return:not([inert], [inert] *)::after {
       animation: dossier-lock steps(4, jump-end) both;
       animation-timeline: view(block);
       animation-range: entry 0% entry 60%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page:not(.is-sovereign)
       .manager-section-index
-      > span {
+      > span:not([inert], [inert] *) {
       animation: dossier-numeral steps(6, jump-end) both;
       animation-timeline: view(block);
       animation-range: entry 0% entry 100%;
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page:not(.is-sovereign)
-      .manager-section-index::after {
+      .manager-section-index:not([inert], [inert] *)::after {
       animation: dossier-draw-x cubic-bezier(0.77, 0, 0.18, 1) both;
       animation-timeline: view(block);
       animation-range: entry 0% entry 100%;

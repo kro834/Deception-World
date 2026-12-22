@@ -7,6 +7,12 @@ import * as suit from "../src/lib/rexonance-suit.ts";
 import * as forms from "../src/lib/rexonance-forms.ts";
 import * as leave from "../src/lib/rexonance-suit-leave.ts";
 import * as skin from "../src/lib/rexonance-suit-skin.ts";
+import * as choreography from "../src/lib/rexonance-scroll-choreography.ts";
+import * as ignition from "../src/lib/rexonance-ignition.js";
+import * as fieldClock from "../src/lib/rexonance-field/field-clock.js";
+import * as formPlay from "../src/lib/rexonance-form-play.js";
+import * as prismDriver from "../src/lib/rexonance-prism-driver.js";
+import { prismPoint } from "../src/lib/rexonance-prism.ts";
 import * as crescendo from "../src/lib/rexonance-suit-crescendo.ts";
 import * as rush from "../src/lib/rexonance-ultra-inrush.js";
 import { formBurstKind } from "../src/lib/rexonance-form-burst-loader.ts";
@@ -29,7 +35,7 @@ class Observer {
 export function mountSurge({
   form = "ultra", q = 0.5, direct = false, webgl = true, fail = () => false,
   formBurst = { stage: null, load: async () => null },
-  budget = skin.skinBudget(), scale = 0.5, ratio = 2, level = 0, skinReady,
+  budget = skin.skinBudget(), scale = 0.5, ratio = 2, level = 0, skinReady, prism,
 } = {}) {
   const stats = { draws: 0, reads: 0, steps: 0, counts: [], sprites: [] };
   const images = {};
@@ -37,6 +43,7 @@ export function mountSurge({
     naturalWidth = 24;
     naturalHeight = 44;
     complete = false;
+    async decode() {}
     removeAttribute() {}
     set src(url) {
       this.url = url;
@@ -72,10 +79,17 @@ export function mountSurge({
     animate: () => ({ cancel: noop, finished: new Promise(noop) }),
   };
   const canvas = Object.assign(new EventTarget(), { style: {} });
+  const surface = Object.assign(new EventTarget(), { dataset: {}, style: {} });
+  const art = Object.assign(new Image(), { complete: true });
   const box = {
     offsetHeight: 700, clientWidth: 390, clientHeight: 700,
+    classList: { contains: (name) => name === "lab-viewport" && direct },
     getBoundingClientRect: scene.getBoundingClientRect,
-    querySelector: (name) => name.includes("is-skin") ? { querySelector: () => canvas } : scene,
+    querySelector(name) {
+      if (name.includes("rx-prism-growth")) return prism && dataset.form === "standard" ? surface : null;
+      if (name.includes("rx-prism-finish")) return prism ? art : null;
+      return name.includes("is-skin") ? { querySelector: () => canvas } : scene;
+    },
     querySelectorAll: () => [scene],
   };
   let mutation = noop, intersection = noop, resize = noop;
@@ -108,7 +122,15 @@ export function mountSurge({
     dataset, offsetHeight: 3200, querySelector: () => box,
     getBoundingClientRect: () => { stats.reads++; return { top: -q * 2500 }; },
   });
+  const paths = {
+    beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop, ellipse: noop,
+    fill: noop, bezierCurveTo: noop, quadraticCurveTo: noop, translate: noop, scale: noop,
+    save() { (this.stack ??= []).push([this.globalAlpha, this.globalCompositeOperation]); },
+    restore() { [this.globalAlpha, this.globalCompositeOperation] = this.stack.pop(); },
+  };
+  const back = { ...paths };
   const front = {
+    ...paths,
     globalCompositeOperation: "source-over",
     drawImage(_sheet, ...args) { stats.sprites.push(...args, this.globalAlpha); },
   };
@@ -123,7 +145,7 @@ export function mountSurge({
     dispose() {}
     draw() { stats.draws++; }
     layers() {
-      return { scale, ratio, back: {}, front, reachX: 500, reachUp: 650, reachDown: 950 };
+      return { scale, ratio, back, front, reachX: 500, reachUp: 650, reachDown: 950 };
     }
   }
   class SkinCells {
@@ -133,11 +155,22 @@ export function mountSurge({
   }
   const modules = {
     "rexonance-suit": suit, "rexonance-forms": forms, "rexonance-suit-leave": leave,
+    "rexonance-ignition.js": ignition, "field-clock.js": fieldClock,
+    "rexonance-form-play.js": formPlay,
+    "rexonance-prism-driver.js": prismDriver, "rexonance-prism-growth": prism,
+    "rexonance-prism": { prismPoint },
+    "rexonance-suit-warmup": { rexonanceSuitPicture: () => null },
+    "rexonance-flame.js": {
+      drawNaniteFlame: noop,
+      drawBodyFlame(_ctx, _size, _flame, clock, _scale, side, phase) {
+        (stats.fire ??= []).push({ side, phase, clock });
+      },
+    },
     "rexonance-form-burst-loader": { formBurstKind, formBurst },
     "release-pending-images": { releasePendingImage },
     "rendering-profile.js": { usesTouchBudget: () => false },
     "rexonance-henshin": { henshinOf: noop },
-    "rexonance-clasp-atlas": { prepareRexonanceClasps: noop },
+    "rexonance-clasp-atlas": { prepareRexonanceClasps: () => ({ current: null }) },
     "rexonance-suit-surge": {
       SurgeEngine, surgeTier: () => ({ name: "desktop" }), surgePieces: () => [], SURGE_GROUPS: [],
       scrollWindows: () => new Float32Array(), scrollPieceWindows: () => new Float32Array(),
@@ -168,6 +201,7 @@ export function mountSurge({
       CrescendoEngine: class { governor = { level }; draw() {} dispose() {} },
     },
     "rexonance-scroll-swarm": { RexonanceScrollSwarm: class { bindSkin() {} draw() {} } },
+    "rexonance-scroll-choreography": choreography,
   };
   const exports = {};
   const frames = new Map();
@@ -200,7 +234,7 @@ export function mountSurge({
   });
   const dispose = exports.mountScrollSurge(host, direct ? { progress: () => q } : {});
   return {
-    host, images, renderer, stats, front, document, window, canvas, dispose,
+    host, images, renderer, stats, front, document, window, canvas, surface, dispose,
     setVisible(visible) { intersection(visible); },
     setReduced(reduced) { motion.matches = reduced; motion.dispatchEvent(new Event("change")); },
     resize() { resize(); },

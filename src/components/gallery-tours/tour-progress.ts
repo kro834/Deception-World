@@ -46,6 +46,16 @@ export function readTourProgress(storage: ReadStorage): TourProgress {
   return readTourProgressState(storage).progress;
 }
 
+export function wasTourPositionReset(
+  event: Pick<StorageEvent, "key" | "oldValue" | "newValue">,
+  tourId: string,
+) {
+  if (event.key === null) return true;
+  return event.key === TOUR_PROGRESS_KEY &&
+    Object.hasOwn(parseProgress(event.oldValue), tourId) &&
+    !Object.hasOwn(parseProgress(event.newValue), tourId);
+}
+
 export function readTourProgressState(storage: ReadStorage): {
   progress: TourProgress;
   available: boolean;
@@ -57,11 +67,12 @@ export function readTourProgressState(storage: ReadStorage): {
   }
 }
 
-export function saveTourProgress(
+function writeTourProgress(
   storage: WriteStorage,
   tourId: string,
   workId: string,
-  now = Date.now(),
+  now: number,
+  recovery?: { hadPosition: boolean },
 ): TourProgress {
   const tour = getGalleryTour(tourId);
   if (!tour || !tour.stops.some((stop) => stop.artworkId === workId) || !isTimestamp(now)) {
@@ -69,12 +80,34 @@ export function saveTourProgress(
   }
   // Read at mutation time so progress written by another tab is retained. An unavailable
   // read must throw here, rather than replacing other saved tours with an empty record.
-  const progress = {
-    ...parseProgress(storage.getItem(TOUR_PROGRESS_KEY)),
-    [tourId]: { workId, updatedAt: now },
-  };
-  storage.setItem(TOUR_PROGRESS_KEY, JSON.stringify(progress));
-  return progress;
+  const existing = parseProgress(storage.getItem(TOUR_PROGRESS_KEY));
+  const previous = existing[tourId];
+  // A suspended tab can get pageshow before storage (or miss the event).
+  // A position that disappeared while suspended was deliberately reset.
+  if (recovery && (previous ? previous.updatedAt >= now : recovery.hadPosition)) return existing;
+  const next = { ...existing, [tourId]: { workId, updatedAt: now } };
+  storage.setItem(TOUR_PROGRESS_KEY, JSON.stringify(next));
+  return next;
+}
+
+export function saveTourProgress(
+  storage: WriteStorage,
+  tourId: string,
+  workId: string,
+  now = Date.now(),
+): TourProgress {
+  return writeTourProgress(storage, tourId, workId, now);
+}
+
+// A delayed retry must not overwrite another tab's newer (or equally timed) visit.
+export function recoverTourProgress(
+  storage: WriteStorage,
+  tourId: string,
+  workId: string,
+  visitedAt: number,
+  hadPosition = false,
+): TourProgress {
+  return writeTourProgress(storage, tourId, workId, visitedAt, { hadPosition });
 }
 
 export function clearTourProgress(storage: WriteStorage, tourId: string): TourProgress {

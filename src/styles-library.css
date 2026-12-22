@@ -781,6 +781,10 @@ html[data-family="library"] .library-page #library-browser,
 html[data-family="library"] .library-page #library-browse-results {
   scroll-margin-top: calc(100px + env(safe-area-inset-top));
 }
+/* Only while leaving this document via Back or Forward. */
+html[data-family="library"][data-library-traversal=""] {
+  overflow-anchor: none;
+}
 html[data-family="library"] .library-page .library-browse-controls {
   min-width: 0;
   padding: clamp(14px, 2vw, 24px);

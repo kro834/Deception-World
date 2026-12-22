@@ -1973,13 +1973,13 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .search-page
-      :is(.search-result-card, .search-more-option):hover {
+      :is(.search-result-card, .search-more-option):hover:not([inert], [inert] *) {
       transform: translateY(-4px);
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .search-page
       :is(
         .search-library-door,
@@ -1988,37 +1988,37 @@
         .search-section-nav a,
         .search-submit,
         .search-map-link
-      ):hover {
+      ):hover:not([inert], [inert] *) {
       transform: translateY(-2px);
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .search-page
       .search-map-link:hover
-      > span {
+      > span:not([inert], [inert] *) {
       transform: translate(2px, -2px);
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .search-page
       .search-library-door:hover
-      > span:last-child {
+      > span:last-child:not([inert], [inert] *) {
       transform: translate(2px, -2px) scale(1.06);
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .search-page
       .search-result-card:hover
       > .dxl-art
-      > img {
+      > img:not([inert], [inert] *) {
       transform: scale(1.045);
     }
 
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html:not([data-world-effects="economy"]):not([data-dialog-open])
       .search-page
       .search-result-card:hover
       .search-result-open
-      > span {
+      > span:not([inert], [inert] *) {
       transform: translate(2px, -2px);
     }
   }

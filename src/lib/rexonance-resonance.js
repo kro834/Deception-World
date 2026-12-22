@@ -3329,9 +3329,14 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     const cssWidth = canvas.clientWidth;
     const cssHeight = canvas.clientHeight;
     if (!cssWidth || !cssHeight) return false;
+    const style = environment.getComputedStyle(canvas);
+    // A lab close-up magnifies the canvas in CSS. Resolve its original
+    // artwork at that scale while keeping the same per-stage pixel ceiling.
+    const optics = config.directProgress
+      ? Number.parseFloat(style.getPropertyValue("--rzn-optical-scale")) || 1
+      : 1;
     const ratio = Math.min(
-      environment.devicePixelRatio || 1,
-      2,
+      Math.min(environment.devicePixelRatio || 1, 2) * optics,
       Math.sqrt(PIXEL_BUDGET / (cssWidth * cssHeight)),
     );
     // Read everything first; the backing store is resized in the next frame
@@ -3342,7 +3347,6 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     ];
     // The field's canvases share this box (resized with it, next frame).
     fieldCss = [cssWidth, cssHeight];
-    const style = environment.getComputedStyle(canvas);
     const heightShare = Number.parseFloat(style.getPropertyValue("--rzn-fig-h")) || 0.84;
     const widthShare = Number.parseFloat(style.getPropertyValue("--rzn-fig-w")) || 0.9;
     const centreX = Number.parseFloat(style.getPropertyValue("--rzn-fig-x")) || 0.5;
@@ -3908,13 +3912,18 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       drawBodyFlame(context, config.size, flame, flameClock, 1, "back", flamePhase, FIRE_TONE);
       drawFlameHeat(context, config.size, Math.min(1, Math.sqrt(flame) * 1.4), flameClock);
     }
+    // Cool the fire over the bare suit. With a live prism layer the
+    // classic boot guideways would otherwise appear around .13, vanish
+    // at handoff, then form a second time. Keep the 2D fallback intact.
+    const prismPrelude = coveredAt && progress < B.rexonance[0] &&
+      runway.dataset.form === "standard" && "rznSkin" in runway.dataset;
     // FAR UP！: the scan wakes the undersuit, top to bottom.
     const scan = span(progress, B.scan);
     if (seal < 1) {
       const fade = 1 - seal;
       if (directRexonance && !wearerFit && nano?.pieces?.length)
         wearerFit = createRexonanceWearerFit(document, config.size, undersuit, figure, nano.pieces, images.atlas);
-      const wearer = wire?.undersuitAt?.(progress) ?? wearerFit?.at(progress) ?? undersuit;
+      const wearer = prismPrelude ? undersuit : wire?.undersuitAt?.(progress) ?? wearerFit?.at(progress) ?? undersuit;
       context.globalAlpha = 0.24 * fade;
       context.drawImage(wearer, 0, 0, W, H);
       const scanned = H * scan;
@@ -3950,7 +3959,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     // figure, the ornaments' from the full figure (owner, 2026-10-16).
     const plates = raw || lights?.unlit || figure;
     const baseArt = baseRaw || baseLights?.unlit || images.base || plates;
-    if (wire && replaceArmour && seal < 1) {
+    if (prismPrelude) {
+      if (driver) context.drawImage(driver, 0, 0, W, H);
+    } else if (wire && replaceArmour && seal < 1) {
       // A page's own generation (FAR FROM's wireframe) builds the armour;
       // the driver is on the body from the start.
       wire.draw(context, progress, calm, vs, view.ratio);
@@ -4185,9 +4196,11 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     if (nanites) {
       // The flights, the impacts, the gold's nanites, the cocoon's near
       // side and the free chips spiralling into the reactor.
-      nanites.flightPass(context);
-      nanites.impactPass(context);
-      nanites.goldPass(context);
+      if (!prismPrelude) {
+        nanites.flightPass(context);
+        nanites.impactPass(context);
+        nanites.goldPass(context);
+      }
       nanites.frontPass(context);
       nanites.freePass(context);
     }
@@ -5917,6 +5930,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   runway.addEventListener?.("rexonance:assembly-retry", retryAssembly);
   if (config.directProgress || scrollForms) runway.addEventListener?.("rexonance:assembly-form-retry", retryForm);
   runway.addEventListener?.("rexonance:assembly-wake", wakeAssembly);
+  if (config.directProgress) runway.addEventListener?.("rexonance:assembly-optics", relayout);
   // A page's own layer over the figure came or went (`covered`): the
   // frame is drawn again, at once (the page raises this canvas in the same
   // frame: a seek must never show it empty). Only such a page sends it.
@@ -5972,6 +5986,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     runway.removeEventListener?.("rexonance:assembly-retry", retryAssembly);
     if (config.directProgress || scrollForms) runway.removeEventListener?.("rexonance:assembly-form-retry", retryForm);
     runway.removeEventListener?.("rexonance:assembly-wake", wakeAssembly);
+    if (config.directProgress) runway.removeEventListener?.("rexonance:assembly-optics", relayout);
     runway.removeEventListener?.("rexonance:assembly-redraw", redrawAssembly);
     if (formShiftKit) runway.removeEventListener?.("rexonance:assembly-film-frame", onFilmFrame);
     runway.removeEventListener?.("rexonance:assembly-frame", schedule);

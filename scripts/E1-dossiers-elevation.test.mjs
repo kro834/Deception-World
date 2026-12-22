@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { everyMenuGated } from "./helpers/menu-gate.mjs";
 
 /* Dossier, Final Stage and Dream elevation (E1): the decisions a later edit
    must not quietly undo. Each was measured in the browser at 320, 390, 768
@@ -249,12 +250,14 @@ test("the dossier choreography is scroll-linked, gated and never hides a landing
   for (const [, selector, declarations] of rules) {
     for (const gate of [
       ':not([data-world-effects="economy"])',
-      ":not([data-side-menu-open])",
       ":not([data-loading])",
       ":not([data-dialog-open])",
     ]) {
       assert.ok(selector.replace(/\s+/g, "").includes(gate.replace(/\s+/g, "")), gate);
     }
+    // Owner 2026-12-17 (O5): the menu's condition sits on the styled element
+    // (:not([inert], [inert] *)) instead of html[data-side-menu-open].
+    assert.ok(everyMenuGated(selector), selector);
     // Reading stays still: chapter titles and prose never animate.
     assert.doesNotMatch(selector, /manager-copy-(?:heading|body|section)/);
     const range = declarations.match(/animation-range: ([^;]+);/);
