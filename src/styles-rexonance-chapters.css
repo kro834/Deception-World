@@ -1147,6 +1147,11 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
     white-space: nowrap;
   }
 
+  /* The wave is the figure's mark, smaller than its digits. */
+  .rxc-engines strong .rxf-wave {
+    font: 400 max(12px, 0.62em) / 1 var(--dx-body);
+  }
+
   .rxc-engines strong span {
     margin-left: 0.18em;
     color: var(--rxc-gold);

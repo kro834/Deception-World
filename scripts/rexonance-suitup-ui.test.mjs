@@ -520,20 +520,22 @@ test("F92: the end card leads with a way back to this page's own top", () => {
   const footer = page.slice(page.lastIndexOf("<footer"), page.lastIndexOf("</footer>"));
   const top = footer.indexOf('<p className="rxs-footer-top">');
   assert.ok(top > 0, "the link sits in the end card");
-  assert.ok(top < footer.indexOf("<div>"), "first in its reading order");
+  assert.ok(top < footer.indexOf('<div className="rxc-end-line">'), "first in its reading order");
   assert.match(
     footer,
     /<p className="rxs-footer-top">\s*<a href="#top">\s*<span>ページの先頭へ<\/span>\s*<i aria-hidden="true">↑<\/i>\s*<\/a>\s*<\/p>/,
   );
   // The page's main is the target the native jump lands on.
   assert.match(page, /<main\s+ref=\{setPageRef\}\s+id="top"/);
-  const holder = one(`${PAGE} > .rxs-footer > .rxs-footer-top`);
-  assert.equal(declaration(holder.body, "position"), "absolute");
-  const link = one(`${PAGE} > .rxs-footer > .rxs-footer-top > a`);
-  assert.equal(declaration(link.body, "min-block-size"), "44px");
-  assert.equal(declaration(link.body, "min-inline-size"), "44px");
-  assert.match(declaration(link.body, "font"), /^700 13px/);
-  const ring = one(`${PAGE} > .rxs-footer > .rxs-footer-top > a:focus-visible`);
-  assert.match(declaration(ring.body, "outline"), /^2px solid/);
-  assert.equal(declaration(ring.body, "outline-offset"), "3px");
+  // CHAPTERS (2026-12-23): the end card has its own sheet (nested rules).
+  const chapters = readFileSync(new URL("../src/styles-rexonance-chapters.css", import.meta.url), "utf8");
+  const block = (selector) => chapters.slice(chapters.indexOf(`\n  ${selector} {`)).split("}")[0];
+  assert.match(block(".rxs-footer-top"), /position: absolute;/);
+  assert.match(block(".rxs-footer-top > a"), /min-height: 44px;\s*font-size: 13px;/);
+  const shared = block(".rxs-footer-top > a,\n  .rxc-end > a");
+  assert.match(shared, /min-width: 44px;/);
+  assert.match(shared, /font: 700 15px/);
+  const ring = block(".rxc-end a:focus-visible,\n  .rxc-map a:focus-visible");
+  assert.match(ring, /outline: 2px solid/);
+  assert.match(ring, /outline-offset: 3px;/);
 });

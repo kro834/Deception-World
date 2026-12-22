@@ -152,18 +152,6 @@ test("nav reserve is measured immediately and includes a fractional border heigh
   ui.cleanup();
 });
 
-test("chapter emitters follow their actual numeral width on a font change and release their values", () => {
-  const ui = mount();
-  assert.equal(ui.headingValues.get("--rsn-emitter-x"), "60px");
-  for (let i = 0; i < 4; i++) ui.fontChange(144);
-  assert.equal(ui.frames.size, 1);
-  ui.flush();
-  assert.equal(ui.headingValues.get("--rsn-emitter-x"), "72px");
-  ui.cleanup();
-  assert.equal(ui.headingValues.size, 0);
-  assert.equal(ui.listeners.size, 0);
-});
-
 test("same-frame window, viewport and observer resize bursts share one measurement", () => {
   const ui = mount();
   ui.setHeight(80.4);

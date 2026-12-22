@@ -828,7 +828,15 @@ export function mountRexonancePageMatter(
     }
     if (!chosen && !railCount) return;
     if (!open()) return;
-    if (chosen) build(chosen);
+    if (chosen)
+      try {
+        build(chosen);
+      } catch {
+        // A print that cannot be made leaves the finished page.
+        failed = true;
+        close();
+        return;
+      }
     if (more) prepareSoon();
     ask();
   };

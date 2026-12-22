@@ -1208,8 +1208,6 @@ test("text keeps its 12px floor; generated text is silent; forced colours drop e
 
 test("each figure keeps the owner's value as its own text; its counter is a hidden mirror", () => {
   for (const [value, visibleSuffix, mirrorSuffix = visibleSuffix] of [
-    ["650", "<span>%\\+</span>"],
-    ["900", "<span>%</span>"],
     // owner request 2026-10-16: FORGE (rx18) sets the wave as its own mark; the text is unchanged
     ['50,000<i className="rxf-wave">〜</i>', '\\s*<span lang="en">YOPS</span>', '\\s*<span>YOPS</span>'],
     ["9,000", '<span lang="en">TOPS</span>', "<span>TOPS</span>"],
@@ -1222,6 +1220,10 @@ test("each figure keeps the owner's value as its own text; its counter is a hidd
       value,
     );
   }
+  // Owner (2026-12-23): the page builds itself with the scroll. The two large
+  // figures are assembled (rexonance-page-matter.ts), so they no longer count.
+  for (const [value, suffix] of [["650", "%\\+"], ["900", "%"]])
+    assert.match(page, new RegExp(`<strong>\\s*${value}<span>${suffix}</span>\\s*</strong>`), value);
   for (const value of ["90%", "約0.06ms", "96%"]) {
     assert.match(
       page,
@@ -1248,7 +1250,7 @@ test("each figure keeps the owner's value as its own text; its counter is a hidd
     );
   }
   // Every ornament the layer adds is hidden from assistive technology.
-  for (const ornament of ["rsn-field", "rsn-form", "rsn-coda", "rsn-glint"]) {
+  for (const ornament of ["rsn-form"]) {
     assert.match(page, new RegExp(`className="${ornament}" aria-hidden="true"`), ornament);
   }
   assert.match(

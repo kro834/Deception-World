@@ -462,18 +462,16 @@ test("the scene is decorative and passes the generated shape masks to its plan",
   // The call is the published one, in its order.
   assert.match(page, /const SUIT_UP_LINES = REXONANCE_ENTRY_CALLS\.map/);
   // The new ornaments are hidden from assistive technology.
-  for (const ornament of ["rzn-mesh", "rzn-form-code", "rzn-end-figure"]) {
+  for (const ornament of ["rzn-mesh", "rzn-form-code", "rxc-end-figure"]) {
     assert.match(
       page,
       new RegExp(`className="${ornament}"[^>]*aria-hidden="true"|className="${ornament}"\\s+src=`),
       ornament,
     );
   }
-  assert.match(page, /<span className="rzn-callouts">/);
-  assert.match(
-    page,
-    /<div className="rxs-hero-visual" aria-hidden="true">[\s\S]*?<span className="rzn-callouts">/,
-  );
+  // CHAPTERS (2026-12-23): the portrait no longer stands beside 01 and 02, so
+  // its lock-ons (which repeated their figures) went with it.
+  assert.doesNotMatch(page, /rzn-callout/);
 });
 
 /* ---------------- the plan ---------------- */
@@ -3249,7 +3247,7 @@ test("04: the trinity is a scene — three rings fall into phase, at rest locked
   assert.match(trinity, /CORE_SYSTEMS\.map\(\(system\) => \(/);
   assert.match(trinity, /<b>\{system\.number\}<\/b>/);
   assert.ok(
-    page.indexOf('className="rzn-trinity"') < page.indexOf('<div className="rxs-system-grid">'),
+    page.indexOf('className="rzn-trinity"') < page.indexOf('<ol className="rxc-systems">'),
   );
   // Its time-based fallback rides the RESONANCE scene flag.
   assert.match(

@@ -183,9 +183,11 @@ test("a fragment in running prose gets the prose measure", () => {
 });
 
 test("motion that reads a block's own text still sees text inside the wrappers", () => {
+  // The assembly layer prints a title glyph by glyph from its text nodes,
+  // however deep the wrappers put them (2026-12-23).
   assert.match(
-    read("src/lib/rexonance-choreography.js"),
-    /child\.localName === "dw-t" \|\| child\.localName === "dw-u"/,
+    read("src/lib/rexonance-page-matter.ts"),
+    /createTreeWalker\(el, NodeFilter\.SHOW_TEXT\)/,
   );
   assert.match(
     read("src/lib/ring-motion.js"),

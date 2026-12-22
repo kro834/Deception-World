@@ -1235,7 +1235,7 @@ const P14Comparator = memo(function P14Comparator({
         </p>
       </div>
 
-      {/* One head row names the two generations; the rows are only readings.
+      {/* One head row names the two cores; the rows are only readings.
           The roles are written out for the phones' grid rows. */}
       <table
         role="table"
