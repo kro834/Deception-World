@@ -1267,6 +1267,8 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
   .rxc-engines strong span {
     margin-left: 0.18em;
     color: var(--rxc-gold);
+    /* The unit stands while its figure counts. */
+    -webkit-text-fill-color: currentcolor;
     font-size: 0.3em;
     letter-spacing: 0.02em;
   }

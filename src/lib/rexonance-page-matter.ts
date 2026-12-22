@@ -52,6 +52,8 @@ const LAST = 0.84;
 /** The share of the run where the plates have become the print: the page's own
  * words come up over it in what is left. */
 const PRINTED = 0.94;
+/** Too faint to see, and still there for whoever asks (see write). */
+const FAINT = 0.004;
 /** Plates, sparks and rails, in floats a vertex. */
 const PLATE_STRIDE = 16;
 const SPARK_STRIDE = 6;
@@ -748,7 +750,7 @@ export function mountRexonancePageMatter(
   const write = (piece: Piece, opacity: number) => {
     // Never quite nothing: the floating button keeps off words that are there
     // and steps over ones at exactly 0 (zeus-button.tsx, readAvoidText).
-    const next = opacity > 0.995 ? -1 : Math.max(0.01, Math.round(opacity * 100) / 100);
+    const next = opacity > 0.995 ? -1 : Math.max(FAINT, Math.round(opacity * 100) / 100);
     if (next === piece.written) return;
     piece.written = next;
     if (next < 0) piece.el.style.removeProperty("opacity");

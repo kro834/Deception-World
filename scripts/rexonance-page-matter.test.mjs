@@ -183,7 +183,7 @@ test("a title is hidden only once its matter is ready and it is still below the 
   assert.equal(shown(r.title), "whole", "nothing is hidden before the layer has the picture");
   r.idle();
   r.scroll(800);
-  assert.equal(shown(r.title), "0.01", "armed below the fold");
+  assert.equal(shown(r.title), "0.004", "armed below the fold");
   assert.equal(shown(r.last), "whole", "a title far away is left alone");
   r.scroll(1300);
   assert.ok(Number(shown(r.title)) < 0.5, "the shards are still seating");
@@ -255,7 +255,7 @@ test("a lost context, a hidden tab, no WebGL and the release all leave the finis
   lost.scroll(300);
   lost.idle();
   lost.scroll(800);
-  assert.equal(shown(lost.title), "0.01");
+  assert.equal(shown(lost.title), "0.004");
   lost.fire("canvas:webglcontextlost", { preventDefault() {} });
   assert.equal(shown(lost.title), "whole");
   assert.equal(lost.canvases.size, 0);
