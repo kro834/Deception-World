@@ -576,13 +576,17 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
       const natural = image.naturalWidth / image.naturalHeight;
       const drawn = Math.max(print.w, print.h * natural) * scale;
       const width = Math.max(8, Math.round(drawn));
-      // From the file, not the <img>: Chrome decodes a blob off the main
-      // thread, an element on it (60ms on a slow phone). The file is cached.
-      const file = await win.fetch(source, { cache: "force-cache" });
-      if (!file.ok) throw new Error(source);
-      const blob = await file.blob();
-      if (disposed || lost) return;
-      bitmap = await win.createImageBitmap(blob, {
+      let picture: Blob | HTMLImageElement = image;
+      if ("userAgentData" in win.navigator) {
+        // Chromium decodes a blob off the main thread, an <img> on it (60ms on
+        // a slow phone). The file is cached. WebKit takes the <img> in under a
+        // millisecond, and reports an error for a blob cut off by a departure.
+        const file = await win.fetch(source, { cache: "force-cache" });
+        if (!file.ok) throw new Error(source);
+        picture = await file.blob();
+        if (disposed || lost) return;
+      }
+      bitmap = await win.createImageBitmap(picture, {
         resizeWidth: width,
         resizeHeight: Math.max(8, Math.round(width / natural)),
         resizeQuality: "high",
