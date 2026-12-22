@@ -251,14 +251,13 @@ html[data-route-restoring]
 }
 
 /* Background tabs and low-capability devices should never spend time
-   repainting decorative loops. Interactive transitions remain available. */
-html[data-world-page-visible="false"] :is(.site-shell, .manager-page, .rider-archive-page) *,
-html[data-world-page-visible="false"]
-  :is(.site-shell, .manager-page, .rider-archive-page)
-  *::before,
-html[data-world-page-visible="false"]
-  :is(.site-shell, .manager-page, .rider-archive-page)
-  *::after {
+   repainting decorative loops. Interactive transitions remain available.
+   The flag is set only while the tab is hidden: a rule that names every
+   element makes any change of its flag restyle the whole page, and
+   data-world-page-visible is first written just after hydration. */
+html[data-page-hidden] :is(.site-shell, .manager-page, .rider-archive-page) *,
+html[data-page-hidden] :is(.site-shell, .manager-page, .rider-archive-page) *::before,
+html[data-page-hidden] :is(.site-shell, .manager-page, .rider-archive-page) *::after {
   animation-play-state: paused !important;
 }
 

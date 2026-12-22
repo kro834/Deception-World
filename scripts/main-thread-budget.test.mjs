@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import postcss from "postcss";
 import ts from "typescript";
 
 // Work that styled or laid out a whole page for nothing (2026-12-17, phone
@@ -42,4 +43,99 @@ test("the cover's entrance lead never asks a skipped chapter for its animations"
   // The cover's own layers are all read, as before.
   assert.equal(exports.ownAnimations(main).length, 4);
   assert.match(gate, /ownAnimations\(document\.querySelector\("main"\), true\)/);
+});
+
+test("the world-mode flags stay put while one page hands over to the next", async () => {
+  // React runs the leaving page's cleanup, then the arriving page's effect.
+  const writes = [];
+  const attributes = {};
+  const dataset = new Proxy(attributes, {
+    set(target, name, value) {
+      if (target[name] !== value) writes.push(`${name}=${value}`);
+      target[name] = value;
+      return true;
+    },
+    deleteProperty(target, name) {
+      if (name in target) writes.push(`${name} gone`);
+      return delete target[name];
+    },
+  });
+  const media = { matches: false, addEventListener() {}, removeEventListener() {} };
+  const target = { addEventListener() {}, removeEventListener() {} };
+  const document = {
+    ...target,
+    hidden: false,
+    documentElement: {
+      dataset,
+      scrollHeight: 2000,
+      toggleAttribute: (name, on) => on && writes.push(name),
+      removeAttribute() {},
+    },
+    getElementsByClassName: () => [],
+  };
+  const window = {
+    ...target,
+    document,
+    scrollY: 0,
+    innerHeight: 844,
+    matchMedia: () => media,
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame() {},
+    setTimeout: () => 1,
+    clearTimeout() {},
+  };
+  const effects = [];
+  const exports = {};
+  runInNewContext(
+    ts.transpileModule(read("src/components/world/use-world-mode.ts"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText,
+    {
+      exports,
+      window,
+      document,
+      navigator: {},
+      queueMicrotask,
+      HTMLElement: class {},
+      require: (name) =>
+        name === "react"
+          ? { useEffect: (effect) => effects.push(effect) }
+          : new Proxy({}, { get: () => () => undefined }),
+    },
+  );
+  const mount = () => {
+    exports.useWorldMode();
+    return effects.pop()();
+  };
+  const leaveWorld = mount();
+  assert.deepEqual([attributes.mode, attributes.worldPageVisible], ["world", "true"]);
+  writes.length = 0;
+  leaveWorld();
+  const leaveFile = mount();
+  await Promise.resolve();
+  assert.deepEqual(writes, [], "nothing moved, so nothing is restyled");
+  assert.equal(attributes.mode, "world");
+  // The title keeps no world mode: the last page puts back what the first found.
+  leaveFile();
+  await Promise.resolve();
+  assert.deepEqual([attributes.mode, attributes.worldPageVisible], [undefined, undefined]);
+});
+
+test("a flag set after hydration is never in a rule that names every element", () => {
+  // Blink restyles the whole document when such a flag moves.
+  const late = /\[data-(?:ring-ready|world-page-visible|press-ready|fx-ready|dg-ready|glass-ready|scroll-motion-ready)/;
+  const found = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(new URL(`../src/${dir}`, import.meta.url), { withFileTypes: true })) {
+      if (entry.isDirectory() && entry.name.startsWith("styles")) walk(`${dir}${entry.name}/`);
+      else if (entry.name.endsWith(".css"))
+        postcss.parse(read(`src/${dir}${entry.name}`)).walkRules((rule) => {
+          for (const selector of rule.selectors)
+            if (late.test(selector) && /[\s>+~]\*(?:::?[\w-]+)?$/.test(selector))
+              found.push(`${dir}${entry.name}:${rule.source.start.line}`);
+        });
+    }
+  };
+  walk("");
+  assert.deepEqual(found, []);
 });

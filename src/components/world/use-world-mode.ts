@@ -20,6 +20,25 @@ const PROGRESS_HOST_CLASSES = [
    selectors in sync: that host needs no per-frame value there. */
 const PRISM_TOPBAR = ".site-shell.film-edition.motion-on .topbar";
 
+/* React runs the cleanup of the page being left before the effect of the page
+   arriving, so these flags went and came back within one commit. Whatever read
+   layout in between styled the whole page for a state that was never shown
+   (Back to the World: all 5,388 elements, twice). The restore therefore waits
+   for the commit's effects, and a page that needs the same flags takes it
+   over with them: it runs once a page without them arrives. */
+let leaving: (() => void) | null = null;
+const flagRestorer =
+  (html: HTMLElement, prev?: string, previousIOS27?: string, previousVisibility?: string) =>
+  () => {
+    if (prev) html.dataset.mode = prev;
+    else delete html.dataset.mode;
+    if (previousIOS27) html.dataset.ios27Enhanced = previousIOS27;
+    else delete html.dataset.ios27Enhanced;
+    if (previousVisibility) html.dataset.worldPageVisible = previousVisibility;
+    else delete html.dataset.worldPageVisible;
+    html.removeAttribute("data-page-hidden");
+  };
+
 /* The device attributes (data-android-renderer, data-one-ui-renderer,
    data-ios18-renderer, data-world-effects, data-native-scroll-progress) belong
    to the document: the root's pre-paint script (device-profile-gate.js) sets
@@ -28,6 +47,9 @@ const PRISM_TOPBAR = ".site-shell.film-edition.motion-on .topbar";
    native progress in step with reduced motion. */
 export function useWorldMode() {
   useEffect(() => {
+    // The page being left hands its restore over (see flagRestorer).
+    const inherited = leaving;
+    leaving = null;
     const html = document.documentElement;
     // /world enters world mode before the first paint (mirage-boot-gate.js).
     // That value is this page's own, so leaving the page removes it.
@@ -43,6 +65,10 @@ export function useWorldMode() {
 
     const syncVisibility = () => {
       html.dataset.worldPageVisible = String(!document.hidden);
+      // The rule that rests a hidden tab names every element, so its flag
+      // restyles the whole page when it moves: it has one of its own, which
+      // only a hidden tab sets (styles-world/25.css).
+      html.toggleAttribute("data-page-hidden", document.hidden);
     };
     syncVisibility();
     document.addEventListener("visibilitychange", syncVisibility);
@@ -147,12 +173,14 @@ export function useWorldMode() {
       window.clearTimeout(resizeSettleTimer);
       reducedMotion.removeEventListener("change", syncProgressMode);
       reducedTransparency.removeEventListener("change", syncProgressMode);
-      if (prev) html.dataset.mode = prev;
-      else delete html.dataset.mode;
-      if (previousIOS27) html.dataset.ios27Enhanced = previousIOS27;
-      else delete html.dataset.ios27Enhanced;
-      if (previousVisibility) html.dataset.worldPageVisible = previousVisibility;
-      else delete html.dataset.worldPageVisible;
+      const restore =
+        inherited ?? flagRestorer(html, prev, previousIOS27, previousVisibility);
+      leaving = restore;
+      queueMicrotask(() => {
+        if (leaving !== restore) return;
+        leaving = null;
+        restore();
+      });
       if (previousPageScrolled) html.dataset.pageScrolled = previousPageScrolled;
       else delete html.dataset.pageScrolled;
       writeProgress(null);
