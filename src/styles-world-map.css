@@ -1880,9 +1880,11 @@ html body .wm-page .wm-node[data-press][data-press] {
     filter: none;
   }
 
-  .wm-page :is(.wm-node, .wm-group-title) text {
+  /* Over every state's own fill above, the chosen record's included. */
+  .wm-page.wm-page .wm-canvas.wm-canvas :is(.wm-node, .wm-group-title) text {
     fill: CanvasText;
     stroke: Canvas;
+    paint-order: stroke fill;
   }
 
   .wm-arc {
@@ -1948,9 +1950,10 @@ html body .wm-page .wm-node[data-press][data-press] {
     display: none !important;
   }
 
-  .wm-page .wm-canvas svg text {
+  .wm-page.wm-page .wm-canvas.wm-canvas svg text {
     fill: #000000;
     stroke: #ffffff;
+    paint-order: stroke fill;
   }
 
   .wm-canvas svg circle.wm-node-disc,
