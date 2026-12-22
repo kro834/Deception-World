@@ -523,6 +523,49 @@ async function verifyStillRecovery(browser) {
   }
 }
 
+// An in-app link to a page that is the first to use a component's own sheet (the marked names', the menu's
+// cinema row). React held the whole page for that sheet behind the outlet's empty fallback: the old page
+// went and the screen stayed bare for 300 ms or more. The page being left stays until the next one is whole.
+async function verifyArrivalIsNeverBare(browser) {
+  for (const [from, to] of [
+    ["/library", "/world/ep/01"],
+    ["/download", "/library"],
+  ]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    try {
+      await page.goto(new URL(from, base).href, { waitUntil: "load" });
+      const link = page.locator(`main a[href^="${to}"]`).first();
+      await page.waitForFunction(
+        (node) => Object.keys(node).some((key) => key.startsWith("__reactProps")),
+        await link.elementHandle(),
+      );
+      const bare = await link.evaluate(async (node, path) => {
+        node.scrollIntoView({ behavior: "instant", block: "center" });
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        let last = performance.now();
+        let time = 0;
+        node.click();
+        const arrived = () =>
+          location.pathname === path && document.querySelector("main:has(h1)")?.getBoundingClientRect().height > 600;
+        const leaving = document.querySelector("main");
+        const end = last + 15000;
+        while (performance.now() < end) {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          const now = performance.now();
+          const shown = [...document.querySelectorAll("main")].some((main) => main.getBoundingClientRect().height > 40);
+          if (!shown && !document.querySelector(".load-gate, .archive-dive-space")) time += now - last;
+          last = now;
+          if (!leaving.isConnected && arrived()) return Math.round(time);
+        }
+        return "never arrived";
+      }, to);
+      assert.equal(bare, 0, `${from} -> ${to}: ms with neither page on the screen`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
 // Keep both engines and the original navigation suite by default.
 const chromiumOptions = process.env.PW_CHROMIUM_EXECUTABLE
   ? { executablePath: process.env.PW_CHROMIUM_EXECUTABLE }
@@ -546,6 +589,8 @@ for (const [engine, options, widths] of [
     console.log(`${engine.name()} EP.01: portrait menu title and quotes fit the badge`);
     await verifyStaticEpisode(browser);
     console.log(`${engine.name()} 320px: episode text without scripts`);
+    await verifyArrivalIsNeverBare(browser);
+    console.log(`${engine.name()} 390px: the page being left stays until the next one is whole`);
     for (const width of widths) {
       const page = await browser.newPage({
         viewport: { width, height: 820 },

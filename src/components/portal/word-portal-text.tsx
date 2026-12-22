@@ -13,6 +13,7 @@ import {
   type WordPortalTerm as Term,
 } from "@/lib/word-portal-terms";
 import { registerWordPortalTerm, wordPortalGo, wordPortalHostReady } from "@/lib/word-portal-store";
+import { linkComponentSheet } from "@/lib/component-sheet";
 import wordPortalCssUrl from "@/styles-word-portal.css?url";
 
 /** Before the host loads: a plain primary click goes, like any site link. */
@@ -48,8 +49,7 @@ function WordPortalTerm({ term, unit, from }: { term: Term; unit: string; from: 
   // no glyph moves.
   const em = advance(unit);
   const short = em < 3;
-  // The sheet's link is the anchor's first child: React hoists it to <head>,
-  // and there (not after a text run) server rendering adds no separator.
+  linkComponentSheet(wordPortalCssUrl);
   return (
     <a
       ref={registerWordPortalTerm}
@@ -65,7 +65,6 @@ function WordPortalTerm({ term, unit, from }: { term: Term; unit: string; from: 
       data-press-skip=""
       onClick={goDirect}
     >
-      <link rel="stylesheet" href={wordPortalCssUrl} precedence="default" />
       <dw-u>{unit}</dw-u>
     </a>
   );

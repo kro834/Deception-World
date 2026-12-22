@@ -152,6 +152,7 @@ test("the root's always-on parts step aside alone when they throw", () => {
     "RingMotion",
     "PhraseFit",
     "ReleaseRemovedPages",
+    "ReleaseLeavingPage",
     "PerfHudGate",
     "GalleryStickerWarmup",
   ])

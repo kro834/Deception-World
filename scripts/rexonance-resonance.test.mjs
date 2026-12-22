@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { createRexonanceDirectAssembly, createRexonanceWearerFit } from "../src/lib/rexonance-direct-assembly.js";
 import {
   countTemplate,
@@ -1452,6 +1454,36 @@ test("a figure the page renders later is armed and counts; one it removes is dro
   assert.equal(replacement.getAttribute("data-rsn-state"), null);
   assert.ok(t.observers.every((observer) => observer.disconnected));
   assert.ok(t.mutationObservers.every((observer) => observer.disconnected));
+});
+
+// 2026-12-17: the transient flags kept every element they had ever marked, so each switch of the P14
+// baseline left its six replaced read-outs (about 75 nodes) on the page's map until the page was left.
+test("a read-out the page replaces is let go once its hit has played", async () => {
+  setFlagsFromString("--expose-gc");
+  const collect = runInNewContext("gc");
+  const t = environment();
+  const dispose = mountRexonanceResonance(t.pageNode, t.env);
+  const [counts] = t.observers;
+  const pageObserver = t.mutationObservers.at(-1);
+  const replaced = (() => {
+    const readout = t.makeFigure("547.4%");
+    t.figures.push(readout);
+    pageObserver.callback();
+    counts.callback([{ isIntersecting: true, target: readout }]);
+    t.advance(1000);
+    assert.equal(readout.parentElement.getAttribute("data-rsn-hit"), "true");
+    t.figures.pop();
+    readout.isConnected = false;
+    pageObserver.callback();
+    return new WeakRef(readout.parentElement);
+  })();
+  t.advance(2000);
+  for (let turn = 0; turn < 3; turn += 1) {
+    await new Promise((resolve) => setImmediate(resolve));
+    collect();
+  }
+  assert.equal(replaced.deref(), undefined, "the old read-out's card is still held");
+  dispose();
 });
 
 test("hiding the page ends a running count on its value; a route cover holds a count back", () => {

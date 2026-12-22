@@ -170,8 +170,12 @@
 }
 
 /* These two editions share the reading surfaces. Keep their chapter rings
-   and typography, and give the surrounding panels one tinted fill. */
-@media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)) {
+   and typography, and give the surrounding panels one tinted fill.
+   Safari does not know prefers-reduced-transparency, and "not (unknown)" never
+   matches: these surfaces reached no iPhone, iPad or Mac there. The second
+   line is for it: it answers inverted-colors, which Chrome does not know. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) and (not (prefers-reduced-transparency: reduce)),
+  (forced-colors: none) and (prefers-contrast: no-preference) and (inverted-colors: none) {
   #top.ics-page {
     --saga-reading-panel: linear-gradient(145deg, #20233b, #111627 70%);
     --saga-reading-feature: linear-gradient(145deg, #312239, #151a2d 72%);

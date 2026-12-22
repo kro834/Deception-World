@@ -2,7 +2,9 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ComponentType,
@@ -17,6 +19,7 @@ import {
   HeadContent,
   Outlet,
   Scripts,
+  useRouter,
   useRouterState,
 } from "@tanstack/react-router";
 import { importWithRetry } from "@/lib/chunk-retry.js";
@@ -108,7 +111,11 @@ import { watchDynamicGui } from "@/lib/dynamic-gui.js";
 import { watchFxMotion } from "@/lib/fx-motion.js";
 import { watchRingMotion } from "@/lib/ring-motion.js";
 import { watchPhraseFit } from "@/lib/phrase-fit.js";
-import { releasePendingImages } from "@/lib/release-pending-images.js";
+import {
+  hasScrollTimelines,
+  releasePendingImages,
+  releaseScrollTimelines,
+} from "@/lib/release-pending-images.js";
 import { startPerfHud } from "@/lib/perf-hud-gate.js";
 import { SIDE_MENU_EARLY_INPUT_SCRIPT } from "@/lib/side-menu-early-input.js";
 import { EARLY_PRESS_SCRIPT } from "@/lib/early-press.js";
@@ -273,6 +280,30 @@ const ReleaseRemovedPages = droppable(function ReleaseRemovedPages() {
     observer.observe(document.body, { childList: true });
     return () => observer.disconnect();
   }, []);
+  return null;
+});
+
+/* …and in WebKit its scroll-driven animations first, or nothing of the page is
+   ever freed (releaseScrollTimelines). Ahead of the outlet, whose page goes in the
+   same commit: React runs this cleanup before it takes that page's nodes out. */
+const ReleaseLeavingPage = droppable(function ReleaseLeavingPage() {
+  const router = useRouter();
+  const page = useRouterState({ select: ({ matches }) => matches[matches.length - 1]?.pathname });
+  const driven = useRef(false);
+  const stayed = useRef<(() => void) | null>(null);
+  useEffect(
+    () =>
+      router.subscribe("onBeforeNavigate", () => {
+        driven.current = hasScrollTimelines();
+      }),
+    [router],
+  );
+  useLayoutEffect(() => {
+    stayed.current?.();
+    return () => {
+      stayed.current = driven.current ? releaseScrollTimelines() : null;
+    };
+  }, [page]);
   return null;
 });
 
@@ -854,6 +885,7 @@ function RootDocument() {
         <PreviewHostBridge />
         <AuthProvider>
           <LoadGateProvider>
+            <ReleaseLeavingPage />
             <ZeusButtonProvider>
               <AppGuards />
               <DialogOpenFlag />

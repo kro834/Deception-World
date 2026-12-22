@@ -83,6 +83,42 @@
   text-wrap-style: pretty;
 }
 
+/* WebKit's `pretty` does more than protect the last line: it breaks the whole
+   paragraph again to a shorter, even measure. Japanese can break after nearly
+   every character, so on iPhone and iPad every line of this prose stopped one
+   to three characters short of the edge (86% of the measure on average, 105
+   of 135px in the World's two-up profiles). There it fills its lines in order,
+   as the rules above describe; short copy keeps `pretty`. */
+@supports not (word-break: auto-phrase) {
+  :is(
+      .manager-copy-body,
+      .fst-story-copy,
+      .fst-copy,
+      .fst-cast-copy,
+      .dream-story-case-body,
+      .dream-prologue-card,
+      .rider-partner-copy,
+      .rxs-system-grid > article,
+      .rxs-p14-copy,
+      .teloboros-archive__entry,
+      .ics-more-body,
+      .mus-copy,
+      .mus-more-body,
+      .exd-prose,
+      .ffs-articles > article,
+      .ffs-copy,
+      .ffs-p16-generation-copy,
+      .ffs-report-body,
+      .world-column-summary-pane,
+      .dw-prose,
+      [data-prose]
+    )
+    p:not(.mus-lead),
+  p:is(.wa-prose, .wa-person-death, .dream-karakuri-excerpt, .dw-prose, [data-prose]) {
+    text-wrap-style: auto !important;
+  }
+}
+
 /* Below 350px a Dolminence card's name column is too narrow for 仮面ライダー
    on one line; strict kinsoku would then set 仮面ライ／ダードレッ／ド on three
    lines, so those names keep the default rules (仮面ライダ／ードレッド). */
