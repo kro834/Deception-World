@@ -50,9 +50,51 @@ const PROSE = new Set(["p", "li", "dd", "blockquote", "figcaption"]);
 // Section headings are set larger, but a column still holds ~8em of them.
 const HEADING = new Set(["h2", "h3", "h4", "h5", "h6", "dt", "summary", "legend", "caption"]);
 
-/** @param {string} text @param {number} cap @param {string} [key] */
-function phraseText(text, cap, key) {
-  const parts = splitPhraseUnits(text, cap);
+// An opening bracket inside a line with the character it opens on, and a
+// decimal set off by a space. In a keep-all line (a name, a title, a fact)
+// WebKit may end the line after the bracket (月城悠真（／つきしろ, 第二作『／ディセプション) or the point
+// (OS 6.／1), and never before the bracket. As a unit each stays together and
+// the line may end before it, which is where Blink ends it. Only a whole short
+// string is read this way: long prose breaks between characters, where the
+// two engines agree.
+const OPENING = "「『（《【〈〔";
+const PAIR = new RegExp(`[${OPENING}]+[^\\s${OPENING}]?|[0-9]+(?:\\.[0-9]+)+`, "gu");
+const SHORT = 48;
+
+/** @param {string[]} parts alternating plain text and units */
+function pairBrackets(parts) {
+  const out = [];
+  let plain = "";
+  for (let index = 0; index < parts.length; index += 1) {
+    if (index % 2) {
+      out.push(plain, parts[index]);
+      plain = "";
+      continue;
+    }
+    const part = parts[index];
+    let cursor = 0;
+    for (const match of part.matchAll(PAIR)) {
+      // A line already starts here: nothing to hold it to.
+      if (!match.index && !index) continue;
+      // A measured figure (約0.06ms) stays plain text: the counts write into it.
+      if (/[0-9]/.test(match[0][0]) && !/\s/.test(part[match.index - 1] ?? "")) continue;
+      plain += part.slice(cursor, match.index);
+      cursor = match.index + match[0].length;
+      out.push(plain, match[0]);
+      plain = "";
+    }
+    plain += part.slice(cursor);
+  }
+  return [...out, plain];
+}
+
+/** @param {string} text @param {number} cap @param {string} [key] @param {boolean} [whole] */
+function phraseText(text, cap, key, whole) {
+  let parts = splitPhraseUnits(text, cap);
+  if (whole && text.length <= SHORT) {
+    const paired = pairBrackets(parts ?? [text]);
+    if (paired.length > 1) parts = paired;
+  }
   if (!parts) return text;
   if (parts.length === 3 && !parts[0] && !parts[2]) return jsx("dw-u", { children: parts[1] }, key);
   const nodes = [];
@@ -71,7 +113,7 @@ function phraseText(text, cap, key) {
  * @param {unknown} children @param {number} cap
  */
 export function phraseNode(children, cap = LABEL_CAP) {
-  if (typeof children === "string") return phraseText(children, cap);
+  if (typeof children === "string") return phraseText(children, cap, undefined, true);
   if (!Array.isArray(children)) return remeasure(children, cap);
   let out = null;
   for (let index = 0; index < children.length; index += 1) {

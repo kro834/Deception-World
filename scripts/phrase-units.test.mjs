@@ -161,7 +161,7 @@ test("the pass is wired into the build, the style sheet and the archives", () =>
   const vite = read("vite.config.ts");
   assert.match(vite, /phraseJsxRuntime\(\),\n\s+pgliteBootstrapPlugin\(\)/);
   assert.match(vite, /"react\/jsx-runtime": local\("\.\/src\/lib\/phrase-jsx-runtime\.js"\)/);
-  assert.match(read("src/styles-name-words.css"), /dw-u \{\s*white-space: nowrap;\s*\}/);
+  assert.match(read("src/styles-name-words.css"), /dw-u \{\s*white-space: nowrap;\s*word-break: normal;\s*\}/);
   assert.doesNotMatch(read("src/styles-name-words.css"), /auto-phrase/);
   const archive = read("public/archive-name-words.generated.js");
   assert.match(archive, /function splitPhraseUnits/);
@@ -280,6 +280,32 @@ test("fit: a flex or grid item is held to its container, a scroller is not", () 
   );
   // a plain block ancestor is not consulted: its own box is the line
   assert.equal(verdict([{ inner: 118 }, { inner: 90 }], 118).fit.length, 0);
+});
+
+// WebKit's keep-all ends a line after an opening bracket or a decimal point, never before the bracket. The
+// pair as a unit lets the line end before it, in both engines.
+test("a short line's opening bracket stays with the character it opens on", () => {
+  const html = (type, children) => renderToStaticMarkup(jsx(type, phraseProps(type, { children })));
+  for (const [type, text, expected] of [
+    ["dd", "月城 悠真（つきしろ ゆうま）", "<dw-u>悠真</dw-u><dw-u>（つ</dw-u>きしろ ゆうま）"],
+    ["p", "CODE（対悪夢極秘機関）", "CODE<dw-u>（対</dw-u>悪夢極秘機関）"],
+    ["h3", "超機械生命体『エリミネーター』", "超機械生命体<dw-u>『</dw-u><dw-u>エリミネーター</dw-u>』"],
+    ["h4", "SA-GA OS 6.1・統合制御効率", "<dw-u>SA-GA</dw-u> OS <dw-u>6.1</dw-u>・統合制御効率"],
+    // Rexonance counts a figure up in its own text node (rexonance-resonance.js): it stays one.
+    ["dd", "約0.06ms", "<dd>約0.06ms</dd>"],
+    // A bracket that opens the line has nothing before it; a held title keeps its own unit.
+    ["span", "（注）", "<span>（注）</span>"],
+    ["h3", "『旧地獄』よ", "<dw-u>『旧地獄』</dw-u>よ"],
+  ]) {
+    const out = html(type, text);
+    assert.ok(out.includes(expected), `${out} lacks ${expected}`);
+    assert.equal(strip(out).replace(/<[^>]+>/g, ""), text);
+  }
+  // Long prose, and text between elements, keep the units they had.
+  const prose = `${"彼は静かに立ち上がった。".repeat(4)}そして（声を落として）言った。`;
+  assert.ok(prose.length > 48);
+  assert.equal(html("p", prose), `<p>${prose}</p>`);
+  assert.equal(html("p", ["前（後", jsx("b", { children: "強" })]), "<p>前（後<b>強</b></p>");
 });
 
 test("fit: inline wrappers are skipped to the block, vertical text uses its height", () => {

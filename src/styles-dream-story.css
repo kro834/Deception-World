@@ -187,6 +187,12 @@
   overflow-wrap: anywhere;
   line-break: strict;
 }
+/* 320px: a line that fits but for its 。 keeps it (WebKit; others have no such property). */
+@media (max-width: 339px) {
+  .dream-story-case-body > h3 {
+    hanging-punctuation: force-end;
+  }
+}
 .dream-story-case-body > h3 {
   border-top: 1px solid #895955;
   padding-top: 24px;
