@@ -51,9 +51,9 @@ function cubic(a: number, b: number, c: number, d: number, t: number) {
   return s * s * s * a + 3 * s * t * (s * b + t * c) + t * t * t * d;
 }
 
-function feed(ctx: CanvasRenderingContext2D, rail: Rail, u: number, index: number, fine: boolean, scan: boolean) {
+function feed(ctx: CanvasRenderingContext2D, rail: Rail, u: number, index: number, fine: boolean, scan: boolean, intensity: number) {
   const [x, y, ax, ay, bx, by, tx, ty] = rail;
-  const gain = ease(clamp(u * 4)) * ease(clamp((1 - u) * 4.8));
+  const gain = intensity * ease(clamp(u * 4)) * ease(clamp((1 - u) * 4.8));
   const phase = u * 1.58;
   const face = index >= 10;
   const reach = face ? .72 : 1;
@@ -125,22 +125,25 @@ function feed(ctx: CanvasRenderingContext2D, rail: Rail, u: number, index: numbe
 
 export function drawPrismStreams(ctx: CanvasRenderingContext2D, q: number, entry: boolean, fine: boolean) {
   const scan = entry ? (q - 70) / 250 : q / .07;
-  const pulse = entry ? (q - 1840) / 132 : (q - .728) / .109;
+  // The short entry has its own full-suit ignition. A second bloom here
+  // would fall inside the same second, particularly over the chest.
+  const intensity = entry ? .36 : 1;
+  const pulse = (q - .728) / .109;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   if (scan > 0 && scan < 1) {
     for (let i = 0; i < ignition.length; i++) {
       const u = (scan - i * .064) / .808;
-      if (u > 0 && u < 1) feed(ctx, ignition[i], u, i, fine, true);
+      if (u > 0 && u < 1) feed(ctx, ignition[i], u, i, fine, true, intensity);
     }
   }
   for (let i = 0; i < PRISM_STREAMS.length; i++) {
     const rail = PRISM_STREAMS[i];
     const length = flight(entry) * (i >= 10 ? .65 : 1);
     const u = lead + (q - rail[entry ? 9 : 8]) / length;
-    if (u > 0 && u < 1) feed(ctx, rail, u, i, fine, false);
+    if (u > 0 && u < 1) feed(ctx, rail, u, i, fine, false, intensity);
   }
-  if (pulse > 0 && q < (entry ? 1972 : .837)) {
+  if (!entry && pulse > 0 && q < .837) {
     const gain = ease(clamp(pulse / .39)) * ease(clamp((1 - pulse) / .61));
     const r = 110 + 345 * ease(pulse);
     const shine = ctx.createRadialGradient(512, 367, 0, 512, 367, r);

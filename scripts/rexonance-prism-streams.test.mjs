@@ -41,7 +41,9 @@ test("the locked shot stays deterministic on reverse and clears before either co
     const clouds = capture(growth, entry, true);
     assert.ok(clouds.length > 300 && clouds.length < 2200);
     assert.ok(capture(growth, entry, false).length < clouds.length);
-    assert.ok(capture(flash, entry, true).some(([x, y, w, h]) => x + w / 2 === 512 && y + h / 2 === 367));
+    const hasBloom = capture(flash, entry, true).some(([x, y, w, h]) => x + w / 2 === 512 && y + h / 2 === 367);
+    assert.equal(hasBloom, !entry, "never double the entry's own ignition");
+    if (entry) for (let t = 1880; t < end; t += 8) assert.deepEqual(capture(t, true, true), []);
     assert.deepEqual(capture(end, entry, true), []);
     assert.deepEqual(capture(growth, entry, true), clouds);
   }
