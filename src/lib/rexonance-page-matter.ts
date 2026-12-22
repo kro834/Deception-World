@@ -411,7 +411,14 @@ function printGlyphs(el: HTMLElement, box: DOMRect, pad: number, ratio: number, 
 }
 
 /** The P14 picture as the page shows it: cropped alike, faded alike. */
-function printPicture(image: HTMLImageElement, width: number, height: number, ratio: number) {
+function printPicture(
+  image: HTMLImageElement,
+  /** The same picture, already decoded at its size where the browser can. */
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+  ratio: number,
+) {
   const document = image.ownerDocument;
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(width * ratio);
@@ -422,7 +429,7 @@ function printPicture(image: HTMLImageElement, width: number, height: number, ra
   const w = image.naturalWidth * scale;
   const h = image.naturalHeight * scale;
   context.scale(ratio, ratio);
-  context.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+  context.drawImage(source, (width - w) / 2, (height - h) / 2, w, h);
   // The sheet's own fades (styles-rexonance-chapters.css, .rxc-chip > img).
   const wide = document.defaultView!.matchMedia("(min-width: 768px)").matches;
   context.globalCompositeOperation = "destination-in";
@@ -504,27 +511,40 @@ function cutPlates(print: HTMLCanvasElement, w: number, h: number, count: number
   const y1 = Math.min(h, bottom * dot + air);
   const bw = x1 - x0;
   const bh = y1 - y0;
+  // The ink in each row up to a column, so a plate asks once a row.
+  const sums = new Uint16Array((columns + 1) * rows);
+  for (let y = 0; y < rows; y += 1)
+    for (let x = 0; x < columns; x += 1)
+      sums[y * (columns + 1) + x + 1] = sums[y * (columns + 1) + x] + (ink[(y * columns + x) * 4 + 3] > 12 ? 1 : 0);
   const inked = (shape: readonly Point[]) => {
-    const xs = shape.map(([x]) => x);
-    const ys = shape.map(([, y]) => y);
-    for (let y = Math.max(0, Math.floor(Math.min(...ys) / dot)); y < Math.min(rows, Math.ceil(Math.max(...ys) / dot)); y += 1)
-      for (let x = Math.max(0, Math.floor(Math.min(...xs) / dot)); x < Math.min(columns, Math.ceil(Math.max(...xs) / dot)); x += 1) {
-        if (ink[(y * columns + x) * 4 + 3] <= 12) continue;
-        const px = (x + 0.5) * dot;
-        const py = (y + 0.5) * dot;
-        let side = 0;
-        const within = shape.every((a, index) => {
-          const b = shape[(index + 1) % shape.length];
-          const turn = (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0]);
-          if (Math.abs(turn) < dot) return true;
-          if (!side) side = Math.sign(turn);
-          return Math.sign(turn) === side;
-        });
-        if (within) return true;
+    let from = Infinity;
+    let to = -Infinity;
+    for (const [, y] of shape) {
+      from = Math.min(from, y);
+      to = Math.max(to, y);
+    }
+    // A cell to spare on every side: a plate left out is a hole in the print.
+    for (let y = Math.max(0, Math.floor(from / dot)); y < rows && y * dot < to; y += 1) {
+      const line = Math.min(to, Math.max(from, (y + 0.5) * dot));
+      let start = Infinity;
+      let end = -Infinity;
+      for (let index = 0; index < shape.length; index += 1) {
+        const a = shape[index];
+        const b = shape[(index + 1) % shape.length];
+        if (a[1] === b[1] || (line - a[1]) * (line - b[1]) > 0) continue;
+        const x = a[0] + ((b[0] - a[0]) * (line - a[1])) / (b[1] - a[1]);
+        start = Math.min(start, x);
+        end = Math.max(end, x);
       }
+      const first = Math.max(0, Math.floor(start / dot) - 1);
+      const last = Math.min(columns, Math.ceil(end / dot) + 1);
+      if (last > first && sums[y * (columns + 1) + last] > sums[y * (columns + 1) + first]) return true;
+    }
     return false;
   };
   const plates: number[] = [];
+  // Drawn after every plate: a gem that goes out lets the ones under it show.
+  const gems: number[] = [];
   const sparks: number[] = [];
   let vertices = 0;
   /** One plate, or one gem, as a solid. */
@@ -553,7 +573,7 @@ function cutPlates(print: HTMLCanvasElement, w: number, h: number, count: number
     }
     const vertex = (x: number, y: number, z: number, off: number, nx: number, ny: number, nz: number, part: number) => {
       const length = Math.hypot(nx, ny, nz) || 1;
-      plates.push(x, y, z, off, nx / length, ny / length, nz / length, part, cx, cy, ax, ay, order, spin, tone, lean);
+      (gem ? gems : plates).push(x, y, z, off, nx / length, ny / length, nz / length, part, cx, cy, ax, ay, order, spin, tone, lean);
       vertices += 1;
     };
     shape.forEach((a, index) => {
@@ -656,23 +676,18 @@ function cutPlates(print: HTMLCanvasElement, w: number, h: number, count: number
       const cut = trim(trim(trim(trim(gem, -1, 0, -x0), 1, 0, x1), 0, -1, -y0), 0, 1, y1);
       if (cut.length > 2 && inked(cut)) cast(cut, 0, 1, (group + 0.97) / total, Math.max(1.6, gw * 0.16), gw * 0.3, true);
     }
-  return { plates: new Float32Array(plates), count: vertices, sparks: new Float32Array(sparks), sparkCount: sparks.length / SPARK_STRIDE };
+  return { plates: new Float32Array([...plates, ...gems]), count: vertices, sparks: new Float32Array(sparks), sparkCount: sparks.length / SPARK_STRIDE };
 }
 
-function link(
-  gl: WebGLRenderingContext,
-  vertex: string,
-  fragment: string,
-  attributes: readonly string[],
-  uniforms: readonly string[],
-): Program | null {
+/** Asks for a program. Nothing is read back here: the driver compiles while
+ * the page goes on, and `settle` looks at it in a later slot. */
+function request(gl: WebGLRenderingContext, vertex: string, fragment: string) {
   const program = gl.createProgram();
-  const parts = [
+  if (!program) return null;
+  for (const [type, source] of [
     [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
-  ] as const;
-  if (!program) return null;
-  for (const [type, source] of parts) {
+  ] as const) {
     const shader = gl.createShader(type);
     if (!shader) return null;
     gl.shaderSource(shader, source);
@@ -681,16 +696,32 @@ function link(
     gl.deleteShader(shader);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
+  return program;
+}
+function settle(
+  gl: WebGLRenderingContext,
+  program: WebGLProgram,
+  attributes: readonly string[],
+  uniforms: readonly string[],
+): Program | null {
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   return {
     program,
     attributes: attributes.map((name) => gl.getAttribLocation(program, name)),
     uniforms: Object.fromEntries(uniforms.map((name) => [name, gl.getUniformLocation(program, name)])),
   };
 }
+
+/** A piece in the making: one step an idle slot, so no frame carries it all. */
+type Making = {
+  readonly piece: Piece;
+  readonly stamp: string;
+  /** The picture, once it is decoded (`null` while it is on its way). */
+  source: CanvasImageSource | null;
+  asked: boolean;
+  print: HTMLCanvasElement | null;
+  cut: ReturnType<typeof cutPlates>;
+};
 
 const PRINTS: readonly (readonly [string, Tone])[] = [
   [".rxc-head > h2", "white"],
@@ -747,6 +778,9 @@ export function mountRexonancePageMatter(
   let failed = false;
   let measureQueued = false;
   let gaps: Gaps | null = null;
+  let making: Making | null = null;
+  /** The programs the driver is still at. */
+  let asked: (WebGLProgram | null)[] | null = null;
 
   /* ---------------- the element's own paint ---------------- */
   const write = (piece: Piece, opacity: number) => {
@@ -789,6 +823,8 @@ export function mountRexonancePageMatter(
     const context = gl;
     gl = null;
     plateProgram = sparkProgram = railProgram = null;
+    asked = null;
+    making = null;
     railBuffer = null;
     drawn = false;
     delete page.dataset.rxcMatter;
@@ -828,14 +864,11 @@ export function mountRexonancePageMatter(
       return false;
     }
     seat.append(canvas);
-    plateProgram = link(gl, PLATE_VERTEX, PLATE_FRAGMENT, ["aSeat", "aFace", "aHeart", "aRand"], ["uRect", "uCanvas", "uP", "uPrint", "uJoint"]);
-    sparkProgram = link(gl, SPARK_VERTEX, SPARK_FRAGMENT, ["aEdge", "aRand"], ["uRect", "uCanvas", "uP", "uRatio"]);
-    railProgram = link(gl, RAIL_VERTEX, RAIL_FRAGMENT, ["aRail", "aCorner"], ["uScroll", "uTop", "uCanvas"]);
-    if (!plateProgram || !sparkProgram || !railProgram) {
-      failed = true;
-      close();
-      return false;
-    }
+    asked = [
+      request(gl, PLATE_VERTEX, PLATE_FRAGMENT),
+      request(gl, SPARK_VERTEX, SPARK_FRAGMENT),
+      request(gl, RAIL_VERTEX, RAIL_FRAGMENT),
+    ];
     canvas.addEventListener("webglcontextlost", lost);
     gl.enable(gl.BLEND);
     gl.enable(gl.SCISSOR_TEST);
@@ -843,6 +876,25 @@ export function mountRexonancePageMatter(
     gl.depthFunc(gl.LEQUAL);
     gl.clearColor(0, 0, 0, 0);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+    return true;
+  };
+  /** The programs, once the driver has them. False: look again later. */
+  const settled = () => {
+    if (!gl || !asked) return true;
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
+    if (parallel?.COMPLETION_STATUS_KHR)
+      for (const program of asked)
+        if (program && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) return false;
+    const [plate, spark, rail] = asked;
+    asked = null;
+    plateProgram = plate && settle(gl, plate, ["aSeat", "aFace", "aHeart", "aRand"], ["uRect", "uCanvas", "uP", "uPrint", "uJoint"]);
+    sparkProgram = spark && settle(gl, spark, ["aEdge", "aRand"], ["uRect", "uCanvas", "uP", "uRatio"]);
+    railProgram = rail && settle(gl, rail, ["aRail", "aCorner"], ["uScroll", "uTop", "uCanvas"]);
+    if (!plateProgram || !sparkProgram || !railProgram) {
+      failed = true;
+      close();
+      return true;
+    }
     seatRails();
     page.dataset.rxcMatter = "live";
     return true;
@@ -868,6 +920,8 @@ export function mountRexonancePageMatter(
     gl.bindBuffer(gl.ARRAY_BUFFER, railBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, rails, gl.STATIC_DRAW);
   };
+  const stampOf = (piece: Piece) =>
+    `${Math.round(piece.w)}x${Math.round(piece.h)}@${ratio}:${piece.el.textContent}`;
   const measure = () => {
     measureQueued = false;
     if (disposed) return;
@@ -899,6 +953,7 @@ export function mountRexonancePageMatter(
       piece.y = at.y - pad;
       piece.w = at.w + pad * 2;
       piece.h = at.h + pad * 2;
+      if (piece.stamp && piece.stamp !== stampOf(piece)) forget(piece);
       const middle = piece.y + piece.h / 2;
       // Near the page's end the scroll may not lift a piece to its seat's
       // height: it is seated by the last offset there is.
@@ -946,77 +1001,124 @@ export function mountRexonancePageMatter(
     piece.y < y + height * (1 + reach) && piece.y + piece.h > y - height * reach;
   /** The suit-up's frame is pinned (the bar's height is within the share). */
   const onRunway = (y: number) => y > runwayTop - height * 0.14 && y < runwayEnd - height;
-  const build = (piece: Piece) => {
-    if (!gl) return;
-    const { el } = piece;
-    const stamp = `${Math.round(piece.w)}x${Math.round(piece.h)}@${ratio}:${el.textContent}`;
-    if (piece.texture && piece.stamp === stamp) return;
-    const image = piece.picture ? (el as HTMLImageElement) : null;
-    if (image && !(image.complete && image.naturalWidth)) return;
-    const pad = piece.picture ? 0 : (piece.h - el.offsetHeight) / 2;
-    const print = image
-      ? printPicture(image, piece.w, piece.h, Math.min(ratio, 1.5))
-      : printGlyphs(el, el.getBoundingClientRect(), pad, ratio, (gaps ??= gapsOf(seat, el)));
-    if (!print) return;
-    // Few and large: some thirty plates a print.
-    const made = cutPlates(print, piece.w, piece.h, piece.picture ? 30 : piece.tone ? 30 : 34, Math.round(piece.w * 7 + piece.h));
-    if (!made) return;
-    piece.texture ??= gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, piece.texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, print);
-    print.width = print.height = 0;
-    piece.plates ??= gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, piece.plates);
-    gl.bufferData(gl.ARRAY_BUFFER, made.plates, gl.STATIC_DRAW);
-    piece.plateCount = made.count;
-    piece.sparks ??= gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, piece.sparks);
-    gl.bufferData(gl.ARRAY_BUFFER, made.sparks, gl.STATIC_DRAW);
-    piece.sparkCount = made.sparkCount;
-    piece.stamp = stamp;
+  /** The picture, decoded and brought to its size off the frame's thread where
+   * the browser offers it. */
+  const fetchPicture = (now: Making, image: HTMLImageElement) => {
+    now.asked = true;
+    const have = (source: CanvasImageSource) => {
+      if (making !== now) return void (source as Partial<ImageBitmap>).close?.();
+      now.source = source;
+      prepareSoon();
+    };
+    if (!view.createImageBitmap) return have(image);
+    const { piece } = now;
+    const scale =
+      Math.max(piece.w / image.naturalWidth, piece.h / image.naturalHeight) * Math.min(ratio, 1.5);
+    view
+      .createImageBitmap(image, {
+        resizeWidth: Math.max(1, Math.round(image.naturalWidth * scale)),
+        resizeHeight: Math.max(1, Math.round(image.naturalHeight * scale)),
+        resizeQuality: "medium",
+      })
+      .then(have, () => have(image));
   };
-  /** One piece an idle slot: the nearest below first. */
+  /** One step of a piece: its picture, its print, its cut, its upload. */
+  const work = (now: Making) => {
+    const { piece } = now;
+    const { el } = piece;
+    if (!gl || now.stamp !== stampOf(piece)) {
+      making = null;
+      return;
+    }
+    if (piece.picture && !now.source) {
+      if (!now.asked) fetchPicture(now, el as HTMLImageElement);
+      return;
+    }
+    if (!now.print) {
+      now.print = now.source
+        ? printPicture(el as HTMLImageElement, now.source, piece.w, piece.h, Math.min(ratio, 1.5))
+        : printGlyphs(el, el.getBoundingClientRect(), (piece.h - el.offsetHeight) / 2, ratio, (gaps ??= gapsOf(seat, el)));
+      (now.source as Partial<ImageBitmap> | null)?.close?.();
+      if (now.print) return;
+    } else if (!now.cut) {
+      // Few and large: some thirty plates a print.
+      now.cut = cutPlates(now.print, piece.w, piece.h, piece.picture || piece.tone ? 30 : 34, Math.round(piece.w * 7 + piece.h));
+      if (now.cut) return;
+    } else {
+      piece.texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, piece.texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, now.print);
+      now.print.width = now.print.height = 0;
+      piece.plates = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, piece.plates);
+      gl.bufferData(gl.ARRAY_BUFFER, now.cut.plates, gl.STATIC_DRAW);
+      piece.plateCount = now.cut.count;
+      piece.sparks = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, piece.sparks);
+      gl.bufferData(gl.ARRAY_BUFFER, now.cut.sparks, gl.STATIC_DRAW);
+      piece.sparkCount = now.cut.sparkCount;
+    }
+    // Made, or not to be made as it stands: either way not asked for again.
+    piece.stamp = now.stamp;
+    making = null;
+  };
+  /** One step an idle slot: the nearest piece below first. */
   const prepare = () => {
     idle = 0;
     if (disposed || document.hidden) return;
     const y = view.scrollY;
     // Under the suit-up only the title after it is made, near its end.
-    if (onRunway(y) && y < runwayEnd - height * 2) return;
-    let more = false;
-    let chosen: Piece | null = null;
-    for (const piece of pieces) {
-      if (!near(piece, y, 2.4)) {
-        if (piece.texture && !near(piece, y, 4)) forget(piece);
-        continue;
-      }
-      if (piece.texture || (onRunway(y) && piece.y < y)) continue;
-      if (chosen) more = true;
-      // What is ahead of the reader comes before what is behind.
-      if (!chosen || (chosen.y < y && piece.y >= y)) chosen = piece;
+    if (onRunway(y) && y < runwayEnd - height * 2) {
+      making = null;
+      return;
     }
-    if (!chosen && !railCount) return;
-    if (!open()) return;
-    if (chosen)
-      try {
-        build(chosen);
-      } catch {
-        // A print that cannot be made leaves the finished page.
-        failed = true;
-        close();
+    if (!making) {
+      let chosen: Piece | null = null;
+      for (const piece of pieces) {
+        if (!near(piece, y, 2.4)) {
+          if (piece.texture && !near(piece, y, 4)) forget(piece);
+          continue;
+        }
+        if (piece.stamp || (onRunway(y) && piece.y < y)) continue;
+        const image = piece.picture ? (piece.el as HTMLImageElement) : null;
+        if (image && !(image.complete && image.naturalWidth)) continue;
+        // What is ahead of the reader comes before what is behind.
+        if (!chosen || (chosen.y < y && piece.y >= y)) chosen = piece;
+      }
+      if (!chosen && !railCount) return;
+      if (!gl) {
+        if (open()) prepareSoon(true);
         return;
       }
-    if (more) prepareSoon();
-    ask();
+      if (asked) {
+        if (!settled() || gl) prepareSoon(true);
+        ask();
+        return;
+      }
+      if (!chosen) return;
+      making = { piece: chosen, stamp: stampOf(chosen), source: null, asked: false, print: null, cut: null };
+    }
+    try {
+      work(making);
+    } catch {
+      // A print that cannot be made leaves the finished page.
+      failed = true;
+      close();
+      return;
+    }
+    if (!making) ask();
+    // (A picture on its way asks again when it is here.)
+    if (!(making?.asked && !making.source)) prepareSoon(true);
   };
-  const prepareSoon = () => {
+  const prepareSoon = (going = false) => {
     if (idle || disposed || failed) return;
     idle = view.requestIdleCallback
-      ? view.requestIdleCallback(prepare, { timeout: 900 })
-      : view.setTimeout(prepare, 120);
+      ? view.requestIdleCallback(prepare, { timeout: going ? 240 : 900 })
+      : view.setTimeout(prepare, going ? 32 : 120);
   };
 
   /* ---------------- the frame ---------------- */
