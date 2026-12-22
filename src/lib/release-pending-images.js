@@ -17,10 +17,12 @@ export function releasePendingImage(image) {
 }
 
 /** Every unfinished <img> in a removed tree (never a connected one: a
- * component's effect rehearsal must not cancel the live page's pictures). */
+ * component's effect rehearsal must not cancel the live page's pictures).
+ * Not querySelectorAll: WebKit's document keeps its result, pictures and all,
+ * until that tree changes again, and a removed one never does. */
 export function releasePendingImages(root) {
-  if (!root || root.isConnected || typeof root.querySelectorAll !== "function") return;
-  for (const image of root.querySelectorAll("img")) releasePendingImage(image);
+  if (!root || root.isConnected || typeof root.getElementsByTagName !== "function") return;
+  for (const image of [...root.getElementsByTagName("img")]) releasePendingImage(image);
 }
 
 /** A frame or gallery can be replaced without leaving the route. Observe just

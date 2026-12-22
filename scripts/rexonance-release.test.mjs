@@ -118,7 +118,8 @@ test("a page's unfinished images are released only once its tree has been remove
   const images = [fakeImage(), fakeImage({ complete: true })];
   const root = {
     isConnected: true,
-    querySelectorAll: (selector) => (selector === "img" ? images : []),
+    // (The only lookup it may use: WebKit's document would keep a querySelectorAll result for good.)
+    getElementsByTagName: (name) => (name === "img" ? images : []),
   };
   releasePendingImages(root);
   assert.equal(
@@ -176,7 +177,7 @@ test("the removed hero drops its viewport listener without falling back to the m
   };
   const root = {
     isConnected: true,
-    querySelectorAll: () => [hero, pending],
+    getElementsByTagName: (tag) => (assert.equal(tag, "img"), [hero, pending]),
     querySelector: (selector) =>
       selector === ".rxs-hero-visual > img[srcset]" && hero.attributes.has("srcset") ? hero : null,
   };

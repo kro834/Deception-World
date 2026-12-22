@@ -29,7 +29,9 @@ export function mountQuoteTranscript(root, { disabled = false } = {}) {
   const env = doc.defaultView;
   const nodes = Array.from(root.querySelectorAll("[data-quote-transcript]"));
   const entries = nodes.map((node, index) => {
-    const glyphs = Array.from(node.querySelectorAll(".wa-transcript-glyph"));
+    // Not querySelectorAll: WebKit's document keeps its result, and these 400
+    // glyphs never change in a way that drops it, not even leaving with the page.
+    const glyphs = Array.from(node.getElementsByClassName("wa-transcript-glyph"));
     return {
       node,
       glyphs,

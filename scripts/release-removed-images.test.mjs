@@ -25,7 +25,7 @@ function tree(...images) {
     nodeType: 1,
     childElementCount: images.length,
     isConnected: false,
-    querySelectorAll(selector) {
+    getElementsByTagName(selector) {
       assert.equal(selector, "img");
       return images;
     },
@@ -94,8 +94,8 @@ test("moves, effect rehearsal, and text or leaf mutations do not cancel a live p
   const observer = watch(root);
   const moved = tree(original);
   const noScan = () => assert.fail("unrelated mutation scanned");
-  observer.remove(original, moved, { nodeType: 3, querySelectorAll: noScan },
-    { nodeType: 1, childElementCount: 0, querySelectorAll: noScan });
+  observer.remove(original, moved, { nodeType: 3, getElementsByTagName: noScan },
+    { nodeType: 1, childElementCount: 0, getElementsByTagName: noScan });
   original.isConnected = true;
   moved.isConnected = true;
   observer.deliver();
