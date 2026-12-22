@@ -7,6 +7,7 @@ import {
   type SelectedRexonanceStage,
 } from "@/lib/rexonance-entry-art";
 import { entryCanonicalTime } from "@/lib/rexonance-ignition.js";
+import { PRISM_CLASP, REXONANCE_PRISM_FIGURE, prismBurn } from "@/lib/rexonance-prism-driver.js";
 import {
   REXONANCE_SUIT_MARKS,
   REXONANCE_SUIT_SIZE,
@@ -18,6 +19,10 @@ const LAST_FRAME_MS = REXONANCE_ENTRY_SUIT_COVER_MS - 120;
  * fire climbs over the head (rexonance-max-blast.js), not cut at the box. */
 export const REXONANCE_MAX_ENTRY_HEADROOM = 200;
 const LATE_ASSET_MS = 410;
+const prismWidth = prismBurn(REXONANCE_SUIT_SIZE).size.width;
+const clasp = "polygon(" + PRISM_CLASP.map(([x, y]) =>
+  `${100 * x / 1024}% ${100 * y / 1475}%`
+).join(", ") + ")";
 
 function entryProgress(elapsed: number) {
   return Math.min(1, entryCanonicalTime(elapsed) / entryCanonicalTime(LAST_FRAME_MS));
@@ -111,11 +116,13 @@ export function RexonanceSelectedEntry({
 
   const still = !motion || fallback;
   const showArmour = still && !missingStill;
-  const artWidth = showArmour && stage === "excelsior" ? span : width;
+  const prism = stage === "max" || stage === "ultra";
+  const artWidth = showArmour ? (prism ? prismWidth : span) : width;
   const style = (width: number): CSSProperties => ({
     top: 0,
     left: "50%",
     width: `${(100 * width) / REXONANCE_SUIT_SIZE.width}%`,
+    maxWidth: "none",
     height: "100%",
     transform: "translateX(-50%)",
   });
@@ -141,11 +148,11 @@ export function RexonanceSelectedEntry({
             />
             {!showArmour && (
               <img
-                src={REXONANCE_ENTRY_DRIVER}
+                src={prism ? REXONANCE_PRISM_FIGURE : REXONANCE_ENTRY_DRIVER}
                 alt=""
-                width={width}
+                width={prism ? prismWidth : width}
                 height={height}
-                style={imageStyle}
+                style={prism ? { ...style(prismWidth), clipPath: clasp } : imageStyle}
               />
             )}
           </>

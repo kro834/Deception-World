@@ -479,7 +479,9 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         paint.clip();
         const sx = cx(i) - PLATE / 2;
         const sy = cy(i) - PLATE / 2;
-        paint.drawImage(standard, sx, sy, PLATE, PLATE, x0, 0, PLATE, PLATE);
+        const px = (standard.naturalWidth || standard.width || W) / W;
+        const py = (standard.naturalHeight || standard.height || H) / H;
+        paint.drawImage(standard, sx * px, sy * py, PLATE * px, PLATE * py, x0, 0, PLATE, PLATE);
         paint.globalCompositeOperation = "source-atop";
         paint.fillStyle = "rgb(8 30 14 / 0.55)";
         paint.fillRect(x0, 0, PLATE, PLATE);

@@ -1,4 +1,4 @@
-import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
+import { PRISM_FORMS, REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
 import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
@@ -17,6 +17,7 @@ const paths = [
   REXONANCE_PRISM_DRIVER,
   REXONANCE_PRISM_FIGURE,
   REXONANCE_PRISM_ARRIVAL,
+  ...Object.values(PRISM_FORMS),
   ...TELOBOROS_DELIVERIES,
   ...SAGA_RIDER_PORTRAIT_DELIVERIES,
   ...REXONANCE_PORTRAIT_DELIVERIES,

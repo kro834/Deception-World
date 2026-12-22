@@ -1,4 +1,4 @@
-import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
+import { PRISM_FORMS, REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
 import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
@@ -349,6 +349,7 @@ export async function verifyPublicDeployment({
         if (
           (asset.path !== REXONANCE_PRISM_DRIVER &&
             asset.path !== REXONANCE_PRISM_FIGURE &&
+            !Object.values(PRISM_FORMS).includes(asset.path) &&
             asset.path !== REXONANCE_PRISM_ARRIVAL &&
             !NANITE_FORGE_DELIVERIES.includes(asset.path) &&
             !TELOBOROS_DELIVERIES.includes(asset.path) &&

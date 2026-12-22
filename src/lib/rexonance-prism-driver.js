@@ -24,3 +24,20 @@ export const PRISM_CLASP = [
   [442, 615], [430, 607], [419, 600], [415, 604], [407, 606], [396, 605],
   [390, 602], [385, 604], [378, 601], [373, 595],
 ];
+
+export const PRISM_FORMS = {
+  max: "/rexonance-prism-max-standing-20261222.webp",
+  ultra: "/rexonance-prism-ultra-standing-20261222.webp",
+};
+
+// The three full figures share a registered driver and height. Work
+// in height-registered pixels so the fire also reaches the outer ribbons.
+export const PRISM_WIDTH = 1024 * 1040 / 1475;
+export function prismBurn(size) {
+  const width = Math.round(size.height * 1024 / 1475);
+  return {
+    size: { width, height: size.height },
+    core: [width / 2, 367 * size.height / 1475],
+    left: (size.width - width) / 2,
+  };
+}

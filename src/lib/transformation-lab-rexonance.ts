@@ -2,7 +2,7 @@ import type { RexonanceAssemblyConfig } from "./rexonance-resonance.js";
 import * as suit from "./rexonance-suit";
 import { REXONANCE_SUIT_BASE, REXONANCE_SUIT_ORNAMENTS } from "./rexonance-suit-base";
 import { REXONANCE_SUIT_DRIVER } from "./rexonance-calls";
-import { REXONANCE_FORM_FIGURES, REXONANCE_FORM_PAD } from "./rexonance-forms";
+import { REXONANCE_ASSEMBLY_FORMS } from "./rexonance-forms";
 import { REXONANCE_SUIT_GOLD_CELL, REXONANCE_SUIT_GOLD_CELLS } from "./rexonance-suit-gold";
 const {
   REXONANCE_SUIT_FIGURE,
@@ -17,7 +17,7 @@ const {
 } = suit;
 export function rexonanceLabConfig(): RexonanceAssemblyConfig {
   return {
-    forms: { ...REXONANCE_FORM_FIGURES, pad: REXONANCE_FORM_PAD },
+    forms: REXONANCE_ASSEMBLY_FORMS,
     figure: REXONANCE_SUIT_FIGURE,
     // The armour assembles whole from the figure without its ornaments; the
     // tail and ribbons then form over it (owner, 2026-10-16).

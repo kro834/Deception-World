@@ -273,7 +273,7 @@ export function LabStage({
                 <i className="rzn-surge is-skin" aria-hidden="true">
                   <canvas width={0} height={0} />
                 </i>
-                {form === "standard" && <RexonanceDriver hidden={status !== "ready" && !showArt} />}
+                {form !== "excelsior" && <RexonanceDriver hidden={status !== "ready" && !(showArt && form === "standard")} />}
                 <canvas className="rzn-surge is-front" aria-hidden="true" width={0} height={0} />
               </>
             )}

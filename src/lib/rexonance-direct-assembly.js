@@ -1,10 +1,11 @@
-// All coordinates are in the original suit painting. Excelsior's ribbons
-// extend beyond that frame, on a sheet with a margin at either side.
+// The wearer keeps the original suit's frame. HIGH and its two finishes
+// share a wider painting centred on it. Excelsior keeps its own margins.
 // ULTRA (owner, 2026-12-09) is the standard suit-up with more nanites from
 // partway, completed by a burn into ULTRA (rexonance-ultra-burn.js). MAX
 // (owner, 2026-11-12 and 2026-12-09) is the standard suit-up, burnt by green
 // fire and blown apart into MAX (rexonance-max-blast.js).
 import { createRexonanceMaxBlast } from "./rexonance-max-blast.js";
+import { PRISM_CLASP, prismBurn } from "./rexonance-prism-driver.js";
 import { createRexonanceUltraBurn } from "./rexonance-ultra-burn.js";
 import { ULTRA_INRUSH, createRexonanceUltraInrush, ultraInrushGain } from "./rexonance-ultra-inrush.js";
 
@@ -61,10 +62,25 @@ export function rexonanceLanding(form, x, y, coreX, coreY) {
 export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
   const { width: w, height: h } = size;
   const wide = w + pad * 2;
+  const prism = prismBurn(size);
+  const prismCore = [prism.left + prism.core[0], prism.core[1]];
+  // The clasp is part of HIGH itself. Keep it mounted while the rest of
+  // that same painting forms, without a second, differently placed buckle.
+  const clasp = PRISM_CLASP.map(([x, y]) => [prism.left + x * prism.size.width / 1024, y * h / 1475]);
+  function drawClasp(ctx, art) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(clasp[0][0], clasp[0][1]);
+    for (let i = 1; i < clasp.length; i++) ctx.lineTo(clasp[i][0], clasp[i][1]);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(art, prism.left, 0, prism.size.width, h);
+    ctx.restore();
+  }
   // The entry canvas's reach about the figure (figure px): whence the inrush.
   const INRUSH_BOUNDS = new Float32Array([-pad, -h * 0.05, w + pad, h * 1.02]);
   // …and MAX's blast's (its top: the caller's room above the figure).
-  const BLAST_BOUNDS = new Float32Array([-pad, 0, w + pad, h]);
+  const BLAST_BOUNDS = new Float32Array([-pad - prism.left, 0, w + pad - prism.left, h]);
   const cols = coarse ? 72 : 108,
     rows = Math.ceil((cols * h) / wide);
   const make = (width, height) => Object.assign(doc.createElement("canvas"), { width, height });
@@ -100,7 +116,8 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
     source = target;
     key = staged ? `${form}-standard` : form;
     particles = [];
-    const x0 = form === "excelsior" ? 0 : pad;
+    const x0 = form === "excelsior" ? 0 : pad + prism.left;
+    const origin = form === "excelsior" ? core : prismCore;
     brush.clearRect(0, 0, cols, rows);
     brush.drawImage(target, (x0 * cols) / wide, 0, cols * (1 - (2 * x0) / wide), rows);
     let alpha;
@@ -113,7 +130,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
     for (let i = 0; i < beats.length; i++) {
       const x = (((i % cols) + 0.5) * wide) / cols - pad;
       const y = ((Math.floor(i / cols) + 0.5) * h) / rows;
-      beats[i] = Math.min(0.775, rexonanceLanding(staged ? "standard" : form, x / w, y / h, core[0] / w, core[1] / h));
+      beats[i] = Math.min(0.775, rexonanceLanding(staged ? "standard" : form, x / w, y / h, origin[0] / w, origin[1] / h));
       if (staged) beats[i] = form === "max" ? stagedBuild(MAX_ENTRY.build, beats[i]) : ultraBuild(beats[i]);
       if (alpha && alpha[i * 4 + 3] > 160) sites.push(i);
     }
@@ -142,7 +159,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       inrush = createRexonanceUltraInrush(
         doc,
         landings,
-        core,
+        prismCore,
         coarse ? ULTRA_ENTRY_INRUSH.coarse : ULTRA_ENTRY_INRUSH.fine,
       );
     }
@@ -164,7 +181,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
   }
   return {
     draw(ctx, p, form, under, driver, target, standard = null, room = 0) {
-      const left = form === "excelsior" ? -pad : 0;
+      const left = form === "excelsior" ? -pad : prism.left;
       const width = w - left * 2;
       if (target && p >= 0.86) {
         ctx.drawImage(target, left, 0, width, h);
@@ -172,7 +189,8 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       }
       if (!target || !brush || !coating || !wearer || !pixels) {
         ctx.drawImage(under, 0, 0, w, h);
-        if (driver) ctx.drawImage(driver, 0, 0, w, h);
+        if (standard && form !== "excelsior") drawClasp(ctx, standard);
+        else if (driver) ctx.drawImage(driver, 0, 0, w, h);
         return;
       }
       // ULTRA or MAX with the standard suit's art in hand: the standard
@@ -187,10 +205,10 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
         // (The burn reads the two suits on this registration frame, not on
         // its own first one.)
         if (staged && target && form === "ultra") {
-          burn ??= createRexonanceUltraBurn(doc, size, core, coarse);
+          burn ??= createRexonanceUltraBurn(doc, prism.size, prism.core, coarse);
           burn.prepare(standard, target);
         } else if (staged && target) {
-          blast ??= createRexonanceMaxBlast(doc, size, core, coarse);
+          blast ??= createRexonanceMaxBlast(doc, prism.size, prism.core, coarse);
           blast.prepare(standard, target);
         }
       }
@@ -199,7 +217,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       brush.putImageData(pixels, 0, 0);
       wearer.clearRect(0, 0, wide, h);
       wearer.drawImage(under, pad, 0, w, h);
-      if (driver) wearer.drawImage(driver, pad, 0, w, h);
+      if (driver && !staged) wearer.drawImage(driver, pad, 0, w, h);
       wearer.globalCompositeOperation = "destination-out";
       wearer.drawImage(mask, 0, 0, wide, h);
       wearer.globalCompositeOperation = "source-over";
@@ -210,6 +228,7 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       coating.globalCompositeOperation = "source-over";
       ctx.drawImage(body, -pad, 0);
       ctx.drawImage(plate, -pad, 0);
+      if (staged && p < (form === "max" ? MAX_ENTRY : ULTRA_ENTRY).build[1]) drawClasp(ctx, standard);
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       const settle = 1 - smooth((p - 0.79) / 0.07);
@@ -271,9 +290,11 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
         const [from, to] = MAX_ENTRY.blast;
         const u = (p - from) / (to - from);
         if (u <= 0) return;
-        blast ??= createRexonanceMaxBlast(doc, size, core, coarse);
+        ctx.save();
+        ctx.translate(prism.left, 0);
         BLAST_BOUNDS[1] = -room;
         blast.draw(ctx, Math.min(1, u), standard, target, p * 3.1, BLAST_BOUNDS);
+        ctx.restore();
         return;
       }
       // The swarm pouring in from beyond the frame and out of the reactor.
@@ -285,8 +306,10 @@ export function createRexonanceDirectAssembly(doc, size, core, pad, coarse) {
       const [from, to] = ULTRA_ENTRY.burn;
       const u = (p - from) / (to - from);
       if (u <= 0) return;
-      burn ??= createRexonanceUltraBurn(doc, size, core, coarse);
+      ctx.save();
+      ctx.translate(prism.left, 0);
       burn.draw(ctx, Math.min(1, u), standard, target, p * 3.1);
+      ctx.restore();
     },
     dispose() {
       for (const c of [mask, body, plate, ember]) c.width = c.height = 0;

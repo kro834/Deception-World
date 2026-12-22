@@ -480,7 +480,7 @@ test("the scroll burns inside the form beat and is out before the exact ULTRA ar
   // Long enough to be seen at a reading scroll: over a twentieth of the run.
   assert.ok(ULTRA_SCROLL_BURN[1] - ULTRA_SCROLL_BURN[0] >= 0.05);
   const scene = read("src/lib/rexonance-resonance.js");
-  assert.match(scene, /createRexonanceUltraBurn\(document, config\.size, config\.core, coarse\.matches\)/);
+  assert.match(scene, /createRexonanceUltraBurn\(document, burnSize, burnCore, coarse\.matches\)/);
   // (MAX's exact art lands the same way: rexonance-max-blast.test.mjs.)
   assert.match(scene, /const finalArt = ultraArt \?\? maxArt;/);
   // (`turn`: where the change stands, on the page's own clock for it.)

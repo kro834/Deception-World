@@ -18,7 +18,7 @@ import {
 import { entryCanonicalTime, entryFlamePhase, naniteFlameEnvelope } from "@/lib/rexonance-ignition.js";
 import { scrollFlamePhase } from "@/lib/rexonance-field/field-clock.js";
 import { drawBodyFlame, drawNaniteFlame } from "@/lib/rexonance-flame.js";
-import { REXONANCE_PRISM_ARRIVAL } from "@/lib/rexonance-prism-driver.js";
+import { PRISM_WIDTH, REXONANCE_PRISM_ARRIVAL, REXONANCE_PRISM_FIGURE } from "@/lib/rexonance-prism-driver.js";
 import { prismPoint } from "@/lib/rexonance-prism";
 import {
   SURGE_GROUPS,
@@ -325,7 +325,7 @@ type FormBurstPlay = NonNullable<
 >;
 const formFigure = (form: string) =>
   form === "standard"
-    ? REXONANCE_SUIT_FIGURE
+    ? REXONANCE_PRISM_FIGURE
     : form === "max" || form === "ultra"
       ? REXONANCE_FORM_FIGURES[form]
       : null;
@@ -1248,10 +1248,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       for (const form of forms) {
         const source = formFigure(form);
         if (!source || formArt.has(form)) continue;
-        // The crescendo's detached image stays on the standard suit even
-        // as the runway's own still changes with the picker.
-        if (form === "standard" && standard?.complete && standard.naturalWidth > 0) {
-          formArt.set(form, standard);
+        // Only the mounted print shares the coloured figures' exact pose.
+        if (form === "standard" && finish?.complete && finish.naturalWidth > 0) {
+          formArt.set(form, finish);
           continue;
         }
         formArt.set(form, null);
@@ -1492,9 +1491,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
                   after: front,
                   // The figure's box in the frame (the surge's own measure).
                   art: () => ({
-                    left: scene.view.x,
+                    left: scene.view.x + (REXONANCE_SUIT_SIZE.width - PRISM_WIDTH) * scene.view.scale / 2,
                     top: scene.view.y,
-                    width: REXONANCE_SUIT_SIZE.width * scene.view.scale,
+                    width: PRISM_WIDTH * scene.view.scale,
                     height: REXONANCE_SUIT_SIZE.height * scene.view.scale,
                   }),
                   bleed: { x: 0.55, top: 0.26, bottom: 0.05 },
@@ -1503,11 +1502,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
                   from,
                   to,
                   body: "alpha",
-                  origin: [
-                    REXONANCE_SUIT_MARKS.core[0] / REXONANCE_SUIT_SIZE.width,
-                    REXONANCE_SUIT_MARKS.core[1] / REXONANCE_SUIT_SIZE.height,
-                  ],
-                  unit: REXONANCE_SUIT_SIZE.width / REXONANCE_SUIT_SIZE.height,
+                  origin: [0.5, 367 / 1475],
+                  unit: PRISM_WIDTH / REXONANCE_SUIT_SIZE.height,
                 })
               : null;
           if (play && kind) {
@@ -1550,13 +1546,15 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       }
       // A replay peels the same print back to its driver. Its reverse uses
       // the established 1600 ms leave; a seek cancels it on this very frame.
-      const standardPrint = form === "standard" && !bursting;
+      // Leave the common print in place until the scene has both burn
+      // paintings decoded. Seeking back uncovers that same print immediately.
+      const standardPrint = form !== "excelsior" && !bursting;
       const printQ = leaving && grown
         ? 0.85 * Math.max(0, 1 - leave.ms / grown.lib.SKIN_RETRACT_MS)
         : q;
       if (!standardPrint) growth?.hide();
       const printing = standardPrint && Boolean(growth?.draw(printQ));
-      const sagaFlow = form === "standard" && !leaving && !bursting;
+      const sagaFlow = standardPrint && !leaving && !("rznPrismBurn" in runway.dataset);
       const clock = sagaFlow ? grown?.lib.SKIN_PRISM : grown?.lib.SKIN_SCROLL;
       const field = (printing && grown && growth?.field(grown)) || (sagaFlow ? grown?.prism : grown?.field);
       if (field && clock && skinLive) syncSwarmClock(field, clock);
@@ -1604,7 +1602,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         lastDraw = now;
         engine.draw(frame, sagaFlow);
         const surfaces = engine.layers();
-        if (printing && surfaces && !leaving)
+        if (printing && surfaces && sagaFlow)
           prismFlame(surfaces, scrollFlamePhase(q), direct ? q * 12 : now / 1000);
         const rushGain = form === "ultra" && !leaving ? ultraInrushGain(q) : 0;
         if (grown && growing && skinCanvas && field && clock) {
@@ -1822,7 +1820,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       if (gone || broken) return;
       // The stage itself persists when the reader changes form. The
       // standard form owns its print, including pending loads and samples.
-      const surface = !reducedMotion() && runway.dataset.form === "standard"
+      const surface = !reducedMotion() && runway.dataset.form !== "excelsior"
         ? layerBox.querySelector<HTMLCanvasElement>(":scope > canvas.rx-prism-growth")
         : null;
       if (surface !== (growth?.canvas ?? null)) {
@@ -1846,6 +1844,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     });
     intersection.observe(runway);
     const state = new MutationObserver(() => {
+      redraw = true;
       driver = findDriver();
       finish = findFinish();
       // Read the previous painting before the engine draws the new pick.
@@ -1857,7 +1856,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       ) formOn = "standard";
       sync();
     });
-    state.observe(runway, { attributes: true, attributeFilter: ["data-rzn-state", "data-form"] });
+    state.observe(runway, { attributes: true, attributeFilter: ["data-rzn-state", "data-form", "data-rzn-prism-burn"] });
     sync();
     const relayout = () => {
       size = "";

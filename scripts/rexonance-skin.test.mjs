@@ -507,7 +507,7 @@ test("each HUD label lights when the front reaches the part it names", () => {
   // shared engine reads the page's marks while the skin is live over it,
   // and its own (each part's last tile) otherwise and on every other page.
   const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
-  assert.match(page, /hudParts: \(runway\) => "rznSkin" in runway\.dataset\s*\? runway\.dataset\.form === "standard" \? PRISM_PARTS : SKIN_SCROLL_PARTS\s*: null,/);
+  assert.match(page, /hudParts: \(runway\) => "rznSkin" in runway\.dataset\s*\? runway\.dataset\.form === "excelsior" \? SKIN_SCROLL_PARTS : PRISM_PARTS\s*: null,/);
   const engine = read("src/lib/rexonance-resonance.js");
   assert.match(engine, /const hudPartsOf = typeof config\.hudParts === "function" \? config\.hudParts : null;/);
   assert.match(engine, /const partAt = hudPartsOf\?\.\(runway\) \?\? null;/);
@@ -692,7 +692,7 @@ test("the retract plays where the suit leaves; a plain scroll back stays the bui
     surge,
     /const step = leave\.step\(\s*now,\s*target,\s*!retracting \|\| skinLive,\s*retracting && grown \? grown\.lib\.SKIN_RETRACT_MS : Number\.POSITIVE_INFINITY,\s*slack,\s*\);/,
   );
-  assert.match(surge, /const sagaFlow = form === "standard" && !leaving && !bursting;/);
+  assert.match(surge, /const sagaFlow = standardPrint && !leaving && !\("rznPrismBurn" in runway\.dataset\);/);
   assert.match(surge, /const clock = sagaFlow \? grown\?\.lib\.SKIN_PRISM : grown\?\.lib\.SKIN_SCROLL;/);
   assert.match(surge, /const field = \(printing && grown && growth\?\.field\(grown\)\) \|\| \(sagaFlow \? grown\?\.prism : grown\?\.field\);/);
   assert.match(surge, /const printQ = leaving && grown\s*\? 0\.85 \* Math\.max\(0, 1 - leave\.ms \/ grown\.lib\.SKIN_RETRACT_MS\)\s*: q;/);
@@ -905,7 +905,7 @@ test("the skin takes over only when it and the nanite engine are ready, and hand
   const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
   assert.match(
     page,
-    /<canvas className="rzn-canvas" width=\{0\} height=\{0\} \/>\s*<ScrollSkinCanvas \/>\s*\{stage === "standard" && <RexonanceDriver \/>\}\s*<ScrollSurgeCanvas layer="front" \/>/,
+    /<canvas className="rzn-canvas" width=\{0\} height=\{0\} \/>\s*<ScrollSkinCanvas \/>\s*\{stage !== "excelsior" && <RexonanceDriver \/>\}\s*<ScrollSurgeCanvas layer="front" \/>/,
   );
   // The driver is on the body, finished, throughout: the skin's own base
   // carries it in the scroll scene, the DOM plate in the call.

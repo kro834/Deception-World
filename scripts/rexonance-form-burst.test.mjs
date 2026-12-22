@@ -1,3 +1,4 @@
+import { PRISM_FORMS, REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
 // Rexonance's form burst (owner, 2026-11-12): MAX is burned by green fire and
 // explodes apart; ULTRA explodes apart and takes in a mass of nanomachines as
 // it does (src/lib/rexonance-form-burst.ts, its stage and its loader; the 03
@@ -679,7 +680,7 @@ test("the body's field: the body, the air about it, and the lift above it", () =
    切り替えた時に肩などのパーツが変わらない」): the field is the union of the
    two forms' bodies, so the old form's parts burn or break and the new
    form's — ULTRA's pauldrons, horns and ribbons — are built by the front. */
-const FIELD = { w: 57, h: 104 };
+const FIELD = { w: 72, h: 104 };
 const alphaOf = async (path) => {
   const { data } = await sharp(`${root}public${path}`)
     .ensureAlpha()
@@ -692,11 +693,11 @@ const alphaOf = async (path) => {
 };
 test("the runway's field covers each form's alpha: the union of the old form's and the new's", async () => {
   const forms = {
-    standard: await alphaOf("/rexonance-suit-20261023/figure.webp"),
-    max: await alphaOf("/rexonance-forms-20261011/max.webp"),
-    ultra: await alphaOf("/rexonance-forms-20261011/ultra.webp"),
+    standard: await alphaOf(REXONANCE_PRISM_FIGURE),
+    max: await alphaOf(PRISM_FORMS.max),
+    ultra: await alphaOf(PRISM_FORMS.ultra),
   };
-  for (const [a, b] of [["standard", "ultra"], ["max", "ultra"], ["standard", "max"], ["ultra", "standard"], ["ultra", "max"]]) {
+  for (const [a, b] of [["standard", "ultra"], ["max", "ultra"], ["standard", "max"], ["ultra", "standard"], ["ultra", "max"], ["max", "standard"]]) {
     const { bytes } = bakeFormBurstField(unionCover(forms[a], forms[b]), FIELD.w, FIELD.h, FIELD.w);
     for (const form of [a, b])
       for (let n = 0; n < forms[form].length; n += 1)
