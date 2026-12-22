@@ -36,6 +36,7 @@ export function mountSurge({
   form = "ultra", q = 0.5, direct = false, webgl = true, fail = () => false,
   formBurst = { stage: null, load: async () => null },
   budget = skin.skinBudget(), scale = 0.5, ratio = 2, level = 0, skinReady, prism,
+  printed = (form) => form === "standard",
 } = {}) {
   const stats = { draws: 0, reads: 0, steps: 0, counts: [], sprites: [] };
   const images = {};
@@ -86,7 +87,7 @@ export function mountSurge({
     classList: { contains: (name) => name === "lab-viewport" && direct },
     getBoundingClientRect: scene.getBoundingClientRect,
     querySelector(name) {
-      if (name.includes("rx-prism-growth")) return prism && dataset.form === "standard" ? surface : null;
+      if (name.includes("rx-prism-growth")) return prism && printed(dataset.form) ? surface : null;
       if (name.includes("rx-prism-finish")) return prism ? art : null;
       return name.includes("is-skin") ? { querySelector: () => canvas } : scene;
     },
@@ -115,6 +116,7 @@ export function mountSurge({
       target[key] = value;
       if (key === "form") mutation("data-form");
       if (key === "rznState") mutation("data-rzn-state");
+      if (key === "rznPrismBurn") mutation("data-rzn-prism-burn");
       return true;
     },
   });

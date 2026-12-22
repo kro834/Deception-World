@@ -1225,6 +1225,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           if (classicShown === "") for (const element of classicLayers()) element.style.transition = "";
         });
     };
+    /** The scene has the figure (MAX's and ULTRA's change, and their art):
+     * the print is hidden by its flag, wherever this layer's own playhead is. */
+    const burning = () => "rznPrismBurn" in runway.dataset;
     // The form burst: its play, the pictures it needs, and the form whose
     // art the scene's end now shows ("": not yet known).
     let burst: { play: FormBurstPlay; from: string; to: string; leaving: number } | null = null;
@@ -1617,7 +1620,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
               height: `${REXONANCE_SUIT_SIZE.height * view.scale}px`,
             });
           }
-          if (printing) showClassic(leaving || q < 0.9 ? 0 : 1);
+          if (printing) showClassic(leaving || (q < 0.9 && !burning()) ? 0 : 1);
           else {
             const view = engine.view;
             grown.renderer.resize(
@@ -1683,7 +1686,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             surfaces.front.globalCompositeOperation = "source-over";
           } else if (grown.cells.live) grown.cells.clear();
           if (!surfaces) grown.more?.clear();
-        } else if (printing && q < 0.9) showClassic(0);
+        } else if (printing && q < 0.9 && !burning()) showClassic(0);
         else if (bursting) showClassic(0);
         else showClassic(1);
         // A lost context keeps its original inrush. If WebGL was refused,
@@ -1845,6 +1848,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     intersection.observe(runway);
     const state = new MutationObserver(() => {
       redraw = true;
+      // Handed over in this very frame: never one frame without a figure.
+      if (burning() && !burst && !leave.active) showClassic(1);
       driver = findDriver();
       finish = findFinish();
       // Read the previous painting before the engine draws the new pick.
