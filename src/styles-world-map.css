@@ -201,19 +201,15 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   -webkit-text-fill-color: inherit;
 }
 
-/* So does the ring of a visitor sent here by the skip link. */
-.wm-title:has(> h1:focus-visible) {
+/* The skip link lands on the name: its ring clears the line under or beside it. */
+.wm-page .wm-title > h1:focus-visible {
   outline: 2px solid var(--cyan);
-  outline-offset: 4px;
+  outline-offset: 1px;
 }
 
-.wm-title:has(> h1[data-skip-mark="true"]) {
+.wm-page .wm-title > h1[data-skip-mark="true"] {
   outline: 2px solid rgb(255 240 181 / 80%);
-  outline-offset: 8px;
-}
-
-.wm-page .wm-title:has(> h1:is(:focus-visible, [data-skip-mark="true"])) > h1 {
-  outline: none;
+  outline-offset: 1px;
 }
 
 .wm-title > span {
