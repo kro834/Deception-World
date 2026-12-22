@@ -107,11 +107,16 @@ export function observeCommandDeckLead(image: HTMLImageElement) {
   };
 }
 
+// World's three prints, by their pixel size: only that scene has the taller
+// bay on upright phones.
+const WORLD_PRINTS = ["1024x1536", "1672x941", "960x1280"];
+
 // The aperture is bounded by both the column width and the height of the
 // projection bay in styles-command-deck-works.css. Account for both so a
 // portrait on a phone does not request the same width as a landscape print.
 export function commandDeckArtworkSizes(width: number, height: number) {
   const ratio = width / height;
+  const worldPrint = WORLD_PRINTS.includes(`${width}x${height}`);
   const px = (value: number) => `${Math.ceil(value * ratio)}px`;
   // Chromium's mobile preload scanner can overestimate svh before layout and
   // fetch a larger candidate too. Once laid out, svh is already at most vh.
@@ -120,10 +125,31 @@ export function commandDeckArtworkSizes(width: number, height: number) {
     return `min(${scaled}svh, ${scaled}vh)`;
   };
   const withReserve = (reserve: number) => `calc(${svh(100)} - ${px(reserve)})`;
+  const bay = (reserve: number, most: number) => `clamp(${px(145)}, ${withReserve(reserve)}, ${px(most)})`;
+  // World's taller bay, branch for branch with the stylesheet: the old height,
+  // or the new one up to a cap that only sharp, tall screens lift. The column
+  // is named exactly, since the landscape print can fill it: 12px gutters up
+  // to 374px, then 4vw.
+  const taller = !worldPrint
+    ? []
+    : ([
+        [359, "calc(100vw - 24px)", 583, 570],
+        [374, "calc(100vw - 24px)", 556, 477],
+        [479, "92vw", 556, 477],
+      ] as const).flatMap(([narrow, column, before, after]) =>
+        [
+          [" and (min-resolution: 2.6dppx)", `max(${px(192)}, calc(${svh(3900)} - ${px(30264)}))`],
+          ["", px(192)],
+        ].map(
+          ([sharp, cap]) =>
+            `(max-width: ${narrow}px) and (orientation: portrait)${sharp} min(${column}, max(${bay(before, 325)}, min(${cap}, ${bay(after, 360)})))`,
+        ),
+      );
   return [
     `(min-width: 560px) and (orientation: landscape) and (max-height: 500px) min(44vw, clamp(${px(96)}, ${svh(32)}, ${px(150)}))`,
-    `(max-width: 359px) and (orientation: portrait) min(90vw, clamp(${px(145)}, ${withReserve(583)}, ${px(325)}))`,
-    `(max-width: 659px) min(90vw, clamp(${px(145)}, ${withReserve(556)}, ${px(325)}))`,
+    ...taller,
+    `(max-width: 359px) and (orientation: portrait) min(90vw, ${bay(583, 325)})`,
+    `(max-width: 659px) min(90vw, ${bay(556, 325)})`,
     `min(46vw, clamp(${px(240)}, ${svh(56)}, ${px(570)}))`,
   ].join(", ");
 }
