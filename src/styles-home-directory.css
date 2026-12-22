@@ -418,9 +418,10 @@
   font-size: clamp(23px, 3vw, 48px);
 }
 
-/* The canvas projection stays under the tile's shade. */
+/* The canvas projection wrote the page's title over the gallery's picture.
+   Without a box it never comes near, so its code is not fetched either. */
 .command-deck-destinations .command-deck-html-projection {
-  z-index: 0;
+  display: none;
 }
 
 .command-deck-destinations svg {

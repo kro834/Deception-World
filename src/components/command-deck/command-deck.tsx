@@ -678,7 +678,7 @@ function takeKeyboardViewSwitch(view: "title" | "dashboard") {
 
 /** The eight riders. A dossier opened from the keyboard gives focus back to
  * its rider on return within the same tab. */
-function RiderWall({ children }: { children: ReactNode }) {
+function RiderWall({ children, chain }: { children: ReactNode; chain: boolean }) {
   const router = useRouter();
   const wall = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -705,6 +705,7 @@ function RiderWall({ children }: { children: ReactNode }) {
       className="command-deck-riders"
       id="command-deck-riders"
       aria-labelledby="command-deck-riders-title"
+      data-ring-chain={chain ? undefined : "off"}
       onClickCapture={(event) => {
         if (event.detail || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
@@ -1494,10 +1495,15 @@ export function CommandDeck({
         </nav>
 
         {/* One wall of eight: サーガ takes four places of twelve, the other
-            seven and すべて見る one each, so the module fills on any screen. */}
-        <RiderWall>
+            seven and すべて見る one each, so the module fills on any screen.
+            They arrive one after another on the same chain as the exhibits. */}
+        <RiderWall chain={interactive}>
           <h2 id="command-deck-riders-title">ライダーを選ぶ</h2>
-          <nav aria-label="ライダーショートカット" className="command-deck-rider-wall">
+          <nav
+            aria-label="ライダーショートカット"
+            className="command-deck-rider-wall"
+            data-ring-open=""
+          >
             {RIDERS.map(([id, name]) => {
               const { source, variants } = LAUNCHER_TILE_IMAGES[`/riders/${id}`];
               return (
