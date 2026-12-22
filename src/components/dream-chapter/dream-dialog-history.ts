@@ -50,7 +50,7 @@ function usable(history: Partial<DreamHistory> | undefined): history is DreamHis
   );
 }
 
-type RenderedEvent = { toLocation?: { state?: unknown } } | undefined;
+type RenderedEvent = { toLocation?: { href?: string; state?: unknown } } | undefined;
 
 let holdRelease: (() => void) | null = null;
 /**
@@ -58,7 +58,10 @@ let holdRelease: (() => void) | null = null;
  * rendered: the first render whose entry `arrived` accepts. An unrelated
  * render that lands before the browser's popstate must not end it early.
  */
-function holdRouterScroll(router: RouterLike, arrived: (token: string | null) => boolean) {
+function holdRouterScroll(
+  router: RouterLike,
+  arrived: (token: string | null) => boolean,
+) {
   holdRelease?.();
   const root = document.documentElement;
   root.setAttribute(DREAM_DIALOG_HISTORY_HOLD, "");
@@ -83,6 +86,87 @@ type RouterLike = {
   subscribe?: (event: "onRendered", listener: (event: RenderedEvent) => void) => () => void;
 };
 
+type DialogReturn = {
+  router: RouterLike;
+  ready: Promise<boolean>;
+  matches: (location: DreamHistory["location"]) => boolean;
+  applies: () => boolean;
+  finish: (allowReentry: boolean) => void;
+};
+
+let dialogReturn: DialogReturn | null = null;
+const DIALOG_REENTRY_TIMEOUT_MS = 5000;
+
+/** A reader may request the room again while its previous entry is closing. */
+export function readDreamDialogReturn(router: RouterLike) {
+  if (dialogReturn?.router !== router) return null;
+  if (!dialogReturn.applies()) dialogReturn = null;
+  return dialogReturn;
+}
+
+// TanStack can re-encode a query when it publishes onRendered. Keep the
+// path and fragment byte-for-byte and preserve parameter order and duplicates.
+function normalizeRenderedSearch(href: string) {
+  const start = href.indexOf("?");
+  const hash = href.indexOf("#");
+  if (start < 0 || (hash >= 0 && hash < start)) return href;
+  const end = hash < 0 ? href.length : hash;
+  const query = new URLSearchParams(href.slice(start, end));
+  return href.slice(0, start + 1) + query.toString() + href.slice(end);
+}
+
+function rememberDialogReturn(
+  router: RouterLike,
+  history: DreamHistory,
+  token: string,
+  key: unknown,
+) {
+  dialogReturn?.finish(false);
+  const source = history.location;
+  let resolve!: (allowReentry: boolean) => void;
+  const ready = new Promise<boolean>((done) => { resolve = done; });
+  let finished = false;
+  const holdingOldEntry = () =>
+    entryToken(history) === token && history.location.href === source.href;
+  const visit: DialogReturn = {
+    router,
+    ready,
+    matches: ({ href, state }) =>
+      href === source.href &&
+      state.__TSR_index === source.state.__TSR_index - 1 &&
+      !(ENTRY_KEY in state) &&
+      (key === undefined || state.__TSR_key === key),
+    // An expired request may be retried once the obsolete copy is gone.
+    applies: () => !finished || holdingOldEntry(),
+    finish: (allowReentry) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      stopHistory?.();
+      stopRender?.();
+      if (dialogReturn === visit && (allowReentry || !holdingOldEntry())) dialogReturn = null;
+      resolve(allowReentry);
+    },
+  };
+  const timer = setTimeout(() => visit.finish(false), DIALOG_REENTRY_TIMEOUT_MS);
+  const stopHistory = history.subscribe?.(() => {
+    if (!holdingOldEntry() && !visit.matches(history.location)) visit.finish(false);
+  });
+  const stopRender = router.subscribe?.("onRendered", (event) => {
+    const state = event?.toLocation?.state as DreamHistory["location"]["state"] | undefined;
+    if (!state || !visit.matches(history.location) || !visit.matches({ ...history.location, state }))
+      return;
+    const href = event?.toLocation?.href;
+    if (
+      href === source.href ||
+      (typeof key === "string" && href !== undefined &&
+        normalizeRenderedSearch(href) === normalizeRenderedSearch(source.href))
+    ) visit.finish(true);
+  });
+  dialogReturn = visit;
+  return visit;
+}
+
 /**
  * Claim the dialog entry before the scroll lock freezes the page: the router
  * files the reader's offset for the entry beneath as this push leaves it.
@@ -93,6 +177,7 @@ export function claimDreamDialogEntry(router: RouterLike) {
   const history = router.history;
   if (!usable(history)) return () => {};
   claims += 1;
+  if (releaseTimer !== undefined) dialogReturn?.finish(true);
   clearTimeout(releaseTimer);
   releaseTimer = undefined;
   const current = entryToken(history);
@@ -128,13 +213,25 @@ export function claimDreamDialogEntry(router: RouterLike) {
     clearTimeout(releaseTimer);
     // A dossier that opens another in its place releases and claims within
     // one commit; only a release nothing takes over again steps back.
+    const returning = claims === 0 && token && entryToken(history) === token
+      ? rememberDialogReturn(router, history, token, pushedFrom.get(token))
+      : null;
     releaseTimer = setTimeout(() => {
       releaseTimer = undefined;
-      if (claims > 0 || !token || ownToken !== token) return;
+      if (!token || claims > 0 || ownToken !== token) {
+        returning?.finish(false);
+        return;
+      }
       ownToken = null;
       closedTokens.add(token);
-      if (entryToken(history) !== token) return; // Back already left it.
-      holdRouterScroll(router, (arrived) => arrived !== token);
+      if (entryToken(history) !== token) {
+        if (!returning?.matches(history.location)) returning?.finish(false);
+        return;
+      }
+      holdRouterScroll(
+        router,
+        (arrived) => arrived !== token && entryToken(history) !== token,
+      );
       history.back();
     }, 0);
   };

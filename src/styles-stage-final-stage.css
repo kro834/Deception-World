@@ -349,26 +349,26 @@ html[data-family="special"]
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.fst-page
     > .fst-hero
     .fst-hero-logo
-    > .rxs-orbit-a {
+    > .rxs-orbit-a:not([inert], [inert] *) {
     animation: dxs-fst-iris-a 720ms var(--fsc-project, cubic-bezier(0.16, 1, 0.3, 1))
       var(--fsc-delay, 120ms) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-loading]
-    ):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+      [data-dialog-open]
+    )
     body
     .rxs-page.rxs-page.fst-page
     > .fst-hero
     .fst-hero-logo
-    > .rxs-orbit-b {
+    > .rxs-orbit-b:not([inert], [inert] *) {
     animation: dxs-fst-iris-b 720ms var(--fsc-project, cubic-bezier(0.16, 1, 0.3, 1))
       var(--fsc-delay, 120ms) both;
   }
@@ -1293,13 +1293,13 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-footer > a.r
    arrived; it lifts over the first half of the card's entry instead. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-loading]
-      ):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-loading]):not(
+        [data-dialog-open]
+      )
       body
       .rxs-page.rxs-page.fst-page[data-motion-ready="true"]
       > #riders
-      .fst-pickup-visual::before {
+      .fst-pickup-visual:not([inert], [inert] *)::before {
       animation-range: entry 6% entry 50%;
     }
   }

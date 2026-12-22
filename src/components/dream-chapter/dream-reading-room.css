@@ -479,6 +479,11 @@
      anchor measurement, so typography changes must be wholly synchronous. */
   transition: none !important;
 }
+.dream-reading-room .dream-scene-reference p[data-dream-source-kind="person"],
+.dream-reading-room :is([data-room-paragraph], #dream-room-ciel-overview-1) :is(dw-t, dw-u) {
+  /* Inherited type changes must reach the phrase runs in the same layout. */
+  transition: none !important;
+}
 .dream-reading-paragraph-number {
   display: inline-flex;
   align-items: center;
@@ -583,10 +588,12 @@
     radial-gradient(ellipse 62% 48% at 88% 92%, rgb(206 168 106 / 20%), transparent 70%),
     linear-gradient(168deg, #faf3e6 0%, var(--room-paper) 54%, #ede0c8 100%);
 }
-.dream-reading-room[data-size="large"] .dream-reading-paper > [data-room-paragraph] {
+.dream-reading-room[data-size="large"] .dream-reading-paper > [data-room-paragraph],
+.dream-reading-room[data-size="large"] .dream-scene-reference p[data-dream-source-kind="person"] {
   font-size: 21px;
 }
-.dream-reading-room[data-spacing="comfortable"] .dream-reading-paper > [data-room-paragraph] {
+.dream-reading-room[data-spacing="comfortable"] .dream-reading-paper > [data-room-paragraph],
+.dream-reading-room[data-spacing="comfortable"] .dream-scene-reference p[data-dream-source-kind="person"] {
   line-height: 2.7;
 }
 .dream-reading-paper > footer {

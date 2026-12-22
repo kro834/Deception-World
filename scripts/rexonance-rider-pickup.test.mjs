@@ -43,7 +43,7 @@ const reconstructedPickup = readParts("src/components/world/manager-stub.tsx");
 const reconstructedHome = readParts("src/components/world/world-home.tsx");
 
 const assets = [
-  "rider-rexonance-saga-pickup-20260922.webp",
+  "rider-rexonance-saga-pickup-20261221.webp",
   "weapon-realm-slayer-mark-vi.jpeg",
   "weapon-realm-slayer-mark-xiv.jpeg",
   "weapon-axis-raker-mark-vii-arcs.jpeg",
@@ -133,10 +133,10 @@ test("Eight Riders uses the supplied Rexonance portrait for Saga", () => {
   for (const source of [worldHome, reconstructedHome]) {
     assert.match(
       source,
-      /id: "saga"[\s\S]*?img: "\/rider-saga-rexonance-thumbnail-20260827\.jpeg"/,
+      /id: "saga"[\s\S]*?img: "\/rider-saga-world-portrait-20261220\.jpeg"/,
     );
   }
-  const asset = new URL("../public/rider-saga-rexonance-thumbnail-20260827.jpeg", import.meta.url);
+  const asset = new URL("../public/rider-saga-world-portrait-20261220.jpeg", import.meta.url);
   const bytes = readFileSync(asset);
   assert.equal(bytes[0], 0xff);
   assert.equal(bytes[1], 0xd8);
@@ -197,6 +197,6 @@ test("generated and reconstructable source retain the Rexonance feature markers"
   for (const source of [reconstructedRider, reconstructedPickup]) {
     assert.match(source, /rexonance/i);
   }
-  assert.match(reconstructedRider, /rider-rexonance-saga-pickup-20260922\.webp/);
+  assert.match(reconstructedRider, /rider-rexonance-saga-pickup-20261221\.webp/);
   assert.match(reconstructedPickup, /<FormGate\b/);
 });

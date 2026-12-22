@@ -16,7 +16,7 @@ import * as reader from "../src/lib/dream-reader-state.js";
 const require = createRequire(import.meta.url);
 const read = (relPath) => readFileSync(new URL(`../${relPath}`, import.meta.url), "utf8");
 
-function createRoomHarness(initialCase = "1") {
+function createRoomHarness(initialCase = "1", document) {
   const states = [];
   let cursor = 0;
   let activeReact = React;
@@ -54,6 +54,8 @@ function createRoomHarness(initialCase = "1") {
   const context = createContext({
     exports,
     window,
+    document,
+    getComputedStyle: () => ({ visibility: "visible" }),
     Event,
     localStorage: window.localStorage,
     require(specifier) {
@@ -250,6 +252,43 @@ test("CASE 0 opens the same full-size Ciel print as the dossier only on request"
   assert.equal(props.alt, ciel.portraitAlt);
   assert.equal(props.srcSet, "/dream-chapter-ciel-delivery.webp");
   assert.deepEqual([props.width, props.height], [1022, 1539]);
+});
+
+test("Tab leaves closed reading settings even when their hidden controls still have layout boxes", () => {
+  const document = { activeElement: null };
+  const harness = createRoomHarness("0", document);
+  const keydown = harness.render().tree.props.onKeyDown;
+  let open = false;
+  const control = (inSettings = false) => ({
+    getClientRects: () => [{}],
+    closest: (selector) =>
+      selector === "details:not([open]) > :not(summary)" && inSettings && !open ? {} : null,
+    focus() {
+      if (!inSettings || open) document.activeElement = this;
+    },
+  });
+  const [summary, typeSize, spacing, prose] = [control(), control(true), control(true), control()];
+  const tab = (shiftKey = false) => {
+    keydown({
+      key: "Tab",
+      shiftKey,
+      currentTarget: { querySelectorAll: () => [summary, typeSize, spacing, prose] },
+      preventDefault() {},
+    });
+  };
+  summary.focus();
+  tab();
+  assert.equal(document.activeElement, prose);
+  tab(true);
+  assert.equal(document.activeElement, summary);
+  open = true;
+  tab();
+  assert.equal(document.activeElement, typeSize);
+  tab();
+  assert.equal(document.activeElement, spacing);
+  tab();
+  assert.equal(document.activeElement, prose);
+  harness.dispose();
 });
 
 test("DreamReadingRoom sets data-turn-direction='next' | 'prev' across chapter buttons, select and footer pager", () => {

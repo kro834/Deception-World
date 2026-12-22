@@ -389,11 +389,9 @@
             <button
               type="button"
               className="rider-nightmare-dialog-close"
-              data-liquid-pointer="true"
               onClick={closeNightmare}
               aria-label="閉じる"
             >
-              <LiquidPointerGlow />
               <i aria-hidden="true">
                 <UiVectorIcon kind="close" size={18} />
               </i>

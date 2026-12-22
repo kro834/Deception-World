@@ -3,21 +3,59 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, webkit } from "playwright";
-import { checkedUrl } from "./browser-guard.mjs";
+import { localEnvironment, localUrl } from "./harness/runtime.mjs";
 
-const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8586");
+const base = localUrl(process.env.BASE_URL || "http://127.0.0.1:8586");
 const kind = process.env.BROWSER || "chrome";
 assert.ok(["chrome", "chromium", "webkit"].includes(kind), `Unsupported BROWSER=${kind}`);
 const engine = kind === "webkit" ? webkit : chromium;
 const name = kind === "webkit" ? "webkit" : "chrome";
-const output = resolve("output/playwright/dream-major-recovery", name);
+const output = resolve(process.env.OUTPUT_DIR || "output/playwright/dream-major-recovery", name);
 const storageKey = "deception-world:dream-reader:v1";
 const report = { base, browser: name, browserVersion: "", checks: [] };
 await mkdir(output, { recursive: true });
-const browser = await engine.launch(
-  kind === "webkit" ? {} : { channel: process.env.PW_BROWSER_CHANNEL || "chrome" },
-);
+const browser = await engine.launch({
+  env: localEnvironment(),
+  ...(kind === "webkit" ? {} : { channel: process.env.PW_BROWSER_CHANNEL || "chrome" }),
+});
 report.browserVersion = browser.version();
+
+// Page-specific fault injection falls through to this last, read-only rule.
+async function localContext(options) {
+  const context = await browser.newContext({ ...options, serviceWorkers: "block" });
+  await context.routeWebSocket("**/*", (socket) => socket.close());
+  await context.route("**/*", (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== base || !["GET", "HEAD"].includes(request.method()) ||
+        /^\/(?:api|_serverFn|__server)\b/.test(url.pathname)) return route.abort();
+    return route.continue();
+  });
+  return context;
+}
+
+// Use the browser's bounded request wait. If the lazy CSS no longer matches
+// this URL, fail at that action and always let the blocked request go.
+async function holdReadingStyle(page) {
+  const css = "**/*dream-reading-room*.css";
+  const gate = Promise.withResolvers();
+  page.once("close", gate.resolve);
+  await page.route(css, async (route) => {
+    await gate.promise;
+    await route.fallback().catch(() => undefined);
+  });
+  return {
+    releaseStyle: gate.resolve,
+    async activate(action) {
+      try {
+        await Promise.all([page.waitForRequest(css, { timeout: 15000 }), action()]);
+      } catch (error) {
+        gate.resolve();
+        throw error;
+      }
+    },
+  };
+}
 
 async function ready(page) {
   await page.goto(new URL("/dream-chapter", base).href, { waitUntil: "domcontentloaded" });
@@ -52,6 +90,10 @@ async function settled(page) {
 
 async function openRoom(page) {
   await page.locator(".dream-reading-entry button").click();
+  await waitForRoom(page);
+}
+
+async function waitForRoom(page) {
   await page.locator(".dream-reading-room[open]").waitFor({ state: "visible" });
   await page.waitForFunction(
     () => document.activeElement?.getAttribute("aria-label") === "読書室を閉じる",
@@ -81,7 +123,7 @@ try {
   // Denied reader storage must not prevent opening or using the room. The save
   // path should report that persistence is unavailable instead of throwing.
   {
-    const context = await browser.newContext({
+    const context = await localContext({
       viewport: { width: 390, height: 844 },
       reducedMotion: "reduce",
     });
@@ -121,7 +163,7 @@ try {
   // A first dynamic stylesheet failure should be surfaced with a retry path;
   // the second request must load the same lazy room successfully.
   {
-    const context = await browser.newContext({
+    const context = await localContext({
       viewport: { width: 390, height: 844 },
       reducedMotion: "reduce",
     });
@@ -130,10 +172,10 @@ try {
     let styleRequests = 0;
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route("**/*.css", async (route) => {
-      if (!/dream-reading-room/i.test(route.request().url())) return route.continue();
+      if (!/dream-reading-room/i.test(route.request().url())) return route.fallback();
       styleRequests += 1;
       if (styleRequests === 1) return route.abort();
-      return route.continue();
+      return route.fallback();
     });
     await ready(page);
     await page.locator(".dream-reading-entry button").click();
@@ -160,31 +202,17 @@ try {
   // page should remain unlocked and geometrically stable, and resolving the
   // stale import must not mount a dialog after the launcher is gone.
   {
-    const context = await browser.newContext({
+    const context = await localContext({
       viewport: { width: 390, height: 844 },
       reducedMotion: "reduce",
     });
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    let releaseStyle;
-    let interceptStyle;
-    const intercepted = new Promise((resolveRequest) => {
-      interceptStyle = resolveRequest;
-    });
-    const styleGate = new Promise((resolveRequest) => {
-      releaseStyle = resolveRequest;
-    });
-    await page.route("**/*.css", async (route) => {
-      if (!/dream-reading-room/i.test(route.request().url())) return route.continue();
-      interceptStyle();
-      await styleGate;
-      await route.continue().catch(() => undefined);
-    });
+    const { activate, releaseStyle } = await holdReadingStyle(page);
     await ready(page);
     const before = await state(page);
-    await page.locator(".dream-reading-entry button").click();
-    await intercepted;
+    await activate(() => page.locator(".dream-reading-entry button").click());
     await page
       .getByRole("button", { name: "読書室を準備中", exact: false })
       .waitFor({ state: "visible" });
@@ -234,10 +262,130 @@ try {
     await context.close();
   }
 
+  for (const nextAction of ["escape", "case-6"]) {
+    const context = await localContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      const { activate, releaseStyle } = await holdReadingStyle(page);
+      try {
+        await ready(page);
+        const trigger = page.locator(".dream-reading-entry button");
+        await trigger.focus();
+        await activate(() => page.keyboard.press("Enter"));
+        assert.ok(await trigger.isDisabled(), "the room is still loading");
+        if (nextAction === "escape") {
+          await page.keyboard.press("Escape");
+          await page.waitForFunction(() => {
+            const button = document.querySelector(".dream-reading-entry button");
+            return button === document.activeElement && !button.disabled;
+          });
+        } else {
+          await page.locator('#dream-chapter-index a[href="#dream-case-6"]').press("Enter");
+          await page.waitForURL("**#dream-case-6");
+          await page.waitForFunction(() => {
+            const target = document.querySelector("#dream-case-6 > summary");
+            return target?.parentElement?.open && document.activeElement === target;
+          });
+          assert.ok(await trigger.isEnabled(), "the chapter choice cancels the pending room");
+        }
+        releaseStyle();
+        await page.waitForFunction(() => document.querySelector("link[data-dream-reading-style]")?.sheet);
+        await settled(page);
+        assert.equal(await page.locator(".dream-reading-room").count(), 0);
+        if (nextAction === "case-6")
+          assert.equal(new URL(page.url()).hash, "#dream-case-6");
+        await openRoom(page);
+        assert.deepEqual(errors, [], "cancellation and subsequent entry cause no uncaught error");
+        report.checks.push({ scenario: `pending-stylesheet-${nextAction}`, passed: true });
+      } finally {
+        releaseStyle();
+      }
+    } finally {
+      await context.close();
+    }
+  }
+
+  {
+    const context = await localContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+      hasTouch: true,
+    });
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      const chunks = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.route(/dream-reading-room-[^/]+\.js(?:\?|$)/, async (route) => {
+        chunks.push(route.request().url());
+        if (chunks.length === 1) await route.abort();
+        else await route.fallback();
+      });
+      await ready(page);
+      assert.deepEqual(chunks, [], "reading JS waits for an explicit entry");
+      await openRoom(page);
+      assert.equal(chunks.length, 2, "a failed room chunk is fetched again");
+      assert.notEqual(chunks[0], chunks[1], "the second import has a fresh URL");
+      const trigger = page.locator(".dream-reading-entry button");
+      for (const pointer of [page.mouse.click.bind(page.mouse), page.touchscreen.tap.bind(page.touchscreen)]) {
+        await page.keyboard.press("Escape");
+        await page.locator(".dream-reading-room").waitFor({ state: "detached" });
+        const box = await trigger.boundingBox();
+        assert.ok(box && box.y >= 0 && box.y + box.height <= 844, "the opener returns to the viewport");
+        // Use the restored viewport. Locator clicks can scroll this long page
+        // and lay out a previously skipped section during the press.
+        await pointer(box.x + box.width / 2, box.y + box.height / 2);
+        await waitForRoom(page);
+        assert.equal(chunks.length, 2, "immediate reopening keeps the recovered module");
+      }
+      await page.keyboard.press("Escape");
+      await page.locator(".dream-reading-room").waitFor({ state: "detached" });
+      await page.waitForFunction(() => typeof history.state?.dreamDialogEntry !== "string");
+      await openRoom(page);
+      assert.equal(chunks.length, 2, "reopening keeps the recovered module");
+
+      await page.evaluate(() => {
+        const back = history.back;
+        history.back = function () {
+          history.back = back;
+          window.dreamDialogBackRequestedAt = performance.now();
+          window.releaseDreamDialogBackForTest = () => back.call(history);
+        };
+      });
+      await page.keyboard.press("Escape");
+      await page.locator(".dream-reading-room").waitFor({ state: "detached" });
+      await page.waitForFunction(() => typeof window.releaseDreamDialogBackForTest === "function");
+      try {
+        await trigger.press("Enter");
+        assert.ok(await trigger.isDisabled(), "reopening is queued while the old entry closes");
+        assert.equal(await page.locator(".dream-reading-room").count(), 0);
+        await page.waitForFunction(() =>
+          performance.now() - window.dreamDialogBackRequestedAt >= 1100 &&
+          !document.documentElement.hasAttribute("data-dream-dialog-history"),
+        );
+        assert.ok(await trigger.isDisabled(), "re-entry still waits after scroll protection expires");
+        assert.equal(await page.locator(".dream-reading-room").count(), 0);
+      } finally {
+        await page.evaluate(() => window.releaseDreamDialogBackForTest());
+      }
+      await waitForRoom(page);
+      assert.equal(chunks.length, 2, "the request survives the closing entry's Back");
+      assert.deepEqual(errors, [], "a room chunk retry causes no uncaught page error");
+      report.checks.push({ scenario: "room-chunk-retry", passed: true });
+    } finally {
+      await context.close();
+    }
+  }
+
   // Native showModal must keep keyboard focus within the room when tabbing in
   // either direction, including after the focus reaches the last control.
   {
-    const context = await browser.newContext({
+    const context = await localContext({
       viewport: { width: 390, height: 844 },
       reducedMotion: "reduce",
     });

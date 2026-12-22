@@ -9,6 +9,7 @@ import {
   REXONANCE_STAGE_ENTRANCE_DELAY_MS,
 } from "../src/lib/rexonance-stage-call.ts";
 import { REXONANCE_STAGE_DURATION_MS } from "../src/lib/rexonance-calls.ts";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 /* 2026-10-03 rx2: Rexonance, made exceptional — the Premiere edition
    (src/styles-rexonance-premiere.css), the premiere call (additions to
@@ -92,8 +93,10 @@ const callSheet = parse(calls);
 
 const REDUCED = /prefers-reduced-motion:\s*no-preference/;
 // Route-cover gating is local so toggling the shared html flag cannot invalidate this page's subtree.
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const SCROLL_GATE =
-  /^html(?:\[data-ios27-enhanced="true"\])?:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-dialog-open\]\) \.rxs-page\.rxs-page\.rxs-rexonance-page:not\(\[data-route-covered\]\)\[data-motion-ready="true"\]/;
+  /^html(?:\[data-ios27-enhanced="true"\])?:not\(\[data-world-effects="economy"\]\):not\(\[data-dialog-open\]\) \.rxs-page\.rxs-page\.rxs-rexonance-page:not\(\[data-route-covered\]\)\[data-motion-ready="true"\]/;
 const TIME_GATE = /^html:not\(\[data-world-effects="economy"\]\)/;
 const moves = (body) => {
   const animation = declaration(body, "animation") ?? declaration(body, "animation-name");
@@ -248,7 +251,7 @@ test("scroll-linked motion runs on named timelines behind the full gate", () => 
       selector,
     );
     const timelines = splitTopLevel(declaration(body, "animation-timeline"));
-    const hero = /\.rxs-hero-visual img$/.test(selector);
+    const hero = /\.rxs-hero-visual \.rx-hero-portrait$/.test(withoutMenuGate(selector));
     for (const part of splitTopLevel(selector)) {
       if (hero) {
         // The iris joins the motion sheet's recede, the only anonymous view.
@@ -260,7 +263,7 @@ test("scroll-linked motion runs on named timelines behind the full gate", () => 
         assert.match(declaration(body, "animation"), /mx-recede linear both/);
         continue;
       }
-      assert.match(part, SCROLL_GATE, part);
+      assert.ok(SCROLL_GATE.test(part) && menuGated(part), part);
     }
     if (hero) continue;
     for (const timeline of timelines) assert.match(timeline, /^--[\w-]+$/, selector);
@@ -268,7 +271,7 @@ test("scroll-linked motion runs on named timelines behind the full gate", () => 
     assert.equal(declaration(body, "animation"), undefined, selector);
   }
   for (const { selector, body } of sheet.rules.filter(({ body }) => /view-timeline/.test(body))) {
-    for (const part of splitTopLevel(selector)) assert.match(part, SCROLL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(SCROLL_GATE.test(part) && menuGated(part), part);
     assert.match(declaration(body, "view-timeline"), /^--rxp-[\w-]+ block$/);
   }
 });
@@ -289,7 +292,7 @@ test("economy rendering, scroll locks and first paint rest drawn", () => {
   ]) {
     assert.ok(calm.includes(target), target);
   }
-  for (const flag of ["data-side-menu-open", "data-dialog-open"]) {
+  for (const flag of ["data-dialog-open"]) {
     const rest = sheet.rules.find(
       ({ selector, body }) => selector.startsWith(`html[${flag}]`) && body === "animation: none;",
     );
@@ -297,6 +300,19 @@ test("economy rendering, scroll locks and first paint rest drawn", () => {
     for (const part of splitTopLevel(rest.selector))
       assert.match(part, new RegExp(`^html\\[${flag}\\] `));
   }
+  // Owner 2026-12-17 (O5): under the side menu the page rests on the branch
+  // the menu makes inert (:is([inert], [inert] *) on each element), no longer
+  // on html[data-side-menu-open].
+  const menuRest = sheet.rules.find(
+    ({ selector, body }) =>
+      body === "animation: none;" &&
+      splitTopLevel(selector).every(
+        (part) =>
+          part.startsWith("html ") &&
+          part.replace(/::(?:before|after)$/, "").endsWith(":is([inert], [inert] *)"),
+      ),
+  );
+  assert.ok(menuRest, "side menu rest");
   const coveredRest = sheet.rules.find(
     ({ selector, body }) => selector.includes("[data-route-covered]") && body === "animation: none;",
   );
@@ -316,7 +332,7 @@ test("the iOS 27 owners keep their animation; the scan keeps its pinned name", (
     if (!/(?:^|;)\s*animation(?:-name)?\s*:/.test(body)) continue;
     for (const part of splitTopLevel(selector)) {
       assert.doesNotMatch(part, /\.rxs-hero-visual$|\.rxs-section-heading$/, part);
-      if (/\.rxs-stage-scan$/.test(part)) {
+      if (/\.rxs-stage-scan$/.test(withoutMenuGate(part))) {
         assert.equal(declaration(body, "animation"), undefined, part);
         assert.equal(declaration(body, "animation-name"), undefined, part);
       }
@@ -433,13 +449,13 @@ test("the premiere call keeps its clock, its rows and its first lines", () => {
   assert.ok(
     added.some(
       ({ selector, body }) =>
-        /\[data-phase="revealing"\] \.rx-call-ground$/.test(selector) &&
+        /\[data-phase="revealing"\] \.rx-call-ground$/.test(withoutMenuGate(selector)) &&
         /rxCallGroundHold var\(--rx-call-reveal\) linear both/.test(body),
     ),
   );
   // Blades show only while the full tier reveals; stage cards show their own.
   const blades = [...added, ...sheet.rules].filter(
-    ({ selector, body }) => /\.rx-call-ground > i$/.test(selector) && /display: block/.test(body),
+    ({ selector, body }) => /\.rx-call-ground > i$/.test(withoutMenuGate(selector)) && /display: block/.test(body),
   );
   assert.equal(blades.length, 2);
   for (const { selector } of blades) {
@@ -632,7 +648,7 @@ test("a stage card cuts in opaque, so a tap never shows the panel emptied", () =
   const gated = ({ context }) =>
     context.some((at) => REDUCED.test(at) && /forced-colors:\s*none/.test(at));
   const container = sheet.rules.filter(
-    ({ selector, body }) => selector.endsWith(card) && /animation/.test(body),
+    ({ selector, body }) => withoutMenuGate(selector).endsWith(card) && /animation/.test(body),
   );
   assert.equal(container.length, 1);
   assert.equal(container[0].body, "animation: none;");
@@ -652,7 +668,7 @@ test("a stage card cuts in opaque, so a tap never shows the panel emptied", () =
   assert.match(sheet.keyframes.get("rxp-card-in"), /^\s*from \{\s*opacity: 0;\s*\}\s*$/);
   // Nothing fades the card's ground in: the blades stand from the first frame.
   for (const { selector, body } of [...sheet.rules, ...callSheet.rules]) {
-    if (!/\.rx-call-ground(?: > i)?$/.test(selector) || !/data-mode="stage"/.test(selector))
+    if (!/\.rx-call-ground(?: > i)?$/.test(withoutMenuGate(selector)) || !/data-mode="stage"/.test(selector))
       continue;
     const animation = declaration(body, "animation") ?? "";
     assert.doesNotMatch(animation, /rxp-card-in|rxCallStageLife|rxp-stage-life/, selector);

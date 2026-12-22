@@ -134,12 +134,39 @@ function StudioView({
     let pending = false;
     let failed = false;
     let visible = false;
+    let activatePendingScene: (() => void) | undefined;
+    let updateLoadingDeadline: ((active: boolean) => void) | undefined;
     const allowed = () =>
       !disposed && visible && !originalRef.current && !isStudioSceneBlocked(document);
+    const waitForActivation = () => {
+      if (allowed()) {
+        // The last texture can arrive between a scroll and its intersection
+        // notification. Check once here, before the first GPU work.
+        const box = host.getBoundingClientRect();
+        if (box.bottom > 0 && box.top < window.innerHeight &&
+            box.right > 0 && box.left < window.innerWidth) return;
+        // An exit and return in a single frame may never cross an observed
+        // threshold. Request a fresh sample instead of waiting for an edge.
+        visible = false;
+        intersection.takeRecords();
+        intersection.unobserve(host);
+        intersection.observe(host);
+      }
+      return new Promise<void>((resolve) => {
+        activatePendingScene = resolve;
+      });
+    };
+    const wakePendingScene = () => {
+      const activate = activatePendingScene;
+      activatePendingScene = undefined;
+      activate?.();
+    };
     const sync = () => {
       if (disposed) return;
       const renderer = rendererRef.current;
-      if (!allowed()) {
+      const active = allowed();
+      updateLoadingDeadline?.(active);
+      if (!active) {
         renderer?.pause();
         return;
       }
@@ -148,7 +175,11 @@ function StudioView({
         renderer.resume();
         return;
       }
-      if (pending || failed) return;
+      if (pending) {
+        wakePendingScene();
+        return;
+      }
+      if (failed) return;
       pending = true;
       // A failed chunk stays failed under its URL, so even the explicit retry
       // below could never load it again without a fresh URL (chunk-retry).
@@ -163,6 +194,14 @@ function StudioView({
             artworkHeight,
             quality,
             signal: controller.signal,
+            waitForActivation,
+            subscribeToActivity(update) {
+              updateLoadingDeadline = update;
+              update(allowed());
+              return () => {
+                updateLoadingDeadline = undefined;
+              };
+            },
             onStatus(status) {
               if (!disposed && status !== "paused") setPhase(status);
             },
@@ -195,16 +234,21 @@ function StudioView({
       if (allowed()) rendererRef.current?.resize();
     });
     resize.observe(host);
+    // Touching only the viewport edge counts as intersecting. A positive
+    // threshold also signals when pixels actually come back into view.
     const intersection = new IntersectionObserver((entries) => {
       // Several queued records can arrive at once; only the newest is current.
-      visible = entries[entries.length - 1]?.isIntersecting ?? visible;
+      const entry = entries.at(-1);
+      if (!entry) return;
+      visible = entry.isIntersecting && entry.intersectionRatio > 0;
       sync();
-    });
+    }, { threshold: [0, 0.000001] });
     intersection.observe(host);
     const stopVisibility = watchStudioSceneVisibility(sync);
     return () => {
       disposed = true;
       controller.abort();
+      wakePendingScene();
       syncRef.current = null;
       resize.disconnect();
       intersection.disconnect();

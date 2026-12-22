@@ -88,7 +88,7 @@ const MENU_PAGE_SECTIONS: Record<string, MenuPageContext> = {
   },
   "/form-archive": {
     title: "FORM ARCHIVE",
-    image: "/archive-media/thumbs/realm-royal.webp",
+    image: "/rider-realm-royal-240.webp",
     sections: [["archive-switcher", "フォームアーカイブ", "SAGA / REALM"]],
   },
 };

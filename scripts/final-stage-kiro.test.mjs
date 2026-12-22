@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 /* The Final Stage 帰路 (KIRO) edition (styles-final-stage-kiro.css): the
    way home drawn over the cinema's arrival. These pins keep it safe: where
@@ -80,8 +81,10 @@ const timed = (body) => declarations(body, "animation-timeline").length > 0;
 const SCOPE = /^html \.fst-page\.fst-page/;
 const GATED =
   /^html:not\(\[data-world-effects="economy"\]\)(?::not\(\[[\w-]+\]\))* \.fst-page\.fst-page/;
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  /^html:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) \.fst-page\.fst-page\[data-motion-ready="true"\]/;
+  /^html:not\(\[data-world-effects="economy"\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) \.fst-page\.fst-page\[data-motion-ready="true"\]/;
 
 test("the edition loads on the Final Stage route only, between the cinema and the motion sheets", async () => {
   const route = await read("src/routes/final-stage.tsx");
@@ -145,7 +148,7 @@ test("every rule is scoped to the page; motion is gated; nothing loops", async (
         context.some((at) => at.startsWith("@supports (animation-timeline: view())")),
         selector,
       );
-      for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+      for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
       for (const timeline of splitTopLevel(declarations(body, "animation-timeline").at(-1))) {
         assert.match(timeline, /^--(?:fsk|fst)-[\w-]+$/, selector);
       }
@@ -216,7 +219,7 @@ test("the shutter rests lifted, so a still page never covers the rider's art", a
   assert.match(rest.body, /translate:\s*0 -102%/);
   assert.match(rest.body, /pointer-events:\s*none/);
   const shutter = rules.find(
-    ({ body, selector }) => timed(body) && selector.endsWith(".fst-pickup-visual::before"),
+    ({ body, selector }) => timed(body) && withoutMenuGate(selector).endsWith(".fst-pickup-visual::before"),
   );
   assert.match(shutter.body, /animation:\s*fsk-shutter linear both/);
   assert.match(shutter.body, /animation-range:\s*entry 12% entry 96%/);

@@ -32,7 +32,11 @@ export function createExtremeStageSelection({
     if (job.image) {
       job.image.onload = null;
       job.image.onerror = null;
-      if (cancelRequest) job.image.removeAttribute("src");
+      if (cancelRequest) {
+        // Detached transfers in Chromium can outlive a removed src attribute.
+        if (job.image.complete) job.image.removeAttribute("src");
+        else job.image.src = "";
+      }
       job.image = null;
     }
   };
@@ -96,18 +100,23 @@ export function createExtremeStageSelection({
         image.decoding = "async";
         image.fetchPriority = "high";
         image.onerror = () => fail(job);
-        if (typeof image.decode !== "function") image.onload = () => ready(job);
+        // Calling decode during transfer keeps the pending image alive even
+        // after cancellation on Chromium. Decode only once its bytes arrive.
+        image.onload = () => {
+          if (disposed || current !== job) return;
+          image.onload = null;
+          if (typeof image.decode !== "function") return ready(job);
+          try {
+            void image.decode().then(() => ready(job), () => fail(job));
+          } catch {
+            fail(job);
+          }
+        };
         job.deadline = environment.setTimeout(
           () => fail(job, TIMEOUT_ERROR),
           EXTREME_STAGE_IMAGE_TIMEOUT_MS,
         );
         image.src = source;
-        if (typeof image.decode === "function") {
-          void Promise.resolve(image.decode()).then(
-            () => ready(job),
-            () => fail(job),
-          );
-        }
       } catch {
         fail(job);
       }

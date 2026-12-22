@@ -29,15 +29,15 @@ try {
       failed.push({ url: request.url(), error: request.failure()?.errorText }),
     );
     page.on("request", (request) => {
-      if (/rexonance-(?:max|ultra).*20260923|fonts\./.test(request.url()))
+      if (/rexonance-(?:max|ultra).*20261221|fonts\./.test(request.url()))
         requests.push({ time: Date.now(), url: request.url() });
     });
     page.on("response", (response) => {
-      if (/rexonance-(?:max|ultra).*20260923|fonts\./.test(response.url()))
+      if (/rexonance-(?:max|ultra).*20261221|fonts\./.test(response.url()))
         responses.push({ status: response.status(), url: response.url() });
     });
     if (mode === "slow-image" || mode === "network-error")
-      await page.route("**/rider-rexonance-max-20260923*", async (route) => {
+      await page.route("**/rider-rexonance-max-20261221*", async (route) => {
         if (mode === "network-error") return route.abort();
         await new Promise((resolve) => setTimeout(resolve, 1800));
         return route.continue().catch(() => {});
@@ -48,7 +48,7 @@ try {
       const native = HTMLImageElement.prototype.decode;
       window.__morphFaults = 0;
       HTMLImageElement.prototype.decode = function (...args) {
-        if (!this.isConnected && /rexonance-(max|ultra)-20260923/.test(this.src)) {
+        if (!this.isConnected && /rexonance-(max|ultra)-20261221/.test(this.src)) {
           window.__morphFaults++;
           if (mode === "decode-throw") throw new Error("injected morph decode failure");
           if (mode === "delayed" || mode === "rapid" || mode === "reentry")
@@ -179,12 +179,12 @@ try {
       (frame) =>
         frame.stage !== "standard" &&
         !frame.painted &&
-        /rexonance-(max|ultra)-20260923/.test(frame.source || ""),
+        /rexonance-(max|ultra)-20261221/.test(frame.source || ""),
     );
     const firstPaint = state.frames.findIndex((frame) => frame.painted);
     const beforePaint = state.frames.slice(0, firstPaint < 0 ? state.frames.length : firstPaint);
     const wrongBeforePaint = beforePaint.filter(
-      (frame) => frame.stage !== "standard" && !/saga-pickup-20260923/.test(frame.source || ""),
+      (frame) => frame.stage !== "standard" && !/saga-pickup-20261221/.test(frame.source || ""),
     );
     const unreadableImageProbes = state.frames.filter((frame) => !frame.painted && !frame.ready);
     results.push({
@@ -205,7 +205,7 @@ try {
       assert.equal(
         requests.filter(
           (request) =>
-            /rider-rexonance-(max|ultra)-20260923/.test(request.url) &&
+            /rider-rexonance-(max|ultra)-20261221/.test(request.url) &&
             !/-delivery-\d+\.webp$/.test(new URL(request.url).pathname),
         ).length,
         0,

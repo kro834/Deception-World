@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { readEpisodeSceneJourney } from "@/lib/episode-scene-paths";
 import { claimEpisodeSceneDocumentVisit } from "@/lib/episode-scene-early-return";
+import { getInquiryGuide, getInquiryStop } from "@/lib/inquiry-guides";
 import { watchRecordArrival } from "@/lib/record-arrival";
 import landingCssUrl from "@/styles-record-landing.css?url";
 import cssUrl from "@/styles-record-return.css?url";
@@ -25,6 +26,8 @@ export function SceneReturnNavigation() {
       : undefined;
   const journey = readEpisodeSceneJourney(location) ?? fromDocument;
   if (!journey || (entry && entry === dismissed)) return null;
+  const guide = getInquiryGuide(journey.origin.guide);
+  const search = guide && getInquiryStop(guide, journey.origin.pathname) ? { guide: guide.id } : {};
   return (
     <>
       <link rel="stylesheet" href={cssUrl} precedence="default" />
@@ -36,6 +39,7 @@ export function SceneReturnNavigation() {
         <Link
           to={journey.origin.pathname}
           hash={journey.origin.hash}
+          search={search}
           state={{ episodeSceneFocus: true }}
           onClick={(event) => {
             // Reuse the previous entry when it already names the exact scene.

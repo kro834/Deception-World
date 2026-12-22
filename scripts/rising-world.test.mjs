@@ -493,14 +493,20 @@ test("the sheet: finite, compositor-only, gated like Mirage, legible and scoped"
   const gate = css.slice(css.indexOf("@supports (animation-timeline: view())"));
   const reduced = gate.indexOf("@media (prefers-reduced-motion: no-preference)");
   assert.ok(reduced > 0);
-  const guard = "html:not([data-side-menu-open]):not([data-loading]):not([data-dialog-open])";
-  for (const target of [".rw-gate-button {", ".rw-gate-horizon {", ".rw-gate-rule {"]) {
+  // Owner 2026-12-17 (O5): the menu's part of the guard sits on each element
+  // (:not([inert], [inert] *)), no longer on <html>.
+  const guard = "html:not([data-loading]):not([data-dialog-open])";
+  for (const target of [
+    ".rw-gate-button:not([inert], [inert] *) {",
+    ".rw-gate-horizon:not([inert], [inert] *) {",
+    ".rw-gate-rule:not([inert], [inert] *) {",
+  ]) {
     const at = gate.indexOf(target);
     assert.ok(at > reduced, target);
     assert.ok(gate.slice(0, at).lastIndexOf(guard) > reduced, target);
   }
   assert.match(gate, /animation-timeline: --rw-gate;\s*animation-range: entry 12% entry 88%;/);
-  assert.match(gate, /\.rw-gate-button:focus-visible \{\s*animation: none;/);
+  assert.match(gate, /\.rw-gate-button:focus-visible:not\(\[inert\], \[inert\] \*\) \{\s*animation: none;/);
   assert.match(css, /view-timeline: --rw-gate block;/);
   assert.match(css, /\.rw-dialog \.zeus-button \{\s*display: none;/);
   assert.match(css, /\.rw-dialog::backdrop \{\s*background: #050203;/);
@@ -544,7 +550,7 @@ test("the sheet: finite, compositor-only, gated like Mirage, legible and scoped"
   }
   assert.ok(nested > 0, "nested rules were scope-checked");
   // The rise's keyframes exist (a renamed keyframe would silently drop it).
-  assert.match(gate, /\.rw-gate-button \{\s*animation: rw-rise linear both;/);
+  assert.match(gate, /\.rw-gate-button:not\(\[inert\], \[inert\] \*\) \{\s*animation: rw-rise linear both;/);
   assert.match(css, /@keyframes rw-rise \{/);
   // WCAG 2.4.7 under forced colours (no box-shadow): a transparent outline,
   // painted in a system colour there, and a cross drawn in ButtonText.

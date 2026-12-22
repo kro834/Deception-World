@@ -83,6 +83,19 @@ test("the next-episode teaser switches stills and the last page holds empty fram
   assert.doesNotMatch(page, /<video|youtube|iframe/i);
 });
 
+test("the gallery prints no caption text under its stills; the teaser keeps its labels", () => {
+  // Owner (2026-12-17): 画像集の説明文を廃止. The labels stay as accessible names only.
+  const gallery = /<GlimpseSwitcher\s+key=\{page\.no\}[\s\S]*?\/>/.exec(page)?.[0] ?? "";
+  assert.match(gallery, /glimpses=\{page\.stills\}/);
+  assert.match(gallery, /showLabel=\{false\}/);
+  const teaser = /<GlimpseSwitcher\s+key=\{next\.no\}[\s\S]*?\/>/.exec(page)?.[0] ?? "";
+  assert.match(teaser, /glimpses=\{episodeGlimpses\(next\)\}/);
+  assert.doesNotMatch(teaser, /showLabel/);
+  assert.match(page, /\{showLabel \? current\.label : null\}/);
+  // A single still has no counter either, so its caption bar is not rendered at all.
+  assert.match(page, /\{showTabs \|\| showLabel \? \(\s*<p className=\{`ep-glimpse-caption/);
+});
+
 test("the route serves /world/ep/NN outside the World layout and rejects unknown numbers", () => {
   const route = read("../src/routes/world_.ep.$no.tsx");
   assert.match(route, /createFileRoute\("\/world_\/ep\/\$no"\)/);
@@ -102,7 +115,7 @@ test("World episode cards link to their feature page above the select layer", ()
   );
 });
 
-test("EP.07 is selectable and uses the supplied RAGNAROK jacket without invented story stills", () => {
+test("EP.07 is selectable and uses the supplied RAGNAROK jacket and only the owner-supplied story stills", () => {
   assert.doesNotMatch(home, /SEALED_EPISODE|episode-card is-sealed/);
   assert.deepEqual(records(home, "const EPISODES").at(-1), {
     no: "07",
@@ -110,7 +123,15 @@ test("EP.07 is selectable and uses the supplied RAGNAROK jacket without invented
     src: "/episode-07-ragnarok.webp",
   });
   const seventh = pages.slice(pages.indexOf('no: "07",'), pages.indexOf("/** How many stills"));
-  assert.doesNotMatch(seventh, /stills:/);
+  // The three stills the owner supplied on 2026-12-17, in the order sent; none are invented.
+  const stills = /\n {4}stills: \[\n([\s\S]*?)\n {4}\],/.exec(seventh)?.[1] ?? "";
+  assert.deepEqual(
+    [...stills.matchAll(/(?:src|thumbnail): "([^"]+)"/g)].map((match) => match[1]),
+    ["01", "02", "03"].flatMap((n) => [
+      `/episodes/07/still-${n}.webp`,
+      `/episodes/07/still-${n}-thumb.webp`,
+    ]),
+  );
   assert.match(seventh, /to: "\/riders\/cipher"/);
   assert.doesNotMatch(pages, /"07": "RAGNAROK"/);
 });

@@ -1125,7 +1125,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-character-copy small
     main.dream-page.dream-page
     .dream-character-grid
     > article:not(:first-child)
-    button.ios26-glass {
+    button.dw-control-surface {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1167,7 +1167,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-character-copy small
 }
 
 /* The thumbnails hang as small frames on the same wall. */
-html[data-family="dream"] main.dream-page.dream-page .dream-poster-thumbnails button.ios26-glass {
+html[data-family="dream"] main.dream-page.dream-page .dream-poster-thumbnails button.dw-control-surface {
   outline: 1px solid rgb(200 164 92 / 22%);
   outline-offset: 2px;
 }
@@ -1248,7 +1248,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-dolminence-grid butt
       radial-gradient(30% 30% at 75% 52%, rgb(224 97 79 / 14%), transparent 100%), #1a0d15;
   }
 
-  html[data-family="dream"] main.dream-page.dream-page .dream-dolminence-grid button.ios26-glass {
+  html[data-family="dream"] main.dream-page.dream-page .dream-dolminence-grid button.dw-control-surface {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     align-items: start;
@@ -2008,7 +2008,7 @@ html[data-family="dream"] main.dream-page.dream-page > .dream-footer > a {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  html[data-family="dream"] main.dream-page.dream-page .dream-dolminence-grid button.ios26-glass {
+  html[data-family="dream"] main.dream-page.dream-page .dream-dolminence-grid button.dw-control-surface {
     grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
     align-items: start;
     column-gap: 12px;

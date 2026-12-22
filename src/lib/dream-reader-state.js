@@ -171,7 +171,10 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
   let state = { ...DREAM_READER_DEFAULTS };
   let available = true;
   let disposed = false;
-  let reading = false;
+  // The router can change a fragment without a native hashchange event.
+  // Only a gesture at the current address authorises a bookmark write.
+  const address = () => environment.location?.href ?? environment.location?.hash ?? "";
+  let readingAt = null;
   let timer = 0;
   let unsaved = null;
   const reverted = new Set();
@@ -243,7 +246,7 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
     publish();
   };
   const pause = () => {
-    reading = false;
+    readingAt = null;
     environment.clearTimeout(timer);
     timer = 0;
   };
@@ -279,7 +282,8 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
   };
   const capture = () => {
     timer = 0;
-    if (!reading || disposed || !root || root.ownerDocument.hidden || modalOpen()) return;
+    if (readingAt === null || disposed || !root || root.ownerDocument.hidden) return;
+    if (readingAt !== address() || modalOpen()) return pause();
     const { top, bottom, line } = readingArea();
     if (bottom <= top + 44) return;
     let candidate = null;
@@ -305,10 +309,10 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
   };
   const queueCapture = () => {
     environment.clearTimeout(timer);
-    if (reading && !disposed) timer = environment.setTimeout(capture, 800);
+    if (readingAt !== null && !disposed) timer = environment.setTimeout(capture, 800);
   };
   const onIntent = (event) => {
-    if (modalOpen()) {
+    if (modalOpen() || event.target?.closest?.("dialog[open]")) {
       pause();
       return;
     }
@@ -317,13 +321,16 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
       if (!/^(ArrowDown|ArrowUp|PageDown|PageUp|Home|End| )$/.test(event.key)) return;
       if (event.target?.closest?.("button,input,textarea,select,[contenteditable]")) return;
     }
-    reading = true;
+    readingAt = address();
     queueCapture();
   };
   const onClick = (event) => {
     // A pointer-only visit can close without wheel/key intent. Cancel the
     // page's previous reading intent before the room restores its scroll.
-    if (modalOpen() && event.target.closest?.(".dream-reading-room")) {
+    if (
+      event.target?.closest?.("dialog[open]") ||
+      (modalOpen() && event.target?.closest?.(".dream-reading-room"))
+    ) {
       pause();
       return;
     }
@@ -342,7 +349,7 @@ export function mountDreamReader(root, cases, onChange, environment = window) {
       return;
     }
     if (event.target.closest?.(".dream-story-case > summary") && event.isTrusted !== false) {
-      reading = true;
+      readingAt = address();
       queueCapture();
     }
   };

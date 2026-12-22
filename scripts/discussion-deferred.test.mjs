@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
+import * as discussionAnchors from "../src/components/discussion/discussion-anchor.ts";
 
 const source = readFileSync(new URL("../src/components/discussion/discussion-shell.tsx", import.meta.url), "utf8");
 const code = ts.transpileModule(source.replaceAll("import.meta.url", JSON.stringify(import.meta.url)), {
@@ -17,6 +18,7 @@ function fixture() {
   const account = { authEnabled: true, authClient: { useSession() {} }, getBearerToken: () => null };
   const authRequests = [];
   const hooks = {
+    useRef(value) { return { current: value }; },
     useState(initial) {
       const at = i++;
       if (!(at in states)) states[at] = initial;
@@ -42,6 +44,7 @@ function fixture() {
     window: events,
     require(specifier) {
       if (specifier === "react") return hooks;
+      if (specifier === "./discussion-anchor") return discussionAnchors;
       if (specifier === "react/jsx-runtime") return { jsx, jsxs: jsx };
       if (specifier === "@/lib/chunk-retry.js") return {
         importWithRetry(_load, options) {
@@ -63,13 +66,41 @@ function fixture() {
     scheduled.splice(0).forEach((run) => run());
     return tree;
   }
-  return { render, requests, authRequests, account, events, unmount() {
+  return { render, image: exports.ImageDiscussion, requests, authRequests, account, events, unmount() {
     mounted = false;
     for (const effect of effects) effect?.clean?.();
   } };
 }
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+test("a new episode thread supersedes only a pending picture return", () => {
+  const stale = "#discussion-picture-preview~1";
+  for (const [placement, hash, retires] of [
+    ["cover", stale, true], ["still", stale, true],
+    ["cover", "#ep-gallery", false], ["still", "#discussion-ep06-cover", false],
+    ["gallery-card", stale, false], ["viewer", stale, false],
+  ]) {
+    const ui = fixture();
+    const before = "https://example.test/world/ep/06?from=search";
+    const state = { position: 4 };
+    const replacements = [];
+    ui.events.location = new URL(before + hash);
+    ui.events.history = {
+      state,
+      replaceState(current, _title, url) {
+        assert.equal(current, state);
+        replacements.push(String(url));
+      },
+    };
+    const button = ui.image({ target: "image:ep06-cover", anchor: "discussion-ep06-cover",
+      placement, title: "表紙" }).props.children[0];
+    assert.equal(replacements.length, 0);
+    button.props.onClick();
+    assert.deepEqual(replacements, retires ? [before] : [], placement + " " + hash);
+    ui.unmount();
+  }
+});
 
 test("comment triggers import nothing until needed, then preserve the exact return location", async () => {
   const ui = fixture();

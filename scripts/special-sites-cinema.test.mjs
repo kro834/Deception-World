@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { menuGated } from "./helpers/menu-gate.mjs";
 
 /* The special sites' second pass (styles-showcase-cinema.css on Rexonance
    and Extreme, styles-final-stage-cinema.css on Final Stage): the hero's
@@ -207,9 +208,11 @@ test("scroll-linked motion rides named timelines behind the full gate", async ()
         } else {
           assert.match(
             part,
-            /^html:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\)/,
+            /^html:not\(\[data-world-effects="economy"\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\)/,
             part,
           );
+          // Owner 2026-12-17 (O5): the menu gate sits on the element itself.
+          assert.ok(menuGated(part), part);
           for (const timeline of timelines) assert.match(timeline, /^--[\w-]+$/, selector);
           // Longhands, so a minifier cannot write a zero duration into the range.
           assert.deepEqual(declarations(body, "animation-duration"), ["auto"], selector);

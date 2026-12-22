@@ -1,4 +1,5 @@
 import { MANAGER_ASSETS } from "@/lib/asset-loader";
+import { episodeTeaserThumbnail } from "../../lib/episode-teaser-images.ts";
 import { WORLD_EPISODE_NOTES, type WorldAnnexLine } from "./world-annex-data.ts";
 
 // EP feature pages (/world/ep/01 …). Laid out after a broadcast series'
@@ -501,13 +502,13 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
     cast: [
       {
         label: "仮面ライダーレクソナンスサーガ",
-        src: "/rider-rexonance-saga-pickup-20260923.webp",
+        src: "/rider-rexonance-saga-pickup-20261221.webp",
         pos: "50% 8%",
         alt: "仮面ライダーレクソナンスサーガ",
         width: 1086,
         height: 1448,
         to: "/rexonance-saga",
-        assets: ["/rider-rexonance-saga-pickup-20260923.webp"],
+        assets: ["/rider-rexonance-saga-pickup-20261221.webp"],
       },
     ],
   },
@@ -523,6 +524,35 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
       width: 1536,
       height: 1024,
     },
+    stills: [
+      {
+        label: "廊下の銃口",
+        src: "/episodes/07/still-01.webp",
+        thumbnail: "/episodes/07/still-01-thumb.webp",
+        pos: "50% 25%",
+        alt: "灯りのともる和風の廊下で、尾を持つ黒金の装甲の戦士が青く光る銃口をこちらへ向ける",
+        width: 1122,
+        height: 1402,
+      },
+      {
+        label: "深紅のコート",
+        src: "/episodes/07/still-02.webp",
+        thumbnail: "/episodes/07/still-02-thumb.webp",
+        pos: "50% 15%",
+        alt: "障子が並ぶ畳の廊下を、深紅のコートを着た薄紫の髪の人物が歩く",
+        width: 1024,
+        height: 1536,
+      },
+      {
+        label: "壁を破る拳",
+        src: "/episodes/07/still-03.webp",
+        thumbnail: "/episodes/07/still-03-thumb.webp",
+        pos: "50% 50%",
+        alt: "黒金と結晶の装甲の戦士が放った巨大な拳が壁を突き破り、畳の間にいる紫と黒の装甲の戦士へ迫る",
+        width: 1536,
+        height: 1024,
+      },
+    ],
     cast: [
       {
         label: "リュシアン・ヴァレール/仮面ライダーサイファー",
@@ -580,7 +610,15 @@ export function episodeNeighbours(no: string) {
 
 /** The teaser stills of an episode: its key art first, then its pickups. */
 export function episodeGlimpses(page: EpisodePageRecord): readonly EpisodeGlimpse[] {
-  return [{ ...page.key, label: `EP.${page.no} キービジュアル` }, ...page.cast];
+  // The key art is already loaded in the panel. Only the other tabs need
+  // their own prints, so reading a preview doesn't fetch every portrait.
+  return [
+    { ...page.key, label: `EP.${page.no} キービジュアル` },
+    ...page.cast.map((member) => ({
+      ...member,
+      thumbnail: member.thumbnail ?? episodeTeaserThumbnail(member.src),
+    })),
+  ];
 }
 
 export function episodePagePath(no: string) {

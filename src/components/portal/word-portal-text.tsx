@@ -5,7 +5,7 @@
 // plain click on a name goes through the site's own navigation.
 import type { CSSProperties, MouseEvent } from "react";
 import { wordPortalAssets, type WordPortalFrom } from "./word-portal-from";
-import { wordPortalNodes, type WordPortalParts } from "@/lib/word-portal-text";
+import { wordPortalNodes, type WordPortalParts } from "@/lib/word-portal-parts";
 import {
   WORD_PORTAL_TERM_BY_KEY,
   wordPortalHref,

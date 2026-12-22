@@ -379,15 +379,15 @@ test("Rexonance navigation uses its dedicated cyan-pink route dive", () => {
   assert.match(transitions, /--rider-dive-secondary: 255 105 220/);
 });
 
-test("Rexonance stage switching uses one animated Liquid Glass selector", () => {
+test("Rexonance stage switching uses one animated selection marker", () => {
   assert.match(component, /standard: \{\s*label: "ハイ",\s*code: "HIGH"/);
   // Owner (2026-10-24): one form-slider shape (src/components/special/form-slider.tsx).
   assert.match(component, /import \{ FormSlider \} from "@\/components\/special\/form-slider"/);
   assert.match(component, /import \{ initRail \}/);
-  assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /data-liquid-glass="true"/);
+  assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /liquid-swipe-tabs/);
   assert.match(component, /value=\{stage\}/);
   assert.match(component, /<FormSlider/);
-  assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /<LiquidLens \/>/);
+  assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /<RailIndicator \/>/);
   assert.match(component, /rail\.addEventListener\("railselect", onSelect\)/);
   assert.match(component, /const dispose = initRail\(rail\)/);
   assert.match(readFileSync(new URL("../src/components/special/form-slider.tsx", import.meta.url), "utf8"), /--liquid-accent/);
@@ -404,9 +404,9 @@ test("Rexonance stage switching uses one animated Liquid Glass selector", () => 
 
 test("Rexonance page ships local optimized artwork and responsive motion fallbacks", () => {
   for (const asset of [
-    "public/rider-rexonance-saga-pickup-20260922.webp",
-    "public/rider-rexonance-max-20260922.webp",
-    "public/rider-rexonance-ultra-20260922.webp",
+    "public/rider-rexonance-saga-pickup-20261221.webp",
+    "public/rider-rexonance-max-20261221.webp",
+    "public/rider-rexonance-ultra-20261221.webp",
   ]) {
     const url = new URL(`../${asset}`, import.meta.url);
     assert.equal(existsSync(url), true, `${asset} should exist`);
@@ -414,7 +414,7 @@ test("Rexonance page ships local optimized artwork and responsive motion fallbac
   }
   assert.match(component, /fetchPriority="high"/);
   assert.ok(
-    statSync(new URL("../public/rider-rexonance-saga-pickup-20260922.webp", import.meta.url)).size <
+    statSync(new URL("../public/rider-rexonance-saga-pickup-20261221.webp", import.meta.url)).size <
       1_200_000,
     "the eager hero should stay below 600 KB",
   );

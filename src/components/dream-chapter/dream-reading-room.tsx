@@ -86,16 +86,26 @@ function readingTextNodes(block: Element): Text[] {
 
 // Keep the actual line being read when type size or leading changes. A raw
 // scrollTop (or even a paragraph number) loses the reader inside long paragraphs.
-function captureReadingAnchor(scroller: HTMLDivElement | null): ReadingAnchor {
+function captureReadingAnchor(
+  scroller: HTMLDivElement | null,
+  includeReference = true,
+): ReadingAnchor {
   if (!scroller || scroller.scrollTop < 1) return null;
   if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) {
     return { end: true };
   }
   const top = scroller.getBoundingClientRect().top;
   const line = top + Math.min(80, scroller.clientHeight * 0.2);
-  const paragraph = [...scroller.querySelectorAll<HTMLElement>("[data-room-paragraph]")].find(
-    (node) => node.getBoundingClientRect().bottom > line,
-  );
+  const reference = includeReference
+    ? scroller.querySelector<HTMLElement>("#dream-room-ciel-overview-1")
+    : null;
+  const referenceBounds = reference?.getBoundingClientRect();
+  const paragraph =
+    referenceBounds && referenceBounds.top <= line && referenceBounds.bottom > line
+      ? reference
+      : [...scroller.querySelectorAll<HTMLElement>("[data-room-paragraph]")].find(
+          (node) => node.getBoundingClientRect().bottom > line,
+        );
   const range = document.createRange();
   // A linked name splits the paragraph into several text nodes. Keep the
   // node on the reading line rather than pinning the opening sentence.
@@ -139,7 +149,9 @@ function snapshotRoom(
   chapter: string,
   paragraph: number,
 ): DreamRoomPosition {
-  const anchor = captureReadingAnchor(scroller);
+  // A reopened room has its inline artwork closed. Save a story paragraph,
+  // while live typography and viewport changes can anchor within the artwork.
+  const anchor = captureReadingAnchor(scroller, false);
   let mark: DreamRoomPosition["mark"] = null;
   if (anchor && "end" in anchor) mark = anchor;
   else if (anchor) {
@@ -332,8 +344,12 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       const scroller = viewport.current;
       const target = referenceTrigger.current;
       if (!scroller || !target) return;
+      const bounds = target.getBoundingClientRect();
+      const space = Math.max(0, scroller.clientHeight - bounds.height);
+      const inset = Math.min(8, space / 2);
+      const top = Math.max(inset, Math.min(referenceOrigin.current, space - inset));
+      scroller.scrollTop += bounds.top - scroller.getBoundingClientRect().top - top;
       target.focus({ preventScroll: true });
-      scroller.scrollTop += target.getBoundingClientRect().top - referenceOrigin.current;
       readingViewport.current?.remember();
     });
   };
@@ -367,7 +383,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
           paragraph.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 24;
         paragraph.focus({ preventScroll: true });
         readingViewport.current?.remember();
-        referenceOrigin.current = scroller.getBoundingClientRect().top + 24;
+        referenceOrigin.current = 24;
         const { start, end } = personTarget;
         if (start !== undefined && end !== undefined)
           selectDreamQuoteRange(paragraph, cielIntroduction, start, end);
@@ -556,7 +572,9 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
           ),
         ].filter(
           (node) =>
-            node.getClientRects().length > 0 && getComputedStyle(node).visibility !== "hidden",
+            !node.closest("details:not([open]) > :not(summary)") &&
+            node.getClientRects().length > 0 &&
+            getComputedStyle(node).visibility !== "hidden",
         );
         if (!stops.length) return;
         // WebKit's system keyboard preference can skip buttons after the
@@ -726,8 +744,13 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
                           onClick={() => {
                             if (referenceOpen) closeReference();
                             else {
-                              referenceOrigin.current =
-                                referenceTrigger.current?.getBoundingClientRect().top ?? 0;
+                              const scroller = viewport.current;
+                              const trigger = referenceTrigger.current;
+                              if (scroller && trigger) {
+                                referenceOrigin.current =
+                                  trigger.getBoundingClientRect().top -
+                                  scroller.getBoundingClientRect().top;
+                              }
                               setReferenceOpen(true);
                             }
                           }}

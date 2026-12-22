@@ -35,7 +35,9 @@ function setup(t) {
   const original = Object.getOwnPropertyDescriptor(globalThis, "window");
   const timers = new Map(), frames = [], calls = [], native = [], pending = [];
   let serial = 0, loads = 0;
-  const location = { href: "https://example.org/", assign: (href) => native.push(href) };
+  const location = Object.assign(new URL("https://example.org/"), {
+    assign: (href) => native.push(href),
+  });
   Object.defineProperty(globalThis, "window", {
     value: {
       location,
@@ -105,6 +107,35 @@ for (const mode of ["missing", "stalled", "already missing"]) {
     assert.equal(f.timers.size, 0);
   });
 }
+
+for (const mode of ["missing", "stalled"]) {
+  test(`a ${mode} controller preserves the active guide on native chapter jumps`, async (t) => {
+    const f = setup(t);
+    f.location.href = "https://example.org/riders/saga?guide=forms#dossier-profile";
+    const request = f.api.go({ to: "/riders/saga", hash: "form-records" });
+    if (mode === "stalled") f.expire();
+    else f.connect(null);
+    await request;
+    assert.equal(f.native.length, 1);
+    assert.equal(new URL(f.native[0], f.location).href,
+      "https://example.org/riders/saga?guide=forms#form-records");
+    assert.deepEqual(f.calls, []);
+  });
+}
+
+test("native chapter fallback keeps explicit queries and never carries them to another page", async (t) => {
+  const f = setup(t);
+  f.location.href = "https://example.org/riders/saga?guide=forms#dossier-profile";
+  f.connect(null);
+  await f.api.go({ to: "/riders/saga", hash: "form-records", search: { from: "cast-roster" } });
+  await f.api.go({ to: "/riders/saga", hash: "form-records", search: {} });
+  await f.api.go(story);
+  assert.deepEqual(f.native, [
+    "/riders/saga?from=cast-roster#form-records",
+    "/riders/saga#form-records",
+    "/world#story",
+  ]);
+});
 
 for (const mode of ["cancel", "changed location", "superseded", "unmount"]) {
   test("a pending controller cannot replay a stale activation after " + mode, async (t) => {

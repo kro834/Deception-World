@@ -133,11 +133,11 @@ test("speculative Meta warmup has network gates while explicit preparation remai
     source,
     /export function prefetchMetaUnitasEntry\(\) \{\s*if \(restrictedSpeculation\(\)\) return;/,
   );
-  const prepare = source.slice(
-    source.indexOf("export function prepareMetaUnitasTransition"),
-    source.indexOf("let warm:"),
-  );
-  assert.doesNotMatch(prepare, /restrictedSpeculation/);
+  const start = source.indexOf("export function prepareMetaUnitasTransition");
+  const end = source.indexOf("export async function warmMetaUnitasEntry");
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(source.slice(start, end), /restrictedSpeculation/);
+  assert.match(source, /priority === "low" && restrictedSpeculation\(\)/);
 });
 test("when both browser persistence APIs reject the choice, DOM and current quality stay unchanged", () => {
   const storage = {

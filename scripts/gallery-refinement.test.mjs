@@ -253,7 +253,7 @@ test("the direct gallery response delivers its complete initial stylesheet befor
     "styles-gallery-selection-motion.css",
     "styles-gallery-present.css",
   ]);
-  // 2026-12-17: the featured stage and the wall in their current form.
+  // 2026-12-17: the wall in its current form, after the stage.
   assert.deepEqual(stage, [
     "styles-gallery-artwork-stage.css",
     "styles-command-gallery.css",

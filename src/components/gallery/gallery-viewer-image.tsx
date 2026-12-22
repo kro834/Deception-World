@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GalleryCollectionArtwork } from "./gallery-community-client";
 import {
   galleryImagePresentation,
@@ -15,6 +15,7 @@ import {
 
 import { GALLERY_DETAIL } from "./gallery-detail-assets";
 import { GalleryDetailTiles } from "./gallery-detail-tiles";
+import { attachGalleryViewerImage } from "./gallery-viewer-image-owner";
 import {
   galleryCommunityFitSource,
   galleryFitSizes,
@@ -52,6 +53,7 @@ export function GalleryViewerImage({
   const [attempt, setAttempt] = useState(0);
   const [mediumAttempt, setMediumAttempt] = useState(0);
   const [zoomed, setZoomed] = useState(false);
+  const [fittedKey, setFittedKey] = useState<string>();
   const [pixelRatio, setPixelRatio] = useState(1);
   const [fitWidth, setFitWidth] = useState<number | null>(null);
   const [detailViewport, setDetailViewport] = useState<GalleryImageViewport | null>(null);
@@ -76,6 +78,14 @@ export function GalleryViewerImage({
     work.id === GALLERY_DETAIL.id && zoomSource === work.full && !nativeReady && !detailFull;
   const imageRef = useRef<HTMLImageElement>(null);
   const mediumRef = useRef<HTMLImageElement>(null);
+  const ownImage = useCallback(
+    (image: HTMLImageElement | null) => attachGalleryViewerImage(image, imageRef),
+    [],
+  );
+  const ownMedium = useCallback(
+    (image: HTMLImageElement | null) => attachGalleryViewerImage(image, mediumRef),
+    [],
+  );
   const zoomRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
   const retryFocusRef = useRef(false);
@@ -92,10 +102,9 @@ export function GalleryViewerImage({
   // Zoom is only enabled after the fitted candidate loaded. Reuse its exact URL
   // while detail loads; reserve the standard image for actual failure/retry.
   const holdFittedFrame =
-    hasSeparateMedium &&
-    zoomed &&
-    attempt === 0 &&
-    (fullStatus === "loading" || (fullStatus === "error" && mediumStatus === "loading"));
+    zoomed && fittedKey !== undefined && attempt === 0 &&
+    (fullStatus === "loading" ||
+      (hasSeparateMedium && fullStatus === "error" && mediumStatus === "loading"));
   const { showingMedium, waitingForMedium, imageUnavailable, busy, canZoom } =
     galleryImagePresentation(
       fullStatus,
@@ -115,6 +124,7 @@ export function GalleryViewerImage({
   const zoomTarget = tiled ? fitSourceRef.current : zoomSource;
   const activeSource = zoomed ? zoomTarget : (fittedCommunitySource ?? work.full);
   const source = fitWidth ? galleryImageRetrySource(activeSource, attempt) : undefined;
+  const primaryKey = source && `${zoomed && fittedKey ? "detail" : "primary"}:${source}`;
   const responsiveSources = (work.fullSrcSet ?? work.srcSet)
     .split(",")
     .filter(Boolean)
@@ -199,7 +209,7 @@ export function GalleryViewerImage({
     (fullStatus === "ready" ? zoomRef.current : retryRef.current)?.focus({ preventScroll: true });
   }, [fullStatus, imageUnavailable, showingMedium]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
     if (!zoomed) {
@@ -267,9 +277,17 @@ export function GalleryViewerImage({
           disabled={!canZoom && !zoomed}
           aria-pressed={zoomed}
           onClick={() => {
-            // A changed source remounts the image. Keep the fitted frame from
-            // the first zoom paint rather than waiting for the post-paint effect.
-            if (!zoomed && zoomTarget !== activeSource) setFullStatus("loading");
+            // src may already name the zoom asset while srcset is showing a
+            // smaller candidate. Keep that exact painted node as the preview.
+            const fitted = imageRef.current;
+            if (!zoomed && fitted && primaryKey &&
+                (zoomTarget !== activeSource || fitted.currentSrc !== fitted.src)) {
+              fitSourceRef.current = fitted.currentSrc || fitSourceRef.current;
+              setFittedKey(primaryKey);
+              setFullStatus("loading");
+            } else {
+              setFittedKey(undefined);
+            }
             setZoomed((current) => !current);
           }}
         >
@@ -363,12 +381,18 @@ export function GalleryViewerImage({
               height={work.height}
               decoding="async"
               draggable={false}
-              onLoad={() => setThumbnailReady(true)}
-              onError={() => setThumbnailReady(false)}
+              ref={attachGalleryViewerImage}
+              onLoad={(event) => {
+                if (event.currentTarget.isConnected) setThumbnailReady(true);
+              }}
+              onError={(event) => {
+                if (event.currentTarget.isConnected) setThumbnailReady(false);
+              }}
             />
           )}
           {holdFittedFrame && (
             <img
+              key={fittedKey}
               className="gallery-image-preview"
               data-ready="true"
               src={fitSourceRef.current}
@@ -377,6 +401,7 @@ export function GalleryViewerImage({
               height={work.height}
               decoding="async"
               draggable={false}
+              ref={attachGalleryViewerImage}
             />
           )}
           {hasSeparateMedium &&
@@ -384,7 +409,7 @@ export function GalleryViewerImage({
             (fullStatus === "error" || (!holdFittedFrame && (zoomed || showingMedium))) && (
               <img
                 key={`standard:${mediumSource}`}
-                ref={mediumRef}
+                ref={ownMedium}
                 className="gallery-image-preview"
                 data-ready={mediumStatus === "ready"}
                 src={mediumSource}
@@ -394,21 +419,23 @@ export function GalleryViewerImage({
                 height={work.height}
                 decoding="async"
                 draggable={false}
-                onLoad={() => {
+                onLoad={(event) => {
+                  if (event.currentTarget !== mediumRef.current) return;
                   if (isCommunity) setLoadedCommunityFit(mediumSource);
                   setMediumStatus("ready");
                 }}
-                onError={() => {
+                onError={(event) => {
+                  if (event.currentTarget !== mediumRef.current) return;
                   if (isCommunity) setLoadedCommunityFit(undefined);
                   setMediumStatus("error");
                 }}
               />
             )}
           <img
-            key={source && `primary:${source}`}
+            key={primaryKey}
             className="gallery-image-full"
             data-ready={fullStatus === "ready"}
-            ref={imageRef}
+            ref={ownImage}
             src={source}
             srcSet={isCommunity || zoomed || !fitWidth ? undefined : responsiveSources}
             sizes={
@@ -426,6 +453,7 @@ export function GalleryViewerImage({
             decoding="async"
             draggable={false}
             onLoad={(event) => {
+              if (event.currentTarget !== imageRef.current) return;
               setFullStatus("ready");
               const loaded = event.currentTarget.currentSrc;
               if (!zoomed) fitSourceRef.current = loaded || work.medium;
@@ -437,7 +465,8 @@ export function GalleryViewerImage({
               if (!isCommunity && rememberGalleryNativeLoad(work.full, loaded))
                 setNativeReady(true);
             }}
-            onError={() => {
+            onError={(event) => {
+              if (event.currentTarget !== imageRef.current) return;
               if (isCommunity && !zoomed && activeSource !== work.full) {
                 setFullStatus("loading");
                 setFailedCommunityFits((failed) => [...failed, activeSource]);
@@ -454,40 +483,41 @@ export function GalleryViewerImage({
             <GalleryDetailTiles viewport={detailViewport} onFallback={useFullDetail} />
           )}
         </div>
-        {(fullStatus === "loading" || (fullStatus === "error" && waitingForMedium)) && (
-          <p
-            className="gallery-image-status"
-            data-preview-ready={showingMedium || (showThumbnail && thumbnailReady)}
-            role="status"
-          >
-            {showingMedium
-              ? "高画質画像を読み込んでいます…"
-              : fullStatus === "error"
-                ? "標準画像を読み込んでいます…"
-                : "画像を読み込んでいます…"}
-          </p>
-        )}
-        {fullStatus === "error" && showingMedium && (
-          <div className="gallery-image-fallback" role="status">
-            <p>高画質画像を読み込めませんでした。標準画像を表示しています。</p>
-            <button type="button" className="gallery-viewer-close" ref={retryRef} onClick={retry}>
-              高画質を再読み込み
-            </button>
-          </div>
-        )}
-        {imageUnavailable && (
-          <div className="gallery-image-error" role="alert">
-            <p>画像を読み込めませんでした。</p>
-            <p className="gallery-image-description">{work.alt}</p>
-            <button type="button" className="gallery-viewer-close" ref={retryRef} onClick={retry}>
-              再読み込み
-            </button>
-            <a href={isCommunity ? work.full : work.medium} target="_blank" rel="noreferrer">
-              画像を別のタブで開く
-            </a>
-          </div>
-        )}
       </div>
+      {/* Status and retry controls share the viewport row but never pan with the zoomed artwork. */}
+      {(fullStatus === "loading" || (fullStatus === "error" && waitingForMedium)) && (
+        <p
+          className="gallery-image-status"
+          data-preview-ready={showingMedium || (showThumbnail && thumbnailReady)}
+          role="status"
+        >
+          {showingMedium
+            ? "高画質画像を読み込んでいます…"
+            : fullStatus === "error"
+              ? "標準画像を読み込んでいます…"
+              : "画像を読み込んでいます…"}
+        </p>
+      )}
+      {fullStatus === "error" && showingMedium && (
+        <div className="gallery-image-fallback" role="status">
+          <p>高画質画像を読み込めませんでした。標準画像を表示しています。</p>
+          <button type="button" className="gallery-viewer-close" ref={retryRef} onClick={retry}>
+            高画質を再読み込み
+          </button>
+        </div>
+      )}
+      {imageUnavailable && (
+        <div className="gallery-image-error" role="alert">
+          <p>画像を読み込めませんでした。</p>
+          <p className="gallery-image-description">{work.alt}</p>
+          <button type="button" className="gallery-viewer-close" ref={retryRef} onClick={retry}>
+            再読み込み
+          </button>
+          <a href={isCommunity ? work.full : work.medium} target="_blank" rel="noreferrer">
+            画像を別のタブで開く
+          </a>
+        </div>
+      )}
     </div>
   );
 }

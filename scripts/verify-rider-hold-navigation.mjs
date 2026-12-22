@@ -16,6 +16,12 @@ try {
     await page.goto(`${base}/world#riders`);
     const rail = page.locator('.rider-tabs[data-liquid-initialized="true"]');
     await rail.waitFor();
+    // A direct #riders entry may still be positioning its anchor when the
+    // rail first binds. Never measure that correction as part of a finger drag.
+    await page.waitForFunction(() =>
+      !document.documentElement.matches("[data-route-scroll-settling], [data-loading]"),
+    );
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const align = async () => {
       await rail.evaluate((el) =>
         window.scrollBy({ top: el.getBoundingClientRect().top - 110, behavior: "instant" }),
@@ -88,10 +94,10 @@ try {
     assert.equal(await rail.getAttribute("data-liquid-held"), "true");
     assert.equal(await unlocked(), false);
     const heldScroll = await page.evaluate(() => scrollY);
-    const startLens = await rail.locator(".liquid-selection-lens").boundingBox();
+    const startLens = await rail.locator(".rail-indicator").boundingBox();
     await send("touchMove", [{ ...from, x: from.x + 4, y: from.y + 4 }]);
     await page.waitForTimeout(80);
-    const movedLens = await rail.locator(".liquid-selection-lens").boundingBox();
+    const movedLens = await rail.locator(".rail-indicator").boundingBox();
     assert.ok(
       Math.abs(movedLens.x - startLens.x) < 10,
       `an edge press does not jump to the finger centre: ${JSON.stringify({ startLens, movedLens, from })}`,
@@ -114,7 +120,8 @@ try {
     );
     assert.equal(await page.evaluate(() => scrollY), heldScroll);
     assert.deepEqual(await geometry(), before, "holding does not resize the cells or names");
-    if (width === 390) await page.screenshot({ path: "/tmp/rider-selector-candidate-held.png" });
+    if (width === 390)
+      await page.screenshot({ path: `${process.env.OUTPUT_DIR ?? "/tmp"}/rider-selector-candidate-held.png` });
     await send("touchEnd", []);
     await page.waitForTimeout(80);
     assert.equal(await selected(), "rider-tab-cipher");

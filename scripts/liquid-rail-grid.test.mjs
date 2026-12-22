@@ -57,6 +57,7 @@ function makeStyle() {
     transform: "",
     translate: "",
     setProperty(name, value) {
+      assert.doesNotMatch(name, /^--liquid-(?:lens|pointer)-/, "no optical updates on rail input");
       properties.set(name, String(value));
     },
     getPropertyValue(name) {
@@ -102,7 +103,7 @@ function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover, rexonance = 
     dataset: {},
     classList: { contains: (name) => classes.includes(name) },
     closest: (selector) => (rexonance && selector === ".rxs-rexonance-page" ? root : null),
-    querySelector: (selector) => (selector === ":scope > .liquid-selection-lens" ? lens : null),
+    querySelector: (selector) => (selector === ":scope > .rail-indicator" ? lens : null),
     querySelectorAll: (selector) => (selector === ':scope > button[role="tab"]' ? tabs : []),
     getBoundingClientRect: () => { measurements += 1; return { left: 0, top: 0, width, height }; },
     offsetWidth: width,
@@ -178,17 +179,6 @@ function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover, rexonance = 
     clamp: (value, min, max) => Math.min(max, Math.max(min, value)),
     clearTimeout: (id) => timers.delete(id),
     document: doc,
-    getComputedStyle: () => ({ getPropertyValue: () => "" }),
-    getRenderer: () => ({
-      activate: () => false,
-      isActive: () => false,
-      setAccent() {},
-      setContact() {},
-      setGeometry() {},
-      setPhase() {},
-      detach() {},
-    }),
-    isFrosted: () => true,
     mix: (from, to, amount) => from + (to - from) * amount,
     performance: { now: () => now },
     mq: () => ({ matches: reduced }),
@@ -250,6 +240,28 @@ function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover, rexonance = 
 }
 
 const cell = (left, top) => ({ left, top, width: 50, height: 50 });
+
+for (const rail of ["rider-tabs", "world-column-tabs"]) {
+  test(`tapping a tab in ${rail} keeps its resting marker aligned after the press`, () => {
+    const ui = mountRail([cell(0, 0), cell(160, 0)], { classes: ["liquid-swipe-tabs", rail] });
+    try {
+      const tab = ui.tabs[1];
+      Object.assign(tab, {
+        offsetParent: ui.root, offsetTop: 12, offsetLeft: 160, offsetWidth: 143, offsetHeight: 74,
+        getBoundingClientRect: () => ({ left: 161, top: 12.55, width: 141.33, height: 72.89 }),
+      });
+      ui.pointer("pointerdown", 185, 26, tab);
+      ui.pointer("pointerup", 185, 26, tab);
+      ui.flushFrames();
+      assert.equal(tab.getAttribute("aria-selected"), "true");
+      assert.match(ui.lens.style.transform, /translate3d\(160\.00px,12\.00px,0\)/);
+      assert.equal(ui.lens.style.height, "74.00px");
+      assert.equal(ui.lens.style.width, "143.00px");
+    } finally {
+      ui.dispose();
+    }
+  });
+}
 
 test("a two-dimensional rail follows a bent drag across both axes", () => {
   const ui = mountRail([cell(0, 0), cell(50, 0), cell(0, 50), cell(50, 50)]);

@@ -125,7 +125,7 @@ html[data-family="special"][data-rzn-constrained] body .rxs-page.rxs-page.rxs-pa
 }
 
 /* The menu or a dialog over the page: the control steps back. */
-html[data-side-menu-open] body .rxs-page.rxs-page.rxs-page .rzn-movie,
+html body .rxs-page.rxs-page.rxs-page .rzn-movie:is([inert], [inert] *),
 html[data-dialog-open] body .rxs-page.rxs-page.rxs-page .rzn-movie {
   visibility: hidden;
   opacity: 0;

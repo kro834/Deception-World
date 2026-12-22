@@ -70,7 +70,7 @@ async function verifyStage(page, stage) {
       () => {
         const rail = document.querySelector(".rxs-stage-tabs");
         const selected = rail?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
-        const marker = rail?.querySelector(".liquid-selection-lens");
+        const marker = rail?.querySelector(".rail-indicator");
         // An in-flight transition can briefly cross the target on a direction change.
         if (marker?.getAnimations().some(a => a.playState === "running" &&
             ["translate", "transform", "width", "height"].includes(a.transitionProperty))) return false;
@@ -89,7 +89,7 @@ async function verifyStage(page, stage) {
   } catch (error) {
     const metrics = await rail.evaluate((root) => {
       const selected = root.querySelector('[aria-selected="true"]');
-      const lens = root.querySelector(".liquid-selection-lens");
+      const lens = root.querySelector(".rail-indicator");
       const lensStyle = getComputedStyle(lens);
       const transforms = [];
       for (let node = selected; node && node !== document.body; node = node.parentElement) {
@@ -116,7 +116,7 @@ async function verifyStage(page, stage) {
   }
   const lens = await rail.evaluate((root) => {
     const selectedBox = root.querySelector('[aria-selected="true"]').getBoundingClientRect();
-    const lensBox = root.querySelector(".liquid-selection-lens").getBoundingClientRect();
+    const lensBox = root.querySelector(".rail-indicator").getBoundingClientRect();
     return {
       left: Math.abs(selectedBox.left - lensBox.left),
       top: Math.abs(selectedBox.top - lensBox.top),
@@ -194,9 +194,60 @@ async function verifyAnchor(page, id) {
   // Keyboard focus can still be scrolling after a rotated form selection.
   // Isolate the following anchor action from that earlier native animation.
   assert.ok(await waitForStableScroll(page), `${id}: preceding focus scroll must settle`);
+  // In WebKit the previous hash can still own the document after several
+  // unchanged scroll samples. Separate the two gestures without retrying
+  // a click or relaxing the landing bounds or the post-click deadline.
+  if (engine === "webkit") {
+    await page.waitForFunction(
+      () => !document.documentElement.hasAttribute("data-route-scroll-settling"),
+      null, { timeout: 3600 },
+    );
+  }
+  // A stale #p14 alone cannot tell a missed press from a lost navigation.
+  // Observe this one real activation without retrying it or changing history.
+  if (engine === "webkit" && id === "stages") {
+    await page.evaluate(() => {
+      const controller = new AbortController();
+      const events = [];
+      const log = (event) => {
+        const link = event.target.closest?.("a");
+        const entry = {
+          type: event.type,
+          target: link?.hash ?? event.target.nodeName,
+          outside: !link && event.target instanceof Element ? event.target.className : undefined,
+          point: event.clientX === undefined ? undefined : [event.clientX, event.clientY],
+          hash: location.hash,
+          button: event.button,
+          modified: event.altKey || event.ctrlKey || event.metaKey || event.shiftKey,
+        };
+        events.push(entry);
+        if (event.type === "click") {
+          setTimeout(() => {
+            entry.prevented = event.defaultPrevented;
+            entry.after = location.hash;
+          }, 0);
+        }
+      };
+      for (const type of [
+        "pointerdown", "mousedown", "pointerup", "mouseup", "pointercancel", "click", "popstate", "hashchange",
+      ])
+        window.addEventListener(type, log, { capture: true, passive: true, signal: controller.signal });
+      window.__readStagePress = () => {
+        controller.abort();
+        delete window.__readStagePress;
+        return events;
+      };
+    });
+  }
   const desktopLink = page.locator(`.rxs-local-nav nav a[href="#${id}"]`);
-  if (await desktopLink.isVisible()) {
-    await desktopLink.click();
+  const inBar = await desktopLink.isVisible();
+  if (inBar) {
+    // WebKit can receive down on the enclosing div and up on the link when
+    // move/down/up are sent together. Move first and make one native press.
+    if (engine === "webkit" && id === "stages") {
+      await desktopLink.hover();
+      await desktopLink.click({ delay: 40 });
+    } else await desktopLink.click();
   } else {
     // At narrow widths readers use the actual drawer. Assigning location.hash
     // bypasses its scroll-lock release and the router's navigation handling.
@@ -227,6 +278,7 @@ async function verifyAnchor(page, id) {
       documentHeight: document.documentElement.scrollHeight,
       scrollY,
       active: document.activeElement?.tagName,
+      press: window.__readStagePress?.(),
     };
   }, id);
   assert.ok(
@@ -238,6 +290,16 @@ async function verifyAnchor(page, id) {
   );
   assert.equal(position.rootPadding, 0, "Rexonance targets must not double the World nav offset");
   assert.ok(Math.abs(position.reserve - position.navBottom) <= 1.5);
+  if (inBar && engine === "webkit" && id === "stages") {
+    const press = position.press.filter(({ type }) =>
+      ["pointerdown", "pointerup", "pointercancel", "click"].includes(type),
+    );
+    assert.deepEqual(
+      press.map(({ type, target }) => [type, target]),
+      [["pointerdown", "#stages"], ["pointerup", "#stages"], ["click", "#stages"]],
+      `the same chapter must receive one complete press: ${JSON.stringify(position.press)}`,
+    );
+  }
 }
 
 try {

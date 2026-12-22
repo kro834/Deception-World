@@ -19,6 +19,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
 } from "react";
 import { Heart } from "lucide-react";
@@ -175,7 +176,6 @@ const GalleryGridCard = memo(function GalleryGridCard({
   changeFavorite: (id: string) => void;
 }) {
   const discussionTarget = discussionGalleryTarget(work.id);
-  const favoriteName = `${numberFor(work)}を${favorite ? "お気に入りから解除" : "お気に入りに追加"}`;
   const artwork = (
     <a
       className="gallery-work-open"
@@ -248,8 +248,7 @@ const GalleryGridCard = memo(function GalleryGridCard({
           type="button"
           className="gallery-favorite-toggle"
           aria-pressed={favorite}
-          aria-label={favoriteName}
-          title={favoriteName}
+          aria-label={`${numberFor(work)}を${favorite ? "お気に入りから解除" : "お気に入りに追加"}`}
           onClick={() => changeFavorite(work.id)}
         >
           {/* 2026-12-17: the heart alone; the button's name above keeps the words. */}
@@ -288,6 +287,33 @@ export function GalleryPage() {
     rememberGalleryStagePreview(stageEntry.current, id);
     setPreviewId(id);
   };
+  const keyboardPreviewRef = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    const button = keyboardPreviewRef.current;
+    keyboardPreviewRef.current = null;
+    // A portrait can change the stage height when the strip is below it.
+    if (button && document.activeElement === button)
+      button.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  }, [previewId]);
+  const moveStagePreview = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented ||
+      event.nativeEvent.isComposing
+    ) return;
+    const previous = event.key === "ArrowLeft" || event.key === "ArrowUp";
+    const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
+    if (!previous && !forward) return;
+    const next = previous
+      ? event.currentTarget.previousElementSibling
+      : event.currentTarget.nextElementSibling;
+    if (!(next instanceof HTMLButtonElement)) return;
+    event.preventDefault();
+    const alreadyShown = next.getAttribute("aria-pressed") === "true";
+    next.focus({ preventScroll: !alreadyShown });
+    if (alreadyShown) return;
+    keyboardPreviewRef.current = next;
+    next.click();
+  };
   // The history entry the open viewer adds, so Back closes it in place.
   const viewerEntryRef = useRef(false);
   const readingAtRef = useRef({ top: 0, left: 0 });
@@ -296,6 +322,7 @@ export function GalleryPage() {
   const viewerActiveRef = useRef(false);
   const viewerIdRef = useRef<string | null>(null);
   const preparingLinkRef = useRef(false);
+  const cancelLinkedWorkRef = useRef<((expected?: number) => boolean) | null>(null);
   const backdropPointerRef = useRef(false);
   const [linkNotice, setLinkNotice] = useState<"waiting" | "error" | "missing" | "invalid" | null>(
     null,
@@ -309,6 +336,7 @@ export function GalleryPage() {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const viewerIntentRef = useRef(0);
+  const closingViewerEntryRef = useRef<string | typeof router.history.location | null>(null);
   useEffect(() => {
     // Use the entrance curtain to fetch a directly linked viewer's styles.
     if (readGalleryArtworkLink(router.history.location.href).kind === "artwork") {
@@ -382,8 +410,10 @@ export function GalleryPage() {
   const titleRecoveryRef = useRef<HTMLButtonElement>(null);
   const favoritesFilterRef = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const earlyCardRef = useRef<ReturnType<typeof handoffGalleryFirstRowPriorityBridge>>(undefined);
   useLayoutEffect(() => {
-    handoffGalleryFirstRowPriorityBridge();
+    const card = handoffGalleryFirstRowPriorityBridge();
+    if (card) earlyCardRef.current = card;
     const prioritizeLinkedCollection = () => {
       if (window.location.hash === "#gallery-collection")
         prioritizeGalleryFirstRow(gridRef.current, false);
@@ -826,13 +856,19 @@ export function GalleryPage() {
           getComputedStyle(node).visibility !== "hidden",
       );
       if (!controls.length) return;
-      const activeIndex = controls.indexOf(document.activeElement as HTMLElement);
-      const nextIndex =
-        activeIndex < 0
-          ? event.shiftKey
-            ? controls.length - 1
-            : 0
-          : (activeIndex + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+      const focused = document.activeElement;
+      const activeIndex = controls.indexOf(focused as HTMLElement);
+      // On retry the button disappears and the viewport receives focus.
+      // Continue from that position in the dialog, including in reverse.
+      let nextIndex = activeIndex < 0 ? 0 : activeIndex + (event.shiftKey ? -1 : 1);
+      if (activeIndex < 0 && focused && focused !== dialog && dialog.contains(focused)) {
+        const after = controls.findIndex(
+          (control) => focused.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        nextIndex = after < 0 ? controls.length : after;
+      }
+      if (activeIndex < 0 && event.shiftKey) nextIndex--;
+      nextIndex = (nextIndex + controls.length) % controls.length;
       event.preventDefault();
       controls[nextIndex].focus({ preventScroll: true });
       revealGalleryControl(controls[nextIndex]);
@@ -978,10 +1014,18 @@ export function GalleryPage() {
   useEffect(() => {
     let active = true;
     let previous = router.history.location;
+    let stopWaiting: (() => void) | undefined;
     const restore = (replacing = false, viewerStylesSettled = false) => {
+      stopWaiting?.();
+      stopWaiting = undefined;
       const from = previous;
       const here = router.history.location;
       previous = here;
+      // The post listing can settle and resubscribe before Back arrives. Keep
+      // this entry cancelled across those effects, but allow a later Forward.
+      const entryIdentity = here.state.__TSR_key ?? here;
+      if (closingViewerEntryRef.current === entryIdentity) return;
+      closingViewerEntryRef.current = null;
       if (preparingLinkRef.current || arriving) return;
       const plan = planGalleryArtworkEntry({
         href: here.href,
@@ -992,6 +1036,9 @@ export function GalleryPage() {
       });
       if (plan.kind === "none") {
         if (here.pathname === "/gallery") {
+          // Browser Back bypasses the pending link's cancel button. A missing
+          // or invalid link, however, still explains why its URL was cleaned.
+          setLinkNotice((notice) => notice === "waiting" || notice === "error" ? null : notice);
           const entry = String(here.state.__TSR_key ?? "gallery");
           if (entry !== stageEntry.current) {
             if (
@@ -1020,15 +1067,6 @@ export function GalleryPage() {
         setSelectedId(id);
         return true;
       };
-      if (plan.kind === "waiting") {
-        const activeRecord = readGalleryViewerRecord(
-          (here.state as { galleryViewer?: unknown }).galleryViewer,
-        );
-        // A background refresh must leave an already open finite session intact.
-        if (activeRecord?.mode === "shuffle" && keepOpen(activeRecord.id)) return;
-        setLinkNotice(plan.failed ? "error" : "waiting");
-        return;
-      }
       if (plan.kind === "invalid" || plan.kind === "missing") {
         setLinkNotice(plan.kind);
         preparingLinkRef.current = true;
@@ -1042,36 +1080,16 @@ export function GalleryPage() {
         setSelectedId(null);
         return;
       }
-      const { record } = plan;
-      // A restored community artwork may arrive after hydration. Retrying must
-      // not reset an already open viewer or its in-progress title editor.
-      if (plan.cleanHref === null && keepOpen(record.id)) return;
-      const pendingStyle = viewerStylesSettled ? null : prepareGalleryViewerStyle();
-      if (pendingStyle) {
-        // Preserve the requested URL until the dialog can paint. Waiting,
-        // missing and invalid links already have their own styled status above.
-        const intent = viewerIntentRef.current;
-        void pendingStyle.then(() => {
-          if (active && router.history.location === here && viewerIntentRef.current === intent) {
-            restore(replacing, true);
-          }
-        });
-        return;
-      }
-      restoreFocusRef.current = false;
-      // Availability is checked during navigation, so late posts can rejoin this
-      // saved order without reopening the current artwork.
-      const sequence = record.ids.map((id) => ({ id }));
-      finishReturnRef.current?.();
-      if (plan.cleanHref !== null) {
-        const cleanHref = new URL(plan.cleanHref, window.location.origin);
-        const target = discussionGalleryTarget(record.id);
+      const prepareBase = (id: string, opening: boolean) => {
+        const cleanHref = new URL(galleryWithoutArtwork(here.href), window.location.origin);
+        const target = discussionGalleryTarget(id);
         if (target && cleanHref.hash === `#${discussionAnchor(target)}`) {
-          setResumeDiscussion(record.id);
+          if (opening) setResumeDiscussion(id);
+          else setDiscussionHash("");
           cleanHref.hash = "";
         }
-        // First arrival has no gallery underneath it. Replace that entry first;
-        // the normal viewer effect then adds its one, Back-closeable entry.
+        // A fresh link has no gallery underneath it. Only a viewer that
+        // actually opens will add its own Back-closeable history entry.
         preparingLinkRef.current = true;
         try {
           router.history.replace(cleanHref.pathname + cleanHref.search + cleanHref.hash, {
@@ -1083,7 +1101,76 @@ export function GalleryPage() {
         } finally {
           preparingLinkRef.current = false;
         }
+      };
+      // Only the request to open this linked work is cancelled. The gallery
+      // can finish loading the public listing for everyone else on the page.
+      const watchPendingLink = (id: string, restored: boolean) => {
+        const intent = viewerIntentRef.current;
+        const current = (expected = intent) =>
+          active && router.history.location === here && viewerIntentRef.current === expected;
+        const cancel = (expected = intent) => {
+          // A restored post can still be waiting behind the newly chosen card.
+          const restoredPost = restored && (plan.kind === "waiting" || isCommunityGalleryId(id));
+          if (expected !== intent && !restoredPost) return false;
+          if (!current(expected) || document.querySelector('dialog[open], .side-panel[data-open="true"]'))
+            return false;
+          viewerIntentRef.current++;
+          stopWaiting?.();
+          setLinkNotice(null);
+          const link = readGalleryArtworkLink(here.href);
+          if (restored && here.state.__TSR_index > 0 && link.kind === "artwork" && link.id === id) {
+            // Back can arrive after the public listing. Keep this entry
+            // cancelled across subscriptions until the traversal completes.
+            closingViewerEntryRef.current = entryIdentity;
+            router.history.back();
+          } else prepareBase(id, false);
+          return true;
+        };
+        const escape = (event: KeyboardEvent) => {
+          if (event.key === "Escape" && !event.defaultPrevented && !event.repeat &&
+              !event.isComposing && event.keyCode !== 229 && cancel())
+            event.preventDefault();
+        };
+        const stop = () => {
+          window.removeEventListener("keydown", escape);
+          if (cancelLinkedWorkRef.current === cancel) cancelLinkedWorkRef.current = null;
+        };
+        window.addEventListener("keydown", escape);
+        cancelLinkedWorkRef.current = cancel;
+        stopWaiting = stop;
+        return { current, stop };
+      };
+      if (plan.kind === "waiting") {
+        const activeRecord = readGalleryViewerRecord(
+          (here.state as { galleryViewer?: unknown }).galleryViewer,
+        );
+        // A background refresh must leave an already open finite session intact.
+        if (activeRecord?.mode === "shuffle" && keepOpen(activeRecord.id)) return;
+        const link = readGalleryArtworkLink(here.href);
+        const id = activeRecord?.id ?? (link.kind === "artwork" ? link.id : null);
+        if (id) watchPendingLink(id, Boolean(activeRecord));
+        setLinkNotice(plan.failed ? "error" : "waiting");
+        return;
       }
+      const { record } = plan;
+      // A restored community artwork may arrive after hydration. Retrying must
+      // not reset an already open viewer or its in-progress title editor.
+      if (plan.cleanHref === null && keepOpen(record.id)) return;
+      const pendingStyle = viewerStylesSettled ? null : prepareGalleryViewerStyle();
+      if (pendingStyle) {
+        const { current, stop } = watchPendingLink(record.id, plan.cleanHref === null);
+        void pendingStyle.then(() => {
+          stop();
+          if (current()) restore(replacing, true);
+        });
+        return;
+      }
+      restoreFocusRef.current = false;
+      // Availability is checked during navigation, so late posts can rejoin this
+      // saved order without reopening the current artwork.
+      const sequence = record.ids.map((id) => ({ id }));
+      finishReturnRef.current?.();
+      if (plan.cleanHref !== null) prepareBase(record.id, true);
       readingAtRef.current = record.position;
       // The viewed artwork can change without changing the place we opened it from.
       openerRef.current =
@@ -1109,6 +1196,7 @@ export function GalleryPage() {
     const unsubscribe = router.history.subscribe(({ action }) => restore(action.type === "REPLACE"));
     return () => {
       active = false;
+      stopWaiting?.();
       unsubscribe();
     };
   }, [router, communityLoaded, communityLoadError, arriving]);
@@ -1129,24 +1217,63 @@ export function GalleryPage() {
     work = sequence[0],
   ) => {
     if (!work) return;
-    const intent = ++viewerIntentRef.current;
     let anchor;
     const pendingStyle = prepareGalleryViewerStyle();
     if (pendingStyle) {
+      // A direct link can give way before CSS arrives. Cancelling a restored
+      // viewer would start a competing Back and lose the new card selection.
+      if (
+        cancelLinkedWorkRef.current &&
+        !(router.history.location.state as { galleryViewer?: unknown }).galleryViewer
+      ) cancelLinkedWorkRef.current();
+      const intent = ++viewerIntentRef.current;
       const location = router.history.location;
       // A pending close still owns a frozen viewport; sample after it releases.
       const finishAnchor =
         keyboard && !finishReturnRef.current ? holdGalleryKeyboardAnchor(opener) : undefined;
+      // Until showModal runs there is no native dialog to handle Escape.
+      // A cached document can also return with the same opener and location.
+      let cancelled = false;
+      const cancel = () => { cancelled = true; };
+      const escape = (event: KeyboardEvent) => {
+        if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229)
+          return;
+        // Only this card's own Escape can also dismiss the restored post
+        // beneath it. A later choice or an unrelated focus change wins.
+        if (
+          !cancelled && !event.repeat && opener.isConnected &&
+          router.history.location === location && cancelLinkedWorkRef.current?.(intent)
+        ) event.preventDefault();
+        cancel();
+      };
+      // A different control can take focus or be tapped without changing the
+      // URL or removing the opener. Ignore its own image and other descendants.
+      const otherAction = (event: Event) => {
+        if (event.target instanceof Element && !opener.contains(event.target)) cancel();
+      };
+      const inputs = ["pointerdown", "touchstart", "focusin", "click"] as const;
+      for (const type of inputs)
+        window.addEventListener(type, otherAction, { capture: true, passive: true });
+      window.addEventListener("keydown", escape);
+      window.addEventListener("pagehide", cancel);
       try {
         await pendingStyle;
       } finally {
+        for (const type of inputs)
+          window.removeEventListener(type, otherAction, { capture: true });
+        window.removeEventListener("keydown", escape);
+        window.removeEventListener("pagehide", cancel);
         anchor = finishAnchor?.();
       }
       if (
+        cancelled ||
         viewerIntentRef.current !== intent ||
         router.history.location !== location ||
         !opener.isConnected
       ) return;
+    } else {
+      // Even a ready card supersedes an earlier request that was still waiting.
+      viewerIntentRef.current++;
     }
     finishReturnRef.current?.();
     const here = router.history.location;
@@ -1191,6 +1318,23 @@ export function GalleryPage() {
     const sequence = galleryViewerSequence(allArtworks, works, work);
     // Opening a card keeps its position in the ordinary circular sequence.
     void openViewingSession(event.currentTarget, event.detail === 0, sequence, "normal", work);
+  }, [allArtworks, works, openViewingSession]);
+  // Consume a pre-hydration grid choice only once, through the very same
+  // viewer and Back entry as a normal click. The card may have disappeared
+  // or been replaced when local display preferences were restored.
+  useEffect(() => {
+    const card = earlyCardRef.current;
+    if (!card) return;
+    earlyCardRef.current = undefined;
+    const { opener, id, page, source, keyboard } = card;
+    if (
+      document.hidden || viewerIntentRef.current || window.location.href !== page ||
+      !opener.isConnected || !gridRef.current?.contains(opener) || opener.href !== source ||
+      opener.closest<HTMLElement>("[data-gallery-artwork]")?.dataset.galleryArtwork !== id
+    ) return;
+    const work = works.find((entry) => entry.id === id);
+    if (!work || new URL(work.full, window.location.href).href !== source) return;
+    void openViewingSession(opener, keyboard, galleryViewerSequence(allArtworks, works, work), "normal", work);
   }, [allArtworks, works, openViewingSession]);
   const refreshNow = async () => {
     if (refreshing) return;
@@ -1621,6 +1765,18 @@ export function GalleryPage() {
                     ? "リンク先の作品は公開されていないか、見つかりません。ほかの作品は引き続き鑑賞できます。"
                     : "この作品リンクは読み取れませんでした。ギャラリーから作品を選んでください。"}
             </p>
+            {linkNotice === "waiting" && (
+              <button
+                type="button"
+                className="gallery-viewer-close"
+                onClick={() => {
+                  if (cancelLinkedWorkRef.current?.(viewerIntentRef.current))
+                    document.getElementById("gallery-title")?.focus({ preventScroll: true });
+                }}
+              >
+                表示をキャンセル
+              </button>
+            )}
             {linkNotice === "error" && (
               <button
                 type="button"
@@ -1636,8 +1792,7 @@ export function GalleryPage() {
         <section
           className="gallery-intro gallery-artwork-intro"
           aria-labelledby="gallery-title"
-          // 2026-12-03 (P2): the stage's window takes the shown work's shape,
-          // and its small preview is the blurred bleed behind any leftover.
+          // Match the stage to the selected print without cropping it.
           style={{
             ["--gallery-feature-ratio" as string]: (featured.width / featured.height).toFixed(3),
             ["--gallery-feature-bleed" as string]: featureReady && firstPrintSettled
@@ -1646,8 +1801,6 @@ export function GalleryPage() {
           }}
         >
           <header className="gallery-screening-heading">
-            {/* Ring system (2026-11-23): a halo behind the title; decorative. */}
-            <i className="gallery-ring-halo ring-halo ring-bounce" aria-hidden="true" />
             <div className="gallery-intro-copy">
               <h1 id="gallery-title" tabIndex={-1} data-skip-native-target="">
                 <span className="gallery-title-opening">光と影の、</span>
@@ -1704,6 +1857,7 @@ export function GalleryPage() {
                         key={item.id}
                         type="button"
                         aria-pressed={item.id === featured.id}
+                        onKeyDown={moveStagePreview}
                         onClick={() => previewArtwork(item.id)}
                         aria-label={`${numberFor(item)}をプレビュー`}
                       >
@@ -1805,6 +1959,9 @@ export function GalleryPage() {
                   aria-label={`${numberFor(print)}を拡大して鑑賞`}
                 >
                   {image}
+                  <span className="gallery-feature-zoom" aria-hidden="true">
+                    <UiVectorIcon kind="zoom" size={22} />
+                  </span>
                 </a>
               );
               if (!featureReady) return featureResolved ? null : <noscript>{link}</noscript>;
@@ -1835,21 +1992,10 @@ export function GalleryPage() {
                 ["--gallery-ar" as string]: (featured.width / featured.height).toFixed(3),
               }}
             >
-              <figcaption tabIndex={0} aria-label="表示中の作品番号とタイトル">
-                {/* The number sits in a ring lit by its place in the collection. */}
-                <span
-                  className="gallery-ring-number"
-                  style={
-                    {
-                      "--ring-p": (
-                        (allArtworks.findIndex((work) => work.id === featured.id) + 1) /
-                        Math.max(1, allArtworks.length)
-                      ).toFixed(4),
-                    } as CSSProperties
-                  }
-                >
-                  {numberFor(featured)}
-                </span>
+              {/* A long title scrolls inside its own 84px slot. Do not inherit
+                  the previous work's last line when the preview changes. */}
+              <figcaption key={featured.id} tabIndex={0} aria-label="表示中の作品番号とタイトル">
+                <span className="gallery-ring-number">{numberFor(featured)}</span>
                 {titles[featured.id] && <span>{titles[featured.id]}</span>}
               </figcaption>
               <div className="gallery-feature-settings">

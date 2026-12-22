@@ -236,7 +236,7 @@ test("the surge layer: one way out of a leave, and nothing of it left behind", (
   // fade's hold on the figure released.
   assert.match(
     surge,
-    /const endLeave = \(ok: boolean\) => \{\s*if \(leave\.end\(ok\)\) \{\s*skin\?\.cells\.clear\(\);\s*redraw = true;\s*\}\s*releaseFade\(\);\s*\};/,
+    /const endLeave = \(ok: boolean\) => \{\s*delete runway\.dataset\.rznRetract;\s*if \(leave\.end\(ok\)\) \{\s*skin\?\.cells\.clear\(\);\s*redraw = true;\s*\}\s*releaseFade\(\);\s*\};/,
   );
   // A leave that ends with the playhead where it was (called off on the
   // spot, or the page never moved) is drawn over at once: its last frame
@@ -289,7 +289,8 @@ test("the surge layer: one way out of a leave, and nothing of it left behind", (
   );
   assert.match(
     read("src/styles-rexonance-zenith.css"),
-    /> :is\(\.rzn-canvas, \.rzn-field\) \{\s*transition: opacity 240ms/,
+    // Owner 2026-12-17 (O5): the fade carries its menu gate on the canvases.
+    /> :is\(\.rzn-canvas, \.rzn-field\):not\(\[inert\], \[inert\] \*\) \{\s*transition: opacity 240ms/,
   );
   assert.match(
     surge,
@@ -505,7 +506,7 @@ test("the lab plays Rexonance's suit-up as the page does: the page's own layer, 
   assert.match(stage, /const surge = rider === "rexonance";/);
   assert.match(
     stage,
-    /\{surge && \(\s*<canvas className="rzn-surge is-back" aria-hidden="true" width=\{0\} height=\{0\} \/>\s*\)\}\s*<canvas\s*className="rzn-canvas"[\s\S]*?\/>\s*\{surge && \(\s*<>\s*<i className="rzn-surge is-skin" aria-hidden="true">\s*<canvas width=\{0\} height=\{0\} \/>\s*<\/i>\s*<canvas className="rzn-surge is-front" aria-hidden="true" width=\{0\} height=\{0\} \/>/,
+    /\{surge && \(\s*<canvas className="rzn-surge is-back" aria-hidden="true" width=\{0\} height=\{0\} \/>\s*\)\}\s*<canvas\s*className="rzn-canvas"[\s\S]*?\/>\s*\{surge && \(\s*<>\s*<i className="rzn-surge is-skin" aria-hidden="true">\s*<canvas width=\{0\} height=\{0\} \/>\s*<\/i>\s*\{form === "standard" && <RexonanceDriver hidden=\{status !== "ready" && !showArt\} \/>\}\s*<canvas className="rzn-surge is-front" aria-hidden="true" width=\{0\} height=\{0\} \/>/,
   );
   // The layer goes before the engine: the scene's canvases are handed back
   // as they were for the next rider.
@@ -519,7 +520,9 @@ test("the lab plays Rexonance's suit-up as the page does: the page's own layer, 
   assert.match(surge, /const layerBox = options\.box \?\? frameBox;/);
   // A playhead given directly is read as it is: no scroll, no easing.
   assert.match(surge, /const raw = direct\s*\? Math\.min\(1, Math\.max\(0, Number\(direct\(\)\) \|\| 0\)\)/);
-  assert.match(surge, /if \(direct \|\| shown < 0 \|\| Math\.abs\(target - shown\) > 0\.2\) shown = target;/);
+  assert.match(surge, /if \(direct \|\| precise !== null \|\| shown < 0 \|\| Math\.abs\(target - shown\) > 0\.2\) shown = target;/);
+  assert.match(surge, /if \(!direct\) \{\s*runway\.addEventListener\("rexonance:assembly-film-frame", onFilmFrame\);/);
+  assert.match(surge, /runway\.removeEventListener\("rexonance:assembly-film-frame", onFilmFrame\);/);
   // The lab holds the figure at one size (its zooms, its side-by-side): the
   // page's lean in is the page's.
   const scroll = surge.slice(surge.indexOf("export function mountScrollSurge"));

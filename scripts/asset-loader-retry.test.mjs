@@ -281,3 +281,41 @@ test("a deck press promotes a reserved URL without starting unsolicited or dupli
   await Promise.all(work);
   assert.equal(f.started.length, 4);
 });
+
+for (const limit of ["offline", "saveData", "2g", "hidden"]) {
+  test(`a queued low-priority warm-up rechecks ${limit} before taking a slot`, async (t) => {
+    const f = await queueFixture(t);
+    const connection = { saveData: false, effectiveType: "4g" };
+    const navigator = { onLine: true, connection };
+    const document = { hidden: false };
+    for (const [key, value] of Object.entries({ navigator, document })) {
+      const before = Object.getOwnPropertyDescriptor(globalThis, key);
+      Object.defineProperty(globalThis, key, { configurable: true, value });
+      t.after(() => {
+        if (before) Object.defineProperty(globalThis, key, before);
+        else delete globalThis[key];
+      });
+    }
+    const work = ["a", "b", "c", "d", "e"].map((name) => f.load(name));
+    await f.flush();
+    assert.equal(f.started.length, 2);
+    if (limit === "offline") navigator.onLine = false;
+    if (limit === "saveData") connection.saveData = true;
+    if (limit === "2g") connection.effectiveType = "2g";
+    if (limit === "hidden") document.hidden = true;
+    work.push(f.load("d", "high"));
+    await f.flush(); // let the promoted decoder reserve its pending promise
+    await f.finish("a", "b", "d");
+    assert.deepEqual(f.started, [["a.webp", "low"], ["b.webp", "low"], ["d.webp", "high"]]);
+    await Promise.all(work);
+    for (const updates of f.progress.values()) assert.equal(updates.at(-1), 100);
+    Object.assign(connection, { saveData: false, effectiveType: "4g" });
+    navigator.onLine = true;
+    document.hidden = false;
+    const next = [f.load("c"), f.load("d"), f.load("e")];
+    await f.flush();
+    assert.deepEqual(f.started.slice(3), [["c.webp", "low"], ["e.webp", "low"]]);
+    await f.finish("c", "e");
+    await Promise.all(next);
+  });
+}

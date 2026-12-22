@@ -197,13 +197,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* styles-world/21.css gives every pointer-light host relative positioning.
-   These controls are anchored overlays, so keep the stronger absolute rule. */
-.episode-pickup-plus[data-liquid-pointer],
-.episode-pickup-close[data-liquid-pointer] {
-  position: absolute;
-}
-
 .episode-pickup-plus-icon,
 .episode-pickup-close-icon {
   position: relative;

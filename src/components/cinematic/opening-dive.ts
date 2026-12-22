@@ -75,46 +75,58 @@ type DiveAssets = {
   world: GlImage;
 };
 
+type DivePreparation = {
+  images: Partial<DiveAssets>;
+  released: boolean;
+};
+
 let prepared: Promise<DiveAssets> | null = null;
 let preparedKey = "";
 let preparedValue: DiveAssets | null = null;
+let preparation: DivePreparation | null = null;
+
+function releasePreparation(current: DivePreparation) {
+  if (current.released) return;
+  current.released = true;
+  const images = current.images;
+  current.images = {};
+  Object.values(images).forEach(closeGlImage);
+}
 
 /** Idempotent: the prism logo, the atmosphere still and the world as ImageBitmaps. */
-export function prepareOpeningDive(logo: string, worldArt = DIVE_WORLD_ART) {
+export function prepareOpeningDive(
+  logo: string,
+  worldArt = DIVE_WORLD_ART,
+  decodedWorld?: HTMLImageElement,
+) {
   const key = `${logo}\n${worldArt}`;
   if (prepared && preparedKey === key) return prepared;
   releasePreparedBitmaps();
   preparedKey = key;
-  const pending: Promise<DiveAssets> = Promise.allSettled([
-    loadGlImage(logo, { width: 1536, height: 1024 }, 1024),
-    loadGlImage(DIVE_ATMOSPHERE_ART, { width: 1280, height: 720 }, 960),
-    loadGlImage(worldArt, { width: 1024, height: 1536 }, 1024),
-  ] as const).then(
-    ([logoImage, atmosphere, world]) => {
-      if (
-        logoImage.status === "rejected" ||
-        atmosphere.status === "rejected" ||
-        world.status === "rejected"
-      ) {
-        for (const result of [logoImage, atmosphere, world])
-          if (result.status === "fulfilled") closeGlImage(result.value);
-        if (prepared === pending) prepared = null;
-        throw new Error("Opening assets unavailable");
-      }
-      const assets = {
-        logo: logoImage.value,
-        atmosphere: atmosphere.value,
-        world: world.value,
-      };
-      if (prepared === pending) preparedValue = assets;
-      else {
-        [assets.logo, assets.atmosphere, assets.world].forEach(closeGlImage);
-      }
+  const current: DivePreparation = { images: {}, released: false };
+  preparation = current;
+  const keep = (key: keyof DiveAssets, image: Promise<GlImage>) =>
+    image.then((value) => {
+      if (current.released) closeGlImage(value);
+      else current.images[key] = value;
+    });
+  // Track ownership as each texture decodes. Waiting for all three to settle
+  // would keep successful images alive behind one stalled request after exit
+  // and prevent a retry after an already failed decode.
+  const pending: Promise<DiveAssets> = Promise.all([
+    keep("logo", loadGlImage(logo, { width: 1536, height: 1024 }, 1024)),
+    keep("atmosphere", loadGlImage(DIVE_ATMOSPHERE_ART, { width: 1280, height: 720 }, 960)),
+    keep("world", loadGlImage(worldArt, { width: 1024, height: 1536 }, 1024, decodedWorld)),
+  ]).then(
+    () => {
+      if (current.released || prepared !== pending) throw new Error("Opening preparation released");
+      const assets = current.images as DiveAssets;
+      preparedValue = assets;
       return assets;
     },
-    (error: unknown) => {
-      if (prepared === pending) prepared = null;
-      throw error;
+    () => {
+      if (prepared === pending) releasePreparedBitmaps();
+      throw new Error("Opening assets unavailable");
     },
   );
   prepared = pending;
@@ -122,13 +134,12 @@ export function prepareOpeningDive(logo: string, worldArt = DIVE_WORLD_ART) {
 }
 
 function releasePreparedBitmaps() {
-  const value = preparedValue;
+  const current = preparation;
+  preparation = null;
   prepared = null;
   preparedKey = "";
   preparedValue = null;
-  if (value) {
-    [value.logo, value.atmosphere, value.world].forEach(closeGlImage);
-  }
+  if (current) releasePreparation(current);
 }
 
 type Primed = {

@@ -325,6 +325,10 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
       find((node) => node.type === "input").props.onChange({ target: { value: query } });
       render();
     },
+    flushDeferredSearch() {
+      deferredQuery = undefined;
+      render();
+    },
     click(predicate, overrides = {}) {
       let prevented = false;
       find(predicate).props.onClick({
@@ -1207,6 +1211,46 @@ for (const action of ["remove", "clear"]) {
   });
 }
 
+function observeSearchResultsFocus(page) {
+  page.find((node) => node.props?.id === "record-results-heading").props.ref.current = {
+    focus: ({ preventScroll }) => page.events.push(["results-focus", preventScroll]),
+    scrollIntoView: ({ block, behavior }) => page.events.push(["results-scroll", block, behavior]),
+  };
+}
+
+test("opening a classification from its show-all link moves focus to the new results", () => {
+  const { page } = fullSearchWithGroup();
+  observeSearchResultsFocus(page);
+  const more = (node) => node.props?.id === "search-records-more-people";
+  page.events.length = 0;
+  assert.equal(page.click(more, { ctrlKey: true }), false);
+  assert.deepEqual(page.events, []);
+  assert.equal(page.click(more, { detail: 0 }), true);
+  assert.deepEqual(page.events, [
+    ["category", "people"],
+    ["results-focus", true],
+    ["results-scroll", "start", "instant"],
+  ]);
+});
+
+test("submitting during a deferred search moves focus only when the current results arrive", () => {
+  const page = searchFixture(true, { runEffects: true });
+  observeSearchResultsFocus(page);
+  page.type("ライダー", "ゼウス");
+  page.press("Enter");
+  assert.deepEqual(page.events, [
+    ["remember", "ライダー"],
+    ["query", "ライダー"],
+  ]);
+  // The deferred render catches up. Dispatching the same value would simulate a
+  // later edit, which correctly cancels the original focus request.
+  page.flushDeferredSearch();
+  assert.deepEqual(page.events.slice(-2), [
+    ["results-focus", true],
+    ["results-scroll", "start", "instant"],
+  ]);
+});
+
 test("opening a category by keyboard cannot scroll to the record at the old preview index", () => {
   const { page, input } = fullSearchWithGroup();
   for (let i = 0; i < 5; i++) page.press("ArrowDown");
@@ -1344,6 +1388,12 @@ test("the opening, load covers, open dialogs and the open side menu block it", (
     documentElement: { hasAttribute: (name) => attributes.includes(name) },
     querySelector: (selector) => (selectors.some((item) => selector.includes(item)) ? {} : null),
   });
+  // "/" can now be the dashboard, the opening or a pending view swap.
+  assert.equal(quickSearchBlocked(doc({ selectors: [".command-deck"] }), "/"), false);
+  for (const selector of [".cine-stage", "dialog[open]", '#site-side-panel[data-open="true"]']) {
+    assert.ok(quickSearchBlocked(doc({ selectors: [".command-deck", selector] }), "/"), selector);
+  }
+  assert.ok(quickSearchBlocked(doc({ selectors: [".command-deck"], attributes: ["data-loading"] }), "/"));
   assert.ok(quickSearchBlocked(doc(), "/"));
   assert.ok(!quickSearchBlocked(doc(), "/world"));
   assert.ok(quickSearchBlocked(doc({ attributes: ["data-loading"] }), "/world"));

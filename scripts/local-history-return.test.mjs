@@ -307,6 +307,38 @@ test("Extreme gives a focus change made during Back priority over the scheduled 
   index.cleanup();
 });
 
+for (const interruption of ["pagehide", "touchmove"]) {
+  test(`a chapter return interrupted by ${interruption} cannot move a restored page`, () => {
+    const index = chapterIndex();
+    index.enter("/extreme-saga", "index");
+    index.environment.scrollY = 1406;
+    index.activate(0, {}, true);
+    index.enter("/extreme-saga#p14", "chapter");
+    index.pop();
+    index.paint();
+
+    const back = () => {
+      index.environment.scrollY = 5536;
+      index.enter("/extreme-saga", "index");
+      index.pop();
+    };
+    back();
+    index.environment.dispatchEvent(new Event(interruption));
+    if (interruption === "pagehide") index.environment.dispatchEvent(new Event("pageshow"));
+    index.paint();
+    assert.deepEqual(index.calls, [], "neither scroll nor focus may survive the interruption");
+
+    // Only the old frame is cancelled. A later traversal still knows its opener.
+    index.enter("/extreme-saga#p14", "chapter");
+    index.pop();
+    index.paint();
+    back();
+    index.paint();
+    assert.deepEqual(index.calls, [["scroll to", 1406], ["bar #p14", true]]);
+    index.cleanup();
+  });
+}
+
 test("the history return is wired to the cast dossier and to Extreme's own chapter index", () => {
   const finalStage = read("src/components/final-stage/final-stage.tsx");
   assert.match(finalStage, /CAST\.findIndex\(\(person\) => person\.id === id && person\.to\)/);

@@ -42,7 +42,7 @@ main.site-shell.film-edition.mirage-edition .hero-backdrop::after {
 
 main.site-shell.film-edition.mirage-edition
   :is(.hero, .finale-content)
-  .primary-action.ios26-glass {
+  .primary-action.dw-control-surface {
   color: var(--we-print);
   background:
     linear-gradient(124deg, #ffffff 0%, #f1f7f8 42%, #d8eaee 100%) padding-box,
@@ -382,7 +382,7 @@ main.site-shell.film-edition.mirage-edition #quotes .wa-quote blockquote p {
 
   main.site-shell.film-edition.mirage-edition
     :is(.hero, .finale-content)
-    .primary-action.ios26-glass {
+    .primary-action.dw-control-surface {
     color: ButtonText;
     background: ButtonFace !important;
   }
@@ -518,7 +518,7 @@ main.site-shell.film-edition.mirage-edition :is(
 
 main.site-shell.film-edition.mirage-edition :is(
   .wa-contents a,
-  :is(.hero, .finale-content) .primary-action.ios26-glass
+  :is(.hero, .finale-content) .primary-action.dw-control-surface
 ):focus-visible {
   outline: 2px solid #fff3be;
   outline-offset: 3px;
@@ -530,7 +530,7 @@ main.site-shell.film-edition.mirage-edition :is(
 @media (prefers-reduced-motion: no-preference) {
   main.site-shell.film-edition.mirage-edition :is(
     .wa-contents a,
-    :is(.hero, .finale-content) .primary-action.ios26-glass
+    :is(.hero, .finale-content) .primary-action.dw-control-surface
   ) {
     transition:
       transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -541,7 +541,7 @@ main.site-shell.film-edition.mirage-edition :is(
 
   main.site-shell.film-edition.mirage-edition :is(
     .wa-contents a,
-    :is(.hero, .finale-content) .primary-action.ios26-glass
+    :is(.hero, .finale-content) .primary-action.dw-control-surface
   ):active {
     scale: 0.985;
   }

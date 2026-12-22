@@ -33,7 +33,7 @@ assert.match(
 );
 assert.match(
   readFileSync(resolve(process.cwd(), "src/components/world/world-home.tsx"), "utf8"),
-  /className="episode-pickup-plus ios26-glass"/,
+  /className="episode-pickup-plus dw-control-surface"/,
   "world-home.tsx: expected the episode pickup plus selector",
 );
 
@@ -270,10 +270,14 @@ try {
         waitUntil: "domcontentloaded",
         timeout: 15_000,
       });
-      await page
-        .locator(".form-pickup-plus")
-        .first()
-        .waitFor({ state: "attached", timeout: 15_000 });
+      const section = page.locator(".dossier-orbit");
+      await section.waitFor({ state: "attached", timeout: 15_000 });
+      // Form records are a separate chapter. Select it before inspecting
+      // each button; attached controls in the profile are still hidden.
+      await page.locator("#dossier-orbit-tab-form-records").click();
+      await page.waitForURL("**#form-records");
+      await page.locator('.dossier-orbit[data-part="form-records"]').waitFor({ state: "attached" });
+      await page.locator("#form-records .form-pickup-plus").first().waitFor({ state: "visible", timeout: 15_000 });
       await page.waitForTimeout(500);
       await inspectControls(page, viewport.name, "saga-form-pickup", [
         ".form-pickup-plus .ios-slide-open-thumb",

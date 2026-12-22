@@ -139,23 +139,6 @@ html
 /* ================================================================
    Side menu: the sheet
    ================================================================ */
-/* Ink under the ice grid, one ice edge, one drop shadow (a floating
-   sheet). Opaque, so it needs no blur. */
-html body #site-side-panel.side-panel[data-liquid-pointer] {
-  border-left-color: var(--dwc-line-strong);
-  background:
-    radial-gradient(ellipse 76% 36% at 100% 0%, rgb(122 232 255 / 19%), transparent 70%),
-    radial-gradient(ellipse 56% 28% at 0% 42%, rgb(255 95 200 / 8%), transparent 72%),
-    radial-gradient(ellipse 66% 34% at 0% 100%, rgb(240 207 134 / 12%), transparent 70%),
-    var(--dwc-grid),
-    var(--dwc-ink) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  box-shadow:
-    -32px 0 80px rgb(0 0 0 / 78%),
-    -8px 0 24px rgb(0 0 0 / 52%);
-  color: var(--dwc-text);
-}
 
 /* The two-tone glow line along the left edge and the depth rings repeat
    the edge above; the border is the edge now. The tick ruler sat under
@@ -249,8 +232,8 @@ html body #site-side-panel .side-panel-head b {
 
 /* Close plate: ink, one ice edge, 3px corners (the launcher's and the
    quick search's plates). No red and no spin on hover. */
-html body #site-side-panel .side-panel-close.ios26-glass,
-html body #site-announcement-dialog .site-announcement-close.ios26-glass {
+html body #site-side-panel .side-panel-close.dw-control-surface,
+html body #site-announcement-dialog .site-announcement-close.dw-control-surface {
   /* Tokens: the Dream Chapter's notices light it vermilion with the rest
      of their sheet; the launcher keeps the World values (the defaults). */
   border: 1px solid rgb(var(--dwc-ice-rgb) / 36%);
@@ -264,8 +247,8 @@ html body #site-announcement-dialog .site-announcement-close.ios26-glass {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  html body #site-side-panel .side-panel-close.ios26-glass:hover,
-  html body #site-announcement-dialog .site-announcement-close.ios26-glass:hover {
+  html body #site-side-panel .side-panel-close.dw-control-surface:hover,
+  html body #site-announcement-dialog .site-announcement-close.dw-control-surface:hover {
     border-color: rgb(var(--dwc-ice-rgb) / 64%);
     background: rgb(var(--dwc-ice-rgb) / 14%) !important;
     box-shadow:
@@ -280,7 +263,7 @@ html body #site-announcement-dialog .site-announcement-close.ios26-glass {
    link beside it. Its border and glyph keep the character's accent. The
    page triggers with an identity of their own (the World's clipped plate,
    Dream's velvet, the showcase sites') are not touched. */
-html body .detail-topbar-actions > .side-panel-trigger.ios26-glass {
+html body .detail-topbar-actions > .side-panel-trigger.dw-control-surface {
   /* Its square corner is written here, in the root chrome sheet, so the
      first paint is final: the 4px corner came from the World mode rule
      (html[data-mode="world"], set at hydration on a file), and a cold load
@@ -2186,10 +2169,6 @@ html[data-world-effects="economy"] body .load-gate .cine-dive-status::after {
     -webkit-text-stroke: 0;
     text-shadow: none;
     filter: none;
-  }
-
-  html body #site-side-panel.side-panel[data-liquid-pointer] {
-    background: Canvas !important;
   }
 
   html

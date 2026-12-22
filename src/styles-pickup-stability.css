@@ -18,10 +18,10 @@
     padding: 8px;
     border-radius: var(--liquid-shell-radius);
   }
-  html[data-mode="world"] .world-column-dialog-tabs > .liquid-rail-surface {
+  html[data-mode="world"] .world-column-dialog-tabs > .rail-track-fill {
     border-radius: 22px;
   }
-  html[data-mode="world"] .world-column-dialog-tabs > .liquid-selection-lens,
+  html[data-mode="world"] .world-column-dialog-tabs > .rail-indicator,
   html[data-mode="world"] .world-column-dialog-tabs > button[role="tab"] {
     border-radius: var(--liquid-control-radius);
   }

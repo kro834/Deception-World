@@ -113,6 +113,7 @@ const ZEUS_AVOID_SELECTOR = [
   ".episode-controls button",
   ".ep-glimpse-strip > button",
   ".ep-glimpse-step",
+  ".ep-step-link",
   ".side-panel-trigger",
   ".side-panel-close",
   ".world-column-dialog-close",
@@ -142,6 +143,7 @@ const ZEUS_AVOID_SELECTOR = [
   ".dream-story-case > summary",
   // Dream's phone PROFILE switch on the cast tiles (a button, same role).
   ".dream-roster-switch",
+  ".dream-roster-toolbar :is(button, select)",
   // 2026-10-02 Track D: the Dream archive's fold rows (CASE, CIRCLE, group, speaker and
   // leaf summaries), only once their list has been revealed: an unrevealed fold is off
   // screen anyway, and matching it would force the layout of its skipped annex on every
@@ -150,6 +152,9 @@ const ZEUS_AVOID_SELECTOR = [
   ".wa-open",
   ".wa-contents a",
   ".dream-contents a",
+  ".dream-stage-lantern",
+  ".dream-reading-doors :is(a, button)",
+  ".dream-reading-entry :is(a, button)",
   // Full-width, but a sideways swipe that starts on the button cannot move it.
   ".wa-quote-rail",
   ".wa-quote-controls",
@@ -164,11 +169,21 @@ const ZEUS_AVOID_SELECTOR = [
   // On phones the button rested on the strip's last thumbnail (005).
   ".gallery-stage-candidates > button",
   ".gallery-stage-controls > button",
+  ".world-story-paths > a",
+  ".world-rider-browse button",
   ".gallery-feature-save",
   // Same QA: /saga-cinema's chapter reel (the button sat on 終末 on an iPad
   // Pro) and its 自動切替 switch (iPad mini).
   ".chapter-reel > button",
   ".saga-cinema .auto-play",
+  // The open poster viewer has its own controls, not the chapter reel.
+  '.saga-cinema .gallery-dialog[open] .gallery-dots > button',
+  '.saga-cinema .gallery-dialog[open] .gallery-arrow',
+  '.saga-cinema .gallery-dialog[open] .gallery-bottom > a',
+  // Keep both the single diagram and its comparison readable on phones.
+  ".exd-stage .exd-canvas-16x9",
+  ".exd-mini-pill",
+  ".exd-range-bar input",
   ".rxs-comparison-selector select",
   ".rxs-p14-range-labels button",
   "#rxs-p14-baseline",
@@ -208,6 +223,10 @@ const ZEUS_AVOID_SELECTOR = [
   // rx10 review 2: the library's own search field (the button settled on its
   // right end at 390 and 1024, over the placeholder and the help line).
   ".library-search",
+  ".library-browse-submit",
+  ".library-scope-row button",
+  ".library-filter-row button",
+  ".library-archive-links a",
   // 2026-10-22: the quick search's field and close plate (with every row of
   // results under words, a phone's far row put the button on the field), and
   // the 404's recovery tiles (it rested on SEARCH's edge on a sideways phone).
@@ -223,7 +242,6 @@ const ZEUS_AVOID_SELECTOR = [
   ".exhibition-shelf-work",
   ".search-results-heading p",
   ".search-map-link",
-  ".library-jump-links > a",
   ".rxs-assembly-controls a",
   // 2026-12-17: a card's rail. The whole print (.gallery-work-open) left no
   // spot free on a phone, so the button stayed where it was, on the hearts.
@@ -238,6 +256,14 @@ const ZEUS_AVOID_SELECTOR = [
   ".ics-table-scroll",
   ".mus-table-wrap",
   ".lab-transport button",
+  // In the still view the notice and disabled Play key sit just below
+  // the full figure. Protect the two rows even when Play is unavailable.
+  ".lab-stages .lab-stage[data-fallback]:has(.rx-prism-finish) > .lab-stage-status",
+  ".lab-workbench .lab-stages:has(.lab-stage[data-fallback] .rx-prism-finish) + .lab-controls > .lab-transport:first-child",
+  ".lab-setup summary",
+  ".lab-field button",
+  ".lab-zoom button",
+  ".lab-mobile-switch button",
   ".lab-seek",
   ".fst-page .rxs-local-nav nav a",
   ".wm-index-heading a",
@@ -249,6 +275,7 @@ const ZEUS_AVOID_SELECTOR = [
   ".wm-chrono-presets > button",
   ".wm-neighbor-pages > button",
   ".wm-timeline-nav > a",
+  ".wm-timeline-up",
   ".wm-detail-jump",
   ".wm-node",
   /* 2026-12-06 live QA & static audit: floating comment marks, account CTAs,
@@ -317,6 +344,10 @@ const ZEUS_AVOID_TEXT_SELECTOR = [
    its frame never shows these. */
 // 2026-11-28: removed selectors whose markup is gone
 const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
+  // The synopsis and rider introduction sit between (not inside) headings.
+  // Protect their individual lines while keeping whitespace available.
+  ".story-copy > p",
+  ".rider-copy-block .rider-description",
   // Keep the dossier's introductory lines and fact values legible at rest.
   "#dossier-profile .manager-quotes q",
   ".manager-facts dd",
@@ -353,6 +384,8 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // 2026-10-25 iPad sweep: the library hero's eyebrow and lead line, which the button
   // settled on at 1024x768 (the rider tiles fill the right-hand spots).
   ".library-intro-copy > p",
+  ".library-archive-intro > .library-hero-lede",
+  ".library-search-note",
   // Illusionculum's hero call chips (04 ILLUSIONCULUM! at 1024x768).
   ".ics-calls > li",
   // 2026-10-25 polish: its spec values and evaluation lines (390, mid-scroll).
@@ -373,9 +406,12 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // 2026-11-23 iOS sweep: Dream's hero headline (a p, under the display
   // floor), whose last words the button covered on an iPhone 18 Pro.
   ".dream-hero-catch > span",
+  ".dream-roster :is(.dream-roster-affiliation, .dream-roster-profile, .dream-roster-death, blockquote)",
   // Same sweep: the tours entrance's artwork caption (iPad Air landscape).
   ".gallery-tour-opening-artwork figcaption",
   ".ep-glimpse-caption",
+  ".ep-stage",
+  ".ep-hero-specs :is(dt, dd)",
   /* 2026-11-23 overlap audit: the saga pages' spec sheets and cards (the
      9000TOPS cells, the metric figures and their notes, the lead and note
      lines of the Illusionculum and Meta Unitas copy blocks), and the lab's
@@ -400,6 +436,45 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // at the foot of the map on a sideways phone.
   ".wm-legend > span",
 ].join(",");
+
+// Both long selector lists run on every settled placement. Keep the original
+// order and let the browser do the matching. Skip a branch only if its first
+// required class is absent from this document, including hidden elements.
+function avoidanceIndex(selector: string) {
+  // Keep commas inside :is(...) and attribute tests with their own branch.
+  // For syntax outside these flat lists fall back to the unabridged query.
+  const parts = selector.match(/(?:\([^()\\]*\)|\[[^\]\\]*\]|[^,()[\]'"\\])+/g);
+  const rules = parts?.join(",") === selector
+    ? parts.map((rule) => ({ rule, required: /^\.([\w-]+)(?=\s|$)/.exec(rule)?.[1] }))
+    : null;
+  return { selector, rules };
+}
+
+const controlsForPage = avoidanceIndex(ZEUS_AVOID_SELECTOR);
+const textForPage = avoidanceIndex(ZEUS_AVOID_PAGE_TEXT_SELECTOR);
+
+function pageAvoidanceClasses(root: ParentNode) {
+  // A dialog's matching ancestor can be outside that dialog. Leave those
+  // short subtrees and case-insensitive quirks mode to the original queries.
+  if (root !== document || document.compatMode !== "CSS1Compat") return null;
+  const classes = new Set<string>();
+  for (const element of root.querySelectorAll("[class]")) {
+    const value = element.getAttribute("class");
+    if (!value) continue;
+    // Class delimiters use HTML whitespace; SVG className is not a string.
+    for (const name of value.split(/[\t\n\f\r ]+/)) classes.add(name);
+  }
+  return classes;
+}
+
+function narrowAvoidance(index: ReturnType<typeof avoidanceIndex>, classes: Set<string> | null) {
+  if (!classes || !index.rules) return index.selector;
+  return index.rules
+    .filter(({ required }) => !required || classes.has(required))
+    .map(({ rule }) => rule)
+    .join(",");
+}
+
 /* Where no spot is clear of words on a saga page (the .rxs-page family: Rexonance,
    Extreme, Illusionculum, Meta Unitas, Far From), the Form Archive or the world map
    (a full-width instrument table or accordion, the chapter map's rows, the index's
@@ -421,7 +496,7 @@ const ZEUS_AVOID_ART_SELECTOR = ".rxs-hero-visual img";
    and pin the button home on a tile; as art the least-covering spot wins. */
 // Include the form portrait itself, including while its fire layer is visible.
 const ZEUS_AVOID_TILE_SELECTOR =
-  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure";
+  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .lab-engine";
 const ZEUS_DISPLAY_TEXT_SELECTOR = "strong, b";
 const ZEUS_DISPLAY_TEXT_MIN_PX = 24;
 // At the end of the page nothing more scrolls out from under the button, so
@@ -609,12 +684,19 @@ function readEntrance(button: HTMLElement, zones: ZeusRect[]) {
    box meets a spot are walked, so this is a handful of ranges, read once when
    scrolling settles. Inside a dialog only its own words count: the page
    behind it is covered anyway. */
-function readAvoidText(button: HTMLElement, zones: ZeusRect[], pageEnd: boolean) {
+function readAvoidText(
+  button: HTMLElement,
+  zones: ZeusRect[],
+  pageEnd: boolean,
+  classes: Set<string> | null = null,
+) {
   const root: ParentNode = button.closest("dialog") ?? document;
   const glyphs: ZeusRect[] = [];
   const walked = new Set<Element>();
   const range = document.createRange();
-  const collect = (selector: string, accept?: (element: HTMLElement) => boolean) => {
+  const collect = (query: string, accept?: (element: HTMLElement) => boolean) => {
+    const selector = query === ZEUS_AVOID_PAGE_TEXT_SELECTOR ? narrowAvoidance(textForPage, classes) : query;
+    if (!selector) return;
     for (const element of root.querySelectorAll<HTMLElement>(selector)) {
       if (element === button || button.contains(element)) continue;
       if (!drawn(element)) continue;
@@ -1531,10 +1613,11 @@ function ZeusButton({
         Math.abs((window.visualViewport?.scale ?? 1) - 1) <= 0.01;
       // When the outer field exceeds the 45% limit, its smaller controls
       // still need their own hit areas. Leave pinch zoom to the browser.
+      const classes = pageAvoidanceClasses(controlRoot);
       const selector = shortSearch
         ? `${ZEUS_AVOID_SELECTOR},.quick-search-field input,.quick-search-clear`
-        : ZEUS_AVOID_SELECTOR;
-      const controls = Array.from(controlRoot.querySelectorAll<HTMLElement>(selector))
+        : narrowAvoidance(controlsForPage, classes);
+      const controls = Array.from(selector ? controlRoot.querySelectorAll<HTMLElement>(selector) : [])
         .filter((control) => control !== button && !button.contains(control))
         .filter((control) => !(control instanceof HTMLButtonElement && control.disabled))
         // Closed/disconnected controls have no drawn box. Keep the no-option
@@ -1624,7 +1707,7 @@ function ZeusButton({
           bottom: candidateRect.bottom + ZEUS_TEXT_GAP,
         }),
       );
-      const words = droppedHere.current ? [] : readAvoidText(button, wordZones, pageEnd);
+      const words = droppedHere.current ? [] : readAvoidText(button, wordZones, pageEnd, classes);
       // Words still arriving under these spots: look again once they rest.
       if (report?.waits && !droppedHere.current && !button.closest("dialog")) {
         report.entrance = readEntrance(button, wordZones);
@@ -1807,7 +1890,10 @@ function ZeusButton({
         report.entrance > 0 &&
         relocate &&
         !dock &&
-        now - waitingSince + report.entrance <= ZEUS_ENTRANCE_MAX_MS
+        now - waitingSince + report.entrance <= ZEUS_ENTRANCE_MAX_MS &&
+        // A paragraph already under the button needs room now. An entrance
+        // elsewhere may still be settling, but its timer must not mask text.
+        !readOverProse(button, drawn)
       ) {
         entranceSince.current = waitingSince;
         if (placementTimer.current != null) window.clearTimeout(placementTimer.current);

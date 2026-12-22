@@ -9,10 +9,6 @@ const transitionStyles = readFileSync(
 );
 const worldStyles = readFileSync(new URL("../src/styles-world/18.css", import.meta.url), "utf8");
 const panelStyles = readFileSync(new URL("../src/styles-world/19.css", import.meta.url), "utf8");
-const interactionStyles = readFileSync(
-  new URL("../src/styles-world/21.css", import.meta.url),
-  "utf8",
-);
 const adaptiveStyles = readFileSync(
   new URL("../src/styles-world/25.css", import.meta.url),
   "utf8",
@@ -47,19 +43,15 @@ const formArchive = readFileSync(
   "utf8",
 );
 
-test("the React side menu owns its state without a second vanilla controller", () => {
+test("the React side menu keeps its state without liquid pointer overlays", () => {
   assert.match(chrome, /data-react-controlled=\{controlled \? "true" : undefined\}/);
   assert.match(worldHome, /const \[sideMenuOpen, setSideMenuOpen\] = useState\(false\)/);
   assert.match(liquid, /panel\.dataset\.reactControlled === 'true'/);
   assert.match(chrome, /to="\/world" hash="story" assets=\{\[\]\} beforeNavigate=\{close\}/);
-  assert.match(chrome, /className="side-panel"[\s\S]*?data-liquid-pointer="true"/);
-  assert.match(chrome, /<LiquidPointerGlow \/>[\s\S]*?className="side-panel-depth"/);
-  assert.match(panelStyles, /\.side-panel > \.liquid-pointer-glow/);
-  assert.match(panelStyles, /\.side-panel\[data-liquid-pointer\]\s*\{\s*position:\s*fixed/);
+  assert.doesNotMatch(chrome, /data-liquid-pointer|LiquidPointerGlow/);
+  assert.doesNotMatch(panelStyles, /liquid-pointer-glow|data-liquid-pointer/);
+  assert.match(panelStyles, /\.side-panel\s*\{[^}]*position:\s*fixed/s);
   assert.match(panelStyles, /\.side-panel-trigger\[aria-expanded="true"\]/);
-  // 2026-11-23 (owner: phones equal PC in high quality mode): touch screens
-  // keep the panel's pointer glow, so no coarse rule hides it.
-  assert.doesNotMatch(panelStyles, /@media \(pointer: coarse\) \{\s*\.side-panel > \.liquid-pointer-glow/);
 });
 
 test("the open side menu owns vertical panning without leaking to the page", () => {
@@ -70,7 +62,6 @@ test("the open side menu owns vertical panning without leaking to the page", () 
   assert.match(chrome, /panel\.contains\(event\.target\)/);
   assert.match(chrome, /panel\.scrollTop = 0/);
   assert.match(panelStyles, /\.side-panel \{[\s\S]*?overflow-y: auto;[\s\S]*?touch-action: pan-y pinch-zoom/);
-  assert.match(interactionStyles, /\[data-liquid-pointer\]:not\(\.side-panel\)/);
   assert.match(adaptiveStyles, /html\[data-side-menu-open="true"\][\s\S]*?overflow: hidden !important/);
   assert.match(adaptiveStyles, /\.side-panel\[data-open="true"\][\s\S]*?overflow-y: auto/);
   assert.match(chrome, /assets=\{r\.assets\}[\s\S]*?beforeNavigate=\{close\}/);

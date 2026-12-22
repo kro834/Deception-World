@@ -246,7 +246,7 @@ html
   body
   main.form-archive-page[data-archive-kind]
   #archive-switcher.form-archive-switcher
-  > .liquid-rail-surface {
+  > .rail-track-fill {
   border: 1px solid rgb(122 232 255 / 34%);
   background:
     linear-gradient(
@@ -269,8 +269,8 @@ html
   body
   main.form-archive-page[data-archive-kind]
   #archive-switcher.form-archive-switcher
-  > .liquid-selection-lens
-  > .liquid-selection-surface {
+  > .rail-indicator
+  > .rail-indicator-fill {
   border: 1px solid #e4c88c;
   background:
     radial-gradient(ellipse 88% 55% at 28% 0%, rgb(255 255 255 / 28%), transparent 58%),

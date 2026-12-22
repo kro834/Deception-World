@@ -16,7 +16,7 @@ const css = readFileSync(new URL("../src/styles-gallery-wall.css", import.meta.u
 const DENSITIES = ["standard", "compact", "spacious"];
 const DENSITIES_IN_ORDER = ["compact", "standard", "spacious"];
 // The widest measure each wall is used at (up to 540, 1020 and 1440px).
-const WIDEST = { phone: 500, tablet: 900, desktop: 1320 };
+const WIDEST = { phone: 508, tablet: 959, desktop: 1320 };
 const ratio = (work) => Number((work.width / work.height).toFixed(3));
 
 const sets = {
@@ -114,7 +114,7 @@ test("groups fill the measure, never overlap or overflow, and every rail holds i
                 `${where}: the next group starts below the rails`,
               );
             }
-            const least = measure < wall.measure ? GALLERY_TILE.narrow : GALLERY_TILE.usual;
+            const least = measure < wall.measure ? wall.tile : GALLERY_TILE.usual;
             if (own.length > 1)
               for (const box of own) assert.ok(box.right - box.left >= least - 0.6, `${where}: ${box.right - box.left}`);
           }
@@ -130,7 +130,10 @@ function blanks(works, name, density, styles = hangGallery(works, density)) {
   return planGalleryWall(works, name, density).map((group) => ({
     prints: group.end - group.start,
     last: group.end === works.length,
-    blank: 1 - Math.max(...boxes.slice(group.start, group.end).map((box) => box.right)) / measure,
+    // Both sides: a group that stops short hangs in the middle.
+    blank:
+      1 -
+      (Math.max(...boxes.slice(group.start, group.end).map((box) => box.right)) - boxes[group.start].left) / measure,
   }));
 }
 

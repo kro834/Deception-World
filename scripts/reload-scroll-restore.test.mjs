@@ -26,6 +26,26 @@ exports.restoreReloadPosition = restoreReloadPosition;`,
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
 
+class Element {
+  constructor(selector) { this.selector = selector; }
+  closest(selector) { return this.selector === selector ? this : null; }
+}
+
+function activateSkip(ui) {
+  const click = { isTrusted: true, detail: 0, target: new Element("a.dw-skip-link") };
+  for (const other of [
+    { target: new Element("button") },
+    { target: new Element("a.search-result") },
+    { isTrusted: false },
+    { defaultPrevented: true },
+  ]) {
+    ui.listeners.get("click")?.({ ...click, ...other });
+    assert.ok(ui.frames.size, "other clicks leave the pending arrival alone");
+  }
+  ui.listeners.get("click")?.(click);
+  ui.window.scrollY = 60; // The skip handler brings the heading into view.
+}
+
 function load({ type = "reload", hash = "", pathname = "/rexonance-saga" } = {}) {
   const frames = new Map();
   const listeners = new Map();
@@ -76,6 +96,7 @@ function load({ type = "reload", hash = "", pathname = "/rexonance-saga" } = {})
     window,
     document,
     KeyboardEvent,
+    Element,
     performance: { now: () => now },
     SCROLL_KEYS,
     isWorldReadingSection,
@@ -137,6 +158,8 @@ test("Back to a reading section keeps the entry's offset, including the top", ()
     ["/dream-chapter", "#cases"],
     ["/dream-chapter", "#dream-chapter-index"],
     ["/dream-chapter", "#dream-case-2"],
+    ["/dream-chapter", "#dream-case-6"],
+    ["/dream-chapter", "#dream-case-6-paragraph-1"],
     ["/dream-chapter", "#dream-case-2-paragraph-3"],
   ]) {
     const ui = load({ pathname, hash, type: "back_forward" });
@@ -165,7 +188,7 @@ test("other routes and fragments retain their own arrival rules", () => {
     ["/library", "#inquiry-guide-title"],
     ["/world", "#cases"],
     ["/dream-chapter", "#inquiry"],
-    ["/dream-chapter", "#dream-case-6"],
+    ["/dream-chapter", "#dream-case-7"],
     ["/dream-chapter", "#dream-case-2-paragraph-0"],
     ["/dream-chapter", "#dream-chronicle-event-3"],
   ]) {
@@ -278,6 +301,22 @@ test("Library waits for the shelf above its anchor, unless the reader has moved 
     assert.equal(ui.listeners.size, 0);
     assert.equal(ui.frames.size, 0);
   }
+});
+
+test("an assistive skip without a key or pointer ends a pending cross-document restore", () => {
+  const ui = load({ type: "back_forward", pathname: "/library", hash: "#library-browser" });
+  ui.root.scrollHeight = 8000;
+  ui.root.dataset.scrollMotionReady = "true";
+  ui.document.querySelector = () => null;
+  ui.startRestore(3500);
+  ui.tick();
+  activateSkip(ui);
+  ui.document.querySelector = () => ({});
+  ui.tick();
+  assert.equal(ui.window.scrollY, 60);
+  assert.deepEqual(ui.scrolls, []);
+  assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+  assert.equal(ui.frames.size + ui.listeners.size, 0);
 });
 
 test("the reader's own scroll, touch, press or scroll key ends the wait; typing does not", () => {
@@ -405,7 +444,7 @@ test("a reload is a history arrival: no fresh-entry reset, and the restore is wi
   );
 });
 
-function checkFirstMountScroll(beforeFirstFrame) {
+function mountDossier(previousPath, scrollY) {
   const guards = gate.slice(gate.indexOf("export function AppGuards()"));
   const layout = guards.slice(guards.lastIndexOf("useLayoutEffect("), guards.lastIndexOf("return null;"));
   const { outputText } = ts.transpileModule(
@@ -414,7 +453,7 @@ function checkFirstMountScroll(beforeFirstFrame) {
   );
   const pathname = "/riders/saga";
   const ui = load({ type: "navigate", pathname });
-  if (!beforeFirstFrame) ui.window.scrollY = 350;
+  ui.window.scrollY = scrollY;
   const timers = new Set();
   const target = (name) => ({
     addEventListener: (type, fn) => ui.listeners.set(`${name}.${type}`, fn),
@@ -442,10 +481,29 @@ function checkFirstMountScroll(beforeFirstFrame) {
     locationHash: "",
     sameSectionVisit: 0,
     SCROLL_KEYS,
-    previousPathname: { current: null },
+    Element,
+    previousPathname: { current: previousPath },
     historyTraversal: { current: false },
     reloadArrival: { current: false },
   });
+  return { ui, timers, cleanup };
+}
+
+test("an assistive skip cancels deferred top resets on a fresh dossier navigation", () => {
+  const { ui, timers, cleanup } = mountDossier("/world", 400);
+  assert.equal(ui.scrolls.pop().top, 0);
+  assert.ok(timers.size);
+  activateSkip(ui);
+  ui.tick();
+  assert.equal(ui.window.scrollY, 60);
+  assert.deepEqual(ui.scrolls, []);
+  assert.equal(ui.frames.size + ui.listeners.size + timers.size, 0);
+  assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+  cleanup();
+});
+
+function checkFirstMountScroll(beforeFirstFrame) {
+  const { ui, timers, cleanup } = mountDossier(null, beforeFirstFrame ? 0 : 350);
   if (beforeFirstFrame) {
     assert.equal(ui.scrolls.length, 1);
     assert.equal(ui.scrolls.pop().top, 0);

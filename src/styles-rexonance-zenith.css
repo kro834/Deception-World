@@ -181,6 +181,61 @@ html[data-family="special"]
   pointer-events: none;
 }
 
+/* The replacement clasp is registered to the painting, not the frame.
+   It keeps the same object-fit as the scan, still and live camera. */
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup
+  > .rzn-frame
+  > :is(.rx-prism-driver, .rx-prism-finish, .rx-prism-growth) {
+  position: absolute;
+  left: calc(var(--rzn-fig-x) * 100%);
+  bottom: calc(var(--rzn-fig-b) * 100%);
+  z-index: 1;
+  width: calc(var(--rzn-fig-w) * 100%);
+  height: calc(var(--rzn-fig-h) * 100%);
+  max-width: none;
+  margin: 0;
+  object-fit: contain;
+  object-position: 50% 100%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+/* The live print and its still share the same optical centre, tips and
+   soles. A successful print owns the entire figure from the first scan. */
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup > .rzn-frame > :is(.rx-prism-finish, .rx-prism-growth) {
+  width: calc(100% * var(--rzn-fig-w) * 1024 / 1475 * 1040 / 571);
+  visibility: hidden;
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup > .rzn-frame > .rx-prism-finish {
+  visibility: var(--rx-finish, hidden);
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="standard"][data-rzn-state="live"]:not([data-rzn-burst])
+  > .rzn-frame:has(> .rx-prism-growth[data-ready]) {
+  --rx-assembly: hidden;
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="standard"][data-rzn-state="live"]:not([data-rzn-burst])
+  > .rzn-frame > .rx-prism-growth[data-ready] {
+  visibility: visible;
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="standard"]:is(:not([data-rzn-state]), [data-rzn-arming="still"], [data-rzn-phase="ignite"], [data-rzn-phase="complete"]):not([data-rzn-retract], [data-rzn-burst])
+  > .rzn-frame:has(> .rx-prism-finish[data-ready]):not(:has(> .rx-prism-growth:is([data-ready], [data-fallback]))) {
+  --rx-finish: visible;
+  --rx-assembly: hidden;
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="standard"] > .rzn-frame
+  > :is(.rzn-still, .rzn-under, .rzn-driver-standin, .rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver) {
+  visibility: var(--rx-assembly, visible);
+}
+
 /* Motion allowed, not yet live (near or not, round 4; the preparation can take seconds):
    the undersuit stands where the scene starts, as faint as the first live
    frame draws it, never the finished suit (owner, 2026-10-16: 「スクロールする
@@ -248,52 +303,52 @@ html[data-family="special"]
    reduced motion, economy (the scene never goes live there either), the
    menu, dialogs and the route cover; there the switch stays one frame. */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])
     > .rzn-suitup[data-rzn-state="live"][data-rzn-arming="under"]
     > .rzn-frame
-    > :is(.rzn-canvas, .rzn-field) {
+    > :is(.rzn-canvas, .rzn-field):not([inert], [inert] *) {
     opacity: 0;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])
     > .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming])
     > .rzn-frame
-    > :is(.rzn-canvas, .rzn-field) {
+    > :is(.rzn-canvas, .rzn-field):not([inert], [inert] *) {
     transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
   @starting-style {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])
       > .rzn-suitup[data-rzn-state="live"]
       > .rzn-frame
-      > .rzn-field {
+      > .rzn-field:not([inert], [inert] *) {
       opacity: 0;
     }
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])
     > .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming])
     > .rzn-frame
-    > .rzn-under {
+    > .rzn-under:not([inert], [inert] *) {
     display: block;
     opacity: 0;
     transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])
     > .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming])
     > .rzn-frame
-    > .rzn-driver-standin {
+    > .rzn-driver-standin:not([inert], [inert] *) {
     display: block;
     opacity: 0;
     transition: opacity 80ms linear 160ms;
@@ -1051,11 +1106,11 @@ html[data-family="special"]
    HIGH stamp and aura out over 300 ms after a jump; it is now instant).
    ================================================================ */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])
     > .rzn-suitup[data-rzn-state="live"]
-    .rzn-stamp {
+    .rzn-stamp:not([inert], [inert] *) {
     transition:
       opacity 160ms ease-out,
       scale 260ms cubic-bezier(0.18, 1.5, 0.32, 1);
@@ -1071,20 +1126,20 @@ html[data-family="special"]
       view-timeline: --rzn-run block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rzn-suitup[data-rzn-state]
-      .rzn-rail {
+      .rzn-rail:not([inert], [inert] *) {
       display: block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rzn-suitup[data-rzn-state]
       .rzn-rail
-      > i {
+      > i:not([inert], [inert] *) {
       animation: rzn-rail linear both;
       animation-timeline: --rzn-run;
       animation-range: contain 0% contain 100%;
@@ -1817,23 +1872,23 @@ html[data-family="special"]
    data-rsn-form flag the RESONANCE script sets and clears
    ================================================================ */
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     #rxs-stage-panel[data-rsn-form]
     figure
     > .rzn-mesh
-    > i {
+    > i:not([inert], [inert] *) {
     animation: rzn-mesh 520ms cubic-bezier(0.16, 1, 0.3, 1)
       calc(var(--rxp-entrance-delay, 0ms) + var(--rzn-d, 0) * 34ms) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     #rxs-stage-panel[data-rsn-form]
     > div
-    > .rzn-form-code {
+    > .rzn-form-code:not([inert], [inert] *) {
     animation: rzn-code 760ms cubic-bezier(0.18, 1.5, 0.32, 1) var(--rxp-entrance-delay, 0ms) both;
   }
 }
@@ -1879,11 +1934,11 @@ html[data-family="special"]
       view-timeline: --rzn-end block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-footer
-      > .rzn-end-figure {
+      > .rzn-end-figure:not([inert], [inert] *) {
       animation: rzn-end-rise linear both;
       animation-timeline: --rzn-end;
       animation-range: entry 0% entry 100%;
@@ -1910,65 +1965,65 @@ html[data-family="special"]
    ================================================================ */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (min-width: 1100px) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-hero
       .rxs-hero-visual
-      > .rzn-callouts {
+      > .rzn-callouts:not([inert], [inert] *) {
       display: block;
       animation: rzn-push linear both;
       animation-timeline: --rsn-hero;
       animation-range: contain 0% contain 100%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
-      .rzn-callout.is-reaction {
+      .rzn-callout.is-reaction:not([inert], [inert] *) {
       animation: rzn-lock-in linear both;
       animation-timeline: --rsn-ch1;
       animation-range: entry 62% entry 96%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       .rzn-callout.is-reaction
-      > span {
+      > span:not([inert], [inert] *) {
       animation: rzn-lock-out linear both;
       animation-timeline: --rsn-cut-next;
       animation-range: entry 20% entry 60%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
-      .rzn-callout.is-mobility {
+      .rzn-callout.is-mobility:not([inert], [inert] *) {
       animation: rzn-lock-in linear both;
       animation-timeline: --rsn-cut-next;
       animation-range: entry 45% entry 95%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
       .rzn-callout.is-mobility
-      > span {
+      > span:not([inert], [inert] *) {
       animation: rzn-lock-out linear both;
       animation-timeline: --rsn-ch3;
       animation-range: entry 0% entry 34%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
-      .rzn-callout.is-core {
+      .rzn-callout.is-core:not([inert], [inert] *) {
       animation: rzn-lock-in linear both;
       animation-timeline: --rsn-ch3;
       animation-range: entry 38% entry 82%;
@@ -1978,20 +2033,20 @@ html[data-family="special"]
 
 @supports not (animation-timeline: view()) {
   @media (forced-colors: none) and (min-width: 1100px) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > .rxs-hero
       .rxs-hero-visual
-      > .rzn-callouts {
+      > .rzn-callouts:not([inert], [inert] *) {
       display: block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       .rxs-hero-visual
-      .rzn-callout {
+      .rzn-callout:not([inert], [inert] *) {
       opacity: 0.95;
     }
   }
@@ -2436,70 +2491,70 @@ html[data-family="special"]
       view-timeline: --rzn-tri block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #system
       > .rzn-trinity
-      > .rzn-tri {
+      > .rzn-tri:not([inert], [inert] *) {
       animation: rzn-tri-glide linear both;
       animation-timeline: --rzn-tri;
       animation-range: entry 35% cover 50%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #system
       > .rzn-trinity
       > .rzn-tri
-      > .rzn-tri-ring {
+      > .rzn-tri-ring:not([inert], [inert] *) {
       animation: rzn-tri-tune linear both;
       animation-timeline: --rzn-tri;
       animation-range: entry 35% cover 50%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #system
       > .rzn-trinity
       > .rzn-tri
       > .rzn-tri-ring
-      > b {
+      > b:not([inert], [inert] *) {
       animation: rzn-tri-upright linear both;
       animation-timeline: --rzn-tri;
       animation-range: entry 35% cover 50%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #system
       > .rzn-trinity
-      > .rzn-tri-core {
+      > .rzn-tri-core:not([inert], [inert] *) {
       animation: rzn-tri-core linear both;
       animation-timeline: --rzn-tri;
       animation-range: entry 35% cover 50%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #system
       > .rzn-trinity
-      > .rzn-tri-lock {
+      > .rzn-tri-lock:not([inert], [inert] *) {
       animation: rzn-tri-lock linear both;
       animation-timeline: --rzn-tri;
       animation-range: cover 42% cover 54%;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
       > #system
       > .rzn-trinity
-      > .rzn-tri-wave {
+      > .rzn-tri-wave:not([inert], [inert] *) {
       animation: rzn-tri-wave linear both;
       animation-timeline: --rzn-tri;
       animation-range: cover 48% cover 70%;
@@ -2508,60 +2563,60 @@ html[data-family="special"]
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     > #system
     > .rzn-trinity[data-rsn-in]
-    > .rzn-tri {
+    > .rzn-tri:not([inert], [inert] *) {
     animation: rzn-tri-glide 1100ms cubic-bezier(0.5, 0, 0.2, 1) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     > #system
     > .rzn-trinity[data-rsn-in]
     > .rzn-tri
-    > .rzn-tri-ring {
+    > .rzn-tri-ring:not([inert], [inert] *) {
     animation: rzn-tri-tune 1100ms cubic-bezier(0.5, 0, 0.2, 1) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     > #system
     > .rzn-trinity[data-rsn-in]
     > .rzn-tri
     > .rzn-tri-ring
-    > b {
+    > b:not([inert], [inert] *) {
     animation: rzn-tri-upright 1100ms cubic-bezier(0.5, 0, 0.2, 1) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     > #system
     > .rzn-trinity[data-rsn-in]
-    > .rzn-tri-core {
+    > .rzn-tri-core:not([inert], [inert] *) {
     animation: rzn-tri-core 1100ms cubic-bezier(0.5, 0, 0.2, 1) both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     > #system
     > .rzn-trinity[data-rsn-in]
-    > .rzn-tri-lock {
+    > .rzn-tri-lock:not([inert], [inert] *) {
     animation: rzn-tri-lock 1200ms linear both;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])[data-motion-ready="true"]
     > #system
     > .rzn-trinity[data-rsn-in]
-    > .rzn-tri-wave {
+    > .rzn-tri-wave:not([inert], [inert] *) {
     animation: rzn-tri-wave 700ms cubic-bezier(0.16, 1, 0.3, 1) 1050ms both;
   }
 }
@@ -3377,11 +3432,11 @@ html[data-family="special"]
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-dialog-open])
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.rxs-page.rxs-rexonance-page:not([data-route-covered])
     > .rzn-suitup[data-rzn-state="live"]
-    :is(.rzn-light, .rzn-aura, .rzn-crown, .rzn-lines, .rzn-readout, .rzn-nanites, .rzn-parts) {
+    :is(.rzn-light, .rzn-aura, .rzn-crown, .rzn-lines, .rzn-readout, .rzn-nanites, .rzn-parts):not([inert], [inert] *) {
     transition:
       opacity 240ms ease-out,
       scale 420ms ease-out;

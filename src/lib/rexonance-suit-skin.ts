@@ -352,6 +352,84 @@ export const SKIN_SCROLL: SkinTimeline = {
   },
 };
 
+// The standard scroll suit follows the reference's 648-frame shot on the
+// reader's existing clock. Coordinates are the registered 571 × 1040 art.
+// The baked distance keeps the branches of the shoulder blades separate;
+// below the belt the two leg fronts advance together, even at the ankles.
+const mix = (x: number, y: number, k: number) => x + (y - x) * k;
+
+export const PRISM_BODY = [0.238, 0.623] as const;
+export const PRISM_HEAD = [0.619, 0.736] as const;
+export function prismArrival(x: number, y: number, distance: number, head: boolean) {
+  const side = Math.abs(x - 284.2);
+  if (head) {
+    // Join under the chin first, wrap the temples and extend the two horns
+    // from their roots. The shader closes the visor across this rising shell.
+    const rise = clamp01((214 - y) / 205);
+    const jaw = smooth((y - 80) / 63) * (1 - smooth((y - 193) / 22));
+    const bevel = 0.013 - 0.026 * clamp01(side / 53);
+    return 0.622 + 0.103 * rise + 0.006 * distance + jaw * bevel;
+  }
+  const upper = 0.239 + 0.48 * distance
+    + 0.022 * smooth((y - 270) / 98) * (1 - smooth((y - 418) / 100));
+  const waist = 0.298 + 0.00058 * (y - 340) + 0.055 * distance;
+  // Wrap around each knee instead of cutting both legs on a level line.
+  const shin = 90 + (y - 600) * 0.18;
+  const wrap = clamp01(Math.abs(side - shin) / 58);
+  const leg = 0.39 + 0.00036 * (y - 490) + 0.028 * distance
+    + 0.012 * wrap * smooth((y - 525) / 90);
+  const trunk = mix(waist, leg, smooth((y - 401) / 109));
+  const pelvis = smooth((y - 302) / 130) * (1 - smooth((side - 96) / 54));
+  const lower = mix(mix(upper, trunk, pelvis), leg, smooth((y - 555) / 118));
+  // The upper plume curls behind the right shoulder. Its distal tip must
+  // wait for the current round the bend rather than light from the sleeve.
+  const bend = smooth((x - 350) / 43) * (1 - smooth((y - 108) / 77))
+    + smooth((x - 468) / 42) * smooth((y - 108) / 77) * (1 - smooth((y - 281) / 56));
+  const plume = 0.333 + 0.052 * clamp01((x - 356) / 183)
+    + 0.071 * smooth((y - 48) / 230) * smooth((x - 458) / 54) + 0.012 * distance;
+  return mix(lower, plume, bend);
+}
+
+/** Store the second field in the unused alpha channel. Keep RGB byte-exact:
+ * the entry, other forms and retract still use the original distances. */
+export function prismTexture(rgba: Uint8ClampedArray, width: number, height: number) {
+  const result = new Uint8Array(rgba);
+  for (let y = 0; y < height; y++) {
+    const py = (y + 0.5) * 1040 / height;
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const head = result[i + 2] >= 224;
+      const [start, end] = head ? PRISM_HEAD : PRISM_BODY;
+      const arrival = prismArrival((x + 0.5) * 571 / width, py, result[i] / 255, head);
+      result[i + 3] = Math.round(255 * clamp01((arrival - start) / (end - start)));
+    }
+  }
+  return result;
+}
+
+// The prism fronts encode arrival time directly. After the last contact
+// allow the five existing material bands to clear before handing back.
+const withFlush = ([start, end]: readonly [number, number]) =>
+  [start, start + (end - start) * SKIN_WHOLE] as const;
+
+export const SKIN_PRISM: SkinTimeline = {
+  ...SKIN_SCROLL,
+  body: withFlush(PRISM_BODY),
+  head: withFlush(PRISM_HEAD),
+  ease: 1,
+  cells: {
+    fine: [0.028, 0.052],
+    large: [0.058, 0.084],
+    absorb: [0.009, 0.016],
+    wave: [0.76, 0.855],
+    from: [0.145, 0.181],
+    out: [0.86, 0.895],
+  },
+};
+
+const crownFront = (timeline: SkinTimeline, u: number) =>
+  timeline === SKIN_PRISM ? SKIN_WHOLE * clamp01(u) : headFront(u);
+
 const spanOf = (x: number, [from, to]: readonly [number, number]) =>
   clamp01((x - from) / (to - from));
 
@@ -363,7 +441,7 @@ export const skinUltraGain = (q: number) => smooth(spanOf(q, SKIN_ULTRA_MORE.ram
  * frames. */
 export function skinFrame(out: SkinFrame, timeline: SkinTimeline, x: number) {
   out.body = bodyFront(spanOf(x, timeline.body), timeline.ease);
-  out.head = headFront(spanOf(x, timeline.head));
+  out.head = crownFront(timeline, spanOf(x, timeline.head));
   out.alpha =
     smooth(
       spanOf(x, [
@@ -375,7 +453,7 @@ export function skinFrame(out: SkinFrame, timeline: SkinTimeline, x: number) {
   out.classic = 1 - smooth(spanOf(x, timeline.leave)) * (1 - smooth(spanOf(x, timeline.back)));
   out.shell = x > timeline.leave[0] && x < timeline.fade[1];
   out.litBody = bodyFront(spanOf(x - timeline.lag, timeline.body), timeline.ease);
-  out.litHead = headFront(spanOf(x - timeline.lag, timeline.head));
+  out.litHead = crownFront(timeline, spanOf(x - timeline.lag, timeline.head));
   out.glow =
     x > timeline.leave[0] && x < timeline.glow[1] ? 1 - smooth(spanOf(x, timeline.glow)) : 0;
   out.on = x > timeline.leave[0] && x < timeline.glow[1];
@@ -390,6 +468,7 @@ export function skinFrame(out: SkinFrame, timeline: SkinTimeline, x: number) {
  * head's): the clock value, by bisection of the same closed forms. */
 export function skinReach(timeline: SkinTimeline, field: number, head = false) {
   const [from, to] = head ? timeline.head : timeline.body;
+  if (timeline === SKIN_PRISM) return from + (to - from) * clamp01(field / SKIN_WHOLE);
   const front = (u: number) => (head ? headFront(u) : bodyFront(u, timeline.ease));
   let low = 0;
   let high = 1;
@@ -474,7 +553,12 @@ export function drawSkinDroplets(
   now: number,
   px: number,
   share = 1,
+  prism = false,
 ) {
+  if (prism) {
+    drawPrismChips(context, field, frame, cell, px);
+    return;
+  }
   const s = field.samples;
   const way = frame.flow;
   const grain = way > 0 ? 0.68 : 1;
@@ -520,6 +604,73 @@ export function drawSkinDroplets(
   context.fillStyle = `rgb(226 240 250 / ${(0.62 * frame.alpha).toFixed(3)})`;
   pass(0, field.bodySamples, frame.body);
   pass(field.bodySamples, field.headSamples, frame.head);
+}
+
+// Small free facets land along the same normals as the shader. Scale
+// through zero on both boundaries; outlines are batched into three paths.
+const CHIP_TINT = ["#9edfff", "#ffa5de", "#ffe4c5"] as const;
+function drawPrismChips(
+  ctx: CanvasRenderingContext2D, field: SkinField, frame: SkinFrame, cell: number, px: number,
+) {
+  const samples = field.samples;
+  const limit = field.bodySamples + field.headSamples;
+  ctx.save();
+  ctx.lineJoin = "round";
+  for (let part = 0; part < 2; part++) {
+    const front = part ? frame.head : frame.body;
+    if (front >= 1.03) continue;
+    const first = part ? field.bodySamples : 0;
+    const end = part ? limit : field.bodySamples;
+    const ahead = part ? 0.095 : 0.061;
+    const behind = 0.018;
+    let low = first, high = end;
+    while (low < high) {
+      const m = (low + high) >> 1;
+      if (samples[m * SKIN_SAMPLE + 2] < front - behind) low = m + 1;
+      else high = m;
+    }
+    for (let tone = 0; tone < 3; tone++) {
+      ctx.beginPath();
+      const start = low + (3 + tone - low % 3) % 3;
+      for (let i = start * SKIN_SAMPLE; i < end * SKIN_SAMPLE; i += 3 * SKIN_SAMPLE) {
+        const d = samples[i + 2] - front;
+        if (d > ahead) break;
+        const seed = samples[i + 5];
+        if (seed < (part ? 0.7 : 0.75)) continue;
+        const u = (ahead - d) / (ahead + behind);
+        const fade = smooth(u * 3.5) * (1 - smooth((u - 0.63) / 0.37));
+        const drift = 1 - smooth(u * 1.2);
+        const distance = (part ? 37 : 39) * seed * drift;
+        const twist = Math.sin(seed * 53 + u * 3) * drift * 17;
+        const tx = samples[i] * cell;
+        const ty = samples[i + 1] * cell;
+        // Keep the visor clear. The two cheeks receive a narrow fan
+        // from outside the silhouette, then the horns take over.
+        const cheek = part ? smooth((ty - 83) / 46) : 0;
+        const side = tx < 284 ? -1 : 1;
+        const x = tx + mix(samples[i + 3] * distance - samples[i + 4] * twist,
+          side * distance * 1.5, cheek);
+        const y = ty + mix(samples[i + 4] * distance + samples[i + 3] * twist,
+          -distance * 1.15, cheek);
+        const w = fade * Math.max(px * 0.78, (part ? 3.3 : 4.6) * seed * seed);
+        const h = w * (1.48 - 0.5 * drift);
+        const tilt = w * drift * Math.sin(15 * seed);
+        ctx.moveTo(x - tilt, y - h);
+        ctx.lineTo(x + w, y);
+        ctx.lineTo(x + tilt, y + h);
+        ctx.lineTo(x - w, y);
+        ctx.closePath();
+      }
+      ctx.fillStyle = CHIP_TINT[tone];
+      ctx.globalAlpha = frame.alpha * (part ? 0.54 : 0.42) * smooth(front / 0.065);
+      ctx.fill();
+      ctx.globalAlpha *= 0.82;
+      ctx.strokeStyle = CHIP_TINT[tone];
+      ctx.lineWidth = Math.min(0.95, px * 0.62);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 /* ---------------- the cells ---------------- */
@@ -898,7 +1049,7 @@ export class SkinCells {
       const lip = start + life + CELL_LEAD * absorb;
       const body =
         lip > timeline.body[0] ? bodyFront(spanOf(lip, timeline.body), timeline.ease) : -1;
-      const crown = lip > timeline.head[0] ? headFront(spanOf(lip, timeline.head)) : -1;
+      const crown = lip > timeline.head[0] ? crownFront(timeline, spanOf(lip, timeline.head)) : -1;
       const bodyOn = body >= 0 && body <= most(false);
       const crownOn = crown >= 0 && crown <= most(true);
       if (!bodyOn && !crownOn) return false;
@@ -974,7 +1125,8 @@ export class SkinCells {
     const phase = s[o + 8];
     // The air's flicker (wall time): a cell shimmers as it forms. (Smooth
     // since 2026-11-20: a 70 ms on/off step read as popping.)
-    const flicker = 0.62 + 0.38 * Math.sin(now * 0.021 + phase * 9.7);
+    const prism = timeline === SKIN_PRISM;
+    const flicker = prism ? 1 : 0.62 + 0.38 * Math.sin(now * 0.021 + phase * 9.7);
     let p = 1;
     let k = -1;
     let alpha = 1;
@@ -999,7 +1151,9 @@ export class SkinCells {
       alpha = (1 - smooth(u)) * (u > 0.7 ? flicker : 1);
     }
     if (alpha <= 0.004) return false;
-    const left = 1 - cellEase(p);
+    // Accelerate, bank, then brake to zero speed at contact. The third
+    // component (turn) uses the same easing so the rim cannot snap flat.
+    const left = 1 - (prism ? p * p * (1 + 2 * p * (1 - p)) : cellEase(p));
     let sx = memo[m + 3];
     let sy = memo[m + 4];
     if (bounds) {
@@ -1009,8 +1163,8 @@ export class SkinCells {
     }
     // Bank across the current in mid-flight, then roll flat into the socket.
     // The clock owns the geometry, including when the movie is paused or scrubbed.
-    const bank = 4 * p * (1 - p);
-    const turn = s[o + 4] * left * (1 + 0.42 * bank);
+    const bank = prism ? 16 * p * p * (1 - p) * (1 - p) : 4 * p * (1 - p);
+    const turn = s[o + 4] * left * (prism ? 0.42 + 0.33 * bank : 1 + 0.42 * bank);
     const cos = Math.cos(turn);
     const sin = Math.sin(turn);
     const dx = (sx - memo[m + 1]) * left;
@@ -1034,7 +1188,9 @@ export class SkinCells {
       );
       if (alpha <= 0.004) return false;
     }
-    out[3] = alpha * (big ? 1 : 0.72 + 0.28 * Math.sin(now * 0.009 + phase * 7));
+    out[3] = alpha * (big ? 1 : prism
+      ? 0.85 + 0.15 * Math.sin(p * 4 + phase * 7)
+      : 0.72 + 0.28 * Math.sin(now * 0.009 + phase * 7));
     out[4] = left > 0 ? s[o + 5] * left * left : 0;
     out[5] = 1 - left * (0.42 + 0.39 * bank) * (0.4 + 0.6 * s[o + 1]);
     out[6] = k;
@@ -1061,6 +1217,7 @@ export class SkinCells {
     share = 1,
     gain = 1,
     ratio = 1.5,
+    fineAssembly = false,
   ) {
     const sheet = this.sheet;
     this.live = 0;
@@ -1071,8 +1228,9 @@ export class SkinCells {
     // A point's drawn width: its gaussian's core one backing px (`ratio`:
     // the layers' backing px per CSS px).
     const point = 3.6 / Math.max(0.05, scale * ratio);
-    const large = Math.floor(this.large * keep);
-    const fine = Math.floor(this.fine * keep);
+    const prism = timeline === SKIN_PRISM;
+    const large = prism ? Math.ceil(this.large * keep) : Math.floor(this.large * keep);
+    const fine = prism ? Math.ceil(this.fine * keep) : Math.floor(this.fine * keep);
     const pose = this.pose;
     const burst = this.burst;
     const lanes = timeline ? 2 : 1;
@@ -1085,7 +1243,9 @@ export class SkinCells {
     const clasps = this.clasps?.current;
     const plate = SHEET.plate;
     const plateDraw = plate / (ROOT3 * PLATE_R);
-    const plateScale = timeline ? 0.82 : 1;
+    // The standard movie has a pair of visible energy streams. Keep the
+    // forged chips legible, but let the contact surface show through.
+    const plateScale = timeline ? (fineAssembly ? 0.46 : 0.82) : 1;
     for (let i = 0; i < large; i += 1) {
       if (!this.poseAt(pose, i, false, field, timeline, x, now, scale, bounds)) continue;
       live += 1;
@@ -1096,8 +1256,16 @@ export class SkinCells {
       // the silhouette to keep the forearm, waist and knee detailing visible.
       const landingScale = clasps ? 1 - 0.16 * smooth(pose[7]) : 1;
       const size = pose[2] * plateScale;
+      const weight = prism ? smooth(this.large * keep - i) : 1;
       let width = size * plateDraw * (behind ? CELL_SMALL : 1) * landingScale;
-      let alpha = pose[3] * gain * (behind ? 0.62 : 1);
+      let alpha = pose[3] * gain * (behind ? 0.62 : 1) * weight;
+      if (prism) {
+        // Break down into the free facets over the last approach.
+        const split = smooth((pose[7] - 0.63) / 0.37);
+        width *= 1.25 - 0.83 * split;
+        alpha *= 0.85 - 0.55 * split;
+        if (this.memo[i * 2 * MEMO] === CELL_SMALL) alpha *= 0.32;
+      }
       if (k >= 0) {
         // Taken in: it shrinks into the surface under its own flash (a
         // plate behind the figure has gone under its edge: no flash).
@@ -1107,7 +1275,7 @@ export class SkinCells {
           const b = bursts * 4;
           burst[b] = pose[0];
           burst[b + 1] = pose[1];
-          burst[b + 2] = size;
+          burst[b + 2] = size * weight;
           burst[b + 3] = k;
           bursts += 1;
         }
@@ -1167,7 +1335,7 @@ export class SkinCells {
       const ring = size * (1 + 0.24 * k) * flashDraw;
       // (A glint, not a flare: the ring, the micro-cells and the specks'
       // own flashes add up on one spot.)
-      front.globalAlpha = 0.6 * Math.pow(1 - k, 1.5) * gain;
+      front.globalAlpha = (prism ? 0.32 * smooth(k / 0.24) : 0.6) * Math.pow(1 - k, 1.5) * gain;
       front.drawImage(
         sheet,
         0,
@@ -1229,10 +1397,12 @@ export class SkinCells {
         live += 1;
         const k = pose[6];
         let size = pose[2];
-        let alpha = pose[3] * gain;
+        const weight = prism ? smooth(this.fine * keep - n) : 1;
+        let alpha = pose[3] * gain * weight;
+        if (prism && lane === 0 && this.memo[i * 2 * MEMO] === CELL_SMALL) alpha *= 0.43;
         if (k >= 0) {
           const ring = hex * (1.1 + 0.9 * k) * flashDraw * (timeline ? 0.72 : 1);
-          context.globalAlpha = (timeline ? 0.32 : 0.45) * (1 - k) * (1 - k) * gain;
+          context.globalAlpha = (prism ? 0.3 * smooth(k / 0.23) : timeline ? 0.32 : 0.45) * (1 - k) * (1 - k) * gain * weight;
           context.drawImage(
             sheet,
             0,
@@ -1331,6 +1501,9 @@ uniform vec2 uCell;
 uniform float uTime;
 uniform float uAlpha;
 uniform float uBase01;
+#ifndef SEAT
+uniform float uAssemblyMask; // The saga's opposing visor fronts, or -1.
+#endif
 // One backing pixel, in figure px: every edge below is drawn this soft and
 // no softer, so the finer lattice stays sub-pixel smooth at any DPR.
 uniform float uPx;
@@ -1378,6 +1551,15 @@ vec3 held(vec3 c, float lit) {
   vec3 cold = vec3(luma(c)) * vec3(0.5, 0.56, 0.66);
   return mix(c, cold, lit * 0.86);
 }
+// The fourth channel stores the measured arrival field for the standard
+// movie. Read the same field for normals, grain, lamps and moving contours.
+float arrivalAt(vec2 uv) {
+  vec4 field = texture2D(uField, uv);
+#ifndef SEAT
+  if (uAssemblyMask >= 0.0) return field.a;
+#endif
+  return field.r;
+}
 void main() {
   vec4 base = uBase01 > 0.0 ? texture2D(uBase, vUv) * uBase01 : vec4(0.0);
   vec4 art = texture2D(uArt, vUv);
@@ -1386,6 +1568,10 @@ void main() {
   float crown = step(0.69, fld.b);
   float front = mix(uFront.x, uFront.y, crown);
   float visor = crown * smoothstep(${FACE_FROM.toFixed(2)}, 0.82, fld.r);
+#ifndef SEAT
+  float assembly = step(0.0, uAssemblyMask);
+  fld.r = mix(fld.r, fld.a, assembly);
+#endif
   float band = mix(BAND, uFront.z, visor);
   // Paired streams wrap up over the cheekbones and knit together on the
   // bridge. Anchor the lamellae to the artwork so scrubbing retraces them.
@@ -1396,6 +1582,21 @@ void main() {
   float growth = visor * (1.0 - smoothstep(0.02, BAND, uFront.z));
   float lead = growth * (0.026 * ridge + 0.018 * smoothstep(0.02, 0.45, cheek));
   float a = (front - fld.r + lead) / band;
+#ifndef SEAT
+  // During the standard scroll conversion, make the two precise contact
+  // lines advance together. The field still grows the crest, neck and jaw;
+  // only inside the faceplate does absolute distance from the seam take over.
+  if (assembly > 0.0) {
+    // Extend the V across the jaw plate too. Cropping this at the atlas
+    // visor rectangle leaves a horizontal ledge under the cheeks.
+    float faceplate = crown * (1.0 - smoothstep(0.48, 0.67, cheek))
+      * smoothstep(-0.66, -0.47, face.y) * (1.0 - smoothstep(0.39, 0.64, face.y));
+    // Seal the low V first, then carry the join up the bridge.
+    float contact = clamp(0.755 - 0.96 * cheek - 0.96 * face.y - 0.02 * ridge, 0.05, 0.99);
+    float seam = 26.0 * (uAssemblyMask - contact);
+    a = mix(a, seam, faceplate);
+  }
+#endif
 #ifdef SEAT
   // A held plate stays liquid nanite metal under the front until its own
   // fit; from there its bands run on the call's clock, seam first. Where
@@ -1434,6 +1635,21 @@ void main() {
   float finger = 0.2 * (vnoise(p * 0.045) - 0.5) + 0.13 * (vnoise(p * 0.12 + 7.3) - 0.5)
     + 0.09 * o1 + 0.06 * o0;
   float deposit = a + finger * (1.0 - smoothstep(0.5, 1.8, a));
+#ifndef SEAT
+  // Two families of intersecting bevels, registered in figure space.
+  // The diamond's tip wets first. Neighbouring facets close at slightly
+  // different depths, without changing topology as resolution changes.
+  vec2 diamond = vec2(p.x / 14.5, p.y / 24.0);
+  vec2 axes = vec2(diamond.x + diamond.y, diamond.x - diamond.y);
+  vec2 facet = fract(axes) - 0.5;
+  float edge = 0.5 - max(abs(facet.x), abs(facet.y));
+  float footprint = clamp(uPx * 0.0805, 0.024, 0.37);
+  float joint = 1.0 - smoothstep(0.015, 0.04 + footprint, edge);
+  float prism = assembly * (1.0 - visor);
+  float rank = hash(floor(axes));
+  deposit += prism * (0.36 * (rank - 0.5) + 0.23 * (edge - 0.2))
+    * (1.0 - smoothstep(0.0, 1.3, a));
+#endif
   // How far one backing pixel moves the deposit: the lip is never sharper
   // than that (a sub-pixel front, not a stair of texels).
 #ifdef DERIV
@@ -1476,8 +1692,8 @@ void main() {
   vec3 armour = held(colour, glowing * (1.0 - lit)) + colour * glowing * bloom * lit;
   // The flow's direction: the field's gradient.
   vec2 g = vec2(
-    texture2D(uField, vUv + vec2(uCell.x, 0.0)).r - texture2D(uField, vUv - vec2(uCell.x, 0.0)).r,
-    texture2D(uField, vUv + vec2(0.0, uCell.y)).r - texture2D(uField, vUv - vec2(0.0, uCell.y)).r);
+    arrivalAt(vUv + vec2(uCell.x, 0.0)) - arrivalAt(vUv - vec2(uCell.x, 0.0)),
+    arrivalAt(vUv + vec2(0.0, uCell.y)) - arrivalAt(vUv - vec2(0.0, uCell.y)));
   vec2 flow = length(g) > 0.0005 ? normalize(g) : vec2(0.0, 1.0);
   // Settling is collective (no cell, no socket): a slow density wave
   // decides where the sheet sets first, two smooth octaves in figure px.
@@ -1538,10 +1754,42 @@ void main() {
   fibre += ICE * 0.1 * fld.g;
   vec3 metal = mix(chrome, fibre, smoothstep(0.8, 1.5, a));
   metal *= 1.0 + 0.3 * grain * settle;
+#ifndef SEAT
+  if (assembly > 0.0) {
+    // The contact lip separates into warm liquid metal, a cooler, scored
+    // substrate and the original plate. The existing etched veins carry
+    // the highest part of that profile, so it follows each painted facet.
+    float contactMetal = (1.0 - crown) * (1.0 - disc)
+      * smoothstep(0.42, 0.86, a) * (1.0 - smoothstep(2.65, 4.2, a));
+    float hot = smoothstep(0.06, 0.36, colour.r - colour.b);
+    float seamLight = fld.g * (0.32 + 0.39 * facing);
+    vec3 temper = mix(vec3(0.55, 0.75, 0.90), vec3(1.0, 0.63, 0.33), 0.27 + 0.67 * hot);
+    metal *= 1.0 - contactMetal * (0.35 - 0.28 * facing);
+    metal += temper * contactMetal * (seamLight + 0.16 * facing + 0.19 * grain);
+  }
+#endif
   // Setting: the sheet takes the art's colour continuously where the
   // density wave reaches it (no unit pops in), the 1 px grain fading last.
   float k = (a - 2.4) / 2.5;
   float age = (k - threshold * 0.82) / 0.18;
+#ifndef SEAT
+  if (assembly > 0.0) {
+    // Reference: the bright diamond scaffold precedes colour by 44/648
+    // of the shot. A short bevel glides across each plate as it locks.
+    float bevel = (facet.x > facet.y ? facet.x : -facet.y);
+    float frost = 0.24 + 0.76 * light + 0.12 * facing + 0.2 * bevel + 0.08 * (rank - 0.5);
+    float openGrid = 1.0 - smoothstep(0.16, 1.15, a);
+    vec3 silver = vec3(0.91, 0.955, 1.05) * frost;
+    vec3 iridescence = mix(ICE, PINK, smoothstep(-0.9, 0.9,
+      sin(0.027 * p.x + 0.009 * p.y + rank * 1.55)));
+    silver *= mix(vec3(1.0), iridescence, 0.75 * openGrid);
+    silver += joint * (0.062 + 0.49 * openGrid) * mix(vec3(1.0), iridescence, 0.5);
+    silver += 0.26 * fld.g * iridescence;
+    metal = mix(metal, silver, prism * (0.95 - 0.2 * disc));
+    float seatTime = 2.93 + 0.36 * (threshold - 0.5) + 0.28 * (rank - 0.5);
+    age = mix(age, (a - seatTime) * 0.84 + 0.54, prism);
+  }
+#endif
   float solid = smoothstep(0.0, 0.6, age);
   float paint = smoothstep(0.0, 1.0, age);
   // A faint ice glint as each region sets (it swells and decays; area, not
@@ -1555,6 +1803,18 @@ void main() {
   float wet = growth * (1.0 - smoothstep(0.8, 3.3, a));
   vec3 film = mix(armour * 0.52, chrome, 0.32) + vec3(0.58, 0.67, 0.76) * pow(ridge, 7.0);
   outc = mix(outc, film, wet * 0.88);
+#ifndef SEAT
+  if (assembly > 0.0 && crown > 0.0) {
+    // The reference holds the joined helmet in blue steel as the horns
+    // extend. Gold and the pink V travel up from the chin only after lock.
+    float height = clamp((0.235 - vUv.y) * 4.7, 0.0, 1.0);
+    float settleAt = 0.77 + 0.16 * height + 0.08 * visor;
+    float finish = smoothstep(settleAt, settleAt + 0.22, uFront.y);
+    vec3 steel = vec3(0.055, 0.102, 0.19) + vec3(0.64, 0.77, 0.97) * light;
+    steel += 0.17 * fld.g * ICE;
+    outc = mix(outc, steel, (1.0 - finish) * smoothstep(0.25, 1.4, a));
+  }
+#endif
   // The panel lines draw in as the cells set, light, and cool.
   float glow = smoothstep(3.0, 4.2, a) * (1.0 - smoothstep(4.8, 7.5, a));
   if (glow > 0.01) {
@@ -1582,11 +1842,20 @@ void main() {
   // (Its grain is the swarm's: a pixel across, never a blotch.)
   float lipGrain = clamp(0.5 + 1.2 * mix(o1, o0, 0.5), 0.0, 1.0);
   float lipShine = mix(0.95, mix(0.76, 1.04, lipGrain), forming);
-  outc += vec3(0.91, 0.95, 1.0) * lip * lipShine;
+  vec3 lipTone = vec3(0.91, 0.95, 1.0);
+#ifndef SEAT
+  lipTone = mix(lipTone, vec3(1.0, 0.78, 0.48),
+    assembly * (1.0 - crown) * (1.0 - disc) * (0.21 + 0.46 * fld.g));
+#endif
+  outc += lipTone * lip * lipShine;
   outc += mix(ICE, PINK, lipGrain) * lip * 0.22;
   // The veins, bright while liquid.
   outc += vec3(0.8, 0.9, 1.0) * fld.g * (1.0 - smoothstep(0.3, 1.6, a)) * 0.5;
   float alpha = art.a * smoothstep(-dw, 0.08 + dw, deposit);
+#ifndef SEAT
+  // Keep the registered undersuit visible through the first few rows.
+  alpha *= 1.0 - prism * (1.0 - joint) * 0.65 * (1.0 - smoothstep(0.05, 1.18, a));
+#endif
   // The lip's shadow carries on under the thinnest metal, so the front has
   // no seam where the shadow branch above hands over.
   float under = (1.0 - smoothstep(-dw, 0.1 + dw, deposit)) * art.a;
@@ -1603,6 +1872,7 @@ export type SkinSources = {
   art: TexImageSource;
   base: TexImageSource | null;
   field: TexImageSource;
+  prism?: Uint8Array;
   fieldSize: readonly [number, number];
   /** The eyes' box (x0, y0, x1, y1), and the reactor's centre and radius,
    * in figure px. */
@@ -1708,6 +1978,7 @@ export class SkinRenderer {
       "uTime",
       "uAlpha",
       "uBase01",
+      "uAssemblyMask",
       "uGrain",
       "uPx",
       "uSeatMap",
@@ -1731,9 +2002,13 @@ export class SkinRenderer {
     texture(0, true, () =>
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sources.art),
     );
-    texture(1, false, () =>
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sources.field),
-    );
+    texture(1, false, () => {
+      // Upload the four independent channels as bytes, never as premultiplied RGBA.
+      if (sources.prism) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, sources.fieldSize[0], sources.fieldSize[1],
+          0, gl.RGBA, gl.UNSIGNED_BYTE, sources.prism);
+      } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sources.field);
+    });
     const base = sources.base;
     if (base)
       texture(2, true, () =>
@@ -1826,9 +2101,8 @@ export class SkinRenderer {
     if (this.canvas.height !== height) this.canvas.height = height;
   }
 
-  /** The loose matter's landing pitch, figure px: where SkinCells' motes
-   * settle (the shader itself draws no lattice since the nano pass,
-   * 2026-11-21; this is only the spacing the absorbed motes spread to). */
+  /** Landing pitch of absorbed motes in figure px, independent of the
+   * larger optical facets on the standard scroll armour. */
   get hex() {
     return Math.max(6, 3.5 / Math.max(0.1, this.scale));
   }
@@ -1841,7 +2115,7 @@ export class SkinRenderer {
     this.gl.uniform4f(this.uniforms.uSeat, now, lit, unit, gate);
   }
 
-  render(frame: SkinFrame, seconds: number, base01: number) {
+  render(frame: SkinFrame, seconds: number, base01: number, assemblyMask = -1) {
     const gl = this.gl;
     if (this.lost) return;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -1860,6 +2134,7 @@ export class SkinRenderer {
     gl.uniform1f(this.uniforms.uTime, seconds % 1000);
     gl.uniform1f(this.uniforms.uAlpha, frame.alpha);
     gl.uniform1f(this.uniforms.uBase01, this.hasBase ? base01 : 0);
+    if (!this.seated) gl.uniform1f(this.uniforms.uAssemblyMask, assemblyMask);
     gl.uniform1f(this.uniforms.uPx, 1 / Math.max(0.05, this.scale));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

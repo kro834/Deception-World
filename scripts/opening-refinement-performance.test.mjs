@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
@@ -19,6 +20,9 @@ function entryRuntime({
   withVideo = false,
   withLogo = false,
   diveImport,
+  assetApi,
+  assetDocument,
+  prepare,
 } = {}) {
   const state = [];
   const refs = [];
@@ -40,7 +44,7 @@ function entryRuntime({
     closest() { return null; }
   }
   const events = new EventTarget();
-  const document = new EventTarget();
+  const document = assetDocument ?? new EventTarget();
   Object.assign(document, {
     hidden: false,
     visibilityState: "visible",
@@ -125,6 +129,7 @@ function entryRuntime({
     preloadRoute: async () => undefined,
   };
   const loadGate = {
+    prepare,
     go: (options) =>
       new Promise((resolve, reject) => navigations.push({ options, resolve, reject })),
     beginOpeningHandoff: (options) => handoffs.push(options),
@@ -162,7 +167,7 @@ function entryRuntime({
           OPENING_LOGO_FINAL: { src: "/prism.webp" },
         };
       if (name === "@/lib/asset-loader")
-        return {
+        return assetApi ?? {
           WORLD_ENTER_ASSETS: ["/world.webp"],
           preloadAssets: async () => undefined,
           assetsWarmed: () => true,
@@ -192,6 +197,7 @@ function entryRuntime({
   };
   return {
     state,
+    router,
     navigations,
     handoffs,
     stored,
@@ -200,6 +206,9 @@ function entryRuntime({
     document,
     video,
     chunkRequests,
+    holdsPoster(image) { return refs.some((ref) => ref.current?.image === image); },
+    coverPrint() { return refs.find((ref) => ref.current?.print)?.current.print; },
+    pageHide() { events.dispatchEvent(new Event("pagehide")); },
     key(key, options = {}) {
       const event = new Event("keydown", { cancelable: true });
       const target = new Element();
@@ -260,6 +269,9 @@ function entryRuntime({
       }
       return {
         tree,
+        shortcuts: all
+          .filter((node) => node.props?.className?.startsWith("cine-work-shortcut "))
+          .map((node) => node.props),
         enter: all.find((node) => node.props?.className === "cine-btn cine-btn-primary").props,
         skip: all.find((node) => node.props?.className === "cine-ghost cine-skip").props,
         replay: all.find((node) => node.props?.className === "cine-btn cine-btn-secondary").props,
@@ -599,6 +611,38 @@ test("unused completed preparation releases all three bitmaps without duplicate 
   assertAllDiveBitmapsClosed(bitmaps);
 });
 
+test("release closes completed dive images even while the remaining image is stalled", async () => {
+  const bitmaps = diveBitmapRuntime();
+  const prepared = bitmaps.engine.prepareOpeningDive("/prism.webp");
+  const rejected = assert.rejects(prepared, /Opening preparation released/);
+  bitmaps.resolveImages(0, 2);
+  await flush();
+  bitmaps.engine.releaseOpeningDivePrepared();
+  assertAllDiveBitmapsClosed(bitmaps, 2);
+  bitmaps.resolveImages(2);
+  await rejected;
+  assertAllDiveBitmapsClosed(bitmaps, 3);
+});
+
+test("an already failed dive can retry while both old sibling decodes are pending", async () => {
+  const bitmaps = diveBitmapRuntime();
+  const first = bitmaps.engine.prepareOpeningDive("/prism.webp");
+  const rejected = assert.rejects(first, /Opening assets unavailable/);
+  bitmaps.pendingImages[0].reject(new Error("fixture failure"));
+  await rejected;
+  const next = bitmaps.engine.prepareOpeningDive("/prism.webp");
+  assert.notEqual(next, first);
+  assert.equal(bitmaps.pendingImages.length, 6);
+  bitmaps.resolveImages(1, 3);
+  await flush();
+  assertAllDiveBitmapsClosed(bitmaps, 2);
+  assert.equal(bitmaps.engine.prepareOpeningDive("/prism.webp"), next);
+  bitmaps.resolveImages(3);
+  await next;
+  bitmaps.engine.releaseOpeningDivePrepared();
+  assertAllDiveBitmapsClosed(bitmaps, 5);
+});
+
 test("replaying a title reuses preparation and unmount closes all three dive images", async () => {
   for (const decodeBeforeReplay of [false, true]) {
     const bitmaps = diveBitmapRuntime();
@@ -696,4 +740,708 @@ test("the refined scene adds no image/video/font requests and rests without cont
   assert.equal(title.match(/<LogoLayer\s+logo=\{OPENING_LOGO_FIRST\}/g)?.length, 5);
   assert.equal(title.match(/<LogoLayer\s+logo=\{OPENING_LOGO_FINAL\}/g)?.length, 3);
   assert.ok(statSync(new URL("../public/atmosphere-poster.jpg", import.meta.url)).size < 25_000);
+});
+
+// Exercise the title, shared asset queue, dive preparation and GL loader together.
+// An Image instance counts a distinct consumer; actual HTTP caching is browser QA.
+const deliveryModules = new Map();
+function worldDelivery({ stall = false, bitmapFallback = false, small = false } = {}) {
+  const baseURI = "https://example.test/";
+  const document = Object.assign(new EventTarget(), { baseURI, hidden: false, images: [] });
+  const pictures = [], uploads = [];
+  const gate = deferred();
+  let waiting = stall;
+  const selected = baseURI + "deception-world-poster-delivery" + (small ? "-640" : "") + ".webp";
+  class Image {
+    ownerDocument = document;
+    crossOrigin = null;
+    naturalWidth = small ? 640 : 1024;
+    naturalHeight = small ? 960 : 1536;
+    isConnected = false;
+    complete = true;
+    srcset = "";
+    sizes = "";
+    decodes = 0;
+    constructor() { pictures.push(this); }
+    set src(value) { this.url = new URL(value, baseURI).href; }
+    get src() { return this.url; }
+    get currentSrc() { return this.srcset ? selected : this.url; }
+    removeAttribute(name) { this[name] = ""; }
+    decode() {
+      this.decodes++;
+      if (!waiting || !this.srcset) return Promise.resolve();
+      waiting = false;
+      return gate.promise;
+    }
+  }
+  class ImageBitmap {
+    closes = 0;
+    constructor(image) { this.width = image.naturalWidth; this.height = image.naturalHeight; }
+    close() { this.closes++; }
+  }
+  const scope = {
+    document, URL, Image, ImageBitmap, AbortController, setTimeout, clearTimeout, queueMicrotask,
+    window: { clearTimeout, matchMedia: () => ({ matches: false }) }, navigator: {},
+    createImageBitmap(image) {
+      uploads.push(image);
+      if (bitmapFallback && image.src === selected) throw new Error("unsupported bitmap");
+      return Promise.resolve(new ImageBitmap(image));
+    },
+  };
+  const instantiate = (file, require) => {
+    const exports = {};
+    if (!deliveryModules.has(file)) deliveryModules.set(file, ts.transpileModule(read(file), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText);
+    runInNewContext(deliveryModules.get(file), { ...scope, exports, require });
+    return exports;
+  };
+  const assets = instantiate("src/lib/asset-loader.ts", createRequire(new URL("../src/lib/asset-loader.ts", import.meta.url)));
+  const gl = instantiate("src/components/cinematic/opening-gl.ts", () => ({}));
+  const engine = instantiate("src/components/cinematic/opening-dive.ts", name => name === "./opening-gl" ? gl : {});
+  const mount = (diveImport = engine, prepare) => entryRuntime({
+    assetDocument: document, prepare,
+    runEffects: true, withLogo: true, diveImport, assetApi: assets,
+  });
+  const world = () => pictures.filter(p => p.src?.includes("/deception-world-poster-delivery"));
+  return { assets, mount, engine, selected, world, uploads, gate };
+}
+
+const deliveryTurn = () => new Promise(resolve => setImmediate(resolve));
+async function warmTitle(fixture, diveImport) {
+  const ui = fixture.mount(diveImport);
+  ui.render();
+  ui.advance(650);
+  await deliveryTurn();
+  return ui;
+}
+async function focusEnter(ui) {
+  ui.state[0] = "complete";
+  ui.render().enter.onFocus();
+  await deliveryTurn();
+}
+
+test("the active title hands its decoded, pinned World candidate to GL exactly once", async () => {
+  for (const settings of [{}, { small: true }, { bitmapFallback: true }]) {
+    const f = worldDelivery(settings);
+    const ui = await warmTitle(f);
+    const [poster] = f.world();
+    assert.equal(poster.src, f.selected);
+    assert.equal(poster.fetchPriority, "low");
+    assert.equal(poster.srcset + poster.sizes, "");
+    await focusEnter(ui);
+    assert.equal(f.world().length, 1, "no second World Image");
+    assert.equal(poster.decodes, 1);
+    assert.equal(ui.holdsPoster(poster), false);
+    assert.equal(f.uploads.filter(image => image === poster).length, 1);
+    const prepared = await f.engine.prepareOpeningDive("/prism.webp", f.selected);
+    if (settings.bitmapFallback) assert.equal(prepared.world.source, poster);
+    else assert.equal(prepared.world.width, poster.naturalWidth);
+    f.engine.releaseOpeningDivePrepared();
+    await focusEnter(ui);
+    assert.equal(f.world().length, 2, "the consumed handoff is not a cache");
+    ui.unmount();
+  }
+});
+
+test("an early ENTER joins the warm-up and does not wait for a second World decode", async () => {
+  const f = worldDelivery({ stall: true });
+  const ui = await warmTitle(f);
+  await focusEnter(ui);
+  assert.equal(f.world().length, 1);
+  assert.equal(f.uploads.length, 0);
+  ui.state[0] = "diving";
+  ui.render();
+  f.gate.resolve();
+  await deliveryTurn();
+  assert.equal(f.world().length, 1);
+  assert.equal(f.uploads.length, 3);
+  assert.ok(f.uploads.includes(f.world()[0]));
+  ui.unmount();
+});
+
+test("an already warm visit or an invalid title image uses independent current artwork", async () => {
+  for (const reason of ["previous", "hidden", "other", "connected", "responsive", "broken", "outside", "incomplete", "cors"]) {
+    const f = worldDelivery();
+    let ui = await warmTitle(f);
+    const [first] = f.world();
+    if (reason === "previous") {
+      ui.unmount();
+      ui = f.mount();
+    }
+    if (reason === "hidden") { ui.visibility(true); ui.visibility(false); }
+    if (reason === "other") first.src = "/deception-world-poster-delivery-640.webp";
+    if (reason === "connected") first.isConnected = true;
+    if (reason === "responsive") first.srcset = f.selected + " 1024w";
+    if (reason === "broken") first.naturalWidth = 0;
+    if (reason === "outside") first.ownerDocument = {};
+    if (reason === "incomplete") first.complete = false;
+    if (reason === "cors") first.crossOrigin = "anonymous";
+    await focusEnter(ui);
+    assert.equal(f.world().length, 2, reason);
+    assert.equal(f.world()[1].src, f.selected);
+    assert.ok(!f.uploads.includes(first), reason);
+    assert.equal(ui.coverPrint(), undefined, reason);
+    ui.unmount();
+  }
+});
+
+test("an abandoned, replayed or newly lightweight title drops its own warm-up", async () => {
+  for (const reason of ["unmount", "replay", "hidden", "economy", "reduce"]) {
+    const f = worldDelivery();
+    const ui = await warmTitle(f);
+    const [poster] = f.world();
+    assert.equal(ui.holdsPoster(poster), true);
+    if (reason === "unmount") ui.unmount();
+    if (reason === "hidden") ui.visibility(true);
+    if (reason === "replay") {
+      ui.state[0] = "complete";
+      ui.render().replay.onClick({ detail: 0 });
+    }
+    if (reason === "economy" || reason === "reduce") {
+      if (reason === "economy") ui.document.documentElement.dataset.worldEffects = "economy";
+      else ui.runtime.matchMedia = () => ({ matches: true });
+      await focusEnter(ui);
+    }
+    assert.equal(ui.holdsPoster(poster), false, reason);
+    assert.equal(f.uploads.length, 0);
+    ui.unmount();
+  }
+});
+
+test("a stalled shared World request serves a live title, never a departed one", async () => {
+  for (const live of [true, false]) {
+    const f = worldDelivery({ stall: true });
+    const first = f.assets.preloadAssets(f.assets.WORLD_ENTER_ASSETS, () => {});
+    const ui = await warmTitle(f);
+    const [poster] = f.world();
+    if (!live) ui.unmount();
+    f.gate.resolve();
+    await first;
+    await deliveryTurn();
+    assert.equal(f.world().length, 1);
+    assert.equal(ui.holdsPoster(poster), live);
+    if (live) {
+      await focusEnter(ui);
+      assert.equal(f.world().length, 1);
+      assert.ok(f.uploads.includes(poster));
+    }
+    ui.unmount();
+  }
+});
+
+test("an unsuccessful responsive decode can retry and transfer only the replacement", async () => {
+  const f = worldDelivery({ stall: true });
+  const ui = await warmTitle(f);
+  const [broken] = f.world();
+  f.gate.reject(new Error("decode failed"));
+  await deliveryTurn();
+  assert.equal(f.assets.assetsWarmed(f.assets.WORLD_ENTER_ASSETS), false);
+  assert.equal(ui.holdsPoster(broken), false);
+  await focusEnter(ui);
+  assert.equal(f.assets.assetsWarmed(f.assets.WORLD_ENTER_ASSETS), true);
+  assert.equal(f.world().length, 1);
+  assert.ok(!f.uploads.includes(broken));
+  assert.ok(f.uploads.includes(f.world()[0]));
+  ui.unmount();
+});
+
+test("a late or failed dive import cannot keep its title's decoded World image", async () => {
+  for (const reason of ["failed", "unmount", "replay"]) {
+    const f = worldDelivery();
+    const imported = deferred();
+    const ui = await warmTitle(f, imported.promise);
+    const [poster] = f.world();
+    await focusEnter(ui);
+    assert.equal(ui.holdsPoster(poster), true);
+    if (reason === "failed") imported.reject(new Error("late module failure"));
+    else {
+      if (reason === "replay") ui.render().replay.onClick({ detail: 0 });
+      else ui.unmount();
+      imported.resolve(f.engine);
+    }
+    await deliveryTurn();
+    assert.equal(ui.holdsPoster(poster), false, reason);
+    assert.equal(f.uploads.length, 0);
+    ui.unmount();
+  }
+});
+
+// Distinguish the one-shot GL handoff from the temporary browser-cache owner.
+// No mock here substitutes a different source, render size, or animation clock.
+const coverTimer = (ui, f) =>
+  [...ui.timers.values()].filter((timer) => timer.at === 650 + f.assets.ASSET_REQUEST_TIMEOUT_MS);
+
+test("the title keeps one print through a settled press without prolonging its deadline", async () => {
+  const f = worldDelivery();
+  const ui = await warmTitle(f);
+  const [poster] = f.world();
+  const [deadline] = coverTimer(ui, f);
+  assert.ok(deadline);
+  await focusEnter(ui);
+  assert.equal(ui.holdsPoster(poster), false, "the GL handoff was consumed");
+  assert.equal(ui.coverPrint(), poster);
+  ui.advance(9600); // decoded at 650ms, then through normal completion and a 3.1s pause
+  await focusEnter(ui);
+  assert.deepEqual(coverTimer(ui, f), [deadline], "focus and idle do not restart the timer");
+  assert.equal(ui.coverPrint(), poster);
+  assert.equal(f.world().length, 1);
+  assert.equal(poster.decodes, 1);
+  ui.advance(f.assets.ASSET_REQUEST_TIMEOUT_MS - 9600);
+  assert.equal(ui.coverPrint(), undefined);
+  assert.equal(coverTimer(ui, f).length, 0);
+  await focusEnter(ui);
+  assert.equal(ui.coverPrint(), undefined, "expiry never re-arms an already warm visit");
+  ui.unmount();
+});
+
+test("a started cover releases its print at the existing paint boundary, a late one on exit", async () => {
+  for (const reason of ["displayed", "pending", "failed", "unmounted"]) {
+    const f = worldDelivery();
+    const ui = await warmTitle(f);
+    const [poster] = f.world();
+    await focusEnter(ui);
+    ui.document.querySelector = (selector) => {
+      assert.equal(selector, "[data-opening-handoff-world] img");
+      return reason === "displayed" ? { currentSrc: poster.src } : null;
+    };
+    ui.render().enter.onClick();
+    assert.equal(ui.coverPrint(), poster);
+    if (reason === "unmounted") ui.unmount();
+    ui.advance(32);
+    await flush();
+    assert.equal(ui.navigations.length, reason === "unmounted" ? 0 : 1);
+    if (reason !== "unmounted") {
+      assert.equal(ui.coverPrint(), reason === "displayed" ? undefined : poster);
+      if (reason === "failed") ui.navigations[0].reject(new Error("cancelled"));
+      else ui.navigations[0].resolve();
+      await flush();
+    }
+    assert.equal(ui.coverPrint(), undefined, reason);
+    assert.equal(coverTimer(ui, f).length, 0);
+    ui.unmount();
+  }
+});
+
+test("the cover never outlives its title, visibility, quality or preparation", async () => {
+  for (const reason of ["hidden","pagehide","replay","light","reduce","unmount","import","cancel"]) {
+    const f = worldDelivery();
+    const pending = deferred();
+    const ui = await warmTitle(f, reason === "import" ? pending.promise : f.engine);
+    const [poster] = f.world();
+    await focusEnter(ui);
+    assert.equal(ui.coverPrint(), poster);
+    if (reason === "hidden") ui.visibility(true);
+    if (reason === "pagehide") ui.pageHide();
+    if (reason === "replay") ui.render().replay.onClick({ detail: 0 });
+    if (reason === "unmount") ui.unmount();
+    if (reason === "cancel") ui.document.dispatchEvent(new Event("deception-world:cancel-route-transition"));
+    if (reason === "import") pending.reject(new Error("failed"));
+    if (reason === "light" || reason === "reduce") {
+      if (reason === "light") ui.document.documentElement.dataset.worldEffects = "economy";
+      else ui.runtime.matchMedia = () => ({ matches: true });
+      await focusEnter(ui);
+    }
+    await deliveryTurn();
+    assert.equal(ui.coverPrint(), undefined, reason);
+    assert.equal(ui.holdsPoster(poster), false, reason);
+    assert.equal(coverTimer(ui, f).length, 0, reason);
+    ui.unmount();
+  }
+});
+
+test("late rejection and expiry of an old print leave its replacement alive", async () => {
+  const f = worldDelivery();
+  const prints = [], requests = [];
+  const ui = entryRuntime({
+    runEffects: true, withLogo: true,
+    assetApi: {
+      ...f.assets, assetsWarmed: () => false, warmedSource: () => f.selected,
+      preloadAssets: async (_urls, _progress, _priority, accept) => {
+        const print = { src: f.selected, currentSrc: f.selected, complete: true, naturalWidth: 1024, ownerDocument: ui.document, crossOrigin: null };
+        prints.push(print);
+        accept(print);
+      },
+    },
+    diveImport: {
+      prepareOpeningDive() {
+        const pending = deferred();
+        requests.push(pending);
+        return pending.promise;
+      },
+      releaseOpeningDivePrepared() {},
+    },
+  });
+  await focusEnter(ui);
+  const first = [...ui.timers.values()].find(t => t.at === f.assets.ASSET_REQUEST_TIMEOUT_MS);
+  assert.ok(first);
+  await focusEnter(ui);
+  assert.equal(prints.length, 2);
+  assert.equal(ui.coverPrint(), prints[1]);
+  assert.equal([...ui.timers.values()].filter(t => t.at === first.at).length, 1);
+  first.callback();
+  requests[0].reject(new Error("superseded"));
+  await flush();
+  assert.equal(ui.coverPrint(), prints[1]);
+  requests[1].reject(new Error("active failed"));
+  await flush();
+  assert.equal(ui.coverPrint(), undefined);
+  ui.unmount();
+});
+
+test("a cold-start rejection still takes the normal document fallback and ends the hold", async () => {
+  const f = worldDelivery();
+  const ui = f.mount(f.engine, () => Promise.resolve(false));
+  const assigned = [];
+  ui.runtime.location.assign = (href) => assigned.push(href);
+  ui.render();
+  ui.advance(650);
+  await deliveryTurn();
+  await focusEnter(ui);
+  assert.equal(ui.coverPrint(), f.world()[0]);
+  ui.render().enter.onClick();
+  await flush();
+  assert.deepEqual(assigned, ["/world"]);
+  assert.equal(ui.coverPrint(), undefined);
+  assert.equal(coverTimer(ui, f).length, 0);
+  ui.unmount();
+});
+
+test("discarding a cover leaves the pending one-shot GL decode available to a live title", async () => {
+  for (const reason of ["deadline", "cancelled", "pagehide"]) {
+    const f = worldDelivery();
+    const pending = deferred();
+    const ui = await warmTitle(f, pending.promise);
+    const [print] = f.world();
+    await focusEnter(ui);
+    assert.equal(ui.coverPrint(), print);
+    if (reason === "deadline") ui.advance(f.assets.ASSET_REQUEST_TIMEOUT_MS);
+    else if (reason === "cancelled") ui.document.dispatchEvent(new Event("deception-world:cancel-route-transition"));
+    else {
+      ui.pageHide();
+      ui.pageShow();
+    }
+    assert.equal(ui.coverPrint(), undefined, reason);
+    assert.equal(coverTimer(ui, f).length, 0, reason);
+    assert.equal(ui.holdsPoster(print), true, reason);
+    pending.resolve(f.engine);
+    await deliveryTurn();
+    assert.equal(f.world().length, 1, reason);
+    assert.equal(f.uploads.filter((image) => image === print).length, 1, reason);
+    assert.equal(ui.holdsPoster(print), false, reason);
+    ui.unmount();
+  }
+});
+
+test("no cover timer starts on a lightweight or hidden title", async () => {
+  for (const mode of ["hidden", "light", "reduce"]) {
+    const fixture = worldDelivery();
+    const title = fixture.mount();
+    if (mode === "light") title.document.documentElement.dataset.worldEffects = "economy";
+    if (mode === "reduce") title.runtime.matchMedia = () => ({ matches: true });
+    title.render();
+    if (mode === "hidden") title.visibility(true);
+    title.advance(650);
+    await deliveryTurn();
+    assert.equal(title.coverPrint(), undefined, mode);
+    assert.equal(coverTimer(title, fixture).length, 0, mode);
+    title.unmount();
+  }
+});
+
+test("a background title defers both idle and late-import GL work until it is visible", async () => {
+  for (const from of ["idle", "pending"]) {
+    const f = worldDelivery();
+    const late = deferred();
+    const ui = await warmTitle(f, late.promise);
+    const [poster] = f.world();
+    if (from === "pending") await focusEnter(ui);
+    else {
+      ui.state[0] = "complete";
+      ui.render();
+    }
+    ui.visibility(true);
+    ui.advance(1250);
+    late.resolve(f.engine);
+    await deliveryTurn();
+    assert.equal(ui.holdsPoster(poster), false, from);
+    assert.equal(ui.coverPrint(), undefined, from);
+    assert.equal(f.uploads.length, 0, from);
+    assert.equal(f.world().length, 1, "no replacement image below a hidden tab");
+    ui.visibility(false);
+    ui.advance(1250);
+    await deliveryTurn();
+    assert.equal(f.uploads.length, DIVE_BITMAP_COUNT, "resume exactly one preparation");
+    assert.equal(ui.handoffs.length, 0);
+    assert.equal(ui.navigations.length, 0);
+    ui.unmount();
+  }
+});
+
+test("resuming a hidden title honors a newly lightweight visit; an active handoff can still land", async () => {
+  for (const action of ["reduce", "economy", "enter"]) {
+    const f = worldDelivery();
+    const late = deferred();
+    const ui = await warmTitle(f, late.promise);
+    await focusEnter(ui);
+    if (action === "enter") ui.render().enter.onClick();
+    ui.visibility(true);
+    late.resolve(f.engine);
+    await deliveryTurn();
+    if (action === "enter") {
+      assert.equal(f.uploads.length, DIVE_BITMAP_COUNT, "a handoff still owns its dive");
+      ui.advance(32);
+      await flush();
+      assert.equal(ui.navigations.length, 1);
+      ui.navigations[0].resolve();
+    } else {
+      if (action === "economy") ui.document.documentElement.dataset.worldEffects = "economy";
+      else ui.runtime.matchMedia = () => ({ matches: true });
+    }
+    ui.visibility(false);
+    ui.advance(1250);
+    await deliveryTurn();
+    assert.equal(f.uploads.length, action === "enter" ? DIVE_BITMAP_COUNT : 0, action);
+    assert.equal(ui.navigations.length, action === "enter" ? 1 : 0, action);
+    ui.unmount();
+  }
+});
+
+test("a pending touch does not compile shaders after the tab is hidden", async () => {
+  let primes = 0;
+  const engine = {
+    prepareOpeningDive: async () => {},
+    primeOpeningDive() { primes++; },
+    releaseOpeningDivePrepared() {},
+  };
+  const ui = entryRuntime({ runEffects: true, withLogo: true, diveImport: engine });
+  ui.state[0] = "complete";
+  const button = ui.render().enter;
+  button.onFocus();
+  await deliveryTurn();
+  button.onPointerDown({ pointerType: "touch" });
+  ui.visibility(true);
+  ui.advance(300);
+  assert.equal(primes, 0);
+  ui.visibility(false);
+  button.onPointerDown({ pointerType: "touch" });
+  ui.visibility(true);
+  // Timers may have been frozen until this tab was shown again.
+  ui.advance(20);
+  ui.visibility(false);
+  ui.advance(80);
+  assert.equal(primes, 0);
+  button.onPointerDown({ pointerType: "mouse" });
+  assert.equal(primes, 1);
+  ui.unmount();
+});
+
+test("restoring a tab before a queued press or shared decode must not repeat the work", async () => {
+  for (const focusAgain of [false, true]) {
+    const f = worldDelivery({ stall: true });
+    const ui = await warmTitle(f);
+    await focusEnter(ui);
+    const [first] = f.world();
+    ui.visibility(true);
+    ui.visibility(false);
+    if (focusAgain) await focusEnter(ui);
+    f.gate.resolve();
+    await deliveryTurn();
+    assert.equal(f.world().length, 1, "the earlier request cannot overtake its replacement");
+    assert.equal(f.uploads.filter((image) => image === first).length, 1);
+    assert.equal(f.uploads.length, DIVE_BITMAP_COUNT);
+    ui.unmount();
+  }
+});
+
+test("returning while ENTER awaits its controller resumes one dive and one navigation", async () => {
+  for (const skip of [false, true]) {
+    const f = worldDelivery({ stall: skip });
+    const late = deferred();
+    const controller = deferred();
+    const ui = f.mount(late.promise, () => controller.promise);
+    ui.document.querySelector = () => null;
+    ui.render();
+    if (skip) {
+      ui.advance(24);
+      ui.render().skip.onClick({ detail: 1 });
+    } else {
+      ui.advance(650);
+      await deliveryTurn();
+    }
+    await focusEnter(ui);
+    ui.render().enter.onClick();
+    ui.visibility(true);
+    ui.advance(100);
+    if (!skip) late.resolve(f.engine);
+    await deliveryTurn();
+    assert.equal(f.uploads.length, 0);
+    ui.visibility(false);
+    if (skip) {
+      // An earlier idle warm-up and an explicit focus now share a decode.
+      ui.advance(580);
+      await deliveryTurn();
+      f.gate.resolve();
+      await deliveryTurn();
+      late.resolve(f.engine);
+    }
+    await deliveryTurn();
+    assert.equal(ui.handoffs.length, 0, "still waiting for the navigation controller");
+    assert.equal(f.uploads.length, DIVE_BITMAP_COUNT);
+    if (skip) {
+      assert.equal(f.world().length, 1);
+      assert.ok(f.uploads.includes(f.world()[0]));
+    }
+    controller.resolve(true);
+    await deliveryTurn();
+    ui.render();
+    ui.advance(32);
+    await deliveryTurn();
+    assert.equal(ui.handoffs.length, 1);
+    assert.equal(ui.navigations.length, 1);
+    ui.navigations[0].resolve();
+    await deliveryTurn();
+    ui.unmount();
+  }
+});
+
+test("a cold ENTER follows the replacement cover of this title after a brief hide", async () => {
+  for (const outcome of ["fallback", "displayed", "cancelled"]) {
+    const f = worldDelivery({ stall: true });
+    const controller = deferred();
+    const ui = f.mount(f.engine, () => controller.promise);
+    const assigned = [];
+    ui.runtime.location.assign = (href) => assigned.push(href);
+    ui.document.querySelector = (selector) => {
+      assert.equal(selector, "[data-opening-handoff-world] img");
+      return outcome === "displayed" ? { currentSrc: f.selected } : null;
+    };
+    ui.render();
+    ui.advance(24);
+    ui.render().skip.onClick({ detail: 1 });
+    ui.render().enter.onFocus();
+    ui.render().enter.onClick();
+    ui.visibility(true);
+    ui.visibility(false);
+    f.gate.resolve();
+    await deliveryTurn();
+    const [poster] = f.world();
+    assert.ok(poster);
+    assert.equal(ui.coverPrint(), poster);
+    assert.equal(f.uploads.filter((image) => image === poster).length, 1);
+    controller.resolve(outcome !== "fallback");
+    await deliveryTurn();
+    ui.advance(32);
+    await deliveryTurn();
+    assert.deepEqual(assigned, outcome === "fallback" ? ["/world"] : []);
+    assert.equal(ui.navigations.length, outcome === "fallback" ? 0 : 1);
+    assert.equal(ui.coverPrint(), outcome === "cancelled" ? poster : undefined, outcome);
+    if (outcome === "cancelled") ui.navigations[0].reject(new Error("cancelled"));
+    if (outcome === "displayed") ui.navigations[0].resolve();
+    await deliveryTurn();
+    assert.equal(ui.coverPrint(), undefined, outcome);
+    ui.unmount();
+  }
+});
+
+test("a cold ENTER cannot take the cover or navigate for a replay or a remount", async () => {
+  for (const next of ["replay", "remount"]) {
+    for (const ready of [false, true]) {
+      const f = worldDelivery({ stall: true });
+      const first = deferred();
+      const second = deferred();
+      let calls = 0;
+      const mount = () => f.mount(f.engine, () => (++calls === 1 ? first : second).promise);
+      const skip = (ui) => {
+        ui.render();
+        ui.advance(24);
+        ui.render().skip.onClick({ detail: 1 });
+        ui.render().enter.onFocus();
+      };
+      const previous = mount();
+      const assigned = [];
+      previous.runtime.location.assign = (href) => assigned.push(href);
+      skip(previous);
+      previous.render().enter.onClick();
+      if (next === "replay") previous.render().replay.onClick({ detail: 0 });
+      else previous.unmount();
+      const current = next === "replay" ? previous : mount();
+      skip(current);
+      f.gate.resolve();
+      await deliveryTurn();
+      const [poster] = f.world();
+      assert.ok(poster);
+      assert.equal(current.coverPrint(), poster);
+      current.document.querySelector = () => null;
+      current.render().enter.onClick();
+      first.resolve(ready);
+      await deliveryTurn();
+      assert.equal(previous.handoffs.length, 0, next);
+      assert.deepEqual(assigned, [], next);
+      assert.equal(current.coverPrint(), poster, next);
+      assert.equal(calls, 2, next);
+      current.render().enter.onClick();
+      assert.equal(calls, 2, "the second request is still pending");
+      second.resolve(true);
+      await deliveryTurn();
+      current.advance(32);
+      await deliveryTurn();
+      assert.equal(current.handoffs.length, 1, next);
+      assert.equal(current.navigations.length, 1, next);
+      current.navigations[0].resolve();
+      await deliveryTurn();
+      assert.equal(current.coverPrint(), undefined, next);
+      current.unmount();
+    }
+  }
+});
+
+test("a cold ENTER yields only to another work, a real departure or explicit cancellation", async () => {
+  for (const intent of ["/dream-chapter", "/final-stage", "works", "back", "pagehide", "cancel", "same"]) {
+    for (const ready of [true, false]) {
+      const pending = deferred();
+      const ui = entryRuntime({ runEffects: true, withLogo: true, prepare: () => pending.promise });
+      const assigned = [];
+      ui.runtime.location.assign = (href) => assigned.push(href);
+      let navigate;
+      ui.router.subscribe = (type, callback) => {
+        if (type === "onBeforeNavigate") navigate = callback;
+        return () => {};
+      };
+      ui.render();
+      ui.advance(24);
+      ui.render().skip.onClick({ detail: 1 });
+      ui.render().enter.onClick();
+      if (intent.startsWith("/")) {
+        const link = ui.render().shortcuts.find(({ to }) => to === intent);
+        assert.ok(link);
+        link.beforeNavigate?.();
+      } else if (intent === "pagehide") {
+        ui.pageHide();
+        ui.pageShow();
+      } else if (intent === "cancel") {
+        ui.document.dispatchEvent(new Event("deception-world:cancel-route-transition"));
+      } else {
+        const fromLocation = { href: "/?opening=1", state: { __TSR_key: "opening", __TSR_index: 2 } };
+        navigate({
+          fromLocation,
+          toLocation: {
+            href: intent === "works" ? "/?view=works" : fromLocation.href,
+            state: { __TSR_key: "next", __TSR_index: intent === "back" ? 1 : 2 },
+          },
+        });
+      }
+      pending.resolve(ready);
+      await deliveryTurn();
+      ui.advance(32);
+      await deliveryTurn();
+      const active = intent === "same";
+      assert.deepEqual(assigned, active && !ready ? ["/world"] : [], intent);
+      assert.equal(ui.handoffs.length, active && ready ? 1 : 0, intent);
+      assert.equal(ui.navigations.length, active && ready ? 1 : 0, intent);
+      ui.navigations[0]?.resolve();
+      await deliveryTurn();
+      ui.unmount();
+    }
+  }
 });

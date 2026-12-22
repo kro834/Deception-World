@@ -109,7 +109,7 @@ const launcherCode = ts.transpileModule(
 
 // Exercise the actual launcher with the stylesheet above and controlled renders
 // of the still-interactive programme. The room itself is a lazy boundary.
-function mountLauncher(initiallyVisible = true) {
+function mountLauncher(initiallyVisible = true, stageBox) {
   const style = setup();
   const keys = new EventTarget();
   const active = [];
@@ -171,7 +171,13 @@ function mountLauncher(initiallyVisible = true) {
     const [button, error, room] = tree.props.children;
     return { button: button.props, error, room: room?.props };
   }
-  render().button.onClick();
+  const trigger = render().button;
+  if (stageBox) {
+    const stage = { getBoundingClientRect: () => stageBox };
+    trigger.ref.current = { closest: (selector) => selector === ".dream-poster-stage" ? stage : null };
+    keys.innerHeight = 844;
+  }
+  trigger.onClick();
   assert.equal(render().button.disabled, true);
   return {
     render,
@@ -181,6 +187,7 @@ function mountLauncher(initiallyVisible = true) {
       await new Promise((resolve) => setImmediate(resolve));
     },
     keydown: (event) => keys.dispatchEvent(event),
+    scroll: () => keys.dispatchEvent(new Event("scroll")),
     cancel(type) {
       if (type === "Escape") keys.dispatchEvent(Object.assign(new Event("keydown"), { key: type }));
       else history({ action: { type } });
@@ -262,6 +269,23 @@ test("the opening listener leaves handled Escape and IME composition alone", asy
   assert.equal(h.render(4).room.initialIndex, 4);
   assert.deepEqual(h.active, [true]);
   h.unmount();
+});
+
+test("scrolling past the poster before the first intersection report cancels the held room", async () => {
+  for (const initiallyVisible of [false, true]) {
+    const box = { top: -400, bottom: 120, height: 520 };
+    const h = mountLauncher(initiallyVisible, box);
+    h.scroll();
+    assert.equal(h.render().button.disabled, true, "keep a partially visible poster");
+    // The preload margin still includes this position, but the whole poster has left.
+    Object.assign(box, { top: -536, bottom: -16 });
+    h.scroll();
+    assert.equal(h.render().button.disabled, false);
+    await h.settle();
+    assert.equal(h.render().room, undefined, "a late stylesheet cannot cover a new chapter");
+    assert.deepEqual(h.active, [true, false]);
+    h.unmount();
+  }
 });
 
 test("leaving the programme or opening another panel cancels a pending room only", async () => {

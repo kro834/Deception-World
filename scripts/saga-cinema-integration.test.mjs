@@ -2,7 +2,9 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
 import sharp from "sharp";
+import ts from "typescript";
 import { getRouteFamily } from "../src/lib/route-family.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -135,9 +137,155 @@ test("closed catalogue dialogs do not preload posters and open dialogs request t
   const galleryImage = page.match(/<img\s+id="gallery-image"[\s\S]*?\/>/u)?.[0] ?? "";
   assert.match(detailImage, /src=\{detail\.image\}/u);
   assert.match(detailImage, /loading=\{detailOpen \? "eager" : "lazy"\}/u);
-  assert.match(galleryImage, /src=\{gallery\.image\}/u);
+  assert.match(galleryImage, /src=\{galleryPosterSource\}/u);
+  assert.match(
+    page,
+    /const galleryPosterSource =\s+galleryRetry\?\.index === galleryIndex\s+\? `\$\{gallery\.image\}\?poster-retry=\$\{galleryRetry\.attempt\}`\s+: gallery\.image;/u,
+  );
   assert.match(galleryImage, /loading=\{galleryOpen \? "eager" : "lazy"\}/u);
+  assert.match(galleryImage, /key=\{galleryPosterSource\}/u);
+  assert.match(page, /id="gallery-download"[\s\S]*?href=\{gallery\.image\}/u);
+  const galleryChoices = page.match(/className="gallery-dots"[\s\S]*?id="gallery-download"/u)?.[0] ?? "";
+  assert.match(galleryChoices, /aria-label=\{film\.title\}/u);
+  assert.match(galleryChoices, /ref=\{syncGalleryThumbnail\}\s*src=\{film\.image\}/u);
+  assert.match(galleryChoices, /alt=""\s*loading="lazy"/u);
+  assert.match(galleryChoices, /<span>\{film\.title\}<\/span>/u);
   assert.doesNotMatch(route, /href: "\/saga-cinema-assets\/chapter-1\.jpg"/u);
+});
+
+test("only the displayed poster attempt can time out or report failure", () => {
+  const source = ts.createSourceFile("saga-cinema.tsx", page, ts.ScriptTarget.ESNext, true);
+  let callback;
+  function visit(node) {
+    if (
+      ts.isCallExpression(node) &&
+      node.arguments[1]?.getText(source) === "[galleryOpen, galleryPosterSource]"
+    ) {
+      callback = node.arguments[0].getText(source);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  assert.ok(callback);
+  const code = ts.transpileModule(`(${callback})`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+
+  assert.match(data, /POSTER_DEADLINE_MS = 20000\b/u);
+  const deadlines = new Set();
+  let failed;
+  let cleanup;
+  const context = {
+    POSTER_DEADLINE_MS: 20000,
+    galleryOpen: false,
+    galleryPosterRef: { current: null },
+    setGalleryPosterFailed: (value) => {
+      failed = value;
+    },
+    setTimeout(run, delay) {
+      assert.equal(delay, 20000);
+      deadlines.add(run);
+      return run;
+    },
+    clearTimeout: (run) => deadlines.delete(run),
+  };
+  const monitor = runInNewContext(code, context);
+  const display = (image, open = true) => {
+    cleanup?.();
+    context.galleryOpen = open;
+    context.galleryPosterRef.current = image;
+    cleanup = monitor();
+  };
+  const loadingImage = () => Object.assign(new EventTarget(), { complete: false, naturalWidth: 0 });
+
+  const first = loadingImage();
+  display(first, false);
+  assert.equal(deadlines.size, 0);
+  display(first);
+  assert.equal(failed, false);
+  assert.equal(deadlines.size, 1);
+  const [timeOut] = deadlines;
+  deadlines.delete(timeOut);
+  timeOut();
+  assert.equal(failed, true);
+  Object.assign(first, { complete: true, naturalWidth: 853 });
+  first.dispatchEvent(new Event("load"));
+  assert.equal(failed, false, "late success clears the deadline failure");
+
+  const retry = loadingImage();
+  display(retry);
+  retry.dispatchEvent(new Event("error"));
+  assert.equal(failed, true);
+  assert.equal(deadlines.size, 0, "an error clears the deadline");
+  display(loadingImage());
+  assert.equal(failed, false);
+  display(loadingImage());
+  assert.equal(deadlines.size, 1, "changing posters clears the old deadline");
+  retry.dispatchEvent(new Event("error"));
+  assert.equal(failed, false, "a prior element cannot fail the current pending image");
+  display(context.galleryPosterRef.current, false);
+  assert.equal(deadlines.size, 0, "closing clears the current deadline");
+});
+
+test("a new poster choice keeps the previous image visible until its own established fade", async () => {
+  const source = ts.createSourceFile("saga-cinema.tsx", page, ts.ScriptTarget.ESNext, true);
+  let callback;
+  function visit(node) {
+    if (ts.isVariableDeclaration(node) && node.name.getText(source) === "selectHero")
+      callback = node.initializer.arguments[0].getText(source);
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  assert.ok(callback);
+  const code = ts.transpileModule(`(${callback})`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+
+  const loads = new Map();
+  const timers = [];
+  const changing = [];
+  const chapters = [];
+  const select = runInNewContext(code, {
+    calm: false,
+    cinemaWrap: (value) => value,
+    selectionRef: { current: 0 },
+    requestedHeroRef: { current: 3 },
+    committedHeroRef: { current: 3 },
+    mountedRef: { current: true },
+    timersRef: { current: new Set() },
+    setAutomatic() {},
+    setHeroChanging: (visible) => changing.push(visible),
+    setHeroIndex: (index) => chapters.push(index),
+    loadCinemaPoster(index) {
+      const request = Promise.withResolvers();
+      loads.set(index, request);
+      return request.promise;
+    },
+    setTimeout(run, delay) {
+      timers.push({ run, delay });
+      return timers.length;
+    },
+  });
+  const first = select(0, true);
+  loads.get(0).resolve();
+  await new Promise(setImmediate);
+  assert.equal(changing.at(-1), true);
+
+  const latest = select(2, true);
+  assert.equal(changing.at(-1), false);
+  timers[0].run();
+  await first;
+  assert.equal(changing.at(-1), false);
+  assert.deepEqual(chapters, []);
+
+  loads.get(2).resolve();
+  await new Promise(setImmediate);
+  assert.equal(changing.at(-1), true);
+  assert.deepEqual(timers.map(({ delay }) => delay), [170, 170]);
+  timers[1].run();
+  await latest;
+  assert.equal(changing.at(-1), false);
+  assert.deepEqual(chapters, [2]);
 });
 
 test("reduced-motion preferences and animated resources are cleaned up", () => {

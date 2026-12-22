@@ -183,12 +183,12 @@ try {
       );
       const before = await page.evaluate(() => scrollY);
       await event("touchStart", points[0]);
-      // Long-press-to-select: the hold (350 ms) hands the finger to the rail.
+      // Allow the hold to engage before the first move.
       await page.waitForTimeout(450);
       assert.equal(
         await rail.getAttribute("data-liquid-held"),
         "true",
-        "hold still enlarges the lens",
+        "hold engages the selection indicator",
       );
       assert.equal(
         await page.evaluate(() => document.documentElement.hasAttribute("data-rail-lock")),
@@ -204,16 +204,23 @@ try {
           });
           await page.waitForTimeout(17);
         }
-        const lensCenter = center(
-          await rail.locator(":scope > .liquid-selection-lens").boundingBox(),
+        assert.equal(
+          await rail.locator(
+            "canvas, .lg-lens-target, .liquid-contact-glow, .liquid-contact-reflection, .liquid-lens-reflection",
+          ).count(),
+          0,
+          "the moving selection has no optical layers",
+        );
+        const indicatorCenter = center(
+          await rail.locator(":scope > .rail-indicator").boundingBox(),
         );
         const point = points[segment];
         await page.screenshot({
           path: `${output}/${viewport.width}-${name}-segment-${segment}.png`,
         });
         assert.ok(
-          Math.abs(lensCenter.x - point.x) < 14 && Math.abs(lensCenter.y - point.y) < 14,
-          `${viewport.width} ${name}: lens stopped following both axes: ${JSON.stringify({ lensCenter, point })}`,
+          Math.abs(indicatorCenter.x - point.x) < 14 && Math.abs(indicatorCenter.y - point.y) < 14,
+          `${viewport.width} ${name}: indicator stopped following both axes: ${JSON.stringify({ indicatorCenter, point })}`,
         );
       }
       assert.ok(
@@ -233,7 +240,7 @@ try {
         false,
       );
       console.log(
-        `${engine} ${viewport.width} ${name}: lens movement, selected panel and scroll unlock passed`,
+        `${engine} ${viewport.width} ${name}: indicator movement, selected panel and scroll unlock passed`,
       );
     }
     assert.deepEqual(errors, []);

@@ -115,7 +115,7 @@ html[data-family="world"]
   main.site-shell.film-edition.mirage-edition
   #manager-archive#manager-archive#manager-archive
   .manager-archive-tabs
-  .liquid-selection-surface {
+  .rail-indicator-fill {
   border-color: #ebf7fc !important;
   background: var(--directory-metal) !important;
   box-shadow:
@@ -275,7 +275,7 @@ html[data-family="world"]
   main.site-shell.film-edition.mirage-edition
   #riders#riders
   .rider-tabs
-  .liquid-selection-surface {
+  .rail-indicator-fill {
   background: var(--directory-metal) !important;
   box-shadow:
     inset 3px 0 0 var(--directory-cyan),

@@ -176,36 +176,30 @@ html[data-family="special"]
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.ics-page:not([data-route-covered])
     .rzn-suitup[data-rzn-state="live"][data-rzn-arming="under"]
     > .rzn-frame
-    > .rzn-canvas {
+    > .rzn-canvas:not([inert], [inert] *) {
     opacity: 0;
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.ics-page:not([data-route-covered])
     .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming])
     > .rzn-frame
-    > .rzn-canvas {
+    > .rzn-canvas:not([inert], [inert] *) {
     transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-      [data-dialog-open]
-    )
+  html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
     body
     .rxs-page.ics-page:not([data-route-covered])
     .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming])
     > .rzn-frame
-    > :is(.rzn-under, .rzn-driver-standin) {
+    > :is(.rzn-under, .rzn-driver-standin):not([inert], [inert] *) {
     display: block;
     opacity: 0;
     transition: opacity 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -513,24 +507,20 @@ html[data-family="special"] body .rxs-page.ics-page .rzn-suitup .rzn-rail > i {
       view-timeline: --ics-run block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.ics-page:not([data-route-covered])
       .rzn-suitup[data-rzn-state]
-      .rzn-rail {
+      .rzn-rail:not([inert], [inert] *) {
       display: block;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.ics-page:not([data-route-covered])
       .rzn-suitup[data-rzn-state]
       .rzn-rail
-      > i {
+      > i:not([inert], [inert] *) {
       animation: ics-rail linear both;
       animation-timeline: --ics-run;
       animation-range: contain 0% contain 100%;
@@ -547,14 +537,12 @@ html[data-family="special"] body .rxs-page.ics-page .rzn-suitup .rzn-rail > i {
    canvas and the field's layers (one box, inset 0, one origin: the chest). */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-    html[data-family="special"]:not([data-world-effects="economy"]):not([data-side-menu-open]):not(
-        [data-dialog-open]
-      )
+    html[data-family="special"]:not([data-world-effects="economy"]):not([data-dialog-open])
       body
       .rxs-page.ics-page:not([data-route-covered])
       .rzn-suitup[data-rzn-state="live"]
       > .rzn-frame
-      > :is(.rzn-canvas, .rzn-field) {
+      > :is(.rzn-canvas, .rzn-field):not([inert], [inert] *) {
       transform-origin: calc(var(--rzn-fig-x, 0.5) * 100%)
         calc((1 - var(--rzn-fig-b, 0.05) - var(--rzn-fig-h, 0.84) * 0.62) * 100%);
       animation: ics-camera linear both;

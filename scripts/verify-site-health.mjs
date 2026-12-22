@@ -69,12 +69,22 @@ const destinations = new Map([
   ["/login", "/login?returnTo=%2Fworld"],
 ]);
 const results = [];
-const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
+const widths = [320, 768, 1440];
+const browsers = [];
 try {
-  // Each width owns its own storage and page. Overlap the independent
-  // rendering waits without shortening any route's observation window.
-  const widths = [320, 768, 1440];
-  await Promise.all(widths.map(async (width) => {
+  // Do not leave the phone behind two other foreground tabs in a shared
+  // browser. Each size owns its browser, renderer, cache and scroll clock.
+  // Keep the route order, viewport settings and all observation windows.
+  for (const width of widths) {
+    const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
+    browsers.push({ browser, width });
+  }
+  const active = new Map();
+  const started = Date.now();
+  const reportProgress = () => console.log("Site health progress", Date.now() - started, [...active]);
+  const progress = setInterval(reportProgress, 30000);
+  progress.unref();
+  await Promise.all(browsers.map(async ({ browser, width }) => {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
       hasTouch: true,
@@ -83,7 +93,12 @@ try {
     // Keep the HTTP cache for this width, but release the previous document,
     // its history and its GPU surfaces before starting another direct visit.
     for (const route of routes) {
+      active.set(width, "open " + route);
       const page = await context.newPage();
+      page.on("console", (message) => {
+        const step = /^health-scroll (\d+) (\d+) (\d+) (visible|hidden)$/.exec(message.text());
+        if (step) active.set(width, `scroll ${route} #${step[1]} y=${step[2]}/${step[3]} ${step[4]}`);
+      });
       const pageErrors = [];
       const httpErrors = [];
       page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -109,16 +124,20 @@ try {
         waitUntil: "domcontentloaded",
       });
       await page.waitForTimeout(900);
-      // Wake lazy images all the way to the footer, not just the hero.
-      for (let step = 0; step < 30; step++) {
-        const done = await page.evaluate(() => {
+      // Keep the same scroll steps and observation intervals, issuing them
+      // in the renderer without a round trip to Node between every step.
+      active.set(width, "scroll " + route);
+      await page.evaluate(async () => {
+        for (let step = 0; step < 30; step++) {
+          console.debug("health-scroll", step, Math.round(scrollY), document.documentElement.scrollHeight, document.visibilityState);
           window.scrollBy({ top: innerHeight * 0.85, behavior: "instant" });
-          return scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
-        });
-        await page.waitForTimeout(65);
-        if (done) break;
-      }
+          const done = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+          await new Promise((resolve) => setTimeout(resolve, 65));
+          if (done) break;
+        }
+      });
       await page.waitForTimeout(300);
+      active.set(width, "inspect " + route);
       const scan = await page.evaluate(() => {
         const duplicateIds = [];
         const ids = new Set();
@@ -178,8 +197,12 @@ try {
       console.log(JSON.stringify(result));
     }
     await context.close();
-  }));
+    active.delete(width);
+  })).finally(() => clearInterval(progress));
   assert.equal(results.length, widths.length * routes.length);
+  for (const width of widths) {
+    assert.deepEqual(results.filter((row) => row.width === width).map((row) => row.route), routes);
+  }
   for (const result of results) {
     const label = `${result.width}px ${result.route}`;
     assert.equal(result.status, result.route === "/no-such-record" ? 404 : 200, label);
@@ -199,5 +222,5 @@ try {
   }
   console.log(`${results.length}/${results.length} site health checks passed`);
 } finally {
-  await browser.close();
+  await Promise.all(browsers.map(({ browser }) => browser.close()));
 }

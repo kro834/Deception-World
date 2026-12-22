@@ -35,26 +35,6 @@
   letter-spacing: 0.2em;
 }
 
-.site-update-glow {
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  width: 92px;
-  height: 92px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.24), rgba(103, 216, 255, 0.09) 38%, transparent 70%);
-  mix-blend-mode: screen;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate3d(-120px, -120px, 0);
-  transition: opacity 0.14s ease;
-}
-
-.site-update-button[data-liquid-pressed="true"] .site-update-glow {
-  opacity: 1;
-}
-
 .site-update-status {
   position: absolute;
   width: 1px;

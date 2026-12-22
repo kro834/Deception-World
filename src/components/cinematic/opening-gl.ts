@@ -46,7 +46,7 @@ async function detachedOpeningImage(url: string, crossOrigin: string | null = nu
   return image;
 }
 
-function loadOpeningImage(src: string): Promise<OpeningImage> {
+function loadOpeningImage(src: string, decoded?: HTMLImageElement): Promise<OpeningImage> {
   const url = new URL(src, document.baseURI).href;
   const pending = pendingImages.get(url);
   if (pending) return pending;
@@ -54,6 +54,22 @@ function loadOpeningImage(src: string): Promise<OpeningImage> {
     // currentSrc, not src: a responsive logo may have chosen another density.
     // Never change a live layer's attributes to prepare a shader texture.
     const sameOrigin = new URL(url).origin === new URL(document.baseURI).origin;
+    // The title can transfer its own already decoded warm-up. The loader
+    // pinned the selected URL and removed responsive listeners. Only that
+    // exact local, detached candidate can also serve as the bitmap fallback.
+    if (
+      sameOrigin &&
+      decoded?.ownerDocument === document &&
+      !decoded.isConnected &&
+      decoded.complete &&
+      decoded.naturalWidth > 0 &&
+      !decoded.srcset &&
+      !decoded.sizes &&
+      decoded.src === url &&
+      decoded.currentSrc === url &&
+      decoded.crossOrigin === null
+    )
+      return { image: decoded, borrowed: false };
     const displayed = Array.from(document.images).find(
       (image) =>
         image.currentSrc === url && image.complete && image.naturalWidth > 0 &&
@@ -85,11 +101,12 @@ export async function loadGlImage(
   src: string,
   natural: { width: number; height: number },
   maxWidth: number,
+  decoded?: HTMLImageElement,
 ): Promise<GlImage> {
   const ratio = Math.min(1, maxWidth / natural.width);
   const width = Math.max(1, Math.round(natural.width * ratio));
   const height = Math.max(1, Math.round(natural.height * ratio));
-  const { image, borrowed } = await loadOpeningImage(src);
+  const { image, borrowed } = await loadOpeningImage(src, decoded);
   try {
     const options: ImageBitmapOptions = { premultiplyAlpha: "premultiply" };
     if (ratio < 1) {

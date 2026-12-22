@@ -1,35 +1,39 @@
-/* The three published works share a single viewing area on the home deck. */
-.command-deck-works {
-  --work-edge: rgb(222 228 232 / 22%);
-  display: grid;
-  gap: 0;
+/* A single playbill over the selected work’s existing, pre-graded plate.
+   Keep the cover and projection as the only two uses of the lead print. */
+.command-deck:not(#d) .command-deck-works {
+  --work-edge: rgb(222 231 243 / 24%);
+  --work-gap: clamp(5px, 1vw, 16px);
   min-width: 0;
-  margin-block-start: clamp(12px, 1.6vw, 24px);
-  border: 1px solid var(--work-edge);
-  border-radius: 12px;
-  background: #10161a;
-}
-
-.command-deck-works .command-deck-scene-buttons {
-  position: relative;
-  max-width: none;
-  gap: 0;
-  padding: 0;
+  display: grid;
+  margin-block-start: clamp(10px, 1.6vw, 24px);
   border: 0;
-  border-radius: 11px 11px 0 0;
+  border-radius: 0;
   background: none;
   box-shadow: none;
 }
 
+.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
+  position: relative;
+  gap: var(--work-gap);
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The cursor spans one print, skipping the two gutters in the track. */
 .command-deck-works .command-deck-scene-buttons::after {
   content: "";
   position: absolute;
-  inset: auto auto -1px 0;
+  inset: auto auto 0 0;
   z-index: 2;
-  width: calc(100% / 3);
+  width: calc((100% - 2 * var(--work-gap)) / 3);
   height: 3px;
   background: var(--deck-accent);
-  transform: translateX(calc(100% * var(--selected-work)));
+  transform: translateX(calc((100% + var(--work-gap)) * var(--selected-work)));
   pointer-events: none;
 }
 
@@ -45,26 +49,14 @@
   overflow: hidden;
   justify-content: flex-start;
   align-items: flex-end;
-  min-height: clamp(78px, 6.4vw, 100px);
+  min-height: clamp(84px, 7vw, 104px);
   padding: 12px clamp(12px, 1.8vw, 26px);
   border: 0;
-  border-inline-end: 1px solid var(--work-edge);
-  border-radius: 0;
-  background: #12181c;
+  border-radius: 4px;
+  background: #080d15;
   color: #f5f5ef;
   text-align: start;
-}
-
-.command-deck-works .command-deck-scene-buttons > a:first-child {
-  border-start-start-radius: 11px;
-}
-.command-deck-works .command-deck-scene-buttons > a:last-child {
-  border-start-end-radius: 11px;
-  border-inline-end: 0;
-}
-.command-deck-works .command-deck-scene-buttons > a:focus-visible {
-  outline: 2px solid var(--work-accent);
-  outline-offset: -4px;
+  box-shadow: none;
 }
 
 /* The shelf is an immediate navigation target, including before hydration. */
@@ -76,27 +68,27 @@ html .command-deck-works .command-deck-scene-buttons > a {
   position: absolute;
   z-index: -2;
   inset: 0 0 0 auto;
-  width: 64%;
+  width: 78%;
+  mask-image: linear-gradient(90deg, transparent, black 65%);
   height: 100%;
   object-fit: cover;
   object-position: 50% 32%;
 }
 
 .command-deck-works [data-work="final"] .command-deck-work-cover {
-  object-fit: contain;
   object-position: center;
 }
 
 .command-deck-works .command-deck-scene-buttons > a::before {
+  content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
-  content: "";
-  background: linear-gradient(90deg, #151c21 12%, rgb(14 20 25 / 94%) 39%, rgb(4 10 15 / 8%) 86%);
+  background: linear-gradient(105deg, #070c14 6%, rgb(7 12 20 / 80%) 35%, transparent 85%);
 }
 
-.command-deck-works .command-deck-scene-buttons > a.is-selected {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--work-accent) 44%, transparent);
+.command-deck-works .command-deck-scene-buttons > a:not(.is-selected) .command-deck-work-cover {
+  opacity: 0.68;
 }
 
 .command-deck-works .command-deck-scene-buttons > a.is-selected::after {
@@ -151,15 +143,6 @@ html .command-deck-works .command-deck-scene-buttons > a {
 
 .command-deck-works .command-deck-work-panel {
   min-width: 0;
-  border-top: 1px solid var(--work-edge);
-  border-radius: 0 0 11px 11px;
-  background:
-    radial-gradient(
-      ellipse at 98% 85%,
-      color-mix(in srgb, var(--deck-accent) 12%, transparent),
-      transparent 62%
-    ),
-    linear-gradient(118deg, #1a2025, #0c1116 66%);
 }
 
 /* The title, entry and chapter links respond immediately even if the next
@@ -169,40 +152,83 @@ html .command-deck .command-deck-works .command-deck-select :is(h1 > span, .comm
 }
 
 .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-  --stage-art-height: clamp(210px, 38svh, 380px);
-  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  /* Match the document preload in commandDeckArtworkSizes. */
+  --stage-art-height: clamp(240px, 56svh, 570px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: clamp(18px, 3.4vw, 52px);
-  padding: clamp(14px, 2.3vw, 36px);
+  padding: clamp(14px, 2.3vw, 36px) 0;
 }
 
 .command-deck-works .command-deck-select {
   min-width: 0;
-  gap: clamp(16px, 1.7vw, 25px);
+  align-self: center;
+  gap: clamp(12px, 1.45vw, 22px);
+  padding-inline-start: clamp(0px, 2.35vw, 40px);
+}
+
+.command-deck-works .command-deck-title::before {
+  content: none;
 }
 
 .command-deck-works .command-deck-title h1 {
-  font-size: clamp(38px, 5.1vw, 80px);
-  line-height: 0.96;
+  font-feature-settings: "kern";
+  filter: none;
+}
+
+.command-deck-works .command-deck-title h1 span + span {
+  margin-top: 0;
+}
+
+.command-deck-works .command-deck-chronology-kicker {
+  color: var(--deck-accent-ink);
+  margin-bottom: clamp(10px, 1.35vw, 20px);
+  line-height: 1.5;
+}
+
+.command-deck-works :is(.command-deck-kicker-pill, .command-deck-featured-badge) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--deck-accent);
+}
+
+.command-deck-works .command-deck-stage-lead {
+  margin-top: clamp(12px, 1.5vw, 22px);
+  max-width: 29em;
+  font-size: clamp(14px, 1.15vw, 18px);
+  line-height: 1.85;
+  color: #eef2f6;
+  line-break: strict;
+  text-wrap: pretty;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 65%);
 }
 
 .command-deck-works .command-deck-chapter-links {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-  max-width: 520px;
+  width: 100%;
+  max-width: 480px;
+  gap: 6px;
 }
 
-.command-deck-works .command-deck-chapter-links a {
-  justify-content: center;
-  gap: clamp(4px, 0.6vw, 9px);
+.command-deck:not(#d) .command-deck-works .command-deck-chapter-links > a {
   min-width: 0;
-  padding: 3px clamp(5px, 0.8vw, 12px);
+  min-block-size: 44px;
+  padding: 4px;
+  gap: clamp(3px, 0.6vw, 9px);
+  justify-content: center;
   font-size: clamp(12px, 1vw, 15px);
   line-height: 1.4;
+  font-weight: 600;
   text-wrap: balance;
-  border: 1px solid var(--work-edge);
-  border-radius: 6px;
+  font-feature-settings: "palt", "kern";
+  border: 0;
+  border-radius: 4px;
+  background: rgb(186 211 245 / 8%);
+  box-shadow: none;
   color: #edf2f3;
 }
 
@@ -216,30 +242,45 @@ html .command-deck .command-deck-works .command-deck-select :is(h1 > span, .comm
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--stage-art-height) auto;
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--work-edge);
-  border-radius: 6px;
-  background: #0a0e13;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: calc(var(--stage-art-height) + 64px);
+  overflow: visible;
+  border: 0;
+  background: none;
 }
 
 .command-deck-works .command-deck-artwork-stage .artwork-stage__aperture {
-  height: 100%;
+  width: min(100%, calc(var(--stage-art-height) * var(--deck-art-ratio, 0.6667)));
+  height: auto;
   min-height: 0;
+  max-height: var(--stage-art-height);
+  aspect-ratio: var(--deck-art-ratio, 0.6667);
   overflow: hidden;
+  border-radius: 2px;
   touch-action: pan-y pinch-zoom;
+  background: #080c15;
+}
+
+.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__aperture {
+  box-shadow: 0 24px 46px -14px rgb(0 0 0 / 88%);
 }
 
 .command-deck-works .command-deck-artwork-stage .artwork-stage__halo {
-  inset: 0;
+  inset: 0 0 auto;
   height: var(--stage-art-height);
+  /* Fade the projected colours before the edge of the light, including
+     beside a narrow upright print. No filter or extra poster is needed. */
+  mask-image: radial-gradient(ellipse 50% 50%, black 45%, transparent);
   background:
-    radial-gradient(ellipse at 50% 75%, color-mix(in srgb, var(--deck-accent) 18%, transparent), transparent 74%),
-    linear-gradient(145deg, #192329, #10171d 56%, #0b1015);
+    radial-gradient(ellipse 46% 7% at 50% 99%, color-mix(in srgb, var(--print-right) 42%, transparent), transparent 86%),
+    radial-gradient(ellipse 50% 74% at 26% 48%, color-mix(in srgb, var(--print-left) 24%, transparent), transparent),
+    radial-gradient(ellipse 50% 72% at 72% 40%, color-mix(in srgb, var(--print-right) 26%, transparent), transparent);
 }
 
 .command-deck-works .command-deck-artwork-stage .artwork-stage__image {
-  inset: 6px;
+  inset: 0;
   /* The implicit auto row otherwise grows to the image's intrinsic aspect
      ratio, painting the bottom of a portrait over the paging controls. */
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -264,11 +305,15 @@ html .command-deck .command-deck-works .command-deck-select :is(h1 > span, .comm
 }
 
 .command-deck-works .command-deck-frame-tools {
-  display: block;
-  min-height: 50px;
-  padding: 3px clamp(2px, 0.75vw, 12px);
-  border-color: var(--work-edge);
-  background: #11181d;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  container-type: inline-size;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .command-deck-works .command-deck-logo-panel {
@@ -285,10 +330,14 @@ html .command-deck .command-deck-works .command-deck-select :is(h1 > span, .comm
 
 .command-deck-works .command-deck-art-controls {
   display: grid;
-  grid-template-columns: 44px minmax(132px, 216px) 44px max-content;
-  justify-content: center;
-  gap: clamp(1px, 0.4vw, 6px);
-  width: 100%;
+  grid-template-columns: 44px minmax(132px, 186px) 44px max-content 44px;
+  gap: 2px;
+  align-items: center;
+  width: auto;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 3px 0;
+  color: #eaf0f7;
 }
 .command-deck-works .command-deck-art-strip {
   display: grid;
@@ -367,9 +416,12 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   .command-deck-works .command-deck-scene-buttons a:hover {
     box-shadow: inset 0 0 0 1px var(--work-accent);
   }
-  .command-deck-works .command-deck-art-strip button:hover img,
-  .command-deck-works .command-deck-chapter-links a:hover {
+  .command-deck-works .command-deck-art-strip button:hover img {
     border-color: var(--deck-accent);
+  }
+  .command-deck:not(#d) .command-deck-works :is(.command-deck-chapter-links, .command-deck-featured-jump) > a:hover {
+    background: color-mix(in srgb, var(--deck-accent) 16%, #08101b);
+    color: var(--deck-accent-ink);
   }
 }
 
@@ -379,16 +431,17 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
     width: 48px;
   }
   .command-deck-works .command-deck-scene-buttons > a {
-    min-height: 94px;
-    padding: 30px 7px 8px;
+    min-height: 80px;
+    padding: 24px 7px 6px;
   }
 
   .command-deck-works .command-deck-work-cover {
     width: 100%;
+    mask-image: none;
   }
 
   .command-deck-works .command-deck-scene-buttons > a::before {
-    background: linear-gradient(0deg, #0c1319 2%, rgb(7 13 18 / 88%) 39%, rgb(7 13 18 / 15%) 91%);
+    background: linear-gradient(0deg, #070c13 0%, rgb(7 12 19 / 78%) 50%, transparent 100%);
   }
 
   .command-deck-works .command-deck-work-caption {
@@ -404,20 +457,10 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   }
 
   .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: clamp(134px, 27svh, 240px);
+    --stage-art-height: clamp(145px, calc(100svh - 556px), 325px);
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    padding: clamp(10px, 2.8vw, 16px);
-  }
-
-  .command-deck-works .command-deck-select {
-    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
-    align-items: center;
-  }
-
-  .command-deck-works .command-deck-title h1 {
-    font-size: clamp(21px, 6.4vw, 38px);
+    padding: clamp(10px, 2.8vw, 16px) 0;
   }
 
   .command-deck-works .command-deck-enter.command-deck-enter {
@@ -444,11 +487,6 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   .command-deck-works .command-deck-scene-buttons > a {
     padding-inline: 3px;
   }
-  /* Owner (2026-12-03: 「320幅の崩れを直して」): the strip gives up its 132px
-     floor so the "01 / 03" count stays whole on screen. */
-  .command-deck-works .command-deck-art-controls {
-    grid-template-columns: 44px minmax(0, 1fr) 44px max-content;
-  }
 }
 
 @media (min-width: 560px) and (max-width: 659px) and (orientation: landscape) and (max-height: 500px) {
@@ -458,11 +496,11 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 }
 
 @media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
-  .command-deck-works {
+  .command-deck:not(#d) .command-deck-works {
     margin-top: 6px;
   }
   .command-deck-works .command-deck-scene-buttons > a {
-    min-height: 58px;
+    min-height: 54px;
     padding-block: 7px;
   }
   .command-deck-works [data-work="dream"] .screening-ended-badge {
@@ -473,17 +511,18 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
     width: clamp(18px, calc(100% - 130px), 40px);
   }
   .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: clamp(100px, 35svh, 154px);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --stage-art-height: clamp(96px, 32svh, 150px);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     gap: 12px;
     padding: 10px;
   }
-  .command-deck-works .command-deck-select {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+  .command-deck-works .command-deck-stage-lead {
+    font-size: 13px;
+    line-height: 1.65;
   }
-  .command-deck-works .command-deck-title h1 {
-    font-size: clamp(22px, 3.2vw, 32px);
+  .command-deck-works .command-deck-enter.command-deck-enter {
+    gap: 8px;
+    padding-inline-start: 10px;
   }
 }
 
@@ -513,264 +552,42 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   }
 }
 
-/* ==========================================================================
-   2026-12-03 (P6): the deck as a glass stage over the key-art air.
-   The panel is glass, the work tabs are one segmented glass track spanning
-   the row, the poster stands free in a stage cut to its own aspect (a glass
-   rim and a glow, no grey letterbox), and the chapter keys are glass pills.
-   ========================================================================== */
-.command-deck:not(#d) .command-deck-works {
-  --work-edge: rgb(226 236 248 / 0.16);
-  border-radius: 26px;
-  border-color: rgb(226 236 248 / 0.16);
-  background:
-    radial-gradient(ellipse 70% 80% at 78% 40%, rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.08), transparent 70%),
-    linear-gradient(164deg, rgb(12 19 31 / 0.68) 0%, rgb(6 10 18 / 0.78) 62%, rgb(3 6 12 / 0.88) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    0 36px 76px -34px rgb(0 0 0 / 0.94);
-}
-
-/* The work tabs: one glass track, three equal segments, art fills each. */
-.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
-  gap: 6px;
-  width: auto;
-  margin: 8px 8px 0;
-  padding: 6px;
-  border-radius: 20px;
-  background: var(
-    --deck-liquid-tray,
-    linear-gradient(180deg, rgb(255 255 255 / 0.045), transparent 56%), rgb(4 8 15 / 0.72)
-  );
-  box-shadow: var(
-    --deck-liquid-tray-shadow,
-    inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(226 236 248 / 0.14)
-  );
-}
-.command-deck-works .command-deck-scene-buttons::after {
-  content: none;
-}
-.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a,
-.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:is(:first-child, :last-child) {
-  border: 0;
-  border-radius: 15px;
-  background: #070c13;
-}
-.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:not(.is-selected) {
-  box-shadow: inset 0 0 0 1px rgb(222 236 246 / 0.1);
-}
-.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:not(.is-selected) .command-deck-work-cover {
-  opacity: 0.62;
-}
-.command-deck-works .command-deck-work-cover {
-  width: 74%;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 42%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 42%);
-}
-.command-deck-works [data-work="final"] .command-deck-work-cover {
-  object-fit: cover;
-  object-position: 50% 50%;
-}
-.command-deck-works .command-deck-scene-buttons > a::before {
-  background: linear-gradient(90deg, rgb(7 12 19 / 0.9) 8%, rgb(7 12 19 / 0.55) 38%, transparent 78%);
-}
-.command-deck-works .command-deck-scene-buttons strong {
-  font-feature-settings: "palt", "kern";
-  letter-spacing: 0.01em;
-}
-.command-deck-works .command-deck-scene-ja {
-  font-feature-settings: "palt", "kern";
-  line-break: strict;
-  letter-spacing: 0.04em;
-}
-
-.command-deck:not(#d) .command-deck-works .command-deck-work-panel {
-  border-top: 0;
-  border-radius: 0 0 25px 25px;
-  background: none;
-}
-
-/* The title steps up and sits in the middle of its column. */
-.command-deck-works .command-deck-title h1 {
-  font-size: clamp(40px, 6.5vw, 108px);
-  line-height: 0.92;
-  font-feature-settings: "kern";
-}
-.command-deck-works .command-deck-select {
-  align-self: center;
-  gap: clamp(18px, 2vw, 30px);
-  padding-inline-start: clamp(0px, 1.6vw, 28px);
-}
-
-/* Chapter keys: glass pills in the site's pill grammar. */
-.command-deck:not(#d) .command-deck-works .command-deck-chapter-links {
-  gap: 8px;
-  max-width: 560px;
-  width: 100%;
-}
-.command-deck:not(#d) .command-deck-works .command-deck-chapter-links a {
-  min-height: 46px;
-  padding: 6px clamp(10px, 1.2vw, 18px);
-  border: 1px solid rgb(226 236 248 / 0.18);
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent 58%),
-    rgb(6 11 20 / 0.78);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    0 12px 26px -16px rgb(0 0 0 / 0.9);
-  font-feature-settings: "palt", "kern";
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-/* The poster stands free: a stage cut to the poster's own aspect. */
-.command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-  --stage-art-height: clamp(240px, 56svh, 570px);
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
-  /* Reserve the same projection bay for portrait and landscape prints. */
-  display: grid;
-  grid-template-rows: var(--stage-art-height) auto;
-  align-content: center;
-  justify-items: center;
-  align-items: center;
-  gap: 14px;
-  height: auto;
-  min-height: calc(var(--stage-art-height) + 64px);
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__halo {
-  inset: 0 0 auto;
-  height: var(--stage-art-height);
-  background:
-    radial-gradient(ellipse 45% 8% at 50% 99%, color-mix(in srgb, var(--print-right) 48%, transparent), transparent 84%),
-    radial-gradient(ellipse 48% 80% at 20% 52%, color-mix(in srgb, var(--print-left) 22%, transparent), transparent),
-    radial-gradient(ellipse 54% 64% at 83% 24%, color-mix(in srgb, var(--print-right) 24%, transparent), transparent),
-    linear-gradient(110deg, transparent 30%, rgb(185 224 255 / 5%) 47%, transparent 60%);
-}
-.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__aperture {
-  width: min(100%, calc(var(--stage-art-height) * var(--deck-art-ratio, 0.6667)));
-  height: auto;
-  max-height: var(--stage-art-height);
-  aspect-ratio: var(--deck-art-ratio, 0.6667);
-  overflow: hidden;
-  border-radius: 3px;
-  background: #080c15;
-  box-shadow: 0 0 0 1px rgb(213 237 255 / 25%), 0 14px 36px -12px rgb(0 0 0 / 78%);
-}
-.command-deck-works .command-deck-artwork-stage .artwork-stage__image {
-  inset: 0;
-}
-.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__image img {
-  border-radius: 0;
-  outline: 0;
-  box-shadow: none;
-}
-
-/* The picture switch: one glass pill under the poster. */
-.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
-  width: 100%;
-  min-height: 0;
-}
-.command-deck:not(#d) .command-deck-works .command-deck-frame-tools {
-  display: grid;
-  justify-items: center;
-  container-type: inline-size;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-.command-deck:not(#d) .command-deck-works .command-deck-art-controls {
-  width: auto;
-  margin-inline: auto;
-  max-width: 100%;
-  grid-template-columns: 44px minmax(132px, 186px) 44px max-content 44px;
-  gap: 2px;
-  align-items: center;
-  padding: 3px;
-  border-radius: 14px;
-  background: linear-gradient(125deg, rgb(28 42 55 / 92%), rgb(10 17 27 / 96%));
-  box-shadow: inset 0 1px 0 rgb(229 245 255 / 19%), 0 15px 30px -20px #000;
-}
-.command-deck-works .command-deck-art-strip img {
-  border-radius: 8px;
-}
-
-@media (min-width: 660px) {
-  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a {
-    min-height: clamp(78px, 6.6vw, 104px);
+/* Keep the heading and the picture on a common visual centre. At phone
+   widths the key art is the first thing after the three work choices. */
+@media (min-width: 660px) and (min-height: 501px) {
+  .command-deck-works .command-deck-artwork-stage .artwork-stage__information {
+    padding-inline: 0;
   }
 }
 
 @media (max-width: 659px) {
-  .command-deck:not(#d) .command-deck-works {
-    border-radius: 22px;
-  }
-  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
-    gap: 4px;
-    margin: 5px 5px 0;
-    padding: 4px;
-    border-radius: 17px;
-  }
-  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a,
-  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:is(:first-child, :last-child) {
-    border-radius: 13px;
-  }
-  .command-deck-works .command-deck-work-cover {
-    width: 100%;
-    -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
-  }
-  .command-deck-works .command-deck-scene-buttons > a::before {
-    background: linear-gradient(0deg, rgb(7 12 19 / 0.94) 6%, rgb(7 12 19 / 0.6) 44%, transparent 92%);
-  }
-  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: clamp(168px, min(44svh, calc(100svh - 383px)), 390px);
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .command-deck-works .command-deck-select {
-    padding-inline-start: 0;
-  }
-  .command-deck-works .command-deck-title h1 {
-    font-size: clamp(24px, 7.4vw, 40px);
-  }
-  .command-deck:not(#d) .command-deck-works .command-deck-chapter-links {
-    gap: 6px;
-  }
-  .command-deck:not(#d) .command-deck-works .command-deck-chapter-links a {
-    padding-inline: 6px;
-    letter-spacing: 0.02em;
-  }
-  .command-deck:not(#d) .command-deck-works .command-deck-art-controls {
-    padding-inline-end: 3px;
+  .command-deck-works .command-deck-scene-ja {
+    font-feature-settings: "palt", "kern";
+    line-break: strict;
   }
 }
 
-@media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
-  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: clamp(96px, 32svh, 150px);
+@media (max-width: 659px) and (orientation: portrait), (max-width: 559px) {
+  .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
+    grid-row: 1;
   }
-  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
-    gap: 4px;
-    margin: 4px 4px 0;
-    padding: 3px;
+  /* Keep the animated arc in the projection, clear of the synopsis below. */
+  .command-deck-works .command-deck-artwork-stage .artwork-stage__information::before {
+    content: "";
+    position: absolute;
+    inset: -12px calc(-1 * var(--deck-gutter)) -24px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(transparent, rgb(4 9 17 / 74%) 7%, rgb(4 9 17 / 66%) 82%, transparent);
   }
-  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a {
-    min-height: 54px;
+  .command-deck-works .command-deck-title h1 {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.24em;
   }
-  .command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
-    gap: 6px;
-    min-height: calc(var(--stage-art-height) + 50px);
-  }
-  .command-deck:not(#d) .command-deck-works .command-deck-chapter-links a {
-    min-height: 44px;
+  .command-deck-works .command-deck-stage-lead {
+    font-size: clamp(13px, 3.65vw, 16px);
+    line-height: 1.65;
   }
 }
 
@@ -778,12 +595,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   .command-deck-works .command-deck-artwork-stage .artwork-stage__aperture::after {
     display: none;
   }
-  .command-deck:not(#d) .command-deck-works .command-deck-chapter-links a {
-    border-color: ButtonText;
-    background: ButtonFace;
-  }
 }
-
 
 /* A short, narrow deck keeps full-size touch keys, with the index and
    discussion together below the filmstrip. Loading never shifts either row. */
@@ -842,6 +654,35 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 }
 
 
+/* Put the featured episode beside the main entrance when both can
+   breathe. Its badge and exact title each have a line even on Dream. */
+@media (min-width: 1280px) and (min-height: 501px) {
+  .command-deck-works .command-deck-select {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: clamp(14px, 1.4vw, 24px);
+    max-width: 620px;
+  }
+  .command-deck-works :is(.command-deck-title, .command-deck-chapter-links) {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+  .command-deck-works .command-deck-featured-jump > a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 6px;
+    min-height: 56px;
+    line-height: 1.45;
+    padding: 6px 14px;
+  }
+  .command-deck-works .command-deck-featured-jump strong {
+    grid-row: 2;
+  }
+  .command-deck-works .command-deck-featured-jump svg {
+    grid-area: 1 / 2 / 3;
+  }
+}
+
 /* Give the introduction and chapter row the full column. The two entries
    can share a row without squeezing the title or shrinking the touch keys. */
 @media (max-width: 659px), (orientation: landscape) and (max-height: 500px) {
@@ -893,19 +734,9 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 }
 
 @media (max-width: 659px) {
-  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: clamp(145px, calc(100svh - 556px), 325px);
-    gap: 8px;
-  }
-
   .command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
     gap: 6px;
     min-height: calc(var(--stage-art-height) + 56px);
-  }
-
-  .command-deck-works .command-deck-scene-buttons > a {
-    min-height: 80px;
-    padding-block: 24px 6px;
   }
 }
 
@@ -917,22 +748,6 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   }
 }
 
-@media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
-  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: clamp(96px, 32svh, 150px);
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  }
-
-  .command-deck-works .command-deck-scene-buttons > a {
-    min-height: 54px;
-    padding-block: 7px;
-  }
-
-  .command-deck-works .command-deck-enter.command-deck-enter {
-    gap: 8px;
-    padding-inline-start: 10px;
-  }
-}
 @media (max-width: 359px), (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
   .command-deck-works .command-deck-title h1 {
     display: flex;
@@ -1263,12 +1078,11 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 .command-deck .command-deck-work-index {
   position: absolute;
   inset: 7px auto auto 8px;
-  padding: 2px 5px;
-  border: 1px solid rgb(210 234 245 / 24%);
-  border-radius: 4px;
-  background: #101821;
+  padding: 2px 4px;
+  border-radius: 2px;
+  background: rgb(4 9 16 / 78%);
   color: #e6f1fa;
-  font-size: 0.6875rem;
+  font-size: 12px;
   line-height: 1.25;
 }
 .command-deck .command-deck-works [data-work="world"] .command-deck-work-index {
@@ -1283,16 +1097,12 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   inset-inline-end: 33px;
 }
 .command-deck .command-deck-works .is-selected .command-deck-work-index {
-  border-color: var(--work-accent);
+  color: var(--work-accent);
 }
 
-.command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a {
-  border-radius: 11px;
-}
 .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a.is-selected {
-  box-shadow:
-    inset 0 0 0 1px var(--work-accent),
-    inset 0 -3px 0 var(--work-accent);
+  box-shadow: none;
+  color: var(--deck-accent-ink);
 }
 .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:focus-visible {
   outline: 2px solid #fff;
@@ -1304,7 +1114,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   font-weight: 700;
   letter-spacing: 0.005em;
   line-height: 1.02;
-  font-size: clamp(1.6rem, 4.3vw, 4.25rem);
+  font-size: clamp(1.6rem, min(5.95vw, 9svh), 5.75rem);
 }
 .command-deck .command-deck-works .command-deck-title h1 span {
   color: #f4f8fb;
@@ -1329,15 +1139,6 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 .command-deck:not(#d) .command-deck-works .command-deck-enter.command-deck-enter > svg {
   flex-shrink: 0;
 }
-.command-deck:not(#d) .command-deck-works .command-deck-chapter-links > a {
-  min-block-size: 44px;
-  justify-content: flex-start;
-  border-radius: 8px;
-  padding-inline: clamp(6px, 1vw, 14px);
-  background: rgb(12 20 28 / 82%);
-  text-shadow: none;
-  overflow-wrap: anywhere;
-}
 .command-deck .command-deck-works .command-deck-art-controls > .command-deck-art-count {
   font-family: var(--deck-relay);
   font-weight: 700;
@@ -1348,10 +1149,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 }
 @media (max-width: 659px) {
   .command-deck .command-deck-works .command-deck-title h1 {
-    font-size: clamp(1.35rem, 6vw, 2.1rem);
-  }
-  .command-deck .command-deck-work-index {
-    font-size: 0.625rem;
+    font-size: clamp(1.35rem, 7.65vw, 2.35rem);
   }
   .command-deck .command-deck-works [data-work="dream"] .command-deck-work-index {
     inset-block: auto 37px;
@@ -1402,17 +1200,15 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   }
 }
 .command-deck:not(#d) .command-deck-works .command-deck-featured-jump > a {
-  border: 1px solid rgb(218 232 246 / 36%);
-  border-radius: 8px;
-  background: #101d28;
+  border: 0;
+  border-radius: 4px;
+  background: rgb(8 15 23 / 76%);
+  box-shadow: none;
   color: #eaf5fc;
 }
 .command-deck:not(#d) .command-deck-works .command-deck-featured-jump > a:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
-}
-.command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
-  box-shadow: 0 0 0 1px rgb(210 234 245 / 16%), 0 18px 36px -30px #000;
 }
 @media (forced-colors: active) {
   .command-deck .command-deck-work-index {
@@ -1445,10 +1241,13 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 }
 
-/* Keep the number alongside Dream, clear of both lines of its Japanese title. */
+/* Match all three title baselines, with space for Dream’s work number. */
 @media (max-width: 659px) and (orientation: portrait), (max-width: 559px) {
-  .command-deck .command-deck-works [data-work="dream"] .command-deck-scene-ja {
+  .command-deck .command-deck-works :is([data-work="dream"], [data-work="final"]) .command-deck-scene-ja {
     max-inline-size: 5.5em;
+  }
+  .command-deck .command-deck-works [data-work="world"] .command-deck-scene-ja {
+    max-inline-size: 7.5em;
   }
 }
 
@@ -1463,7 +1262,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 }
 
-/* Reserve the extra row above the poster without cropping the artwork. */
+/* Reserve the extra row for Dream’s entry without cropping the artwork. */
 @media (max-width: 439px) and (orientation: portrait) {
   .command-deck[data-scene="dream"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
     --stage-art-height: clamp(130px, calc(100svh - 610px), 325px);
@@ -1482,7 +1281,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   .command-deck-chronology-kicker { letter-spacing: 0; }
   .command-deck-kicker-pill { padding-inline: 6px; }
 }
-@container deck-heading (width < 292px) {
+@container deck-heading (width < 306px) {
   .command-deck-stage-lead { min-block-size: 3lh; text-wrap: balance; }
 }
 @media (max-width: 659px), (orientation: landscape) and (max-height: 500px) {

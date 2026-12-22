@@ -211,7 +211,7 @@ export function dossierHeroSizes(aspect: number) {
 // then min(46vw, 0.8 x (100svh - header)), 659 px at 1440 x 900. The old
 // 46vw/570 px cap had a 2x iPad portrait take the 960 px step for a 699 px
 // figure.
-const FORM_PICKUP_IMAGES = new Set(["/rider-rexonance-saga-pickup-20260922.webp"]);
+const FORM_PICKUP_IMAGES = new Set(["/rider-rexonance-saga-pickup-20261221.webp"]);
 export const FORM_PICKUP_SIZES =
   "(max-width: 760px) 100vw, (orientation: portrait) min(100vw, 720px), min(46vw, 820px, 80vh)";
 export function formPickupImage(source: string): { srcSet?: string; sizes?: string } {

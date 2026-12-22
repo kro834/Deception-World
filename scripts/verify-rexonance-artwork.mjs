@@ -49,6 +49,8 @@ try {
     await page.locator('.rxs-stage-tabs[data-liquid-initialized="true"]').waitFor();
     const hero = page.locator(".rxs-hero-visual img");
     await verifyImage(hero, REXONANCE_SITE_ARTWORK.standard);
+    assert.equal(await page.locator(".rxs-hero-visual .rx-portrait-driver").count(), 0,
+      "High already wears the driver in the supplied portrait");
     assert.equal(
       await page.locator('meta[property="og:image"]').getAttribute("content"),
       REXONANCE_SITE_ARTWORK.standard,

@@ -3,9 +3,7 @@
  * Every offset below was measured as ink (the pixels of the text against the
  * control's own background, text colour on and off), not as line boxes, and
  * the compensation is the measured half-gap: dx = (left gap - right gap) / 2.
- * Each rule is a layout nudge only (margin or padding on the control's own
- * content), so it holds with the buttons' glass on or off: the glass sheets
- * repaint the surface and never touch these properties. The selectors carry an
+ * Each rule adjusts margins or padding on the control's own content. The selectors carry an
  * id-free extra class or :not(#a) so they outrank the route sheets that load
  * after this one.
  *

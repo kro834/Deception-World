@@ -10,6 +10,8 @@ import { FINAL_STAGE_NATIVE_WIDTHS } from "./src/lib/rexonance-images.ts";
 import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
 // @ts-expect-error JS PostCSS step alongside the TS vite config
 import { glassSelectorBuckets } from "./scripts/glass-selector-buckets.mjs";
+// @ts-expect-error JS plugin alongside the TS vite config
+import { homeMenuCssPlugin } from "./scripts/home-menu-css.mjs";
 
 const legacyImageRedirects = Object.fromEntries(
   [
@@ -225,6 +227,9 @@ export default defineConfig(({ command }) => ({
     authPopupPlugin(),
     // PWA head + ?install=1 tutorial page; runs before Start/Nitro.
     grokPwaPlugin(),
+    // "/": the side menu's sheet and the bar trigger's rules, generated from
+    // the shared menu cascade (owner 2026-12-17, O3).
+    homeMenuCssPlugin(),
     tailwindcss(),
     tanstackStart(),
     ...(command === "build"

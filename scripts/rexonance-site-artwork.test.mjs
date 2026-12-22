@@ -10,9 +10,9 @@ const route = read("src/routes/rexonance-saga.tsx");
 
 test("the special site maps the three supplied artworks to separately versioned URLs", () => {
   assert.deepEqual(REXONANCE_SITE_ARTWORK, {
-    standard: "/rider-rexonance-saga-pickup-20260923.webp",
-    max: "/rider-rexonance-max-20260923.webp",
-    ultra: "/rider-rexonance-ultra-20260923.webp",
+    standard: "/rider-rexonance-saga-pickup-20261221.webp",
+    max: "/rider-rexonance-max-20261221.webp",
+    ultra: "/rider-rexonance-ultra-20261221.webp",
     // Owner (2026-10-12): use the newly supplied transparent full figure.
     excelsior: "/rider-rexonance-excelsior-cutout-20261012.webp",
   });
@@ -51,7 +51,7 @@ test("all new original and responsive images are local WebP below 600 KB", () =>
       assert.equal(bytes.toString("ascii", 0, 4), "RIFF", path);
       assert.equal(bytes.toString("ascii", 8, 12), "WEBP", path);
       assert.ok(bytes.length < 600_000, path);
-      assert.match(path, /20260923|20261012/);
+      assert.match(path, /20261221|20261012/);
     }
   }
 });

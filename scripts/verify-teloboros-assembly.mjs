@@ -6,6 +6,7 @@ import { chromium, webkit } from "playwright";
 import sharp from "sharp";
 import { TELOBOROS_RX_FIGURE, TELOBOROS_RX_UNDERSUIT } from "../src/lib/teloboros-rx-suit.ts";
 import { checkedUrl } from "./browser-guard.mjs";
+import { runBrowserEngines } from "./helpers/browser-engines.mjs";
 
 const url = new URL("/rexonance-saga-s-quasar", checkedUrl(process.env.BASE_URL || "http://127.0.0.1:4273")).href;
 const preview = new URL(url);
@@ -70,6 +71,82 @@ async function checkVisitObservers(page, assembly) {
   await current.waitFor({ state: "visible" });
   assert.equal(await page.locator("#tb-chapters [aria-current]").count(), 1);
   await page.locator(".tb-hero[data-sq-live]").waitFor({ state: "detached" });
+}
+
+// A short landscape screen leaves no room to scroll a clipped control
+// into view: the entire instrument is pinned to the viewport.
+async function checkLandscapeRetry(browser, profile, name) {
+  const page = await previewPage(browser, { ...profile, viewport: { width: 568, height: 320 } });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  let refused = 0;
+  let reconnect = false;
+  await page.route(/\/assets\/teloboros-rx-engine-[\w-]+\.js(?:\?|$)/, (route) => {
+    if (reconnect) return route.fallback();
+    refused++;
+    return route.abort("failed");
+  });
+  const checkPanel = () => page.evaluate(() => {
+    const panel = document.querySelector("#assembly .tb-assembly__sticky");
+    const clipped = [];
+    for (const element of panel.querySelectorAll(
+      "button, input, [data-assembly-description], [data-assembly-status], .tb-assembly__percent, .tb-assembly__figure",
+    )) {
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      const control = element.matches("button, input");
+      if (box.top < 0 || box.left < 0 || box.bottom > innerHeight || box.right > innerWidth ||
+          (control && (box.width < 44 || box.height < 44))) {
+        clipped.push({ label: element.textContent || element.className, box: box.toJSON() });
+      }
+    }
+    return clipped;
+  });
+  const tap = async (button) => {
+    const point = await button.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      return node.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+    });
+    assert.ok(point, name + " the next tap must reach the button without scrolling");
+    await page.touchscreen.tap(point.x, point.y);
+  };
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    const stage = page.locator('#assembly[data-enhanced="true"]');
+    await stage.waitFor({ state: "attached" });
+    await page.waitForFunction(() =>
+      !document.documentElement.matches("[data-loading], [data-route-cover], [data-route-scroll-settling]"));
+    await stage.evaluate((section) => scrollTo({
+      top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant",
+    }));
+    const notice = stage.getByRole("status").filter({ hasText: /形態.*再試行/ });
+    await notice.waitFor();
+    assert.equal(refused, 2, "one automatic retry before asking for a new choice");
+    assert.deepEqual(await checkPanel(), [], name + " retry notice and whole figure fit");
+    reconnect = true;
+    await tap(stage.locator('[data-assembly-form="max"]'));
+    await notice.waitFor({ state: "hidden" });
+    await page.locator('#assembly[data-render="canvas"]').waitFor();
+    const zoom = stage.locator("[data-assembly-zoom]");
+    await tap(zoom);
+    await page.locator('#assembly[data-view="detail"]').waitFor();
+    await tap(zoom);
+    await page.locator('#assembly[data-view="full"]').waitFor();
+    await tap(stage.locator('[data-assembly-phase="4"]'));
+    await page.locator('#assembly[data-phase="4"]').waitFor();
+    assert.deepEqual(await checkPanel(), [], name + " last description and controls fit");
+    const play = stage.locator("[data-assembly-play]");
+    await tap(play);
+    await page.locator('#assembly[data-mode="play"]').waitFor();
+    await tap(play);
+    await page.locator('#assembly[data-mode="manual"]').waitFor();
+    assert.deepEqual(await checkPanel(), [], name + " paused controls fit");
+    assert.deepEqual(errors, []);
+    console.log(name + " 568x320: engine recovery, phase, play and pause with direct taps");
+  } finally {
+    await page.close();
+  }
 }
 
 async function checkTouchReturns(browser, profile, name) {
@@ -228,7 +305,32 @@ async function checkChapterHash(browser, profile, name) {
     await assembly.waitFor({ state: "attached" });
     const original = await page.evaluate(() => history.state?.__TSR_key);
     assert.ok(original, name + " initial visit owns a history key");
-    await page.locator(".tb-hero-link").tap();
+    // On a 320×568 phone this link starts below the fold. Scrolling it
+    // into view starts the control row's 30px lift. A locator tap can
+    // otherwise send the first down to the neighbouring comparison link.
+    const entry = page.locator(".tb-hero-link");
+    await entry.scrollIntoViewIfNeeded();
+    const point = await entry.evaluate(async (link) => {
+      const deadline = performance.now() + 3000;
+      let previous;
+      let still = 0;
+      do {
+        await new Promise(requestAnimationFrame);
+        const box = link.getBoundingClientRect();
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        const exposed = box.height >= 44 && box.width >= 44 &&
+          link.contains(document.elementFromPoint(x, y)) &&
+          !link.closest("[data-ring-link]") && document.fonts.status === "loaded";
+        still = exposed && x === previous?.x && y === previous?.y ? still + 1 : 0;
+        previous = { x, y };
+        if (still >= 3) return previous;
+      } while (performance.now() < deadline);
+      throw new Error("The assembly link did not settle under the tap");
+    });
+    // Use the observed screen coordinates exactly once, with no locator
+    // retry, programmatic click or replacement navigation.
+    await page.touchscreen.tap(point.x, point.y);
     await page.waitForURL((location) => location.hash === "#assembly");
     const chapter = await page.evaluate(() => history.state?.__TSR_key);
     assert.ok(chapter && chapter !== original, name + " hash navigation creates a separate key on the same page");
@@ -248,7 +350,7 @@ async function checkChapterHash(browser, profile, name) {
   }
 }
 
-for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["webkit", webkit, 390, 844]]) {
+async function verifyAssembly([name, engine, width, height]) {
   const browser = await engine.launch(name === "chrome" ? { channel: "chrome", args: ["--disable-back-forward-cache"] } : {});
   try {
     const profile = { viewport: { width, height }, hasTouch: true, isMobile: true };
@@ -632,6 +734,7 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await checkDocumentReturn(browser, profile, name);
     await checkChapterHash(browser, profile, name);
     await checkPortraitRecovery(browser, profile, name);
+    await checkLandscapeRetry(browser, profile, name);
 
     const staticPage = await previewPage(browser, { ...profile, javaScriptEnabled: false });
     // "load", not "domcontentloaded": without scripts the stylesheets can still be
@@ -661,3 +764,8 @@ for (const [name, engine, width, height] of [["chrome", chromium, 320, 568], ["w
     await browser.close();
   }
 }
+
+await runBrowserEngines(
+  [["chrome", chromium, 320, 568], ["webkit", webkit, 390, 844]],
+  verifyAssembly,
+);

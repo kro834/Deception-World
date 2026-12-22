@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { DANTE_FORMS } from "../src/components/world/dante-data.ts";
 
@@ -156,8 +157,8 @@ test("dossier form hashes bypass the delayed top reset after route arrival", () 
 test("episode selection and the single-tap plus remain sibling controls", () => {
   assert.match(worldHome, /className="episode-card-select"/);
   assert.match(worldHome, /ep\.pickups\?\.length \? " has-pickup"/);
-  assert.match(worldHome, /className="episode-pickup-plus ios26-glass"/);
-  assert.match(worldHome, /data-liquid-pointer="true"/);
+  assert.match(worldHome, /className="episode-pickup-plus dw-control-surface"/);
+  assert.doesNotMatch(worldHome, /data-liquid-pointer/);
   assert.match(worldHome, /<UiVectorIcon kind="plus" size=\{23\} \/>/);
   assert.match(worldHome, /aria-controls="episode-pickup-dialog"/);
   assert.doesNotMatch(
@@ -170,11 +171,58 @@ test("episode selection and the single-tap plus remain sibling controls", () => 
   assert.match(worldHome, /releaseProgrammaticScroll[\s\S]*?"pointerdown"[\s\S]*?"wheel"/);
 });
 
-test("episode arrow keys only switch records when the region itself has focus", () => {
-  assert.match(
-    worldHome,
-    /className="episode-grid"[\s\S]*?onKeyDown=\{\(event\) => \{\s*if \(event\.key !== "ArrowLeft" && event\.key !== "ArrowRight"\) return;\s*event\.preventDefault\(\);\s*if \(event\.target !== event\.currentTarget\) return;\s*goEpisode/,
+test("the episode region handles plain navigation keys and leaves browser shortcuts alone", () => {
+  const source = ts.createSourceFile(
+    "world-home.tsx", worldHome, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
   );
+  const findGrid = (node) => {
+    if (ts.isJsxOpeningElement(node) && node.attributes.properties.some((attribute) =>
+      ts.isJsxAttribute(attribute) &&
+      attribute.name.getText(source) === "className" &&
+      attribute.initializer?.text === "episode-grid"
+    )) return node;
+    return ts.forEachChild(node, findGrid);
+  };
+  const grid = findGrid(source);
+  assert.ok(grid, "the episode navigation region is present");
+  const selected = [];
+  const scope = {
+    EPISODES: [0, 1, 2, 3, 4],
+    episode: 2,
+    goEpisode: (index) => selected.push(index),
+  };
+  const handlers = ["onKeyDownCapture", "onKeyDown"].map((name) => {
+    const attribute = grid.attributes.properties.find((item) => item.name?.getText(source) === name);
+    return runInNewContext(attribute.initializer.expression.getText(source), scope);
+  });
+
+  const region = {};
+  const press = (key, target = region, modifiers = {}) => {
+    selected.length = 0;
+    let prevented = false;
+    const event = {
+      key, target, currentTarget: region, defaultPrevented: false, ...modifiers,
+      preventDefault() { prevented = true; this.defaultPrevented = true; },
+    };
+    for (const handler of handlers) handler(event);
+    return { prevented, selected: [...selected] };
+  };
+
+  for (const [key, index] of [["ArrowLeft", 1], ["ArrowRight", 3], ["Home", 0], ["End", 4]]) {
+    assert.deepEqual(press(key), { prevented: true, selected: [index] }, key);
+    for (const modifier of ["altKey", "ctrlKey", "metaKey", "shiftKey", "defaultPrevented"]) {
+      for (const target of [region, {}]) {
+        assert.deepEqual(
+          press(key, target, { [modifier]: true }),
+          { prevented: false, selected: [] },
+          `${modifier}+${key}`,
+        );
+      }
+    }
+  }
+  assert.deepEqual(press("ArrowLeft", {}), { prevented: true, selected: [] });
+  assert.deepEqual(press("Home", {}), { prevented: false, selected: [] });
+  assert.deepEqual(press("Enter"), { prevented: false, selected: [] });
 });
 
 test("the pickup dialog is modal, dismissible, and scroll-reset on every open", () => {
@@ -218,12 +266,10 @@ test("every pickup opens its matching dossier without leaving the dialog behind"
   );
 });
 
-test("the plus and dialog include desktop and iPhone-specific Liquid Glass layout", () => {
+test("the plus and dialog include desktop and iPhone-specific layout", () => {
   assert.match(baseStyles, /\.episode-pickup-plus \{/);
-  assert.match(
-    baseStyles,
-    /\.episode-pickup-plus\[data-liquid-pointer\],[\s\S]*?\.episode-pickup-close\[data-liquid-pointer\][\s\S]*?position: absolute/,
-  );
+  assert.match(baseStyles, /\.episode-pickup-plus \{[^}]*position: absolute/);
+  assert.match(baseStyles, /\.episode-pickup-close \{[^}]*position: absolute/);
   assert.match(baseStyles, /backdrop-filter: blur\(18px\) saturate\(170%\)/);
   assert.match(baseStyles, /\.episode-pickup-dialog::backdrop/);
   assert.match(
@@ -243,27 +289,10 @@ test("the plus and dialog include desktop and iPhone-specific Liquid Glass layou
   assert.match(mobileStyles, /\.episode-pickup-dialog::backdrop \{[\s\S]*?blur\(6px\)/);
 });
 
-test("the shared pointer light cannot displace episode or sticky dialog controls", () => {
-  const sharedHost = interactionStyles.indexOf("[data-liquid-pointer]:not(.side-panel)");
-  const episodeOverride = interactionStyles.indexOf(".episode-pickup-plus[data-liquid-pointer]");
-  const nightmareOverride = interactionStyles.indexOf(
-    ".rider-nightmare-dialog-close[data-liquid-pointer]",
-  );
-
-  assert.notEqual(sharedHost, -1);
-  assert.ok(
-    episodeOverride > sharedHost,
-    "episode controls must override the shared relative host",
-  );
-  assert.ok(nightmareOverride > sharedHost, "sticky close must override the shared relative host");
-  assert.match(
-    interactionStyles.slice(episodeOverride),
-    /\.episode-pickup-plus\[data-liquid-pointer\],[\s\S]*?\.episode-pickup-close\[data-liquid-pointer\][\s\S]*?position: absolute/,
-  );
-  assert.match(
-    interactionStyles.slice(nightmareOverride),
-    /\.rider-nightmare-dialog-close\[data-liquid-pointer\][\s\S]*?position: sticky/,
-  );
+test("dialog controls keep their positions without a pointer light host", () => {
+  assert.doesNotMatch(interactionStyles, /data-liquid-pointer|liquid-pointer-glow/);
+  const nightmare = readFileSync(new URL("../src/styles-world/15.css", import.meta.url), "utf8");
+  assert.match(nightmare, /\.rider-nightmare-dialog-close \{[^}]*position: sticky/);
 });
 
 test("iPhone episode images stay inside their column and leave every title fully visible", () => {

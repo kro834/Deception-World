@@ -40,7 +40,10 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 /** The opening (title) route, a load cover, an open dialog or the open side
  * menu all keep the page's own keys. */
 export function quickSearchBlocked(doc: Document, pathname: string): boolean {
-  if (pathname === "/") return true;
+  // The dashboard and the title share "/". Allow only the mounted deck,
+  // including a return from the title, never the title or its loading gap.
+  if (pathname === "/" && (!doc.querySelector(".command-deck") || doc.querySelector(".cine-stage")))
+    return true;
   if (doc.documentElement.hasAttribute("data-loading")) return true;
   if (doc.querySelector('#site-side-panel[data-open="true"]')) return true;
   // The root's styling flag can lag a native close by one microtask.

@@ -30,7 +30,7 @@ test("cinematic design leaves touch rail geometry and motion lifecycle intact", 
   const css = await read("src/styles-cinematic-edition.css");
   assert.doesNotMatch(
     css,
-    /touch-action:|overscroll-behavior:|\.rider-tabs|\.liquid-selection-lens|animation:.*infinite/,
+    /touch-action:|overscroll-behavior:|\.rider-tabs|\.rail-indicator|animation:.*infinite/,
   );
   assert.match(css, /\.story-layout \.story-heading h2\s*\{\s*color: #17202a/);
   assert.match(css, /\.dream-page \.dream-dossier-copy/);

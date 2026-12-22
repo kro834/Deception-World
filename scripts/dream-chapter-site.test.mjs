@@ -411,7 +411,7 @@ test("Dream Chapter collaboration hero uses approved art without intercepting to
   );
 });
 
-test("poster archive implements unbiased shuffle, lock, and Liquid Glass controls", () => {
+test("poster archive implements unbiased shuffle, lock, and accessible controls", () => {
   assert.match(
     pageSource,
     /(?:window\.)?crypto\?*\.getRandomValues|(?:window\.)?crypto\.getRandomValues/,
@@ -427,9 +427,9 @@ test("poster archive implements unbiased shuffle, lock, and Liquid Glass control
   assert.match(pageSource, /ポスターを固定して自動切替を停止/);
   assert.match(pageSource, /ポスターを固定解除して自動切替を再開/);
   assert.match(pageSource, /aria-pressed=\{[^}]*lock/i);
-  assert.match(pageSource, /className=[^\n]*dream-poster-shuffle[^\n]*ios26-glass/);
-  assert.match(pageSource, /className=[^\n]*dream-poster-lock[^\n]*ios26-glass/);
-  assert.match(pageSource, /data-liquid-pointer=["']true["']/);
+  assert.match(pageSource, /className=[^\n]*dream-poster-shuffle[^\n]*dw-control-surface/);
+  assert.match(pageSource, /className=[^\n]*dream-poster-lock[^\n]*dw-control-surface/);
+  assert.doesNotMatch(pageSource, /data-liquid-pointer/);
   assert.match(pageSource, /window\.clearTimeout/);
 });
 
@@ -452,8 +452,8 @@ test("the selected poster thumbnail keeps a visible outline without changing its
 
 test("poster shuffle preserves keyboard focus while exposing its busy state", () => {
   const shuffleControl = pageSource.slice(
-    pageSource.indexOf('className="dream-poster-shuffle ios26-glass"'),
-    pageSource.indexOf('className="dream-poster-reset ios26-glass"'),
+    pageSource.indexOf('className="dream-poster-shuffle dw-control-surface"'),
+    pageSource.indexOf('className="dream-poster-reset dw-control-surface"'),
   );
 
   assert.match(shuffleControl, /aria-disabled=\{posterShuffling\}/);
@@ -461,10 +461,7 @@ test("poster shuffle preserves keyboard focus while exposing its busy state", ()
   assert.match(shuffleControl, /if \(posterShuffling\) return;/);
   assert.doesNotMatch(shuffleControl, /\sdisabled=\{/);
   assert.match(styleSource, /button:not\(:disabled\):not\(\[aria-disabled="true"\]\):hover/);
-  assert.match(
-    styleSource,
-    /button:not\(\[aria-disabled="true"\]\)\[data-liquid-pointer-pressed="true"\]/,
-  );
+  assert.doesNotMatch(styleSource, /data-liquid-pointer-pressed/);
   assert.match(
     filmStyleSource,
     /\.dream-poster-controls button\[aria-disabled=["']true["']\]\s*\{[^}]*cursor:\s*progress;[^}]*opacity:\s*0\.66;/,
@@ -546,20 +543,9 @@ test("Dream Chapter navigation has a dedicated loading transition", () => {
   assert.match(loadGateSource, /root\.setAttribute\("data-loading",\s*"true"\)/);
 });
 
-test("all Dream Chapter pickup and poster controls use the shared Liquid Glass interaction", () => {
-  assert.match(pageSource, /import\s*\{[^}]*LiquidPointerGlow[^}]*\}/);
-  assert.ok(
-    (pageSource.match(/className=[^\n>]*ios26-glass/g) ?? []).length >= 6,
-    "shuffle, lock, poster tabs, character cards, Dolminence cards, and closes need glass surfaces",
-  );
-  assert.ok(
-    (pageSource.match(/data-liquid-pointer=["']true["']/g) ?? []).length >= 6,
-    "every interactive glass surface needs pointer-following light",
-  );
-  assert.ok(
-    (pageSource.match(/<LiquidPointerGlow\s*\/>/g) ?? []).length >= 6,
-    "every interactive glass surface needs the shared reflected-light layer",
-  );
+test("Dream controls preserve keyboard focus styling without pointer or refraction layers", () => {
+  assert.doesNotMatch(pageSource, /LiquidPointerGlow|DreamLiquidOptics|data-liquid-pointer/);
+  assert.match(styleSource, /\.dream-poster-controls button:focus-visible/);
   assert.match(styleSource, /backdrop-filter:\s*blur\(/);
   assert.match(styleSource, /-webkit-backdrop-filter:\s*blur\(/);
   assert.match(styleSource, /@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/);

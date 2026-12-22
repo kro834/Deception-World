@@ -1,5 +1,5 @@
 import { getMetaUnitasStage } from "./saga-form-selection";
-import { refinedNaniteSource } from "./nanite-surface-assets.js";
+import { assetsWarmed, preloadAssets } from "./asset-loader.ts";
 import type { MetaUnitasEntrySequence } from "../components/meta-unitas-saga/meta-unitas-entry-sequence";
 import { META_UNITAS_ENTRY_DURATION_MS } from "./meta-unitas-entry-playback";
 
@@ -53,48 +53,29 @@ export function prepareMetaUnitasTransition(deadlineMs = 1800) {
   return { promise, cancel };
 }
 
-/** Fetches and decodes the suit's pictures for the sequence (true once
- * they are in): the engine's own loads then come from the cache. */
-let warm: Promise<boolean> | null = null;
-let warmUltra: Promise<boolean> | null = null;
-export function warmMetaUnitasEntry(form = getMetaUnitasStage()): Promise<boolean> {
-  if (!warm)
-    warm = Promise.all([import("./meta-unitas-rx-suit.ts"), import("./rexonance-nanites.ts")])
-      .then(([suit, kit]) =>
-        Promise.all(
-          [
-            ...suit.META_UNITAS_RX_ASSETS,
-            suit.META_UNITAS_RX_DRIVER_STANDIN,
-            ...kit.REXONANCE_NANITE_ASSETS.map(refinedNaniteSource),
-          ].map((src) => {
-            const image = new Image();
-            image.src = src;
-            return image.decode();
-          }),
-        ),
-      )
-      .then(
-        () => true,
-        () => {
-          warm = null;
-          return false;
-        },
-      );
-  if (form === "middle") return warm;
-  warmUltra ??= import("./meta-unitas-rx-suit.ts")
-    .then(({ META_UNITAS_RX_FORMS }) => {
-      const image = new Image();
-      image.src = META_UNITAS_RX_FORMS.ultra;
-      return image.decode();
-    })
-    .then(
-      () => true,
-      () => {
-        warmUltra = null;
-        return false;
-      },
-    );
-  return Promise.all([warm, warmUltra]).then((ready) => ready.every(Boolean));
+/** Match metaUnitasAssemblyConfig. The skin is built from the figure and
+ * plate atlas, with no gold atlas or classic swarm. The shared image queue
+ * also handles the driver's duplicate request, deadlines and partial retries. */
+export async function warmMetaUnitasEntry(
+  form = getMetaUnitasStage(),
+  priority: "high" | "low" = "high",
+): Promise<boolean> {
+  try {
+    const suit = await import("./meta-unitas-rx-suit.ts");
+    if (priority === "low" && restrictedSpeculation()) return false;
+    const assets = [
+      suit.META_UNITAS_RX_FIGURE,
+      suit.META_UNITAS_RX_UNDERSUIT,
+      suit.META_UNITAS_RX_ATLAS.src,
+      suit.META_UNITAS_RX_DRIVER_STANDIN,
+      ...(form === "middle" ? [] : [suit.META_UNITAS_RX_FORMS.ultra]),
+    ];
+    await preloadAssets(assets, () => undefined, priority);
+    return assetsWarmed(assets);
+  } catch {
+    // A warm-up failure does not advance or cancel the actual playback.
+    return false;
+  }
 }
 
 /** On intent (a hover, a focus, a touch on a link to the page): the call's
@@ -102,7 +83,11 @@ export function warmMetaUnitasEntry(form = getMetaUnitasStage()): Promise<boolea
  * press lands (owner, 2026-10-24: 「メタ・ウニタスの遷移が一瞬で変わるので修正して」 —
  * a cold call missed its deadline and fell back to the plain dive). */
 function restrictedSpeculation() {
-  if (typeof navigator === "undefined") return true;
+  if (typeof navigator === "undefined" || navigator.onLine === false) return true;
+  if (typeof document === "undefined" || document.hidden ||
+      document.documentElement.dataset.worldEffects === "economy") return true;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce), (forced-colors: active)").matches)
+    return true;
   const connection = (
     navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
   ).connection;
@@ -116,5 +101,5 @@ export function prefetchMetaUnitasEntry() {
   if (typeof location !== "undefined" && /^\/meta-unitas-saga\/?$/.test(location.pathname)) return;
   void fetchModule();
   void import("./meta-unitas-rx-engine.ts").catch(() => {});
-  void warmMetaUnitasEntry();
+  void warmMetaUnitasEntry(getMetaUnitasStage(), "low");
 }

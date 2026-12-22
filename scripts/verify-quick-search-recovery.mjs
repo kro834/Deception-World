@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { checkedUrl } from "./browser-guard.mjs";
+import { runBrowserEngines } from "./helpers/browser-engines.mjs";
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 async function verify(engine) {
@@ -568,7 +569,6 @@ async function verify(engine) {
   }
 }
 
-for (const engine of process.env.PW_ENGINE ? [process.env.PW_ENGINE] : ["chromium", "webkit"]) {
-  assert.ok(["chromium", "webkit"].includes(engine));
-  await verify(engine);
-}
+const engines = process.env.PW_ENGINE ? [process.env.PW_ENGINE] : ["chromium", "webkit"];
+for (const engine of engines) assert.ok(["chromium", "webkit"].includes(engine));
+await runBrowserEngines(engines, verify);

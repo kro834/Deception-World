@@ -296,11 +296,28 @@ async function testScreeningRoom(context, viewport) {
     await document.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
+  // The hash can commit before its last scroll alignment. Establish the
+  // baseline only after #posters has released the route, before the tap.
+  await page.waitForFunction(() => location.hash === "#posters" &&
+    !document.documentElement.hasAttribute("data-route-scroll-settling"));
   await trigger.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => {
+    const rect = document.querySelector(".dream-screening-trigger").getBoundingClientRect();
+    return rect.top >= 0 && rect.bottom <= innerHeight;
+  });
   await installScreeningInputTrace(page);
   const departure = await page.evaluate(() => window.scrollY);
   openingRequested = true;
-  await activate(trigger, viewport);
+  // The poster was aligned above. Playwright otherwise cycles through
+  // end/center/start on actionability retries, moving a 44px button by
+  // 298px at 320×640 before it even sends pointerdown. Keep real input
+  // and hit testing, but don't let automation scroll during the measurement.
+  if (viewport.hasTouch) await trigger.tap({ scroll: "none" });
+  else await trigger.click({ scroll: "none" });
+  const pressedAt = await page.evaluate(() =>
+    window.__screeningInputTrace.find((entry) => entry.type === "pointerdown")?.scrollY,
+  );
+  assert.equal(pressedAt, departure, `${viewport.name}: activation moved before pointerdown`);
   let cssUrl = await Promise.race([
     cssRequestSeen,
     new Promise((resolve) => setTimeout(() => resolve(null), viewport.hasTouch ? 2000 : 10000)),

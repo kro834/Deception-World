@@ -331,7 +331,7 @@ test("each hero and its navigation warm-ups ask with one srcset and sizes", () =
 });
 
 test("the Rexonance pickup: card, record and gate warm-up on one candidate", () => {
-  const source = "/rider-rexonance-saga-pickup-20260922.webp";
+  const source = "/rider-rexonance-saga-pickup-20261221.webp";
   assert.deepEqual(formPickupImage(source), {
     srcSet: rexonanceImage(source).srcSet,
     sizes: FORM_PICKUP_SIZES,
@@ -359,7 +359,7 @@ test("the Rexonance pickup: card, record and gate warm-up on one candidate", () 
     /const \{ srcSet, sizes \} = formPickupImage\(rider\.img\);\s*if \(sizes\) preload\.sizes = sizes;\s*if \(srcSet\) preload\.srcset = srcSet;\s*preload\.src = rider\.img;/,
   );
   // The supplied art stays as it is.
-  assert.equal(sha(source), "8b6d15ff7440595f0fe79fbea8eaacc616ab7a44c28c7deea4a92d706e889f80");
+  assert.equal(sha(source), "046c5c660d1297b49c1b4881c0ea812a1c0f69f54a99194911ec58ebe58b4f7f");
 });
 
 test("the stale browser verifies check what the site now intends", () => {

@@ -2,12 +2,13 @@ import { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useS
 import { startTransition } from "react";
 import { animateSelectionArrival } from "@/lib/selection-arrival.js";
 import { useRouter, useRouterState } from "@tanstack/react-router";
-import { bootLiquidGlassAfterPaint, scheduleLiquidGlassBoot } from "@/lib/liquid/boot-after-paint";
+import { bootRailsAfterPaint, scheduleRailBoot } from "@/lib/liquid/boot-after-paint";
 import { MANAGER_ASSETS, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { GuardedLink, useLoadGate } from "@/components/load-gate";
+import { rememberWorldEntry } from "@/lib/command-deck-mode";
 import { useWorldMode } from "./use-world-mode";
 import { useReadingFit } from "./use-reading-fit";
-import { LiquidLens, LiquidPointerGlow } from "./liquid-rail";
+import { RailIndicator } from "./liquid-rail";
 import { SideMenuLayer, SideMenuTrigger } from "./world-chrome";
 import { RELATED_NAV, RIDER_NAV, NameText } from "./dossier-nav";
 import { SlideOpenControl } from "./slide-open-control";
@@ -313,8 +314,8 @@ const RIDERS = [
     ja: "サーガ",
     person: "シエル ／ 月城悠真",
     tone: "#248cff",
-    img: "/rider-saga-rexonance-thumbnail-20260827.jpeg",
-    pos: "50% 22%",
+    img: "/rider-saga-world-portrait-20261220.jpeg",
+    pos: "50% 0%",
     desc: "最も弱い地点から、それでも世界の結末へ踏み込む第一のライダー。",
   },
   {
@@ -655,13 +656,13 @@ const EPISODES: EpisodeRecord[] = [
     pickups: [
       {
         label: "仮面ライダーレクソナンスサーガ",
-        src: "/rider-rexonance-saga-pickup-20260923.webp",
+        src: "/rider-rexonance-saga-pickup-20261221.webp",
         pos: "50% 8%",
         alt: "仮面ライダーレクソナンスサーガ",
         width: 1086,
         height: 1448,
         to: "/rexonance-saga",
-        assets: ["/rider-rexonance-saga-pickup-20260923.webp"],
+        assets: ["/rider-rexonance-saga-pickup-20261221.webp"],
       },
     ],
   },
@@ -735,7 +736,7 @@ function ArchivePlaceholder({ index, tone }: { index: number; tone: "unmanaged" 
 }
 
 /* Rails are memoized so poster autoplay / tab-panel state cannot reset
-   the vanilla liquid-glass DOM (is-active, lens transform, WebGL bind). */
+   the active state and indicator position managed by the rail. */
 const ManagerRail = memo(
   forwardRef<HTMLDivElement>(function ManagerRail(_props, ref) {
     return (
@@ -745,7 +746,7 @@ const ManagerRail = memo(
         role="tablist"
         aria-label="キャラクター分類"
       >
-        <LiquidLens />
+        <RailIndicator />
         <button
           id="manager-tab-0"
           type="button"
@@ -801,7 +802,7 @@ const ColumnRail = memo(
         role="tablist"
         aria-label="コラムを選択"
       >
-        <LiquidLens />
+        <RailIndicator />
         {COLUMNS.map((c, i) => (
           <button
             key={c.no}
@@ -848,7 +849,7 @@ const PickupRail = memo(
         role="tablist"
         aria-label="ピックアップするコラム"
       >
-        <LiquidLens />
+        <RailIndicator />
         {COLUMNS.map((c, i) => (
           <button
             key={c.no}
@@ -898,7 +899,7 @@ const RiderRail = memo(
           aria-orientation="vertical"
           aria-describedby="rider-selection-help"
         >
-          <LiquidLens />
+          <RailIndicator />
           {RIDERS.map((r, i) => (
             <button
               key={r.id}
@@ -1081,6 +1082,7 @@ function openingHandoffHolds() {
 
 export function WorldHome() {
   useWorldMode();
+  useEffect(() => rememberWorldEntry(), []);
   useReadingFit("story");
   const { go, notifyOpeningDestination } = useLoadGate();
   const router = useRouter();
@@ -1150,7 +1152,7 @@ export function WorldHome() {
   const pickupRail = useRef<HTMLDivElement>(null);
   const pickupCloseTimer = useRef<number | null>(null);
   const cancelColumnPickupScrollReset = useRef<(() => void) | null>(null);
-  const cancelPickupGlass = useRef<(() => void) | null>(null);
+  const cancelPickupRails = useRef<(() => void) | null>(null);
   const shuffleTimers = useRef<number[]>([]);
   const shuffleActive = useRef(false);
   const shuffleRunId = useRef(0);
@@ -1455,13 +1457,13 @@ export function WorldHome() {
       revealRiderPanel();
     });
     const off4 = bindRail(pickupRail.current, setColumnTab);
-    const disposeGlass = bootLiquidGlassAfterPaint();
+    const disposeRails = bootRailsAfterPaint();
     return () => {
       off1();
       off2();
       off3();
       off4();
-      disposeGlass();
+      disposeRails();
     };
   }, [selectRider, revealRiderPanel]);
 
@@ -1769,7 +1771,7 @@ export function WorldHome() {
       }
       cancelEpisodePickupScrollReset.current?.();
       cancelColumnPickupScrollReset.current?.();
-      cancelPickupGlass.current?.();
+      cancelPickupRails.current?.();
     };
   }, []);
   // The first print is in the server HTML. If it
@@ -1967,7 +1969,7 @@ export function WorldHome() {
     }
     delete dlg.dataset.closing;
     cancelColumnPickupScrollReset.current?.();
-    cancelPickupGlass.current?.();
+    cancelPickupRails.current?.();
     if (!dlg.open) {
       try {
         dlg.showModal();
@@ -1986,7 +1988,7 @@ export function WorldHome() {
       dlg,
       [".world-column-dialog-card"],
       () => {
-        cancelPickupGlass.current = scheduleLiquidGlassBoot((boot) => {
+        cancelPickupRails.current = scheduleRailBoot((boot) => {
           if (!dlg.open || !dlg.isConnected) return;
           boot(dlg);
           pickupRail.current?.dispatchEvent(new Event("liquidrelayout"));
@@ -2005,7 +2007,7 @@ export function WorldHome() {
     }
     if (dlg.dataset.closing === "true") return;
     cancelColumnPickupScrollReset.current?.();
-    cancelPickupGlass.current?.();
+    cancelPickupRails.current?.();
     cancelColumnPickupScrollReset.current = null;
     dlg.dataset.closing = "true";
     if (pickupCloseTimer.current != null) window.clearTimeout(pickupCloseTimer.current);
@@ -2031,7 +2033,7 @@ export function WorldHome() {
   });
   useDialogHistoryDismiss(pickupDialogRef, () => {
     cancelColumnPickupScrollReset.current?.();
-    cancelPickupGlass.current?.();
+    cancelPickupRails.current?.();
     cancelColumnPickupScrollReset.current = null;
     if (pickupCloseTimer.current != null) window.clearTimeout(pickupCloseTimer.current);
     pickupCloseTimer.current = null;
@@ -2168,14 +2170,12 @@ export function WorldHome() {
                 <button
                   ref={posterShuffleButton}
                   type="button"
-                  className="poster-shuffle ios26-glass"
-                  data-liquid-pointer="true"
+                  className="poster-shuffle dw-control-surface"
                   aria-disabled={shuffling}
                   aria-busy={shuffling}
                   aria-label="ポスターをシャッフル（SHUFFLE POSTER）"
                   onClick={shufflePoster}
                 >
-                  <LiquidPointerGlow />
                   <span aria-hidden="true">
                     <UiVectorIcon kind="shuffle" size={18} />
                   </span>
@@ -2186,15 +2186,13 @@ export function WorldHome() {
                 </button>
                 <button
                   type="button"
-                  className="poster-reset ios26-glass"
-                  data-liquid-pointer="true"
+                  className="poster-reset dw-control-surface"
                   aria-disabled={poster === 0 && !shuffling && !posterResetting}
                   aria-label="先頭のポスターへ戻る（RESET）"
                   onClick={() => {
                     if (poster !== 0 || shuffling || posterResetting) void requestPoster(0);
                   }}
                 >
-                  <LiquidPointerGlow />
                   <span aria-hidden="true">
                     <UiVectorIcon kind="reset" size={17} />
                   </span>
@@ -2204,10 +2202,9 @@ export function WorldHome() {
                   type="button"
                   className={
                     locked
-                      ? "poster-lock ios26-glass is-locked"
-                      : "poster-lock ios26-glass is-unlocked"
+                      ? "poster-lock dw-control-surface is-locked"
+                      : "poster-lock dw-control-surface is-unlocked"
                   }
-                  data-liquid-pointer="true"
                   aria-pressed={locked}
                   aria-label={
                     locked ? "ロックを解除して自動切替にする" : "ポスターをロックして固定する"
@@ -2217,7 +2214,6 @@ export function WorldHome() {
                     setLocked((v) => !v);
                   }}
                 >
-                  <LiquidPointerGlow />
                   <span aria-hidden="true">
                     {locked ? (
                       <svg viewBox="0 0 24 24" width="14" height="14">
@@ -2327,8 +2323,7 @@ export function WorldHome() {
               </strong>
             </h1>
             <div className="world-stage-actions">
-              <a className="primary-action ios26-glass" href="#story" data-liquid-pointer="true">
-                <LiquidPointerGlow />
+              <a className="primary-action dw-control-surface" href="#story">
                 <span>ENTER THE WORLD</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5 12h13M13 6l6 6-6 6" />
@@ -2369,6 +2364,27 @@ export function WorldHome() {
               <FilmTextScan />
               <RevealText>{STORY_TITLE}</RevealText>
             </h2>
+            <nav className="world-story-paths" aria-label="物語の登場人物">
+              <a href="#riders">
+                ライダー
+                <UiVectorIcon kind="arrow-right" size={15} />
+              </a>
+              <a
+                href="#manager-archive"
+                onClick={(event) => {
+                  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                  setManagerTab(0);
+                  syncRail(managerRail.current, 0);
+                }}
+              >
+                六詠
+                <UiVectorIcon kind="arrow-right" size={15} />
+              </a>
+              <a href="#cast-roster">
+                人物一覧
+                <UiVectorIcon kind="arrow-right" size={15} />
+              </a>
+            </nav>
           </div>
           <div className="story-copy">
             <p className="story-lead story-lead-sequel">
@@ -2903,7 +2919,7 @@ export function WorldHome() {
               <p className="rider-person">
                 <NameText value={rider.person} />
               </p>
-              <h3 aria-label={`仮面ライダー${rider.ja}`}>
+              <h3 aria-label={`仮面ライダー${rider.ja}`} aria-live="polite" aria-atomic="true">
                 <span className="rider-name-line">仮面ライダー</span>
                 <br />
                 <span className="rider-name-line">
@@ -2954,6 +2970,26 @@ export function WorldHome() {
                   });
                 }}
               />
+              <div className="world-rider-browse" role="group" aria-label="隣のライダーへ切り替え">
+                {([-1, 1] as const).map((step) => {
+                  const target = (riderTab + step + RIDERS.length) % RIDERS.length;
+                  const name = RIDERS[target].ja;
+                  const previous = step === -1;
+                  return (
+                    <button
+                      key={step}
+                      type="button"
+                      aria-label={`${previous ? "前" : "次"}のライダー：${name}`}
+                      aria-controls="rider-active-panel"
+                      onClick={() => selectRider(target)}
+                    >
+                      {previous && <UiVectorIcon kind="arrow-left" size={15} />}
+                      <span>{name}</span>
+                      {!previous && <UiVectorIcon kind="arrow-right" size={15} />}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
@@ -2981,13 +3017,11 @@ export function WorldHome() {
               <div className="episode-controls" aria-label="エピソードの表示操作">
                 <button
                   type="button"
-                  className="ios26-glass"
-                  data-liquid-pointer="true"
+                  className="dw-control-surface"
                   disabled={episode === 0}
                   onClick={() => goEpisode(episode - 1)}
                   aria-label="前のエピソードへ"
                 >
-                  <LiquidPointerGlow />
                   <span aria-hidden="true">
                     <UiVectorIcon kind="arrow-left" size={17} />
                   </span>
@@ -2998,13 +3032,11 @@ export function WorldHome() {
                 </output>
                 <button
                   type="button"
-                  className="ios26-glass"
-                  data-liquid-pointer="true"
+                  className="dw-control-surface"
                   disabled={episode === EPISODES.length - 1}
                   onClick={() => goEpisode(episode + 1)}
                   aria-label="次のエピソードへ"
                 >
-                  <LiquidPointerGlow />
                   <span aria-hidden="true">
                     <UiVectorIcon kind="arrow-right" size={17} />
                   </span>
@@ -3025,11 +3057,18 @@ export function WorldHome() {
               // never move the rail.
               if (event.target !== event.currentTarget) return;
               if (event.key !== "Home" && event.key !== "End") return;
-              if (event.altKey || event.ctrlKey || event.metaKey) return;
+              if (
+                event.defaultPrevented ||
+                event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+              ) return;
               event.preventDefault();
               goEpisode(event.key === "Home" ? 0 : EPISODES.length - 1);
             }}
             onKeyDown={(event) => {
+              if (
+                event.defaultPrevented ||
+                event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+              ) return;
               if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
               event.preventDefault();
               if (event.target !== event.currentTarget) return;
@@ -3068,8 +3107,7 @@ export function WorldHome() {
                 {ep.pickups?.length ? (
                   <button
                     type="button"
-                    className="episode-pickup-plus ios26-glass"
-                    data-liquid-pointer="true"
+                    className="episode-pickup-plus dw-control-surface"
                     aria-haspopup="dialog"
                     aria-controls="episode-pickup-dialog"
                     aria-label={`EP.${ep.no}のピックアップを開く`}
@@ -3079,7 +3117,6 @@ export function WorldHome() {
                       openEpisodePickup(i, event.currentTarget, event.detail === 0);
                     }}
                   >
-                    <LiquidPointerGlow />
                     <span className="episode-pickup-plus-icon" aria-hidden="true">
                       <UiVectorIcon kind="plus" size={23} />
                     </span>
@@ -3128,8 +3165,7 @@ export function WorldHome() {
               <FilmTextScan />
               <RevealText>{FINALE_TITLE}</RevealText>
             </h2>
-            <a className="primary-action ios26-glass" href="#top" data-liquid-pointer="true">
-              <LiquidPointerGlow />
+            <a className="primary-action dw-control-surface" href="#top">
               <span>RETURN TO THE KEY VISUAL</span>
             </a>
           </div>
@@ -3211,12 +3247,10 @@ export function WorldHome() {
       >
         <button
           type="button"
-          className="episode-pickup-close ios26-glass"
-          data-liquid-pointer="true"
+          className="episode-pickup-close dw-control-surface"
           onClick={closeEpisodePickup}
           aria-label="エピソードのピックアップを閉じる"
         >
-          <LiquidPointerGlow />
           <span className="episode-pickup-close-icon" aria-hidden="true">
             <UiVectorIcon kind="close" size={16} />
           </span>
@@ -3306,7 +3340,6 @@ export function WorldHome() {
         <button
           type="button"
           className="world-column-dialog-close"
-          data-liquid-pointer="true"
           onPointerUp={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -3319,7 +3352,6 @@ export function WorldHome() {
           }}
           aria-label="ピックアップを閉じる"
         >
-          <LiquidPointerGlow />
           <span>CLOSE</span>
           <i aria-hidden="true">
             <svg viewBox="0 0 24 24" width="14" height="14">

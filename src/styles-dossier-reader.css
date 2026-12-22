@@ -974,41 +974,33 @@ main.manager-page.rider-dossier-page .rider-nightmare-card-shade {
    without the fade, as in the Motion edition's lite tier. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 100%) {
   @media (prefers-reduced-motion: no-preference) {
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .manager-page
       :is(
         .manager-section-index,
         .manager-pagination > a,
         .manager-pagination-index,
         .dossier-contents > a
-      ) {
+      ):not([inert], [inert] *) {
       animation: dossier-rise cubic-bezier(0.16, 1, 0.3, 1) both;
       animation-timeline: view(block);
       animation-range: entry 0% entry 100%;
     }
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .manager-page
       .dossier-contents
-      > a:nth-child(2) {
+      > a:nth-child(2):not([inert], [inert] *) {
       animation-range: entry 8% entry 100%;
     }
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .manager-page
       .dossier-contents
-      > a:nth-child(n + 3) {
+      > a:nth-child(n + 3):not([inert], [inert] *) {
       animation-range: entry 16% entry 100%;
     }
-    html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not(
-        [data-dialog-open]
-      )
+    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       .manager-page
-      :is(.form-pickup-card, .rider-special-site-card) {
+      :is(.form-pickup-card, .rider-special-site-card):not([inert], [inert] *) {
       animation: dossier-lift cubic-bezier(0.16, 1, 0.3, 1) both;
       animation-timeline: view(block);
       animation-range: entry 0% entry 100%;

@@ -24,156 +24,400 @@ html[data-family="dream"]
   padding-block-start: 0;
 }
 
-/* Dream's lacquer, not a new theme. Keep all glass behind the existing
-   controls; keep their hit boxes, original artwork and text. */
-.dream-poster-optics {
-  display: none;
-}
+/* A theatre programme read from right to left. The illustration keeps the
+   4:3 box used by the loader. Only the type sits in the pool of lamp light. */
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema > #dream-cover {
+  border: 0;
+  background: #120f1b;
+  box-shadow: none;
 
-html[data-button-style="liquid"]:not([data-world-effects="economy"])
-  main.dream-page.dream-page.dream-image-cinema {
-  & :is(.dream-hero-actions a, .dream-chapter-nav) {
-    backdrop-filter: blur(10px) saturate(1.22);
-    -webkit-backdrop-filter: blur(10px) saturate(1.22);
-    box-shadow:
-      inset 0 1px 0 rgb(255 240 214 / 37%),
-      inset 0 -1px 0 rgb(183 196 246 / 15%),
-      0 7px 24px rgb(5 3 13 / 34%);
-  }
-
-  & .dream-poster-hud-step {
-    position: relative;
-    isolation: isolate;
-    translate: var(--dream-optics-shift-x, 0px) var(--dream-optics-shift-y, 0px);
-    border-radius: 999px;
-    background: rgb(17 11 26 / 67%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 240 214 / 44%),
-      inset 0 -1px 0 rgb(177 195 242 / 27%),
-      0 0 0 1px rgb(255 236 200 / 29%),
-      0 7px 22px rgb(5 3 13 / 42%);
-  }
-
-  & .dream-poster-hud-step[data-dream-optics="ready"] > .dream-poster-optics {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    border-radius: inherit;
-  }
-
-  & .dream-poster-hud-step::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
+  & > .dream-hero-lamplight {
     background:
-      radial-gradient(
-        ellipse at var(--dream-optics-x, 30%) var(--dream-optics-y, 10%),
-        rgb(255 237 203 / 30%),
-        transparent 66%
-      ),
-      linear-gradient(150deg, rgb(29 17 40 / 55%), rgb(12 9 28 / 78%));
-    box-shadow:
-      inset 0 1px 0 rgb(255 247 226 / 50%),
-      inset 0 -2px 5px rgb(142 170 248 / 23%);
+      radial-gradient(ellipse at 88% 90%, rgb(155 58 56 / 35%), transparent 72%),
+      linear-gradient(150deg, #16111f, #2a1929);
   }
 
-  & .dream-poster-hud-step[data-optics-pointing]::before {
-    box-shadow:
-      inset 0 1px 0 rgb(255 247 226 / 71%),
-      inset 0 -2px 5px rgb(142 170 248 / 30%);
+  & > .dream-hero-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "logo   poem"
+      "credit poem"
+      "doors  doors"
+      "foot   foot";
+    gap: 0 clamp(12px, 1.9vw, 32px);
+    padding: clamp(16px, 2.4vw, 40px) clamp(20px, 3.2vw, 52px);
   }
 
-  & .dream-poster-hud-step > button {
-    border-color: transparent;
-    translate: none;
-    scale: none;
-    color: #fff7e9;
-    background: rgb(16 11 31 / 29%);
-    box-shadow: none;
-    transition:
-      background-color 160ms ease,
-      transform 230ms cubic-bezier(0.21, 0.68, 0.32, 1.27);
+  & .dream-title-logo {
+    grid-area: logo;
+    place-self: end center;
+    width: 100%;
+    max-width: 305px;
+    min-width: 0;
+    margin: 0;
   }
 
-  & .dream-poster-hud-step > button:is(:hover, :focus-visible) {
-    background: rgb(255 225 189 / 14%);
-    translate: none;
-    scale: none;
+  & .dream-hero-billing {
+    grid-area: credit;
+    margin: 12px 0 0;
+    font-size: clamp(12px, 1vw, 14px);
+    line-height: 1.9;
+    letter-spacing: 0.05em;
+    text-align: center;
+    text-wrap: balance;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 
-  /* The ready texture must stay visible under the legacy lacquer button
-     backgrounds, including the site's existing hover variants. */
-  & .dream-poster-hud-step[data-dream-optics="ready"] > button {
-    background: rgb(16 11 31 / 29%) !important;
+  & .dream-hero-catch {
+    grid-area: poem;
+    place-self: center;
+    width: auto;
+    height: max-content;
+    margin: 0;
+    writing-mode: vertical-rl;
+    font-size: clamp(20px, 2.25vw, 35px);
+    font-weight: 500;
+    line-height: 1.65;
+    letter-spacing: 0.12em;
+    text-align: start;
   }
 
-  & .dream-poster-hud-step[data-dream-optics="ready"] > button:is(:hover, :focus-visible) {
-    background: rgb(28 18 44 / 42%) !important;
-  }
-
-  /* Use the lacquer's ivory line work instead of platform emoji arrows. */
-  & .dream-poster-hud-step > button > span {
-    font-size: 0 !important;
-  }
-
-  & .dream-poster-hud-step > button > span::before {
-    content: "";
+  & .dream-hero-catch > span {
     display: block;
-    width: 7px;
-    height: 7px;
-    border-top: 1.5px solid currentColor;
-    border-right: 1.5px solid currentColor;
-    transform: translateX(-1px) rotate(45deg);
+    white-space: nowrap;
   }
 
-  & .dream-poster-hud-step > button:first-of-type > span::before {
-    transform: translateX(1px) rotate(-135deg);
+  & .dream-hero-catch > span:last-child {
+    padding-inline-start: 3.6em;
+    color: #f4ca99;
   }
 
-  & .dream-poster-hud-step > button:focus-visible {
-    outline: 2px solid #fff0c8;
-    outline-offset: -4px;
+  & .dream-hero-actions {
+    grid-area: doors;
+    margin-block-start: clamp(16px, 2vw, 32px);
   }
 
-  & .dream-poster-hud-step > button:active {
-    transform: scale(0.95);
+  & .dream-hero-actions a {
+    min-width: 0;
+    padding-inline: clamp(10px, 1.45vw, 22px);
+    border: 0;
+    border-radius: 3px;
+    background: #392536;
+    box-shadow: none;
+    text-shadow: none;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  html[data-button-style="liquid"]
-    main.dream-page.dream-page.dream-image-cinema
-    .dream-poster-hud-step
-    > button {
-    transition: none;
-    transform: none;
+  & .dream-hero-actions a:not(:focus-visible) {
+    outline: none;
   }
-}
 
-html[data-button-style="liquid"][data-glass-variant="tinted"]
-  main.dream-page.dream-page.dream-image-cinema {
-  & .dream-poster-hud-step > .dream-poster-optics {
-    opacity: 0.6;
+  & .dream-hero-actions a.dream-cinema-primary {
+    color: #2b1420;
+    background: #f0d6a8;
+    box-shadow: none;
   }
-}
 
-@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  html[data-button-style="liquid"]:is([data-glass-variant], :not([data-glass-variant]))
-    main.dream-page.dream-page.dream-image-cinema {
-    & :is(.dream-hero-actions a, .dream-chapter-nav) {
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
+  & .dream-hero-actions a.dream-cinema-primary > span {
+    color: inherit;
+  }
+
+  & .dream-hero-footer {
+    grid-area: foot;
+    margin-block-start: clamp(10px, 1.4vw, 24px);
+    border: 0;
+  }
+
+  /* The earlier band reserved a fixed height. The sequel wraps to three
+     lines on a 320px screen, and to just one on a wide screen. */
+  & .dream-hero-footer .dream-hero-obi {
+    align-self: center;
+    height: auto;
+    line-height: 1.6;
+    text-wrap: balance;
+    box-shadow: none;
+  }
+
+  /* WebKit otherwise leaves the opening quote at the end of the previous line. */
+  & .dream-hero-obi > span {
+    display: inline-block;
+    max-width: 100%;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    vertical-align: top;
+  }
+
+  @media (min-width: 801px) and (max-width: 1150px) {
+    & > .dream-hero-copy {
+      padding-block: 12px;
     }
 
-    & .dream-poster-hud-step > button {
-      background: #201329;
+    & .dream-hero-actions {
+      margin-block-start: 12px;
+    }
+
+    & .dream-hero-footer {
+      gap: 6px;
+      margin-block-start: 10px;
+    }
+  }
+
+  @media (max-width: 800px) {
+    & > .dream-hero-copy {
+      width: min(100%, 520px);
+      justify-self: center;
+      padding: clamp(16px, 4.3vw, 24px);
+    }
+
+    & .dream-hero-catch {
+      font-size: clamp(18px, 5vw, 26px);
+    }
+
+    & .dream-title-logo {
+      max-width: 242px;
+    }
+  }
+
+  @media (max-width: 374px), (min-width: 801px) and (max-width: 960px) {
+    & > .dream-hero-copy {
+      padding: 12px;
+    }
+
+    & .dream-hero-billing {
+      margin-block-start: 6px;
+      letter-spacing: 0;
+    }
+
+    & .dream-hero-actions {
+      gap: 8px;
+      margin-block-start: 12px;
+    }
+
+    & .dream-hero-actions a {
+      gap: 3px;
+      padding-inline: 8px;
+    }
+
+    & .dream-hero-actions a > span {
+      font-size: 13px;
+      letter-spacing: 0.015em;
+    }
+  }
+}
+
+/* Both ends of the picture selection remain ordinary fragment links. */
+html[data-family="dream"] main#top.dream-page.dream-image-cinema #posters {
+  & .dream-poster-exits {
+    display: flex;
+    justify-content: center;
+    gap: clamp(16px, 6vw, 80px);
+    margin-block-start: clamp(12px, 2.6vw, 36px);
+  }
+
+  & .dream-poster-exits a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7em;
+    min-height: 48px;
+    color: var(--dc-ink);
+    font-size: clamp(14px, 1.15vw, 17px);
+    letter-spacing: 0.06em;
+    text-decoration: none;
+  }
+
+  & .dream-poster-exits span {
+    color: var(--dc-gold);
+  }
+}
+
+/* The first chapter stays one action away even when the optional room
+   cannot load. The adjacent register follows reading order. */
+html[data-family="dream"] main#top.dream-page.dream-image-cinema #cases {
+  & .dream-reading-doors {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: clamp(18px, 3vw, 50px);
+    margin-block: clamp(24px, 3vw, 40px);
+  }
+
+  & .dream-reading-doors .dream-reading-entry#dream-reading-room-entry {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(16px, 1.8vw, 28px) 8px;
+    padding: clamp(18px, 2.25vw, 34px);
+    border: 0;
+    background: linear-gradient(115deg, #342031, #241927);
+    box-shadow: none;
+
+    & > :is(div, p) {
+      grid-column: 1 / -1;
+    }
+
+    & h3 {
+      text-shadow: none;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+    }
+
+    & :is(.dream-reading-start, button) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.25em;
+      width: 100%;
+      min-height: 50px;
+      min-width: 0;
+      padding: 10px 6px;
+      border: 0;
+      border-radius: 3px;
+      box-shadow: none;
+      font: 700 clamp(13px, 1.05vw, 15px) / 1.6 var(--ts-display, serif);
+      letter-spacing: 0.025em;
+      text-decoration: none;
+    }
+
+    /* The programme's reading links share light ink. Keep its dark
+       field separate from the light ticket for the modal. */
+    & .dream-reading-start {
+      background: #672b40;
+      color: #fcf5e6;
+    }
+
+    & button {
+      background: #eed3a5;
+      color: #291722;
+    }
+  }
+
+  & .dream-reading-crosslinks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(14px, 2vw, 30px);
+  }
+
+  & .dream-reading-crosslinks a {
+    min-width: 0;
+    min-height: 50px;
+    padding: 8px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #f6e8d3;
+    font: 500 clamp(14px, 1.15vw, 17px) / 1.65 var(--ts-display, serif);
+    letter-spacing: 0.025em;
+    text-wrap: balance;
+    line-break: strict;
+  }
+
+  & .dream-reading-crosslinks a[href="#posters"]::after {
+    rotate: -135deg;
+  }
+
+  & .dream-reader-support {
+    border: 0;
+    background: #191420;
+    box-shadow: none;
+  }
+
+  & .dream-reader-index#dream-chapter-index {
+    border: 0;
+    background: #1e1622;
+  }
+
+  & .dream-story-case-body {
+    padding-block: clamp(28px, 4.4vw, 64px);
+    background: #17131d;
+  }
+
+  & .dream-story-case-body > h3 {
+    max-inline-size: 30em;
+    padding: 0;
+    margin-block: 0 1.5em;
+    border: 0;
+    box-shadow: none;
+    text-wrap: balance;
+    text-align: center;
+  }
+
+  & .dream-reader-footer {
+    border: 0;
+    padding-block-start: 0;
+  }
+
+  & .dream-reader-pagination > a:not(.dream-reader-return) {
+    border: 0;
+    border-radius: 3px;
+    color: var(--dc-ink);
+    background: #2d2130;
+    box-shadow: none;
+    text-wrap: balance;
+  }
+
+  & .dream-reader-pagination > a:last-child {
+    color: #fff1d8;
+    background: #582535;
+  }
+
+  @media (max-width: 960px) {
+    & .dream-reading-doors {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    & .dream-reading-doors .dream-reading-entry#dream-reading-room-entry {
+      padding-inline: 10px;
+
+      & :is(.dream-reading-start, button) {
+        gap: 2px;
+        padding-inline: 3px;
+        letter-spacing: normal;
+      }
+    }
+
+    & .dream-reading-crosslinks a {
+      font-size: 13px;
+    }
+
+    & .dream-reader-pagination > a[href="#posters"] {
+      font-size: 14px;
+      letter-spacing: normal;
+    }
+
+    & .dream-reader-pagination > span:first-child + .dream-reader-return + a {
+      grid-column: 1 / -1;
+      text-align: center;
+    }
+  }
+}
+
+@media (hover: hover) {
+  html[data-family="dream"] main#top.dream-page.dream-image-cinema
+    :is(#posters, #cases, #dream-cover)
+    :is(.dream-poster-exits a, .dream-reading-start, .dream-reading-crosslinks a, .dream-hero-actions a):hover {
+    text-decoration: underline;
+    text-underline-offset: 0.32em;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="dream"] main#top.dream-page.dream-image-cinema {
+    & #dream-cover .dream-hero-catch > span {
+      color: CanvasText;
+      -webkit-text-fill-color: CanvasText;
+    }
+
+    & :is(#posters, #cases, #dream-cover) a {
+      text-decoration: underline;
+    }
+
+    & #cases .dream-reading-doors #dream-reading-room-entry button {
+      outline: 1px solid ButtonText;
+      outline-offset: -2px;
     }
   }
 }

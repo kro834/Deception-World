@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { menuGated } from "./helpers/menu-gate.mjs";
 
 /* Dream stage (2026-10-02): src/styles-dream-stage.css, linked after the
    arrival sheet and before the cinematic skin. It clips <body> so the
@@ -78,8 +79,11 @@ const { rules, keyframes } = parse(stage);
 const declaration = (body, property) =>
   body.match(new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+)`))?.[1].trim();
 
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
+// The body clip below keeps the root flag: it is the scroll lock's partner.
 const FULL_GATE =
-  'html:not([data-world-effects="economy"]):not([data-side-menu-open]):not([data-loading]):not([data-dialog-open]) .dream-page.dream-page';
+  'html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open]) .dream-page.dream-page';
 
 test("the stage sheet loads after the arrival sheet and inside the primary Dream bundle", () => {
   const cascade = read("src/styles-dream-route.css");
@@ -137,7 +141,7 @@ test("scroll-linked motion is named, fully gated, and animates transform and opa
       // motion gate it, the dialog flag cannot.
       assert.match(selector, /^html:not\(\[data-world-effects="economy"\]\) \.dream-page\.dream-page/);
     } else {
-      assert.ok(selector.startsWith(FULL_GATE), selector);
+      assert.ok(selector.startsWith(FULL_GATE) && menuGated(selector), selector);
     }
     // Each animation layer pairs with its own timeline layer; ts-settle is
     // the Taisho sheet's finite settle, kept beside the drift.
@@ -166,7 +170,11 @@ test("scroll-linked motion is named, fully gated, and animates transform and opa
       assert.ok(["opacity", "translate", "scale", "rotate"].includes(property), `${name}: ${property}`);
     }
   }
-  assert.match(stage, /\.dream-footer-end \{\s*animation-name: ts-stamp;/);
+  // Owner 2026-12-17 (O5): with its menu gate on the element.
+  assert.match(
+    stage,
+    /\.dream-footer-end:not\(\[inert\], \[inert\] \*\) \{\s*animation-name: ts-stamp;/,
+  );
   // Nothing loops, and the finite file opening is at rest within 1.2s.
   assert.doesNotMatch(stage, /infinite|animation-iteration-count/);
   for (const [, duration, delay] of stage.matchAll(/animation:\s*[\w-]+\s+(\d+)ms[^;]*?\s(\d+)ms/g)) {
@@ -176,7 +184,9 @@ test("scroll-linked motion is named, fully gated, and animates transform and opa
 });
 
 test("the one-sheet keeps its finite settle beside the drift, and the copy block never moves", () => {
-  const art = rules.find(({ selector }) => selector === `${FULL_GATE} .dream-hero-art`);
+  const art = rules.find(
+    ({ selector }) => selector === `${FULL_GATE} .dream-hero-art:not([inert], [inert] *)`,
+  );
   assert.ok(art);
   assert.match(art.body, /animation: ts-settle 9s cubic-bezier\(0\.25, 0\.1, 0\.25, 1\) both, ts-stage-art linear both;/);
   assert.match(art.body, /animation-timeline: auto, --ts-stage;/);

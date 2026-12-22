@@ -213,6 +213,49 @@ export const GALLERY_TOURS: readonly GalleryTour[] = [
 
 const toursById = new Map(GALLERY_TOURS.map((tour) => [tour.id, tour]));
 const artworksById = new Map(GALLERY_ARTWORKS.map((artwork) => [artwork.id, artwork]));
+const coverIds = new Set(GALLERY_TOURS.map((tour) => tour.coverId));
+
+/** Printed from the largest existing gallery file, only for the five tour covers. */
+export function tourCoverPrints(id: string) {
+  const work = artworksById.get(id);
+  if (!work || !coverIds.has(id)) return [];
+  // The default also appears before a returning visitor's position is read.
+  const widths = id === GALLERY_TOURS[0].coverId ? [640, 704] : [704];
+  return widths
+    .filter((width) => width < work.width)
+    .map((width) => ({ path: `/gallery/tours/${id}-${width}.webp`, width }));
+}
+
+// Include the mats and page gutters. A cover can occur in both frames: give
+// both copies the larger slot from the start, even when a saved visit replaces
+// the default opening. The course and introduction stack at 760/800px.
+export function tourFrameSources(work: GalleryArtwork, openingId: string | undefined) {
+  const prints = tourCoverPrints(work.id);
+  if (!prints.length) {
+    // A resumed work that is not a cover only appears in the opening mat.
+    const aspect = work.width / work.height;
+    const single = Math.ceil(460 * aspect) + 2;
+    const double = Math.min(478, Math.ceil(540 * aspect) + 2);
+    return {
+      sizes: `(max-width: 360px) calc(100vw - 88px), (max-width: 600px) min(calc(100vw - 96px), ${single}px), (max-width: 800px) min(calc(100vw - 140px), ${single}px), min(38vw, ${double}px)`,
+      srcSet: work.srcSet,
+    };
+  }
+  const shared = work.id === GALLERY_TOURS[0].coverId || work.id === openingId;
+  const wide = Math.min(568, Math.ceil(540 * work.width / work.height) + 2);
+  const choices = work.srcSet.split(", ");
+  choices.splice(-1, 0, ...prints.map(({ path, width }) => `${path} ${width}w`));
+  return {
+    sizes: [
+      "(max-width: 360px) calc(100vw - 74px)",
+      "(max-width: 640px) calc(100vw - 82px)",
+      "(max-width: 760px) calc(92vw - 52px)",
+      ...(shared ? ["(max-width: 800px) calc(92vw - 118px)"] : []),
+      `min(42vw, ${wide}px)`,
+    ].join(", "),
+    srcSet: choices.join(", "),
+  };
+}
 
 export function getGalleryTour(id: unknown): GalleryTour | undefined {
   return typeof id === "string" ? toursById.get(id) : undefined;

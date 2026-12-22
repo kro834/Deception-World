@@ -21,6 +21,8 @@ type Wall = {
   /** Measure the plan is judged at, and the narrowest one it serves, in CSS pixels. */
   measure: number;
   narrow: number;
+  /** Narrowest print beside others at that narrowest measure. */
+  tile: number;
   /** Space between columns and between rows. */
   gap: number;
   row: number;
@@ -29,7 +31,7 @@ type Wall = {
   /** Comfortable height of a group: above `low`, below `tall`. */
   low: number;
   tall: number;
-  /** A group fills the wall up to this height, and only then stops short of its right edge. */
+  /** A group fills the wall up to this height, and only then stops short of it. */
   cap: number;
   /** A landscape may share its row. On a phone that would leave half its scene. */
   shared: boolean;
@@ -45,17 +47,17 @@ type Wall = {
 export const GALLERY_RAIL = 44;
 
 /**
- * The narrowest print beside others: its rail holds the number, the comment
- * and the heart. A window at the narrow end of a wall may go a little under,
- * where the number still clears the comment's icon.
+ * The narrowest print beside others: its rail holds the number, the magnifier,
+ * the comment and the heart. Below `snug` at the narrow end of a wall the
+ * rail tightens (styles-gallery-wall.css), so a wider print is preferred.
  */
-export const GALLERY_TILE = { usual: 100, narrow: 79 };
+export const GALLERY_TILE = { usual: 100, snug: 120 };
 
 // styles-gallery-wall.css uses the phone wall up to 540px, the tablet's to 1020px.
 export const GALLERY_WALLS = {
-  phone: { measure: 358, narrow: 288, gap: 12, row: 12, size: 236, low: 150, tall: 480, cap: 720, shared: false, pace: 0.5, stack: 1.2, most: 3, columns: 2 },
-  tablet: { measure: 764, narrow: 501, gap: 16, row: 18, size: 340, low: 200, tall: 560, cap: 680, shared: true, pace: 0.3, stack: 0.35, most: 5, columns: 5 },
-  desktop: { measure: 1320, narrow: 920, gap: 22, row: 26, size: 430, low: 260, tall: 660, cap: 740, shared: true, pace: 0.3, stack: 0.35, most: 6, columns: 6 },
+  phone: { measure: 366, narrow: 288, tile: 108, gap: 12, row: 12, size: 236, low: 150, tall: 480, cap: 720, shared: false, pace: 0.5, stack: 1.2, most: 3, columns: 2 },
+  tablet: { measure: 771, narrow: 501, tile: 79, gap: 16, row: 18, size: 340, low: 200, tall: 560, cap: 684, shared: true, pace: 0.3, stack: 0.35, most: 5, columns: 5 },
+  desktop: { measure: 1320, narrow: 920, tile: 79, gap: 22, row: 26, size: 430, low: 260, tall: 660, cap: 740, shared: true, pace: 0.3, stack: 0.35, most: 6, columns: 6 },
 } satisfies Record<string, Wall>;
 
 export type GalleryWall = keyof typeof GALLERY_WALLS;
@@ -126,7 +128,7 @@ const ratioOf = (work: HangWork) => Number((work.width / work.height).toFixed(3)
  * stack, so its width is linear in the measure: `share * measure + shift`.
  *
  * One rule for every group: it fills the wall unless that makes it clearly
- * taller than the cap. Then it stops at the cap and leaves the rest blank.
+ * taller than the cap. Then it stops at the cap, in the middle of the wall.
  */
 function solve(ratios: number[], start: number, shape: Shape, wall: Wall) {
   // Half a pixel stays free: sub-pixel rounding must never push the last print
@@ -178,7 +180,8 @@ function weigh(works: HangWork[], ratios: number[], start: number, shape: Shape,
   for (const [index, count] of shape.entries()) {
     const width = share[index] * wall.measure + shift[index];
     const least = share[index] * wall.narrow + shift[index];
-    if (!alone && (width < GALLERY_TILE.usual || least < GALLERY_TILE.narrow)) return null;
+    if (!alone && (width < GALLERY_TILE.usual || least < wall.tile)) return null;
+    if (!alone && least < GALLERY_TILE.snug) cost += ((GALLERY_TILE.snug - least) / 20) ** 2;
     painted += width;
     for (const end = at + count; at < end; at++) {
       const landscape = ratios[at] >= 1.2;
@@ -189,7 +192,7 @@ function weigh(works: HangWork[], ratios: number[], start: number, shape: Shape,
       // A small print costs more than a large one: the art leads.
       cost += side < 0 ? 2.25 * side * side : side * side;
       // A small upload should not be blown up where another place will do.
-      if (width > works[at].width) cost += 4 * Math.log(width / works[at].width) ** 2;
+      if (width > works[at].width) cost += 1 + 4 * Math.log(width / works[at].width) ** 2;
     }
     if (count === 2) cost -= wall.stack;
   }
@@ -266,13 +269,13 @@ export function hangGallery(works: HangWork[], density: GalleryDensity): CSSProp
         }
         at += count;
       }
-      // The next group must not move up beside one that stops short.
-      if (short && group.end < works.length) {
+      // A group that stops short hangs in the middle, with the blank wall shared
+      // between its sides; the next group must not move up beside it.
+      if (short) {
         const sum = (values: number[]) => values.reduce((all, value) => all + value, 0);
-        styles[group.end - 1][`--hang-${name}-end`] = length(
-          1 - sum(share),
-          -sum(shift) - (group.shape.length - 1) * wall.gap,
-        );
+        const side = length((1 - sum(share)) / 2, (-sum(shift) - (group.shape.length - 1) * wall.gap) / 2);
+        styles[group.start][`--hang-${name}-x`] = side;
+        if (group.end < works.length) styles[group.end - 1][`--hang-${name}-end`] = side;
       }
     }
   }

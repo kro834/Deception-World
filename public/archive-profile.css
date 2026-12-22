@@ -572,19 +572,32 @@ html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm
   max-width: 360px !important;
 }
 
+/* The Realm swap carries each form's channel color to its new side. */
+html[data-embedded-archive] .archive-versus-profile :is(.avp-side, .archive-versus-profile__legend li)[data-side="a"],
+html[data-embedded-archive] #realm--saga-form-compare-ios.is-color-swapped .archive-versus-profile :is(.avp-side, .archive-versus-profile__legend li)[data-side="b"] {
+  --avp-channel-color: var(--saga-cyan, #7ae8ff);
+  --avp-channel-rgb: var(--saga-cyan-rgb, 122 232 255);
+}
+
+html[data-embedded-archive] .archive-versus-profile :is(.avp-side, .archive-versus-profile__legend li)[data-side="b"],
+html[data-embedded-archive] #realm--saga-form-compare-ios.is-color-swapped .archive-versus-profile :is(.avp-side, .archive-versus-profile__legend li)[data-side="a"] {
+  --avp-channel-color: var(--saga-violet, #a48bff);
+  --avp-channel-rgb: var(--saga-violet-rgb, 164 139 255);
+}
+
 html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5) .archive-versus-profile .avp-side .ap-shape {
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
 html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5) .archive-versus-profile .avp-side[data-side="a"] .ap-shape {
-  fill: rgb(122 232 255 / 17%);
-  stroke: #7ae8ff;
+  fill: rgb(var(--avp-channel-rgb) / 17%);
+  stroke: var(--avp-channel-color);
 }
 
 html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5) .archive-versus-profile .avp-side[data-side="b"] .ap-shape {
-  fill: rgb(164 139 255 / 17%);
-  stroke: #a48bff;
+  fill: rgb(var(--avp-channel-rgb) / 17%);
+  stroke: var(--avp-channel-color);
   stroke-dasharray: 6 3;
 }
 
@@ -595,13 +608,13 @@ html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm
 
 html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5) .archive-versus-profile .avp-side[data-side="a"] .ap-mark {
   fill: #f4fbff;
-  stroke: #7ae8ff;
+  stroke: var(--avp-channel-color);
   stroke-width: 1.6;
 }
 
 html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5) .archive-versus-profile .avp-side[data-side="b"] .ap-mark {
   fill: #02050a;
-  stroke: #a48bff;
+  stroke: var(--avp-channel-color);
   stroke-width: 2;
 }
 
@@ -644,23 +657,18 @@ html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm
   height: 24px !important;
   font: 400 12px/1 var(--ar-hud) !important;
   color: #02050a !important;
-  background: #7ae8ff !important;
-}
-
-html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5) .archive-versus-profile__legend li[data-side="b"] b {
-  background: #a48bff !important;
+  background: var(--avp-channel-color) !important;
 }
 
 html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5) .archive-versus-profile__swatch {
   display: inline-block !important;
   flex: 0 0 22px !important;
   height: 0 !important;
-  border-top: 3px solid #7ae8ff !important;
+  border-top: 3px solid var(--avp-channel-color) !important;
 }
 
 html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5) .archive-versus-profile__legend li[data-side="b"] .archive-versus-profile__swatch {
   border-top-style: dashed !important;
-  border-top-color: #a48bff !important;
 }
 
 html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5) .archive-versus-profile__legend span {

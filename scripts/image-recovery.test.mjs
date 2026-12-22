@@ -67,28 +67,46 @@ function fakeRoot(images = []) {
 
 function fakeView({ onLine = true } = {}) {
   const timers = new Map();
-  const online = new Set();
+  const listeners = new Map(["online", "focus", "pageshow"].map((type) => [type, new Set()]));
+  const visibility = new Set();
   let id = 0;
   return {
     navigator: { onLine },
     location: { origin: ORIGIN },
+    document: {
+      hidden: false,
+      addEventListener(type, listener) {
+        assert.equal(type, "visibilitychange");
+        visibility.add(listener);
+      },
+      removeEventListener(type, listener) {
+        assert.equal(type, "visibilitychange");
+        visibility.delete(listener);
+      },
+    },
     timers,
-    online,
+    online: listeners.get("online"),
+    listenerCounts: () => [...listeners.values(), visibility].map((registered) => registered.size),
     setTimeout(callback, delay) {
       timers.set(++id, { callback, delay });
       return id;
     },
     clearTimeout: (timer) => timers.delete(timer),
-    addEventListener: (type, listener) => type === "online" && online.add(listener),
-    removeEventListener: (type, listener) => type === "online" && online.delete(listener),
+    addEventListener: (type, listener) => listeners.get(type).add(listener),
+    removeEventListener: (type, listener) => listeners.get(type).delete(listener),
     runTimers() {
       for (const [timer, { callback }] of [...timers]) {
         timers.delete(timer);
         callback();
       }
     },
+    dispatch(type) {
+      const registered = type === "visibilitychange" ? visibility : listeners.get(type);
+      for (const listener of [...registered]) listener();
+    },
     goOnline() {
-      for (const listener of [...online]) listener();
+      this.navigator.onLine = true;
+      this.dispatch("online");
     },
   };
 }
@@ -143,6 +161,126 @@ test("an offline failure waits for the network to come back", () => {
   view.goOnline();
   assert.equal(image.getAttribute("src"), "/cover.webp?retry=1");
   assert.equal(view.online.size, 0);
+});
+
+test("offline retries release removed frames before reconnecting, preserving newly attached ones", () => {
+  const view = fakeView({ onLine: false });
+  const root = fakeRoot();
+  let active = false;
+  let notify;
+  class Observer {
+    constructor(callback) {
+      notify = callback;
+    }
+    observe(target, options) {
+      assert.equal(target, root);
+      assert.deepEqual(options, { childList: true, subtree: true });
+      active = true;
+    }
+    disconnect() {
+      active = false;
+    }
+  }
+  root.ownerDocument = { defaultView: { MutationObserver: Observer } };
+  const cleanup = watchImageRecovery(root, "img", view);
+  assert.equal(active, false, "a healthy page has no extra observer");
+  const current = fakeImage({ src: "/now.webp" });
+  root.fail(current);
+  for (let i = 0; i < 10; i++) {
+    const previous = fakeImage({ src: "/old.webp" });
+    root.fail(previous);
+    assert.equal(active, true);
+    previous.isConnected = false;
+    notify([{ removedNodes: [previous] }]);
+    assert.equal(view.online.size, 1, "only the visible picture waits for connectivity");
+  }
+  notify([{ removedNodes: [current] }]);
+  assert.equal(view.online.size, 1, "a moved picture still belongs to the live document");
+  view.goOnline();
+  assert.equal(current.getAttribute("src"), "/now.webp?retry=1");
+  assert.equal(active, false);
+  assert.equal(view.online.size, 0);
+  view.navigator.onLine = false;
+  root.fail(fakeImage({ src: "/next.webp" }));
+  assert.equal(active, true);
+  cleanup();
+  assert.equal(active, false);
+  assert.equal(view.online.size, 0);
+});
+
+for (const signal of ["focus", "pageshow", "visibilitychange"]) {
+  test(`a visible page can recover through ${signal} after missing online`, () => {
+    const image = fakeImage({ src: "/cover.webp", complete: true });
+    const root = fakeRoot([image]);
+    const view = fakeView({ onLine: false });
+    const stop = watchImageRecovery(root, "img", view);
+    view.dispatch(signal);
+    assert.equal(image.getAttribute("src"), "/cover.webp", "still offline");
+
+    view.navigator.onLine = true;
+    view.document.hidden = true;
+    view.dispatch(signal);
+    assert.equal(image.getAttribute("src"), "/cover.webp", "still hidden");
+
+    view.document.hidden = false;
+    view.dispatch(signal);
+    assert.equal(image.getAttribute("src"), "/cover.webp?retry=1");
+    assert.deepEqual(view.listenerCounts(), [0, 0, 0, 0]);
+    stop();
+  });
+}
+
+test("offline images share one set of listeners and only the current broken image retries", () => {
+  const broken = fakeImage({ src: "/cover.webp" });
+  const replaced = fakeImage({ src: "/old.webp" });
+  const recovered = fakeImage({ src: "/recovered.webp", srcset: "/recovered-720.webp 720w" });
+  const detached = fakeImage({ src: "/detached.webp" });
+  broken.setAttribute("alt", "公式話の表紙");
+  const root = fakeRoot();
+  const view = fakeView({ onLine: false });
+  const stop = watchImageRecovery(root, "img", view);
+  for (const image of [broken, replaced, recovered, detached]) root.fail(image);
+  assert.deepEqual(view.listenerCounts(), [1, 1, 1, 1]);
+
+  replaced.setAttribute("src", "/new.webp");
+  replaced.currentSrc = ORIGIN + "/old.webp";
+  recovered.naturalWidth = 720;
+  detached.isConnected = false;
+  view.goOnline();
+  assert.equal(broken.getAttribute("src"), "/cover.webp?retry=1");
+  assert.equal(broken.getAttribute("alt"), "公式話の表紙");
+  assert.equal(replaced.getAttribute("src"), "/new.webp");
+  assert.equal(recovered.getAttribute("srcset"), "/recovered-720.webp 720w");
+  assert.equal(detached.getAttribute("src"), "/detached.webp");
+
+  root.fail(broken);
+  view.dispatch("pageshow");
+  assert.equal(broken.getAttribute("src"), "/cover.webp?retry=1");
+  assert.equal(view.timers.size, 0);
+  assert.deepEqual(view.listenerCounts(), [0, 0, 0, 0]);
+  stop();
+});
+
+test("leaving the page releases offline waits as well as delayed retries", () => {
+  const offline = fakeImage({ src: "/offline.webp" });
+  const delayed = fakeImage({ src: "/delayed.webp" });
+  const root = fakeRoot();
+  const view = fakeView({ onLine: false });
+  const stop = watchImageRecovery(root, "img", view);
+  root.fail(offline);
+  view.navigator.onLine = true;
+  root.fail(delayed);
+  assert.equal(view.timers.size, 1);
+  assert.deepEqual(view.listenerCounts(), [1, 1, 1, 1]);
+
+  stop();
+  assert.equal(root.listening, 0);
+  assert.deepEqual(view.listenerCounts(), [0, 0, 0, 0]);
+  assert.equal(view.timers.size, 0);
+  view.dispatch("visibilitychange");
+  view.runTimers();
+  assert.equal(offline.getAttribute("src"), "/offline.webp");
+  assert.equal(delayed.getAttribute("src"), "/delayed.webp");
 });
 
 test("a new responsive choice cancels the smaller candidate's stale retry", () => {
@@ -403,9 +541,12 @@ test("the dossier, episode and exhibition pictures are under recovery", () => {
   const shelf = read("src/components/exhibition/exhibition-artwork-browser.tsx");
   assert.match(shelf, /useImageRecovery\(shelfRef\)/);
   assert.match(shelf, /ref=\{shelfRef\}\s+className="exhibition-shelf"/);
+  const finalStage = read("src/components/final-stage/final-stage.tsx");
+  assert.match(finalStage, /useLayoutEffect\(\(\) => \{\s*const region = royalArmourRef\.current;\s*if \(!royalOpen \|\| !region\) return;\s*return watchImageRecovery\(region, "img", window\);\s*\}, \[royalOpen\]\)/);
+  assert.match(finalStage, /useEffect\(\(\) => \{\s*if \(!royalOpen\) return;\s*return watchRemovedImages\(royalArmourRef\.current\);\s*\}, \[royalOpen\]\)/);
+  assert.match(finalStage, /ref=\{royalArmourRef\}\s+id="fst-royal-armour"[^>]*>\s*<SubHeading[^>]*>\s*\{royalOpen && \(\s*<RoyalExhibitLoader/);
   const exhibit = read("src/components/final-stage/royal-exhibit.tsx");
-  assert.match(exhibit, /useImageRecovery\(lensesRef\)/);
-  assert.match(exhibit, /ref=\{lensesRef\}\s+className=\{compare \? "rr-exhibit-lenses/);
+  assert.doesNotMatch(exhibit, /(?:use|watch)ImageRecovery\s*\(/, "the exhibit region already covers its lenses");
   // The original in the exhibition room keeps its own message and button.
   const room = read("src/routes/exhibition.tsx");
   assert.doesNotMatch(room, /useImageRecovery/);

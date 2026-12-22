@@ -240,8 +240,14 @@ for (const form of ["max", "ultra"]) {
     figure(480, 87).then((webp) => writeFile(output + armor + "-small.webp", webp)),
   ]);
 }
-await sharp(source + "max-portrait.png")
-  .extract({ left: 62, top: 32, width: 990, height: 610 })
-  .resize(480)
-  .webp({ quality: 85 })
-  .toFile(output + "menu.webp");
+// The side menu's crop: 480 for its tile; 720 because the menu's phone
+// cover draws it up to about 620 device pixels wide (2026-12-17).
+for (const [width, name] of [
+  [480, "menu.webp"],
+  [720, "menu-720.webp"],
+])
+  await sharp(source + "max-portrait.png")
+    .extract({ left: 62, top: 32, width: 990, height: 610 })
+    .resize(width)
+    .webp({ quality: 85 })
+    .toFile(output + name);

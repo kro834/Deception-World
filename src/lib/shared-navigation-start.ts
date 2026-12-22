@@ -90,7 +90,11 @@ export function createNavigationStart(
         : controller;
       if (gate === undefined || request !== revision || window.location.href !== from) return;
       if (!gate) {
-        window.location.assign(href);
+        // Match the controller's in-page search preservation. A fragment
+        // alone keeps the current guide and the original query encoding.
+        const here = window.location;
+        const local = options.hash && !options.search && options.to === here.pathname && here.search;
+        here.assign(local ? `#${options.hash}` : href);
         return;
       }
       if (source) {

@@ -1,588 +1,17 @@
 /* ================================================================
-   /gallery, 2026-12-17: the art leads.
-   The featured stage and the collection wall, linked after the older gallery
-   sheets (styles-gallery-stage.css) and raised over them with the same
-   :not(#p2#p2#p2#p2) the stage already used.
+   /gallery, 2026-12-17: the collection wall.
+   Linked after the older gallery sheets (styles-gallery-stage.css) and raised
+   over them with the same :not(#p2#p2#p2#p2). The featured stage above the
+   wall is in styles-command-gallery.css.
 
-   One grammar for both: a print is shown whole, edge to edge, with nothing on
-   top of it. Under it runs one rail: the number on the left, the actions on
-   the right, 44px or more to the finger.
+   A print is shown whole, edge to edge, with nothing on top of it. Under it
+   runs one rail: the number and magnifier on the left, the actions on the
+   right, 44px to the finger.
 
    src/components/gallery/gallery-hang.ts plans the wall and sends each print's
    width and the gaps as custom properties. The 44px rail and the three widths
    below are the ones it plans with: change both together.
    ================================================================ */
-
-/* ---------------------------------------------------------------
-   1. The entrance: the two pills stand on one line.
-   --------------------------------------------------------------- */
-
-html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
-  & .gallery-intro.gallery-artwork-intro {
-    padding-block: clamp(18px, 2.2vw, 30px) 0;
-  }
-
-  & .gallery-screening-heading {
-    margin-bottom: clamp(14px, 1.6vw, 22px);
-  }
-
-  & .gallery-screening-nav > a {
-    margin: 0;
-  }
-
-  /* The stage is followed by the wall at once. */
-  & .gallery-collection {
-    padding-top: 0;
-  }
-
-  & .gallery-collection > .ring-divider {
-    margin-top: 4px;
-  }
-}
-
-@media (min-width: 1100px) {
-  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-screening-heading {
-    padding-bottom: 18px;
-
-    & .gallery-intro-copy {
-      display: flex;
-      align-items: baseline;
-      gap: 30px;
-    }
-
-    & h1 {
-      flex: none;
-      margin: 0;
-    }
-  }
-}
-
-/* ---------------------------------------------------------------
-   2. The featured stage.
-   --------------------------------------------------------------- */
-
-html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-artwork-intro {
-  & .artwork-stage {
-    /* The print's window, the rail under it, and the gutter of the rest. */
-    --stage-window: 68svh;
-    --stage-rail: 64px;
-    --stage-edge: 0px;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 0 10px;
-    min-height: 0;
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    border-radius: 0 !important;
-    background: none;
-    box-shadow: none;
-    perspective: none;
-  }
-
-  /* The stage places the parts itself, so their wrappers draw nothing. The
-     reading and focus order is still the DOM's. */
-  & :is(
-    .artwork-stage__visual,
-    .artwork-stage[data-format] .artwork-stage__information,
-    .gallery-feature,
-    .gallery-feature-settings,
-    .gallery-feature-personal
-  ) {
-    display: contents;
-  }
-
-  & .artwork-stage .artwork-stage__aperture {
-    box-sizing: content-box;
-    grid-area: 1 / 1 / 2 / -1;
-    /* Definite: from an auto width WebKit narrows the window to the print's
-       ratio when the height limit applies. */
-    width: 100%;
-    height: auto;
-    max-height: var(--stage-window);
-    aspect-ratio: var(--gallery-feature-ratio, 1.5);
-    padding: 0 0 var(--stage-rail);
-    overflow: hidden;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  /* A work of another shape than its window stands in its own light. */
-  & .artwork-stage .artwork-stage__aperture::before {
-    position: absolute;
-    z-index: 0;
-    inset: -70px -70px calc(var(--stage-rail) - 70px);
-    border-radius: 0;
-    background: var(--gallery-feature-bleed, none) center / cover no-repeat #05080f;
-    filter: blur(34px) saturate(1.25) brightness(0.5);
-    clip-path: inset(70px);
-    content: "";
-    pointer-events: none;
-  }
-
-  & .artwork-stage .artwork-stage__image {
-    inset: 0 0 var(--stage-rail);
-    container-type: size;
-  }
-
-  & a.gallery-feature-open {
-    display: grid;
-    place-items: center;
-  }
-
-  /* The picture's own box is the print, so its edge and shadow are real. */
-  & .gallery-feature-open img {
-    width: min(100cqw, 100cqh * var(--gallery-feature-ratio));
-    height: auto;
-    max-height: none;
-    aspect-ratio: var(--gallery-feature-ratio);
-    border-radius: 0;
-    object-fit: contain;
-  }
-
-  & .gallery-feature-open:focus-visible {
-    outline: 2px solid #f7dfa8;
-    outline-offset: -3px;
-  }
-
-  /* コメント leaves the print for the right end of the rail. */
-  & .discussion-trigger--viewer {
-    inset-block-end: calc(-1 * var(--stage-rail));
-    inset-inline-end: var(--stage-edge);
-    block-size: var(--stage-rail);
-  }
-
-  & .discussion-trigger--viewer > span {
-    block-size: 44px;
-    padding-inline: 14px;
-    border-color: rgb(240 207 134 / 0.42);
-    background: rgb(13 22 37 / 0.9);
-    box-shadow: inset 0 1px 0 rgb(255 248 228 / 0.14);
-  }
-
-  /* The number and the title, on the same rail. The slot keeps its height
-     whatever it holds: a late title must not move the wall below. */
-  & .gallery-feature > figcaption {
-    position: relative;
-    z-index: 3;
-    box-sizing: border-box;
-    grid-area: 1 / 1 / 2 / -1;
-    align-self: end;
-    display: flex !important;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 14px;
-    height: var(--stage-rail);
-    min-height: var(--stage-rail);
-    max-height: var(--stage-rail);
-    margin: 0 calc(var(--stage-edge) + 134px) 0 var(--stage-edge);
-    padding: 0;
-    overflow: auto;
-    scrollbar-width: none;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    box-shadow: none;
-    color: #f6efdf;
-    font-family: var(--gallery-serif);
-    font-feature-settings: "palt" 1;
-    font-size: clamp(14px, 1.5vw, 20px);
-    line-height: 1.4;
-    text-shadow: none;
-  }
-
-  /* Centred on the rail; a title longer than the rail scrolls from its start
-     while the number stays. */
-  & .gallery-feature > figcaption > span:not(.gallery-ring-number) {
-    flex: 0 1 auto;
-    min-width: 0;
-    margin: auto 0;
-    padding: 4px 0;
-    overflow-wrap: anywhere;
-    text-align: start;
-  }
-
-  & .gallery-ring-number {
-    --ring-size: 50px;
-    position: sticky !important;
-    top: calc((var(--stage-rail) - var(--ring-size)) / 2);
-    flex: none;
-    font-family: var(--p2-figures);
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-  }
-
-  /* The filmstrip. Each number stands under its print, not on it. */
-  & .artwork-stage__controls {
-    grid-area: 2 / 1 / 3 / -1;
-    display: block;
-    width: auto;
-    margin: 4px var(--stage-edge) 0;
-  }
-
-  & .gallery-stage-controls {
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  & .gallery-stage-candidates {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: clamp(6px, 1vw, 10px);
-  }
-
-  & .gallery-stage-candidates > button {
-    position: relative;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) 20px;
-    gap: 0;
-    height: auto;
-    min-height: 64px;
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    border-radius: 4px !important;
-    outline: none;
-    background: none;
-    box-shadow: none !important;
-    color: #aeb9c8;
-  }
-
-  & .gallery-stage-candidates > button > img {
-    position: static;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    aspect-ratio: 4 / 3;
-    padding: 0;
-    border-radius: 3px;
-    background: #070b14;
-    object-fit: cover;
-    object-position: 50% 16%;
-    opacity: 0.72;
-    transition: opacity 180ms ease;
-  }
-
-  & .gallery-stage-candidates > button > span {
-    position: static;
-    align-self: end;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    color: inherit;
-    font-family: var(--p2-figures);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 16px;
-    letter-spacing: 0.06em;
-  }
-
-  /* The work on the stage: its print is lit and its number underlined. */
-  & .gallery-stage-candidates > button[aria-pressed="true"] {
-    outline: none;
-    background: none;
-    color: #f7e1b0;
-  }
-
-  & .gallery-stage-candidates > button[aria-pressed="true"] > img {
-    box-shadow:
-      0 0 0 2px #060a12,
-      0 0 0 3.5px #f0cf86;
-  }
-
-  & .gallery-stage-candidates > button:is([aria-pressed="true"], :hover, :focus-visible) > img {
-    opacity: 1;
-  }
-
-  & .gallery-stage-candidates > button:focus-visible {
-    outline: 2px solid #f7dfa8;
-    outline-offset: 4px;
-  }
-
-  /* The two actions side by side; the note sits with the button it explains. */
-  & .gallery-feature-personal > p {
-    grid-area: 3 / 1 / 4 / -1;
-    width: auto;
-    margin: 16px var(--stage-edge) 8px;
-    color: #c3ccd8;
-    font-size: 12.5px;
-    line-height: 20px;
-  }
-
-  & :is(.gallery-feature-save, .gallery-feature-reset, .exhibition-room-entry) {
-    box-sizing: border-box;
-    width: auto;
-    min-height: 48px;
-    margin: 0;
-    padding: 0 16px;
-    border-radius: 999px !important;
-    font-feature-settings: "palt" 1;
-    font-size: 14px;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
-  }
-
-  & .gallery-feature-save {
-    grid-area: 4 / 1 / 5 / 2;
-    margin-inline-start: var(--stage-edge);
-  }
-
-  & .exhibition-room-entry {
-    grid-area: 4 / 2 / 5 / 3;
-    margin-inline-end: var(--stage-edge);
-  }
-
-  /* A posted picture has no place in the 3D room: its save button takes the row. */
-  & .gallery-feature:not(:has(.exhibition-room-entry)) .gallery-feature-save {
-    grid-column: 1 / -1;
-    margin-inline-end: var(--stage-edge);
-  }
-
-  /* The result of saving, and the way back: one reserved line under the
-     actions, so neither moves the page when it appears. */
-  & .gallery-stage-feedback {
-    box-sizing: border-box;
-    grid-area: 5 / 1 / 6 / -1;
-    height: 48px;
-    min-height: 48px;
-    max-height: 48px;
-    margin: 0 var(--stage-edge);
-    padding: 6px 0 0;
-    overflow: auto;
-    scrollbar-width: none;
-    font-size: 12.5px;
-    line-height: 1.55;
-  }
-
-  & .gallery-feature:has(.gallery-feature-reset) .gallery-stage-feedback {
-    margin-inline-end: calc(var(--stage-edge) + 130px);
-  }
-
-  & .gallery-stage-feedback p {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-
-  & .gallery-feature-reset {
-    z-index: 1;
-    grid-area: 5 / 1 / 6 / -1;
-    justify-self: end;
-    min-height: 44px;
-    margin: 4px var(--stage-edge) 0;
-    padding: 0 4px;
-    font-size: 13px;
-  }
-}
-
-/* Phone: the print runs from edge to edge of the screen. */
-@media (max-width: 540px) {
-  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-artwork-intro {
-    & .artwork-stage {
-      --stage-window: 76svh;
-      --stage-rail: 60px;
-      /* The page's own gutter at this width. */
-      --stage-edge: 20px;
-      margin-inline: calc(-1 * var(--stage-edge));
-    }
-
-    & .gallery-stage-candidates > button > img {
-      aspect-ratio: 1;
-    }
-  }
-}
-
-@media (max-width: 400px) {
-  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-artwork-intro {
-    & .artwork-stage {
-      --stage-edge: 16px;
-    }
-
-    & :is(.gallery-feature-save, .exhibition-room-entry) {
-      gap: 7px;
-      padding-inline: 8px;
-      font-size: 13px;
-      letter-spacing: 0.02em;
-    }
-  }
-}
-
-/* From here up the note and the two actions share one line. */
-@media (min-width: 541px) {
-  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-artwork-intro {
-    & .artwork-stage {
-      grid-template-columns: minmax(0, 1fr) auto auto;
-    }
-
-    & .gallery-feature-personal > p {
-      grid-area: 3 / 1 / 4 / 2;
-      align-self: center;
-      margin: 14px 0 0;
-    }
-
-    & :is(.gallery-feature-save, .exhibition-room-entry) {
-      margin-top: 14px;
-      padding-inline: 24px;
-    }
-
-    & .gallery-feature-save {
-      grid-area: 3 / 2 / 4 / 3;
-    }
-
-    & .gallery-feature:not(:has(.exhibition-room-entry)) .gallery-feature-save {
-      grid-area: 3 / 2 / 4 / 3;
-    }
-
-    & .exhibition-room-entry {
-      grid-area: 3 / 3 / 4 / 4;
-    }
-
-    & :is(.gallery-stage-feedback, .gallery-feature-reset) {
-      grid-row: 4 / 5;
-    }
-
-    & .artwork-stage .artwork-stage__aperture::before {
-      clip-path: inset(70px round 6px);
-    }
-
-    & .gallery-feature-open img {
-      border-radius: 3px;
-      box-shadow:
-        0 0 0 1px rgb(240 207 134 / 0.34),
-        0 18px 50px -12px rgb(0 0 0 / 0.8);
-    }
-  }
-}
-
-/* Desktop: a wide window with the filmstrip standing beside it, and every
-   control on the single rail below. The window keeps its height, so the
-   filmstrip stays under the pointer while it is clicked through. */
-@media (min-width: 1100px) {
-  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-artwork-intro {
-    & .artwork-stage {
-      /* Tall enough to lead, low enough that the rail is on the first screen. */
-      --stage-window: clamp(360px, min(62svh, 100svh - 304px), 680px);
-      --stage-rail: 76px;
-      --stage-film: 132px;
-      grid-template-columns: minmax(0, 1fr) auto auto 116px var(--stage-film);
-      gap: 0 12px;
-    }
-
-    & .artwork-stage .artwork-stage__aperture {
-      grid-area: 1 / 1 / 2 / 5;
-      height: var(--stage-window);
-      aspect-ratio: auto;
-    }
-
-    & .artwork-stage__controls {
-      grid-area: 1 / 5 / 2 / 6;
-      align-self: start;
-      height: var(--stage-window);
-      margin: 0;
-    }
-
-    & :is(.gallery-stage-controls, .gallery-stage-candidates) {
-      height: 100%;
-    }
-
-    & .gallery-stage-candidates {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    & .gallery-stage-candidates > button > img {
-      aspect-ratio: auto;
-    }
-
-    & .gallery-feature > figcaption {
-      grid-area: 1 / 1 / 2 / 2;
-      margin: 0;
-    }
-
-    & .gallery-ring-number {
-      --ring-size: 56px;
-      font-size: 17px;
-    }
-
-    & .gallery-feature > figcaption > span:not(.gallery-ring-number) {
-      padding-inline-end: 16px;
-    }
-
-    & :is(.gallery-feature-save, .exhibition-room-entry) {
-      align-self: end;
-      margin: 0 0 calc((var(--stage-rail) - 48px) / 2);
-      padding-inline: 24px;
-    }
-
-    & .gallery-feature-save {
-      grid-area: 1 / 2 / 2 / 3;
-    }
-
-    & .gallery-feature:not(:has(.exhibition-room-entry)) .gallery-feature-save {
-      grid-area: 1 / 2 / 2 / 3;
-    }
-
-    & .exhibition-room-entry {
-      grid-area: 1 / 3 / 2 / 4;
-    }
-
-    & .discussion-trigger--viewer > span {
-      block-size: 48px;
-    }
-
-    & .gallery-feature-personal > p,
-    & .gallery-stage-feedback {
-      grid-area: 2 / 1 / 3 / 3;
-      justify-self: end;
-      margin: 0;
-      padding: 0;
-      text-align: right;
-    }
-
-    & .gallery-feature-personal > p {
-      line-height: 24px;
-    }
-
-    & .gallery-stage-feedback {
-      grid-row: 3;
-      height: 44px;
-      min-height: 44px;
-      max-height: 44px;
-    }
-
-    & .gallery-feature:has(.gallery-feature-reset) .gallery-stage-feedback {
-      margin: 0;
-    }
-
-    & .gallery-feature-reset {
-      grid-area: 2 / 3 / 4 / 4;
-      justify-self: stretch;
-      align-self: start;
-      margin: -6px 0 0;
-    }
-  }
-}
-
-html[data-world-effects="economy"]
-  body
-  .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2)
-  .gallery-artwork-intro
-  .artwork-stage
-  .artwork-stage__aperture::before {
-  background: linear-gradient(180deg, #0d1626, #060a12);
-  filter: none;
-}
-
-/* ---------------------------------------------------------------
-   3. The collection wall.
-   --------------------------------------------------------------- */
 
 html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
   & .gallery-grid {
@@ -613,44 +42,17 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
     animation-fill-mode: backwards;
   }
 
-  /* The print. */
+  /* The print, without a mat: its edge is the picture's own. */
   & .gallery-work-open {
     position: relative;
     display: block;
-    border-radius: 3px;
   }
 
-  & .gallery-work-open::before,
-  & .gallery-work-open::after {
-    display: none;
-  }
-
-  & .gallery-work-frame {
-    z-index: 1;
+  & .gallery-work-open .gallery-work-frame {
     padding: 0;
     border: 0;
+    /* An older sheet rounds the frame; without the mat that would cut the art. */
     border-radius: 2px !important;
-    background: #070b14;
-    box-shadow: 0 16px 28px -20px rgb(0 0 0 / 0.95);
-  }
-
-  /* One hairline of champagne, brighter along the top where the light falls. */
-  & .gallery-work-frame::before {
-    z-index: 2;
-    inset: 0;
-    border-radius: inherit;
-    background: none;
-    box-shadow:
-      inset 0 0 0 1px rgb(240 207 134 / 0.26),
-      inset 0 1px 0 rgb(255 247 224 / 0.4);
-    opacity: 1;
-    content: "";
-    pointer-events: none;
-    transition: box-shadow 200ms ease;
-  }
-
-  & .gallery-work-frame::after {
-    z-index: 2;
   }
 
   & .gallery-work-open:focus-visible {
@@ -659,44 +61,44 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
   }
 
   & .gallery-work-open:focus-visible .gallery-work-frame {
-    outline: 2px solid #fae3b4;
+    outline: 2px solid var(--gallery-wall-focus);
     outline-offset: 3px;
   }
 
   /* The rail: number and magnifier open the work; comment and heart act on it. */
   & .gallery-work-hint {
     display: flex;
-    flex-wrap: wrap;
     align-items: stretch;
     justify-content: flex-start;
+    gap: 0;
     height: 44px;
     min-height: 44px;
     margin: 0;
-    padding: 0 80px 0 0;
+    padding: 0;
     overflow: hidden;
     color: #b9a679;
+    container: hang-rail / inline-size;
   }
 
-  /* Room for the number. On the narrowest tiles the magnifier does not fit
-     beside it: it wraps out of the rail's single line, and the number alone
-     opens the print. */
+  /* Room for the number, so that number and magnifier end before the
+     comment's target on every print the wall can hang. */
   & .gallery-work-hint::before {
     flex: none;
-    width: 32px;
+    width: 28px;
     height: 44px;
     content: "";
   }
 
   & .gallery-work[data-gallery-post] .gallery-work-hint::before {
-    width: 42px;
+    width: 44px;
   }
 
   & .gallery-work-hint > svg {
     flex: none;
     box-sizing: content-box;
-    width: 17px;
-    height: 17px;
-    margin: 13.5px 0;
+    width: 16px;
+    height: 16px;
+    margin: 14px 0;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -720,6 +122,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
     box-shadow: none;
     pointer-events: none;
     text-shadow: none;
+    container: hang-caption / inline-size;
   }
 
   & .gallery-work-number {
@@ -750,7 +153,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
     margin: 0;
     padding: 0 14px 0 0;
     border: 0;
-    border-radius: 14px !important;
+    border-radius: 2px !important;
     background: none;
     box-shadow: none;
     color: #d9cba6;
@@ -758,7 +161,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
   }
 
   & .gallery-favorite-toggle[aria-pressed="true"] {
-    color: #f0cf86;
+    color: #efd7a9;
   }
 
   & .gallery-favorite-toggle > svg {
@@ -771,7 +174,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
   }
 
   & .gallery-favorite-toggle:focus-visible {
-    outline: 2px solid #fae3b4;
+    outline: 2px solid var(--gallery-wall-focus);
     outline-offset: -4px;
     box-shadow: none;
   }
@@ -782,7 +185,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
     inset-inline-end: calc(44px - var(--rail-out));
     block-size: 44px;
     min-block-size: 44px;
-    border-radius: 14px;
+    border-radius: 2px;
     color: #d9cba6;
   }
 
@@ -822,22 +225,9 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
   html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
     & .gallery-work-open:hover .gallery-work-frame {
       border: 0;
-      background: #070b14;
-      box-shadow: 0 22px 34px -20px rgb(0 0 0 / 0.95);
-    }
-
-    & .gallery-work-open:hover .gallery-work-frame::before {
       box-shadow:
-        inset 0 0 0 1.5px rgb(250 228 182 / 0.86),
-        inset 0 1px 0 #fffaf0;
-    }
-
-    & .gallery-favorite-toggle {
-      --lean: -7px;
-    }
-
-    & .discussion-trigger--gallery-card {
-      --lean: 7px;
+        0 0 0 1px var(--gallery-wall-focus),
+        0 12px 24px -17px #000;
     }
 
     & .gallery-work-open:hover .gallery-work-hint > svg {
@@ -847,7 +237,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
     }
 
     & :is(.gallery-favorite-toggle, .discussion-trigger--gallery-card):hover {
-      background: radial-gradient(circle at calc(50% + var(--lean)), rgb(240 207 134 / 0.2), transparent 20px);
+      background: none;
       box-shadow: none;
       color: #fff4d6;
     }
@@ -904,16 +294,50 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
   }
 }
 
+/* The narrowest prints, in コンパクト on a small screen: a smaller number and
+   magnifier. A post's number is one letter longer. */
+@container hang-caption (max-width: 131px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-work-number {
+    font-size: 12px;
+  }
+}
+
+@container hang-caption (max-width: 147px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-work[data-gallery-post] .gallery-work-number {
+    font-size: 12px;
+  }
+}
+
+@container hang-rail (max-width: 119px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+    & .gallery-work-hint::before {
+      width: 23px;
+    }
+
+    & .gallery-work-hint > svg {
+      width: 14px;
+      height: 14px;
+      margin-block: 15px;
+    }
+  }
+}
+
+@container hang-rail (max-width: 135px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-work[data-gallery-post] {
+    & .gallery-work-hint::before {
+      width: 34px;
+    }
+
+    & .gallery-work-hint > svg {
+      width: 14px;
+      height: 14px;
+      margin-block: 15px;
+    }
+  }
+}
+
 @media (forced-colors: active) {
   html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
-    & .artwork-stage__aperture::before {
-      display: none;
-    }
-
-    & .gallery-stage-candidates > button[aria-pressed="true"] > img {
-      outline: 3px solid Highlight;
-    }
-
     & :is(.gallery-favorite-toggle, .discussion-trigger--gallery-card) {
       border: 1px solid ButtonText;
       color: ButtonText;

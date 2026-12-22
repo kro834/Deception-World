@@ -97,16 +97,20 @@ test("the records rail answers Home/End on the region, and its arrows stay regio
   const edges = between(keys, "onKeyDownCapture={(event) => {", "}}");
   assert.match(edges, /if \(event\.target !== event\.currentTarget\) return;/);
   assert.match(edges, /if \(event\.key !== "Home" && event\.key !== "End"\) return;/);
-  assert.match(edges, /if \(event\.altKey \|\| event\.ctrlKey \|\| event\.metaKey\) return;/);
+  const shortcutGuard = /if \(\s*event\.defaultPrevented \|\|\s*event\.altKey \|\| event\.ctrlKey \|\| event\.metaKey \|\| event\.shiftKey\s*\) return;/;
+  assert.match(edges, shortcutGuard);
   assert.match(
     edges,
     /event\.preventDefault\(\);\s*goEpisode\(event\.key === "Home" \? 0 : EPISODES\.length - 1\);/,
   );
   // A focused card's keys never move the rail (episode-pickup.test.mjs,
   // verify-interface-polish.mjs), so the arrows keep their own handler.
+  const arrows = between(keys, "onKeyDown={(event) => {", "}}");
+  assert.match(arrows, shortcutGuard);
+  assert.ok(arrows.search(shortcutGuard) < arrows.indexOf("event.preventDefault()"));
   assert.match(
-    keys,
-    /onKeyDown=\{\(event\) => \{\s*if \(event\.key !== "ArrowLeft" && event\.key !== "ArrowRight"\) return;\s*event\.preventDefault\(\);\s*if \(event\.target !== event\.currentTarget\) return;/,
+    arrows,
+    /if \(event\.key !== "ArrowLeft" && event\.key !== "ArrowRight"\) return;\s*event\.preventDefault\(\);\s*if \(event\.target !== event\.currentTarget\) return;/,
   );
 });
 

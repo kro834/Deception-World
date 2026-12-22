@@ -7,7 +7,7 @@ import { VARG_FACTS, VARG_SECTIONS } from "./varg-data";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
 import { WordPortalText } from "@/components/portal/word-portal-text";
 import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
-import { wordPortalDossierPart } from "@/lib/word-portal-records";
+import { wordPortalDossierPart } from "@/lib/word-portal-dossier";
 import {
   DANTE_FACTS,
   DANTE_FORMS,

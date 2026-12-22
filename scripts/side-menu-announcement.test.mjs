@@ -212,3 +212,24 @@ test("the supplied announcement image is shipped as an optimized local asset", (
   assert.match(chrome, /height=\{selectedAnnouncement\.height\}/);
   assert.match(chrome, /decoding="async"/);
 });
+
+// Owner, 2026-12-17 (「全てやって」): the briefing names the menu's own labels.
+// The 資料 rows are 「資料室・しおり」 and 「世界関係図」; there was never a
+// 「資料室・世界関係図」 row. Every 「…」 in the note must be a label the menu
+// shows (a dial region or a row), so a renamed row cannot leave it stale.
+test("the chronicle briefing's note names labels that are in the menu", () => {
+  const note = chrome.match(/id: "chronicle-update-20261206"[\s\S]*?\bnote: "([^"]+)"/)?.[1] ?? "";
+  assert.equal(
+    note,
+    "メニュー内の「物語」および「資料室・しおり」「世界関係図」から各時代の記録へ直接移動できます。",
+  );
+  assert.doesNotMatch(chrome, /資料室・世界関係図/);
+  const labels = [...note.matchAll(/「([^」]+)」/g)].map((match) => match[1]);
+  assert.deepEqual(labels, ["物語", "資料室・しおり", "世界関係図"]);
+  for (const label of labels) {
+    assert.ok(
+      chrome.includes(`", "${label}"]`) || chrome.includes(`<span>${label}</span>`),
+      `${label} is a menu label`,
+    );
+  }
+});

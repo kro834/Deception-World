@@ -10,6 +10,8 @@ import {
   watchCastDirectoryHash,
   watchCastDirectoryRouter,
 } from "../src/components/world/world-cast-directory-model.ts";
+import { CAST_ROSTER_SEARCH } from "../src/lib/dossier-origin.ts";
+import { guardedHref } from "../src/lib/guarded-href.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -35,9 +37,13 @@ test("cast facets count destination records without inventing character affiliat
     visible("profile").map(({ name }) => name),
     ["アザト"],
   );
-  // These are two people with one shared record, not duplicate destinations to remove.
-  assert.ok(visible("riders").some(({ id }) => id === "hanabi"));
-  assert.ok(visible("riders").some(({ id }) => id === "chigiri"));
+  const leddic = visible("riders")
+    .filter(({ to }) => to === "/riders/leddic")
+    .map(({ id, to, dossierHash }) => [id, guardedHref(to, dossierHash, CAST_ROSTER_SEARCH)]);
+  assert.deepEqual(leddic, [
+    ["hanabi", "/riders/leddic?from=cast-roster"],
+    ["chigiri", "/riders/leddic?from=cast-roster#partner-record"],
+  ]);
   assert.ok(visible("riders").some(({ id, role }) => id === "roa" && role === "管理人・ローア"));
   for (const entry of WORLD_CAST_ROSTER) {
     const kinds = ["riders", "managers", "characters", "profile"].filter((filter) =>

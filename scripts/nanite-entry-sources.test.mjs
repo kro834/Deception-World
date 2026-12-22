@@ -1,4 +1,5 @@
 import test from "node:test";
+import * as suit from "../src/lib/meta-unitas-rx-suit.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
@@ -81,51 +82,126 @@ test("Illusionculum intent requests current cells; arbitrary base, face and eye 
     assert.equal(refinedNaniteSource(source), source);
 });
 
-test("Meta Unitas intent warms only refined cells while keeping base and face sources", async () => {
-  const source = readFileSync(
-    new URL("../src/lib/meta-unitas-entry-gate.ts", import.meta.url),
-    "utf8",
-  );
-  const code = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const requests = [],
-    exports = {};
-  const suit = {
-    META_UNITAS_RX_ASSETS: ["/meta/base.webp", "/meta/face.webp"],
-    META_UNITAS_RX_DRIVER_STANDIN: "/meta/driver.webp",
-    META_UNITAS_RX_FORMS: { ultra: "/meta/ultra.webp" },
-  };
-  runInNewContext(code, {
-    exports,
-    Promise,
-    Image: class {
-      set src(value) {
-        requests.push(value);
-      }
-      decode() {
-        return Promise.resolve();
-      }
-    },
+// The current Meta scene builds a skin from the suit atlas. The former
+// Rexonance swarm is still checked above where it is actually drawn.
+const metaCode = ts.transpileModule(
+  readFileSync(new URL("../src/lib/meta-unitas-entry-gate.ts", import.meta.url), "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+).outputText;
+const middle = [
+  suit.META_UNITAS_RX_FIGURE,
+  suit.META_UNITAS_RX_UNDERSUIT,
+  suit.META_UNITAS_RX_ATLAS.src,
+  suit.META_UNITAS_RX_DRIVER_STANDIN,
+];
+const flush = async () => {
+  for (let i = 0; i < 30; i++) await Promise.resolve();
+};
+
+async function metaFixture(t) {
+  // Use the real shared queue and suit manifest, with isolated, local Images.
+  const loader = await import(`../src/lib/asset-loader.ts?meta=${encodeURIComponent(t.name)}`);
+  const requests = [];
+  const imports = [];
+  const exports = {};
+  const navigator = { connection: {}, onLine: true };
+  const document = { hidden: false, documentElement: { dataset: {} } };
+  const motion = { matches: false };
+  class Image {
+    naturalWidth = 100;
+    get currentSrc() { return this.src; }
+    decode() {
+      requests.push(this);
+      return this.src === blocked ? new Promise((resolve) => { this.release = resolve; }) : Promise.resolve();
+    }
+    removeAttribute(name) { delete this[name]; }
+  }
+  let blocked;
+  const original = Object.getOwnPropertyDescriptor(globalThis, "Image");
+  Object.defineProperty(globalThis, "Image", { value: Image, configurable: true });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "Image", original);
+    else delete globalThis.Image;
+  });
+  runInNewContext(metaCode, {
+    exports, Promise, Image, navigator, document, window: { matchMedia: () => motion },
     require(name) {
       if (name.includes("nanite-surface-assets")) return { refinedNaniteSource };
       if (name.includes("rexonance-nanites.ts")) return { REXONANCE_NANITE_ASSETS };
-      if (name.includes("meta-unitas-rx-suit")) return suit;
+      if (name.includes("meta-unitas-rx-suit")) { imports.push("suit"); return suit; }
+      if (name.includes("asset-loader")) return loader;
+      if (name.includes("meta-unitas-rx-engine")) { imports.push("engine"); return {}; }
+      if (name.includes("meta-unitas-entry-sequence")) { imports.push("call"); return {}; }
       if (name === "./saga-form-selection") return { getMetaUnitasStage: () => "middle" };
-      if (name.includes("meta-unitas-entry-playback"))
-        return { META_UNITAS_ENTRY_DURATION_MS: 3100 };
+      if (name.includes("meta-unitas-entry-playback")) return { META_UNITAS_ENTRY_DURATION_MS: 3100 };
       throw Error(`unexpected import ${name}`);
     },
   });
-  assert.equal(await exports.warmMetaUnitasEntry(), true);
-  assert.equal(await exports.warmMetaUnitasEntry(), true);
-  assert.deepEqual(requests, [
-    ...suit.META_UNITAS_RX_ASSETS,
-    suit.META_UNITAS_RX_DRIVER_STANDIN,
-    ...REXONANCE_NANITE_ASSETS.map(refinedNaniteSource),
-  ]);
-  assert.equal(requests.includes(REXONANCE_NANITE_CELLS.src), false);
-  assert.equal(await exports.warmMetaUnitasEntry("ultra"), true);
-  assert.equal(await exports.warmMetaUnitasEntry("ultra"), true);
-  assert.equal(requests.filter((request) => request === suit.META_UNITAS_RX_FORMS.ultra).length, 1);
+  return {
+    ...exports, requests, imports, document, motion, navigator, loader,
+    hold(url) { blocked = url; },
+  };
+}
+
+test("Meta Unitas warms exactly the current armour, driver and selected form once", async (t) => {
+  const f = await metaFixture(t);
+  const warm = () => f.warmMetaUnitasEntry();
+  assert.deepEqual(await Promise.all([warm(), warm()]), [true, true]);
+  assert.deepEqual(f.requests.map((i) => i.src), middle);
+  for (const unused of [suit.META_UNITAS_RX_GOLD_ATLAS.src, ...REXONANCE_NANITE_ASSETS]) {
+    assert.ok(!f.requests.some((i) => i.src === unused || i.src === refinedNaniteSource(unused)));
+  }
+  assert.equal(await f.warmMetaUnitasEntry("ultra"), true);
+  assert.equal(await f.warmMetaUnitasEntry("ultra"), true);
+  assert.deepEqual(f.requests.map((i) => i.src), [...middle, suit.META_UNITAS_RX_FORMS.ultra]);
+});
+
+test("Meta skips unavailable, hidden and still previews but keeps deliberate entry usable", async (t) => {
+  const f = await metaFixture(t);
+  for (const [object, name, value] of [
+    [f.document, "hidden", true],
+    [f.navigator, "onLine", false],
+    [f.navigator.connection, "saveData", true],
+    [f.navigator.connection, "effectiveType", "slow-2g"],
+    [f.navigator.connection, "effectiveType", "2g"],
+    [f.motion, "matches", true],
+    [f.document.documentElement.dataset, "worldEffects", "economy"],
+  ]) {
+    const old = object[name];
+    object[name] = value;
+    f.prefetchMetaUnitasEntry();
+    await flush();
+    assert.deepEqual(f.imports, [], name);
+    assert.deepEqual(f.requests, [], name);
+    object[name] = old;
+  }
+  f.prefetchMetaUnitasEntry();
+  await flush();
+  assert.ok(f.imports.includes("engine") && f.imports.includes("call"));
+  assert.ok(f.requests.length > 0);
+  assert.ok(f.requests.every((i) => i.fetchPriority === "low"));
+  assert.equal(await f.warmMetaUnitasEntry(), true);
+  assert.equal(f.requests.length, middle.length);
+});
+
+test("a stalled Meta decode releases its reservation, so only that file retries", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const f = await metaFixture(t);
+  f.hold(middle[0]);
+  let settled;
+  const first = f.warmMetaUnitasEntry().then((ready) => { settled = ready; });
+  await flush();
+  const held = f.requests.find((image) => image.release);
+  assert.ok(held);
+  t.mock.timers.tick(f.loader.ASSET_REQUEST_TIMEOUT_MS + 1);
+  await flush();
+  assert.equal(settled, false, "the expired batch must settle as incomplete");
+  await first;
+  f.hold(undefined);
+  assert.equal(await f.warmMetaUnitasEntry(), true);
+  held.release();
+  await flush();
+  assert.equal(f.requests.length, middle.length + 1);
+  assert.equal(f.requests.at(-1).src, middle[0]);
+  assert.ok(f.loader.assetsWarmed(middle));
 });

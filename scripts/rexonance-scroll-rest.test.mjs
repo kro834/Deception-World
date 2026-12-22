@@ -229,3 +229,90 @@ test("the lab can move its direct clock even without a window scroll", async (t)
   assert.equal(stage.stats.progress, 0.45);
   assert.equal(stage.stats.reads, 0);
 });
+
+test("the standard print follows the lab playhead and keeps the fire in front and behind", async (t) => {
+  const draws = [];
+  let disposals = 0;
+  const prism = {
+    createPrismGrowth(canvas, art, base, field, options) {
+      assert.ok(art.complete && base.complete && field.complete);
+      assert.equal(options.nativeResolution, true);
+      return {
+        draw(q, entry) {
+          assert.equal(entry, false);
+          draws.push(q);
+        },
+        dispose() { disposals++; },
+      };
+    },
+  };
+  const stage = runway(t, { form: "standard", direct: true, q: 0, prism });
+  assert.equal(stage.surface.dataset.ready, undefined, "no replacement before the first draw");
+  await stage.tick(5);
+  assert.equal(stage.surface.dataset.ready, "");
+  assert.deepEqual(draws, [0]);
+  for (const value of [0.075, 0.42, 0.6, 0.89, 0.9, 1, 0.89, 0.42]) {
+    stage.q = value;
+    await stage.tick(2);
+    assert.equal(draws.at(-1), value);
+    assert.equal(stage.surface.dataset.ready, "");
+  }
+  assert.deepEqual(draws, [0, 0.075, 0.42, 0.6, 0.89, 0.9, 1, 0.89, 0.42]);
+  assert.deepEqual(stage.stats.fire.slice(0, 2).map((call) => call.side), ["back", "front"]);
+  assert.ok(stage.stats.fire.every((call) => Math.abs(call.clock - 0.075 * 12) < 0.0001));
+  stage.host.dataset.form = "ultra";
+  assert.equal(disposals, 1);
+  assert.equal(stage.surface.dataset.ready, undefined);
+  stage.q = 0.5;
+  await stage.tick(2);
+  assert.equal(draws.at(-1), 0.42, "the print never draws over a second form");
+  stage.host.dataset.form = "standard";
+  await stage.tick(4);
+  assert.equal(draws.at(-1), 0.5);
+  stage.setReduced(true);
+  assert.equal(stage.surface.dataset.ready, undefined);
+  assert.equal(disposals, 2);
+});
+
+test("a delayed arrival map waits for a fresh assembly instead of changing the body at ignition", async (t) => {
+  const pending = Promise.withResolvers();
+  const draws = [];
+  const stage = runway(t, { form: "standard", q: 0, direct: true, prism: pending.promise });
+  await stage.tick(3);
+  stage.q = 0.42;
+  await stage.tick();
+  pending.resolve({
+    createPrismGrowth: () => ({ draw(q) { draws.push(q); }, dispose() {} }),
+  });
+  for (const value of [0.6, 0.89, 0.9, 1]) {
+    stage.q = value;
+    await stage.tick(3);
+    assert.equal(stage.surface.dataset.ready, undefined);
+    assert.equal(stage.surface.dataset.fallback, "");
+  }
+  assert.deepEqual(draws, []);
+  stage.q = 0;
+  await stage.tick();
+  assert.deepEqual(draws, [0]);
+  assert.equal(stage.surface.dataset.ready, "");
+  assert.equal(stage.surface.dataset.fallback, undefined);
+});
+
+test("a lost print releases its canvas and restores the existing layers on the same playhead", async (t) => {
+  let disposed = false;
+  const stage = runway(t, {
+    form: "standard", q: 0.42, direct: true,
+    prism: { createPrismGrowth: () => ({ draw() {}, dispose() { disposed = true; } }) },
+  });
+  await stage.tick(6);
+  assert.equal(stage.surface.dataset.ready, "");
+  stage.surface.dispatchEvent(new Event("contextlost"));
+  await stage.tick(2);
+  assert.ok(disposed);
+  assert.equal(stage.surface.dataset.ready, undefined);
+  assert.equal(stage.surface.dataset.fallback, "");
+  assert.equal(stage.stats.progress, 0.42);
+  stage.q = 1;
+  await stage.tick(2);
+  assert.equal(stage.host.dataset.rznCovered, undefined);
+});

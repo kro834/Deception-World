@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 /* 2026-10-03 rx3: Final Stage, the Lamplight (灯) edition
    (src/styles-final-stage-lamplight.css). The station finished and brought
@@ -86,8 +87,10 @@ const animated = (body) =>
 const SCOPED =
   /^(?:html|html\[data-press-ready\]|html body|html:not\(\[data-world-effects="economy"\]\)(?::not\(\[[\w-]+\]\))*) \.fst-page\.fst-page/;
 const ECONOMY_GATE = /^html:not\(\[data-world-effects="economy"\]\)/;
+// Owner 2026-12-17 (O5): the menu's part of the full gate sits on the styled
+// element (:not([inert], [inert] *)), no longer on <html>; menuGated() pins it.
 const FULL_GATE =
-  /^html:not\(\[data-world-effects="economy"\]\):not\(\[data-side-menu-open\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) \.fst-page\.fst-page\[data-motion-ready="true"\]/;
+  /^html:not\(\[data-world-effects="economy"\]\):not\(\[data-loading\]\):not\(\[data-dialog-open\]\) \.fst-page\.fst-page\[data-motion-ready="true"\]/;
 
 test("the edition loads on Final Stage only, after the motion sheet and before the cinematic sheet", async () => {
   const route = await read("src/routes/final-stage.tsx");
@@ -154,7 +157,7 @@ test("motion is gated, finite or scroll-linked on named timelines, and never loo
         context.some((at) => /^@supports \((?:animation-timeline: view\(\)|timeline-scope: --fsl-story)\)/.test(at)),
         selector,
       );
-      for (const part of parts) assert.match(part, FULL_GATE, part);
+      for (const part of parts) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
       for (const timeline of splitTopLevel(declarations(body, "animation-timeline").at(-1))) {
         assert.match(timeline, /^--(?:fst-plate|fsl-[\w-]+)$/, selector);
       }
@@ -194,7 +197,7 @@ test("staggers and ranges never run outside their beat's gate", async () => {
   const { rules } = parse(await read(SHEET));
   for (const { selector, body, context } of rules) {
     if (!declarations(body, "animation-range").length && !declarations(body, "animation-timeline").length) continue;
-    for (const part of splitTopLevel(selector)) assert.match(part, FULL_GATE, part);
+    for (const part of splitTopLevel(selector)) assert.ok(FULL_GATE.test(part) && menuGated(part), part);
     assert.ok(context.includes("@media (prefers-reduced-motion: no-preference)"), selector);
   }
 });
@@ -246,7 +249,7 @@ test("a swap never fades through black: portraits and stage art arrive opaque", 
   assert.doesNotMatch(settle.body, /opacity|translate/);
   for (const target of [".fst-cast-detail figure", ".fst-pickup-record .rxs-stage-panel figure"]) {
     const rule = rules.find(
-      ({ selector, body }) => selector.endsWith(target) && declarations(body, "animation").length,
+      ({ selector, body }) => withoutMenuGate(selector).endsWith(target) && declarations(body, "animation").length,
     );
     assert.ok(rule, target);
     assert.match(declarations(rule.body, "animation")[0], /^fsl-settle \d+ms/);

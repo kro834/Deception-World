@@ -220,7 +220,7 @@ test("rubber-band overscroll and suppressed motion do not start an ornament spri
   rings.dispose();
 });
 
-test("the route cover waits for intent, overtakes idle work once and releases listeners", () => {
+function setupCover() {
   const rings = setup();
   const { doc } = rings;
   const view = doc.defaultView;
@@ -231,6 +231,48 @@ test("the route cover waits for intent, overtakes idle work once and releases li
   doc.querySelector = () => null;
   view.requestIdleCallback = (fn) => { idle.set(1, fn); return 1; };
   view.cancelIdleCallback = (id) => idle.delete(id);
+  return { rings, doc, view, idle, images };
+}
+
+test("the route cover skips slow idle transfers but still responds to explicit intent", () => {
+  for (const [type, intent] of [["slow-2g", "pointerdown"], ["2g", "focusin"]]) {
+    const { rings, doc, view, idle, images } = setupCover();
+    if (type === "2g") {
+      // Exercise the timer fallback when requestIdleCallback is absent.
+      view.setTimeout = view.requestIdleCallback;
+      view.clearTimeout = view.cancelIdleCallback;
+      delete view.requestIdleCallback;
+      delete view.cancelIdleCallback;
+    }
+    const connection = view.navigator.connection;
+    connection.effectiveType = "4g";
+    rings.scroll(40);
+    connection.effectiveType = type; // The link slowed down after scheduling.
+    idle.get(1)();
+    assert.equal(images.length, 0, type);
+    doc.emit(intent);
+    assert.deepEqual(images.map((i) => i.src), ["/ring-glass-20261123/cover.webp"]);
+    rings.dispose();
+  }
+});
+
+test("idle cover loading still honors ordinary connections and data saver", () => {
+  for (const [connection, expected] of [
+    [undefined, 1],
+    [{ effectiveType: "4g" }, 1],
+    [{ effectiveType: "4g", saveData: true }, 0],
+  ]) {
+    const { rings, view, idle, images } = setupCover();
+    view.navigator.connection = connection;
+    rings.scroll(40);
+    idle.get(1)();
+    assert.equal(images.length, expected);
+    rings.dispose();
+  }
+});
+
+test("the route cover waits for intent, overtakes idle work once and releases listeners", () => {
+  const { rings, doc, view, idle, images } = setupCover();
   view.emit("load");
   assert.equal(idle.size, 0);
   assert.equal(images.length, 0);

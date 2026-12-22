@@ -187,6 +187,7 @@ test("the surfaces render through WordPortalText without moving a pin", () => {
     episodeScene,
     wordPortalRecord,
     useRouterState: ({ select }) => select({ location: { hash: "", state: {} } }),
+    useElementScrollRestoration: () => undefined,
     episodePagePath: (no) => `/world/ep/${no}`,
     EpisodeSceneIndex: () => null,
     EpisodeSceneReferences: ({ scene }) => jsx("span", { "data-linked-scene": scene.id }),

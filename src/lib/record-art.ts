@@ -145,7 +145,7 @@ const EPISODES: Record<string, Picture> = {
 
 /** The Form Archive's own 240 px portrait thumbnails. */
 const formThumb = (archive: string, id: string): Picture => ({
-  src: `/archive-media/thumbs/${archive}-${id}.webp`,
+  src: `/archive-media/thumbs/${archive}-${id}${archive === "saga" && id.startsWith("rexonance") ? "-20261221" : ""}.webp`,
   pos: "50% 18%",
 });
 

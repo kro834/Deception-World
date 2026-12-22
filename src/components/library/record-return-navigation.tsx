@@ -1,9 +1,10 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { getInquiryGuide, getInquiryStop } from "@/lib/inquiry-guides";
 import {
   beginRecordReturn,
+  cancelRecordReturn,
   clearRecordReturn,
   expireRecordReturn,
   getRecordReturn,
@@ -17,6 +18,8 @@ import { watchRecordReturnArrival } from "@/lib/record-return-arrival";
 import cssUrl from "@/styles-record-return.css?url";
 
 export function RecordReturnNavigation() {
+  const router = useRouter();
+  const traversed = useRef<string | undefined>(undefined);
   const location = useRouterState({ select: (state) => state.location });
   const context = useSyncExternalStore(
     subscribeRecordReturn,
@@ -26,18 +29,35 @@ export function RecordReturnNavigation() {
   const source = context?.source;
   const phase = context?.phase;
 
+  // Forward to an existing results entry and a fresh menu visit both
+  // increase the index. The history action tells them apart before commit.
+  useEffect(() => router.history.subscribe(({ action, location: next }) => {
+    traversed.current =
+      action.type === "BACK" || action.type === "FORWARD" || action.type === "GO"
+        ? next.state.__TSR_key
+        : undefined;
+  }), [router]);
+
   useEffect(() => {
-    const restore = reconcileRecordReturn(location);
+    const restore = reconcileRecordReturn(location, traversed.current);
     return restore ? watchRecordReturnArrival(restore.source, restore.scroll) : undefined;
   }, [location, source]);
 
   useEffect(() => {
     if (!context) return;
+    // GuardedLink can abandon a return while the reader stays on the
+    // record. The next unrelated visit must not steal its scroll or focus.
+    const cancel = () => cancelRecordReturn(context);
+    const cancelEvent = "deception-world:cancel-route-transition";
+    if (context.phase === "returning") document.addEventListener(cancelEvent, cancel);
     const timer = window.setTimeout(
       () => expireRecordReturn(context),
       Math.max(0, recordReturnExpiresAt(context) - Date.now()),
     );
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (context.phase === "returning") document.removeEventListener(cancelEvent, cancel);
+    };
   }, [context]);
 
   const guide = getInquiryGuide((location.search as Record<string, unknown>).guide);

@@ -64,18 +64,14 @@ export function galleryFitSizes(width: number, height: number) {
 export function galleryStageSizes(width: number, height: number) {
   // Also serialized by gallery-hero-preload.ts. Keep this self-contained so
   // the parser and the adopted image use exactly the same request.
-  // The windows are the ones in styles-gallery-wall.css: edge to edge on a
-  // phone, the page's measure up to 1099px, then beside the filmstrip. Each is
-  // also bound by its height, which a tall print reaches first.
   const ratio = width / height;
-  const tall = (size: number, unit: string) => `${(size * ratio).toFixed(3)}${unit}`;
-  const desktop = `min(${tall(62, "svh")}, ${tall(100, "svh")} - ${tall(304, "px")}, ${tall(680, "px")})`;
+  const wallWidth = "min(1320px, 100vw - clamp(24px, 6vw, 112px))";
+  const heightLimit = `${(720 * ratio).toFixed(3)}px`;
+  const railWidth = "clamp(102px, 10vw, 144px)";
+  const railGap = "clamp(14px, 2vw, 28px)";
   return [
-    `(max-width: 540px) min(100vw, ${tall(76, "svh")})`,
-    `(max-width: 700px) min(calc(100vw - 40px), ${tall(68, "svh")})`,
-    `(max-width: 1020px) min(calc(100vw - 56px), 900px, ${tall(68, "svh")})`,
-    `(max-width: 1099px) min(calc(100vw - 80px), ${tall(68, "svh")})`,
-    `min(calc(100vw - 224px), 1176px, max(${tall(360, "px")}, ${desktop}))`,
+    `(max-width: 900px) min(${wallWidth}, ${(62 * ratio).toFixed(3)}svh, ${heightLimit})`,
+    `min(calc(${wallWidth} - ${railWidth} - ${railGap}), ${(76 * ratio).toFixed(3)}svh, ${heightLimit})`,
   ].join(", ");
 }
 

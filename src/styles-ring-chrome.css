@@ -25,7 +25,7 @@ html[data-family="dream"] {
    on every page.
    ================================================================ */
 
-html[data-family]:not([data-button-style="liquid"]) body .side-panel-trigger:not(#ring-x#ring-x) {
+html[data-family]:root body .side-panel-trigger:not(#ring-x#ring-x) {
   --ring-p: 0;
   --ring-w: 2px;
   /* !important: the shell, streamline, command and spectrum sheets each
@@ -38,10 +38,10 @@ html[data-family]:not([data-button-style="liquid"]) body .side-panel-trigger:not
 }
 
 /* The track, then the lit arc over it. */
-html[data-family]:not([data-button-style="liquid"])
+html[data-family]:root
   body
   .side-panel-trigger:not(#ring-x#ring-x)::before,
-html[data-family]:not([data-button-style="liquid"])
+html[data-family]:root
   body
   .side-panel-trigger:not(#ring-x#ring-x)::after {
   content: "";
@@ -68,34 +68,37 @@ html[data-family]:not([data-button-style="liquid"])
   );
 }
 
-html[data-family]:not([data-button-style="liquid"])
+html[data-family]:root
   body
   .side-panel-trigger:not(#ring-x#ring-x)::before {
   background: rgb(224 232 242 / 0.44);
 }
 
-html[data-family]:not([data-button-style="liquid"])
+html[data-family]:root
   body
   .side-panel-trigger:not(#ring-x#ring-x)::after {
   background: conic-gradient(var(--ring-key), var(--ring-gold) calc(var(--ring-p) * 1turn), transparent 0);
 }
 
-/* The glyph: three satellites and their fourth, as dots on the lens. */
-html[data-family]:not([data-button-style="liquid"])
-  body
-  .side-panel-trigger:not(#ring-x#ring-x)
-  > .side-panel-trigger-glyph
-  > i,
-html[data-family]:not([data-button-style="liquid"])
-  body
-  .side-panel-trigger:not(#ring-x#ring-x)
-  > .side-panel-trigger-glyph::after {
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: none;
+/* The glyph: three satellites and their fourth, as dots on the lens.
+   Forced colours keep the system's four-cell glyph (no lens bars). */
+@media (forced-colors: none) {
+  html[data-family]:root
+    body
+    .side-panel-trigger:not(#ring-x#ring-x)
+    > .side-panel-trigger-glyph
+    > i,
+  html[data-family]:root
+    body
+    .side-panel-trigger:not(#ring-x#ring-x)
+    > .side-panel-trigger-glyph::after {
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: none;
+  }
 }
 
-html[data-family]:not([data-button-style="liquid"])
+html[data-family]:root
   body
   .side-panel-trigger:not(#ring-x#ring-x)
   > .side-panel-trigger-glyph::after {
@@ -104,7 +107,7 @@ html[data-family]:not([data-button-style="liquid"])
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x) {
     transition:
@@ -112,14 +115,14 @@ html[data-family]:not([data-button-style="liquid"])
       box-shadow 240ms ease;
   }
 
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x):active {
     scale: 0.92;
     transition: scale 110ms ease-out;
   }
 
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x)
     > .side-panel-trigger-glyph {
@@ -127,7 +130,7 @@ html[data-family]:not([data-button-style="liquid"])
   }
 
   /* Opening the menu turns the satellites a quarter, with a rebound. */
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x)[aria-expanded="true"]
     > .side-panel-trigger-glyph {
@@ -136,13 +139,13 @@ html[data-family]:not([data-button-style="liquid"])
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x):hover:not(:active) {
     scale: 1.03;
   }
 
-  html[data-family]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family]:not([data-world-effects="economy"]):root
     body
     .side-panel-trigger:not(#ring-x#ring-x):hover
     > .side-panel-trigger-glyph {
@@ -221,7 +224,7 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .brand-si
 }
 
 /* The dossier's way back to its list is a pill, like every text control. */
-html[data-family="dossier"]:not([data-button-style="liquid"])
+html[data-family="dossier"]:root
   body
   .manager-page
   > header.manager-topbar
@@ -276,7 +279,7 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
     > header.topbar
     > nav
     > a,
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family="dossier"]:not([data-world-effects="economy"]):root
     body
     .manager-page
     > header.manager-topbar
@@ -295,7 +298,7 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
     > header.topbar
     > nav
     > a:active,
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family="dossier"]:not([data-world-effects="economy"]):root
     body
     .manager-page
     > header.manager-topbar
@@ -339,7 +342,7 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
     > header.topbar
     > nav
     > a:hover:not(:active),
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not([data-button-style="liquid"])
+  html[data-family="dossier"]:not([data-world-effects="economy"]):root
     body
     .manager-page
     > header.manager-topbar
@@ -480,8 +483,7 @@ html[data-family]:not([data-family="dream"])
   border-radius: 50%;
 }
 
-:where(html:not([data-button-style="liquid"]))
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
   .side-panel-close {
   background: var(--orbit-face) !important;
   box-shadow: none !important;
@@ -585,6 +587,8 @@ html[data-family]:not([data-family="dream"])
   > button {
   --orbit-a: calc(var(--orbit-focus) + (var(--orbit-i) - var(--orbit-turn)) * var(--orbit-step));
   --orbit-s: 1;
+  align-content: center;
+  row-gap: clamp(2px, calc(var(--orbit-disc) * .05), 5px);
   position: absolute;
   left: 50%;
   top: 50%;
@@ -607,6 +611,24 @@ html[data-family]:not([data-family="dream"])
   translate: none;
   touch-action: none;
   cursor: pointer;
+}
+
+#site-side-panel .command-atlas-index .orbit-sign {
+  width: clamp(15px, calc(var(--orbit-disc) * .26), 24px);
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+@media (forced-colors: none) {
+  #site-side-panel .command-atlas-index [aria-selected="false"] .orbit-sign {
+    color: #b7defa;
+  }
+}
+/* The two-line gallery label needs the entire disc on small viewports. */
+@media (max-width: 600px), (max-height: 560px) {
+  #site-side-panel #command-atlas-tab-information .orbit-sign {
+    display: none;
+  }
 }
 
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -748,6 +770,23 @@ html[data-family]:not([data-family="dream"])
   max-width: none;
   margin: 0;
   padding: 0;
+}
+
+/* WebKit may keep a reopened group's inherited visibility hidden for one
+   frame after the panel accepts focus. Set it at the row container on open;
+   inactive groups are still display:none and the closed sheet stays inert. */
+#site-side-panel[data-orbit-menu][data-open="true"] {
+  & > .side-panel-group > .side-panel-links,
+  & > .side-panel-group > .command-atlas-chrono-dock > .command-atlas-chrono-step,
+  & > .side-panel-head > :is(.command-atlas-index, .side-panel-search-dock),
+  & > .side-panel-head > .command-atlas-index > button {
+    visibility: visible;
+  }
+}
+
+#site-side-panel[data-tab-navigation="true"] .side-panel-group :is(a, button):focus:not(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }
 
 /* Hairlines keep the rows together and leave the dial in the foreground. */
@@ -1105,7 +1144,8 @@ html[data-family]:not([data-family="dream"])
     --orbit-focus: -90deg;
     --orbit-zone: calc(var(--orbit-sink) + var(--orbit-r) + var(--orbit-disc) * var(--orbit-selection-scale) / 2 + 8px);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(var(--orbit-header), 1fr) auto auto auto;
+    grid-template-rows: var(--orbit-header) repeat(3, auto);
+    align-content: start;
     gap: 8px;
     justify-content: stretch;
     padding: 0 16px var(--orbit-zone);
@@ -1146,6 +1186,11 @@ html[data-family]:not([data-family="dream"])
     pointer-events: none;
   }
 
+  /* 2026-12-17 (B7): the plate is the screen's height and paints only the
+     dial's zone at its foot. Its top falls to ink over 30px on an eased
+     curve, as the head's fade does, instead of a 12px cut; the same box
+     carries the panel's own focus ring above the head's ink (the
+     2026-12-17 section at the end of this sheet). */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-head::after {
     content: "";
@@ -1153,9 +1198,17 @@ html[data-family]:not([data-family="dream"])
     z-index: -1;
     opacity: 1;
     position: absolute;
-    inset: calc(var(--orbit-vh) - var(--orbit-zone)) 0 auto;
-    height: var(--orbit-zone);
-    background: linear-gradient(180deg, transparent, var(--orbit-ink) 12px);
+    inset: 0 0 auto;
+    height: var(--orbit-vh);
+    background: linear-gradient(
+        180deg,
+        transparent,
+        color-mix(in srgb, var(--orbit-ink) 16%, transparent) 8px,
+        color-mix(in srgb, var(--orbit-ink) 50%, transparent) 16px,
+        color-mix(in srgb, var(--orbit-ink) 84%, transparent) 24px,
+        var(--orbit-ink) 30px
+      )
+      bottom / 100% var(--orbit-zone) no-repeat;
     pointer-events: none;
   }
 
@@ -1215,7 +1268,7 @@ html[data-family]:not([data-family="dream"])
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-group {
     grid-area: 2 / 1 / 5 / -1;
-    align-self: end;
+    align-self: start;
     max-width: none;
   }
 
@@ -1480,8 +1533,20 @@ html[data-family]:not([data-family="dream"])
     --orbit-disc: 50px;
     --orbit-search-width: 90px;
     & .command-atlas-index > button { padding-inline: 0; }
+  }
+}
+
+/* A narrow mouse/keyboard window has the same label as the touch hub.
+   Keep the text, and drop the redundant magnifier before it crowds it. */
+@media (orientation: portrait) and (max-width: 359px) and (min-height: 430px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    & .side-panel-search-dock > button { padding-inline: 2px; }
     & .side-panel-search-dock > button > svg { display: none; }
-    & .side-panel-search-dock > button > span { letter-spacing: 0; }
+    & .side-panel-search-dock > button > span {
+      letter-spacing: 0;
+      font-size: 12px;
+      white-space: nowrap;
+    }
   }
 }
 
@@ -1515,6 +1580,18 @@ html[data-family]:not([data-family="dream"])
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     --orbit-r: clamp(74px, 25dvh, 92px);
     --orbit-disc: clamp(54px, 18dvh, 64px);
+  }
+}
+
+/* 2026-12-17: page zoom of 150-200% (under 300 CSS px). The dial is sized
+   to the width (every planet a 44-50px target, the ring on screen from
+   195px) and stands at the head of the menu (the 2026-12-17 section at
+   the end of this sheet). */
+@media (max-width: 299px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --orbit-r: clamp(60px, 33vw + 4px, 88px);
+    --orbit-disc: clamp(44px, 25.6vw, 50px);
+    --orbit-search-width: calc(var(--orbit-r) * 1.15);
   }
 }
 
@@ -2043,7 +2120,7 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
       0 6px 16px -10px #000;
   }
 
-  html[data-family="dossier"]:not([data-button-style="liquid"])
+  html[data-family="dossier"]:root
     body
     .manager-page
     > header.manager-topbar
@@ -2127,7 +2204,7 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
   }
 
   /* Focus on the fixed page chrome. The menu controls use one outline. */
-  html[data-family]:not([data-button-style="liquid"])
+  html[data-family]:root
     body
     .side-panel-trigger:not(#ring-x#ring-x):focus-visible {
     outline: 2px solid #f5e0b7;
@@ -2556,8 +2633,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     color: transparent;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock
     > * {
     border: 1px solid rgb(232 214 178 / 0.46);
@@ -2581,8 +2657,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     color: var(--ring-gold, #f0cf86);
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-close {
     border: 1px solid rgb(228 210 174 / 0.38);
     border-top-color: rgb(255 252 244 / 0.5);
@@ -2597,7 +2672,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 
   /* Header menu trigger: convex smoked-sapphire lens outside compact flight */
-  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+  html[data-family]:root:not([data-ipad-menu-scrolled="true"]):not(
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
@@ -2631,7 +2706,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       0 0 18px -6px rgb(var(--ring-gold-rgb, 240 207 134) / 0.38);
   }
 
-  html[data-family]:not([data-button-style="liquid"]):not([data-ipad-menu-scrolled="true"]):not(
+  html[data-family]:root:not([data-ipad-menu-scrolled="true"]):not(
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
@@ -2928,8 +3003,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 
 @media (forced-colors: none) {
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > .side-panel-zeus-toggle:is([aria-pressed="true"], [aria-checked="true"]) {
     border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.36);
@@ -2939,8 +3013,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       0 8px 20px -12px rgb(0 0 0 / 0.78);
   }
 
-  /* Override RenderQualityControl's inline style reset so 描画品質 & ガラスの見え方
-     match the smoked-obsidian instrument console. */
+  /* The segmented control overrides RenderQualityControl's inline style reset. */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > fieldset {
@@ -2970,8 +3043,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     opacity: 1 !important;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > fieldset
     > button {
@@ -2986,8 +3058,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > fieldset
     > button[aria-pressed="true"] {
@@ -2998,6 +3069,312 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       inset 0 1px 0 #ffffff,
       0 6px 16px -8px rgb(0 0 0 / 0.82),
       0 0 16px -6px rgb(var(--ring-gold-rgb, 240 207 134) / 0.45);
+  }
+}
+
+/* ---- 5b. One switch row, one segmented control, one chip grammar ----
+   The settings use plated switch rows, a segmented track for 描画品質,
+   and consistent chips and current-row highlights. */
+
+/* The iPad setting is a row of the list; its note reads under it. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  .side-panel-links
+  > .ipad-menu-description {
+  margin: -2px 0 4px;
+  padding: 0 16px 0 22px;
+  translate: var(--orbit-hug, 0px) 0;
+}
+
+/* Two equal 44px segments share one track. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  .side-panel-links
+  > fieldset.side-panel-segmented
+  > .side-panel-segments {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: min(100%, 240px);
+  margin: 0;
+  padding: 0;
+}
+
+@media (forced-colors: none) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > fieldset.side-panel-segmented
+    > .side-panel-segments {
+    border-radius: 999px;
+    background: rgb(5 10 18 / 0.72);
+    box-shadow:
+      inset 0 0 0 1px rgb(214 232 250 / 0.22),
+      inset 0 1px 2px rgb(0 0 0 / 0.5);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > fieldset.side-panel-segmented
+    > .side-panel-segments
+    > button {
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: #eef5fc;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > fieldset.side-panel-segmented
+    > .side-panel-segments
+    > button[aria-pressed="true"] {
+    border-color: #f8ebd0;
+    background: linear-gradient(145deg, #fbf3e2 0%, #ead0a1 100%);
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 6px 16px -8px rgb(0 0 0 / 0.82),
+      0 0 16px -6px rgb(var(--ring-gold-rgb, 240 207 134) / 0.45);
+    color: #0c121c;
+  }
+}
+
+/* Keep the current row solid for reduced transparency and more contrast. */
+@media (forced-colors: none) and (prefers-reduced-transparency: reduce),
+  (forced-colors: none) and (prefers-contrast: more) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open]
+    .side-panel-links
+    > :is(a, button)[aria-current] {
+    background: #10303c;
+  }
+}
+
+/* 「このページ」 is a Japanese heading: the Latin kickers' tracking spread it
+   into single characters. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  > .side-panel-group[data-atlas-group="sections"]
+  > p {
+  letter-spacing: 0.04em;
+}
+
+/* STORIES: 本編リメイク and 上映終了 are one kind of status chip, under the
+   title at its start, each in its own colour (the doubled class outranks
+   section 6's placement of the remake chip, which comes later). */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  [data-atlas-group="stories"]
+  .side-panel-links
+  > a.side-panel-cinema-link.side-panel-cinema-link
+  > i,
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  [data-atlas-group="stories"]
+  .side-panel-links
+  > a
+  > span
+  > .screening-ended-badge {
+  display: block;
+  justify-self: start;
+  box-sizing: border-box;
+  width: fit-content;
+  margin: 3px 0 0;
+  padding: 0 7px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+/* RIKUEI: the numerals I to VI sit in chips of one width. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  [data-atlas-group="rikuei"]
+  .side-panel-links
+  > a
+  > i {
+  box-sizing: border-box;
+  min-width: 36px;
+  justify-content: center;
+  text-align: center;
+}
+
+/* The menu's controls use the shared press feedback.
+   The close sinks like the trigger it replaces; the dial's planets keep
+   their own press (--orbit-s). */
+html[data-press-ready]
+  body
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  :is(a[href], button) {
+  --dw-press-scale: 0.965;
+}
+
+html[data-press-ready]
+  body
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  .side-panel-head
+  > button.side-panel-close {
+  --dw-press-scale: 0.92;
+}
+
+html[data-press-ready]
+  body
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  .command-atlas-index
+  > button[role="tab"] {
+  --dw-press-scale: 1;
+}
+
+/* iPad held upright (the bottom layout from 640px wide): every region
+   shares one centred measure, the title and close button sit clear of the
+   top, and the lowest planets clear the home indicator (the dial's outer
+   ring no longer runs past the bottom, which added 20px of scroll). */
+@media (max-width: 1019px) and (min-width: 640px) and (min-height: 561px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --orbit-header: calc(72px + env(safe-area-inset-top, 0px));
+    --orbit-sink: calc(
+      var(--orbit-r) + var(--orbit-disc) / 2 + 16px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  /* One 40rem measure, centred: a region's rows, or 人物's two columns
+     (RIDERS and UNMANAGED on the left, RIKUEI and RELATED on the right),
+     share it; the head and the dial keep the full width. */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group[data-atlas-group] {
+    justify-self: center;
+    width: min(100%, 40rem);
+    max-width: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group:is([data-atlas-group="riders"], [data-atlas-group="unmanaged"]) {
+    justify-self: end;
+    width: min(100%, calc(20rem - 4px));
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group:is([data-atlas-group="rikuei"], [data-atlas-group="related"]) {
+    justify-self: start;
+    width: min(100%, calc(20rem - 4px));
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-heading {
+    top: calc(env(safe-area-inset-top, 0px) + 22px);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-head
+    > .side-panel-close {
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+  }
+}
+
+/* A desktop with classic scroll bars keeps the page's gutter while the
+   menu is open (styles-world/25.css): the sheet and its scrim cover it
+   instead of leaving a dark strip, and the sheet's content stays put. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1020px) and (min-height: 561px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    right: calc(100% - 100vw);
+    padding-right: calc(40px + 100vw - 100%);
+  }
+
+  html body .side-panel-scrim.side-panel-scrim {
+    right: calc(100% - 100vw);
+  }
+}
+
+@media (forced-colors: active) {
+  /* The frame keeps the legend and segments clear of its edge. */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > fieldset.side-panel-segmented {
+    padding: 10px 16px 12px 20px !important;
+    border: 1px solid CanvasText !important;
+    border-radius: 12px !important;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > fieldset.side-panel-segmented
+    > legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 8px;
+    padding: 0;
+    color: CanvasText;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > fieldset.side-panel-segmented
+    > .side-panel-segments {
+    padding: 3px;
+    border: 1px solid ButtonText;
+    border-radius: 999px;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > fieldset.side-panel-segmented
+    > .side-panel-segments::before {
+    content: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > fieldset.side-panel-segmented
+    > .side-panel-segments
+    > button {
+    forced-color-adjust: none;
+    border: 1px solid transparent !important;
+    border-radius: 999px;
+    background: ButtonFace !important;
+    box-shadow: none !important;
+    color: ButtonText !important;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > fieldset.side-panel-segmented
+    > .side-panel-segments
+    > button[aria-pressed="true"] {
+    border-color: Highlight !important;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+
+  /* Keep the switch knob visible against Canvas in both states. */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > .side-panel-zeus-toggle
+    > i
+    > u {
+    forced-color-adjust: none;
+    border: 2px solid ButtonText;
+    background: ButtonText;
+  }
+
+  /* The selected planet stands over the dial's ring: an opaque system fill
+     (some systems' Highlight is translucent) above the ring's line. */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button[aria-selected="true"] {
+    z-index: 1;
+    background: linear-gradient(Highlight, Highlight) Canvas !important;
   }
 }
 
@@ -3271,19 +3648,8 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 }
 
-/* Keep the seven-position dial under the thumb. The directory starts below
-   its heading even when a region has only one or two destinations. */
+/* Keep the seven-position dial under the thumb. */
 @media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
-    grid-template-rows: var(--orbit-header) repeat(3, auto);
-    align-content: start;
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    > .side-panel-group {
-    align-self: start;
-  }
-
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock {
     top: var(--orbit-cy);
@@ -3320,35 +3686,44 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     padding: 6px;
   }
 
+  /* 2026-12-17 (B3): a record's name breaks only at its <wbr>; the card
+     is one column where its name could not hold a word (narrow phones
+     below). */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     [data-atlas-group="find"] .command-atlas-record > span {
     font-size: 14px;
     line-height: 1.4;
-    overflow-wrap: anywhere;
+    word-break: keep-all;
+    overflow-wrap: normal;
+    line-break: strict;
   }
 }
 
-/* A tall phone has room for a cover and for each short chapter list to
-   read in a single column. Long indexes keep the denser two-column grid. */
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px) {
+/* Artwork opens beside the title. Its width follows the live column; the
+   same upper bound is in atlasSceneImage's responsive sizes. */
+@media (min-width: 300px) and (min-height: 640px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     & .command-atlas-scene {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 42%;
+      grid-template-columns: minmax(0, 1fr) min(42%, 172px);
       align-items: center;
       min-height: clamp(96px, 13dvh, 128px);
+      padding: 0;
       gap: 0;
       margin-bottom: 14px;
       border-radius: 10px;
       overflow: hidden;
       background: var(--orbit-face);
+      /* The caption's size follows the cover's own width (below). */
+      container-type: inline-size;
     }
 
     & .command-atlas-scene > img {
       position: absolute;
       inset: 0 0 0 auto;
-      width: 48%;
+      width: min(48%, 196px);
       height: 100%;
+      box-shadow: none;
       border: 0;
       border-radius: 0;
       object-position: 50% 25%;
@@ -3356,23 +3731,89 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       mask-image: linear-gradient(90deg, transparent, black 30%);
     }
 
+    /* 2026-12-17 (B3): shrink to fit. The caption column is 58% of the
+       cover less its 14px inset; the size holds a word of about nine and a
+       half capitals (ILLUSIONCULUM) or nine kana on a line, so a name or a
+       title word is never cut; lines break only between words. */
     & .command-atlas-scene > figcaption {
       grid-column: 1;
+      position: relative;
       padding: 12px 0 12px 14px;
-      font-size: clamp(18px, 5.4vw, 24px);
+      font-size: clamp(14px, calc((58cqi - 14px) / 9.6), 24px);
       letter-spacing: 0.035em;
       text-wrap: balance;
-      overflow-wrap: anywhere;
+      word-break: keep-all;
+      word-break: auto-phrase;
+      overflow-wrap: normal;
+      line-break: strict;
     }
 
-    /* Keep the title's opening and closing brackets with the words they enclose. */
+    /* The one longer single word, エクスサーガドライバー (eleven kana, its
+       page's own art beside it), takes the size that holds it whole. */
+    & .command-atlas-scene:has(> img[src*="/ex-saga-driver"]) > figcaption {
+      font-size: clamp(12px, calc((58cqi - 14px) / 11.6), 24px);
+    }
+
+    /* Keep the title's opening and closing brackets with the words they
+       enclose. An episode title is a sentence: it wraps between its phrases
+       where the engine finds them (auto-phrase), else by the strict rules. */
     & .command-atlas-scene .command-episode-title {
       display: block;
       font-size: clamp(14px, 4.2vw, 20px);
       letter-spacing: 0.01em;
+      word-break: normal;
+      word-break: auto-phrase;
       line-break: strict;
     }
+  }
+}
 
+/* The curved edge still follows the orbit. The outer edge and the touch
+   target continue to the right edge of the cover, even for short titles. */
+@media (min-width: 1020px) and (min-height: 640px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="sections"] > .side-panel-links {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+}
+
+@media (min-height: 640px) and (forced-colors: none) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="sections"] > .side-panel-links > a {
+    min-width: 0;
+    max-width: none;
+    justify-content: space-between;
+    border-radius: 6px;
+    padding-inline: clamp(10px, 3.5vw, 18px);
+    gap: 6px;
+
+    &:not([aria-current]):not(:hover):not(:focus-visible):not(:active) {
+      background: linear-gradient(100deg, rgb(124 174 222 / 0.13), rgb(124 174 222 / 0.04));
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    &::after {
+      content: "";
+      display: block;
+      position: static;
+      flex: none;
+      width: 7px;
+      height: 7px;
+      border: solid currentColor;
+      border-width: 1.5px 1.5px 0 0;
+      rotate: 45deg;
+      opacity: 0.72;
+      background: none;
+      pointer-events: none;
+    }
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     & [data-atlas-group="find"] .side-panel-links > .command-atlas-record {
       display: grid;
       grid-template: clamp(48px, 8dvh, 74px) auto / minmax(0, 1fr);
@@ -3391,7 +3832,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 }
 
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 740px) {
+@media (orientation: portrait) and (max-width: 600px) and (min-height: 740px) {
   #command-atlas-sections#command-atlas-sections#command-atlas-sections#command-atlas-sections
     .side-panel-links > :is(:first-child:nth-last-child(-n+6), :first-child:nth-last-child(-n+6) ~ *) {
     grid-column: 1 / -1;
@@ -3581,11 +4022,13 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     scale: 0.76;
   }
 }
+/* A dial turn swaps panels in one paint. Even in the staggered delay the
+   next title and links must be readable and hit-testable. */
 @keyframes w16-orbit-cascade-x {
   from {
-    opacity: 0;
-    translate: calc(var(--orbit-hug, 0px) - 44px) 0;
-    scale: 0.92;
+    opacity: 0.75;
+    translate: calc(var(--orbit-hug, 0px) - 12px) 0;
+    scale: 0.985;
   }
   68% {
     opacity: 1;
@@ -3593,9 +4036,9 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 @keyframes w16-orbit-cascade-y {
   from {
-    opacity: 0;
-    translate: 0 32px;
-    scale: 0.92;
+    opacity: 0.75;
+    translate: 0 9px;
+    scale: 0.985;
   }
   68% {
     opacity: 1;
@@ -3603,9 +4046,9 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 @keyframes w16-orbit-scene-unfold {
   from {
-    opacity: 0;
-    translate: calc(var(--orbit-hug, 0px) - 24px) 0;
-    scale: 0.95;
+    opacity: 0.84;
+    translate: calc(var(--orbit-hug, 0px) - 8px) 0;
+    scale: 0.99;
   }
 }
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
@@ -3745,17 +4188,28 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 }
 
-/* ---- Chronology & Latest Sub-Dock in STORIES (2026-12-06) ---- */
+/* ---- Chronology sub-dock in STORIES (2026-12-06; labels removed 2026-12-17) ----
+   Three ways into the canon in its order: the Dream Chapter a year before
+   the story, the eve (the Azato incident), the latest episode. Owner,
+   2026-12-17, under the 2026-10-23 / 2026-11-20 rule: no heading, no
+   descriptors, no English tail; the layout explains itself. The rows hang
+   off one rail drawn in the dial's ring line, each row on a node in its
+   own tone, so the order reads as time and the last node is the present
+   (lit while it is the page being read). The rail and the nodes are the
+   rows' own pseudo-elements: they take no input, and rows of any height
+   stay joined. The dock is no longer a frame (nothing nests in it). */
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
   > [data-atlas-group="stories"]
   > .command-atlas-chrono-dock {
+  --chrono-gap: 8px;
   display: grid;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: 18px;
-  border: 1px solid rgb(206 224 242 / 0.32);
-  background: linear-gradient(150deg, rgb(20 28 38 / 0.84), rgb(10 15 22 / 0.92));
+  gap: var(--chrono-gap);
+  margin-top: 14px;
+  /* The rail runs 12px from this edge; the rows start 14px after it. */
+  padding: 0 0 0 26px;
+  border: 0;
+  border-radius: 0;
+  background: none;
   translate: var(--orbit-hug, 0px) 0;
 }
 
@@ -3773,18 +4227,13 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 }
 
-.command-atlas-chrono-heading {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #f6e2b4;
-}
-
 .command-atlas-chrono-step {
-  display: grid;
-  gap: 2px;
-  min-height: 44px;
-  padding: 9px 12px;
+  --chrono-tone: 244 212 150;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 11px 14px;
   border-radius: 12px;
   border: 1px solid rgb(214 230 246 / 0.28);
   background: rgb(255 255 255 / 0.04);
@@ -3793,27 +4242,68 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 
 .command-atlas-chrono-step[data-chrono-tone="dream"] {
-  box-shadow: inset 3px 0 0 rgb(190 183 247 / 0.85);
+  --chrono-tone: 196 186 255;
 }
 
 .command-atlas-chrono-step[data-chrono-tone="azato"] {
-  box-shadow: inset 3px 0 0 rgb(237 207 153 / 0.85);
+  --chrono-tone: 244 212 150;
 }
 
 .command-atlas-chrono-step[data-chrono-tone="arrival"] {
-  box-shadow: inset 3px 0 0 rgb(116 217 236 / 0.85);
+  --chrono-tone: 114 222 246;
 }
 
-.command-atlas-chrono-step > small {
-  font-size: 12px;
-  line-height: 1.4;
-  color: #dceaf7;
+.command-atlas-chrono-step::before,
+.command-atlas-chrono-step::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+/* The rail: each row draws it down its own height and the gap after it
+   (from the outer edge of its 1px border), from the first node to the last.
+   Square ends, so the segments meet without a pinch; the nodes cover its
+   two ends. */
+.command-atlas-chrono-step::before {
+  left: -16px;
+  top: -1px;
+  bottom: calc(-1px - var(--chrono-gap, 8px));
+  width: 2px;
+  background: var(--orbit-line, rgb(242 207 141 / 0.46));
+}
+
+.command-atlas-chrono-step:first-child::before {
+  top: 50%;
+}
+
+.command-atlas-chrono-step:last-child::before {
+  bottom: 50%;
+}
+
+.command-atlas-chrono-step::after {
+  left: -20px;
+  top: 50%;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border: 2px solid rgb(var(--chrono-tone));
+  border-radius: 50%;
+  background: var(--orbit-ink, #0e1622);
+}
+
+.command-atlas-chrono-step[aria-current="page"]::after {
+  background: rgb(var(--chrono-tone));
 }
 
 .command-atlas-chrono-step > strong {
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
   color: #ffffff;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -3832,42 +4322,23 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    > [data-atlas-group="stories"]
-    > .command-atlas-chrono-dock {
-    border-color: rgb(236 248 255 / 0.72);
-    background: #0a1019;
-    background-image: none;
-    box-shadow: none;
-  }
-
   .command-atlas-chrono-step {
     border-color: rgb(224 240 250 / 0.6);
     background: #131d2b;
     background-image: none;
   }
 
+  .command-atlas-chrono-step::before {
+    background: rgb(224 240 250 / 0.62);
+  }
+
   .command-atlas-chrono-step[aria-current="page"] {
     border-color: var(--ring-gold, #f2cf8d);
     background: #1c2633;
-    box-shadow: inset 4px 0 0 var(--ring-gold, #f2cf8d);
   }
 }
 
 @media (forced-colors: active) {
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    > [data-atlas-group="stories"]
-    > .command-atlas-chrono-dock {
-    border-color: CanvasText;
-    background: Canvas;
-    background-image: none;
-    box-shadow: none;
-  }
-
-  .command-atlas-chrono-heading {
-    color: CanvasText;
-  }
-
   .command-atlas-chrono-step {
     forced-color-adjust: auto;
     border-color: ButtonText;
@@ -3877,9 +4348,19 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     box-shadow: none;
   }
 
-  .command-atlas-chrono-step > small,
   .command-atlas-chrono-step > strong {
     color: inherit;
+  }
+
+  .command-atlas-chrono-step::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .command-atlas-chrono-step::after {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: Canvas;
   }
 
   .command-atlas-chrono-step[aria-current="page"] {
@@ -3888,6 +4369,11 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     background: Highlight;
     color: HighlightText;
     box-shadow: none;
+  }
+
+  .command-atlas-chrono-step[aria-current="page"]::after {
+    border-color: Highlight;
+    background: Highlight;
   }
 
   .command-atlas-chrono-step:focus-visible {
@@ -3899,8 +4385,6 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 
 /* === Wave-23 Side Menu Celestial Chronograph Redesign === */
 
-#site-side-panel[data-orbit-menu] .command-atlas-chrono-heading,
-#site-side-panel[data-orbit-menu] .command-atlas-chrono-step > small,
 #site-side-panel[data-orbit-menu] .command-atlas-chrono-step > strong {
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -4010,8 +4494,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     color: transparent;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock
     > * {
     border: 1px solid rgb(238 214 168 / 0.52);
@@ -4067,23 +4550,13 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       0 0 4px rgb(255 251 240 / 0.38);
   }
 
-  /* Unselected planet orbs: obsidian-sapphire domes with top crown highlight & inner 1px bezel */
+  /* Keep the signs readable without a reflection on their strokes. */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
     > button {
-    border: 1px solid rgb(220 236 252 / 0.36);
-    border-top-color: rgb(255 251 240 / 0.58);
-    border-bottom-color: rgb(8 14 26 / 0.88);
-    background:
-      radial-gradient(ellipse 68% 44% at 34% 16%, rgb(255 253 246 / 0.24) 0%, transparent 58%),
-      radial-gradient(circle at 72% 84%, rgb(78 150 245 / 0.14) 0%, transparent 56%),
-      linear-gradient(160deg, #1a2840 0%, #0d1526 56%, #060a13 100%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 253 248 / 0.3),
-      inset 0 0 0 1px rgb(238 214 168 / 0.16),
-      inset 0 -3px 8px rgb(0 0 0 / 0.72),
-      0 12px 24px -8px rgb(0 0 0 / 0.92),
-      0 2px 6px rgb(0 0 0 / 0.65);
+    border: 1px solid rgb(194 218 250 / 0.36);
+    background: linear-gradient(155deg, #1d304b, #0c172a 72%);
+    box-shadow: 0 7px 18px -7px rgb(0 0 0 / .82);
     color: #f3f8fe;
   }
 
@@ -4113,8 +4586,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 
   /* Close medallion: jewel-cut obsidian medallion */
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-close {
     border: 1px solid rgb(242 220 176 / 0.54);
     border-top-color: rgb(255 252 244 / 0.72);
@@ -4150,30 +4622,18 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     );
   }
 
-  /* Current Scene Banner: multi-layer obsidian glass + top 1.5px prism specular */
+  /* The cover itself is the page identifier. Leave the edge open to the art. */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-scene {
-    border: 1px solid rgb(238 214 168 / 0.32);
-    border-top-color: rgb(255 251 240 / 0.56);
-    background:
-      radial-gradient(circle at 12% 50%, rgb(246 216 150 / 0.16) 0%, transparent 52%),
-      linear-gradient(
-        106deg,
-        rgb(22 35 56 / 0.86) 0%,
-        rgb(13 22 38 / 0.8) 52%,
-        rgb(8 13 24 / 0.72) 100%
-      );
-    box-shadow:
-      inset 0 1.5px 0 rgb(255 251 240 / 0.4),
-      inset 0 -1px 0 rgb(0 0 0 / 0.56),
-      0 14px 30px -14px rgb(0 0 0 / 0.88),
-      0 0 24px -10px rgb(244 212 146 / 0.22);
+    border: 0;
+    background: linear-gradient(112deg, #192c45, #0e1e34 56%, #071326);
+    box-shadow: none;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-scene
     > figcaption {
-    letter-spacing: 0.055em;
+    letter-spacing: 0.035em;
     line-height: 1.22;
     background: linear-gradient(180deg, #ffffff 0%, #faf3e4 52%, #e6cda0 100%);
     -webkit-background-clip: text;
@@ -4222,19 +4682,22 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     )
     .side-panel-links
     > a[aria-current="page"] {
-    border-color: rgb(246 218 158 / 0.78);
-    border-top-color: rgb(255 251 240 / 0.86);
+    /* One current state on every layout (DESIGN.md: ice edge, wash, filled
+       code). Phones, tablets and desktops drew three: a gold bar, a gold
+       wash under an ice stroke (muddy on phones) and a gold chip. */
+    border-color: rgb(var(--ring-key-rgb, 122 232 255) / 0.5);
+    border-top-color: rgb(226 250 255 / 0.64);
     background: linear-gradient(
       104deg,
-      rgb(244 214 152 / 0.26) 0%,
-      rgb(96 175 255 / 0.11) 54%,
-      rgb(13 22 36 / 0.78) 100%
+      rgb(var(--ring-key-rgb, 122 232 255) / 0.2) 0%,
+      rgb(var(--ring-key-rgb, 122 232 255) / 0.07) 46%,
+      rgb(13 22 36 / 0.8) 100%
     );
     box-shadow:
-      inset 4px 0 0 #f8de9e,
-      inset 0 1px 0 rgb(255 252 244 / 0.44),
+      inset 3px 0 0 rgb(var(--ring-key-rgb, 122 232 255) / 0.92),
+      inset 0 1px 0 rgb(240 252 255 / 0.36),
       0 12px 26px -12px rgb(0 0 0 / 0.88),
-      0 0 24px -6px rgb(244 214 152 / 0.46);
+      0 0 22px -8px rgb(var(--ring-key-rgb, 122 232 255) / 0.34);
     color: #ffffff;
   }
 
@@ -4242,34 +4705,16 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     .side-panel-links
     > :is(a, button)[aria-current]:not(.side-panel-zeus-toggle)
     > i {
-    border-color: rgb(252 232 186 / 0.56);
-    background: linear-gradient(165deg, rgb(52 42 26 / 0.84) 0%, rgb(22 18 14 / 0.9) 100%);
-    color: #fff5dc;
+    border-color: rgb(var(--ring-key-rgb, 122 232 255) / 0.9);
+    background: rgb(var(--ring-key-rgb, 122 232 255) / 0.9);
+    color: #07121c;
+    text-shadow: none;
   }
 
-  /* Category Signature: STORIES & Chronology Sub-Dock (--chrono-tone & tabular engraving) */
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    > [data-atlas-group="stories"]
-    > .command-atlas-chrono-dock {
-    border: 1px solid rgb(236 214 172 / 0.34);
-    border-top-color: rgb(255 251 240 / 0.46);
-    background:
-      radial-gradient(circle at 12% 0%, rgb(244 214 152 / 0.085), transparent 56%),
-      linear-gradient(155deg, rgb(16 25 42 / 0.86) 0%, rgb(8 13 24 / 0.92) 100%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 252 244 / 0.14),
-      0 14px 28px -14px rgb(0 0 0 / 0.86);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-heading {
-    color: #f7e5b9;
-    letter-spacing: 0.14em;
-  }
-
+  /* Category Signature: STORIES chronology rows (each in its --chrono-tone;
+     its node on the rail carries the tone mark the left edge used to). */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-chrono-step {
-    --chrono-tone: 244 212 150;
     border: 1px solid rgb(var(--chrono-tone) / 0.32);
     border-top-color: rgb(255 252 244 / 0.38);
     background: linear-gradient(
@@ -4279,24 +4724,8 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       rgb(9 15 26 / 0.58) 100%
     );
     box-shadow:
-      inset 3.5px 0 0 rgb(var(--chrono-tone) / 0.9),
       inset 0 1px 0 rgb(255 255 255 / 0.12),
       0 8px 18px -12px rgb(0 0 0 / 0.8);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-step[data-chrono-tone="dream"] {
-    --chrono-tone: 196 186 255;
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-step[data-chrono-tone="azato"] {
-    --chrono-tone: 244 212 150;
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-step[data-chrono-tone="arrival"] {
-    --chrono-tone: 114 222 246;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -4310,7 +4739,6 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       rgb(10 16 28 / 0.7) 100%
     );
     box-shadow:
-      inset 4px 0 0 rgb(var(--chrono-tone)),
       inset 0 1px 0 rgb(255 252 244 / 0.32),
       0 10px 22px -12px rgb(0 0 0 / 0.86),
       0 0 18px -6px rgb(var(--chrono-tone) / 0.34);
@@ -4504,8 +4932,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     letter-spacing: 0.11em;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset
@@ -4519,8 +4946,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       0 6px 14px -8px rgb(0 0 0 / 0.8);
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset
@@ -4590,8 +5016,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 
 /* Fine-pointer Hover Levitation & Luminous Halos (strictly gated) */
 @media (forced-colors: none) and (hover: hover) and (pointer: fine) {
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock
     > *:hover:not(:active) {
     border-color: rgb(246 218 156 / 0.78);
@@ -4619,8 +5044,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       0 0 22px -5px rgb(244 214 152 / 0.44);
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-close:hover:not(:active) {
     border-color: rgb(246 218 156 / 0.8);
     border-top-color: #fffdf7;
@@ -4673,14 +5097,12 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       rgb(11 18 31 / 0.68) 100%
     );
     box-shadow:
-      inset 4px 0 0 rgb(var(--chrono-tone)),
       inset 0 1px 0 rgb(255 255 255 / 0.26),
       0 12px 24px -12px rgb(0 0 0 / 0.88),
       0 0 20px -8px rgb(var(--chrono-tone) / 0.34);
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset
@@ -4701,7 +5123,6 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-chrono-step {
     transition:
-      translate var(--ring-dur-spring) var(--ring-spring),
       scale var(--ring-dur-spring) var(--ring-spring),
       border-color 200ms ease,
       box-shadow 240ms ease;
@@ -4721,16 +5142,6 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     .command-atlas-index
     > button {
     transition: none !important;
-  }
-}
-
-@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-step:hover:not(:active) {
-    translate: 4px 0;
-    scale: 1.014;
   }
 }
 
@@ -4832,20 +5243,11 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    > [data-atlas-group="stories"]
-    > .command-atlas-chrono-dock {
-    border-color: rgb(236 248 255 / 0.72);
-    background: #0b111b;
-    background-image: none;
-    box-shadow: none;
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-chrono-step {
     border-color: rgb(224 240 250 / 0.62);
     background: #131d2c;
     background-image: none;
-    box-shadow: inset 4px 0 0 rgb(var(--chrono-tone, 244 212 150));
+    box-shadow: none;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -4858,8 +5260,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     box-shadow: none;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset
@@ -4870,8 +5271,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     box-shadow: none;
   }
 
-  :where(html:not([data-button-style="liquid"]))
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset
@@ -4901,9 +5301,6 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-scene,
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    > [data-atlas-group="stories"]
-    > .command-atlas-chrono-dock,
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
@@ -5029,5 +5426,391 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       margin: 0;
       white-space: nowrap;
     }
+  }
+}
+
+/* ================================================================
+   2026-12-17 side-menu brush-up (owner: 「サイドメニューを最大数エフォート
+   最大でブラッシュアップして」, then 「全てやって」): narrow phones, page
+   zoom and the sideways phone. Every word, piece of art and motion is the
+   same; this section only gives the words room and places the dial.
+   ================================================================ */
+
+/* A label breaks only where its markup allows (a <wbr>, a space, the
+   middle dot of a name), never inside a word: keep-all with the strict
+   line rules, as the posters' titles do. Only a word wider than its whole
+   row still wraps rather than be cut by the row's edge; the rules below
+   give every name and title in the menu its room. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  .side-panel-links
+  > :is(a, button)
+  > span {
+  word-break: keep-all;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+
+/* A person's name is whole on its line: each of its words (the shared
+   DisplayName words) keeps together, and a long name parts only at the
+   <wbr> between them (レックス・ / ロワ), never inside one (オーバーゼッ / ツ:
+   keep-all alone still parts katakana at a small kana or a long mark). The
+   rows below hold the longest word, オーバーゼッツ, on one line. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  :is(#command-atlas-riders, #command-atlas-rikuei, #command-atlas-related, #command-atlas-unmanaged)
+  .side-panel-links
+  .name-word {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* Under 360px a seven-character name (レックス・ロワ, テラ・アレイン) has the
+   room for one line beside its portrait. */
+@media (max-width: 359px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links
+    > a {
+    padding-inline: 5px;
+  }
+}
+
+/* 人物's names hold their line. Under 440px, and in the two narrow columns
+   of a short landscape window, the badge (01-08, I-VI) takes the line under
+   the name, as it already does under 360px, in the narrow desktop orbit and
+   for the unmanaged file. */
+@media (min-width: 360px) and (max-width: 439px),
+  (min-width: 740px) and (max-width: 960px) and (max-height: 560px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links
+    > a:has(> img):has(> i) {
+    display: grid;
+    grid-template: auto auto / auto minmax(0, 1fr);
+    align-content: center;
+    gap: 1px 6px;
+
+    & > img {
+      grid-area: 1 / 1 / 3 / 2;
+    }
+
+    & > span {
+      grid-area: 1 / 2;
+      min-width: 0;
+    }
+
+    & > i {
+      grid-area: 2 / 2;
+      justify-self: start;
+      margin: 0;
+      padding-block: 1px;
+    }
+  }
+}
+
+/* Under 360px a planet's word stays on one line, a size smaller, inside
+   its disc (ページ内 no longer parts as ページ / 内). */
+@media (max-width: 359px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button:not(#command-atlas-tab-information)
+    > span {
+    font-size: clamp(11px, calc(var(--orbit-disc) * 0.22), 12px);
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+}
+
+/* 資料's record cards take the whole width where two columns would cut
+   their names: under 360px, and on a portrait phone too short for the
+   cover cards. The art stands beside the name, as on a short phone. */
+@media (max-width: 359px),
+  (pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (max-height: 639px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="find"]
+    .side-panel-links
+    > .command-atlas-record {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 50px;
+    padding: 4px 16px 4px 7px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="find"]
+    .command-atlas-record
+    > img {
+    width: 58px;
+    height: 38px;
+    border-radius: 7px;
+    object-position: 50% 24%;
+  }
+}
+
+/* Where the rows meet the dial's plate (bottom layout), the vernier halo's
+   light arc starts 4px inside the plate's 30px fall and fades into its
+   ink, instead of being cut by the plate's edge. */
+@media (forced-colors: none) and (max-width: 1019px) and (min-height: 561px),
+  (forced-colors: none) and (max-width: 539px),
+  (forced-colors: none) and (max-width: 639px) and (orientation: portrait),
+  (forced-colors: none) and (max-width: 639px) and (pointer: none),
+  (forced-colors: none) and (max-width: 639px) and (pointer: fine) {
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth
+    > i:nth-child(1) {
+    width: calc(var(--orbit-r) * 2 + var(--orbit-disc) * var(--orbit-selection-scale) + 8px);
+    height: calc(var(--orbit-r) * 2 + var(--orbit-disc) * var(--orbit-selection-scale) + 8px);
+  }
+}
+
+/* The owner's Far From crop (2026-10-24, styles-stage-shell.css): the
+   400x549 plate is far taller than its wide poster, and 0% keeps the
+   whole head in frame. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+  [data-atlas-group="special"]
+  .side-panel-links
+  > a[href^="/far-from-saga"]
+  > .menu-portrait {
+  object-position: 50% 0%;
+}
+
+/* On a sideways phone the hub holds only the quick search (its title is
+   for screen readers there): the pill sits at the hub's centre. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock {
+    top: var(--orbit-cy);
+    translate: -50% -50%;
+  }
+}
+
+/* After an iPhone edge swipe the panel itself holds focus. Its ring is
+   drawn inside the screen (the shared 4px outset fell off it); in the
+   bottom layout the plate, a box the screen's size over the head's ink,
+   carries the same ring. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]:focus-visible,
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]:focus-visible
+  > .side-panel-head::after {
+  outline: 2px solid #fff0b5;
+  outline-offset: -4px;
+}
+
+@media (forced-colors: active) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]:focus-visible,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]:focus-visible
+    > .side-panel-head::after {
+    outline-color: Highlight;
+  }
+}
+
+/* Page zoom of 150-200% (under 300 CSS px). One column; the dial keeps its
+   circle, sized to the width, and stands at the head of the menu instead of
+   over the foot of a short screen, so the rows have the height and scroll
+   past it; the title holds one line beside the close button. */
+@media (max-width: 299px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --orbit-cy: calc(var(--orbit-header) + var(--orbit-r) + var(--orbit-disc) * 0.56 + 10px);
+    --orbit-dial-end: calc(var(--orbit-cy) + var(--orbit-r) * 0.91 + var(--orbit-disc) / 2 + 12px);
+    --orbit-zone: calc(16px + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--orbit-dial-end) repeat(4, auto);
+    align-content: start;
+    scroll-padding-block: var(--orbit-dial-end) var(--orbit-zone);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-head {
+    position: relative;
+    height: var(--orbit-dial-end);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-head::before,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-head::after,
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth {
+    display: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-heading {
+    font-size: clamp(14px, calc((100vw - 102px) / 7.3), 21px);
+    letter-spacing: 0.02em;
+    white-space: normal;
+    word-break: keep-all;
+    line-break: strict;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock {
+    top: var(--orbit-cy);
+    translate: -50% -50%;
+    width: var(--orbit-search-width);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > .side-panel-quick-search:not(#ring-x) {
+    padding-inline: 2px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > button
+    > svg {
+    display: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > button
+    > span {
+    font-size: clamp(10.5px, calc(var(--orbit-r) * 0.15), 12px);
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group {
+    align-self: start;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    > .side-panel-group[data-atlas-group="riders"] {
+    grid-area: 2 / 1 / 3 / 2;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    > .side-panel-group[data-atlas-group="rikuei"] {
+    grid-area: 3 / 1 / 4 / 2;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    > .side-panel-group[data-atlas-group="related"] {
+    grid-area: 4 / 1 / 5 / 2;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    > .side-panel-group[data-atlas-group="unmanaged"] {
+    grid-area: 5 / 1 / 6 / 2;
+  }
+
+  /* オーバーゼッツ, seven kana, holds the line beside its portrait. */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"]
+    .side-panel-links
+    > a
+    > span {
+    font-size: clamp(11px, calc((100vw - 77px) / 7), 13px);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group[data-atlas-group]
+    > .side-panel-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 資料's record art stands above its name, the width of the card. */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="find"]
+    .side-panel-links
+    > .command-atlas-record {
+    display: grid;
+    grid-template: 44px auto / minmax(0, 1fr);
+    align-content: start;
+    gap: 6px;
+    padding: 6px 7px 9px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="find"]
+    .command-atlas-record
+    > img {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    object-position: center 28%;
+  }
+
+  /* SAGA's and STORIES' posters stand above their titles, the width of
+     the row, so each title has the row's whole width. */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is([data-atlas-group="special"], [data-atlas-group="stories"])
+    .side-panel-links
+    > a {
+    --poster-width: 100%;
+    --poster-height: 56px;
+    grid-template: auto / minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 6px 0;
+    padding: 6px 10px 8px 6px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="special"]
+    .side-panel-links
+    > a[href^="/far-from-saga"] {
+    --poster-height: 66px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is([data-atlas-group="special"], [data-atlas-group="stories"])
+    .side-panel-links
+    > a
+    > .menu-portrait {
+    grid-area: 1 / 1;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is([data-atlas-group="special"], [data-atlas-group="stories"])
+    .side-panel-links
+    > a
+    > span,
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="stories"]
+    .side-panel-links
+    > a.side-panel-cinema-link
+    > span {
+    grid-area: 2 / 1;
+    padding-left: 4px;
+    /* 「仮面ライダーサーガ」, the longest phrase kept whole, holds its line. */
+    font-size: clamp(12px, calc((100vw - 54px) / 11.3), 15px);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="stories"]
+    .side-panel-links
+    > a.side-panel-cinema-link
+    > i {
+    grid-area: 3 / 1;
+    margin-left: 4px;
+  }
+}
+
+/* The page's own scene on a short zoomed screen: its art above its name,
+   so the name has the card's width. */
+@media (max-width: 299px) and (max-height: 639px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 16px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene
+    > img {
+    width: 48px;
+    height: 48px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene
+    > figcaption {
+    font-size: clamp(12px, 6.4vw, 16px);
+    word-break: keep-all;
+    overflow-wrap: normal;
+    line-break: strict;
   }
 }

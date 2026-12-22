@@ -317,6 +317,16 @@ html[data-embedded-archive][data-archive-kind] :is(#saga-forms-performance-v5, #
   background-color: #122333 !important;
   font-size: max(12px, .75rem) !important;
 }
+/* The empty-state action keeps the luminous face from archive-zenith.css.
+   The shared dark-control text was nearly white on that pale gradient. */
+@media (forced-colors: none) {
+  html[data-embedded-archive][data-archive-kind] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)[id] .selector-empty .selector-empty-reset {
+    color: #04121c !important;
+    -webkit-text-fill-color: currentColor !important;
+    background-color: #9eeeff !important;
+    text-shadow: none !important;
+  }
+}
 html[data-embedded-archive][data-archive-kind] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)[id] :is(.detail-head, .compare-header) {
   border-bottom-color: var(--cmd-edge) !important;
 }

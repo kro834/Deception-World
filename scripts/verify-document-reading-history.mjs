@@ -43,6 +43,7 @@ async function measure(page, label, url) {
         // Give a deliberate reading gesture time to update a Dream bookmark.
         return {
           top, key, y: scrollY, height: innerHeight, remaining: root.scrollHeight - innerHeight - scrollY,
+          margin: Number.parseFloat(getComputedStyle(target).scrollMarginTop),
           origin: performance.timeOrigin, nav: performance.getEntriesByType("navigation")[0].type,
         };
       }
@@ -80,7 +81,15 @@ async function check(page, _profile, scenario) {
   await page.reload({ waitUntil: "domcontentloaded" });
   const reloaded = await measure(page, "reload", url);
   assert.equal(reloaded.nav, "reload");
-  assert.ok(Math.abs(reloaded.top - first.top) <= 4, "reload realigns the anchor");
+  assert.ok(Math.abs(reloaded.top - first.top) <= 4,
+    `reload realigns the anchor (direct ${first.top}, reload ${reloaded.top})`);
+  // Two equally early alignments used to agree even when both landed
+  // behind the fixed header. Verify each arrival against the real inset.
+  if (scenario === "index" || scenario === "cases") {
+    for (const { top, margin, nav } of [first, reloaded]) {
+      assert.ok(Math.abs(top - margin) <= 4, `${nav}: ${scenario} at ${top}, expected inset ${margin}`);
+    }
+  }
 }
 
 await runReadingCases({ prefix: "DOCUMENT", cases: Object.keys(paths), check });

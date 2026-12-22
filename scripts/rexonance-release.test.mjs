@@ -69,8 +69,8 @@ test("the route-change press is held weakly, so Back or router navigation cannot
 
 function fakeImage({ complete = false } = {}) {
   const attributes = new Map([
-    ["src", "/rider-rexonance-max-20260923.webp"],
-    ["srcset", "/rider-rexonance-max-20260923-delivery-640.webp 640w"],
+    ["src", "/rider-rexonance-max-20261221.webp"],
+    ["srcset", "/rider-rexonance-max-20261221-delivery-640.webp 640w"],
   ]);
   return {
     complete,
@@ -98,7 +98,7 @@ test("an unfinished image is stopped with an empty src; a finished one is left a
 
   const finished = fakeImage({ complete: true });
   releasePendingImage(finished);
-  assert.equal(finished.attributes.get("src"), "/rider-rexonance-max-20260923.webp");
+  assert.equal(finished.attributes.get("src"), "/rider-rexonance-max-20261221.webp");
   assert.equal(typeof finished.onload, "function");
 
   // Not a real image element (the engine tests' stand-ins): untouched.
@@ -118,14 +118,90 @@ test("a page's unfinished images are released only once its tree has been remove
   releasePendingImages(root);
   assert.equal(
     images[0].attributes.get("src"),
-    "/rider-rexonance-max-20260923.webp",
+    "/rider-rexonance-max-20261221.webp",
     "a live page (an effect rehearsal) keeps its pictures",
   );
   root.isConnected = false;
   releasePendingImages(root);
   assert.equal(images[0].attributes.get("src"), "");
-  assert.equal(images[1].attributes.get("src"), "/rider-rexonance-max-20260923.webp");
+  assert.equal(images[1].attributes.get("src"), "/rider-rexonance-max-20261221.webp");
   assert.doesNotThrow(() => releasePendingImages(null));
+});
+
+test("a speculative Rexonance hero cannot register responsive image listeners", () => {
+  const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
+  const start = page.indexOf("function attachRexonanceHero(");
+  const end = page.indexOf("const heroPresentation", start);
+  assert.ok(start > 0 && end > start);
+  const setup = runInNewContext(
+    stripTypeScriptTypes(page.slice(start, end)) + "\nattachRexonanceHero",
+    { heroSource: "/master.webp", heroCandidates: { sizes: "44vw", srcSet: "/fit.webp 640w" } },
+  );
+  const calls = [];
+  const spec = {
+    isConnected: false,
+    set sizes(value) { calls.push(["sizes", value]); },
+    set srcset(value) { calls.push(["srcset", value]); },
+    set src(value) { calls.push(["src", value]); },
+  };
+  setup(null);
+  setup(spec);
+  assert.deepEqual(calls, [], "an abandoned tree never gets a viewport listener or fallback request");
+  spec.isConnected = true;
+  setup(spec);
+  assert.deepEqual(calls, [["sizes", "44vw"], ["srcset", "/fit.webp 640w"], ["src", "/master.webp"]]);
+  assert.match(page, /clientEntry \? \(\s*<img fetchPriority="high" \{\.\.\.heroPresentation\} ref=\{attachRexonanceHero\} \/>/);
+  assert.match(page, /src=\{REXONANCE_SITE_ARTWORK\.standard\} \{\.\.\.heroCandidates\}/);
+});
+
+test("the removed hero drops its viewport listener without falling back to the master image", () => {
+  const page = read("src/components/rexonance-saga/rexonance-saga.tsx");
+  const start = page.indexOf("useEffect(() => {", page.indexOf("// Leaving releases the page"));
+  const end = page.indexOf("}, []);", start);
+  assert.ok(start > 0 && end > start);
+  let hero = fakeImage({ complete: true });
+  hero.currentSrc = "https://example.test/selected-960.webp";
+  hero.naturalWidth = 960;
+  hero.attributes.set("sizes", "44vw");
+  const pending = fakeImage();
+  const drop = hero.removeAttribute;
+  hero.removeAttribute = (attr) => {
+    assert.equal(hero.src, hero.currentSrc, "pin the selected URL before dropping responsive selection");
+    drop(attr);
+  };
+  const root = {
+    isConnected: true,
+    querySelectorAll: () => [hero, pending],
+    querySelector: (selector) =>
+      selector === ".rxs-hero-visual > img[srcset]" && hero.attributes.has("srcset") ? hero : null,
+  };
+  let cleanup;
+  const pageRef = { current: root };
+  runInNewContext(stripTypeScriptTypes(page.slice(start, end + 7)), {
+    useEffect(effect) { cleanup = effect(); }, pageRef, releasePendingImages,
+  });
+  cleanup();
+  assert.equal(hero.attributes.has("sizes"), true, "a connected page can still select a new size");
+  assert.equal(hero.attributes.has("srcset"), true);
+  assert.notEqual(pending.src, "");
+  pageRef.current = null;
+  root.isConnected = false;
+  cleanup();
+  assert.equal(hero.src, hero.currentSrc);
+  assert.equal(hero.attributes.has("srcset"), false);
+  assert.equal(hero.attributes.has("sizes"), false);
+  assert.equal(pending.src, "", "the same teardown still cancels stalled requests");
+  assert.doesNotThrow(cleanup);
+  hero = fakeImage({ complete: true });
+  hero.naturalWidth = 0;
+  hero.currentSrc = "https://example.test/broken.webp";
+  cleanup();
+  assert.equal(hero.attributes.has("src"), false, "never retry the failed image on departure");
+  assert.equal(hero.attributes.has("srcset"), false);
+  hero = fakeImage();
+  cleanup();
+  assert.equal(hero.src, "", "an unfinished hero stays cancelled");
+  assert.equal(hero.attributes.has("srcset"), false);
 });
 
 test("the page releases its unfinished images after removal; the form change its loaders and sheets", () => {
@@ -138,7 +214,7 @@ test("the page releases its unfinished images after removal; the form change its
   // the helper during an effect rehearsal, when the page is still connected).
   assert.match(
     page,
-    /useEffect\(\(\) => \{\s*const page = pageRef\.current;\s*return \(\) => releasePendingImages\(page\);\s*\}, \[\]\);/,
+    /useEffect\(\(\) => \{\s*const page = pageRef\.current;\s*return \(\) => \{\s*releasePendingImages\(page\);\s*if \(!page \|\| page\.isConnected\) return;/,
   );
   const morph = page.slice(
     page.indexOf("function FormMorph("),
