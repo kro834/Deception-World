@@ -631,8 +631,9 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 }
 
 @media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
+  /* 3px, not 6: the tabs' third row is 3px taller than the old tab. */
   .command-deck:not(#d) .command-deck-works {
-    margin-top: 6px;
+    margin-top: 3px;
   }
   /* The same three rows, drawn tighter. */
   .command-deck-works .command-deck-scene-buttons > a:is([data-work]) {
