@@ -3010,6 +3010,23 @@ test("a second tap on S-Quasar Ultra can retry the failed sheet without reloadin
   assert.equal(t.listeners.has("runway:rexonance:assembly-form-retry"), false);
 });
 
+test("a Lab seek is whole, and marked drawn, in its first frame both ways", async (test) => {
+  let progress = 1;
+  const t = await directScene(test, "standard", "lab", () => progress);
+  const state = t.runway.dataset;
+  assert.equal(state.rznDrawnAt, "1");
+  for (const at of [0.42, 0.6, 0.89, 1, 0.89, 0.42, 0.3]) {
+    progress = at;
+    t.listeners.get("runway:rexonance:assembly-frame")();
+    assert.equal(t.frames.size, 1);
+    const [[id, frame]] = t.frames;
+    t.frames.delete(id);
+    frame(0);
+    assert.equal(state.rznDrawnAt, String(at), "no paced catch-up holds the mark back");
+    assert.equal(t.frames.size, 0, "nothing is left to catch up");
+  }
+});
+
 test("direct art reports a drawn Rexonance Lab fallback after terminal failure", async (test) => {
   for (const [form, progress] of [["max", 0.5], ["ultra", 1]]) {
     const t = await directScene(test, form, "lab", progress);
