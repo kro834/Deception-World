@@ -68,6 +68,16 @@ test("a rule for the page before its script still applies while the mode is the 
   assert.equal(rules, 3, "the fail-open scroller and the map's two");
 });
 
+test("a page whose targets carry their own bar offset takes World's root padding off by family", () => {
+  // Not by an attribute its script sets: a direct link lands before that.
+  for (const path of ["src/styles-dream-chapter.css", "src/styles-final-stage-elevation.css"])
+    assert.match(
+      read(path),
+      /\nhtml\[data-mode="world"\]\[data-family="(?:dream|special)"\][^{,]*\{\s*scroll-padding-top: 0;/,
+      path,
+    );
+});
+
 test("World mode leaves the document the only scroller, so sticky bars stay", () => {
   // `hidden` on <body> under a scrolling <html> makes <body> a scroll container
   // that never scrolls; whatever sticks inside it leaves with the page.

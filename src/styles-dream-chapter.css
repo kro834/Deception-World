@@ -16,6 +16,12 @@ html[data-dream-chapter="true"] {
   scroll-padding-top: 0;
 }
 
+/* Dream's targets carry the measured bar themselves. The rule above starts with
+   the page's own script; World's 96px would land a direct link short until then. */
+html[data-mode="world"][data-family="dream"] {
+  scroll-padding-top: 0;
+}
+
 /* Match native focus and fragment scrolling to the programme's motion
    setting. A leftover smooth scroll could carry the next chapter key
    under the header after the preview had already changed. */
