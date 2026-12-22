@@ -584,7 +584,9 @@ try {
       await disclosure.tap();
     }
     if (height <= 390) {
-      await page.locator(".lab-stages").evaluate((e) => {
+      // The frames stay pinned beside the controls here, so their own top says
+      // nothing about the scroll: line up the workbench both of them start in.
+      await page.locator(".lab-workbench").evaluate((e) => {
         window.scrollBy({ top: e.getBoundingClientRect().top - 4, behavior: "instant" });
       });
       const visible = await page
