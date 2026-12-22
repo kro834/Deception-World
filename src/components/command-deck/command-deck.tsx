@@ -206,7 +206,7 @@ const CHRONO_NODES = [
     href: "/world#wa-person-azato",
     tone: "#edcf99",
     print: {
-      "data-build": "0.05 0.15",
+      "data-build": "0.03 0.15",
       "data-build-tone": "gold",
       src: "/record-art/saga-vinculum-480.webp",
       srcSet: "/record-art/saga-vinculum-480.webp 480w, /record-art/saga-vinculum-960.webp 960w",
@@ -222,7 +222,7 @@ const CHRONO_NODES = [
     href: LATEST_PUBLISHED_EPISODE.href,
     tone: "#74d9ec",
     print: {
-      "data-build": "0.12 0.22",
+      "data-build": "0.07 0.22",
       "data-build-tone": "ice",
       src: LATEST_PUBLISHED_EPISODE.src,
       ...episodeThumbnail(LATEST_PUBLISHED_EPISODE.src, "hero"),
@@ -255,6 +255,9 @@ const RIDERS = [
 // At four places the wall takes the World programme's dark print of him.
 const SAGA_WALL_PRINT = posterImage("/poster-card-18.jpeg");
 
+// The wall closes from サーガ outward: each rider's place in that order.
+const RIDER_ORDER = [0, 1, 2, 3, 4, 1, 2, 3];
+
 // Three rooms in order of size: the lab with the same rider in three forms,
 // then the map and the gallery, each on a print shown whole.
 const LAB_FORMS = ["saga-rexonance", "saga-rexonance-max", "saga-rexonance-ultra"].map(
@@ -271,11 +274,13 @@ const DECK_DESTINATIONS = [
     to: "/transformation-lab",
     label: "変身・フォーム研究室",
     prints: LAB_FORMS,
+    build: ["0 0.08", "0.08 0.3", "0.04 0.14"],
   },
   {
     to: "/world-map",
     label: "世界関係図",
     prints: [{ ...posterImage("/poster-card-16.jpeg") }],
+    build: ["0.1 0.3"],
   },
   {
     to: "/gallery",
@@ -287,6 +292,7 @@ const DECK_DESTINATIONS = [
         sizes: "(max-width: 759px) 44vw, min(39vw, 760px)",
       },
     ],
+    build: ["0.06 0.16"],
   },
 ] as const;
 
@@ -1519,8 +1525,12 @@ export function CommandDeck({
             <strong>正史時系列で辿る</strong>
           </h2>
           <ol className="command-deck-chrono-steps">
-            {CHRONO_NODES.map((node) => (
+            {CHRONO_NODES.map((node, index) => (
               <li key={node.href} style={{ "--chrono-tone": node.tone } as CSSProperties}>
+                {/* One line joins the first screen to the line of time. */}
+                {index === 0 && (
+                  <i className="command-deck-chrono-thread" data-build-thread="" aria-hidden="true" />
+                )}
                 <DeckLink href={node.href} className="command-deck-chrono-card">
                   <small>{node.phase}</small>
                   <strong>{node.title}</strong>
@@ -1557,7 +1567,7 @@ export function CommandDeck({
                           srcSet: `${variants[0].path} 240w, ${variants[1].path} 400w, ${source} 720w`,
                           sizes: "(max-width: 759px) 24vw, min(16vw, 300px)",
                         })}
-                    data-build={`${(index % 4) * 0.03} ${0.08 + (index % 4) * 0.02}`}
+                    data-build={`${RIDER_ORDER[index] * 0.025} ${0.08 + RIDER_ORDER[index] * 0.02}`}
                     alt=""
                     width="240"
                     height="320"
@@ -1595,7 +1605,7 @@ export function CommandDeck({
           <section className="command-deck-discover" aria-labelledby="command-deck-discover-title">
             <h2 id="command-deck-discover-title">展示・資料</h2>
             <div className="command-deck-destinations">
-              {DECK_DESTINATIONS.map(({ to, label, prints }) => (
+              {DECK_DESTINATIONS.map(({ to, label, prints, build }) => (
                 <DeckLink
                   key={to}
                   href={to}
@@ -1611,7 +1621,7 @@ export function CommandDeck({
                     <img
                       key={print.src}
                       {...print}
-                      data-build={`${index * 0.05} ${0.08 + index * 0.03}`}
+                      data-build={build[index]}
                       alt=""
                       loading="lazy"
                       decoding="async"

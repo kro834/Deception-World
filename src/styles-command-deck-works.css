@@ -1600,6 +1600,19 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   .command-deck-works .command-deck-art-controls {
     padding: 3px 0;
   }
+
+  /* The base line goes on into the page's margin, where the thread leaves it. */
+  .command-deck-works .command-deck-chapter-links {
+    position: relative;
+  }
+
+  .command-deck-works .command-deck-chapter-links::before {
+    content: "";
+    position: absolute;
+    inset: -1px 100% auto calc(-0.5 * var(--deck-gutter));
+    height: 1px;
+    background: rgb(214 228 238 / 26%);
+  }
 }
 
 /* A wide but low window keeps the pair under the tabs, with the door and the

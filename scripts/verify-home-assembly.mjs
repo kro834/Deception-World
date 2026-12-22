@@ -1,0 +1,192 @@
+// "/" below the first screen builds itself with the scroll (src/lib/command-deck-assembly.ts).
+// The finished page must be what every reader without it gets, and what a
+// reader with it gets wherever they stop. BASE_URL, ENGINES=chromium,webkit
+import assert from "node:assert/strict";
+import { chromium, webkit } from "playwright";
+
+const base = process.env.BASE_URL || "http://127.0.0.1:8082";
+const views = [
+  [390, 844],
+  [820, 1180],
+  [1180, 820],
+  [1440, 900],
+];
+
+const state = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector(".command-deck-assembly");
+    const inWindow = (e) => {
+      const { top, bottom } = e.getBoundingClientRect();
+      return bottom > 1 && top < innerHeight - 1;
+    };
+    const prints = [...document.querySelectorAll("img[data-build]")];
+    return {
+      canvas: !!canvas,
+      drawing: canvas ? getComputedStyle(canvas).visibility === "visible" : false,
+      hidden: prints.filter((e) => getComputedStyle(e).opacity !== "1").length,
+      hiddenInWindow: prints.filter((e) => inWindow(e) && getComputedStyle(e).opacity !== "1").length,
+      prints: prints.length,
+      height: document.documentElement.scrollHeight,
+      width: document.documentElement.scrollWidth,
+      clears: window.__clears ?? 0,
+    };
+  });
+const settle = (page) =>
+  page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+const scrollTo = async (page, top) => {
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+  await settle(page);
+};
+const deck = (page) => page.locator('.command-deck-scene-buttons[role="tablist"]').waitFor();
+
+async function open(browser, [width, height], options = {}, init) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    hasTouch: width < 1000,
+    reducedMotion: "no-preference",
+    ...options,
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    window.__clears = 0;
+    const own = WebGL2RenderingContext.prototype.clear;
+    WebGL2RenderingContext.prototype.clear = function (...args) {
+      if (this.canvas.classList?.contains("command-deck-assembly")) window.__clears++;
+      return own.apply(this, args);
+    };
+  });
+  if (init) await page.addInitScript(init);
+  await page.goto(base, { waitUntil: "load" });
+  await deck(page);
+  return { context, page, errors };
+}
+
+for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
+  const browser =
+    engine === "webkit" ? await webkit.launch() : await chromium.launch({ channel: "chrome" });
+  try {
+    // The page without the layer: reduced motion never asks for it.
+    const plain = await open(browser, views[3], { reducedMotion: "reduce" });
+    await plain.page.waitForTimeout(1500);
+    const finished = await state(plain.page);
+    assert.equal(finished.canvas, false, "reduced motion keeps the finished page");
+    assert.equal(finished.hidden, 0);
+    await plain.context.close();
+
+    const economy = await open(browser, views[3], {}, () => {
+      new MutationObserver((_, own) => {
+        if (!document.documentElement) return;
+        document.documentElement.dataset.worldEffects = "economy";
+        own.disconnect();
+      }).observe(document, { childList: true });
+    });
+    await economy.page.waitForTimeout(1500);
+    const light = await state(economy.page);
+    assert.equal(light.canvas, false, "economy keeps the finished page");
+    assert.equal(light.hidden, 0);
+    await economy.context.close();
+
+    for (const view of views) {
+      const name = `${engine} ${view.join("x")}`;
+      const { context, page, errors } = await open(browser, view);
+      await page.waitForTimeout(2500);
+      const top = await state(page);
+      if (!top.canvas) {
+        // No hardware WebGL2 here: the finished page stands.
+        assert.equal(top.hidden, 0, `${name}: finished without WebGL`);
+        console.log(name, "no WebGL2: finished page stands");
+        await context.close();
+        continue;
+      }
+      assert.equal(top.hiddenInWindow, 0, `${name}: the first screen is whole`);
+      if (view[0] === views[3][0]) {
+        assert.equal(top.height, finished.height, `${name}: the layer adds no height`);
+      }
+      assert.ok(top.width <= view[0], `${name}: no sideways scroll`);
+
+      // Down the page: every picture is whole where it is read, and the layer
+      // rests with the reader.
+      const places = await page.evaluate(() =>
+        [...document.querySelectorAll("img[data-build]")].map((e) => {
+          const { top, bottom } = e.getBoundingClientRect();
+          return { top: top + scrollY, bottom: bottom + scrollY, under: +e.dataset.build.split(" ")[1] };
+        }),
+      );
+      let building = 0;
+      const end = top.height - view[1];
+      for (let y = 0; y < end; y += view[1] * 0.2) {
+        await scrollTo(page, y);
+        await page.waitForTimeout(60);
+        building = Math.max(building, (await state(page)).hiddenInWindow);
+      }
+      assert.ok(building > 0, `${name}: pictures build on the way down`);
+      for (const [index, { bottom, under }] of places.entries()) {
+        const y = Math.min(end, Math.max(0, bottom - view[1] * (1 - Math.max(under, 0.35))));
+        await scrollTo(page, y);
+        const whole = await page.locator("img[data-build]").nth(index).evaluate((e) => ({
+          opacity: getComputedStyle(e).opacity,
+          foot: Math.round(e.getBoundingClientRect().bottom),
+        }));
+        assert.equal(whole.opacity, "1", `${name}: picture ${index + 1} is whole at the reading position (foot ${whole.foot}, y ${y})`);
+      }
+      const { clears } = await state(page);
+      await page.waitForTimeout(700);
+      assert.equal((await state(page)).clears, clears, `${name}: nothing is drawn at rest`);
+
+      // Back up: it comes apart again, continuously.
+      const first = places[2];
+      await scrollTo(page, first.bottom - view[1] * 0.6);
+      await page.waitForTimeout(500);
+      await scrollTo(page, first.top + (first.bottom - first.top) * 0.5 - view[1]);
+      assert.ok((await state(page)).hiddenInWindow > 0, `${name}: scrolling back takes a picture apart`);
+
+      // A keyboard reader's picture is whole.
+      await page.keyboard.press("Tab");
+      const link = page.locator(".command-deck-chrono-card").nth(2);
+      await link.focus();
+      await settle(page);
+      if (await link.evaluate((e) => e.matches(":focus-visible"))) {
+        assert.equal(await link.locator("img").evaluate((e) => getComputedStyle(e).opacity), "1", `${name}: focus shows the picture whole`);
+      }
+
+      // Reload in the middle of the page: what is in the window stays whole.
+      await scrollTo(page, first.top + (first.bottom - first.top) * 0.5 - view[1]);
+      await page.reload({ waitUntil: "load" });
+      await deck(page);
+      for (let i = 0; i < 12; i++) {
+        assert.equal((await state(page)).hiddenInWindow, 0, `${name}: a reload never breaks up what is read`);
+        await page.waitForTimeout(200);
+      }
+
+      // The context goes: the finished page is there at once.
+      await scrollTo(page, 0);
+      await page.waitForTimeout(600);
+      await scrollTo(page, first.top + (first.bottom - first.top) * 0.5 - view[1]);
+      await page.evaluate(() => {
+        const canvas = document.querySelector(".command-deck-assembly");
+        canvas.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext();
+      });
+      await page.waitForTimeout(300);
+      const gone = await state(page);
+      assert.equal(gone.canvas, false, `${name}: a lost context removes the layer`);
+      assert.equal(gone.hidden, 0, `${name}: and leaves every picture`);
+
+      // Reduced motion chosen on the way.
+      await page.reload({ waitUntil: "load" });
+      await deck(page);
+      await page.waitForTimeout(1800);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.waitForTimeout(200);
+      const still = await state(page);
+      assert.equal(still.canvas, false, `${name}: reduced motion ends the layer`);
+      assert.equal(still.hidden, 0);
+      assert.deepEqual(errors, [], name);
+      console.log(name, "builds, rests, returns and falls back");
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}

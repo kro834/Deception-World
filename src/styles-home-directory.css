@@ -8,6 +8,7 @@
 .command-deck {
   --wall-gap: clamp(3px, 0.45vw, 7px);
   --wall-line: rgb(214 228 238 / 22%);
+  --wall-section: clamp(64px, 8.4vw, 148px);
 }
 
 /* Section headings share one size; the walls below them do the talking. */
@@ -71,6 +72,30 @@
   inset: -14px auto 0 5px;
   width: 1px;
   background: linear-gradient(transparent, var(--wall-line) 40px);
+}
+
+/* The thread from the first screen to the line of time. A phone's starts under
+   the chapter links; a wide window's runs down the page's margin from the
+   first screen's base line. */
+.command-deck-chrono-thread {
+  position: absolute;
+  inset: calc(-79px - var(--wall-section)) auto auto 5px;
+  width: 1px;
+  height: calc(66px + var(--wall-section));
+  background: linear-gradient(transparent, var(--wall-line) 60px);
+  pointer-events: none;
+}
+
+@media (min-width: 660px) {
+  .command-deck-chrono-thread {
+    display: none;
+  }
+}
+
+@media (max-width: 659px) {
+  .command-deck .command-deck-chrono-head {
+    padding-inline-start: 25px;
+  }
 }
 
 .command-deck-chrono-card {
@@ -265,6 +290,19 @@
   }
 }
 
+@media (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) {
+  .command-deck-chrono-thread {
+    position: static;
+    display: block;
+    grid-area: 1 / 1 / 2 / 2;
+    justify-self: start;
+    height: auto;
+    margin-block-start: calc(-51px - var(--wall-section));
+    margin-inline-start: calc(-0.5 * var(--deck-gutter));
+    background: var(--wall-line);
+  }
+}
+
 /* ---- The eight riders -----------------------------------------------------
    Twelve places of 3:4. サーガ holds four of them; the other seven and
    すべて見る hold one each. Six across on wide screens, four on phones. */
@@ -411,6 +449,15 @@
   grid-row: 1 / 3;
 }
 
+/* The pictures' own ratios hold their places before they load. */
+.command-deck .home-directory .command-deck-destinations a:nth-child(2) {
+  aspect-ratio: 1672 / 941;
+}
+
+.command-deck .home-directory .command-deck-destinations a:nth-child(3) {
+  aspect-ratio: 3 / 2;
+}
+
 .command-deck-destinations a > span {
   position: absolute;
   z-index: 1;
@@ -460,14 +507,6 @@
   .command-deck .home-directory .command-deck-destinations .command-deck-lab-link {
     grid-area: 1 / 1 / 3 / 2;
     aspect-ratio: auto;
-  }
-
-  .command-deck .home-directory .command-deck-destinations a:nth-child(2) {
-    aspect-ratio: 1672 / 941;
-  }
-
-  .command-deck .home-directory .command-deck-destinations a:nth-child(3) {
-    aspect-ratio: 3 / 2;
   }
 
   .command-deck-destinations a > span {
@@ -535,6 +574,10 @@
   height: 100svh;
 }
 
+.command-deck-assembly-ruler > div {
+  height: 100lvh;
+}
+
 .command-deck img[data-building] {
   opacity: 0;
 }
@@ -543,14 +586,14 @@
   background: none;
 }
 
-@media (min-width: 760px) {
-  .command-deck-chrono-card:has(> img[data-building])::before {
-    opacity: 0;
-  }
+.command-deck-chrono-thread[data-drawing],
+.command-deck-chrono-card[data-drawing]::before {
+  opacity: 0;
 }
 
 @media print {
-  .command-deck img[data-building] {
+  .command-deck :is(img[data-building], .command-deck-chrono-thread[data-drawing]),
+  .command-deck-chrono-card[data-drawing]::before {
     opacity: 1;
   }
 

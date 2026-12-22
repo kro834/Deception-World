@@ -122,7 +122,6 @@ precision highp float;
 uniform vec4 u_rect;
 uniform float u_progress;
 uniform vec3 u_tone;
-uniform float u_base;     // thickness of the stretch of line under the picture, 0 for none
 in vec2 v_px;
 out vec4 color;
 void main() {
@@ -138,28 +137,63 @@ void main() {
   float rest = 1. - smoothstep(.62, 1., u_progress);
   float line = (1. - smoothstep(.4, 1.3, off)) * lit * rest * .55;
   float glow = exp(-off * .42) * head * rest * .5;
-  float base = 0.;
-  if (u_base > 0.) {
-    float below = v_px.y - size.y;
-    float run = smoothstep(0., .8, u_progress) * size.x;
-    base = step(0., below) * step(below, u_base) * step(0., v_px.x) * step(v_px.x, run);
-    glow += exp(-length(vec2(v_px.x - run, below - u_base * .5)) * .3) * .6
-      * smoothstep(0., .05, u_progress) * (1. - smoothstep(.74, .8, u_progress));
-  }
   // Light stands behind the wall until the last facet shuts it out.
   vec2 middle = (v_px - size * .5) / size;
   float behind = step(length(v_px - inside), .001) * exp(-dot(middle, middle) * 7.)
     * smoothstep(.04, .4, u_progress) * (1. - smoothstep(.72, 1., u_progress)) * .28;
-  float a = clamp(max(line + glow + behind, base), 0., 1.);
+  float a = clamp(line + glow + behind, 0., 1.);
   color = vec4(u_tone * a, a);
 }`;
 
+// A rule: the drawn stretch with a point of light at its end.
+const LINE_FRAGMENT = /* glsl */ `#version 300 es
+precision highp float;
+uniform vec4 u_rect;
+uniform float u_progress;
+uniform vec3 u_from;
+uniform vec3 u_tone;
+uniform float u_rest;     // how strong the line stays
+in vec2 v_px;
+out vec4 color;
+void main() {
+  vec2 size = u_rect.zw;
+  bool level = size.x > size.y;
+  float span = level ? size.x : size.y;
+  float along = level ? v_px.x : v_px.y;
+  float head = u_progress * span;
+  vec2 tip = level ? vec2(head, size.y * .5) : vec2(size.x * .5, head);
+  vec2 inside = step(vec2(0.), v_px) * step(v_px, size);
+  float lit = inside.x * inside.y * step(along, head);
+  float moving = smoothstep(0., .04, u_progress) * (1. - smoothstep(.9, 1., u_progress));
+  float light = exp(-length(v_px - tip) * .36) * moving * .8;
+  float tail = lit * exp(-max(head - along, 0.) * .03) * moving;
+  float a = clamp(max(lit * u_rest, tail) + light, 0., 1.);
+  color = vec4(mix(u_from, u_tone, clamp(along / span, 0., 1.)) * a, a);
+}`;
+
+/** A rule of the page and the stretch of scroll that draws it. */
+type Rule = {
+  element: HTMLElement;
+  from: readonly [number, number, number];
+  tone: readonly [number, number, number];
+  rest: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  start: number;
+  end: number;
+  progress: number;
+  armed: boolean;
+  hidden: boolean;
+};
+
 type Print = {
   image: HTMLImageElement;
+  link: HTMLAnchorElement | null;
   start: number; // of the window, above its lower edge: the top's place at 0
   under: number; // and the foot's place at 1
   tone: readonly [number, number, number];
-  base: number;
   x: number;
   y: number;
   w: number;
@@ -223,7 +257,9 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
   try {
     gl = canvas.getContext("webgl2", {
       alpha: true,
-      antialias: true,
+      // A phone draws at twice its CSS pixels; multisampling there costs memory
+      // for edges that never rest.
+      antialias: win.devicePixelRatio < 2 || win.innerWidth >= 1000,
       depth: true,
       premultipliedAlpha: true,
       powerPreference: "low-power",
@@ -237,12 +273,15 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
   const context = gl;
   const facets = program(context, FACET_VERTEX, FACET_FRAGMENT);
   const frames = program(context, FRAME_VERTEX, FRAME_FRAGMENT);
+  const lines = program(context, FRAME_VERTEX, LINE_FRAGMENT);
   const release = () => context.getExtension("WEBGL_lose_context")?.loseContext();
   if (
     !facets ||
     !frames ||
+    !lines ||
     !context.getProgramParameter(facets, context.LINK_STATUS) ||
-    !context.getProgramParameter(frames, context.LINK_STATUS)
+    !context.getProgramParameter(frames, context.LINK_STATUS) ||
+    !context.getProgramParameter(lines, context.LINK_STATUS)
   ) {
     release();
     return idle;
@@ -256,7 +295,12 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
   const frameRect = at(frames, "u_rect");
   const frameProgress = at(frames, "u_progress");
   const frameTone = at(frames, "u_tone");
-  const frameBase = at(frames, "u_base");
+  const lineView = at(lines, "u_view");
+  const lineRect = at(lines, "u_rect");
+  const lineProgress = at(lines, "u_progress");
+  const lineFrom = at(lines, "u_from");
+  const lineTone = at(lines, "u_tone");
+  const lineRest = at(lines, "u_rest");
   const facetArray = context.createVertexArray();
   const frameArray = context.createVertexArray();
   const buffer = context.createBuffer();
@@ -277,18 +321,20 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
   context.clearColor(0, 0, 0, 0);
 
   // svh does not follow Safari's collapsing bar: a picture must not jump
-  // because the bar left. The canvas itself covers the tallest window.
+  // because the bar left. The canvas itself covers the tallest window (lvh).
   const ruler = doc.createElement("div");
+  const tallest = doc.createElement("div");
   ruler.className = "command-deck-assembly-ruler";
   ruler.setAttribute("aria-hidden", "true");
+  ruler.append(tallest);
   root.append(canvas, ruler);
 
   const prints: Print[] = images.map((image) => ({
     image,
+    link: image.closest("a"),
     start: Number(image.dataset.build?.split(" ")[0]) || 0,
     under: Number(image.dataset.build?.split(" ")[1]) || 0.08,
     tone: TONES[image.dataset.buildTone ?? "ice"] ?? TONES.ice,
-    base: image.dataset.buildTone ? 3 : 0,
     x: 0,
     y: 0,
     w: 0,
@@ -305,6 +351,19 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
     hidden: false,
     progress: 1,
   }));
+
+  // The thread that leaves the first screen, then each phase's own stretch.
+  const thread = root.querySelector<HTMLElement>("[data-build-thread]");
+  const phases = prints.filter((print) => print.image.dataset.buildTone);
+  const rules: Rule[] = [
+    ...(thread ? [{ element: thread, from: TONES.ice, tone: TONES.violet, rest: 0.3 }] : []),
+    ...phases.map((print) => ({
+      element: print.image.parentElement as HTMLElement,
+      from: print.tone,
+      tone: print.tone,
+      rest: 1,
+    })),
+  ].map((rule) => ({ ...rule, x: 0, y: 0, w: 0, h: 0, start: 0, end: 0, progress: 1, armed: false, hidden: false }));
 
   let disposed = false;
   let lost = false;
@@ -332,17 +391,34 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
     print.image.setAttribute("data-building", "");
   };
 
-  /** Cut every picture into facets: a jittered grid, each cell split once. */
+  const showRule = (rule: Rule) => {
+    if (!rule.hidden) return;
+    rule.hidden = false;
+    rule.element.removeAttribute("data-drawing");
+  };
+  const hideRule = (rule: Rule) => {
+    if (rule.hidden) return;
+    rule.hidden = true;
+    rule.element.setAttribute("data-drawing", "");
+  };
+
+  /** Cut every picture into facets: a jittered grid, each cell split once.
+   * The facets are kept in the picture's own units, so only a new count of
+   * them needs a new cut. */
+  let pattern = "";
   const cut = () => {
     let first = 0;
     for (const print of prints) {
-      const cell = clamp(Math.sqrt(print.w * print.h) / 9, 24, 60);
+      const cell = clamp(Math.sqrt(print.w * print.h) / 8, 24, 62);
       print.columns = clamp(Math.round(print.w / cell), 3, 16);
       print.rows = clamp(Math.round(print.h / cell), 3, 16);
       print.first = first;
       print.count = print.columns * print.rows * 6;
       first += print.count;
     }
+    const next = prints.map((print) => print.columns + "x" + print.rows).join();
+    if (next === pattern) return;
+    pattern = next;
     const data = new Float32Array(first * 8);
     let o = 0;
     prints.forEach((print, index) => {
@@ -417,7 +493,7 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
     windowHeight = Math.max(1, ruler.offsetHeight || win.innerHeight);
     margin = Math.round(clamp(windowHeight * 0.2, 90, 200));
     viewWidth = Math.max(1, root.clientWidth);
-    viewHeight = Math.max(win.innerHeight, windowHeight) + margin * 2;
+    viewHeight = Math.max(tallest.offsetHeight, windowHeight) + margin * 2;
     const scale = Math.min(win.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (viewWidth * viewHeight)));
     const width = Math.round(viewWidth * scale);
     const height = Math.round(viewHeight * scale);
@@ -428,7 +504,6 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
       canvas.style.height = viewHeight + "px";
       context.viewport(0, 0, width, height);
     }
-    const ruled = win.matchMedia("(min-width: 760px)").matches;
     for (const print of prints) {
       // The used size and the centre are the same under a hover's scale.
       const style = win.getComputedStyle(print.image);
@@ -437,8 +512,34 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
       print.h = parseFloat(style.height) || 0;
       print.x = (place.left + place.right - print.w) / 2 - box.left;
       print.y = (place.top + place.bottom - print.h) / 2 - box.top;
-      print.base = ruled && print.image.dataset.buildTone ? 3 : 0;
       if (print.texture) fit(print, style);
+    }
+    // Level rules (wide windows) are drawn in turn, from the oldest phase to the
+    // present, as the pictures above them close. Upright ones follow the page.
+    const level = win.matchMedia("(min-width: 760px)").matches;
+    let passed = 0;
+    let length = 0;
+    for (const print of phases) length += print.w;
+    for (const rule of rules) {
+      const print = phases.find((phase) => phase.image.parentElement === rule.element);
+      const place = rule.element.getBoundingClientRect();
+      if (print && level) {
+        rule.x = print.x;
+        rule.y = print.y + print.h;
+        rule.w = print.w;
+        rule.h = 3;
+        const first = rule.y - windowHeight * 0.96;
+        rule.start = first + (passed / length) * windowHeight * 0.2;
+        passed += print.w;
+        rule.end = first + (passed / length) * windowHeight * 0.2;
+        continue;
+      }
+      rule.x = place.left - box.left - (print ? 21 : 0);
+      rule.y = place.top - box.top + (print ? 9 : 0);
+      rule.w = print ? 3 : place.width;
+      rule.h = place.height - (print ? 9 : 0);
+      rule.start = rule.y - windowHeight * 0.88;
+      rule.end = rule.y + rule.h - windowHeight * 0.88;
     }
     cut();
     canvasTop = -1;
@@ -497,7 +598,7 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
   const progressOf = (print: Print, offset: number) => {
     const start = print.y - windowHeight * (1 - print.start);
     const end = print.y + print.h - windowHeight * (1 - print.under);
-    return clamp((offset - start) / Math.max(end - start, windowHeight * 0.3), 0, 1);
+    return clamp((offset - start) / Math.max(end - start, windowHeight * 0.34), 0, 1);
   };
 
   function draw() {
@@ -529,12 +630,21 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
         !print.armed ||
         progress === 1 ||
         // A reader on the keyboard gets the picture they stand on whole.
-        (progress > 0 && print.image.closest("a")?.matches(":focus-visible"));
+        (progress > 0 && print.link?.matches(":focus-visible"));
       if (built) show(print);
       else hide(print);
       if (!built && progress > 0) busy = true;
     }
     if (next) void upload(next);
+    for (const rule of rules) {
+      const progress = rule.h > 0 ? clamp((offset - rule.start) / (rule.end - rule.start), 0, 1) : 1;
+      rule.progress = progress;
+      if (progress === 0 || progress === 1) rule.armed = true;
+      if (!rule.armed || progress === 1) showRule(rule);
+      else hideRule(rule);
+      // An undrawn rule is out of sight or empty; only a moving one needs a frame.
+      if (rule.hidden && progress > 0) busy = true;
+    }
     if (!busy) {
       if (shown) {
         shown = false;
@@ -562,7 +672,17 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
       context.uniform4f(frameRect, print.x, print.y - canvasTop, print.w, print.h);
       context.uniform1f(frameProgress, print.progress);
       context.uniform3f(frameTone, print.tone[0], print.tone[1], print.tone[2]);
-      context.uniform1f(frameBase, print.base);
+      context.drawArrays(context.TRIANGLE_STRIP, 0, 4);
+    }
+    context.useProgram(lines);
+    context.uniform2f(lineView, viewWidth, viewHeight);
+    for (const rule of rules) {
+      if (!rule.hidden || rule.progress <= 0) continue;
+      context.uniform4f(lineRect, rule.x, rule.y - canvasTop, rule.w, rule.h);
+      context.uniform1f(lineProgress, rule.progress);
+      context.uniform3f(lineFrom, rule.from[0], rule.from[1], rule.from[2]);
+      context.uniform3f(lineTone, rule.tone[0], rule.tone[1], rule.tone[2]);
+      context.uniform1f(lineRest, rule.rest);
       context.drawArrays(context.TRIANGLE_STRIP, 0, 4);
     }
     context.depthMask(true);
@@ -586,6 +706,20 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
     request();
   };
 
+  // Safari's bar resizes the window on most scrolls without moving anything.
+  const onResize = () => {
+    if (
+      measured &&
+      root.clientWidth === viewWidth &&
+      ruler.offsetHeight === windowHeight &&
+      Math.max(tallest.offsetHeight, windowHeight) + margin * 2 === viewHeight
+    ) {
+      request();
+      return;
+    }
+    relayout();
+  };
+
   const observer = new ResizeObserver(relayout);
   observer.observe(root);
   const onLost = (event: Event) => {
@@ -601,10 +735,11 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
     if (frame) win!.cancelAnimationFrame(frame);
     frame = 0;
     for (const print of prints) show(print);
+    for (const rule of rules) showRule(rule);
     root.removeAttribute("data-assembly");
     observer.disconnect();
     win!.removeEventListener("scroll", request);
-    win!.removeEventListener("resize", relayout);
+    win!.removeEventListener("resize", onResize);
     doc.removeEventListener("visibilitychange", request);
     root.removeEventListener("focusin", request);
     root.removeEventListener("focusout", request);
@@ -614,7 +749,7 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
     ruler.remove();
   }
   win.addEventListener("scroll", request, { passive: true });
-  win.addEventListener("resize", relayout, { passive: true });
+  win.addEventListener("resize", onResize, { passive: true });
   doc.addEventListener("visibilitychange", request);
   root.addEventListener("focusin", request);
   root.addEventListener("focusout", request);
