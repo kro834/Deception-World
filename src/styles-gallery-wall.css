@@ -336,6 +336,20 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
   }
 }
 
+/* Narrower than this the magnifier would touch the comment's icon. The print
+   and the number still open the work. */
+@container hang-rail (max-width: 95px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-work-hint > svg {
+    display: none;
+  }
+}
+
+@container hang-rail (max-width: 106px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-work[data-gallery-post] .gallery-work-hint > svg {
+    display: none;
+  }
+}
+
 @media (forced-colors: active) {
   html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
     & :is(.gallery-favorite-toggle, .discussion-trigger--gallery-card) {
