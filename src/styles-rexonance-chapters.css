@@ -124,6 +124,12 @@
     margin: 0;
   }
 
+  /* Upright everywhere, the words only heard too: no face here has a Japanese
+     italic, and looking for one held the first layout up. */
+  em {
+    font-style: normal;
+  }
+
   .rxc small {
     color: var(--rxc-quiet);
     font-family: var(--rxc-body);
