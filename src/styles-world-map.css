@@ -1586,11 +1586,11 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 }
 
-/* A finger needs taller rows than a mouse: the fullest wing (22 forms and a
-   title) gets 28px a row here, and the page still scrolls past the graph. */
+/* A finger needs taller rows than a mouse: the fullest wing (22 events under
+   four titles) gets 28px a row here, and the page still scrolls past the graph. */
 @media (min-width: 1001px) and (pointer: coarse) {
   .wm-workspace {
-    --wm-graph: clamp(680px, 84svh, 860px);
+    --wm-graph: clamp(830px, 84svh, 900px);
   }
 }
 
