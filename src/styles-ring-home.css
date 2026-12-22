@@ -2,8 +2,8 @@
    The ring system on the home dashboard (2026-11-22).
    Linked by src/routes/index.tsx after styles-command-deck.css, on the
    dashboard branch only (the title never loads it).
-   The poster sits in a single pool of reflected light. The rider directory
-   keeps its glass orbit behind eight portraits with fine metal rims.
+   The poster sits in a single pool of reflected light. The sections below
+   the first screen left this sheet on 2026-12-23 (styles-home-directory.css).
    Copy, links, order and the WebGL engine are unchanged. Motion gates as
    in styles-ring.css (reduced motion and economy get the resting layout).
    ================================================================ */
@@ -170,10 +170,6 @@
   box-shadow: none;
 }
 
-/* ---- Exhibitions: cards in the ring's material ------------------------- */
-
-/* ---- The rider orbit ---------------------------------------------------- */
-
 @media (hover: hover) and (pointer: fine) {
   .command-deck-scene-buttons > a:not(.is-selected):hover {
     background: #282d30;
@@ -184,8 +180,6 @@
     box-shadow: inset 0 0 0 1px #a6abad;
   }
 }
-
-/* ---- Footer: text links -------------------------------------------------- */
 
 /* ---- Motion --------------------------------------------------------------- */
 
@@ -255,10 +249,6 @@
     transition-timing-function: ease-out;
   }
 
-  /* The exhibition cards arrive one after another: since 2026-11-23 on the
-     shared pulley-and-thread chain (the heading, then each card; the section
-     is no longer a .ring-enter with its own stagger). */
-
   html:not([data-world-effects="economy"]) .command-deck .command-deck-enter > svg {
     transition:
       translate var(--ring-dur-bounce) var(--ring-spring-bounce),
@@ -274,7 +264,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-
   html:not([data-world-effects="economy"])
     .command-deck
     :is(.command-deck-chapter-links, .command-deck-header-nav)
@@ -311,14 +300,6 @@
 .command-deck-header-nav > :nth-child(3) {
   --ring-i: 2;
 }
-
-/* ---- Phone: the orbit is sized to the viewport, so it stays a ring ------ */
-
-/* Landscape phones (e.g. 667x375): size the 8-rider orbit against the short
-   viewport height so the bottom riders and their name plates stay comfortably
-   inside the frame without touching the bottom edge. */
-
-/* The narrowest phones: the ring takes the width the plates need on its sides. */
 
 @media (max-width: 520px) {
   /* The sigil stays on a phone at the 44x44 / 11px floor. */
@@ -500,7 +481,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-
   html:not([data-world-effects="economy"]) .command-deck-art-controls button:hover {
     translate: 0 -2px;
     scale: 1.06;
@@ -516,7 +496,7 @@
 }
 
 /* ==========================================================================
-   === Home Command Deck Brand Crest & Rider Portrait Obsidian Ring ===
+   === Home Command Deck Brand Crest ===
    ========================================================================== */
 .command-deck .command-deck-brand-mark.command-deck-brand-mark {
   font-size: max(11px, calc(var(--dw-header-mark, 44px) * 0.25));
@@ -543,7 +523,7 @@
   }
 }
 
-/* ---- Chronology rail, featured jump & edition pills (2026-12-06) ---- */
+/* ---- Featured jump & edition pills (2026-12-06) ---- */
 .command-deck-edition-badge {
   display: inline-flex;
   align-items: center;
