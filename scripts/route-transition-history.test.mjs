@@ -424,6 +424,7 @@ function mount(
         return {
           watchReturnedPages: () => {},
           holdsReturnedFoot: () => false,
+          pauseScrollAnchoring: () => () => {},
           reloadedPlace: () => undefined,
         };
       if (name === "@/lib/world-reading-section") return { isWorldReadingSection };

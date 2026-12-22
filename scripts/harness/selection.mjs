@@ -45,7 +45,7 @@ const areaStems = {
   forms:
     /^(?:form-signature|form-pickup|form-slider|over-zeztz|kemonohen|explom|transformation-lab|(?:build-)?ex-saga-driver)(?:[./-]|$)/,
   shared:
-    /^(?:chunk-retry|asset-loader|entry-artwork|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|early-press|dynamic-gui|fx-motion|interaction-choreography|chrome-unify|command-chrome|ring|phrase-terms|phrase|build-phrase-terms|visual-paint|scroll-playhead|startup|stylesheet-recovery|measure-startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery|legacy-data-retirement|name-text|optional-part-boundary|backdrop-press|compact-stylesheet-groups|component-sheet|dialog-open-flag|image-recovery|name-break-rules|name-breaks|perf-hud|perf-hud-gate|preview-embedder-origin|release-pending-images|render-quality|retired-ultra-mode|thumbnail-images|android-performance|future-spectrum|inner-interface|ios18-performance|ios27-enhancements|saga-streamline|site-chrome|site-display-fonts|site-metric-faces)(?:[./-]|$)/,
+    /^(?:chunk-retry|asset-loader|entry-artwork|auto-sized-image|viewport|rendering-profile|device-profile|liquid|glass|frosted-controls|future-interface|button-style|content-protection|press-feedback|early-press|return-anchoring-gate|dynamic-gui|fx-motion|interaction-choreography|chrome-unify|command-chrome|ring|phrase-terms|phrase|build-phrase-terms|visual-paint|scroll-playhead|startup|stylesheet-recovery|measure-startup|site-fonts|site-page-registry|font-subsets|preview-host-bridge|route-css-delivery|legacy-data-retirement|name-text|optional-part-boundary|backdrop-press|compact-stylesheet-groups|component-sheet|dialog-open-flag|image-recovery|name-break-rules|name-breaks|perf-hud|perf-hud-gate|preview-embedder-origin|release-pending-images|render-quality|retired-ultra-mode|thumbnail-images|android-performance|future-spectrum|inner-interface|ios18-performance|ios27-enhancements|saga-streamline|site-chrome|site-display-fonts|site-metric-faces)(?:[./-]|$)/,
   delivery:
     /^(?:build-release-identity|build-thumbnail-variants|build-embedded-archives|brand-check|nanite-surface-assets|vercel|delivery-verify|public-deployment|previous-production-main|switch-vercel-production|destructive-migration|preview-production|production-release|embedded-archives|assemble-source|fetch-source|fetch-public-assets|sync-source-parts|source-parts-parity|migrate)(?:[./-]|$)/,
   harness: /^(?:harness|web-harness|t3-harness|t3-worktree|site-health)(?:[./-]|$)/,
@@ -188,7 +188,7 @@ const localProductionChecks = [
   {
     id: "startup-reading",
     match:
-      /\/(?:__root|router|load-gate(?:-controller)?|shared-navigation-[^/]+|route-scroll-guards|startup-recovery|entry-artwork|route-initial-hash-scroll)\.(?:[jt]sx?)$/,
+      /\/(?:__root|router|load-gate(?:-controller)?|shared-navigation-[^/]+|route-scroll-guards|startup-recovery|entry-artwork|route-initial-hash-scroll|return-anchoring-gate)\.(?:[jt]sx?)$/,
   },
   {
     id: "stylesheet-recovery",

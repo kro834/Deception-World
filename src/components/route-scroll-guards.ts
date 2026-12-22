@@ -10,7 +10,12 @@ import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { isScrollIntent, scheduleDossierFrame, SCROLL_KEYS } from "@/lib/dossier-anchor-frame";
 import { isWorldReadingSection } from "@/lib/world-reading-section";
 import { parseDreamReaderHash } from "@/lib/dream-reader-hash.js";
-import { holdsReturnedFoot, reloadedPlace, watchReturnedPages } from "@/lib/route-return-position";
+import {
+  holdsReturnedFoot,
+  pauseScrollAnchoring,
+  reloadedPlace,
+  watchReturnedPages,
+} from "@/lib/route-return-position";
 import { readRiderReturn, retireUnrelatedRiderReturn } from "./world/rider-return-state";
 
 // Capture the initiating card even if this is the first press and its
@@ -356,9 +361,11 @@ function restoreReloadPosition(
       (!library || document.querySelector("#my-library .library-hub-grid") !== null));
   let frame = 0;
   let done = false;
+  const resumeAnchoring = pauseScrollAnchoring();
   const stop = () => {
     if (done) return;
     done = true;
+    resumeAnchoring();
     stopWatchingSkip();
     releaseShelf?.();
     if (frame) window.cancelAnimationFrame(frame);

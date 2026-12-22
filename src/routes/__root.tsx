@@ -165,6 +165,7 @@ import ringCss from "../styles-ring.css?url";
 import ringChromeCss from "../styles-ring-chrome.css?url";
 import chromeUnifyCss from "../styles-chrome-unify.css?url";
 import { DEVICE_PROFILE_SCRIPT } from "@/lib/device-profile-gate";
+import { RETURN_ANCHORING_SCRIPT } from "@/lib/return-anchoring-gate.js";
 import { IPAD_STANDALONE_VIEWPORT_SCRIPT } from "@/lib/ipad-standalone-viewport";
 import { getViewportChrome, getViewportChromeColor } from "@/lib/viewport-chrome";
 import { getRouteFamily, startsInWorldMode } from "@/lib/route-family";
@@ -511,6 +512,7 @@ export const Route = createRootRoute({
             { children: EARLY_PRESS_SCRIPT },
             { children: STARTUP_RECOVERY_SCRIPT },
             { children: initialHashScrollScript() },
+            { children: RETURN_ANCHORING_SCRIPT },
           ]
         : []),
     ],

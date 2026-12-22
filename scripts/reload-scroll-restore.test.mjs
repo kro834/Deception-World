@@ -92,11 +92,16 @@ function load({ type = "reload", hash = "", pathname = "/rexonance-saga" } = {})
   }
   const exports = {};
   const foot = { held: false };
+  let anchoring = true;
   runInNewContext(code, {
     exports,
     window,
     document,
     holdsReturnedFoot: () => foot.held,
+    pauseScrollAnchoring() {
+      anchoring = false;
+      return () => (anchoring = true);
+    },
     KeyboardEvent,
     Element,
     performance: { now: () => now },
@@ -106,6 +111,7 @@ function load({ type = "reload", hash = "", pathname = "/rexonance-saga" } = {})
   });
   return {
     ...exports,
+    anchoring: () => anchoring,
     startRestore(y, dossier = false) {
       const target = exports.reloadPosition({ scrollX: 0, scrollY: y });
       return exports.restoreReloadPosition(target, dossier);
@@ -544,4 +550,18 @@ test("a pre-hydration scroll releases all first-mount reset listeners, frames an
 
 test("a scroll before the first frame cancels the last scheduled reset as well", () => {
   checkFirstMountScroll(true);
+});
+
+test("the browser's scroll anchoring waits for the whole reload restore", () => {
+  const ui = load();
+  ui.startRestore(2400);
+  assert.equal(ui.anchoring(), false, "off before the page is tall enough");
+  ui.root.scrollHeight = 5000;
+  while (ui.frames.size) {
+    const [[id, frame]] = ui.frames;
+    ui.frames.delete(id);
+    frame();
+  }
+  assert.equal(ui.window.scrollY, 2400);
+  assert.equal(ui.anchoring(), true);
 });

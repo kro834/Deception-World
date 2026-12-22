@@ -82,6 +82,32 @@ function hold(height: number) {
   held = height;
 }
 
+/* Scroll anchoring moves the page after its offset is put back, by a line the
+   browser picked before that (return-anchoring-gate.js). It is off from before
+   the page is there until two frames after the last offset. */
+let anchoringOff = 0;
+let anchoringFrame = 0;
+export function pauseScrollAnchoring() {
+  const { style } = document.documentElement;
+  anchoringOff += 1;
+  style.overflowAnchor = "none";
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    window.cancelAnimationFrame(anchoringFrame);
+    anchoringOff -= 1;
+    const wait = (frames: number) => {
+      anchoringFrame = window.requestAnimationFrame(() => {
+        if (anchoringOff) return;
+        if (frames > 1) wait(frames - 1);
+        else style.overflowAnchor = "";
+      });
+    };
+    wait(2);
+  };
+}
+
 /** The foot of a returned page is in place, measured from its own end. */
 export const holdsReturnedFoot = () => held > 0;
 
@@ -95,10 +121,17 @@ export function watchReturnedPages(
     reloaded?: boolean;
   },
 ) {
-  if (typeof ResizeObserver !== "function") return () => {};
+  // Ends the head script's pause, unless the return below still needs it.
+  const { style } = document.documentElement;
+  const firstArrival = style.overflowAnchor === "none" ? pauseScrollAnchoring() : undefined;
+  if (typeof ResizeObserver !== "function") {
+    firstArrival?.();
+    return () => {};
+  }
   const root = document.documentElement;
   const places = readLeftPlaces();
   let current: string | undefined = window.history.state?.__TSR_key;
+  let traversal: (() => void) | undefined;
   let pending: { key: string; following: boolean; top?: number; stop: () => void } | undefined;
 
   const leave = (key: string | undefined) => {
@@ -125,11 +158,15 @@ export function watchReturnedPages(
     if (!place || place.width !== window.innerWidth || options.skip()) return;
     // The end of the content was on screen: what lay below it is what is late.
     const foot = place.end > place.y && place.end < place.y + window.innerHeight;
+    const resumeAnchoring = pauseScrollAnchoring();
     const put = (top: number) => {
       if (Math.abs(window.scrollY - top) > 2)
         window.scrollTo({ top, left: place.x, behavior: "instant" });
     };
-    if (!foot && !place.unsettled && !cameBackShort(contentEnd(), place)) return put(place.y);
+    if (!foot && !place.unsettled && !cameBackShort(contentEnd(), place)) {
+      put(place.y);
+      return resumeAnchoring();
+    }
     place.unsettled = false;
 
     const check = () => {
@@ -162,6 +199,7 @@ export function watchReturnedPages(
     const timer = window.setTimeout(() => stop(), RETURN_WAIT_MS);
     const stopInput = options.watchInput(() => {
       entry.following = false;
+      resumeAnchoring();
       if (foot) check();
       else stop();
     });
@@ -169,6 +207,7 @@ export function watchReturnedPages(
       observer.disconnect();
       window.clearTimeout(timer);
       stopInput();
+      resumeAnchoring();
       if (pending !== entry) return;
       pending = undefined;
       hold(0);
@@ -192,7 +231,12 @@ export function watchReturnedPages(
 
   const stopLeaving = router.subscribe("onBeforeLoad", ({ fromLocation, toLocation }) => {
     const key = fromLocation?.state.__TSR_key;
-    if (key !== toLocation.state.__TSR_key) leave(key);
+    const next = toLocation.state.__TSR_key;
+    if (key === next) return;
+    leave(key);
+    const before = traversal;
+    traversal = next && places.has(next) ? pauseScrollAnchoring() : undefined;
+    before?.();
   });
   let { reloaded } = options;
   const stopArriving = router.subscribe("onRendered", ({ fromLocation, toLocation }) => {
@@ -201,6 +245,8 @@ export function watchReturnedPages(
     // The router's own first render may have sent a reloaded page to its top.
     if (key && (reloaded || key !== fromLocation?.state.__TSR_key)) arrive(key);
     reloaded = false;
+    traversal?.();
+    traversal = undefined;
   });
   const onPageHide = () => {
     leave(current);
@@ -214,10 +260,12 @@ export function watchReturnedPages(
   };
   window.addEventListener("pagehide", onPageHide);
   if (reloaded && current) arrive(current);
+  firstArrival?.();
   return () => {
     stopLeaving();
     stopArriving();
     pending?.stop();
+    traversal?.();
     window.removeEventListener("pagehide", onPageHide);
   };
 }

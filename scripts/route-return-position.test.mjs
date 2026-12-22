@@ -20,6 +20,7 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
   const routes = new Map();
   const listeners = new Map();
   const timers = new Map();
+  const frames = new Map();
   const scrolls = [];
   const observers = new Set();
   // The page is main (its own content) and what stands below it.
@@ -40,7 +41,7 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
     },
   };
   const root = {
-    style: { minHeight: "" },
+    style: { minHeight: "", overflowAnchor: "" },
     get scrollHeight() {
       return Math.max(window.innerHeight, body.offsetHeight, parseFloat(root.style.minHeight) || 0);
     },
@@ -59,6 +60,8 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
     },
     setTimeout: (callback) => timers.set(callback, callback) && callback,
     clearTimeout: (id) => timers.delete(id),
+    requestAnimationFrame: (callback) => frames.set(callback, callback) && callback,
+    cancelAnimationFrame: (id) => frames.delete(id),
     addEventListener: (type, fn) => listeners.set(type, fn),
     removeEventListener: (type, fn) => {
       if (listeners.get(type) === fn) listeners.delete(type);
@@ -124,6 +127,11 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
     timers,
     start,
     stop: undefined,
+    frame() {
+      const now = [...frames.values()];
+      frames.clear();
+      now.forEach((callback) => callback());
+    },
     /** How far the page is held beyond what stands on it. */
     room: () => Math.max(0, (parseFloat(root.style.minHeight) || 0) - body.offsetHeight),
     read(contents, y, below = 0) {
@@ -512,4 +520,34 @@ test("the saved places stay few, and the newest are the ones kept", () => {
   assert.equal(saved.at(-1)[0], "k79");
   ui.stop();
   assert.equal(ui.listeners.size + ui.routes.size, 0);
+});
+
+test("the browser's scroll anchoring stays out of a return, and comes back after it", () => {
+  const anchoring = () => ui.root.style.overflowAnchor;
+  const frames = () => {
+    ui.frame();
+    assert.equal(anchoring(), "none", "the layout after the last offset is still the page's");
+    ui.frame();
+    assert.equal(anchoring(), "");
+  };
+  // At the foot: while the page is held, until the reader takes over.
+  const storage = new Map();
+  const before = tab(storage);
+  before.read(2096, 1662, 366);
+  before.pagehide();
+  let ui = tab(storage, { reloaded: true });
+  assert.equal(anchoring(), "none");
+  ui.frame();
+  ui.frame();
+  assert.equal(anchoring(), "none", "for as long as the return follows the page");
+  ui.input();
+  frames();
+  // On a page that is whole: from before it is there, for the one offset.
+  ui = tab();
+  assert.equal(anchoring(), "");
+  ui.read(5000, 2000);
+  ui.go("a", "b", { contents: 3000 });
+  ui.go("b", "a", { contents: 5000, restored: 2000 });
+  assert.equal(anchoring(), "none");
+  frames();
 });
