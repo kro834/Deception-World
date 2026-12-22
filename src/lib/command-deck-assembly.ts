@@ -595,6 +595,7 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
       print.texture = texture;
       print.source = source;
       fit(print);
+      if (!warmed && !shown) warm(print);
     } catch {
       print.source = source; // This picture simply stands.
     } finally {
@@ -602,6 +603,25 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
       uploading = false;
       request();
     }
+  };
+
+  /** Drivers finish a program on its first draw. Take that before the first
+   * scroll, on the hidden canvas. */
+  let warmed = false;
+  const warm = (print: Print) => {
+    warmed = true;
+    for (const [built, view, array, mode, count] of [
+      [frames, frameView, frameArray, context.TRIANGLE_STRIP, 4],
+      [lines, lineView, frameArray, context.TRIANGLE_STRIP, 4],
+      [facets, facetView, facetArray, context.TRIANGLES, 3],
+    ] as const) {
+      context.useProgram(built);
+      context.uniform2f(view, viewWidth, viewHeight);
+      context.bindVertexArray(array);
+      context.bindTexture(context.TEXTURE_2D, print.texture);
+      context.drawArrays(mode, 0, count);
+    }
+    context.clear(context.COLOR_BUFFER_BIT | context.DEPTH_BUFFER_BIT);
   };
 
   /** 0 as the picture enters the window, 1 once it is whole. */
