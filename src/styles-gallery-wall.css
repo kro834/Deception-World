@@ -1,0 +1,366 @@
+/* ================================================================
+   /gallery, 2026-12-17: the collection wall.
+   Linked after the older gallery sheets (styles-gallery-stage.css) and raised
+   over them with the same :not(#p2#p2#p2#p2). The featured stage above the
+   wall is in styles-command-gallery.css.
+
+   A print is shown whole, edge to edge, with nothing on top of it. Under it
+   runs one rail: the number and magnifier on the left, the actions on the
+   right, 44px to the finger.
+
+   src/components/gallery/gallery-hang.ts plans the wall and sends each print's
+   width and the gaps as custom properties. The 44px rail and the three widths
+   below are the ones it plans with: change both together.
+   ================================================================ */
+
+html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+  & .gallery-grid {
+    /* The heart's target reaches past the print into the gap, never beyond it. */
+    --rail-out: min(12px, var(--hang-desktop-gap));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--hang-desktop-row) var(--hang-desktop-gap);
+  }
+
+  & .gallery-grid::after {
+    display: none;
+  }
+
+  & .gallery-work {
+    flex: none;
+    width: var(--hang-desktop);
+    min-width: 0;
+    max-width: none;
+    margin: var(--hang-desktop-y, 0px) var(--hang-desktop-end, 0px) 0 var(--hang-desktop-x, 0px);
+  }
+
+  /* An arrived card keeps no transform, and so no stacking context of its own:
+     with one, Chromium stops holding the reader's place when a late title adds
+     a line further up the wall. */
+  & .gallery-work[data-gallery-enter="true"] {
+    animation-fill-mode: backwards;
+  }
+
+  /* The print, without a mat: its edge is the picture's own. */
+  & .gallery-work-open {
+    position: relative;
+    display: block;
+  }
+
+  & .gallery-work-open .gallery-work-frame {
+    padding: 0;
+    border: 0;
+    /* An older sheet rounds the frame; without the mat that would cut the art. */
+    border-radius: 2px !important;
+  }
+
+  & .gallery-work-open:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  & .gallery-work-open:focus-visible .gallery-work-frame {
+    outline: 2px solid var(--gallery-wall-focus);
+    outline-offset: 3px;
+  }
+
+  /* The rail: number and magnifier open the work; comment and heart act on it. */
+  & .gallery-work-hint {
+    display: flex;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    color: #b9a679;
+    container: hang-rail / inline-size;
+  }
+
+  /* Room for the number, so that number and magnifier end before the
+     comment's target on every print the wall can hang. */
+  & .gallery-work-hint::before {
+    flex: none;
+    width: 28px;
+    height: 44px;
+    content: "";
+  }
+
+  & .gallery-work[data-gallery-post] .gallery-work-hint::before {
+    width: 44px;
+  }
+
+  & .gallery-work-hint > svg {
+    flex: none;
+    box-sizing: content-box;
+    width: 16px;
+    height: 16px;
+    margin: 14px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    transition: color 160ms ease;
+  }
+
+  & .gallery-work > figcaption {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 0;
+    min-height: 44px;
+    margin: -44px calc(-1 * var(--rail-out)) 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+    text-shadow: none;
+    container: hang-caption / inline-size;
+  }
+
+  & .gallery-work-number {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: #f0dcae;
+    font-family: var(--p2-figures);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 44px;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+  }
+
+  & .gallery-favorite-toggle,
+  & .gallery-favorite-toggle[aria-pressed="true"] {
+    grid-area: 1 / 2 / 2 / 3;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 14px 0 0;
+    border: 0;
+    border-radius: 2px !important;
+    background: none;
+    box-shadow: none;
+    color: #d9cba6;
+    pointer-events: auto;
+  }
+
+  & .gallery-favorite-toggle[aria-pressed="true"] {
+    color: #efd7a9;
+  }
+
+  & .gallery-favorite-toggle > svg {
+    display: block;
+    fill: transparent;
+  }
+
+  & .gallery-favorite-toggle[aria-pressed="true"] > svg {
+    fill: currentColor;
+  }
+
+  & .gallery-favorite-toggle:focus-visible {
+    outline: 2px solid var(--gallery-wall-focus);
+    outline-offset: -4px;
+    box-shadow: none;
+  }
+
+  & .discussion-trigger--gallery-card {
+    z-index: 3;
+    inset-block-end: 0;
+    inset-inline-end: calc(44px - var(--rail-out));
+    block-size: 44px;
+    min-block-size: 44px;
+    border-radius: 2px;
+    color: #d9cba6;
+  }
+
+  /* Comment and heart lean towards each other inside their 44px targets, so
+     the pair stays together and clear of the next print's number. */
+  & .discussion-trigger--gallery-card > span {
+    box-sizing: border-box;
+    padding-inline-start: 14px;
+    inline-size: 44px;
+    block-size: 44px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  & .discussion-trigger--gallery-card:focus-visible {
+    outline-offset: -4px;
+  }
+
+  /* A public title hangs under the rail, in full. */
+  & .gallery-work > figcaption > h3 {
+    grid-area: 2 / 1 / 3 / 3;
+    order: 0;
+    margin: -9px var(--rail-out) 0 0;
+    padding: 0 0 8px;
+    color: #efe8d9;
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    text-shadow: none;
+    pointer-events: auto;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+    & .gallery-work-open:hover .gallery-work-frame {
+      border: 0;
+      box-shadow:
+        0 0 0 1px var(--gallery-wall-focus),
+        0 12px 24px -17px #000;
+    }
+
+    & .gallery-work-open:hover .gallery-work-hint > svg {
+      border: 0;
+      background: none;
+      color: #fff2cf;
+    }
+
+    & :is(.gallery-favorite-toggle, .discussion-trigger--gallery-card):hover {
+      background: none;
+      box-shadow: none;
+      color: #fff4d6;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="gallery"]:not([data-world-effects="economy"])
+    body
+    .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2)
+    .gallery-favorite-toggle {
+    transition: color 160ms ease;
+
+    & > svg {
+      transition: scale var(--ring-dur-elastic, 620ms) var(--ring-spring-elastic, ease);
+    }
+
+    &:active > svg {
+      scale: 0.78;
+      transition-duration: 90ms;
+    }
+
+    &[aria-pressed="true"] > svg {
+      scale: 1.08;
+    }
+  }
+}
+
+@media (max-width: 1020px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+    & .gallery-grid {
+      --rail-out: min(12px, var(--hang-tablet-gap));
+      gap: var(--hang-tablet-row) var(--hang-tablet-gap);
+    }
+
+    & .gallery-work {
+      width: var(--hang-tablet);
+      margin: var(--hang-tablet-y, 0px) var(--hang-tablet-end, 0px) 0 var(--hang-tablet-x, 0px);
+    }
+  }
+}
+
+@media (max-width: 540px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+    & .gallery-grid {
+      --rail-out: min(12px, var(--hang-phone-gap));
+      gap: var(--hang-phone-row) var(--hang-phone-gap);
+    }
+
+    & .gallery-work {
+      width: var(--hang-phone);
+      margin: var(--hang-phone-y, 0px) var(--hang-phone-end, 0px) 0 var(--hang-phone-x, 0px);
+    }
+  }
+}
+
+/* The narrowest prints, in コンパクト on a small screen: a smaller number and
+   magnifier. A post's number is one letter longer. */
+@container hang-caption (max-width: 131px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-work-number {
+    font-size: 12px;
+  }
+}
+
+@container hang-caption (max-width: 147px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-work[data-gallery-post] .gallery-work-number {
+    font-size: 12px;
+  }
+}
+
+@container hang-rail (max-width: 119px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+    & .gallery-work-hint::before {
+      width: 23px;
+    }
+
+    & .gallery-work-hint > svg {
+      width: 14px;
+      height: 14px;
+      margin-block: 15px;
+    }
+  }
+}
+
+@container hang-rail (max-width: 135px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-work[data-gallery-post] {
+    & .gallery-work-hint::before {
+      width: 34px;
+    }
+
+    & .gallery-work-hint > svg {
+      width: 14px;
+      height: 14px;
+      margin-block: 15px;
+    }
+  }
+}
+
+/* Narrower than this the magnifier would touch the comment's icon. The print
+   and the number still open the work. */
+@container hang-rail (max-width: 95px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-work-hint > svg {
+    display: none;
+  }
+}
+
+@container hang-rail (max-width: 106px) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) .gallery-work[data-gallery-post] .gallery-work-hint > svg {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+    & :is(.gallery-favorite-toggle, .discussion-trigger--gallery-card) {
+      border: 1px solid ButtonText;
+      color: ButtonText;
+    }
+
+    & .gallery-favorite-toggle[aria-pressed="true"] {
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}

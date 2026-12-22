@@ -22,7 +22,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
 } from "react";
+import { Heart } from "lucide-react";
 import type { GalleryDensity } from "./gallery-display-preferences";
+import { createGalleryHanger, galleryHangGaps } from "./gallery-hang";
+import { useGalleryTitleRoom } from "./use-gallery-title-room";
 import { useGallerySelectionMotion } from "./gallery-selection-motion";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { gallerySelectFocus } from "./gallery-select-focus";
@@ -160,9 +163,10 @@ const isServerSnapshot = () => false;
 // A viewer navigation does not change the cards behind it. A single favorite
 // or title change should still update the affected card immediately.
 const GalleryGridCard = memo(function GalleryGridCard({
-  work, firstThumbnail, density, title, favorite, returnTarget, openWork, changeFavorite,
+  work, hang, firstThumbnail, density, title, favorite, returnTarget, openWork, changeFavorite,
 }: {
   work: GalleryCollectionArtwork;
+  hang: CSSProperties;
   firstThumbnail: boolean;
   density: GalleryDensity;
   title: string | undefined;
@@ -219,8 +223,9 @@ const GalleryGridCard = memo(function GalleryGridCard({
   return (
     <figure
       className={`gallery-work${work.width > work.height ? " gallery-work-wide" : ""}`}
-      style={{ ["--gallery-ar" as string]: (work.width / work.height).toFixed(3) }}
+      style={{ ["--gallery-ar" as string]: (work.width / work.height).toFixed(3), ...hang }}
       data-gallery-artwork={work.id}
+      data-gallery-post={work.category === "community" ? "" : undefined}
     >
       {discussionTarget ? (
         <div className="discussion-gallery-card">
@@ -246,7 +251,8 @@ const GalleryGridCard = memo(function GalleryGridCard({
           aria-label={`${numberFor(work)}を${favorite ? "お気に入りから解除" : "お気に入りに追加"}`}
           onClick={() => changeFavorite(work.id)}
         >
-          {favorite ? "♥ お気に入り" : "♡ お気に入り"}
+          {/* 2026-12-17: the heart alone; the button's name above keeps the words. */}
+          <Heart size={20} strokeWidth={1.8} aria-hidden="true" />
         </button>
       </figcaption>
     </figure>
@@ -1684,10 +1690,18 @@ export function GalleryPage() {
   };
 
   const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
+  // The wall is planned from the aspect ratios alone; titles only take room.
+  const [hangWorks] = useState(createGalleryHanger);
+  const hangs = useMemo(
+    () => hangWorks(works, display.preferences.density),
+    [hangWorks, works, display.preferences.density],
+  );
+  useGalleryTitleRoom(gridRef, works, titles);
   const cards = useMemo(() => works.map((work, index) => (
     <GalleryGridCard
       key={work.id}
       work={work}
+      hang={hangs[index]}
       firstThumbnail={index === 0}
       density={display.preferences.density}
       title={titles[work.id]}
@@ -1696,7 +1710,7 @@ export function GalleryPage() {
       openWork={openWork}
       changeFavorite={changeFavorite}
     />
-  )), [works, display.preferences.density, titles, favoriteIds, discussionReturnCard, openWork, changeFavorite]);
+  )), [works, hangs, display.preferences.density, titles, favoriteIds, discussionReturnCard, openWork, changeFavorite]);
 
   const exhibition = (
     <div
@@ -2179,6 +2193,7 @@ export function GalleryPage() {
           <div
             className="gallery-grid"
             data-gallery-density={display.preferences.density}
+            style={galleryHangGaps(display.preferences.density)}
             ref={gridRef}
           >
             {cards}
