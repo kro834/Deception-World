@@ -88,15 +88,6 @@ function mountRailRuntime(tabCount = 1) {
     releasePointerCapture() {},
   });
   doc.elementFromPoint = () => tab;
-  const renderer = {
-    activate: () => false,
-    isActive: () => false,
-    setAccent() {},
-    setContact() {},
-    setGeometry() {},
-    setPhase() {},
-    detach() {},
-  };
   let lockOwners = 0;
   const context = {
     AbortController,
@@ -127,9 +118,6 @@ function mountRailRuntime(tabCount = 1) {
     clamp: (value, min, max) => Math.min(max, Math.max(min, value)),
     clearTimeout,
     document: doc,
-    getComputedStyle: () => ({ getPropertyValue: () => "" }),
-    getRenderer: () => renderer,
-    isFrosted: () => true,
     mix: (from, to, amount) => from + (to - from) * amount,
     mq: () => ({ matches: true }),
     nearestTab: (x) => Math.max(0, Math.min(tabCount - 1, Math.floor(x / 100))),
@@ -170,7 +158,7 @@ const releasePaths = {
 };
 
 for (const [name, release] of Object.entries(releasePaths)) {
-  test(`Liquid rail releases page scroll after ${name}`, () => {
+  test(`A tab rail releases page scroll after ${name}`, () => {
     const ui = mountRailRuntime();
     const dispose = ui.initRail(ui.root);
     try {
@@ -191,7 +179,7 @@ for (const [name, release] of Object.entries(releasePaths)) {
   });
 }
 
-test("a disposed Liquid rail is inert and can be safely rebound on the same DOM", () => {
+test("a disposed tab rail is inert and can be safely rebound on the same DOM", () => {
   const { initRail, pointerDown, root, win } = mountRailRuntime();
   const disposeFirst = initRail(root);
   disposeFirst();

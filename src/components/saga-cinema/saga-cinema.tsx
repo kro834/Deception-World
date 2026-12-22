@@ -15,7 +15,9 @@ import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome"
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
+import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import {
+  POSTER_DEADLINE_MS,
   SAGA_CINEMA_FILMS,
   SAGA_CINEMA_LOGO,
   SAGA_CINEMA_LOGO_SIZES,
@@ -31,6 +33,12 @@ import {
 } from "./saga-cinema-data";
 import { useCinemaMotion, useCinemaPreferences } from "./use-cinema-motion";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
+
+const POSTER_RETRY_MESSAGE = "画像を読み込めませんでした。もう一度作品を選んでください。";
+
+function syncGalleryThumbnail(image: HTMLImageElement | null) {
+  if (image?.complete) image.style.visibility = image.naturalWidth > 0 ? "" : "hidden";
+}
 
 function useNativeDialog(ref: RefObject<HTMLDialogElement | null>, open: boolean) {
   useLayoutEffect(() => {
@@ -92,6 +100,7 @@ export function SagaCinema() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const detailRef = useRef<HTMLDialogElement>(null);
   const galleryRef = useRef<HTMLDialogElement>(null);
+  const galleryPosterRef = useRef<HTMLImageElement>(null);
   const detailPosterRef = useRef<HTMLButtonElement>(null);
   const mountedRef = useRef(true);
   const selectionRef = useRef(0);
@@ -108,6 +117,8 @@ export function SagaCinema() {
   const [heroChanging, setHeroChanging] = useState(false);
   const [detailIndex, setDetailIndex] = useState(0);
   const [galleryIndex, setGalleryIndex] = useState(0);
+  const [galleryRetry, setGalleryRetry] = useState<{ index: number; attempt: number } | null>(null);
+  const [galleryPosterFailed, setGalleryPosterFailed] = useState(false);
   const [automatic, setAutomatic] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -120,6 +131,10 @@ export function SagaCinema() {
   const hero = SAGA_CINEMA_FILMS[heroIndex];
   const detail = SAGA_CINEMA_FILMS[detailIndex];
   const gallery = SAGA_CINEMA_FILMS[galleryIndex];
+  const galleryPosterSource =
+    galleryRetry?.index === galleryIndex
+      ? `${gallery.image}?poster-retry=${galleryRetry.attempt}`
+      : gallery.image;
 
   useLayoutEffect(() => {
     if (!modalOpen) return;
@@ -132,6 +147,32 @@ export function SagaCinema() {
   }, [modalOpen]);
   useNativeDialog(detailRef, detailOpen);
   useNativeDialog(galleryRef, galleryOpen);
+  useEffect(() => watchRemovedImages(galleryRef.current), []);
+  useLayoutEffect(() => {
+    const image = galleryPosterRef.current;
+    if (!galleryOpen || !image) {
+      setGalleryPosterFailed(false);
+      return;
+    }
+    const complete = image.complete;
+    setGalleryPosterFailed(complete && image.naturalWidth === 0);
+    if (complete) return;
+
+    const deadline = setTimeout(() => {
+      setGalleryPosterFailed(!image.complete || image.naturalWidth === 0);
+    }, POSTER_DEADLINE_MS);
+    const settle = (event: Event) => {
+      clearTimeout(deadline);
+      setGalleryPosterFailed(event.type === "error");
+    };
+    image.addEventListener("load", settle);
+    image.addEventListener("error", settle);
+    return () => {
+      clearTimeout(deadline);
+      image.removeEventListener("load", settle);
+      image.removeEventListener("error", settle);
+    };
+  }, [galleryOpen, galleryPosterSource]);
   useCinemaMotion(
     pageRef,
     canvasRef,
@@ -245,6 +286,8 @@ export function SagaCinema() {
       const index = cinemaWrap(value);
       const selection = ++selectionRef.current;
       requestedHeroRef.current = index;
+      // A superseded fade must not hide the current artwork while the next one loads.
+      setHeroChanging(false);
       if (manual) setAutomatic(false);
       else autoSelectionRef.current = selection;
       try {
@@ -254,7 +297,7 @@ export function SagaCinema() {
         requestedHeroRef.current = committedHeroRef.current;
         setHeroChanging(false);
         setAutomatic(false);
-        showToast("画像を読み込めませんでした。もう一度作品を選んでください。");
+        showToast(POSTER_RETRY_MESSAGE);
         return;
       }
       if (!mountedRef.current || selection !== selectionRef.current) return;
@@ -326,6 +369,9 @@ export function SagaCinema() {
   };
   const selectGallery = (index: number) => {
     const next = cinemaWrap(index);
+    if (galleryOpen && next === galleryIndex && galleryPosterFailed) {
+      setGalleryRetry((previous) => ({ index: next, attempt: (previous?.attempt ?? 0) + 1 }));
+    }
     setGalleryIndex(next);
     setCinemaFragment(cinemaViewHash("poster", next));
   };
@@ -934,12 +980,18 @@ export function SagaCinema() {
             </button>
             <img
               id="gallery-image"
-              src={gallery.image}
+              ref={galleryPosterRef}
+              key={galleryPosterSource}
+              src={galleryPosterSource}
               loading={galleryOpen ? "eager" : "lazy"}
               width="853"
               height="1280"
               alt={cinemaPosterAlt(galleryIndex)}
+              data-failed={galleryPosterFailed || undefined}
             />
+            {galleryOpen && galleryPosterFailed && (
+              <p className="gallery-poster-error" role="status">{POSTER_RETRY_MESSAGE}</p>
+            )}
             <button
               id="gallery-next"
               className="gallery-arrow next"
@@ -958,8 +1010,23 @@ export function SagaCinema() {
                   aria-label={film.title}
                   aria-pressed={galleryIndex === index}
                   onClick={() => selectGallery(index)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" && event.repeat &&
+                      galleryIndex === index && galleryPosterFailed
+                    ) event.preventDefault();
+                  }}
                 >
-                  <img src={film.image} width="853" height="1280" alt="" loading="lazy" />
+                  <img
+                    ref={syncGalleryThumbnail}
+                    src={film.image}
+                    width="853"
+                    height="1280"
+                    alt=""
+                    loading="lazy"
+                    onError={(event) => syncGalleryThumbnail(event.currentTarget)}
+                    onLoad={(event) => syncGalleryThumbnail(event.currentTarget)}
+                  />
                   <span>{film.title}</span>
                 </button>
               ))}

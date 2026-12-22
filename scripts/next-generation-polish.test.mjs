@@ -113,7 +113,7 @@ test("Dream Chapter provides landmark navigation, staged reveals, and modal scro
   assert.match(dreamStyles, /#dolminence\s*\{[^}]*contain-intrinsic-size:\s*auto\s+2810px/s);
   assert.match(
     dreamStyles,
-    /\.dream-dossier-dialog \.dream-dossier-close\[data-liquid-pointer\]\s*\{[^}]*position:\s*fixed/s,
+    /\.dream-dossier-dialog \.dream-dossier-close\.dw-control-surface\s*\{[^}]*position:\s*fixed/s,
   );
 });
 
@@ -142,7 +142,7 @@ test("Dream Chapter pauses its hero offscreen and keeps ambient drift compositor
 test("long mobile dossiers retain a visible close control and floating UI avoids hero actions", () => {
   assert.match(
     worldPolishStyles,
-    /\.form-pickup-dialog \.form-pickup-close\[data-liquid-pointer\]\s*\{[^}]*position:\s*sticky/s,
+    /\.form-pickup-dialog \.form-pickup-close\[type="button"\]\s*\{[^}]*position:\s*sticky/s,
   );
   assert.match(zeusButton, /"\.dream-hero-actions a"/);
   assert.match(zeusButton, /"\.dream-dossier-close"/);

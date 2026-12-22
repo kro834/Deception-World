@@ -97,6 +97,7 @@ function landing(type = "navigate", hash = "#library-main", hiddenCopy = false) 
     emit,
     scroll,
     listeners,
+    preserve: exports.preserveInitialHashScroll,
     async check({ restore = true, align = true, gateFirst = false } = {}) {
       if (gateFirst) exports.mount();
       assert.equal(exports.restore(), restore, "first router restoration");
@@ -130,6 +131,18 @@ test("a fresh hash visit keeps a manual read made before either first-render cal
       await ui.check({ restore: false, align: false, gateFirst });
     }
   }
+});
+
+test("an identical URL in a new history entry does not inherit the initial reading position", async () => {
+  const ui = landing("navigate", "#ep-scene-09");
+  ui.window.history = { state: { __TSR_key: "original" } };
+  ui.scroll(90, 100);
+  ui.emit("wheel", { deltaY: 960 });
+  ui.scroll(1050);
+  await ui.check({ restore: false, align: false });
+  assert.equal(ui.preserve(), true);
+  ui.window.history.state = { __TSR_key: "next" };
+  assert.equal(ui.preserve(), false);
 });
 
 test("Tab and Shift+Tab keep the newly focused control in view on a delayed ED landing", async () => {
@@ -204,6 +217,8 @@ exports.cancel = cancelHashAlignment;
 for (const path of [
   "/world?guide=keepers#manager-archive",
   "/characters/dante#character-section-04",
+  "/dream-chapter#cases",
+  "/dream-chapter#dream-chapter-index",
   "/dream-chapter#dream-case-2",
   "/dream-chapter#dream-case-2-paragraph-3",
   "/library#inquiry",
@@ -224,6 +239,8 @@ for (const path of [
       };
       // The disclosure has opened and the route mounted, but the paragraph
       // may still be measured at the spring's initial scale.
+      const overview = path.endsWith("#cases") || path.endsWith("#dream-chapter-index");
+      const section = { style: { contentVisibility: "" } };
       const paragraph = path.includes("-paragraph-");
       const body = {
         getAnimations: () => ready ? [] : [
@@ -233,6 +250,7 @@ for (const path of [
       const target = {
         get open() { return paragraph || ready; },
         closest(selector) {
+          if (selector === "#cases" && overview) return section;
           if (selector === ".site-shell") return shell;
           if (selector.includes("#dossier-index")) return panel;
           if (selector === "details") return target;
@@ -244,6 +262,7 @@ for (const path of [
       const root = { dataset: paragraph ? { worldPageVisible: "true" } : {} };
       const document = {
         documentElement: root,
+        fonts: { status: "loaded" },
         getElementById: () => target,
         querySelector: (selector) => ready && selector === "#my-library .library-hub-grid" ? {} : null,
         addEventListener: (key, fn) => listeners.set(key, fn),
@@ -266,6 +285,23 @@ for (const path of [
       await new Promise((resolve) => setImmediate(resolve));
       assert.equal(frames.size, 1, "the last alignment is held while the layout is pending");
       const pending = landings.length;
+      if (overview && action === "ready") {
+        // The last timer can fire before the route mounts. It then holds
+        // the preceding sections open; a late font can move them again.
+        root.dataset.worldPageVisible = "true";
+        for (const [visibility, fonts] of [["visible", "loaded"], ["", "loading"]]) {
+          section.style.contentVisibility = visibility;
+          document.fonts.status = fonts;
+          for (const [key, frame] of [...frames]) {
+            frames.delete(key);
+            frame();
+          }
+          await new Promise((resolve) => setImmediate(resolve));
+          assert.equal(landings.length, pending);
+          assert.equal(frames.size, 1);
+        }
+        document.fonts.status = "loaded";
+      }
       if (action === "wheel") listeners.get("wheel")({ type: "wheel" });
       if (action === "replace") exports.cancel();
       if (action === "timeout") {

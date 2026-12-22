@@ -10,9 +10,10 @@ import { ATLAS_IMAGE_SETS, atlasSceneImage } from "../src/lib/atlas-scene-image.
 // its own crop and grade (the Extreme archive plate), which keeps its single
 // file.
 const scenes = [
+  "/rider-saga-world-portrait-20261220-240.webp",
   "/deception-world-poster-delivery.webp",
   "/rider-saga-rexonance-thumbnail-20260827.jpeg",
-  "/record-art/saga-rexonance-960.webp",
+  "/record-art/saga-rexonance-20261221-960.webp",
   "/dream-chapter-poster-05-delivery.webp",
   "/final-stage-logo-delivery-640.webp",
   "/gallery/g03-480.webp",
@@ -45,7 +46,7 @@ const records = ["/rider-saga-rexonance-thumbnail-20260827-240.webp", "/rider-re
 
 const file = (url) => url.split("?")[0];
 const bytes = (url) => readFileSync(new URL(`../public${file(url)}`, import.meta.url));
-const COVER = "(pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px)";
+const COVER = "(min-width: 300px) and (min-height: 640px)";
 
 // One artwork at one crop: the same discussion target, and the same aspect
 // ratio within the source's own rounding (its last pixel, scaled up).
@@ -78,7 +79,7 @@ test("atlas candidates preserve the original picture, crop and fallback", async 
     const slot = Math.ceil(64 * Math.max(1, original.width / original.height));
     assert.equal(
       image.sizes,
-      `${COVER} max(calc(48vw - 15px), calc(${slot / 64} * clamp(96px, 13dvh, 128px))), ${slot}px`,
+      `${COVER} max(min(196px, calc(48vw - 15px)), calc(${slot / 64} * clamp(96px, 13dvh, 128px))), ${slot}px`,
     );
     // 2026-12-17 (B5, owner: 「全てやって」): the phone cover was drawn from
     // 0.4-0.8 source px per device px. Each ladder now reaches a copy that

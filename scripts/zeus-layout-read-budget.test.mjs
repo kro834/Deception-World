@@ -101,6 +101,11 @@ function runtime(reference = false) {
     exports.display = ZEUS_DISPLAY_TEXT_SELECTOR;
     exports.end = ZEUS_END_TEXT_SELECTOR;
     exports.controls = ZEUS_AVOID_SELECTOR;
+    exports.pageText = ZEUS_AVOID_PAGE_TEXT_SELECTOR;
+    exports.filtered = (root) => {
+      const classes = pageAvoidanceClasses(root);
+      return [narrowAvoidance(controlsForPage, classes), narrowAvoidance(textForPage, classes)];
+    };
     exports.readText = readAvoidText;
     exports.choose = (context) => {
       const { buttonRef, getViewport, restingSize, readBounds, stepAway, droppedHere } = context;
@@ -538,4 +543,48 @@ test("when the keyboard leaves no free step, search keeps the clear and close ta
   dialog.dataset.shortViewport = "";
   assert.deepEqual(place({ height: 150, origin: 69 }), { x: 42, y: 42 }, "a resized layout also keeps clear exposed");
   assert.deepEqual(place(zoom), { x: 278, y: 189 }, "a short dialog still leaves pinch zoom to the browser");
+});
+
+test("Ciel keeps each complete control and text rule when narrowing the current page", () => {
+  const { exports: policy, fixture } = runtime();
+  const tree = ts.createSourceFile("zeus-button.tsx", source, ts.ScriptTarget.Latest, true);
+  const list = (name) => {
+    const stmt = tree.statements.filter(ts.isVariableStatement).flatMap((s) => s.declarationList.declarations)
+      .find((decl) => decl.name.getText(tree) === name);
+    const values = stmt.initializer.expression.expression.elements;
+    assert.ok(values.every(ts.isStringLiteral), "a new selector must be covered by this equivalence check");
+    return values.map((node) => node.text);
+  };
+  const groups = [list("ZEUS_AVOID_SELECTOR"), list("ZEUS_AVOID_PAGE_TEXT_SELECTOR")];
+  assert.ok(groups[1].includes(".ep-hero-specs :is(dt, dd)"), "episode facts must stay clear");
+  let classes = [];
+  let reads = 0;
+  const doc = fixture.document = {
+    compatMode: "CSS1Compat",
+    querySelectorAll(selector) {
+      assert.equal(selector, "[class]");
+      reads += 1;
+      return classes.map((value) => ({ getAttribute: (name) => name === "class" ? value : null }));
+    },
+  };
+  const both = [policy.controls, policy.pageText];
+  const all = groups.flatMap((rules) => rules.flatMap((rule) => rule.match(/^\.([\w-]+)/)?.[1] ?? []));
+  classes = [all.join("\t"), "", null];
+  assert.deepEqual([...policy.filtered(doc)], both, "grouping never cuts internal :is() commas");
+  assert.equal(reads, 1, "share one inventory per placement");
+  const expected = (present) => groups.map((rules) =>
+    rules.filter((rule) => {
+      const key = /^\.([\w-]+)(?=\s|$)/.exec(rule)?.[1];
+      return !key || present.includes(key);
+    }).join(","),
+  );
+  for (const present of [[], ["wm-node", "wm-detail"], ["ep-hero-specs"], ...Array.from(new Set(all), (name) => [name])]) {
+    classes = present.map((name) => "irrelevant\n" + name + "  common");
+    assert.deepEqual([...policy.filtered(doc)], expected(present), present.join(","));
+  }
+  // A dialog may match a selector through the page behind it. Use the full
+  // list; the existing lookup itself stays scoped to that dialog.
+  assert.deepEqual([...policy.filtered({ querySelectorAll: assert.fail })], both);
+  doc.compatMode = "BackCompat";
+  assert.deepEqual([...policy.filtered(doc)], both);
 });

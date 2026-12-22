@@ -12,18 +12,21 @@ const cueZeus = (node: HTMLElement | null) => {
 const isOffline = () => window.navigator?.onLine === false;
 
 function watchConnection(update: () => void) {
-  const offline = () => {
+  // A restored page or a resumed tab can miss online/offline events.
+  const events = ["online", "offline", "pageshow", "focus"];
+  const connection = (event: Event) => {
+    if (event.type === "visibilitychange" && window.document.hidden) return;
     // Disabling a focused button would leave keyboard focus on the document.
     const active = window.document.activeElement;
-    if (active?.matches(".app-load-error-actions button"))
+    if (isOffline() && active?.matches(".app-load-error-actions button"))
       active.closest("main")?.focus({ preventScroll: true });
     update();
   };
-  window.addEventListener("offline", offline);
-  window.addEventListener("online", update);
+  for (const type of events) window.addEventListener(type, connection);
+  window.document.addEventListener("visibilitychange", connection);
   return () => {
-    window.removeEventListener("offline", offline);
-    window.removeEventListener("online", update);
+    for (const type of events) window.removeEventListener(type, connection);
+    window.document.removeEventListener("visibilitychange", connection);
   };
 }
 

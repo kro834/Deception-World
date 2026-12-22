@@ -768,16 +768,16 @@
     translate: 0 -50%;
   }
 
-  .dream-page.dream-page .dream-poster-thumbnails button.ios26-glass:hover {
+  .dream-page.dream-page .dream-poster-thumbnails button.dw-control-surface:hover {
     border-color: var(--ts-kin);
   }
 
-  .dream-page.dream-page .dream-poster-controls button.ios26-glass:hover {
+  .dream-page.dream-page .dream-poster-controls button.dw-control-surface:hover {
     border-color: var(--ts-kin-light);
     color: var(--ts-kin-hi);
   }
 
-  .dream-page.dream-page .dream-dossier-dialog .dream-dossier-close.ios26-glass:hover {
+  .dream-page.dream-page .dream-dossier-dialog .dream-dossier-close.dw-control-surface:hover {
     border-color: var(--ts-kin-light);
   }
 

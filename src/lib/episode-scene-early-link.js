@@ -1,7 +1,8 @@
 import { scheduleDossierFrame } from "./dossier-anchor-frame.ts";
 import { isWorldEpisodeSceneId } from "./episode-scene-paths.ts";
+import { EPISODE_SCENE_NATIVE_KEY } from "./reading-return-keys.js";
 
-export const EPISODE_SCENE_NATIVE_KEY = "dw-episode-scene-native-v1";
+export { EPISODE_SCENE_NATIVE_KEY };
 
 /** The SSR story runs this before its first reference link. Store the exact
  * native navigation only; default navigation and React's SPA handler keep

@@ -51,9 +51,9 @@ async function geometry(rail) {
       const { x, y, width, height } = node.getBoundingClientRect();
       return { x, y, width, height };
     };
-    const lens = e.querySelector(".liquid-selection-lens");
+    const lens = e.querySelector(".rail-indicator");
     return {
-      shell: box(e), lens: box(lens), visual: box(lens.querySelector('.liquid-selection-surface')),
+      shell: box(e), lens: box(lens), visual: box(lens.querySelector('.rail-indicator-fill')),
       tabs: [...e.querySelectorAll("button[role=tab]")].map(box),
       held: e.dataset.liquidHeld,
       duration: getComputedStyle(lens).transitionDuration,
@@ -155,25 +155,34 @@ try {
       await page.waitForTimeout(120);
     }
     const baseline = await geometry(rail);
+    // The first portrait is below the fold and deliberately starts lazy.
+    // Change away first so that all eight taps test a real selection.
+    const lastRider = rail.locator("button").last();
+    await lastRider.tap();
+    await page.waitForFunction(id =>
+      document.querySelector("#rider-active-panel").getAttribute("aria-labelledby") === id,
+      await lastRider.getAttribute("id"),
+    );
     let heldGrowth;
     for (let i = 0; i < 8; i++) {
       const tab = rail.locator("button").nth(i);
       await tab.tap();
       const tabId = await tab.getAttribute("id");
       await page.waitForFunction(id => document.querySelector('#rider-active-panel').getAttribute('aria-labelledby') === id, tabId);
+      // Read at selection, while the previous print is still mounted.
+      assert.equal(await page.locator(".rider-visual img.is-on").getAttribute("loading"), "eager");
       await page.waitForTimeout(140);
       const state = await geometry(rail);
       assert.ok(Math.abs(state.shell.height - baseline.shell.height) < 1, `shell resized for rider ${i}`);
       assert.ok(Math.abs(state.shell.width - baseline.shell.width) < 1, `shell width changed for rider ${i}`);
-      assert.ok(Math.abs(state.lens.height - 74) < 1, `lens resized for rider ${i}`);
+      assert.ok(Math.abs(state.lens.height - 74) < 1, `indicator resized for rider ${i}: ${JSON.stringify(state)}`);
       assert.ok(state.tabs.every(t => Math.abs(t.height - 74) < 1));
       assert.ok(parseFloat(state.duration) <= 0.08, `slow lens ${state.duration}`);
       const portrait = await page.locator('.rider-visual img.is-on').evaluate(e => ({
         animation: parseFloat(getComputedStyle(e).animationDuration),
-        opacity: Number(getComputedStyle(e).opacity), loading: e.loading,
+        opacity: Number(getComputedStyle(e).opacity),
       }));
       assert.ok(portrait.animation <= 0.1, `slow portrait: ${JSON.stringify(portrait)}`);
-      assert.equal(portrait.loading, "eager");
       assert.equal(portrait.opacity, 1);
       // Check hold size/bounds on every item, including OVER ZEZTZ and edges.
       await tab.scrollIntoViewIfNeeded();

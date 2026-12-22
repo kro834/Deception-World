@@ -157,18 +157,16 @@
   box-shadow: none;
 }
 
-/* The rider selector is a tall archive panel rather than a horizontal rail.
-   Keep its shell architectural while preserving the oval moving lens and
-   individual rider buttons requested for the Liquid Glass controls. */
+/* The rider selector uses a tall shell, oval selection indicator and separate buttons. */
 .rider-tabs.liquid-swipe-tabs {
   --liquid-shell-radius: 40px;
   --liquid-control-radius: 999px;
 }
 
-.rider-tabs.liquid-swipe-tabs > .liquid-selection-lens,
-.world-column-tabs.liquid-swipe-tabs > .liquid-selection-lens,
-.world-column-dialog-tabs.liquid-swipe-tabs > .liquid-selection-lens,
-.manager-archive-tabs.liquid-swipe-tabs > .liquid-selection-lens {
+.rider-tabs.liquid-swipe-tabs > .rail-indicator,
+.world-column-tabs.liquid-swipe-tabs > .rail-indicator,
+.world-column-dialog-tabs.liquid-swipe-tabs > .rail-indicator,
+.manager-archive-tabs.liquid-swipe-tabs > .rail-indicator {
   border-radius: var(--liquid-control-radius);
 }
 

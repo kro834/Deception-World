@@ -439,7 +439,7 @@ test("the poster keys keep their ring through disabled states", () => {
 });
 
 test("the + plate is opaque and imageless under a white cross; ornaments ride ::after", () => {
-  const plate = `${ROOT} .episode-pickup-plus.ios26-glass[data-liquid-pointer]`;
+  const plate = `${ROOT} .episode-pickup-plus.dw-control-surface[aria-controls="episode-pickup-dialog"]`;
   const [rest] = topLevel(plate);
   assert.ok(rest);
   assert.match(rest.body, /background: rgb\(4 8 15\) !important;/);

@@ -248,6 +248,11 @@ function fixture({
     notifyRoot: (...names) =>
       notifyStyle(names.map((attributeName) => ({ target: root, attributeName }))),
     notifyTree: () => notifyTree([{ target: doc.body, type: "childList" }]),
+    notifySameChrome: () => notifyStyle([{
+      target: root,
+      attributeName: "data-viewport-chrome",
+      oldValue: attrs.get("data-viewport-chrome"),
+    }]),
     notifyResize: () => notifyResize(),
     emit: (type, payload = {}) => win.dispatchEvent({ type, ...payload }),
     externalChange: (key, newValue) => {
@@ -1029,5 +1034,62 @@ test("convergence starts at the last painted header position before a large scro
       assert.equal(f.geometryReads, 2, "only boundary endpoints need layout reads");
       dispose();
     }
+  }
+});
+
+test("unchanged chrome observations preserve both the pending scroll and its reversal", () => {
+  const f = fixture({ motion: true });
+  f.win.scrollY = 0;
+  const dispose = watchIpadMenuMode(f.win, f.doc);
+  f.flush();
+  f.win.scrollY = 850;
+  f.emit("scroll");
+  f.notifyResize();
+  f.flush();
+  assert.equal(f.attrs.get("data-ipad-menu-motion"), "converge");
+  f.notifySameChrome();
+  f.flush();
+  assert.equal(f.attrs.get("data-ipad-menu-motion"), "converge");
+  f.win.scrollY = 0;
+  f.emit("scroll");
+  f.flush();
+  assert.equal(f.attrs.get("data-ipad-menu-motion"), "expand");
+  f.sizes.header += 10;
+  f.notifyResize();
+  f.flush();
+  assert.equal(f.attrs.has("data-ipad-menu-motion"), false);
+  dispose();
+});
+
+test("a stalled first paint gets one recovery window and can still reverse", () => {
+  for (const reverse of [true, false]) {
+    const f = fixture({ motion: true });
+    let now = 100;
+    f.win.performance = { now: () => now };
+    f.win.scrollY = 0;
+    const dispose = watchIpadMenuMode(f.win, f.doc);
+    f.flush();
+    f.win.scrollY = 850;
+    f.emit("scroll");
+    f.flush();
+    now += 950;
+    f.expireMotion();
+    assert.equal(f.attrs.get("data-ipad-menu-motion"), "converge");
+    assert.equal(f.timers.size, 1);
+    if (reverse) {
+      f.flush();
+      f.flush();
+      f.win.scrollY = 0;
+      f.emit("scroll");
+      f.flush();
+      assert.equal(f.attrs.get("data-ipad-menu-motion"), "expand");
+      f.flush();
+      f.flush();
+    }
+    now += 950;
+    f.expireMotion();
+    assert.equal(f.attrs.has("data-ipad-menu-motion"), false);
+    assert.equal(f.timers.size, 0);
+    dispose();
   }
 });

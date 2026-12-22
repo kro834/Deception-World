@@ -37,7 +37,6 @@ import { watchSideMenuSwipeLifecycle } from "@/lib/side-menu-swipe-lifecycle.js"
 import { RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "./dossier-nav";
 import { launcherTile } from "@/lib/thumbnail-images";
 import { atlasSceneImage } from "@/lib/atlas-scene-image";
-import { LiquidPointerGlow } from "./liquid-rail";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { worldChapterLine } from "./world-chapter-marker";
 import { LibraryCurrentButton } from "@/components/library/library-controls";
@@ -59,7 +58,6 @@ import {
 import { focusMenuSectionAfterNavigation } from "@/lib/menu-section-focus";
 import { IpadMenuToggle } from "@/components/ipad-menu-mode";
 import { RenderQualityControl } from "./render-quality-control";
-import { ButtonStyleToggle } from "@/components/button-style-toggle";
 import { CinemaLink } from "./external-cinema-link";
 import { ScreeningEndedBadge } from "@/components/screening-ended";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
@@ -216,7 +214,7 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
   cinema: { title: "SAGA CINEMA", image: "/episode-03-deception-world-delivery-600.webp" },
   movie: { title: "DREAM CHAPTER", image: "/dream-chapter-poster-05-delivery.webp" },
   gallery: { title: "GALLERY", image: "/gallery/g03-480.webp" },
-  rexonance: { title: "REXONANCE SAGA", image: "/record-art/saga-rexonance-960.webp" },
+  rexonance: { title: "REXONANCE SAGA", image: "/record-art/saga-rexonance-20261221-960.webp" },
   extreme: { title: "EXTREME SAGA", image: "/archive-media/saga-34c49e1c8d5b01a9.webp" },
   "far-from": { title: "FAR FROM SAGA", image: "/far-from-saga-20261022/middle-tile-400.webp" },
   illusionculum: {
@@ -230,6 +228,10 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
   teloboros: { title: "REXONANCE SAGA S-QUASAR", image: "/teloboros-saga/menu.webp?v=20261205" },
   "final-stage": { title: "FINAL STAGE", image: "/final-stage-logo-delivery-640.webp" },
 };
+
+function sideMenuTile(path: string) {
+  return path === "/riders/saga" ? "/rider-saga-world-portrait-20261220-240.webp" : launcherTile(path);
+}
 
 // The mobile cover and the circular badge use the same published artwork.
 function AtlasSceneBadge({ src }: { src: string }) {
@@ -267,6 +269,17 @@ const ORBIT_REGION_OF_GROUP: Record<string, string> = {
   rikuei: "riders",
   related: "riders",
   unmanaged: "riders",
+};
+// Small, single-stroke signs keep each destination recognizable while the
+// dial turns. The labels remain the only source of the accessible names.
+const ORBIT_SIGNS: Record<(typeof ORBIT_REGIONS)[number][0], string> = {
+  find: "M4 6v13h16V6M3 3h18v4H3zM9 11h6",
+  sections: "M4 4h16v16H4zM8 4v16M12 9h4m-4 5h3",
+  special: "M4 3l8 7 8-7-3 10-5 8-5-8zM6 10l6 5 6-5",
+  stories: "M12 7C9 4 6 4 2 4v14c4 0 7 0 10 3 3-3 6-3 10-3V4c-4 0-7 0-10 3v14",
+  riders: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 20c.9-4 3.4-6 8-6s7.1 2 8 6",
+  information: "M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M16 9h.1",
+  system: "M4 8h5m4 0h7M4 16h10m4 0h2M13 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM18 16a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z",
 };
 const ORBIT_STEP_DEG = 360 / ORBIT_REGIONS.length;
 // A drag turns the dial once the pointer has swept this far round it.
@@ -450,22 +463,31 @@ function focusSelectedOrbitTab(dial: HTMLElement) {
 
 // Keep keyboard focus clear of the fixed header and dial, including after
 // a resize. Respect the panel's own scroll padding and leave the page alone.
-function revealFocusedMenuRow(panel: HTMLElement) {
+function revealFocusedMenuRow(panel: HTMLElement, headOnly = false) {
   const item = panel.ownerDocument.activeElement;
   if (
-    !item?.matches(":focus-visible") ||
+    !(item instanceof HTMLElement) ||
+    (!item.matches(":focus-visible") && panel.dataset?.tabNavigation !== "true") ||
     !panel.contains(item) ||
     !item.closest(".side-panel-group") ||
     !item.getClientRects().length
   )
     return;
+  revealMenuBox(panel, restingBox(item, panel), 0, headOnly);
+}
+
+function revealMenuBox(panel: HTMLElement, row: { top: number; bottom: number }, gap = 0, headOnly = false) {
   const style = window.getComputedStyle(panel);
   const viewport = panel.getBoundingClientRect();
   const top = viewport.top + (parseFloat(style.scrollPaddingTop) || 0);
-  const bottom = viewport.bottom - (parseFloat(style.scrollPaddingBottom) || 0);
-  const row = item.getBoundingClientRect();
-  if (row.top < top) panel.scrollTop -= Math.ceil(top - row.top);
-  else if (row.bottom > bottom) {
+  const bottom = viewport.bottom - Math.max(gap, parseFloat(style.scrollPaddingBottom) || 0);
+  if (row.top < top) {
+    // Share the spare height between both edges, without scrolling a row
+    // that is only just covered all the way down to the dial.
+    const room = Math.max(0, bottom - top - (row.bottom - row.top));
+    const clearance = headOnly ? Math.min(SIDE_MENU_BAND_CLEARANCE_PX, room / 2) : 0;
+    panel.scrollTop -= Math.ceil(top + clearance - row.top);
+  } else if (!headOnly && row.bottom > bottom) {
     panel.scrollTop += Math.ceil(Math.min(row.bottom - bottom, row.top - top));
   }
 }
@@ -563,8 +585,7 @@ export function SideMenuTrigger({
   return (
     <button
       ref={triggerRef}
-      className={`side-panel-trigger ios26-glass${className ? ` ${className}` : ""}`}
-      data-liquid-pointer="true"
+      className={`side-panel-trigger dw-control-surface${className ? ` ${className}` : ""}`}
       type="button"
       aria-expanded={open ?? false}
       aria-controls="site-side-panel"
@@ -587,7 +608,6 @@ export function SideMenuTrigger({
           : undefined
       }
     >
-      <LiquidPointerGlow />
       <span className="side-panel-trigger-convergence" aria-hidden="true">
         <i />
         <i />
@@ -836,7 +856,7 @@ export function SideMenuLayer({
     YOAKE_MAMORI_LINK,
   ].find((file) => file.href === pathname);
   const atlasScene = atlasFile
-    ? { title: atlasFile.name, image: launcherTile(pathname) ?? COMMAND_ATLAS_SCENES.world.image }
+    ? { title: atlasFile.name, image: sideMenuTile(pathname) ?? COMMAND_ATLAS_SCENES.world.image }
     : pathname === "/characters/dante"
       ? { title: "ダンテ／ヴァルグ", image: "/character-dante-thumb.webp" }
       : (menuPage ?? COMMAND_ATLAS_SCENES[context]);
@@ -1138,25 +1158,27 @@ export function SideMenuLayer({
       for (const group of level) group.style.removeProperty("align-self");
     };
   }, [isOpen, orbitRegion, availableSectionIds]);
-  // A jump scrolls this dialog only. Keyboard users land on the destination's
-  // first control; pointer users keep their focus and can immediately pan.
-  const jumpAtlasGroup = (group: string, keyboard: boolean) => {
+  // Entering a new region starts at its first control. Re-entering the
+  // selected chapter list picks up where the reader is already reading.
+  const jumpAtlasGroup = (group: string, keyboard: boolean, reenter = false) => {
     const panel = panelRef.current;
     const target = panel?.querySelector<HTMLElement>(`[data-atlas-group="${group}"]`);
     if (!panel || !target) return;
     // The group comes to rest where the opening puts it: below the header
     // band on a phone, not under it (B1, 2026-12-17).
-    panel.scrollTop += target.getBoundingClientRect().top - menuKickerLine(panel);
+    const marked = keyboard && reenter && group === "sections"
+      ? target.querySelector<HTMLElement>('.side-panel-links > [aria-current="location"]')
+      : null;
+    const current = marked?.getClientRects().length ? marked : null;
+    if (!current) panel.scrollTop += target.getBoundingClientRect().top - menuKickerLine(panel);
     if (keyboard) {
-      const control = Array.from(
+      const control = current ?? Array.from(
         target.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
       ).find((item) => item.getClientRects().length > 0);
       if (!control) return;
-      // A short landscape screen may not fit the scene above the links.
-      // Keep keyboard focus visible without moving the locked document.
-      const overflow =
-        control.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 16;
-      if (overflow > 0) panel.scrollTop += overflow;
+      // Protect the whole resting row from the dial, even during its rise.
+      // Only the panel scrolls; the locked document stays in place.
+      revealMenuBox(panel, restingBox(control, panel), 16);
       control.focus({ preventScroll: true });
     }
   };
@@ -1449,6 +1471,17 @@ export function SideMenuLayer({
       window.cancelAnimationFrame(alignFrame);
       window.clearTimeout(alignTimer);
     };
+    // WebKit can keep pointer focus styling when Shift+Tab wraps from the
+    // touch-opened panel onto its last link. Track the actual navigation
+    // until the next pointer press, including across a viewport rotation.
+    const onNavigationInput = (event: Event) => {
+      stopRealignment();
+      if ("key" in event) {
+        if (event.key === "Tab") panel.dataset.tabNavigation = "true";
+      } else {
+        delete panel.dataset.tabNavigation;
+      }
+    };
     const alignFocusedRow = () => {
       if (followFocusedRow && !swipeRef.current && !orbitPointerRef.current)
         revealFocusedMenuRow(panel);
@@ -1504,6 +1537,27 @@ export function SideMenuLayer({
       if (panel.contains(event.target)) {
         followFocusedRow = true;
         revealFocusedMenuRow(panel);
+        const focusedRow = event.target;
+        if (
+          focusedRow instanceof HTMLElement &&
+          focusedRow.closest(".side-panel-group") &&
+          orbitMedia("(orientation: landscape) and (max-height: 560px)") &&
+          !orbitMedia(ORBIT_SIDE_LAYOUT)
+        ) {
+          // On short landscape WebKit viewports, the row can still move
+          // under the header after focusin. Recheck once unless the reader moved on.
+          stopRealignment();
+          alignFrame = window.requestAnimationFrame(() => {
+            alignFrame = window.requestAnimationFrame(() => {
+              if (
+                followFocusedRow &&
+                document.activeElement === focusedRow &&
+                !swipeRef.current &&
+                !orbitPointerRef.current
+              ) revealFocusedMenuRow(panel, true);
+            });
+          });
+        }
         return;
       }
       const announcementDialog = announcementRef.current;
@@ -1522,8 +1576,8 @@ export function SideMenuLayer({
       passive: false,
     });
     document.addEventListener("focusin", containBackgroundFocus, true);
-    panel.addEventListener("keydown", stopRealignment, true);
-    panel.addEventListener("pointerdown", stopRealignment, true);
+    panel.addEventListener("keydown", onNavigationInput, true);
+    panel.addEventListener("pointerdown", onNavigationInput, true);
     let focusFrame = 0;
     const focusPanel = () => {
       // The reader may have reached a control or opened a notice before
@@ -1627,8 +1681,9 @@ export function SideMenuLayer({
       }
       window.cancelAnimationFrame(focusFrame);
       stopRealignment();
-      panel.removeEventListener("keydown", stopRealignment, true);
-      panel.removeEventListener("pointerdown", stopRealignment, true);
+      panel.removeEventListener("keydown", onNavigationInput, true);
+      panel.removeEventListener("pointerdown", onNavigationInput, true);
+      delete panel.dataset.tabNavigation;
       stopSwipeLifecycle();
       document.removeEventListener("touchmove", containBackgroundScroll, true);
       document.removeEventListener("wheel", containBackgroundScroll, true);
@@ -2011,9 +2066,8 @@ export function SideMenuLayer({
         <div className="side-panel-head">
           <h2 className="command-atlas-heading">サイトメニュー</h2>
           <button
-            className="side-panel-close ios26-glass"
+            className="side-panel-close dw-control-surface"
             type="button"
-            data-liquid-pointer="true"
             aria-label="メニューを閉じる"
             onClick={
               controlled
@@ -2029,7 +2083,6 @@ export function SideMenuLayer({
                 : undefined
             }
           >
-            <LiquidPointerGlow />
             <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
               <path
                 d="M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8"
@@ -2081,12 +2134,15 @@ export function SideMenuLayer({
                   // region is in the layout before focus moves there.
                   if (event.detail === 0) {
                     flushSync(() => turnOrbitTo(index));
-                    jumpAtlasGroup(group, true);
+                    jumpAtlasGroup(group, true, index === orbitIndex);
                   } else {
                     turnOrbitTo(index);
                   }
                 }}
               >
+                <svg className="orbit-sign" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={ORBIT_SIGNS[group]} />
+                </svg>
                 <span>
                   {label}
                   {nextLine && <span className="command-atlas-label-line">{nextLine}</span>}
@@ -2396,7 +2452,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={context === "rexonance" ? "page" : undefined}
             >
-              {showSagaArt && <MenuPortrait src="/archive-media/thumbs/saga-rexonance.webp" />}
+              {showSagaArt && <MenuPortrait src="/archive-media/thumbs/saga-rexonance-20261221.webp" />}
               <span>
                 <DisplayName value="レクソナンスサーガ" />
               </span>
@@ -2601,7 +2657,7 @@ export function SideMenuLayer({
                     beforeNavigate={close}
                     aria-current={pathname === r.href ? "page" : undefined}
                   >
-                    {showPersonArt && <MenuPortrait src={launcherTile(r.href)} />}
+                    {showPersonArt && <MenuPortrait src={sideMenuTile(r.href)} />}
                     <span>
                       <DisplayName value={r.name} />
                     </span>
@@ -2734,7 +2790,6 @@ export function SideMenuLayer({
           <div className="side-panel-links dg-focus-scope">
             <ZeusButtonToggle />
             <IpadMenuToggle />
-            <ButtonStyleToggle />
             <RenderQualityControl />
             <GuardedLink to="/" assets={[]} beforeNavigate={close} aria-current={topCurrent}>
               <span>トップ</span>
@@ -2801,7 +2856,7 @@ export function SideMenuLayer({
               {String(SITE_ANNOUNCEMENTS.length).padStart(2, "0")} ACTIVE
             </span>
             <button
-              className="site-announcement-close ios26-glass"
+              className="site-announcement-close dw-control-surface"
               type="button"
               aria-label="お知らせを閉じる"
               onClick={(event) => {

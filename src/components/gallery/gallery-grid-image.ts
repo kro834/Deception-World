@@ -71,12 +71,20 @@ type FirstRowImageRequest = {
   eager: boolean;
 };
 
+type EarlyGalleryCard = {
+  opener: HTMLAnchorElement;
+  id: string;
+  keyboard: boolean;
+  page: string;
+  source: string;
+};
+
 type FirstRowPriorityController = {
   prioritize(grid: HTMLElement | null, eager?: boolean): number;
   reattach(image: HTMLImageElement): boolean;
   restore(image: HTMLImageElement): void;
   dispose(): void;
-  handoff(): void;
+  handoff(): EarlyGalleryCard | undefined;
 };
 
 type FirstRowPriorityWindow = Window & {
@@ -199,7 +207,7 @@ function createGalleryFirstRowPriorityController(): FirstRowPriorityController {
     for (const image of Array.from(activeImages)) restore(image);
   }
 
-  return { prioritize, reattach, restore, dispose, handoff() {} };
+  return { prioritize, reattach, restore, dispose, handoff: () => undefined };
 }
 
 function installGalleryFirstRowPriorityBridge(createController: () => FirstRowPriorityController) {
@@ -207,6 +215,52 @@ function installGalleryFirstRowPriorityBridge(createController: () => FirstRowPr
   if (host.__galleryFirstRowPriorityController) return;
   const controller = createController();
   let active = true;
+  // A streamed grid can accept a tap before its viewer is hydrated. Hold
+  // only a trusted, unmodified catalogue selection, for this document.
+  // A failed app start must still open the same ordinary image link.
+  let pending: EarlyGalleryCard | undefined;
+  let stopPending: (() => void) | undefined;
+  const take = () => {
+    const card = pending;
+    stopPending?.();
+    if (
+      card && card.opener.isConnected && !document.hidden && !card.opener.closest("[inert],[hidden]") &&
+      window.location.href === card.page && card.opener.href === card.source
+    ) return card;
+  };
+  const hold = (opener: HTMLAnchorElement, event: MouseEvent) => {
+    const id = opener.closest<HTMLElement>("[data-gallery-artwork]")?.dataset.galleryArtwork;
+    if (
+      !id || !/^g\d{2,3}$/.test(id) || opener.origin !== window.location.origin ||
+      !opener.pathname.startsWith("/gallery/" + id + "-") ||
+      !/^\/gallery\/g\d{2,3}-\d+\.webp$/.test(opener.pathname) || opener.search || opener.hash ||
+      opener.hasAttribute("download") || (opener.target && opener.target !== "_self") ||
+      opener.closest("[inert],[hidden]") || new URL(window.location.href).searchParams.has("work")
+    ) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    stopPending?.();
+    const events = new AbortController();
+    const options = { capture: true, signal: events.signal };
+    const fallback = window.setTimeout(() => {
+      const card = take();
+      if (card) window.location.assign(card.source);
+    }, 3500);
+    const cancel = () => {
+      window.clearTimeout(fallback);
+      events.abort();
+      pending = undefined;
+      stopPending = undefined;
+    };
+    stopPending = cancel;
+    pending = { opener, id, keyboard: event.detail === 0, page: window.location.href, source: opener.href };
+    for (const type of ["pagehide", "popstate", "hashchange", "pointerdown", "wheel"])
+      window.addEventListener(type, cancel, options);
+    document.addEventListener("visibilitychange", cancel, options);
+    window.addEventListener("keydown", (key) => {
+      if (!key.isComposing && (key.key === "Escape" || key.key === "Tab")) cancel();
+    }, options);
+  };
   const onClick = (event: MouseEvent) => {
     if (
       !active ||
@@ -220,7 +274,12 @@ function installGalleryFirstRowPriorityBridge(createController: () => FirstRowPr
     )
       return;
     const target = event.target;
-    if (!(target instanceof Element) || !target.closest('a[href="#gallery-collection"]')) return;
+    if (!(target instanceof Element)) return;
+    if (event.isTrusted && !document.hidden) {
+      const opener = target.closest<HTMLAnchorElement>(".gallery-grid a.gallery-work-open");
+      if (opener) return hold(opener, event);
+    }
+    if (!target.closest('a[href="#gallery-collection"]')) return;
     controller.prioritize(document.querySelector("#gallery-collection .gallery-grid"), true);
   };
   const onHashChange = () => {
@@ -237,6 +296,7 @@ function installGalleryFirstRowPriorityBridge(createController: () => FirstRowPr
     document.removeEventListener("click", onClick, true);
     document.removeEventListener("DOMContentLoaded", onReady);
     window.removeEventListener("hashchange", onHashChange);
+    return take();
   };
   controller.handoff = handoff;
   host.__galleryFirstRowPriorityController = controller;
@@ -265,7 +325,7 @@ export function prioritizeGalleryFirstRow(grid: HTMLElement | null, eager = true
 }
 
 export function handoffGalleryFirstRowPriorityBridge() {
-  priorityController().handoff();
+  return priorityController().handoff();
 }
 
 export function disposeGalleryFirstRowPriorityController() {

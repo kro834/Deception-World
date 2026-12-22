@@ -34,8 +34,8 @@ import {
   WORLD_MAP_CHRONO_PRESETS,
   WORLD_MAP_EDGES,
   WORLD_MAP_NODES,
-  WORLD_MAP_TIMELINE_ERAS,
   filterMapNodes,
+  filterMapTimelineEras,
   mapNeighbors,
   validateMapSearch,
   worldMapEpisodeHref,
@@ -140,6 +140,32 @@ function focusShift(
     return Math.min(bounds[high] - 4 - disc[high], Math.max(bounds[low] + 4 - disc[low], middle));
   }
   return Math.max(0, bounds[low] + 4 - start) + Math.min(0, bounds[high] - 4 - end);
+}
+
+// Keep the quoted title and each location together when space permits.
+// A soft wrap inside a long English name must not change copied text.
+function continuationHeading(title: string) {
+  return withWordBreaks(title).replace("：", "：\u200b").split("\u200b").map((part, i) => {
+    const heading = part.match(/^(.+?)(『[A-Z]{4})([A-Z]{4,}』：)$/u);
+    // The phrase pass otherwise binds all of ストーンヘンジ in a nowrap
+    // unit and leaves its trailing middle dot on a line of its own.
+    const joint = part.startsWith("ストーンヘンジ") ? "ストーン".length : part.indexOf("の") + 1;
+    return (
+      <span className="wm-era-phrase" key={i}>
+        {heading ? (
+          <>
+            <span>{heading[1]}</span>
+            <span className="wm-era-name">{heading[2]}<wbr />{heading[3]}</span>
+          </>
+        ) : joint ? (
+          <>
+            <span>{part.slice(0, joint)}</span>
+            <span>{part.slice(joint)}</span>
+          </>
+        ) : part}
+      </span>
+    );
+  });
 }
 
 function jumpToEra(eraId: string) {
@@ -874,47 +900,10 @@ export function WorldMap({
   const light = KIND_LIGHT[selected.kind];
   const hub = layout.points[0];
   const isFiltering = Boolean(q.trim()) || kind !== "all";
-  const nodeById = useMemo(() => new Map(WORLD_MAP_NODES.map((n) => [n.id, n])), []);
-  const matchedIds = useMemo(() => new Set(results.map((n) => n.id)), [results]);
-
-  const visibleEras = useMemo(() => {
-    if (!isTimeline) return [];
-    const resolveNodes = (ids: readonly string[]) => {
-      const seen = new Set<string>();
-      const list: MapNode[] = [];
-      for (const id of ids) {
-        if (seen.has(id)) continue;
-        seen.add(id);
-        const found = nodeById.get(id);
-        if (!found) continue;
-        if (isFiltering && !matchedIds.has(id)) continue;
-        list.push(found);
-      }
-      return list;
-    };
-    const needle = q.normalize("NFKC").toLocaleLowerCase("ja").trim();
-    return WORLD_MAP_TIMELINE_ERAS.map((era) => {
-      const eraTextHit =
-        !needle ||
-        `${era.period} ${era.title} ${era.summary}`
-          .normalize("NFKC")
-          .toLocaleLowerCase("ja")
-          .includes(needle);
-      const eraNodes = resolveNodes(era.nodeIds);
-      const fronts = era.fronts
-        ?.map((front) => ({
-          ...front,
-          nodes: resolveNodes(front.nodeIds),
-        }))
-        .filter((front) => !isFiltering || front.nodes.length > 0);
-      const keep =
-        !isFiltering ||
-        eraNodes.length > 0 ||
-        (fronts?.length ?? 0) > 0 ||
-        (kind === "all" && eraTextHit);
-      return { ...era, nodes: eraNodes, fronts, keep };
-    }).filter((era) => era.keep);
-  }, [isFiltering, isTimeline, kind, matchedIds, nodeById, q]);
+  const visibleEras = useMemo(
+    () => (isTimeline ? filterMapTimelineEras(q, kind, results) : []),
+    [isTimeline, q, kind, results],
+  );
 
   // Without a query the shelf is grouped by kind under its own heads; a
   // query keeps its ranked order in one list.
@@ -1003,12 +992,9 @@ export function WorldMap({
   const timelinePanel = isTimeline && (
     <section ref={timelineRef} className="wm-timeline" aria-labelledby="wm-timeline-title">
       <div className="wm-timeline-head">
-        <div>
-          <span className="wm-eyebrow">CANONICAL CHRONOLOGY</span>
-          <h2 id="wm-timeline-title" tabIndex={-1}>
-            正史時系列アーカイブ
-          </h2>
-        </div>
+        <h2 id="wm-timeline-title" tabIndex={-1}>
+          正史時系列アーカイブ
+        </h2>
         <span className="wm-timeline-status" role="status">
           {visibleEras.length} 時代区分
         </span>
@@ -1037,6 +1023,7 @@ export function WorldMap({
               const hasSelected =
                 era.nodes.some((n) => n.id === selected.id) ||
                 Boolean(era.fronts?.some((f) => f.nodes.some((n) => n.id === selected.id)));
+              const showPeriodAndKicker = !["main", "arrival", "continuation"].includes(era.accent);
               return (
                 <li
                   key={era.id}
@@ -1048,10 +1035,24 @@ export function WorldMap({
                 >
                   <div className="wm-timeline-era-meta">
                     <span className="wm-timeline-order">{era.order}</span>
-                    <span className="wm-timeline-period">{era.period}</span>
-                    <span className="wm-timeline-kicker">{era.kicker}</span>
+                    {era !== visibleEras[0] && (
+                      <a className="wm-timeline-up" href="#wm-timeline-title">
+                        <span aria-hidden="true">↑</span> 時代一覧へ
+                      </a>
+                    )}
+                    {/* Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明） */}
+                    {showPeriodAndKicker && (
+                      <>
+                        <span className="wm-timeline-period">{era.period}</span>
+                        <span className="wm-timeline-kicker">{era.kicker}</span>
+                      </>
+                    )}
                   </div>
-                  <h3>{withWordBreaks(era.title)}</h3>
+                  <h3 aria-label={era.accent === "continuation" ? era.title : undefined}>
+                    {era.accent === "continuation"
+                      ? continuationHeading(era.title)
+                      : withWordBreaks(era.title)}
+                  </h3>
                   <p className="wm-timeline-summary">{era.summary}</p>
                   <div className="wm-timeline-era-links">
                     <a href={era.sourceHref}>
@@ -1199,6 +1200,36 @@ export function WorldMap({
             <input type="hidden" name="view" value="timeline" />
           </form>
           <form
+            className="wm-display-mode"
+            role="group"
+            aria-label="表示形式"
+            action="/world-map"
+            method="get"
+          >
+            <input type="hidden" name="q" value={formQuery} />
+            <input type="hidden" name="kind" value={kind} />
+            <input type="hidden" name="node" value={node} />
+            {DISPLAY_MODES.map(([target, label]) => {
+              const view = target === "map" ? undefined : target;
+              return (
+                <button
+                  key={target}
+                  type={mode === target ? "button" : "submit"}
+                  name={view ? "view" : undefined}
+                  value={view}
+                  aria-pressed={mode === target}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    commitQuery();
+                    onChange({ view });
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </form>
+          <form
             className="wm-filters"
             role="group"
             aria-label="種類で絞り込み"
@@ -1230,36 +1261,6 @@ export function WorldMap({
                 </button>
               ),
             )}
-          </form>
-          <form
-            className="wm-display-mode"
-            role="group"
-            aria-label="表示形式"
-            action="/world-map"
-            method="get"
-          >
-            <input type="hidden" name="q" value={formQuery} />
-            <input type="hidden" name="kind" value={kind} />
-            <input type="hidden" name="node" value={node} />
-            {DISPLAY_MODES.map(([target, label]) => {
-              const view = target === "map" ? undefined : target;
-              return (
-                <button
-                  key={target}
-                  type={mode === target ? "button" : "submit"}
-                  name={view ? "view" : undefined}
-                  value={view}
-                  aria-pressed={mode === target}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    commitQuery();
-                    onChange({ view });
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
           </form>
           <nav className="wm-chrono-presets" aria-label="正史時代クイックバー">
             {WORLD_MAP_CHRONO_PRESETS.map((preset) => (

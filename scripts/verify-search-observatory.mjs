@@ -25,6 +25,20 @@ async function ready(page, path) {
   if (page.viewportSize()?.width === 320 && path.startsWith("/search")) {
     await checkNarrowHeading(page);
   }
+  if ([768, 834].includes(page.viewportSize()?.width) && path === "/search") {
+    const intro = await page.locator(".search-intro").evaluate((node) => {
+      const title = node.querySelector("h1");
+      const lede = node.querySelector(".search-lede");
+      const rect = (element) => element.getBoundingClientRect();
+      return {
+        width: rect(lede).width,
+        titleLines: rect(title).height / parseFloat(getComputedStyle(title).lineHeight),
+        textLines: rect(lede).height / parseFloat(getComputedStyle(lede).lineHeight),
+      };
+    });
+    assert.ok(intro.width >= 260 && intro.titleLines < 1.1 && intro.textLines <= 3.1,
+      `tablet search intro is squeezed: ${JSON.stringify(intro)}`);
+  }
 }
 
 async function checkNarrowHeading(page) {

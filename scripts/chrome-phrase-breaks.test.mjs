@@ -83,11 +83,12 @@ test("SPECIAL and STORIES keep their own rows until three STORIES tiles are wide
     shell,
     /@media \(min-width: 1440px\) \{\s*html\[data-family\] body #site-side-panel/,
   );
-  // The shared row is only for three STORIES tiles, and never outweighs the file menu's areas.
+  // Keep the active wide-menu tile sizing; the old pointer-gated rule was dormant.
   assert.match(
     shell,
-    /#site-side-panel\.side-panel\[data-liquid-pointer\]:where\(\s*:not\(\s*:has\([\s\S]*?> a:nth-of-type\(4\)\s*\)\s*\)\s*\) \{\s*grid-template-areas:[\s\S]*?"sec {2}spe {2}spe {2}sto {2}sto {2}sto"/,
+    /@media \(min-width: 1180px\) and \(max-width: 1799px\) \{[\s\S]*?> \.side-panel-links \{\s*--sh-tile-h: clamp\(150px, 19vh, 210px\);/,
   );
+  assert.doesNotMatch(shell, /#site-side-panel\.side-panel\[data-liquid-pointer\]/);
 });
 
 test("file tiles preserve names with explicit word breaks, metadata, and a real scrim", () => {
@@ -111,7 +112,7 @@ test("file tiles preserve names with explicit word breaks, metadata, and a real 
 test("the close plate reads the sheet's tokens; small labels keep the 12px floor", () => {
   assert.match(
     elevation,
-    /\.site-announcement-close\.ios26-glass \{[\s\S]*?border: 1px solid rgb\(var\(--dwc-ice-rgb\) \/ 36%\);[\s\S]*?background: rgb\(var\(--dwc-ink-rgb\) \/ 92%\) !important;/,
+    /\.site-announcement-close\.dw-control-surface \{[\s\S]*?border: 1px solid rgb\(var\(--dwc-ice-rgb\) \/ 36%\);[\s\S]*?background: rgb\(var\(--dwc-ink-rgb\) \/ 92%\) !important;/,
   );
   assert.match(elevation, /--dwc-ink-rgb: var\(--sh-ink-rgb, 19 12 23\);/);
   assert.match(viewport, /\.ipad-menu-description \{[^}]*font-size: 12px;[^}]*opacity: 0\.9;/);

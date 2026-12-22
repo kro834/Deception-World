@@ -19,7 +19,7 @@ function mount(server = false) {
   let reloads = 0;
   let subscribe;
   const page = new EventTarget();
-  page.document = { activeElement: null };
+  page.document = Object.assign(new EventTarget(), { activeElement: null });
   page.location = { reload: () => reloads++ };
   page.navigator = { onLine: true };
   const client = {
@@ -174,3 +174,39 @@ test("the router renders one synchronous error page while the lazy 404 stalls or
   await preload;
   assert.equal(render(), first);
 });
+
+for (const type of ["pageshow", "visibilitychange", "focus"]) {
+  test(`a route error rechecks offline state on ${type} without an online event`, () => {
+    const ui = mount();
+    const { page } = ui;
+    const target = type === "visibilitychange" ? page.document : page;
+    const restore = () => {
+      const event = new Event(type);
+      if (type === "pageshow") Object.defineProperty(event, "persisted", { value: true });
+      target.dispatchEvent(event);
+    };
+    let button = find(ui.component(), "button");
+    const stop = ui.watch(() => { button = find(ui.component(), "button"); });
+    let moved = 0;
+    page.document.activeElement = {
+      matches: (selector) => selector === ".app-load-error-actions button",
+      closest: () => ({ focus: ({ preventScroll }) => (moved += Number(preventScroll)) }),
+    };
+    page.navigator.onLine = false;
+    restore();
+    assert.equal(button.props.disabled, true);
+    assert.equal(moved, 1);
+    page.navigator.onLine = true;
+    restore();
+    assert.equal(button.props.disabled, false);
+    assert.equal(moved, 1);
+    assert.equal(ui.reloads(), 0);
+    button.props.onClick();
+    assert.equal(ui.reloads(), 1);
+    stop();
+    page.navigator.onLine = false;
+    restore();
+    assert.equal(moved, 1, "the detached page has stopped listening");
+    assert.equal(button.props.disabled, false);
+  });
+}

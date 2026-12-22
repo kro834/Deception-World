@@ -411,7 +411,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 
 /* The primary plate gets a charged prism border (a finite sweep at boot
    and on hover). Neo's inset focus ring stays. */
-.site-shell.film-edition.mirage-edition :is(.hero, .finale-content) .primary-action.ios26-glass {
+.site-shell.film-edition.mirage-edition :is(.hero, .finale-content) .primary-action.dw-control-surface {
   border-color: transparent;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 56%) 0%, transparent 48%) padding-box,
@@ -1563,7 +1563,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
   html:not([data-world-effects="economy"])
     .site-shell.film-edition.mirage-edition
     :is(.hero, .finale-content)
-    .primary-action.ios26-glass:hover {
+    .primary-action.dw-control-surface:hover {
     animation: mr-charge 900ms var(--mr-ease-io) 1;
   }
 
@@ -1687,7 +1687,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
 
   html:not([data-world-effects="economy"]):not([data-mirage-quiet])
     .site-shell.film-edition.mirage-edition:not([data-mirage-boot="done"])
-    :is(.hero .primary-action.ios26-glass, .film-edition-mark) {
+    :is(.hero .primary-action.dw-control-surface, .film-edition-mark) {
     animation: mr-charge 900ms var(--mr-ease-io) 760ms both;
   }
 
@@ -1736,7 +1736,7 @@ html[data-mode="world"]:not([data-world-effects="economy"])
       .hero h1 > span,
       .hero h1 > strong,
       .poster-media,
-      .hero .primary-action.ios26-glass,
+      .hero .primary-action.dw-control-surface,
       .film-edition-mark,
       .hero-metadata > span
     ),

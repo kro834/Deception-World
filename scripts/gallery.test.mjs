@@ -187,9 +187,15 @@ test("viewer exposes dialog names, keyboard dismissal, live position, and image 
   assert.match(component, /aria-labelledby=\{selected \? "gallery-viewer-title" : undefined\}/);
   assert.match(component, /onCancel=\{/);
   assert.match(component, /aria-live="polite"/);
+  const fullImage = viewerImage.match(/className="gallery-image-full"[\s\S]*?\/>/)?.[0];
+  assert.ok(fullImage, "the full-size image owns its recovery path");
   assert.match(
-    viewerImage,
-    /onError=\{\(\) => \{\s*if \(isCommunity && !zoomed && activeSource !== work\.full\) \{[\s\S]*?setFailedCommunityFits\([\s\S]*?\} else \{\s*setFullStatus\("error"\)/,
+    fullImage,
+    /onError=\{\(event\) => \{\s*if \(event\.currentTarget !== imageRef\.current\) return;\s*if \(isCommunity && !zoomed && activeSource !== work\.full\) \{\s*setFullStatus\("loading"\);\s*setFailedCommunityFits\(\(failed\) => \[\.\.\.failed, activeSource\]\);\s*\} else \{\s*setFullStatus\("error"\)/,
+  );
+  assert.match(
+    fullImage,
+    /if \(isCommunity && !refreshedAfterFailureRef\.current\) \{\s*refreshedAfterFailureRef\.current = true;\s*void onRefreshSignedSource\?\.\(\);/,
   );
   assert.match(viewerImage, /work\.medium/);
   assert.match(viewerImage, /再読み込み/);

@@ -109,7 +109,7 @@ body :where([contenteditable="true"], [contenteditable="plaintext-only"], [conte
   translate: -50% 0;
 }
 
-.form-archive-switcher.liquid-swipe-tabs > .liquid-rail-surface {
+.form-archive-switcher.liquid-swipe-tabs > .rail-track-fill {
   border-color: rgb(207 235 255 / 0.2);
   background:
     radial-gradient(circle at 22% -12%, rgb(255 255 255 / 0.2), transparent 38%),
@@ -135,11 +135,11 @@ body :where([contenteditable="true"], [contenteditable="plaintext-only"], [conte
     0 14px 36px rgb(0 0 0 / 0.24);
 }
 
-.form-archive-switcher.liquid-swipe-tabs > .liquid-selection-lens {
+.form-archive-switcher.liquid-swipe-tabs > .rail-indicator {
   border-radius: 999px;
 }
 
-.form-archive-switcher.liquid-swipe-tabs > .liquid-selection-lens > .liquid-selection-surface {
+.form-archive-switcher.liquid-swipe-tabs > .rail-indicator > .rail-indicator-fill {
   border-color: color-mix(in srgb, var(--liquid-current-accent) 52%, rgb(255 255 255 / 0.34));
 }
 
@@ -310,9 +310,9 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
     animation: none !important;
   }
 
-  .form-archive-switcher > .liquid-rail-surface,
-  .form-archive-switcher > .liquid-selection-lens,
-  .form-archive-switcher .liquid-selection-surface,
+  .form-archive-switcher > .rail-track-fill,
+  .form-archive-switcher > .rail-indicator,
+  .form-archive-switcher .rail-indicator-fill,
   .form-archive-switcher button,
   .form-archive-frame-status,
   .zeus-button[data-navigating="true"] {

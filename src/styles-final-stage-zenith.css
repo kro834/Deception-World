@@ -479,7 +479,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page > #characters .fst-
 }
 
 /* Every slot shows its frame and the role's colour as a tick at its head
-   (the liquid lens still draws the chosen one). */
+   (the selection marker still highlights the chosen one). */
 html[data-family="special"]
   body
   .rxs-page.rxs-page.fst-page

@@ -430,6 +430,192 @@ test("the stopped Rexonance seek follows a height change with no scroll event", 
   }
 });
 
+for (const action of ["pause", "hold seek"]) {
+  test(`Rexonance keeps the movie frame across a turn without the next tick: ${action}`, () => {
+    const t = environment();
+    t.runway.id = "assembly-runway";
+    t.control.dataset.site = "rexonance";
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    try {
+      t.observers[0].callback([{ isIntersecting: true }]);
+      t.user.scroll(t.top - t.pinTop + t.travel * 0.4);
+      t.play.fire("click");
+      t.tick();
+      if (action === "hold seek") t.seek.fire("pointerdown");
+      t.runway.offsetHeight += t.travel;
+      t.windowListeners.get("resize")();
+      if (action === "pause") t.play.fire("click");
+      t.tick();
+      const start = t.top - t.pinTop;
+      const travel = t.runway.offsetHeight - t.frame.offsetHeight;
+      assert.equal(t.scrollY(), start + travel * 0.4, action);
+      assert.equal(t.seek.getAttribute("aria-valuetext"), "40%");
+      assert.equal(t.frames.size, 0, "the turn must not restart the clock");
+      const resumeAt = action === "pause" ? 0.4 : 0.55;
+      if (action === "pause") t.play.fire("click");
+      else {
+        t.seek.value = String(Math.round(MOVIE_SEEK_STEPS * resumeAt));
+        t.seek.fire("input");
+        assert.equal(t.scrollY(), start + travel * resumeAt, "seek on the new runway");
+        t.seek.fire("pointerup");
+      }
+      t.tick();
+      assert.equal(t.scrollY(), start + travel * resumeAt, "resume on the same pose");
+      t.tick();
+      assert.ok(t.scrollY() > start + travel * resumeAt);
+      t.user.drag();
+      t.user.scroll(start + travel * 0.6);
+      t.tick();
+      assert.equal(t.scrollY(), start + travel * 0.6, "a new gesture takes over");
+    } finally {
+      dispose();
+    }
+  });
+}
+
+// The nav reserve follows the width change on the next frame. Both browsers
+// move the runway down with the bar. WebKit also anchors the page scroll.
+function turnWithLateNav() {
+  const t = environment({ travel: 2259, pinTop: 65 });
+  t.runway.id = "assembly-runway";
+  t.control.dataset.site = "rexonance";
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  t.observers[0].callback([{ isIntersecting: true }]);
+  t.user.scroll(t.top - t.pinTop + 900);
+  t.play.fire("click");
+  t.seek.value = String(MOVIE_SEEK_STEPS * 0.4);
+  t.seek.fire("input");
+  t.tick();
+  t.runway.offsetHeight = 2400;
+  t.frame.offsetHeight = 325;
+  const settle = (anchored = false) => {
+    const style = t.env.getComputedStyle;
+    t.env.getComputedStyle = (element) => ({ ...style(element), top: "77px" });
+    t.runway.getBoundingClientRect = () => ({ top: t.top + 12 - t.scrollY() });
+    t.frame.offsetHeight = 313;
+    if (anchored) t.user.scroll(t.scrollY() + 12);
+  };
+  return { ...t, settle, dispose };
+}
+
+for (const action of ["pause", "hold seek"]) {
+  test(`Rexonance follows the late nav reserve on a turn: ${action}`, () => {
+    for (const anchored of [true, false]) {
+      const t = turnWithLateNav();
+      try {
+        if (action === "hold seek") t.seek.fire("pointerdown");
+        t.windowListeners.get("resize")();
+        if (action === "pause") t.play.fire("click");
+        assert.equal(t.scrollY(), t.top - 65 + 2075 * 0.4);
+        t.settle(anchored);
+        t.tick();
+        t.tick();
+        assert.equal(t.scrollY(), t.top + 12 - 77 + 2087 * 0.4);
+        assert.equal(t.seek.getAttribute("aria-valuetext"), "40%");
+        assert.equal(t.frames.size, 0);
+      } finally {
+        t.dispose();
+      }
+    }
+  });
+}
+
+test("a WebKit turn can publish its new pin after the movie's resize frame", () => {
+  for (const action of ["pause", "hold", "wheel", "unchanged"]) {
+    const t = turnWithLateNav();
+    try {
+      const nav = { getBoundingClientRect: () => ({ height: 76.9 }) };
+      t.runway.closest = (selector) =>
+        selector === ".rxs-page"
+          ? { querySelector: (query) => (query === ".rxs-local-nav" ? nav : null) }
+          : null;
+      if (action === "hold") t.seek.fire("pointerdown");
+      t.windowListeners.get("resize")();
+      if (action !== "hold") t.play.fire("click");
+      t.tick();
+      const count = t.scrolls.length;
+      if (action === "wheel") t.user.wheel();
+      if (action !== "unchanged") t.settle(true);
+      t.tick();
+      assert.equal(t.frames.size, 0);
+      if (action === "pause" || action === "hold") {
+        assert.equal(t.scrollY(), t.top + 12 - 77 + 2087 * 0.4);
+      } else {
+        assert.equal(t.scrolls.length, count, action);
+      }
+    } finally {
+      t.dispose();
+    }
+  }
+});
+
+test("a late nav measurement never takes the scroll back from a new action", () => {
+  for (const interrupt of [
+    (t) => t.user.wheel(),
+    (t) => t.user.drag(),
+    (t) => t.user.key("PageDown"),
+    (t) => t.user.pointer(),
+    (t) => t.user.scroll(t.scrollY() + 10),
+    (t) => t.control.fire(REXONANCE_CHAPTER_EVENT),
+    (t) => t.seek.fire("input"),
+    (t) => {
+      t.seek.value = String(MOVIE_SEEK_STEPS * 0.6);
+      t.seek.fire("input");
+    },
+    (t) => {
+      t.document.hidden = true;
+      t.documentListeners.get("visibilitychange")();
+      t.document.hidden = false;
+      t.documentListeners.get("visibilitychange")();
+    },
+    (t) => t.windowListeners.get("pagehide")(),
+    (t) => t.setLoad("static"),
+    (t) => t.dispose(),
+  ]) {
+    const t = turnWithLateNav();
+    try {
+      t.windowListeners.get("resize")();
+      t.play.fire("click");
+      interrupt(t);
+      const count = t.scrolls.length;
+      t.settle();
+      t.tick();
+      assert.equal(t.scrolls.length, count, String(interrupt));
+      assert.equal(t.frames.size, 0);
+    } finally {
+      t.dispose();
+    }
+  }
+});
+
+test("a turn only repositions an active Rexonance movie on a changed runway", () => {
+  for (const action of ["move pin", "wheel", "static", "far from"]) {
+    const t = environment();
+    t.runway.id = action === "far from" ? "far-from-assembly-runway" : "assembly-runway";
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    try {
+      t.observers[0].callback([{ isIntersecting: true }]);
+      t.play.fire("click");
+      t.tick();
+      const before = t.scrolls.length;
+      t.windowListeners.get("orientationchange")();
+      assert.equal(t.scrolls.length, before, "the layout has not changed yet");
+      if (action === "wheel") {
+        t.user.wheel();
+        t.user.scroll(t.scrollY() + 350);
+      }
+      if (action === "static") t.runway.dataset.rznLoad = "static";
+      const at = t.scrollY();
+      t.runway.getBoundingClientRect = () => ({ top: t.top + 120 - t.scrollY() });
+      t.windowListeners.get("resize")();
+      assert.equal(t.scrollY(), at + (action === "move pin" ? 120 : 0), action);
+      assert.equal(t.scrolls.length, before + Number(action === "move pin"), action);
+    } finally {
+      dispose();
+    }
+  }
+});
+
 test("the speeds: 0.5×, 1×, 1.5× and 2× scale the clock, a radio group with roving focus and arrow keys", () => {
   const t = environment();
   const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
@@ -2335,7 +2521,15 @@ test("form-specific excerpts stop at their own endpoint and replay without chang
           t.clip.fire("change");
           assert.ok(Math.abs(t.progress() - from) < 0.001);
           assert.equal(t.control.dataset.state, "playing");
-          for (let i = 0; i < 400 && t.frames.size; i++) t.tick();
+          // Cover the full first armour clip through the boots. Require
+          // the specified duration (one initial tick and frame rounding).
+          const expected = (to - from) * MOVIE_DURATION_MS / FRAME;
+          let frames = 0;
+          while (frames < expected + 2 && t.frames.size) {
+            t.tick();
+            frames++;
+          }
+          assert.ok(Math.abs(frames - 1 - expected) <= 1.0001, form + " clip clock");
           assert.equal(t.control.dataset.state, "paused");
           assert.ok(Math.abs(t.progress() - to) < 0.001);
           assert.equal(t.frames.size, 0);
@@ -2354,4 +2548,35 @@ test("form-specific excerpts stop at their own endpoint and replay without chang
     assert.equal(t.clip.disabled, true);
   } finally { dispose(); }
   assert.equal(t.clip.listeners.size, 0);
+});
+
+test("only the standard Rexonance flight receives unrounded movie positions and releases them on pause", () => {
+  for (const form of ["standard", "ultra", "max"]) {
+    const t = environment({ travel: 940 });
+    t.runway.id = "assembly-runway";
+    t.runway.dataset.form = form;
+    const values = [];
+    t.runway.addEventListener("rexonance:assembly-film-frame", (event) => values.push(event.detail));
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    try {
+      t.seek.value = String(Math.round(0.32 * MOVIE_SEEK_STEPS));
+      t.seek.fire("input");
+      t.play.fire("click");
+      for (let k = 0; k < 61; k++) t.tick(1000 / 120);
+      if (form === "standard") {
+        assert.equal(values.length, 61);
+        assert.equal(new Set(values).size, values.length);
+        assert.ok(new Set(values.map(q => Math.round(q * t.travel))).size < 24);
+        for (let i = 1; i < values.length; i++) {
+          assert.ok(Math.abs(values[i] - values[i - 1] - 1000 / (120 * MOVIE_DURATION_MS)) < 1e-10);
+        }
+        t.user.wheel();
+        assert.equal(values.at(-1), null);
+        t.tick();
+        assert.equal(values.length, 62);
+      } else assert.deepEqual(values, []);
+    } finally {
+      dispose();
+    }
+  }
 });

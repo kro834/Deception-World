@@ -56,6 +56,7 @@ function fixture() {
     clientHeight: 600,
     getBoundingClientRect: () => ({ top: 100 }),
     querySelectorAll: () => paragraphs,
+    querySelector: () => null,
   };
   const document = {
     createRange() {
@@ -121,6 +122,10 @@ test("reader typography reflows synchronously despite global reduced-motion tran
   assert.match(
     css,
     /\.dream-reading-paper > \[data-room-paragraph\]\s*\{[^}]*transition: none !important;/,
+  );
+  assert.match(
+    css,
+    /\.dream-scene-reference p\[data-dream-source-kind="person"\],\s*\.dream-reading-room :is\(\[data-room-paragraph\], #dream-room-ciel-overview-1\) :is\(dw-t, dw-u\)\s*\{[^}]*transition: none !important;/,
   );
   assert.match(css, /\.dream-reading-scroll\s*\{[^}]*overflow-anchor: none;/);
 });
@@ -345,6 +350,25 @@ test("a reopened room restores the same glyph in rebuilt wrappers, excluding the
   assert.notEqual(f.glyphTop(glyph), saved.mark.top);
   f.restoreRoom(f.scroller, saved);
   assert.equal(f.glyphTop(glyph), saved.mark.top);
+});
+
+test("an inline biography keeps its own reading line without changing the story resume anchor", () => {
+  const f = resizingFixture();
+  f.land(6);
+  const paragraph = f.paragraphs[5];
+  const storyText = paragraph.childNodes[1];
+  const personText = { ...storyText };
+  const query = f.scroller.querySelector;
+  f.scroller.querySelector = (selector) =>
+    selector === "#dream-room-ciel-overview-1"
+      ? { ...paragraph, childNodes: [personText] }
+      : query(selector);
+  const live = f.captureReadingAnchor(f.scroller);
+  assert.equal(live.text, personText);
+  assert.equal(f.captureReadingAnchor(f.scroller, false).text, storyText);
+  f.enlargeType();
+  f.restoreReadingAnchor(f.scroller, live);
+  assert.equal(f.glyphTop(live), live.top);
 });
 
 test("viewport reflow restores the saved glyph and moves the explicit paragraph pin", () => {

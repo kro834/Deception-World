@@ -1461,6 +1461,37 @@ html[data-world-effects="economy"] .saga-cinema.saga-cinema [data-reveal] {
     0 0 0 1px rgba(255, 248, 240, 0.08);
 }
 
+.saga-cinema.saga-cinema .gallery-stage > img[data-failed="true"] {
+  visibility: hidden;
+}
+
+.saga-cinema.saga-cinema .gallery-poster-error {
+  position: absolute;
+  inset-inline: 20%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  color: var(--saga-text);
+  font: 14px/1.6 var(--saga-sans);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* The later programme sheet makes the dialog a grid. On narrow portrait
+   screens an automatic column can grow to a broken image's intrinsic width. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .saga-cinema.saga-cinema .gallery-dialog[open] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Keep the previous/next targets out of the thumbnail row. */
+  .saga-cinema.saga-cinema .gallery-dialog[open] .gallery-arrow {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+}
+
 .saga-cinema.saga-cinema .close-button,
 .saga-cinema.saga-cinema .gallery-arrow {
   background: linear-gradient(160deg, rgba(16, 23, 33, 0.92), rgba(7, 11, 17, 0.96));

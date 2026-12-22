@@ -7,6 +7,15 @@ const ringChrome = read("src/styles-ring-chrome.css");
 const worldChrome = read("src/components/world/world-chrome.tsx");
 const stripped = ringChrome.replace(/\/\*[\s\S]*?\*\//g, "");
 
+test("a dial turn keeps the new destinations legible throughout their stagger", () => {
+  for (const name of ["cascade-x", "cascade-y", "scene-unfold"]) {
+    const block = stripped.split("@keyframes w16-orbit-" + name + " {")[1]?.split("}")[0];
+    assert.ok(block, "expected menu transition " + name);
+    const opacity = Number(/opacity:\s*([\d.]+)/.exec(block)?.[1]);
+    assert.ok(opacity >= 0.75, `${name} starts blank or too faint`);
+  }
+});
+
 test("orbital chamber awakens sticky zero-height astrolabe depth rings without adding grid rows", () => {
   assert.match(
     stripped,
@@ -43,7 +52,7 @@ test("chronograph planet dial, record monograph cards, iPhone 2x2 override order
   );
   assert.match(
     stripped,
-    /:where\(html:not\(\[data-button-style="liquid"\]\)\)[\s\S]*?\.side-panel-links\s*> fieldset\s*> button\[aria-pressed="true"\]/,
+    /\.side-panel-links\s*> fieldset\s*> button\[aria-pressed="true"\]/,
   );
 });
 

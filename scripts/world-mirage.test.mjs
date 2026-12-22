@@ -291,7 +291,7 @@ test("ornaments never take input, and pinned controls are left alone", async () 
   assert.match(css, forcedThumb);
   assert.doesNotMatch(
     css.replace(forcedThumb, ""),
-    /ios-slide-open|liquid-selection-lens|liquid-rail-surface|rider-tabs|episode-pickup-plus/,
+    /ios-slide-open|rail-indicator|rail-track-fill|rider-tabs|episode-pickup-plus/,
   );
   for (const match of css.matchAll(/([^;{}]+)!important/g)) {
     assert.match(match[1], /^\s*(?:background|box-shadow):/, match[0]);

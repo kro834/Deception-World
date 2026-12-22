@@ -474,10 +474,10 @@ async function checkAndroidRenderer(page) {
     nativeProgress: document.documentElement.dataset.nativeScrollProgress,
     headerBlur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
     railBlur: getComputedStyle(document.querySelector(".manager-archive-tabs")).backdropFilter,
+    canvases: document.querySelectorAll(".liquid-refraction-canvas").length,
     selected: document
       .querySelector(".manager-archive-tabs button:nth-of-type(2)")
       .getAttribute("aria-selected"),
-    canvases: document.querySelectorAll(".liquid-refraction-canvas").length,
     backdropVisible: (() => {
       const layer = document.querySelector(
         ".hero-backdrop-layer, .hero-backdrop, #top .world-stage-image-current",
@@ -485,8 +485,7 @@ async function checkAndroidRenderer(page) {
       return Boolean(layer && getComputedStyle(layer).display !== "none");
     })(),
   }));
-  // A capable Android phone keeps full motion and the key art, with CSS-only
-  // glass (no backdrop sampling, no WebGL canvas) and native reading progress.
+  // A capable Android phone keeps full motion, the key art and native reading progress.
   assert.equal(state.profile, undefined);
   assert.equal(state.android, "true");
   assert.equal(state.nativeProgress, "true");
@@ -656,7 +655,7 @@ try {
       ["form pickup text and anchored close", checkFormPickupLayout],
       ["episode close after scroll", checkEpisodeClose],
       ...(viewport.userAgent
-        ? [["Android CSS-only glass keeps selection working", checkAndroidRenderer]]
+        ? [["Android full renderer keeps selection working", checkAndroidRenderer]]
         : []),
     ]) {
       if (process.env.UI_TEST_FILTER && !name.includes(process.env.UI_TEST_FILTER)) continue;

@@ -78,11 +78,17 @@ function warm(head: WordPortalHead) {
 }
 
 /** A head ready within `ms`, or none. */
-function headWithin(term: WordPortalHeadTerm, ms: number) {
-  return Promise.race([
-    loadWordPortalHead(term),
-    new Promise<undefined>((resolve) => window.setTimeout(resolve, ms)),
-  ]);
+async function headWithin(term: WordPortalHeadTerm, ms: number, signal: AbortSignal) {
+  let timer = 0;
+  const interrupted = new Promise<undefined>((resolve) => {
+    timer = window.setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => resolve(undefined), { once: true });
+  });
+  try {
+    return await Promise.race([loadWordPortalHead(term), interrupted]);
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 /**
@@ -502,6 +508,7 @@ export function WordPortalHost() {
         .catch(() => undefined);
       follow(term);
     };
+    let lookup: AbortController | undefined;
     const controller = createWordPortalController({
       layer,
       onIntent: intent,
@@ -526,11 +533,47 @@ export function WordPortalHost() {
         // destination route's own chunk, which the navigation loads anyway, so
         // the wait is capped only against a stalled network (and inside the
         // commit's own 2.5 s fallback).
-        const head =
-          wordPortalHeadNow(term) ??
-          (term.kind === "person" && SHARED_DOSSIERS.has(term.to)
-            ? await headWithin(term, 2000)
-            : undefined);
+        let head = wordPortalHeadNow(term);
+        if (!head && term.kind === "person" && SHARED_DOSSIERS.has(term.to)) {
+          // Only the shared dossier can wait here. A later action owns the
+          // page even if Back and Forward have returned to this exact URL.
+          const origin = router.history.location;
+          const href = window.location.href;
+          const request = new AbortController();
+          lookup = request;
+          const cancel = () => request.abort();
+          const stop = router.history.subscribe(cancel);
+          const options = { capture: true, passive: true, signal: request.signal };
+          const anotherPress = (event: globalThis.MouseEvent) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+              return;
+            // A hold can be followed by a synthetic click on release.
+            if (event.type === "click" && event.detail !== 0) return;
+            if (event.target instanceof Element && el.contains(event.target)) return;
+            cancel();
+          };
+          window.addEventListener("pointerdown", anotherPress, options);
+          window.addEventListener("click", anotherPress, options);
+          window.addEventListener("pagehide", cancel, options);
+          window.addEventListener("keydown", (event) => {
+            if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+            if (event.key === "Tab" || event.key === "Escape") cancel();
+          }, options);
+          try {
+            head = await headWithin(term, 2000, request.signal);
+            if (
+              request.signal.aborted || router.history.location !== origin ||
+              window.location.href !== href || !el.isConnected || termOf(el) !== term
+            ) {
+              // commit's rejection path closes the old window and its timer.
+              throw new DOMException("Portal navigation superseded", "AbortError");
+            }
+          } finally {
+            stop();
+            cancel();
+            lookup = undefined;
+          }
+        }
         pending.current = wordPortalReturnFrom(el, keyboard, term.to);
         // A keyboard go to a place's, a term's or a form's own entry lands
         // focus on it (a person's dossier focuses its own heading).
@@ -553,21 +596,15 @@ export function WordPortalHost() {
       pathOf: (el) => termOf(el)?.to ?? null,
     });
     controllerRef.current = controller;
-    const scan = () => {
-      for (const el of document.querySelectorAll<HTMLAnchorElement>("a.wp-term"))
-        controller.attach(el);
-    };
     for (const el of wordPortalTerms()) controller.attach(el);
-    scan();
     const stopTerms = onWordPortalTerms((el, added) =>
       added ? controller.attach(el) : controller.detach(el),
     );
-    const stopScan = router.subscribe("onResolved", () => window.requestAnimationFrame(scan));
     setWordPortalHostReady(true);
     return () => {
+      lookup?.abort();
       setWordPortalHostReady(false);
       stopTerms();
-      stopScan();
       controller.destroy();
       controllerRef.current = null;
     };

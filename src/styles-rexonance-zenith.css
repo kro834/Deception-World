@@ -181,6 +181,61 @@ html[data-family="special"]
   pointer-events: none;
 }
 
+/* The replacement clasp is registered to the painting, not the frame.
+   It keeps the same object-fit as the scan, still and live camera. */
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup
+  > .rzn-frame
+  > :is(.rx-prism-driver, .rx-prism-finish, .rx-prism-growth) {
+  position: absolute;
+  left: calc(var(--rzn-fig-x) * 100%);
+  bottom: calc(var(--rzn-fig-b) * 100%);
+  z-index: 1;
+  width: calc(var(--rzn-fig-w) * 100%);
+  height: calc(var(--rzn-fig-h) * 100%);
+  max-width: none;
+  margin: 0;
+  object-fit: contain;
+  object-position: 50% 100%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+/* The live print and its still share the same optical centre, tips and
+   soles. A successful print owns the entire figure from the first scan. */
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup > .rzn-frame > :is(.rx-prism-finish, .rx-prism-growth) {
+  width: calc(100% * var(--rzn-fig-w) * 1024 / 1475 * 1040 / 571);
+  visibility: hidden;
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup > .rzn-frame > .rx-prism-finish {
+  visibility: var(--rx-finish, hidden);
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="standard"][data-rzn-state="live"]:not([data-rzn-burst])
+  > .rzn-frame:has(> .rx-prism-growth[data-ready]) {
+  --rx-assembly: hidden;
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="standard"][data-rzn-state="live"]:not([data-rzn-burst])
+  > .rzn-frame > .rx-prism-growth[data-ready] {
+  visibility: visible;
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="standard"]:is(:not([data-rzn-state]), [data-rzn-arming="still"], [data-rzn-phase="ignite"], [data-rzn-phase="complete"]):not([data-rzn-retract], [data-rzn-burst])
+  > .rzn-frame:has(> .rx-prism-finish[data-ready]):not(:has(> .rx-prism-growth:is([data-ready], [data-fallback]))) {
+  --rx-finish: visible;
+  --rx-assembly: hidden;
+}
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
+  > .rzn-suitup[data-form="standard"] > .rzn-frame
+  > :is(.rzn-still, .rzn-under, .rzn-driver-standin, .rzn-canvas, .rzn-surge.is-skin, .rx-prism-driver) {
+  visibility: var(--rx-assembly, visible);
+}
+
 /* Motion allowed, not yet live (near or not, round 4; the preparation can take seconds):
    the undersuit stands where the scene starts, as faint as the first live
    frame draws it, never the finished suit (owner, 2026-10-16: 「スクロールする

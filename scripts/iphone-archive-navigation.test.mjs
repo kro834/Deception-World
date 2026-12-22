@@ -98,7 +98,8 @@ test("the archive switcher occupies a dedicated iPhone-safe toolbar above the if
   assert.match(transitionStyles, /@media \(max-width: 560px\)/);
 });
 
-test("the fixed archive reserves its viewport before the shared discussion footer", () => {
+test("the archive and discussion share the document origin and reserve separate viewports", () => {
+  assert.match(archiveStyles, /main\.form-archive-page\s*\{\s*position:\s*absolute;/);
   assert.match(
     archiveStyles,
     /body:has\(> main\.form-archive-page\)\s*\{\s*padding-block-start:\s*100vh;\s*padding-block-start:\s*100dvh;/,

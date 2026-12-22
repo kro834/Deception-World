@@ -44,7 +44,7 @@ type RecoveringImage = Pick<
   | "removeAttribute"
 >;
 
-type RecoveryRoot = Pick<HTMLElement, "addEventListener" | "removeEventListener"> & {
+type RecoveryRoot = Node & {
   querySelectorAll(selector: string): Iterable<RecoveringImage> | ArrayLike<RecoveringImage>;
 };
 
@@ -54,6 +54,7 @@ type RecoveryView = Pick<
 > & {
   navigator: { onLine?: boolean };
   location: { origin: string };
+  document: Pick<Document, "hidden" | "addEventListener" | "removeEventListener">;
 };
 
 /**
@@ -71,6 +72,40 @@ export function watchImageRecovery(
 ): () => void {
   const retried = new WeakMap<RecoveringImage, string>();
   const pending = new Map<RecoveringImage, { matches: () => boolean; cancel: () => void }>();
+  // Online retries have a short timer. An offline wait can last the entire
+  // visit: discard old slides and closed exhibit frames as soon as they leave.
+  let removals: MutationObserver | undefined;
+  const waiting = new Set<() => void>();
+  const resumeEvents = ["online", "focus", "pageshow"] as const;
+
+  function resume() {
+    if (view.navigator.onLine === false || view.document.hidden) return;
+    for (const run of [...waiting]) run();
+  }
+
+  function waitForConnection(run: () => void) {
+    // A suspended page can miss online. Share its resume listeners across
+    // images and keep them only while a retry is waiting for connectivity.
+    if (waiting.size === 0) {
+      for (const type of resumeEvents) view.addEventListener(type, resume);
+      view.document.addEventListener("visibilitychange", resume);
+    }
+    waiting.add(run);
+    const Observer = root.ownerDocument?.defaultView?.MutationObserver;
+    if (removals || !Observer) return;
+    removals = new Observer((records) => {
+      if (!records.some((record) => record.removedNodes.length)) return;
+      for (const [image, job] of pending) if (!image.isConnected) job.cancel();
+    });
+    removals.observe(root, { childList: true, subtree: true });
+  }
+
+  function stopWaiting(run: () => void) {
+    if (!waiting.delete(run) || waiting.size > 0) return;
+    for (const type of resumeEvents) view.removeEventListener(type, resume);
+    view.document.removeEventListener("visibilitychange", resume);
+  }
+
   const recover = (image: RecoveringImage, pendingAtHydration = false) => {
     const previous = pending.get(image);
     if (previous?.matches()) return;
@@ -94,8 +129,12 @@ export function watchImageRecovery(
     let resizeCheck = 0;
     const settle = () => {
       if (timer !== undefined) view.clearTimeout(timer);
-      view.removeEventListener("online", run);
+      stopWaiting(run);
       pending.delete(image);
+      if (!pending.size) {
+        removals?.disconnect();
+        removals = undefined;
+      }
     };
     function run() {
       settle();
@@ -120,10 +159,10 @@ export function watchImageRecovery(
     }
     function schedule(wait: number) {
       pending.set(image, { matches, cancel: settle });
-      if (view.navigator.onLine === false) view.addEventListener("online", run);
+      if (view.navigator.onLine === false) waitForConnection(run);
       else timer = view.setTimeout(() => {
         timer = undefined;
-        if (view.navigator.onLine === false) view.addEventListener("online", run);
+        if (view.navigator.onLine === false) waitForConnection(run);
         else run();
       }, wait);
     }

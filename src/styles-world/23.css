@@ -1131,7 +1131,7 @@ html[data-family]
   html[data-family]
     body
     #site-announcement-dialog#site-announcement-dialog
-    .site-announcement-close.ios26-glass {
+    .site-announcement-close.dw-control-surface {
     border: 1px solid rgb(var(--ring-gold-rgb, 240 207 134) / 0.42);
     border-radius: 50%;
     background:
@@ -1503,7 +1503,7 @@ html[data-family]
   html[data-family]
     body
     #site-announcement-dialog#site-announcement-dialog
-    .site-announcement-close.ios26-glass:focus-visible {
+    .site-announcement-close.dw-control-surface:focus-visible {
     border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.86);
     outline: 2px solid #fff0b5;
     outline-offset: 3px;
@@ -1544,7 +1544,7 @@ html[data-family]
   html[data-family]
     body
     #site-announcement-dialog#site-announcement-dialog
-    .site-announcement-close.ios26-glass:hover:not(:active) {
+    .site-announcement-close.dw-control-surface:hover:not(:active) {
     border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.82);
     background:
       radial-gradient(ellipse 72% 40% at 50% 6%, rgb(255 253 246 / 0.44), transparent 72%),
@@ -1655,7 +1655,7 @@ html[data-family]
   html[data-family]:not([data-world-effects="economy"])
     body
     #site-announcement-dialog#site-announcement-dialog
-    :is(.site-announcement-list-item, .site-announcement-back, .site-announcement-close.ios26-glass) {
+    :is(.site-announcement-list-item, .site-announcement-back, .site-announcement-close.dw-control-surface) {
     transition:
       translate 260ms cubic-bezier(0.16, 1, 0.3, 1),
       scale 220ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -1695,7 +1695,7 @@ html[data-family]
   html[data-family]:not([data-world-effects="economy"])
     body
     #site-announcement-dialog#site-announcement-dialog
-    .site-announcement-close.ios26-glass:active {
+    .site-announcement-close.dw-control-surface:active {
     scale: 0.93;
     transition: scale 110ms ease-out;
   }
@@ -1705,7 +1705,7 @@ html[data-family]
   html[data-family]:not([data-world-effects="economy"])
     body
     #site-announcement-dialog#site-announcement-dialog
-    .site-announcement-close.ios26-glass:hover:not(:active) {
+    .site-announcement-close.dw-control-surface:hover:not(:active) {
     rotate: 90deg;
   }
 }
@@ -1719,7 +1719,7 @@ html[data-family]
       .site-announcement-list-arrow,
       .site-announcement-back,
       .site-announcement-back span,
-      .site-announcement-close.ios26-glass
+      .site-announcement-close.dw-control-surface
     ) {
     transition-duration: 0.001ms !important;
     translate: none !important;
@@ -1758,7 +1758,7 @@ html[data-family]
       .site-announcement-list-item,
       .site-announcement-metric,
       .site-announcement-back,
-      .site-announcement-close.ios26-glass,
+      .site-announcement-close.dw-control-surface,
       .site-announcement-count
     ) {
     -webkit-backdrop-filter: none;
@@ -1807,7 +1807,7 @@ html[data-family]
       .site-announcement-list-item,
       .site-announcement-list-arrow,
       .site-announcement-back,
-      .site-announcement-close.ios26-glass,
+      .site-announcement-close.dw-control-surface,
       .site-announcement-count,
       .site-announcement-metric
     ) {
@@ -1833,7 +1833,7 @@ html[data-family]
   html[data-family]
     body
     #site-announcement-dialog#site-announcement-dialog
-    :is(.site-announcement-back, .site-announcement-list-item, .site-announcement-close.ios26-glass):focus-visible {
+    :is(.site-announcement-back, .site-announcement-list-item, .site-announcement-close.dw-control-surface):focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
     box-shadow: none !important;

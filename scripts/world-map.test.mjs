@@ -231,6 +231,24 @@ test("a long shared query is cut without splitting a surrogate pair", () => {
   assert.equal(cut, "a".repeat(119));
   assert.equal(graph.validateMapSearch({ q: `${"a".repeat(118)}\u{1F600}b` }).q.length, 120);
 });
+
+test("timeline uses each search word, including the secondary line printed in the heading", () => {
+  const eras = (query, kind = "all") =>
+    graph.filterMapTimelineEras(query, kind, graph.filterMapNodes(query, kind));
+  const ids = (query, kind) => eras(query, kind).map(({ id }) => id);
+  assert.deepEqual(ids("続章 ストーンヘンジ"), ["era-main-ep-06"]);
+  assert.deepEqual(ids("ストーンヘンジ　続章"), ["era-main-ep-06"]);
+  assert.deepEqual(ids("ｍｙｔｈｏｓ"), ["era-myth-isaku"]);
+  assert.deepEqual(ids("MYTHOS", "person"), []);
+  assert.deepEqual(ids("EP.06", "chapter"), ["era-main-ep-06"]);
+  assert.deepEqual(ids("EP.07 ストーンヘンジ", "chapter"), []);
+  assert.deepEqual(ids("EP.99"), []);
+  assert.deepEqual(ids(""), graph.WORLD_MAP_TIMELINE_ERAS.map(({ id }) => id));
+  const battle = eras("").find(({ id }) => id === "era-main-ep5-arrival");
+  assert.equal(battle.fronts.length, 4);
+  assert.ok(battle.fronts.every(({ nodes }) => nodes.length > 0));
+});
+
 test("plain numeric World Map URLs and ?view=timeline round-trip without accepting duplicate values", () => {
   const lookup = (url) => mapRoute.validateSearch(defaultParseSearch(url));
   const selection = { q: "6", kind: "event", node: "chapter:06", view: "list" };
@@ -251,8 +269,59 @@ test("plain numeric World Map URLs and ?view=timeline round-trip without accepti
   const matches = graph.filterMapNodes(q, kind);
   assert.ok(matches.length > 0 && matches.length < graph.filterMapNodes("", kind).length);
   assert.equal(lookup("?q=0").q, "0");
-  for (const url of ["?q=6&q=7", "?q=%5B6%5D", "?q=%7B%22k%22%3A6%7D", "?q=true", "?q=1e999"])
+  assert.equal(graph.readMapQuery(defaultParseSearch("?q=0").q), "0");
+  for (const url of ["?q=6&q=7", "?q=%5B6%5D", "?q=%7B%22k%22%3A6%7D", "?q=true", "?q=1e999"]) {
     assert.equal(lookup(url).q, undefined, url);
+    assert.equal(graph.validateMapSearch(defaultParseSearch(url)).q, "", url);
+  }
+});
+
+test("a numeric search restores its saved graph page after rebuilding the document", () => {
+  const api = {};
+  const window = { history: {}, addEventListener() {}, removeEventListener() {} };
+  new Function("window", "document", "require", "exports", mapHistoryModule)(
+    window, { activeElement: null }, () => graph, api,
+  );
+  const entry = (key, query) => ({
+    pathname: "/world-map",
+    href: "/world-map" + query,
+    search: defaultParseSearch(query),
+    searchStr: query,
+    hash: "",
+    state: { __TSR_key: key },
+  });
+  const from = entry("reloaded", "?q=0&view=list");
+  const to = entry("saved", "?q=0");
+  const callbacks = {};
+  const listen = (name, callback) => {
+    callbacks[name] = callback;
+    return () => delete callbacks[name];
+  };
+  const router = {
+    history: { location: from, subscribe: (callback) => listen("history", callback) },
+    state: { resolvedLocation: from },
+    subscribe: listen,
+  };
+  const saved = {
+    key: "saved", page: 1, size: { width: 350, height: 420 },
+    view: { x: 28, y: -7, zoom: 1.3 }, occurrence: 0,
+  };
+  const applied = [];
+  const stop = api.watchMapHistory(router, {
+    graph: { current: { ...saved, q: "0", kind: "all", node: "person:yuma", page: 0 } },
+    pendingQuery() {},
+    cancelRequests() {},
+    apply(snapshot) { applied.push(snapshot); },
+  });
+  window.history.state = { ...to.state, worldMapPosition: saved };
+  callbacks.history({ action: { type: "BACK" }, location: to });
+  callbacks.onBeforeRouteMount({ fromLocation: from, toLocation: to });
+  stop();
+  const { page, view, size } = saved;
+  assert.deepEqual(applied, [{
+    q: "0", kind: "all", node: "person:yuma", page, view, size,
+    recordOrigin: { node: "person:yuma", occurrence: 0 },
+  }]);
 });
 
 test("reselecting a World Map control never adds a phantom Back entry at a short or shared URL", () => {
@@ -673,4 +742,377 @@ test("only the latest published episode receives the latest chronology label", (
     graph.WORLD_MAP_TIMELINE_ERAS.find((era) => era.id === "era-main-ep5-arrival").period,
     "EP5『来訪』",
   );
+});
+
+const readingInputModule = ts.transpileModule(
+  readFileSync("src/lib/dossier-anchor-frame.ts", "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+).outputText;
+class TestKey {
+  key = "PageDown";
+}
+const readingInput = {};
+new Function("KeyboardEvent", "PointerEvent", "exports", readingInputModule)(
+  TestKey, class {}, readingInput,
+);
+
+// Reuse the map's actual history observer. Native fragment visits can move
+// focus and scroll before the router sees the new history entry (WebKit).
+function timelineVisit(mode, interruption, input = "keyboard") {
+  const tapped = input !== "keyboard";
+  const fragment = mode === "era" || mode === "index" || mode === "detail-link";
+  const upward = mode === "index";
+  const node = mode === "preset" ? "chapter:07" : "person:rex";
+  const targetId = upward
+    ? "wm-timeline-title"
+    : mode === "era" || mode === "preset"
+      ? "era-main-ep-07"
+      : "wm-selected-record";
+  const location = (key, search, hash = "") => ({
+    pathname: "/world-map",
+    search,
+    hash,
+    href: "/world-map" + search + hash,
+    state: { __TSR_key: key },
+  });
+  const search = upward ? "?view=timeline&q=rex&kind=person" : "?view=timeline";
+  const start = location("A", search, upward ? "#era-main-ep-07" : "");
+  const destination = fragment
+    ? location("B", start.search, "#" + targetId)
+    : location("B", start.search + "&node=" + encodeURIComponent(node));
+  const parsed = (entry) => ({ ...entry, searchStr: entry.search, hash: entry.hash.slice(1) });
+  const events = new Map();
+  const listen = (type, callback) => {
+    events.set(type, callback);
+    return () => events.delete(type);
+  };
+  const router = {
+    history: { location: start, subscribe: (callback) => listen("history", callback) },
+    state: { resolvedLocation: parsed(start) },
+    subscribe: listen,
+  };
+  const originY = upward ? 26030 : 517;
+  const awayY = upward ? 0 : 26030;
+  const calls = [],
+    scrolls = [];
+  const window = {
+    history: {},
+    innerWidth: 390,
+    innerHeight: 844,
+    scrollY: originY,
+    addEventListener: listen,
+    removeEventListener(type, fn) {
+      if (events.get(type) === fn) events.delete(type);
+    },
+    getComputedStyle: () => ({ overflowY: interruption === "desktop" ? "auto" : "visible" }),
+    scrollTo({ top, behavior }) {
+      assert.equal(behavior, "instant");
+      window.scrollY = top;
+      scrolls.push(top);
+    },
+  };
+  let locked = false;
+  const document = {
+    body: { matches: () => false },
+    documentElement: { matches: () => locked },
+    activeElement: null,
+    getElementById: (id) => (id === targetId ? destinationElement : null),
+    querySelectorAll: () => [firstCopy, opener],
+  };
+  class Element {
+    isConnected = true;
+    contains(element) {
+      return this === element;
+    }
+    closest() {
+      return null;
+    }
+    matches(selector) {
+      return selector === ":focus-visible";
+    }
+    getClientRects() {
+      return this.isConnected ? [{}] : [];
+    }
+    getAttribute() {
+      return null;
+    }
+    focus(options) {
+      assert.equal(options.preventScroll, true);
+      calls.push(this);
+      document.activeElement = this;
+    }
+  }
+  class Button extends Element {
+    value = node;
+    matches(selector) {
+      if (interruption === "pointer") return false;
+      return (
+        selector === ":focus-visible" ||
+        selector.includes(mode === "preset" ? ".wm-chrono-presets" : ".wm-timeline-node")
+      );
+    }
+    getAttribute(name) {
+      return name === "formaction" && mode === "preset" ? "/world-map#" + targetId : null;
+    }
+  }
+  class Link extends Element {
+    hasAttribute() {
+      return false;
+    }
+    getAttribute(name) {
+      return name === "href" ? "#" + targetId : null;
+    }
+    closest(selector) {
+      if (selector === ".wm-timeline" || selector === ".wm-page") return {};
+      return mode === "detail-link" ? null : this;
+    }
+    getBoundingClientRect() {
+      const top = originY - window.scrollY + 200;
+      return { top, bottom: top + 44 };
+    }
+    scrollIntoView() {}
+  }
+  const destinationElement = Object.assign(new Element(), { id: targetId });
+  const firstCopy = fragment ? new Link() : new Button();
+  const opener = fragment ? new Link() : new Button();
+  const field = Object.assign(new Element(), { value: "別の検索" });
+  const api = {};
+  new Function(
+    "window",
+    "document",
+    "Element",
+    "HTMLButtonElement",
+    "HTMLAnchorElement",
+    "require",
+    "exports",
+    mapHistoryModule,
+  )(
+    window, document, Element, Button, Link,
+    (name) => name === "@/lib/dossier-anchor-frame" ? readingInput : graph,
+    api,
+  );
+  const record = {
+    node: "person:yuma",
+    q: upward ? "rex" : "",
+    kind: upward ? "person" : "all",
+    page: upward ? 1 : 0,
+    size: { width: 390, height: 844 },
+    view: upward ? { x: 9, y: 5, zoom: 1.3 } : { x: 0, y: 0, zoom: 1 },
+    recordOrigin: { node: "person:yuma", occurrence: 0 },
+  };
+  const snapshot = { current: record };
+  const stop = api.watchMapHistory(router, {
+    graph: snapshot,
+    svgRef: { current: null },
+    graphFocus: { current: null },
+    cancelRequests() {},
+    pendingQuery: () => undefined,
+    apply: (state) => {
+      snapshot.current = state;
+    },
+  });
+  function begin(type, entry, during, beforeMount) {
+    const fromLocation = router.state.resolvedLocation,
+      toLocation = parsed(entry);
+    events.get("history")({ action: { type }, location: entry });
+    beforeMount?.();
+    events.get("onBeforeRouteMount")({ fromLocation, toLocation });
+    router.state.resolvedLocation = toLocation;
+    during?.();
+    return { fromLocation, toLocation };
+  }
+  function go(type, entry, during, beforeMount) {
+    const change = begin(type, entry, during, beforeMount);
+    events.get("onResolved")?.(change);
+    events.get("onRendered")?.(change);
+  }
+  document.activeElement = input === "touch" ? document.body : opener;
+  const nestedLabel = Object.assign(new Element(), {
+    closest: (selector) => opener.closest(selector),
+  });
+  if (fragment) {
+    events.get("click")?.({
+      target: tapped ? nestedLabel : opener,
+      button: 0,
+      detail: tapped ? 1 : 0,
+      isTrusted: interruption !== "synthetic",
+      ctrlKey: interruption === "new-tab",
+      defaultPrevented: interruption === "prevented",
+    });
+    if (mode !== "detail-link" && input !== "touch") document.activeElement = destinationElement;
+  }
+  go(fragment ? "GO" : "PUSH", destination);
+  snapshot.current = {
+    ...record, node, page: 0, view: { x: 0, y: 0, zoom: 1 },
+    recordOrigin: { node, occurrence: 1 },
+  };
+  const landing = input === "touch" ? document.body : destinationElement;
+  document.activeElement = landing;
+  window.scrollY = awayY;
+  if (interruption === "typed") document.activeElement = field;
+  if (interruption === "another-copy") document.activeElement = firstCopy;
+  if (interruption === "removed") opener.isConnected = false;
+  if (interruption === "same-url") go("REPLACE", { ...destination, state: { __TSR_key: "C" } });
+  if (interruption === "native-restored") window.scrollY = originY;
+  const inputEvents = ["pointerdown", "touchstart", "touchmove", "wheel", "keydown"];
+  if (interruption === "unacknowledged-render") {
+    return (async () => {
+      const back = begin("BACK", start);
+      assert.deepEqual(snapshot.current, record);
+      events.get("onResolved")?.({ ...back, toLocation: parsed(destination) });
+      await Promise.resolve();
+      assert.equal(events.has("wheel"), true, "another history key cannot end the pending render");
+      events.get("onResolved")?.(back);
+      await Promise.resolve();
+      for (const name of inputEvents) assert.equal(events.has(name), false, name);
+      events.get("onRendered")?.({ fromLocation: back.toLocation, toLocation: back.toLocation });
+      assert.deepEqual(scrolls, [], "another render at this URL must not revive the prior arrival");
+      assert.deepEqual(calls, []);
+      assert.deepEqual(snapshot.current, record);
+      stop();
+      assert.equal(events.size, 0);
+    })();
+  }
+  if (interruption === "newer-render-same-key") {
+    return (async () => {
+      const older = begin("BACK", start);
+      events.get("onResolved")?.(older);
+      go("FORWARD", destination);
+      const newer = begin("BACK", start);
+      await Promise.resolve();
+      assert.equal(events.has("wheel"), true, "the earlier resolution cannot end a new render");
+      events.get("onResolved")?.(newer);
+      events.get("onRendered")?.(newer);
+      await Promise.resolve();
+      for (const name of inputEvents) assert.equal(events.has(name), false, name);
+      assert.deepEqual(scrolls, [originY], "a render acknowledged in the same batch restores once");
+      assert.deepEqual(snapshot.current, record);
+      stop();
+      assert.equal(events.size, 0);
+    })();
+  }
+  go("BACK", start, () => {
+    if (mode === "detail-link") {
+      for (const event of inputEvents) assert.equal(events.has(event), false, event);
+    }
+    if (inputEvents.includes(interruption)) {
+      // A compositor scroll or a key's default action may not have changed Y yet.
+      events.get(interruption)?.(interruption === "keydown" ? new TestKey() : {});
+    }
+    if (interruption === "unmounted") {
+      stop();
+      assert.equal(events.size, 0, "an unmounted visit must release its input listeners");
+    }
+    if (interruption === "tab") document.activeElement = field;
+    if (interruption === "menu") locked = true;
+    if (interruption === "other-click") events.get("click")?.({ target: field, isTrusted: true });
+    if (interruption === "rotate") window.innerWidth = 844;
+    if (interruption === "zoom") window.visualViewport = { scale: 1.75 };
+    if (interruption === "scroll") window.scrollY += 90;
+  }, () => {
+    if (interruption === "click-before-mount")
+      events.get("click")?.({ target: new Element(), isTrusted: true });
+  });
+  assert.deepEqual(snapshot.current, record);
+  for (const event of inputEvents) assert.equal(events.has(event), false, event);
+  assert.equal(field.value, "別の検索");
+  if (interruption && interruption !== "native-restored") {
+    assert.equal(calls.length, 0, mode + " " + interruption);
+    if (interruption === "tab" || interruption === "typed")
+      assert.equal(document.activeElement, field);
+  } else if (tapped) {
+    assert.equal(window.scrollY, originY, input + " first Back to " + mode);
+    assert.equal(document.activeElement, landing);
+    go("FORWARD", destination, () => {
+      window.scrollY = awayY;
+    });
+    assert.equal(window.scrollY, awayY);
+    go("BACK", start, () => {
+      if (interruption === "native-restored") window.scrollY = originY;
+    });
+    assert.equal(window.scrollY, originY, input + " second Back to " + mode);
+    assert.equal(calls.length, 0, "a tap or mouse click never requests keyboard focus");
+  } else {
+    assert.equal(document.activeElement, opener, mode);
+    if (fragment && mode !== "detail-link") assert.equal(window.scrollY, originY);
+    go("FORWARD", destination);
+    assert.equal(document.activeElement, destinationElement);
+    go("BACK", start);
+    assert.equal(document.activeElement, opener);
+    assert.equal(calls.length, 3);
+  }
+  const corrected = !interruption && ["era", "index"].includes(mode);
+  assert.deepEqual(scrolls, corrected ? (tapped ? [originY, originY] : [originY]) : []);
+  if (interruption === "scroll") assert.equal(window.scrollY, awayY + 90);
+  if (inputEvents.includes(interruption) || interruption === "click-before-mount")
+    assert.equal(window.scrollY, awayY, "a later gesture owns the next scroll");
+  stop();
+  assert.equal(events.size, 0);
+}
+
+test("timeline Back and Forward follow the preset or the precise repeated person", () => {
+  for (const mode of ["preset", "record"]) timelineVisit(mode);
+});
+
+test("early native fragment scrolling preserves the opener, including repeated era-index links", () => {
+  for (const mode of ["era", "index"]) {
+    timelineVisit(mode);
+    timelineVisit(mode, "native-restored");
+    for (const why of ["desktop", "new-tab", "prevented"]) timelineVisit(mode, why);
+  }
+  timelineVisit("detail-link");
+});
+
+test("map history respects later reader actions and never borrows a different opener", () => {
+  for (const mode of ["preset", "record", "era", "index"])
+    for (const why of ["typed", "tab", "removed", "another-copy", "same-url"])
+      timelineVisit(mode, why);
+});
+
+test("real timeline link activations restore the offset twice without focusing the opener", () => {
+  for (const mode of ["era", "index"])
+    for (const input of ["touch", "mouse"]) {
+      timelineVisit(mode, undefined, input);
+      timelineVisit(mode, "native-restored", input);
+    }
+  for (const mode of ["preset", "record"]) timelineVisit(mode, "pointer");
+});
+
+test("timeline correction yields to locks, later input, zoom and the desktop split view", () => {
+  for (const input of ["touch", "mouse", "keyboard"])
+    for (const mode of ["era", "index"])
+      for (const interruption of [
+        "desktop",
+        "new-tab",
+        "prevented",
+        "synthetic",
+        "menu",
+        "other-click",
+        "rotate",
+        "zoom",
+        "scroll",
+        "typed",
+        "tab",
+        "removed",
+        "same-url",
+      ])
+        timelineVisit(mode, interruption, input);
+});
+
+test("a gesture can take over timeline Back before its DOM commit without dropping map state", () => {
+  for (const input of ["touch", "keyboard"])
+    for (const event of ["pointerdown", "touchstart", "touchmove", "wheel", "keydown", "click-before-mount"])
+      timelineVisit("index", event, input);
+});
+
+test("unmounting before the timeline Back renders releases the pending input listeners", () => {
+  timelineVisit("index", "unmounted");
+});
+
+test("a resolved timeline traversal without a render retires its listeners and arrival", async () => {
+  await timelineVisit("index", "unacknowledged-render", "touch");
+});
+
+test("the prior resolution cannot cancel a newer timeline render with the same history key", async () => {
+  await timelineVisit("index", "newer-render-same-key", "touch");
 });

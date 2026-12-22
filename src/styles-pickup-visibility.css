@@ -51,7 +51,7 @@
 
 /* Outrank both the global glass surface and route-level World themes so their
    bright backgrounds cannot wash out the white glyph. */
-html body .site-shell .episode-pickup-plus.ios26-glass {
+html body .site-shell .episode-pickup-plus.dw-control-surface {
   background: #101a28 !important;
   border: 2px solid rgba(255, 255, 255, 0.96) !important;
   color: #fff !important;

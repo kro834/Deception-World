@@ -6,7 +6,7 @@ import { dossierImage } from "@/lib/dossier-images";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
 import { WordPortalText } from "@/components/portal/word-portal-text";
 import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
-import { wordPortalDossierPart } from "@/lib/word-portal-records";
+import { wordPortalDossierPart } from "@/lib/word-portal-dossier";
 
 const facts = [
   ["名前", "▢▢▢　▢▢"],

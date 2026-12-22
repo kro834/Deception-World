@@ -1,4 +1,4 @@
-// The command atlas shows a 64px square, or a wider cover on tall phones.
+// The command atlas shows a 64px square, or a wider cover on tall screens.
 // A landscape needs enough pixels for its height as well as its width.
 // Each ladder is published copies of one artwork at one crop (one discussion
 // target, one aspect ratio); leave unrelated atlas/launcher art and the
@@ -27,6 +27,14 @@ const REALM_ROYAL: Step[] = [
 ];
 
 const badges: Record<string, Badge> = {
+  "/rider-saga-world-portrait-20261220-240.webp": {
+    slot: 64,
+    steps: [
+      ["/rider-saga-world-portrait-20261220-240.webp", 240],
+      ["/rider-saga-world-portrait-20261220-400.webp", 400],
+      ["/rider-saga-world-portrait-20261220.webp", 680],
+    ],
+  },
   "/deception-world-poster-delivery.webp": {
     slot: 64,
     steps: [
@@ -45,12 +53,12 @@ const badges: Record<string, Badge> = {
       ["/rider-saga-rexonance-thumbnail-20260827.jpeg", 680],
     ],
   },
-  "/record-art/saga-rexonance-960.webp": {
+  "/record-art/saga-rexonance-20261221-960.webp": {
     slot: 64,
     steps: [
-      ["/archive-media/thumbs/saga-rexonance.webp", 240],
-      ["/record-art/saga-rexonance-480.webp", 480],
-      ["/record-art/saga-rexonance-960.webp", 960],
+      ["/archive-media/thumbs/saga-rexonance-20261221.webp", 240],
+      ["/record-art/saga-rexonance-20261221-480.webp", 480],
+      ["/record-art/saga-rexonance-20261221-960.webp", 960],
     ],
   },
   "/dream-chapter-poster-05-delivery.webp": {
@@ -283,7 +291,7 @@ export function atlasSceneImage(
     src,
     // The cover is just under half the panel. Account for the source width
     // needed to cover its 128px maximum height without enlarging the badge.
-    sizes: `(pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px) max(calc(48vw - 15px), calc(${badge.slot / 64} * clamp(96px, 13dvh, 128px))), ${badge.slot}px`,
+    sizes: `(min-width: 300px) and (min-height: 640px) max(min(196px, calc(48vw - 15px)), calc(${badge.slot / 64} * clamp(96px, 13dvh, 128px))), ${badge.slot}px`,
     srcSet: badge.steps.map(([file, width]) => `${file} ${width}w`).join(", "),
   };
 }
@@ -291,6 +299,10 @@ export function atlasSceneImage(
 // Copies the menu needs that had not been published. Drawn by
 // scripts/build-thumbnail-variants.mjs from `source` (one pass, never enlarged).
 export const ATLAS_IMAGE_SETS = [
+  {
+    source: "/rider-saga-world-portrait-20261220.webp",
+    variants: [{ path: "/rider-saga-world-portrait-20261220-240.webp", width: 240, build: true }],
+  },
   {
     source: "/rider-realm-royal.webp",
     variants: [

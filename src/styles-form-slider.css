@@ -37,7 +37,7 @@
 }
 
 :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs,
-:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-rail-surface {
+:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-track-fill {
   border-radius: 4px !important;
   background:
     linear-gradient(
@@ -86,19 +86,19 @@
     0 16px 34px -14px rgb(0 0 0 / 0.86),
     0 0 24px -10px rgb(var(--form-slider-light, 121 232 255) / 0.22) !important;
 }
-:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-rail-surface {
+:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-track-fill {
   clip-path: inset(0 round 4px) !important;
 }
 :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs {
   min-height: 68px !important;
   padding: 6px !important;
 }
-:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens,
-:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens > .liquid-selection-surface,
+:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-indicator,
+:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-indicator > .rail-indicator-fill,
 :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"] {
   border-radius: 3px !important;
 }
-:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens > .liquid-selection-surface {
+:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-indicator > .rail-indicator-fill {
   background:
     radial-gradient(ellipse 94% 56% at 26% 0%, rgb(255 255 255 / 0.34), transparent 58%),
     radial-gradient(
@@ -133,7 +133,7 @@
     0 6px 18px -4px rgb(var(--form-slider-light, 121 232 255) / 0.42),
     0 3px 10px rgb(0 0 0 / 0.62) !important;
 }
-:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens > .liquid-selection-surface::before {
+:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-indicator > .rail-indicator-fill::before {
   inset: 1px;
   background:
     radial-gradient(ellipse at 22% -6%, rgb(255 255 255 / 0.36), transparent 46%),
@@ -151,7 +151,7 @@
     );
   opacity: 0.95;
 }
-:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens > .liquid-selection-surface::after {
+:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-indicator > .rail-indicator-fill::after {
   right: 6%;
   bottom: 2px;
   left: 6%;
@@ -166,7 +166,7 @@
   );
   opacity: 0.88;
 }
-:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs:is([data-liquid-pressed="true"], [data-liquid-held="true"], [data-liquid-dragging="true"]) > .liquid-selection-lens > .liquid-selection-surface {
+:root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs:is([data-liquid-pressed="true"], [data-liquid-held="true"], [data-liquid-dragging="true"]) > .rail-indicator > .rail-indicator-fill {
   background:
     radial-gradient(ellipse 90% 50% at 30% 0%, rgb(255 255 255 / 0.42), transparent 56%),
     linear-gradient(118deg, transparent 18%, rgb(255 255 255 / 0.26) 35%, transparent 52%),
@@ -259,12 +259,12 @@
 }
 
 html:is([data-world-effects="economy"], [data-rzn-constrained]) .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs,
-html:is([data-world-effects="economy"], [data-rzn-constrained]) .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-rail-surface {
+html:is([data-world-effects="economy"], [data-rzn-constrained]) .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-track-fill {
   box-shadow:
     inset 0 0 0 1px rgb(var(--form-slider-light, 121 232 255) / 0.26),
     inset 0 1px 0 rgb(255 255 255 / 0.1) !important;
 }
-html:is([data-world-effects="economy"], [data-rzn-constrained]) .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens > .liquid-selection-surface {
+html:is([data-world-effects="economy"], [data-rzn-constrained]) .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-indicator > .rail-indicator-fill {
   box-shadow:
     inset 0 -2px 0 rgb(var(--form-slider-light, 121 232 255)),
     inset 0 0 0 1px rgb(var(--form-slider-light, 121 232 255) / 0.52),
@@ -277,7 +277,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained]) .form-slider.for
 
 @media (prefers-reduced-transparency: reduce) {
   :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs,
-  :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-rail-surface {
+  :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-track-fill {
     background: #070d16 !important;
   }
 }
@@ -325,11 +325,11 @@ html:is([data-world-effects="economy"], [data-rzn-constrained]) .form-slider.for
 
 @media (forced-colors: active) {
   :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs,
-  :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-rail-surface {
+  :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-track-fill {
     background: Canvas !important;
     box-shadow: inset 0 0 0 1px CanvasText !important;
   }
-  :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .liquid-selection-lens > .liquid-selection-surface {
+  :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > .rail-indicator > .rail-indicator-fill {
     background: transparent !important;
     box-shadow: none !important;
   }
@@ -356,7 +356,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained]) .form-slider.for
   }
 }
 
-/* === Wave-28 (reviewed): Form Slider tab focus-visible & liquid selection lens forced-colors guard === */
+/* === Wave-28 (reviewed): Form Slider tab focus-visible & selection marker forced-colors guard === */
 main:not(.rxs-rexonance-page)
   :is(.form-slider, .fst-rr-form-tabs)
   > button[role="tab"]:focus-visible {
@@ -365,7 +365,7 @@ main:not(.rxs-rexonance-page)
 }
 
 @media (forced-colors: active) {
-  main:not(.rxs-rexonance-page) .liquid-selection-lens {
+  main:not(.rxs-rexonance-page) .rail-indicator {
     border: 2px solid Highlight;
     box-shadow: none;
   }

@@ -1543,7 +1543,7 @@ html[data-family="world"]:root
   body
   main.site-shell.film-edition.mirage-edition
   :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs)
-  > .liquid-rail-surface {
+  > .rail-track-fill {
   visibility: hidden;
 }
 
@@ -1551,12 +1551,12 @@ html[data-family="world"]:root
   body
   main.site-shell.film-edition.mirage-edition
   :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs)
-  .liquid-selection-lens,
+  .rail-indicator,
 html[data-family="world"]:root
   body
   main.site-shell.film-edition.mirage-edition
   :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs)
-  .liquid-selection-surface {
+  .rail-indicator-fill {
   border-radius: 0 !important;
 }
 
@@ -1564,20 +1564,12 @@ html[data-family="world"]:root
   body
   main.site-shell.film-edition.mirage-edition
   :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs)
-  .liquid-selection-surface {
+  .rail-indicator-fill {
   border: 0 !important;
   background:
     linear-gradient(var(--sw-light) 0 0) 0 100% / 100% 2px no-repeat,
     linear-gradient(0deg, rgb(var(--sw-light-rgb) / 18%), rgb(var(--sw-light-rgb) / 4%)) !important;
   box-shadow: inset 0 0 0 1px rgb(var(--sw-light-rgb) / 36%) !important;
-}
-
-html[data-family="world"]:root
-  body
-  main.site-shell.film-edition.mirage-edition
-  :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs)
-  .liquid-lens-reflection {
-  display: none;
 }
 
 html[data-family="world"]:root
@@ -1997,7 +1989,7 @@ html[data-family="world"]:root
   main.site-shell.film-edition.mirage-edition
   > #riders
   .rider-tabs
-  > .liquid-rail-surface {
+  > .rail-track-fill {
   visibility: hidden;
 }
 
@@ -2006,7 +1998,7 @@ html[data-family="world"]:root
   main.site-shell.film-edition.mirage-edition
   > #riders
   .rider-tabs
-  :is(.liquid-selection-lens, .liquid-selection-surface) {
+  :is(.rail-indicator, .rail-indicator-fill) {
   border-radius: 2px !important;
 }
 
@@ -2015,21 +2007,12 @@ html[data-family="world"]:root
   main.site-shell.film-edition.mirage-edition
   > #riders
   .rider-tabs
-  .liquid-selection-surface {
+  .rail-indicator-fill {
   border: 0 !important;
   background:
     linear-gradient(var(--sw-light) 0 0) 0 0 / 3px 100% no-repeat,
     linear-gradient(90deg, rgb(var(--sw-light-rgb) / 22%), rgb(var(--sw-light-rgb) / 6%)) !important;
   box-shadow: inset 0 0 0 1px rgb(var(--sw-light-rgb) / 40%) !important;
-}
-
-html[data-family="world"]:root
-  body
-  main.site-shell.film-edition.mirage-edition
-  > #riders
-  .rider-tabs
-  .liquid-lens-reflection {
-  display: none;
 }
 
 html[data-family="world"]:root
@@ -3748,7 +3731,7 @@ html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition 
     > .world-column
     .world-column-index
     > .world-column-tabs
-    .liquid-selection-surface {
+    .rail-indicator-fill {
     background:
       linear-gradient(var(--sw-gold) 0 0) 0 100% / 100% 2px no-repeat,
       linear-gradient(180deg, rgb(201 171 255 / 32%), rgb(169 196 255 / 12%)) !important;

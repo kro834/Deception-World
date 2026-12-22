@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { chromium } from "playwright";
 const base = process.env.BASE_URL || "http://localhost:8080";
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
@@ -56,7 +57,7 @@ try {
           const frame = e.getBoundingClientRect();
           const active = e.querySelector('[aria-selected="true"]');
           const tab = active.getBoundingClientRect();
-          const lens = e.querySelector(".liquid-selection-lens").getBoundingClientRect();
+          const lens = e.querySelector(".rail-indicator").getBoundingClientRect();
           return {
             radius: getComputedStyle(e).borderRadius,
             selected: [...e.querySelectorAll("button")].indexOf(active),
@@ -104,7 +105,7 @@ try {
       await page.waitForTimeout(500);
       assert.equal(await tabs.nth(4).getAttribute("aria-selected"), "true");
       await cdp.detach();
-      if (width === 375) await page.screenshot({ path: "/tmp/column-frame-after.png" });
+      if (width === 375) await page.screenshot({ path: join(process.env.OUTPUT_DIR ?? "/tmp", "column-frame-after.png") });
       console.log(
         JSON.stringify({ width, tapAll: await tabs.count(), lensAligned: true, textFits: true, drag: true }),
       );

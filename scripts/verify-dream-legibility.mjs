@@ -155,6 +155,99 @@ async function view(page, selector) {
   );
 }
 
+async function checkCastRoster(page, width) {
+  await view(page, ".dream-roster-toolbar");
+  const tools = page.locator(".dream-roster-toolbar");
+  const sizes = await tools.locator("button:visible, select:visible").evaluateAll((items) =>
+    items.map((item) => {
+      const box = item.getBoundingClientRect();
+      return Math.min(box.height, box.width);
+    }),
+  );
+  assert.ok(sizes.length >= 2 && sizes.every((size) => size >= 44), `${width}: roster targets ${sizes}`);
+  const select = tools.locator("select");
+  const choose = async (value, text) => {
+    if (await select.isVisible()) await select.selectOption(value);
+    else await tools.getByRole("button", { name: text, exact: true }).click();
+  };
+  const bulk = tools.locator(".dream-roster-bulk");
+  const cards = page.locator(".dream-roster > li:not([hidden])");
+  const count = await cards.count();
+  const expanded = await bulk.getAttribute("aria-expanded");
+  for (const key of ["Enter", "Space"]) {
+    await bulk.press(key);
+    const shown = key === "Enter" ? expanded !== "true" : expanded === "true";
+    assert.equal(await bulk.getAttribute("aria-expanded"), String(shown));
+    assert.equal(await cards.locator(".dream-roster-body:visible").count(), shown ? count : 0);
+  }
+  await choose("nether", "冥界・紅魔・地底");
+  assert.ok((await cards.count()) < count, "the filter removes unrelated profiles from layout");
+  await view(page, "#dream-roster-remilia");
+  const name = await page.locator("#dream-roster-remilia").evaluate((heading) => {
+    const bounds = heading.getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(heading);
+    const lines = [...text.getClientRects()];
+    return {
+      width: bounds.width,
+      inside: lines.length > 0 && lines.every((r) =>
+        r.left >= bounds.left - 1 && r.right <= bounds.right + 1 &&
+        r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1),
+    };
+  });
+  assert.ok(name.width > 0 && name.inside, `${width}: the whole roster name must fit`);
+  await page.screenshot({ path: `${output}/${width}-roster-filtered.png` });
+  if (width === 390) {
+    const toggles = cards.locator(".dream-roster-switch");
+    const pair = () => cards.evaluateAll((visible) => {
+      const list = visible[0].parentElement.getBoundingClientRect();
+      return visible.slice(0, 2).map((card) => {
+        const control = card.querySelector(".dream-roster-switch");
+        const button = control.getBoundingClientRect();
+        const panel = card.querySelector(".dream-roster-body").getBoundingClientRect();
+        return {
+          button: button.top - list.top,
+          offset: control.offsetTop,
+          left: panel.left - list.left,
+          right: list.right - panel.right,
+          width: panel.width,
+        };
+      });
+    });
+    const resting = await pair();
+    for (const [index, single] of [[0, 0], [1, null], [0, 1], [1, null]]) {
+      await toggles.nth(index).tap();
+      // Kinema depresses just the tapped cap by 1px. WebKit can still be
+      // returning it to rest after :active cleared. Check grid positions
+      // immediately and the painted positions after that transition.
+      const pressed = await pair();
+      assert.deepEqual(pressed.map((slot) => slot.offset), resting.map((slot) => slot.offset));
+      assert.ok(Math.abs(pressed[1 - index].button - resting[1 - index].button) < 1);
+      await page.waitForFunction(() => {
+        const controls = document.querySelectorAll(".dream-roster-switch");
+        return [...controls].every((button) =>
+          !button.matches(":active") &&
+          !button.getAnimations().some((animation) => animation.transitionProperty === "translate"),
+        );
+      }, null, { timeout: 2000 });
+      const current = await pair();
+      assert.ok(current.every((slot, side) => Math.abs(slot.button - resting[side].button) < 1),
+        `opening a profile must keep both switches in place: ${JSON.stringify({ resting, current })}`);
+      if (single !== null) {
+        const expanded = current[single];
+        assert.ok(Math.abs(expanded.left) < 1 && Math.abs(expanded.right) < 1,
+          "a single profile uses the width below both people");
+        assert.equal(current[1 - single].width, 0);
+      } else if (index === 1 && current[0].width > 0) {
+        assert.ok(current[0].right > current[1].width && current[1].width > 0,
+          "two open profiles remain in separate columns");
+      }
+    }
+  }
+  await choose("all", "全て");
+  assert.equal(await cards.count(), count);
+}
+
 try {
   const widths = (process.env.PW_WIDTHS || "320,390,1024,1440").split(",").map(Number);
   for (const width of widths) {
@@ -285,6 +378,7 @@ try {
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
 
+    await checkCastRoster(page, width);
     await view(page, "#glossary .dream-annex-heading");
     // Main's large gilt title keeps its metallic stops: enforce the 3:1
     // large-text floor AND >=24px. Normal-sized labels still require 4.5:1.

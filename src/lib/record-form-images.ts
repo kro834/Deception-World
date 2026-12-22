@@ -11,7 +11,7 @@ const formArt = (key: string, source: string, width: number): FormArt => ({
     width <= 480
       ? [{ path: source, width }]
       : [480, Math.min(960, width)].map((size) => ({
-          path: `/record-art/${key}-${size}.webp`,
+          path: `/record-art/${key}${key.startsWith("saga-rexonance") ? "-20261221" : ""}-${size}.webp`,
           width: size,
           build: true,
         })),
@@ -32,9 +32,9 @@ export const FORM_RECORD_IMAGES: Record<string, FormArt> = Object.fromEntries(
     ["saga-last-vinculum", "/archive-media/saga-7dc03b21e02c518f.webp", 373],
     ["saga-extreme", "/saga-extreme-middle-20261006.webp", 1023],
     ["saga-extreme-ultra", "/saga-extreme-ultra.jpeg", 796],
-    ["saga-rexonance", "/rider-rexonance-saga-pickup-20260923.webp", 1086],
-    ["saga-rexonance-max", "/rider-rexonance-max-20260923.webp", 1086],
-    ["saga-rexonance-ultra", "/rider-rexonance-ultra-20260923.webp", 1086],
+    ["saga-rexonance", "/rider-rexonance-saga-pickup-20261221.webp", 1086],
+    ["saga-rexonance-max", "/rider-rexonance-max-20261221.webp", 1086],
+    ["saga-rexonance-ultra", "/rider-rexonance-ultra-20261221.webp", 1086],
     ["realm-stella", "/archive-media/realm-579c9cf53932a0f9.jpg", 432],
     ["realm-burst", "/archive-media/realm-dd68217a1bb57818.jpg", 427],
     ["realm-blast", "/archive-media/realm-985d7a2c7ea4a4ef.jpg", 427],

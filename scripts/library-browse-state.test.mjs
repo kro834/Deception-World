@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
@@ -101,7 +102,7 @@ test("facets combine query, kind and saved IDs without altering owner data or or
   assert.equal(JSON.stringify(LIBRARY_ENTRIES), before);
 });
 
-function mount(initial = {}, savedState = {}) {
+function mount(initial = {}, savedState = {}, browser = {}) {
   let props = {
     query: "",
     kind: "all",
@@ -138,6 +139,7 @@ function mount(initial = {}, savedState = {}) {
   let now = 1000;
   let writePromise;
   const window = {
+    navigation: browser.navigation,
     scrollX: 0,
     scrollY: 0,
     scrollTo(options) {
@@ -161,8 +163,11 @@ function mount(initial = {}, savedState = {}) {
     clearTimeout(id) {
       timers.delete(id);
     },
-    addEventListener(name, fn) {
+    addEventListener(name, fn, options) {
       events.set(name, fn);
+      options?.signal?.addEventListener("abort", () => window.removeEventListener(name, fn), {
+        once: true,
+      });
     },
     removeEventListener(name, fn) {
       if (events.get(name) === fn) events.delete(name);
@@ -175,7 +180,13 @@ function mount(initial = {}, savedState = {}) {
   runInNewContext(pageSource, {
     exports: exported,
     window,
-    document: { getElementById: (id) => targets.get(id), scrollingElement: scroller },
+    AbortController,
+    queueMicrotask,
+    document: {
+      documentElement: browser.root,
+      getElementById: (id) => targets.get(id),
+      scrollingElement: scroller,
+    },
     URLSearchParams,
     performance: { now: () => now },
     require(name) {
@@ -913,4 +924,106 @@ test("full-text departure waits for pending shelf query; modifier clicks stay na
   resolve();
   await new Promise((done) => setImmediate(done));
   assert.equal(h.departures[0].to, "/search");
+});
+
+test("only a cross-document traversal from the library browser freezes scroll anchoring", async () => {
+  const flag = "data-library-traversal";
+  const css = readFileSync(new URL("../src/styles-library.css", import.meta.url), "utf8");
+  const navigation = new EventTarget();
+  const attributes = new Map();
+  const root = {
+    hasAttribute: (name) => attributes.has(name),
+    getAttribute: (name) => attributes.get(name) ?? null,
+    setAttribute: (name, value) => attributes.set(name, value),
+    removeAttribute: (name) => attributes.delete(name),
+    style: { overflowAnchor: "auto" },
+  };
+  const ui = mount({}, {}, { navigation, root });
+  const { location } = ui.window;
+  const start = (options = {}, cancelled = false) => {
+    const controller = new AbortController();
+    const event = Object.assign(new Event("navigate", { cancelable: true }), {
+      signal: controller.signal,
+      navigationType: "traverse",
+      destination: { sameDocument: false },
+      ...options,
+    });
+    if (cancelled) event.preventDefault();
+    navigation.dispatchEvent(event);
+    return controller;
+  };
+  ui.window.scrollY = 2607;
+  location.hash = "#library-browser";
+  const trip = start();
+  assert.equal(attributes.get(flag), "", "protect the reading offset before pagehide");
+  assert.match(
+    css,
+    /html\[data-family="library"\]\[data-library-traversal=""\]\s*\{\s*overflow-anchor:\s*none;\s*\}/,
+  );
+  assert.equal(root.style.overflowAnchor, "auto");
+  assert.equal(ui.window.scrollY, 2607);
+  assert.deepEqual(ui.scrolls, []);
+  ui.events.get("pageshow")({ persisted: true });
+  assert.equal(attributes.has(flag), false);
+  assert.equal(getEventListeners(trip.signal, "abort").length, 0);
+
+  for (const options of [
+    { destination: { sameDocument: true } },
+    { navigationType: "push" },
+    { navigationType: "replace" },
+    { navigationType: "reload" },
+    { signal: AbortSignal.abort() },
+    { signal: undefined },
+    { destination: undefined },
+  ]) {
+    start(options);
+    assert.equal(attributes.has(flag), false);
+  }
+  location.hash = "#inquiry";
+  start();
+  location.hash = "#library-browser";
+  location.pathname = "/search";
+  start();
+  location.pathname = "/library";
+  start({}, true);
+  assert.equal(attributes.has(flag), false);
+
+  navigation.addEventListener("navigate", (event) => event.preventDefault(), { once: true });
+  const prevented = start();
+  await settle();
+  assert.equal(attributes.has(flag), false, "even a listener registered later can cancel");
+  assert.equal(getEventListeners(prevented.signal, "abort").length, 0);
+  for (const reason of ["abort", "navigateerror", "navigatesuccess"]) {
+    const pending = start();
+    assert.equal(attributes.has(flag), true);
+    if (reason === "abort") pending.abort();
+    else navigation.dispatchEvent(new Event(reason));
+    assert.equal(attributes.has(flag), false);
+    assert.equal(getEventListeners(pending.signal, "abort").length, 0);
+  }
+
+  attributes.set(flag, "other");
+  start();
+  assert.equal(attributes.get(flag), "other");
+  attributes.delete(flag);
+  const replaced = start();
+  const next = start();
+  replaced.abort();
+  assert.equal(attributes.has(flag), true);
+  assert.equal(getEventListeners(replaced.signal, "abort").length, 0);
+  attributes.set(flag, "new-owner");
+  next.abort();
+  assert.equal(attributes.get(flag), "new-owner");
+  attributes.delete(flag);
+
+  const final = start();
+  ui.unmount();
+  assert.equal(getEventListeners(final.signal, "abort").length, 0);
+  for (const type of ["navigate", "navigateerror", "navigatesuccess"])
+    assert.equal(getEventListeners(navigation, type).length, 0);
+  assert.equal(ui.events.size, 0);
+  assert.equal(attributes.has(flag), false);
+  assert.equal(root.style.overflowAnchor, "auto");
+  start();
+  assert.equal(attributes.has(flag), false);
 });

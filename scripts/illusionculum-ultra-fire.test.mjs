@@ -136,3 +136,235 @@ test("the runway burn keeps the engine's pixel budget and leaves the chain to th
   assert.match(suitup, /if \(runwayProgress\(runway\) < CHAIN_END\) onDone\(\);/);
   assert.match(suitup, /window\.removeEventListener\("scroll", onScroll\);/);
 });
+
+test("a stalled panel decode or missing load event cannot leave the old image over Ultra", async (t) => {
+  const { mountIllusionculumFormIgnition } = await import("../src/lib/illusionculum-form-ignition.ts");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const complete of [true, false]) {
+    let done = 0, resume;
+    const destination = fakeDestination({
+      complete, naturalWidth: complete ? 1280 : 0,
+      decode: () => new Promise((resolve) => { resume = resolve; }),
+    });
+    const dispose = mountIllusionculumFormIgnition(noContextCanvas(), {}, destination, "standard", "ultra", () => done++);
+    t.mock.timers.tick(3199);
+    assert.equal(done, 0);
+    t.mock.timers.tick(1);
+    assert.equal(done, 1);
+    destination.dispatchEvent(new Event("error"));
+    resume?.();
+    await Promise.resolve();
+    assert.equal(done, 1);
+    dispose();
+  }
+});
+
+test("a replacement panel owns its handoff even if a prior decode, timeout or error arrives late", async (t) => {
+  const { mountIllusionculumFormIgnition } = await import("../src/lib/illusionculum-form-ignition.ts");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let old = 0, current = 0, resume;
+  const destination = fakeDestination({
+    complete: true, naturalWidth: 1280, decode: () => new Promise((resolve) => { resume = resolve; }),
+  });
+  const dispose = mountIllusionculumFormIgnition(noContextCanvas(), {}, destination, "standard", "ultra", () => old++);
+  t.mock.timers.tick(2000);
+  dispose();
+  const next = fakeDestination();
+  const stop = mountIllusionculumFormIgnition(noContextCanvas(), {}, next, "more", "ultraMore", () => current++);
+  resume();
+  destination.dispatchEvent(new Event("error"));
+  await Promise.resolve();
+  t.mock.timers.tick(1200);
+  assert.deepEqual([old, current], [0, 0]);
+  next.complete = true;
+  next.naturalWidth = 1280;
+  next.dispatchEvent(new Event("load"));
+  await Promise.resolve();
+  assert.deepEqual([old, current], [0, 1]);
+  t.mock.timers.tick(10000);
+  assert.deepEqual([old, current], [0, 1]);
+  stop();
+});
+
+function mockCutouts(t) {
+  const images = [];
+  let decodes = 0;
+  const oldWindow = globalThis.window, oldImage = globalThis.Image;
+  t.after(() => {
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+    if (oldImage === undefined) delete globalThis.Image;
+    else globalThis.Image = oldImage;
+  });
+  globalThis.window = { matchMedia: () => ({ matches: false }), setTimeout, clearTimeout, cancelAnimationFrame() {} };
+  globalThis.Image = class {
+    complete = false;
+    constructor() { images.push(this); }
+    removeAttribute() {}
+    decode() { decodes++; return new Promise(() => {}); }
+  };
+  const canvas = { getContext: () => ({}), parentElement: { style: {} } };
+  return { canvas, images, decodeCount: () => decodes };
+}
+
+test("leaving the panel or runway during a transfer never pins pending cutouts via decode", async (t) => {
+  const { mountIllusionculumFormIgnition, mountIllusionculumRunwayIgnition } =
+    await import("../src/lib/illusionculum-form-ignition.ts");
+  const { canvas, images, decodeCount } = mockCutouts(t);
+  let done = 0;
+  const stopPanel = mountIllusionculumFormIgnition(canvas, {}, fakeDestination(), "standard", "ultra", () => done++);
+  const stopRunway = mountIllusionculumRunwayIgnition({ dataset: {} }, canvas, "/old", "/new", "standard", {}, () => done++);
+  stopPanel();
+  stopRunway();
+  assert.equal(images.length, 4);
+  assert.equal(decodeCount(), 0);
+  for (const image of images) {
+    assert.equal(image.src, "");
+    assert.equal(image.onload, null);
+    assert.equal(image.onerror, null);
+  }
+  assert.equal(done, 0);
+});
+
+test("a missing or synchronously throwing decoder never traps the loaded panel picture", async () => {
+  const { mountIllusionculumFormIgnition } = await import("../src/lib/illusionculum-form-ignition.ts");
+  for (const decode of [undefined, () => { throw new Error("decoder unavailable"); }]) {
+    let done = 0;
+    const destination = fakeDestination({ complete: true, naturalWidth: 1280 });
+    destination.decode = decode;
+    const stop = mountIllusionculumFormIgnition(noContextCanvas(), {}, destination, "standard", "ultra", () => done++);
+    await flush();
+    assert.equal(done, 1);
+    stop();
+  }
+});
+
+test("a missing cutout decoder plays the full burn, a synchronous decoder error hands off once", async (t) => {
+  const { mountIllusionculumFormIgnition } = await import("../src/lib/illusionculum-form-ignition.ts");
+  const { canvas, images } = mockCutouts(t);
+  const oldDocument = globalThis.document;
+  t.after(() => {
+    if (oldDocument === undefined) delete globalThis.document;
+    else globalThis.document = oldDocument;
+  });
+  globalThis.document = { createElement: noContextCanvas };
+  let frame;
+  window.requestAnimationFrame = (callback) => { frame = callback; return 1; };
+  canvas.clientWidth = 300;
+  canvas.clientHeight = 450;
+  canvas.getContext = () => ({ setTransform() {}, clearRect() {}, translate() {}, drawImage() {} });
+  for (const decode of [undefined, () => { throw new Error("decoder unavailable"); }]) {
+    let done = 0;
+    const destination = fakeDestination({ complete: true, naturalWidth: 1280 });
+    const stop = mountIllusionculumFormIgnition(canvas, { style: {} }, destination, "standard", "ultra", () => done++);
+    t.after(stop);
+    for (const image of images.slice(-2)) {
+      Object.assign(image, { complete: true, naturalWidth: 960, decode });
+      image.onload();
+    }
+    await flush();
+    if (!decode) {
+      frame(100);
+      frame(2099);
+      assert.equal(done, 0);
+      frame(2100);
+    }
+    assert.equal(done, 1);
+    stop();
+  }
+});
+
+test("the runway waits for its sheets separately from the full 2000ms burn", async (t) => {
+  const { mountIllusionculumRunwayIgnition } = await import("../src/lib/illusionculum-form-ignition.ts");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { canvas, images } = mockCutouts(t);
+  const oldDocument = globalThis.document;
+  t.after(() => {
+    if (oldDocument === undefined) delete globalThis.document;
+    else globalThis.document = oldDocument;
+  });
+  globalThis.document = { createElement: noContextCanvas };
+  let frame, now = 0;
+  t.mock.method(performance, "now", () => now);
+  window.requestAnimationFrame = (fn) => { frame = fn; return 1; };
+  window.cancelAnimationFrame = () => { frame = null; };
+  window.getComputedStyle = () => ({ getPropertyValue: () => "" });
+  canvas.clientWidth = 320;
+  canvas.clientHeight = 480;
+  canvas.getContext = () => ({ setTransform() {}, clearRect() {}, translate() {}, drawImage() {} });
+  const advance = (ms) => {
+    now += ms;
+    t.mock.timers.tick(ms);
+    frame?.(now);
+  };
+  for (const delay of [50, 2500, 3199]) {
+    const runway = { dataset: {} };
+    const ends = [];
+    const stop = mountIllusionculumRunwayIgnition(runway, canvas, "/a", "/b", "standard",
+      { width: 640, height: 960 }, () => ends.push(now));
+    advance(delay);
+    for (const image of images.slice(-2)) {
+      Object.assign(image, { complete: true, naturalWidth: 640, decode: async () => {} });
+      image.onload();
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    const started = now;
+    assert.equal(runway.dataset.icsBurning, "true");
+    advance(1999);
+    assert.deepEqual(ends, [], `arrival at ${delay}ms cannot shorten the burn`);
+    assert.equal(runway.dataset.icsBurning, "true");
+    advance(1);
+    assert.deepEqual(ends, [started + 2000]);
+    assert.equal(runway.dataset.icsBurning, undefined);
+    assert.equal(frame, null);
+    stop();
+  }
+});
+
+test("no runway context needs no transfer, timer or engine takeover", async (t) => {
+  const { mountIllusionculumRunwayIgnition } = await import("../src/lib/illusionculum-form-ignition.ts");
+  const { images } = mockCutouts(t);
+  window.setTimeout = () => assert.fail("no timeout without a drawing context");
+  let done = 0;
+  const runway = { dataset: {} };
+  const stop = mountIllusionculumRunwayIgnition(runway, noContextCanvas(), "/a", "/b", "standard", {}, () => done++);
+  stop();
+  assert.equal(images.length, 0);
+  assert.equal(done, 1);
+  assert.equal(runway.dataset.icsBurning, undefined);
+});
+
+test("timeout, a failed sheet and disposal release outstanding runway transfers before React cleanup", async (t) => {
+  const { mountIllusionculumRunwayIgnition } = await import("../src/lib/illusionculum-form-ignition.ts");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { canvas, images } = mockCutouts(t);
+  for (const reason of ["timeout", "error", "dispose", "late-pair"]) {
+    const runway = { dataset: {} };
+    let done = 0, resume;
+    const stop = mountIllusionculumRunwayIgnition(runway, canvas, "/a", "/b", "standard", {}, () => done++);
+    const [old, pending] = images.slice(-2);
+    if (reason === "error") old.onerror();
+    else {
+      Object.assign(old, { complete: true, naturalWidth: 640, decode: () => new Promise((resolve) => { resume = resolve; }) });
+      old.onload();
+      if (reason === "late-pair") {
+        Object.assign(pending, { complete: true, naturalWidth: 640, decode: async () => {} });
+        pending.onload();
+      }
+      if (reason === "dispose") stop();
+      else t.mock.timers.tick(3200);
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(pending.src, reason === "late-pair" ? "/b" : "", reason);
+    assert.equal(pending.onload, null);
+    assert.equal(pending.onerror, null);
+    assert.equal(done, reason === "dispose" ? 0 : 1);
+    runway.dataset.icsBurning = "true";
+    resume?.();
+    t.mock.timers.tick(5000);
+    await new Promise((resolve) => setImmediate(resolve));
+    stop();
+    assert.equal(runway.dataset.icsBurning, "true", "a late decode cannot take the next burn down");
+    assert.equal(done, reason === "dispose" ? 0 : 1);
+  }
+});

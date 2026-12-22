@@ -112,12 +112,15 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
         if (location.paragraph) settleParagraphPaper(location.target);
       }
     }
-    onChange({
-      current: location?.no ?? null,
-      open: [...root.querySelectorAll(".dream-story-case[open]")].map(
-        (fold) => fold.dataset.caseNo,
-      ),
-    });
+    onChange(
+      {
+        current: location?.no ?? null,
+        open: [...root.querySelectorAll(".dream-story-case[open]")].map(
+          (fold) => fold.dataset.caseNo,
+        ),
+      },
+      Boolean(openTarget && location?.no != null),
+    );
     return location;
   };
   const focusLocation = (location, hash, align = false) => {

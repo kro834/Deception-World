@@ -272,6 +272,31 @@ async function verifySceneReading(page, synopsis) {
   await verifyWorldTextZoom(page, ["#ep-story .ep-prose > p", ".ep-scene-number + span"]);
 }
 
+async function verifySceneHistory(page) {
+  const entry = new URL("/world/ep/03#ep-scene-01", base).href;
+  await page.goto(entry);
+  await waitForEpisode(page, "03");
+  await expect(page.locator("#ep-scene-01")).toBeInViewport();
+  await expect(page.locator(".ep-story-more")).toHaveJSProperty("open", false);
+  const next = page.locator("#ep-next").getByRole("link", { name: "EP.04を見る" });
+  await next.evaluate((link) => link.scrollIntoView({ block: "center", behavior: "instant" }));
+  for (let visit = 0; visit < 2; visit += 1) {
+    if (visit === 0) await next.click();
+    else await page.goForward({ waitUntil: "commit" });
+    await waitForEpisode(page, "04");
+    await page.goBack({ waitUntil: "commit" });
+    await page.waitForURL(entry);
+    await waitForEpisode(page, "03");
+    // The scene effect checks alignment in the next frame. Let it finish
+    // before measuring, without scrolling or focusing the teaser ourselves.
+    await page.evaluate(() => new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(next).toBeInViewport();
+    await expect(page.locator("#ep-scene-01")).not.toBeInViewport();
+    await expect(page.locator(".ep-story-more")).toHaveJSProperty("open", false);
+  }
+}
+
 async function verifyStaticEpisode(browser) {
   const page = await browser.newPage({
     javaScriptEnabled: false,
@@ -351,6 +376,78 @@ async function verifyEpisodeGalleryKeyboard(page, nextControlKey) {
   const strip = await gallery.getByRole("tablist").boundingBox();
   const stage = await panel.boundingBox();
   assert.ok(stage.y + stage.height <= strip.y);
+}
+
+async function verifyTeaserPrints(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 3,
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  const portrait = "/rider-ruler-enigma.webp";
+  const print = "/episodes/previews/rider-ruler-enigma-288.webp";
+  const brokenPrint = "/episodes/previews/rider-ruler-polaris-288.webp";
+  const large = Promise.withResolvers();
+  const fallback = Promise.withResolvers();
+  let fullRequests = 0;
+  try {
+    await page.route("**/rider-ruler-*.webp*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === portrait) {
+        fullRequests++;
+        await large.promise;
+      } else if (url.pathname === brokenPrint) {
+        await fallback.promise;
+        return route.abort("failed");
+      }
+      await route.continue();
+    });
+    await page.goto(new URL("/world/ep/03#ep-next", base).href, { waitUntil: "domcontentloaded" });
+    await waitForEpisode(page, "03");
+    const next = page.locator("#ep-next");
+    const tabs = next.getByRole("tab");
+    const panel = next.getByRole("tabpanel");
+    await expect(tabs).toHaveCount(7);
+    await tabs.nth(2).scrollIntoViewIfNeeded();
+    const thumb = tabs.nth(2).locator("img");
+    await expect(thumb).toHaveAttribute("src", print);
+    await thumb.evaluate((node) => node.decode());
+    assert.equal(fullRequests, 0, "a teaser tab must not fetch the full portrait");
+    fallback.resolve();
+    await expect(tabs.nth(3).locator("img")).toHaveAttribute("src", "/rider-ruler-polaris.webp");
+    await tabs.nth(3).locator("img").evaluate((node) => node.decode());
+    await tabs.nth(2).tap();
+    const art = panel.locator("img");
+    await expect(art).toHaveAttribute("src", portrait);
+    await expect(panel).toHaveAttribute("data-preview", "");
+    const checkFit = () => panel.evaluate((node) => {
+      const preview = getComputedStyle(node, "::before");
+      const full = getComputedStyle(node.querySelector("img"));
+      return {
+        image: preview.backgroundImage,
+        position: preview.backgroundPosition === full.objectPosition,
+        size: preview.backgroundSize === full.objectFit,
+      };
+    });
+    for (const [width, height] of [[390, 844], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      const visible = await checkFit();
+      assert.ok(visible.image.includes(print) && visible.position && visible.size, JSON.stringify(visible));
+    }
+    large.resolve();
+    await expect(art).toHaveJSProperty("complete", true);
+    await art.evaluate((node) => node.decode());
+    await expect(panel).not.toHaveAttribute("data-preview", "");
+    assert.equal(fullRequests, 1);
+    assert.equal(await art.evaluate((node) => new URL(node.currentSrc).pathname), portrait);
+  } finally {
+    large.resolve();
+    fallback.resolve();
+    await page.close();
+  }
 }
 
 async function verifyStillRecovery(browser) {
@@ -442,6 +539,8 @@ for (const [engine, options, widths] of [
     await verifyReadingScale(browser, base, waitForEpisode);
     if (process.argv.includes("--scale-only")) continue;
     await verifyStillRecovery(browser);
+    await verifyTeaserPrints(browser);
+    console.log(`${engine.name()} EP.03: small teaser tabs, recovery, full portrait and rotation`);
     console.log(`${engine.name()} EP.06: still and thumbnail recovery, slow switch and phone rotation`);
     await verifyPhoneEpisodeBadge(browser);
     console.log(`${engine.name()} EP.01: portrait menu title and quotes fit the badge`);
@@ -455,7 +554,10 @@ for (const [engine, options, widths] of [
       try {
         await verifyEpisodeReading(page);
         await verifyEpisodeGalleryKeyboard(page, nextControlKey);
-        if (width === 320) await verifyEnlargedStory(page);
+        if (width === 320) {
+          await verifyEnlargedStory(page);
+          await verifySceneHistory(page);
+        }
         console.log(`${engine.name()} ${width}px: contents, keyboard, teaser, synopsis, scene index, Back`);
       } finally {
         await page.close();

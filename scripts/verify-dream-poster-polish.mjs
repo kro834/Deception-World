@@ -71,7 +71,7 @@ async function checkLayout(page, viewport) {
   assert.equal(await controls.count(), 3, `${viewport.name}: expected three poster controls`);
   for (const control of await controls.all()) {
     const metrics = await control.evaluate((element) => {
-      const label = element.querySelector(":scope > span:not(.liquid-pointer-glow)");
+      const label = element.querySelector(":scope > span");
       if (!label) throw new Error("poster control label is missing");
       return {
         height: element.getBoundingClientRect().height,
@@ -91,7 +91,7 @@ async function checkLayout(page, viewport) {
   await lock.click();
   await assert.doesNotReject(lock.getByText("UNLOCK", { exact: true }).waitFor());
   const unlockFits = await lock
-    .locator(":scope > span:not(.liquid-pointer-glow)")
+    .locator(":scope > span")
     .evaluate((element) => element.scrollWidth <= element.clientWidth + 1);
   assert.equal(unlockFits, true, `${viewport.name}: UNLOCK is truncated`);
   await lock.click();

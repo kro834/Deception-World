@@ -24,15 +24,11 @@ export function RenderQualityControl() {
     } else setError("描画品質を保存できませんでした。");
   };
 
-  // The menu's one segmented control (2026-12-17), the same track as
-  // ガラスの見え方 (button-style-toggle.tsx): its look lives in
-  // src/styles-ring-chrome.css and, while the glass is on, in the glass
-  // sheet's variant row.
   return (
     <fieldset aria-label="描画品質" className="side-panel-segmented side-panel-quality">
       <legend>描画品質</legend>
       {error && <span role="status">{error}</span>}
-      <div className="side-panel-segments side-panel-glass-segments">
+      <div className="side-panel-segments">
         {(
           [
             ["high", "高品質"],

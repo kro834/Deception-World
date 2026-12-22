@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
-import { LiquidLens, LiquidPointerGlow } from "@/components/world/liquid-rail";
+import { RailIndicator } from "@/components/world/liquid-rail";
 import { resetPickupScroll, settlePickupScroll } from "@/components/world/pickup-scroll-reset";
 import { scrollDossierPickup } from "@/components/world/dossier-pickup-keyboard";
 import { SlideOpenControl } from "@/components/world/slide-open-control";
@@ -14,6 +14,8 @@ import { dossierImage } from "@/lib/dossier-images";
 import { DisplayName } from "@/components/name-text";
 import { rexonanceImage } from "@/lib/rexonance-images";
 import { FORM_RECORD_IMAGES } from "@/lib/record-form-images";
+import { watchImageRecovery } from "@/lib/image-recovery";
+import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import {
   readLocalHistoryReturn,
   rememberLocalHistoryReturn,
@@ -301,11 +303,9 @@ function RiderPickup({
         <button
           type="button"
           className="form-pickup-close"
-          data-liquid-pointer="true"
           onClick={close}
           aria-label="閉じる"
         >
-          <LiquidPointerGlow />
           <span>CLOSE</span>
           <i aria-hidden="true">
             <UiVectorIcon kind="close" size={16} />
@@ -412,6 +412,18 @@ export function FinalStage() {
   }
   const [motionReady, setMotionReady] = useState(false);
   const pageRef = useRef<HTMLElement | null>(null);
+  const royalArmourRef = useRef<HTMLDivElement>(null);
+  // The loading plate, exhibit portrait and lenses all live inside this region.
+  useLayoutEffect(() => {
+    const region = royalArmourRef.current;
+    if (!royalOpen || !region) return;
+    return watchImageRecovery(region, "img", window);
+  }, [royalOpen]);
+  // Release removed requests after the dialog's contents have left the DOM.
+  useEffect(() => {
+    if (!royalOpen) return;
+    return watchRemovedImages(royalArmourRef.current);
+  }, [royalOpen]);
 
   // FAR FROM SAGA is this page's door (2026-10-24): once the page has
   // settled, its entry's chunk and images warm at low priority when idle,
@@ -594,30 +606,41 @@ export function FinalStage() {
     if (!page) return;
     let frame = 0;
     let lastProgress = -1;
+    let pastHero = Infinity;
     const update = () => {
       frame = 0;
-      const viewportHeight = window.visualViewport?.height || window.innerHeight || 1;
+      const visualHeight = window.visualViewport?.height;
+      const viewportHeight = visualHeight || window.innerHeight || 1;
       const progress = Math.min(1, Math.max(0, window.scrollY / viewportHeight));
+      // Cache the end even if the last fraction is too small to repaint.
+      // Without a viewport resize signal keep measuring on each frame.
+      pastHero = visualHeight && progress === 1 ? visualHeight : Infinity;
       if (Math.abs(progress - lastProgress) < 0.002) return;
       lastProgress = progress;
       page.style.setProperty("--rxs-hero-progress", progress.toFixed(3));
     };
     const onScroll = () => {
       if (!frame && document.visibilityState === "visible") {
+        if (pastHero !== Infinity && window.scrollY >= pastHero) return;
         frame = window.requestAnimationFrame(update);
       }
     };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") onScroll();
+    const onViewportChange = () => {
+      pastHero = Infinity;
+      if (frame && document.visibilityState !== "visible") {
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      onScroll();
     };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.visualViewport?.addEventListener("resize", onScroll, { passive: true });
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.visualViewport?.addEventListener("resize", onViewportChange, { passive: true });
+    document.addEventListener("visibilitychange", onViewportChange);
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.visualViewport?.removeEventListener("resize", onScroll);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.visualViewport?.removeEventListener("resize", onViewportChange);
+      document.removeEventListener("visibilitychange", onViewportChange);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [motionReady]);
@@ -791,10 +814,9 @@ export function FinalStage() {
             role="tablist"
             aria-label="登場人物"
             aria-describedby="fst-cast-hint"
-            data-liquid-glass="true"
             data-stage={activeCast.id}
           >
-            <LiquidLens />
+            <RailIndicator />
             {CAST.map((person, index) => (
               <button
                 key={person.id}
@@ -932,10 +954,9 @@ export function FinalStage() {
               role="tablist"
               aria-label="ファーフロムサーガの形態段階"
               aria-describedby="fst-ffs-stage-hint"
-              data-liquid-glass="true"
               data-stage={stage}
             >
-              <LiquidLens />
+              <RailIndicator />
               {FFS_STAGE_ORDER.map((key) => (
                 <button
                   key={key}
@@ -1058,10 +1079,9 @@ export function FinalStage() {
               role="tablist"
               aria-label="レルムロイヤルの形態"
               aria-describedby="fst-rr-form-hint"
-              data-liquid-glass="true"
               data-stage={form}
             >
-              <LiquidLens />
+              <RailIndicator />
               {RR_FORM_ORDER.map((key) => (
                 <button
                   key={key}
@@ -1103,7 +1123,13 @@ export function FinalStage() {
             </div>
           </div>
 
-          <div id="fst-royal-armour" role="region" aria-label="装甲部位展示" tabIndex={-1}>
+          <div
+            ref={royalArmourRef}
+            id="fst-royal-armour"
+            role="region"
+            aria-label="装甲部位展示"
+            tabIndex={-1}
+          >
             <SubHeading title="装甲部位展示" />
             {royalOpen && (
               <RoyalExhibitLoader

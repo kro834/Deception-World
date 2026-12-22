@@ -13,7 +13,7 @@ const META_UNITAS_RX_UNDERSUIT = "/meta-unitas-rx-suit-20261023/undersuit-cosmic
 const TELOBOROS_RX_UNDERSUIT = "/teloboros-rx-suit-20261203/undersuit-cosmic-20261205.webp";
 const META_UNITAS_RX_DRIVER_STANDIN = "/meta-unitas-rx-suit-20261023/driver-standin.webp";
 import { dossierImage, riderPortraitImage } from "./dossier-images.ts";
-import { DREAM_COVER_IMAGE, DREAM_COVER_LOGO, posterImage, WORLD_BACKDROP_SIZES } from "./thumbnail-images.ts";
+import { DREAM_COVER_IMAGE, DREAM_COVER_LOGO, episodeHeroImage, posterImage, WORLD_BACKDROP_SIZES } from "./thumbnail-images.ts";
 
 const KNOWN_BYTES: Record<string, number> = {
   "/deception-world-poster-delivery.webp": 314382,
@@ -38,8 +38,7 @@ const KNOWN_BYTES: Record<string, number> = {
   "/rider-saga.jpeg": 298800,
   "/dream-chapter-logo-delivery.webp": 69332,
   "/dream-chapter-poster-05-delivery.webp": 138154,
-  "/rider-rexonance-saga-pickup-20260922.webp": 391098,
-  [REXONANCE_SITE_ARTWORK.standard]: 440678,
+  [REXONANCE_SITE_ARTWORK.standard]: 502462,
   "/saga-extreme-middle-20261006.webp": 332708,
   "/final-stage-logo.webp": 106600,
   [FAR_FROM_SAGA_KEY_VISUAL.src]: 475884,
@@ -116,22 +115,32 @@ function responsiveImage(url: string) {
   if (url === META_UNITAS_KEY_VISUAL.src) return metaUnitasImage("middle");
   if (url === TELOBOROS_FORMS.max.portrait)
     return { srcSet: TELOBOROS_FORMS.max.srcSet, sizes: TELOBOROS_PORTRAIT_SIZES };
-  return { ...dossierImage(url), ...riderPortraitImage(url), ...rexonanceImage(url) };
+  return episodeHeroImage(url) ?? { ...dossierImage(url), ...riderPortraitImage(url), ...rexonanceImage(url) };
 }
 
 const warmed = new Set<string>();
-const inFlight = new Map<string, Promise<boolean>>();
+// A joined title warm-up can take the same detached image. Only the in-flight
+// promise carries it; the settled URL and readiness caches stay metadata-only.
+type AssetResult = boolean | HTMLImageElement;
+const inFlight = new Map<string, Promise<AssetResult>>();
 // The file each image warm-up picked (its Image's currentSrc), and the
 // warm-ups still choosing. A covered entry paints the destination as a CSS
 // background, which cannot follow a srcset: it asks here for the same file.
 const picked = new Map<string, string>();
-const choosing = new Map<string, HTMLImageElement>();
+const warmImages = new Map<string, HTMLImageElement>();
+
+// The landing image is mounted only after the suit finishes. Keep its single
+// decoded candidate available across that gap, even on a cache revalidation.
+// The displayed image takes over on load. A failed arrival releases it too.
+export function releaseRexonanceHero() {
+  return warmImages.delete(REXONANCE_SITE_ARTWORK.standard);
+}
 
 // The file a warm-up of `url` fetches: the one it picked, else (a single
 // candidate with no descriptor, as every rider's delivery WebP) the file
 // every device picks. A width set still choosing falls back to the URL.
 export function warmedSource(url: string) {
-  const known = picked.get(url) || choosing.get(url)?.currentSrc;
+  const known = picked.get(url) || warmImages.get(url)?.currentSrc;
   if (known) return known;
   const { srcSet, sizes } = responsiveImage(url);
   const only = srcSet?.trim();
@@ -163,7 +172,7 @@ async function decodeImageAsset(url: string, signal: AbortSignal, priority: Asse
   image.decoding = "async";
   image.fetchPriority = priority;
 
-  return new Promise<boolean>((resolve) => {
+  return new Promise<AssetResult>((resolve) => {
     let settled = false;
     const finish = (loaded: boolean) => {
       if (settled) return;
@@ -171,18 +180,27 @@ async function decodeImageAsset(url: string, signal: AbortSignal, priority: Asse
       image.onload = null;
       image.onerror = null;
       signal.removeEventListener("abort", abort);
-      if (choosing.get(url) === image) choosing.delete(url);
       const selected = loaded && !signal.aborted ? image.currentSrc : "";
+      if ((!selected || url !== REXONANCE_SITE_ARTWORK.standard) && warmImages.get(url) === image)
+        warmImages.delete(url);
       if (selected) {
         picked.set(url, selected);
         // Pin the decoded candidate before dropping responsive selection:
         // Chromium releases its viewport listener without a fallback request.
         // Removing every source instead leaves its native Image listener alive.
         image.src = selected;
+      } else if (image.complete === false) {
+        // As in releasePendingImage: an empty source ends native waiting
+        // in Chromium. Set it before WebKit can fall back to the full art.
+        image.src = "";
       } else image.removeAttribute?.("src");
       image.removeAttribute?.("srcset");
       image.removeAttribute?.("sizes");
-      resolve(loaded && !signal.aborted);
+      resolve(
+        selected && url === WORLD_ENTER_ASSETS[0] && typeof image.decode === "function"
+          ? image
+          : loaded && !signal.aborted,
+      );
     };
     const abort = () => {
       finish(false);
@@ -191,17 +209,16 @@ async function decodeImageAsset(url: string, signal: AbortSignal, priority: Asse
       abort();
       return;
     }
-    signal.addEventListener("abort", abort, { once: true });
-    image.onerror = () => finish(false);
-    if (typeof image.decode !== "function") image.onload = () => finish(image.naturalWidth > 0);
-    const responsive = responsiveImage(url);
-    if (responsive.srcSet) {
-      if (responsive.sizes) image.sizes = responsive.sizes;
-      image.srcset = responsive.srcSet;
-    }
-    image.src = url;
-    choosing.set(url, image);
-    if (typeof image.decode === "function") {
+    // Starting decode during a stalled transfer can keep a native image
+    // alive after its URL is cleared. Let load start the decode instead.
+    let decoding = false;
+    const decodeLoaded = () => {
+      if (settled || decoding) return;
+      if (typeof image.decode !== "function") {
+        finish(image.naturalWidth > 0);
+        return;
+      }
+      decoding = true;
       try {
         void image.decode().then(
           () => finish(image.naturalWidth > 0),
@@ -213,17 +230,30 @@ async function decodeImageAsset(url: string, signal: AbortSignal, priority: Asse
         // otherwise a failed image can still be picked by an entry cover.
         finish(false);
       }
+    };
+    signal.addEventListener("abort", abort, { once: true });
+    image.onerror = () => finish(false);
+    image.onload = decodeLoaded;
+    warmImages.set(url, image);
+    const responsive = responsiveImage(url);
+    if (responsive.srcSet) {
+      if (responsive.sizes) image.sizes = responsive.sizes;
+      image.srcset = responsive.srcSet;
     }
+    image.src = url;
+    // A complete cache hit needn't wait for a second task. An image backed
+    // only by a decoder may not expose a network-completion flag at all.
+    if (image.complete !== false && typeof image.decode === "function") decodeLoaded();
   });
 }
 
 // The shared promise must settle even when a browser decoder or stream ignores
 // cancellation. Failed attempts are then released from inFlight and retryable.
-function withAssetDeadline(task: (signal: AbortSignal) => Promise<boolean>) {
-  return new Promise<boolean>((resolve) => {
+function withAssetDeadline(task: (signal: AbortSignal) => Promise<AssetResult>) {
+  return new Promise<AssetResult>((resolve) => {
     const controller = new AbortController();
     let settled = false;
-    const finish = (loaded: boolean) => {
+    const finish = (loaded: AssetResult) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -252,6 +282,7 @@ async function pullOne(
   totals: number[],
   onProgress: (percent: number) => void,
   priority: AssetPriority,
+  onWorldImage?: (image: HTMLImageElement) => void,
 ) {
   if (assetReady(url)) {
     received[index] = totals[index];
@@ -319,6 +350,7 @@ async function pullOne(
   emitProgress(received, totals, onProgress);
   if (loaded) {
     warmed.add(url);
+    if (loaded !== true) onWorldImage?.(loaded);
   }
 }
 
@@ -354,13 +386,20 @@ function startNextDecode() {
 function scheduleDecode(
   key: string,
   priority: AssetPriority,
-  run: (priority: AssetPriority) => Promise<boolean>,
+  run: (priority: AssetPriority) => Promise<AssetResult>,
 ) {
-  return new Promise<boolean>((resolve) => {
+  return new Promise<AssetResult>((resolve) => {
     const task = {
       priority,
       start() {
         queued.delete(key);
+        // Connection policy can change while a speculative image waits.
+        // Respect taps that promoted it, and let a later intent retry a skip.
+        if (task.priority === "low" && skipSpeculation()) {
+          resolve(false);
+          queueMicrotask(startNextDecode);
+          return;
+        }
         activeGlobalDecodes++;
         resolve(run(task.priority).finally(() => {
           activeGlobalDecodes--;
@@ -389,10 +428,15 @@ export function isConstrainedConnection(): boolean {
   );
 }
 
+function skipSpeculation() {
+  return isConstrainedConnection() || (typeof document !== "undefined" && document.hidden);
+}
+
 export async function preloadAssets(
   urls: readonly string[],
   onProgress: (percent: number) => void,
   priority: AssetPriority = "auto",
+  onWorldImage?: (image: HTMLImageElement) => void,
 ): Promise<void> {
   // Navigation intent warms compressed assembly bytes alongside the existing
   // first-frame images; it never extends the navigation progress deadline.
@@ -401,7 +445,7 @@ export async function preloadAssets(
     onProgress(100);
     return;
   }
-  if (priority === "low" && isConstrainedConnection()) {
+  if (priority === "low" && skipSpeculation()) {
     onProgress(100);
     return;
   }
@@ -410,7 +454,7 @@ export async function preloadAssets(
   const totals = unique.map((u) => KNOWN_BYTES[assetKey(u)] ?? 400000);
   onProgress(0);
   await Promise.all(
-    unique.map((url, i) => pullOne(url, i, received, totals, onProgress, priority)),
+    unique.map((url, i) => pullOne(url, i, received, totals, onProgress, priority, onWorldImage)),
   );
   onProgress(100);
 }

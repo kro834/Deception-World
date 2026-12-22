@@ -1,5 +1,4 @@
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -10,7 +9,14 @@ import {
   type ReactNode,
 } from "react";
 import { OptionalPartBoundary } from "@/components/optional-part-boundary";
-import { importWithRetry } from "@/lib/chunk-retry.js";
+import { useLoadGate } from "@/components/shared-navigation-context";
+import { isQuickSearchShortcut } from "@/components/search/quick-search-shortcut";
+import {
+  CHUNK_RETRY_TIMEOUT_MS,
+  importWithRetry,
+  loaderChunkExport,
+  loaderChunkUrl,
+} from "@/lib/chunk-retry.js";
 import {
   claimSideMenuEarlyInput,
   isSideMenuEarlyInputValid,
@@ -35,7 +41,7 @@ import homeMenuCssUrl from "@/styles-home-menu.css?url";
 
    The trigger stays one element for its whole life, so the menu's focus
    return and the early input's opener both keep pointing at it. Its markup
-   matches SideMenuTrigger (world-chrome.tsx); scripts/home-side-menu.test.mjs
+   matches SideMenuTrigger (world-chrome.tsx); scripts/home-menu-css.test.mjs
    pins the two. */
 
 /** world-chrome.tsx SIDE_MENU_OPEN_INPUT_EVENT: how the opener and the
@@ -44,34 +50,75 @@ const HOME_SIDE_MENU_OPEN_INPUT_EVENT = "deception-world:side-menu-open-input";
 
 type MenuInput = { keyboard: boolean; opener: HTMLButtonElement };
 
-let menuModule: Promise<typeof import("@/components/world/world-chrome")> | undefined;
-function loadMenu() {
-  return (menuModule ??= importWithRetry(() => import("@/components/world/world-chrome")).catch(
-    (error: unknown) => {
-      menuModule = undefined;
-      throw error;
-    },
-  ));
+type MenuModule = typeof import("@/components/world/world-chrome");
+type LoadedMenu = { module: MenuModule; href: string };
+
+// A timed-out import normally rejoins the original browser request. Only
+// another press after the shared deadline may bypass that pending request,
+// and only for an unadorned, same-origin asset named by the build itself.
+function retryHref(href: string | null) {
+  if (!href) return null;
+  const url = new URL(href, document.baseURI);
+  if (url.origin !== location.origin || url.search || url.hash) return null;
+  url.searchParams.set("retry", Date.now().toString(36));
+  return url.href;
+}
+
+const importMenu = () => import("@/components/world/world-chrome");
+let menuModule: Promise<MenuModule> | undefined;
+let moduleRetryAt = Infinity;
+function loadMenu(pressed: boolean) {
+  const now = performance.now();
+  const href = pressed && now >= moduleRetryAt ? retryHref(loaderChunkUrl(importMenu)) : null;
+  if (!href && menuModule) return menuModule;
+
+  moduleRetryAt = now + CHUNK_RETRY_TIMEOUT_MS;
+  const next = href
+    ? importWithRetry(async () => {
+        // Vite can place the menu in one export of a shared chunk.
+        const chunk = await import(/* @vite-ignore */ href);
+        const name = loaderChunkExport(importMenu);
+        const module = (name ? chunk[name] : chunk) as MenuModule;
+        if (!module?.SideMenuLayer) throw new Error("The menu module is unavailable.");
+        return module;
+      }, { attempts: 1 })
+    : importWithRetry(importMenu, { isCancelled: () => moduleRetryAt === Infinity });
+  // A slow original can still win. A late failure cannot clear its replacement.
+  const request = menuModule ? Promise.any([menuModule, next]) : next;
+  menuModule = request;
+  void request.then(
+    () => { if (menuModule === request) moduleRetryAt = Infinity; },
+    () => { if (menuModule === request) menuModule = undefined; },
+  );
+  return request;
 }
 
 // The menu's sheet goes after every sheet of the page, where React puts a
 // "default" stylesheet (react-dom insertStylesheet), and React adopts it when
 // the layer renders the same link. The menu is shown only once it has loaded.
-let menuSheet: Promise<void> | undefined;
-function loadMenuSheet() {
-  return (menuSheet ??= new Promise<void>((resolve, reject) => {
+let menuSheet: Promise<string> | undefined;
+let retrySheet = false;
+let retryStalledSheet: (() => void) | undefined;
+function loadMenuSheet(pressed: boolean) {
+  if (pressed) retryStalledSheet?.();
+  return (menuSheet ??= new Promise<string>((resolve, reject) => {
+    // A failed sheet can remain cached at the original URL. Keep the new
+    // link and the one React adopts identical, including the retry suffix.
+    const href = retrySheet
+      ? retryHref(homeMenuCssUrl) ?? homeMenuCssUrl
+      : homeMenuCssUrl;
     let link = document.querySelector<HTMLLinkElement>(
-      `link[rel="stylesheet"][href="${homeMenuCssUrl}"]`,
+      `link[rel="stylesheet"][href="${href}"]`,
     );
     if (link?.sheet) {
-      resolve();
+      resolve(href);
       return;
     }
     if (!link) {
       link = document.createElement("link");
       link.rel = "stylesheet";
       link.setAttribute("data-precedence", "default");
-      link.setAttribute("href", homeMenuCssUrl);
+      link.setAttribute("href", href);
       const sheets = document.head.querySelectorAll(
         'link[rel="stylesheet"][data-precedence],style[data-precedence]',
       );
@@ -80,42 +127,93 @@ function loadMenuSheet() {
       else document.head.append(link);
     }
     const sheet = link;
-    sheet.addEventListener("load", () => resolve(), { once: true });
-    sheet.addEventListener(
-      "error",
-      () => {
-        sheet.remove();
-        menuSheet = undefined;
-        reject(new Error("The menu's stylesheet did not load."));
-      },
-      { once: true },
-    );
+    const started = performance.now();
+    const events = new AbortController();
+    const finish = () => {
+      events.abort();
+      retryStalledSheet = undefined;
+    };
+    const discard = () => {
+      finish();
+      sheet.remove();
+      retrySheet = true;
+      menuSheet = undefined;
+    };
+    // A stalled stylesheet may never emit load or error. Do not abandon a
+    // slow connection on a timer: only another explicit opening can retry.
+    retryStalledSheet = () => {
+      if (sheet.sheet || performance.now() - started < CHUNK_RETRY_TIMEOUT_MS) return;
+      if (!retryHref(homeMenuCssUrl)) return;
+      discard();
+      resolve(loadMenuSheet(false));
+    };
+    sheet.addEventListener("load", () => {
+      finish();
+      resolve(href);
+    }, { signal: events.signal });
+    sheet.addEventListener("error", () => {
+      discard();
+      reject(new Error("The menu's stylesheet did not load."));
+    }, { signal: events.signal });
   }));
 }
 
-const HomeSideMenuLayer = lazy(() =>
-  Promise.all([loadMenu(), loadMenuSheet()]).then(([{ SideMenuLayer }]) => ({
-    default: function HomeSideMenuLayer({
-      open,
-      onOpenChange,
-      onReady,
-    }: {
-      open: boolean;
-      onOpenChange: (open: boolean) => void;
-      onReady: () => void;
-    }) {
-      // The layer's own listeners (open input, edge swipe) are set in its
-      // effects, which run before this one.
-      useEffect(() => onReady(), [onReady]);
-      return (
-        <>
-          <link rel="stylesheet" href={homeMenuCssUrl} precedence="default" />
-          <SideMenuLayer open={open} onOpenChange={onOpenChange} />
-        </>
-      );
-    },
-  })),
-);
+function scheduleHomeMenu(start: () => void) {
+  const connection = (navigator as Navigator & {
+    connection?: Partial<EventTarget> & { saveData?: boolean; effectiveType?: string };
+  }).connection;
+  const allowed = () =>
+    !document.hidden && navigator.onLine !== false && !connection?.saveData &&
+    !["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
+  let cancel: (() => void) | undefined;
+  function run() {
+    cancel = undefined;
+    if (allowed()) start();
+  }
+  function schedule() {
+    if (cancel || !allowed()) return;
+    if (typeof window.requestIdleCallback === "function") {
+      const handle = window.requestIdleCallback(run, { timeout: 4000 });
+      cancel = () => window.cancelIdleCallback?.(handle);
+    } else {
+      const timer = window.setTimeout(run, 1500);
+      cancel = () => window.clearTimeout(timer);
+    }
+  }
+  schedule();
+  document.addEventListener("visibilitychange", schedule);
+  window.addEventListener("online", schedule);
+  connection?.addEventListener?.("change", schedule);
+  return () => {
+    cancel?.();
+    document.removeEventListener("visibilitychange", schedule);
+    window.removeEventListener("online", schedule);
+    connection?.removeEventListener?.("change", schedule);
+  };
+}
+
+// React may suspend while it adopts the preloaded stylesheet. Keep that
+// boundary around just the menu so the dashboard never hides or loses focus.
+function HomeMenuLayer({
+  menu: { module: { SideMenuLayer }, href },
+  open,
+  onOpenChange,
+  onReady,
+}: {
+  menu: LoadedMenu;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onReady: () => void;
+}) {
+  // SideMenuLayer installs its input listeners before this effect.
+  useEffect(onReady, [onReady]);
+  return (
+    <>
+      <link rel="stylesheet" href={href} precedence="default" />
+      <SideMenuLayer open={open} onOpenChange={onOpenChange} />
+    </>
+  );
+}
 
 // Held Enter or Escape acts once (world-chrome.tsx preventRepeatedMenuAction).
 function preventRepeatedMenuAction(event: KeyboardEvent<HTMLElement>) {
@@ -131,21 +229,44 @@ function useHomeSideMenu(): {
   layer: ReactNode;
 } {
   const [open, setOpen] = useState(false);
-  const [wanted, setWanted] = useState(false);
+  const [menu, setMenu] = useState<"idle" | "loading" | "failed" | LoadedMenu>("idle");
   const [ready, setReady] = useState(false);
-  const pending = useRef<MenuInput | null>(null);
+  const onReady = useCallback(() => setReady(true), []);
+  const [pending, setPending] = useState<MenuInput | null>(null);
+  const { prepare } = useLoadGate();
+
+  // A real open (including an edge swipe) arms the same entry observers as
+  // every other page. Never wait for the controller to display the menu.
+  useEffect(() => {
+    if (open) void prepare?.();
+  }, [open, prepare]);
 
   useEffect(() => {
-    if (wanted) return;
-    // After the dashboard's first paint, when the browser is idle.
-    const idle = window.requestIdleCallback;
-    if (typeof idle === "function") {
-      const handle = idle(() => setWanted(true), { timeout: 4000 });
-      return () => window.cancelIdleCallback?.(handle);
-    }
-    const timer = window.setTimeout(() => setWanted(true), 1500);
-    return () => window.clearTimeout(timer);
-  }, [wanted]);
+    if (menu !== "idle") return;
+    return scheduleHomeMenu(() => setMenu("loading"));
+  }, [menu]);
+
+  // React.lazy caches a rejection, even after the failed sheet was removed.
+  // Keep successful work, drop only the failed press and retry on the next
+  // activation. An idle failure must not start a background retry loop.
+  useEffect(() => {
+    if (menu !== "loading") return;
+    let active = true;
+    const pressed = pending !== null;
+    void Promise.all([loadMenu(pressed), loadMenuSheet(pressed)]).then(
+      ([module, href]) => {
+        if (active) setMenu({ module, href });
+      },
+      () => {
+        if (!active) return;
+        setPending(null);
+        setMenu("failed");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [menu, pending]);
 
   const deliver = useCallback((input: MenuInput) => {
     window.dispatchEvent(
@@ -163,25 +284,67 @@ function useHomeSideMenu(): {
         deliver(input);
         return;
       }
-      pending.current = input;
-      setWanted(true);
+      setPending(input);
+      setMenu((current) => typeof current === "string" ? "loading" : current);
     },
     [deliver, ready],
   );
 
-  const onReady = useCallback(() => setReady(true), []);
   useEffect(() => {
-    if (!ready) return;
-    const input = pending.current;
-    pending.current = null;
-    if (input?.opener.isConnected && !document.hidden) deliver(input);
-  }, [deliver, ready]);
+    if (!pending) return;
+    if (ready) {
+      setPending(null);
+      if (pending.opener.isConnected && !document.hidden) deliver(pending);
+      return;
+    }
+    // While the sheet loads, a new control or search can take over. Never
+    // cover it later with a menu the reader has already left.
+    const cancel = () => setPending(null);
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (!event.isTrusted || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      if (event.key === "Tab" || isQuickSearchShortcut(event) || (
+        event.key === "Escape" && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
+      )) cancel();
+    };
+    const onFocus = (event: FocusEvent) => {
+      // A tap on the artwork can focus the main landmark (tabIndex -1).
+      // WebKit can also focus that same landmark when tapping a real button.
+      if (event.target instanceof Element && event.target.id !== "command-deck-main" &&
+          !pending.opener.contains(event.target)) cancel();
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!event.isTrusted || event.defaultPrevented || event.button !== 0 ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          !(event.target instanceof Element)) return;
+      const control = event.target.closest('button, a[href], summary, input, select, textarea, [role="button"], [role="link"]');
+      if (control && control !== pending.opener &&
+          !control.closest(':disabled, [aria-disabled="true"], [inert]')) cancel();
+    };
+    const onVisibility = () => {
+      if (document.hidden) cancel();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    window.addEventListener("focusin", onFocus, { capture: true });
+    window.addEventListener("click", onClick, { capture: true });
+    document.addEventListener("deception-world:deck-poster-swipe", cancel);
+    window.addEventListener("popstate", cancel);
+    window.addEventListener("pagehide", cancel);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("keydown", onKey, { capture: true });
+      window.removeEventListener("focusin", onFocus, { capture: true });
+      window.removeEventListener("click", onClick, { capture: true });
+      document.removeEventListener("deception-world:deck-poster-swipe", cancel);
+      window.removeEventListener("popstate", cancel);
+      window.removeEventListener("pagehide", cancel);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [deliver, pending, ready]);
 
-  // A menu that cannot load leaves the dashboard as it is.
-  const layer = wanted ? (
+  const layer = typeof menu !== "string" ? (
     <OptionalPartBoundary>
       <Suspense fallback={null}>
-        <HomeSideMenuLayer open={open} onOpenChange={setOpen} onReady={onReady} />
+        <HomeMenuLayer menu={menu} open={open} onOpenChange={setOpen} onReady={onReady} />
       </Suspense>
     </OptionalPartBoundary>
   ) : null;
@@ -229,8 +392,7 @@ function HomeMenuTrigger({
   return (
     <button
       ref={triggerRef}
-      className="side-panel-trigger ios26-glass"
-      data-liquid-pointer="true"
+      className="side-panel-trigger dw-control-surface"
       type="button"
       aria-expanded={open}
       aria-controls="site-side-panel"
@@ -242,7 +404,6 @@ function HomeMenuTrigger({
         onActivate({ keyboard: event.detail === 0, opener: event.currentTarget });
       }}
     >
-      <span className="liquid-pointer-glow" aria-hidden="true" />
       <span className="side-panel-trigger-convergence" aria-hidden="true">
         <i />
         <i />

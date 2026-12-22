@@ -236,6 +236,28 @@ test("only a recent exact file and episode referrer can claim the scene", () => 
   );
 });
 
+test("a native scene visit carries just the guide candidate from its exact referrer", () => {
+  const source = "https://deception.invalid/world/ep/05?guide=chronology&extra=omit";
+  const scene = "ep-scene-04";
+  const destination =
+    "https://deception.invalid/world-map?node=event%3A05%3A3#wm-selected-record";
+  const visit = (from, referrer = from, to = destination) =>
+    readEpisodeSceneDocumentVisit(
+      pending({ source: from, destination: to, hash: scene }), to, referrer, "entry-a", now,
+    );
+  const plain = visit(source);
+  assert.deepEqual(plain?.origin, {
+    pathname: "/world/ep/05", hash: scene, guide: "chronology",
+  });
+  assert.equal(plain.sourceHasSceneHash, false);
+  assert.deepEqual(visit(source.replace("chronology", "%22chronology%22"))?.origin, plain.origin);
+  assert.equal(visit(`${source}#${scene}`, source).sourceHasSceneHash, true);
+  const duplicate = `${source}&guide=chronology`;
+  assert.deepEqual(visit(duplicate)?.origin, { pathname: "/world/ep/05", hash: scene });
+  assert.equal(visit(source, source.replace("&extra=omit", "")), undefined);
+  assert.equal(visit(source, source, destination.replace("#", "&guide=chronology#")), undefined);
+});
+
 test("the departing episode leaves the transfer intact, then the destination attaches it to its own history entry", () => {
   const storage = new Map([[EPISODE_SCENE_NATIVE_KEY, pending({ created: Date.now() })]]);
   class NativeHistory {

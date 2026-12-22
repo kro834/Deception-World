@@ -726,7 +726,7 @@ test("the panel's field is the paintings' own figure: every form's parts, ULTRA'
   // others' (what must change), away from the frame's edge.
   const paint = async (name) =>
     (
-      await sharp(`${root}public/rider-rexonance-${name}-20260923.webp`)
+      await sharp(`${root}public/rider-rexonance-${name}-20261221.webp`)
         .removeAlpha()
         .resize(W, H, { fit: "fill" })
         .raw()

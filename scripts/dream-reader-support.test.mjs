@@ -376,6 +376,50 @@ test("restoring settings and native fragment arrivals never scroll, open or over
   h.controller.dispose();
 });
 
+test("quick search cannot turn an old reading gesture into a bookmark at its destination", () => {
+  const h = setup();
+  h.fire("wheel", { isTrusted: true });
+  h.flush();
+  const { bookmark } = h.states.at(-1);
+  assert.deepEqual(bookmark, { caseNo: "5", paragraph: 5 });
+  // pushState changes the fragment, but does not dispatch hashchange.
+  h.paragraphs.forEach((p) => { p.getBoundingClientRect = () => ({ top: 930, bottom: 990 }); });
+  h.paragraphs[0].getBoundingClientRect = () => ({ top: 196, bottom: 474 });
+  h.env.location.hash = "#dream-case-5-paragraph-1";
+  h.fire("scroll");
+  h.flush();
+  assert.equal(h.writes.length, 1);
+  assert.deepEqual(h.states.at(-1).bookmark, bookmark);
+  h.fire("wheel", { isTrusted: true, target: { closest: () => ({}) } });
+  h.flush();
+  assert.equal(h.writes.length, 1, "scroll in a modal belongs to the modal");
+  h.fire("touchmove", { isTrusted: true });
+  h.fire("scroll");
+  h.flush();
+  assert.deepEqual(h.states.at(-1).bookmark, { caseNo: "5", paragraph: 1 });
+  h.controller.dispose();
+});
+
+test("selecting the same paragraph by pointer in quick search disarms the previous page gesture", () => {
+  const h = setup();
+  h.env.location.hash = "#dream-case-5-paragraph-1";
+  h.fire("wheel", { isTrusted: true });
+  h.flush();
+  const { bookmark } = h.states.at(-1);
+  assert.deepEqual(bookmark, { caseNo: "5", paragraph: 5 });
+  h.fire("click", {
+    button: 0,
+    target: { closest: (selector) => selector === "dialog[open]" ? {} : null },
+  });
+  h.paragraphs.forEach((p) => { p.getBoundingClientRect = () => ({ top: 930, bottom: 990 }); });
+  h.paragraphs[0].getBoundingClientRect = () => ({ top: 196, bottom: 474 });
+  h.fire("scroll");
+  h.flush();
+  assert.equal(h.writes.length, 1);
+  assert.deepEqual(h.states.at(-1).bookmark, bookmark);
+  h.controller.dispose();
+});
+
 test("a deliberate settled scroll saves only an actually visible open paragraph and avoids redundant state updates", () => {
   const h = setup();
   h.fire("wheel", { isTrusted: true });

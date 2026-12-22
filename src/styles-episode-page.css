@@ -225,6 +225,8 @@ main.manager-page.episode-page::before {
 .episode-page .ep-hero-copy {
   position: relative;
   z-index: 3;
+  min-width: 0;
+  container: ep-hero-copy / inline-size;
 }
 
 @media (max-width: 899px) {
@@ -280,7 +282,7 @@ main.manager-page.episode-page::before {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  margin: 0 0 16px;
+  max-width: 100%;
   padding: 6px 14px 6px 11px;
   border: 1px solid color-mix(in srgb, var(--ep-tone) 48%, rgb(255 255 255 / 28%));
   border-radius: 999px;
@@ -295,11 +297,14 @@ main.manager-page.episode-page::before {
   color: color-mix(in srgb, var(--ep-tone) 42%, #fdf2cf 58%);
   font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   text-transform: uppercase;
 }
 
 .episode-page .ep-kicker::before {
   content: "";
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -317,8 +322,16 @@ main.manager-page.episode-page::before {
   line-height: 1.04;
 }
 
+.episode-page .ep-hero-ident {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
 .episode-page .ep-hero-no {
   display: inline-flex;
+  flex: 1 0 max-content;
   align-items: center;
   gap: 14px;
   color: color-mix(in srgb, var(--ep-tone) 78%, var(--ep-gold) 22%);
@@ -346,6 +359,7 @@ main.manager-page.episode-page::before {
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.07;
+  text-wrap: balance;
   overflow-wrap: anywhere;
   background: linear-gradient(
     108deg,
@@ -387,7 +401,7 @@ main.manager-page.episode-page::before {
   line-height: 1.65;
 }
 
-.episode-page .ep-stage > span {
+.episode-page .ep-stage-label {
   display: inline-flex;
   align-items: center;
   padding: 2px 9px;
@@ -400,22 +414,34 @@ main.manager-page.episode-page::before {
   letter-spacing: 0.14em;
 }
 
+.episode-page .ep-stage-names {
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 /* Telemetry spec strip derived from the episode's own sections */
 .episode-page .ep-hero-specs {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
+  width: fit-content;
+  max-width: 100%;
   margin: 14px 0 0;
   padding: 0;
 }
 
 .episode-page .ep-hero-specs > div {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: baseline;
-  gap: 8px;
-  padding: 7px 13px;
+  gap: 2px 8px;
+  padding: 7px min(13px, 6%);
   border: 1px solid rgb(255 255 255 / 24%);
   border-radius: 10px;
+  overflow-wrap: anywhere;
   background: linear-gradient(180deg, rgb(18 24 38 / 86%), rgb(9 13 22 / 92%));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
 }
@@ -437,8 +463,9 @@ main.manager-page.episode-page::before {
 }
 
 .episode-page .ep-hero-steps {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
   margin-top: 22px;
   padding: 6px;
@@ -473,7 +500,8 @@ main.manager-page.episode-page::before {
 }
 
 .episode-page .ep-step-link {
-  padding-inline: 16px;
+  justify-content: center;
+  padding: 6px min(16px, 12%);
   border-color: rgb(255 255 255 / 22%);
   background: linear-gradient(
     180deg,
@@ -482,6 +510,34 @@ main.manager-page.episode-page::before {
   );
   font-size: 0.84rem;
   letter-spacing: 0.05em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* The hero copy is narrower than the viewport beside the art. Keep short
+   rows even there, and split four items evenly before a lone item wraps. */
+@container ep-hero-copy (max-width: 24rem) {
+  .episode-page .ep-hero-specs,
+  .episode-page .ep-hero-steps {
+    width: 100%;
+  }
+
+  .episode-page .ep-hero-specs > div {
+    column-gap: 4px;
+    padding-inline: 4px;
+  }
+
+  .episode-page :is(.ep-hero-specs, .ep-hero-steps):where(:has(> :nth-child(4))) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container ep-hero-copy (max-width: 13rem) {
+  .episode-page :is(.ep-hero-specs, .ep-hero-steps) {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .episode-page .ep-next-link {
@@ -1278,14 +1334,19 @@ main.manager-page.episode-page::before {
   }
 }
 
-.episode-page .ep-gallery .ep-glimpse-stage[data-preview]::before {
+.episode-page .ep-glimpse-stage[data-preview]::before {
   content: "";
   grid-area: 1 / 1 / 2 / 2;
   background: var(--ep-preview) center / contain no-repeat;
   pointer-events: none;
 }
 
-.episode-page .ep-gallery .ep-glimpse-stage[data-preview] > img {
+.episode-page .ep-next .ep-glimpse-stage[data-preview]::before {
+  background-position: var(--ep-preview-position, center);
+  background-size: cover;
+}
+
+.episode-page .ep-glimpse-stage[data-preview] > img {
   grid-area: 1 / 1 / 2 / 2;
   opacity: 0;
 }
@@ -1474,6 +1535,10 @@ main.manager-page.episode-page::before {
     height: 100%;
     aspect-ratio: auto;
     object-fit: contain;
+  }
+
+  .episode-page .ep-next .ep-glimpse-stage[data-preview]::before {
+    background-size: contain;
   }
 
   .episode-page .ep-glimpse:not(.is-placeholder) .ep-glimpse-caption {

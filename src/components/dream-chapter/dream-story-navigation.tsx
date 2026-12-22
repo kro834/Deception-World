@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { AnyRouter } from "@tanstack/react-router";
 import { mountDreamChapterNavigation } from "@/lib/dream-chapter-navigation.js";
 import {
@@ -251,16 +251,25 @@ export function DreamStoryIndex({ router }: { router: AnyRouter }) {
   const [previewCase, setPreviewCase] = useState<string | null>(null);
   const currentChapter = location.current;
 
-  useEffect(() => {
-    if (currentChapter !== null) setPreviewCase(null);
-  }, [currentChapter]);
-
   const syncedCase = previewCase ?? currentChapter ?? reader.bookmark?.caseNo ?? null;
   const guideNo = guideChoice ?? syncedCase ?? "0";
   const guideCase = DREAM_CASES.find((episode) => episode.no === guideNo) ?? DREAM_CASES[0];
   useLayoutEffect(
     () =>
-      mountDreamChapterNavigation(navRef.current?.closest(".dream-page"), setLocation, window, router),
+      mountDreamChapterNavigation(
+        navRef.current?.closest(".dream-page"),
+        (next: typeof location, landed: boolean) => {
+          setLocation(next);
+          // Selecting the current chapter again keeps the same hash. An
+          // unrelated disclosure toggle must leave a manual preview alone.
+          if (landed) {
+            setPreviewCase(null);
+            setGuideChoice(null);
+          }
+        },
+        window,
+        router,
+      ),
     [router],
   );
   const toggleAllCases = (nextOpen: boolean) => {
@@ -475,7 +484,9 @@ export function DreamStoryNavigation({ no }: { no: string }) {
             <span>{next.title} →</span>
           </a>
         ) : (
-          <span aria-hidden="true" />
+          <a href="#posters">
+            <span>絵看板を見る <span aria-hidden="true">↗</span></span>
+          </a>
         )}
       </nav>
     </div>

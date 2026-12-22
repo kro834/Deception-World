@@ -18,169 +18,101 @@ const browser =
             : [],
       });
 
-async function exercise(width, scenario) {
-  const mobile = width === 390;
+// A previous installation may reopen with either appearance saved. Ignore
+// both keys without reading, deleting or synchronising the user's preferences.
+async function exercise(width, variant) {
+  const mobile = width <= 390;
   const context = await browser.newContext({
-    viewport: { width, height: mobile ? 844 : 800 },
+    viewport: { width, height: mobile ? 844 : 900 },
     hasTouch: mobile,
     reducedMotion: "reduce",
-    serviceWorkers: "block",
   });
-  const page = await context.newPage();
-  const act = (locator) => (mobile ? locator.tap() : locator.press("Space"));
-  const toggle = page.getByRole("switch", { name: /ボタン：リキッドグラス/ });
-  const saved = ["saved", "saved-all", "saved-timeout", "saved-healthy"].includes(scenario);
-  let mode = ["cancel", "cancel-retry", "timeout", "saved-timeout"].includes(scenario)
-    ? "hold"
-    : "fail";
-  let requests = 0;
-  let unblock;
-  const gate = new Promise((resolve) => {
-    unblock = resolve;
-  });
-  if (scenario === "saved-healthy") mode = "healthy";
-  if (saved)
-    await page.addInitScript(() => {
-      if (window !== top) return;
-      localStorage.setItem("dw-button-style", "liquid");
-      new MutationObserver(() => {
-        if (document.documentElement?.dataset.buttonStyleLoad === "error") {
-          performance.mark("optional-glass-failed");
-        }
-      }).observe(document, {
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["data-button-style-load"],
-      });
-    });
-  await context.route("**/*", async (route) => {
-    const r = route.request();
-    const url = new URL(r.url());
-    if (url.origin !== base.origin || !["GET", "HEAD"].includes(r.method())) return route.abort();
-    if (/\/styles-liquid-glass[^/]*\.css$/.test(url.pathname)) {
-      requests++;
-      if (
-        ["all", "saved-all"].includes(scenario) ||
-        url.pathname.includes("styles-liquid-glass-controls-")
-      ) {
-        if (mode === "fail") return route.abort();
-        if (mode === "hold") await gate;
-      }
-    }
-    return route.continue().catch(() => {});
-  });
-  const status = async (expected) => {
-    await page.waitForFunction((needed) => {
-      const r = document.documentElement;
-      return (r.dataset.buttonStyleLoad || r.dataset.buttonStyle || "default") === needed;
-    }, expected);
-    await toggle
-      .locator("small")
-      .filter({
-        hasText:
-          expected === "error" ? "再試行" : expected === "pending" ? "取消" : "ガラス風の質感",
-      })
-      .waitFor();
-    assert.equal(await toggle.getAttribute("aria-checked"), String(expected === "liquid"));
-    const [applied, count] = await page.evaluate(() => [
-      document.documentElement.dataset.buttonStyle,
-      [...document.querySelectorAll("link[data-liquid-glass-sheet]")].filter((l) => l.sheet).length,
-    ]);
-    if (expected === "liquid") {
-      assert.equal(count, 3);
-      assert.equal(applied, "liquid");
-    } else assert.notEqual(applied, "liquid");
-  };
+  const retired = [];
+  const errors = [];
   try {
-    await page.goto(new URL("/world", base).href, { waitUntil: "domcontentloaded" });
-    if (scenario === "saved-timeout") {
-      // The optional response remains stalled while the fallback document paints.
-      await page.waitForFunction(
-        () => document.documentElement.dataset.buttonStyleLoad === "error",
-      );
-      if (process.env.BROWSER !== "webkit") {
-        await page.waitForFunction(
-          () => performance.getEntriesByName("first-contentful-paint").length,
-        );
-        const marks = await page.evaluate(() => [
-          performance.getEntriesByName("first-contentful-paint")[0].startTime,
-          performance.getEntriesByName("optional-glass-failed")[0].startTime,
-        ]);
-        assert.ok(
-          marks[0] < marks[1],
-          "ordinary content must paint before optional CSS times out: " + marks,
-        );
-        console.log(width, "FCP, CSS timeout (ms)", marks.map(Math.round));
+    await context.route("**/*", (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (/liquid-glass|glass-chrome|dream-poster-refraction|dream-liquid-optics|button-style/.test(url.pathname)) {
+        retired.push(url.pathname);
+        return route.abort();
       }
-      unblock();
-    }
-    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-loading"));
+      return url.origin === base.origin && ["GET", "HEAD"].includes(request.method())
+        ? route.continue() : route.abort();
+    });
+    await context.addInitScript(({ origin, saved }) => {
+      if (location.origin !== origin) return;
+      const keys = ["dw-button-style", "dw-glass-variant"];
+      if (saved) {
+        localStorage.setItem(keys[0], "liquid");
+        localStorage.setItem(keys[1], saved);
+      }
+      window.obsoletePreferences = [];
+      for (const method of ["getItem", "setItem", "removeItem"]) {
+        const original = Storage.prototype[method];
+        Storage.prototype[method] = function (key, ...values) {
+          if (keys.includes(key)) window.obsoletePreferences.push([method, key]);
+          return original.call(this, key, ...values);
+        };
+      }
+    }, { origin: base.origin, saved: variant });
+    const page = await context.newPage();
+    page.on("pageerror", (e) => errors.push(e.message));
+    const menu = page.locator("#site-side-panel");
+    const quality = menu.getByRole("group", { name: "描画品質" });
     const opener = page.getByRole("button", { name: "メニューを開く", exact: true });
-    if (mobile) await opener.tap();
-    else await opener.press("Enter");
-    await page
-      .getByRole("dialog", { name: "サイトメニュー" })
-      .locator("#command-atlas-tab-system")
-      .click();
-    if (scenario === "saved-healthy") {
-      await status("liquid");
-      await act(toggle);
-      await status("default");
-      console.log(width, scenario, "PASS");
-      return;
+    const verifyAbsent = async () => {
+      assert.equal(await page.locator([
+        "[data-button-style]", "[data-button-style-load]", "[data-glass-variant]",
+        "[data-glass-ready]", "[data-glass-lens]", "[data-liquid-lens]",
+        "[data-liquid-glass-sheet]", ".liquid-pointer-glow", ".liquid-glass-defs",
+        ".glass-spec", ".dream-poster-optics", ".liquid-refraction-canvas",
+        ".ios-slide-open-lens", ".side-panel-glass-variant",
+      ].join(",")).count(), 0);
+      assert.equal(await menu.getByText(/リキッドグラス|ガラスの見え方/).count(), 0);
+      assert.deepEqual(await page.evaluate(() => ({
+        keys: window.obsoletePreferences, loader: "__dwLiquidGlassSheets" in window,
+      })), { keys: [], loader: false });
+      assert.deepEqual(retired, []);
+      assert.deepEqual(errors, []);
+    };
+    await page.goto(new URL("/world", base).href, { waitUntil: "domcontentloaded" });
+    for (const phase of ["open", "reload"]) {
+      if (phase === "reload") await page.reload({ waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => !document.documentElement.hasAttribute("data-loading"));
+      if (mobile) await opener.tap();
+      else await opener.press("Enter");
+      await menu.locator("#command-atlas-tab-system").click();
+      await quality.waitFor();
+      const high = quality.getByRole("button", { name: "高品質", exact: true });
+      assert.equal(await high.getAttribute("aria-pressed"), "true");
+      assert.equal(await quality.getByRole("button").count(), 2);
+      await high.focus();
+      await page.evaluate(() => {
+        for (const [key, newValue] of [["dw-button-style", "liquid"], ["dw-glass-variant", "tinted"]]) {
+          dispatchEvent(new StorageEvent("storage", { key, newValue, storageArea: localStorage }));
+        }
+        dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      });
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await verifyAbsent();
+      assert.ok(await high.evaluate((el) => document.activeElement === el), "no focus handoff to a removed switch");
+      await page.keyboard.press("Escape");
+      await menu.waitFor({ state: "hidden" });
     }
-    if (!saved) {
-      await status("default");
-      assert.equal(requests, 0, "no optional requests without opt-in");
-      await act(toggle);
-    }
-    if (scenario === "cancel" || scenario === "cancel-retry") {
-      await status("pending");
-      if (scenario === "cancel-retry") await page.waitForTimeout(100);
-      await act(toggle);
-      await status("default");
-      assert.equal(await page.evaluate(() => localStorage.getItem("dw-button-style")), null);
-      if (scenario === "cancel-retry") {
-        // Cross the old request's 4s deadline, not the new request's.
-        await page.waitForTimeout(2100);
-        await act(toggle);
-        await status("pending");
-        await page.waitForTimeout(2000);
-        await status("pending");
-      }
-      unblock();
-    } else {
-      await status("error");
-      assert.equal(await page.evaluate(() => localStorage.getItem("dw-button-style")), "liquid");
-      unblock();
-    }
-    mode = "healthy";
-    if (scenario !== "cancel-retry") await act(toggle);
-    await status("liquid");
-    await act(toggle);
-    await status("default");
-    console.log(width, scenario, "PASS");
+    await page.goto(new URL("/dream-chapter", base).href, { waitUntil: "domcontentloaded" });
+    await page.locator(".dream-poster-controls").first().waitFor({ state: "attached" });
+    await page.locator(".dream-poster-controls").first().scrollIntoViewIfNeeded();
+    await verifyAbsent();
+    console.log("PASS", width, variant ?? "fresh", "no retired controls, scripts, sheets, storage access or focus changes");
   } finally {
-    unblock();
     await context.close();
   }
 }
 
 try {
-  for (const width of [390, 1280])
-    for (const scenario of [
-      "all",
-      "partial",
-      "saved",
-      "saved-all",
-      "saved-healthy",
-      "cancel",
-      "cancel-retry",
-      "timeout",
-      "saved-timeout",
-    ])
-      if (!process.env.GLASS_CASES || process.env.GLASS_CASES.split(",").includes(scenario))
-        await exercise(width, scenario);
+  for (const [width, variant] of [[320, "tinted"], [390, "clear"], [1280, "tinted"], [1280, null]])
+    await exercise(width, variant);
 } finally {
   await browser.close();
 }

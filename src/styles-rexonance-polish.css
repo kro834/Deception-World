@@ -19,7 +19,7 @@
 
 /* The shared frosted rail uses an !important surface paint. Match its
    specificity here so the selected stage can supply the lens edge. Optical rim and specular gradients. */
-html body .rxs-page.rxs-rexonance-page .rxs-stage-tabs.liquid-swipe-tabs .liquid-selection-surface {
+html body .rxs-page.rxs-rexonance-page .rxs-stage-tabs.liquid-swipe-tabs .rail-indicator-fill {
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--rxs-control-accent) 24%, transparent),

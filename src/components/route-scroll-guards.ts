@@ -1,5 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useElementScrollRestoration, useRouter, useRouterState } from "@tanstack/react-router";
+import {
+  useElementScrollRestoration,
+  useRouter,
+  useRouterState,
+  type RegisteredRouter,
+} from "@tanstack/react-router";
 import { settleArrivalsOnScroll } from "@/lib/dossier-arrival-follow";
 import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { isScrollIntent, scheduleDossierFrame, SCROLL_KEYS } from "@/lib/dossier-anchor-frame";
@@ -71,6 +76,17 @@ function holdRouteScrollMotion() {
   };
 }
 
+// Assistive activation can reach the skip link without a key or pointer event.
+// Its handler keeps the URL, so neither pending scroll sees a location change.
+function watchSkipActivation(stop: () => void) {
+  const onClick = (event: MouseEvent) => {
+    if (!event.isTrusted || event.defaultPrevented) return;
+    if (event.target instanceof Element && event.target.closest("a.dw-skip-link")) stop();
+  };
+  document.addEventListener("click", onClick, true);
+  return () => document.removeEventListener("click", onClick, true);
+}
+
 // The dossier button is a more precise landmark than the top of the roster.
 function returningToRiderControl(hash?: string) {
   return (
@@ -120,9 +136,20 @@ function hashLayoutPending(hash: string) {
     const shell = routeHashTarget(hash)?.closest<HTMLElement>(".site-shell");
     return !shell?.style.getPropertyValue("--film-topbar-height");
   }
+  if (pathname === "/dream-chapter" && (hash === "cases" || hash === "dream-chapter-index")) {
+    // Both the story entrance and the chapter index move as the preceding
+    // sections and fonts settle. Neither target belongs to a chapter fold.
+    const target = routeHashTarget(hash);
+    return (
+      !target ||
+      document.documentElement.dataset.worldPageVisible === undefined ||
+      target.closest<HTMLElement>("#cases")?.style.contentVisibility === "visible" ||
+      document.fonts?.status === "loading"
+    );
+  }
   if (
     pathname === "/dream-chapter" &&
-    (/^dream-case-[0-5]$/.test(hash) || parseDreamReaderHash(`#${hash}`))
+    (/^dream-case-[0-6]$/.test(hash) || parseDreamReaderHash(`#${hash}`))
   ) {
     // The open chapter and the saved bookmark above it mount together.
     const target = routeHashTarget(hash);
@@ -294,7 +321,7 @@ function reloadPosition(saved: { scrollX: number; scrollY: number } | undefined)
       pathname === "/library" && (hash === "#inquiry" || hash === "#library-browser");
     const dreamSection =
       pathname === "/dream-chapter" &&
-      (/^#(?:cases|dream-chapter-index|dream-case-[0-5])$/.test(hash) || parseDreamReaderHash(hash));
+      (/^#(?:cases|dream-chapter-index|dream-case-[0-6])$/.test(hash) || parseDreamReaderHash(hash));
     if (!worldSection && !dossierSection && !librarySection && !dreamSection) return null;
   } else if (saved.scrollY <= 0) return null;
   // Capture the entry with its offset. A fragment or query can change the URL
@@ -331,6 +358,7 @@ function restoreReloadPosition(
   const stop = () => {
     if (done) return;
     done = true;
+    stopWatchingSkip();
     releaseShelf?.();
     if (frame) window.cancelAnimationFrame(frame);
     frame = 0;
@@ -372,6 +400,7 @@ function restoreReloadPosition(
     if (library) releaseShelf ??= holdRouteScrollMotion();
     frame = window.requestAnimationFrame(tick);
   };
+  const stopWatchingSkip = watchSkipActivation(stop);
   window.addEventListener("pagehide", stop);
   document.addEventListener("pointerdown", readerTookOver, true);
   document.addEventListener("touchmove", readerTookOver, { capture: true, passive: true });
@@ -381,14 +410,110 @@ function restoreReloadPosition(
   return stop;
 }
 
+// A BFCache return skips both the initial mount and the router's usual render.
+// Safari can resume a fully laid out document at zero. Keep one offset in
+// memory for this trip only, leaving regular traversals and inner panes alone.
+function watchCachedReading(router: RegisteredRouter, pathname: string) {
+  const root = document.documentElement;
+  const readable = () => {
+    if (
+      window.location.pathname !== pathname ||
+      (window.visualViewport?.scale ?? 1) !== 1 ||
+      root.style.overflow === "hidden" ||
+      document.body.style.position === "fixed" ||
+      root.matches(
+        "[data-loading],[data-route-cover],[data-side-menu-open],[data-dialog-open],[data-rail-lock]",
+      ) ||
+      document.querySelector("dialog[open]")
+    )
+      return false;
+    if (pathname === "/world") return true;
+    const panel = document.querySelector('.wm-workspace[data-view="timeline"] > .wm-timeline');
+    return panel && window.getComputedStyle(panel).overflowY === "visible";
+  };
+
+  let cancel: (() => void) | undefined;
+  function leave(event: PageTransitionEvent) {
+    cancel?.();
+    if (!event.persisted || window.scrollY <= 2) return;
+    const { __TSR_key: key, __TSR_index: index } = window.history.state ?? {};
+    const { href } = window.location;
+    const width = window.innerWidth;
+    const y = window.scrollY;
+    const sameVisit = () =>
+      window.location.href === href &&
+      window.history.state?.__TSR_key === key &&
+      window.history.state.__TSR_index === index &&
+      router.history.location.state.__TSR_key === key &&
+      router.state.resolvedLocation?.state.__TSR_key === key;
+    if (!key || !sameVisit() || !readable()) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    let frame = 0;
+    const offRender = router.subscribe("onRendered", stop);
+    const offHistory = router.history.subscribe(({ action, location }) => {
+      // A resumed document can also receive a pop for the very same entry.
+      if (
+        action.type === "PUSH" ||
+        action.type === "REPLACE" ||
+        location.state.__TSR_key !== key ||
+        !sameVisit()
+      )
+        stop();
+    });
+    function stop() {
+      controller.abort();
+      offHistory();
+      offRender();
+      if (frame) window.cancelAnimationFrame(frame);
+      cancel = undefined;
+    }
+    cancel = stop;
+    function resume(show: PageTransitionEvent) {
+      if (!show.persisted || !sameVisit()) return stop();
+      for (const name of ["pointerdown", "touchstart", "touchmove", "wheel", "keydown", "click"])
+        window.addEventListener(name, stop, { signal, passive: true, capture: true });
+      // Give native restoration first refusal. Do not chase a later change.
+      frame = window.requestAnimationFrame(() => {
+        if (signal.aborted) return;
+        stop();
+        if (
+          window.scrollY === 0 &&
+          !document.hidden &&
+          window.innerWidth === width &&
+          sameVisit() &&
+          readable() &&
+          // A later pagehide handler can retire an off-screen rider opener.
+          // Only the ticket still valid at this frame owns the position.
+          readRiderReturn()?.viewportFraction == null &&
+          root.scrollHeight - window.innerHeight >= y - 1
+        )
+          window.scrollTo({ top: y, left: window.scrollX, behavior: "instant" });
+      });
+    }
+    window.addEventListener("pageshow", resume, { signal, once: true });
+  }
+  window.addEventListener("pagehide", leave);
+  return () => {
+    cancel?.();
+    window.removeEventListener("pagehide", leave);
+  };
+}
+
 export function AppGuards() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useEffect(() => {
     document.addEventListener("pointerdown", notePress, true);
     document.addEventListener("keydown", notePress, true);
+    // Direct links can start settling before the optional controller mounts.
+    // A frozen page must not resume that jump when restored from history.
+    window.addEventListener("pagehide", cancelHashAlignment);
     return () => {
       document.removeEventListener("pointerdown", notePress, true);
       document.removeEventListener("keydown", notePress, true);
+      window.removeEventListener("pagehide", cancelHashAlignment);
+      cancelHashAlignment();
     };
   }, []);
   // The first hash landing and AppGuards must agree on who owns the viewport.
@@ -403,6 +528,11 @@ export function AppGuards() {
   const router = useRouter();
   const historyTraversal = useRef(false);
   const [sameSectionVisit, setSameSectionVisit] = useState(0);
+
+  useEffect(() => {
+    if (pathname === "/world" || pathname === "/world-map")
+      return watchCachedReading(router, pathname);
+  }, [router, pathname]);
 
   // A deep link opened from outside the site (/world#manager-archive in a new
   // tab) lands like one followed inside it: in one jump, flush under the
@@ -482,6 +612,8 @@ export function AppGuards() {
       // A native in-page link (href="#top") also arrives as a pop, but its
       // entry has no router state; only Back/Forward returns to a keyed one.
       historyTraversal.current = pop && !repeated && window.history.state?.__TSR_key != null;
+      // Two different entries can have the same URL and different offsets.
+      if (historyTraversal.current) cancelHashAlignment();
       if (historyTraversal.current && location.pathname === "/world") {
         retireUnrelatedRiderReturn(previousLocation.pathname, previousLocation.state.worldRiderReturn);
       }
@@ -615,6 +747,7 @@ export function AppGuards() {
     const stopResetting = () => {
       if (stopped) return;
       stopped = true;
+      stopWatchingSkip();
       if (firstFrame) window.cancelAnimationFrame(firstFrame);
       if (finalFrame) window.cancelAnimationFrame(finalFrame);
       if (viewportFrame) window.cancelAnimationFrame(viewportFrame);
@@ -647,6 +780,7 @@ export function AppGuards() {
     // The router snapshots the outgoing world's position before this layout
     // effect runs. Keep smooth scrolling disabled until its delayed restoration
     // has settled, otherwise the outgoing world visibly races toward the top.
+    const stopWatchingSkip = watchSkipActivation(stopResetting);
     resetDetailScroll();
     if (stopped) return releaseRestoring;
     document.addEventListener("pointerdown", noteInteraction, true);

@@ -5,7 +5,7 @@
    Measurement stays out of the page's way: one rAF loop that only pushes the
    frame delta into arrays, text written with textContent every 500 ms, no
    backdrop-filter, one tiny DPR-1 sparkline canvas. The panel lives in a shadow
-   root so page CSS and the document-level hooks (liquid glass, press feedback)
+   root so page CSS and the document-level hooks (press feedback)
    neither style nor target it. */
 
 type RouteStat = {
@@ -171,13 +171,10 @@ export function mountPerfHud(): void {
   const rm = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   const ua = shortUa();
   function contextText(): string {
-    const root = document.documentElement;
-    const liquid = root.getAttribute("data-button-style") === "liquid";
-    const variant = root.getAttribute("data-glass-variant") ?? "clear";
     return (
       `${location.pathname} ${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio}x ` +
       `${navigator.hardwareConcurrency ?? "?"}core ${ua} ` +
-      `glass:${liquid ? `on(${variant})` : "off"} motion:${rm?.matches ? "reduce" : "full"} ` +
+      `motion:${rm?.matches ? "reduce" : "full"} ` +
       `${document.visibilityState}`
     );
   }
@@ -212,8 +209,6 @@ export function mountPerfHud(): void {
   function buildReport(): string {
     const w = windowSnap();
     const all = [...routes, { ...freeze(cur) }];
-    const root = document.documentElement;
-    const liquid = root.getAttribute("data-button-style") === "liquid";
     const lines = [
       "Deception World perf report",
       `日時: ${new Date().toISOString()}`,
@@ -222,7 +217,7 @@ export function mountPerfHud(): void {
       `端末: ${ua}`,
       `UA: ${navigator.userAgent}`,
       `画面: ${window.innerWidth}x${window.innerHeight} DPR ${window.devicePixelRatio} cores ${navigator.hardwareConcurrency ?? "?"}`,
-      `ガラス: ${liquid ? `on (${root.getAttribute("data-glass-variant") ?? "clear"})` : "off"}  低減モーション: ${rm?.matches ? "on" : "off"}  表示: ${document.visibilityState}`,
+      `低減モーション: ${rm?.matches ? "on" : "off"}  表示: ${document.visibilityState}`,
       "",
       "[全体]",
       `FPS 現在 ${f1(curFps)} / 5秒平均 ${f1(w.fps5)}`,

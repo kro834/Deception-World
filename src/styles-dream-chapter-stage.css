@@ -784,6 +784,7 @@
 
 .dream-page .dream-chapter-stage-chapters button {
   position: relative;
+  scroll-margin-block-start: calc(var(--dream-nav-offset, 106px) + 16px);
   display: flex;
   flex-direction: column;
   align-items: center;

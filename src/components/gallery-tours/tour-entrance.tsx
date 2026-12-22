@@ -1,7 +1,15 @@
 import type { CSSProperties } from "react";
-import { GALLERY_TOURS, getTourArtwork, getTourStopIndex } from "./tour-data";
+import { GALLERY_TOURS, getTourArtwork, getTourStopIndex, tourFrameSources } from "./tour-data";
 import type { TourProgress } from "./tour-progress";
 import { QuoteExhibition } from "./quote-exhibition";
+
+// Keep the regular gallery image as the fallback, including a failed
+// server-rendered selection whose error event arrived before hydration.
+function restoreGalleryPrint(image: HTMLImageElement | null) {
+  if (image?.isConnected && image.complete && !image.naturalWidth && image.srcset) {
+    image.removeAttribute("srcset");
+  }
+}
 
 type GalleryTourEntranceProps = {
   progress: TourProgress;
@@ -99,10 +107,14 @@ export function GalleryTourEntrance({
             <i className="gallery-tour-ring-halo ring-halo ring-bounce" aria-hidden="true" />
             <div className="gallery-tour-opening-frame">
               <div className="gallery-tour-opening-mat">
+                {/* WebKit can fetch the saved work against the default mat's
+                    previous sizes if both responsive sets reuse one image. */}
                 <img
+                  key={openingArtwork.id}
+                  {...tourFrameSources(openingArtwork, openingWorkId)}
                   src={openingArtwork.medium}
-                  srcSet={openingArtwork.srcSet}
-                  sizes="(max-width: 800px) calc(100vw - 40px), 48vw"
+                  ref={restoreGalleryPrint}
+                  onError={(event) => restoreGalleryPrint(event.currentTarget)}
                   width={openingArtwork.width}
                   height={openingArtwork.height}
                   alt={openingArtwork.alt}
@@ -200,13 +212,16 @@ export function GalleryTourEntrance({
                     <figure className="gallery-tour-course-mat">
                       <img
                         className="gallery-tour-course-cover"
+                        {...tourFrameSources(artwork, openingWorkId)}
                         src={artwork.medium}
-                        srcSet={artwork.srcSet}
-                        sizes="(max-width: 760px) calc(100vw - 48px), 43vw"
+                        ref={restoreGalleryPrint}
+                        onError={(event) => restoreGalleryPrint(event.currentTarget)}
                         width={artwork.width}
                         height={artwork.height}
                         alt={artwork.alt}
-                        loading="lazy"
+                        // Join the opening request while it is in flight. A deferred
+                        // copy of the same print can require a second transfer in WebKit.
+                        loading={artwork.id === openingWorkId ? "eager" : "lazy"}
                         decoding="async"
                       />
                       <figcaption>{artwork.title}</figcaption>

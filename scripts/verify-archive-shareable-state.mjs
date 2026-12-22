@@ -42,9 +42,10 @@ async function checkOpeningChip(frame, expected) {
   // Measure in place. The rail can be below the fold and the tier can be
   // wider than the rail, so neither document visibility nor tier bounds work.
   await frame.waitForLoadState("domcontentloaded");
-  const opening = await frame.evaluate(async () => {
+  const position = (afterFonts) => frame.evaluate(async (ready) => {
     // The bridge settles on a timer after the controllers' DOMContentLoaded.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    if (ready) await document.fonts.ready;
+    else await new Promise((resolve) => setTimeout(resolve, 0));
     const chip = document.querySelector('.form-chip[aria-checked="true"]');
     const rail = chip.closest(".progression");
     const rect = chip.getBoundingClientRect();
@@ -60,8 +61,10 @@ async function checkOpeningChip(frame, expected) {
       active: document.activeElement?.tagName,
       scroll: [window.scrollX, window.scrollY],
     };
-  });
-  assert.deepEqual(opening, { form: expected, inRail: true, active: "BODY", scroll: [0, 0] });
+  }, afterFonts);
+  const visible = { form: expected, inRail: true, active: "BODY", scroll: [0, 0] };
+  assert.deepEqual(await position(false), visible, `${expected} on first display`);
+  assert.deepEqual(await position(true), visible, `${expected} after the tier labels settle`);
 }
 
 async function waitForSearch(page, expected) {

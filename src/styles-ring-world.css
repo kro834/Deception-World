@@ -118,7 +118,7 @@ html[data-family="world"] body .rider-console .rider-tabs > button > i {
       0 36px 76px -26px rgb(0 0 0 / 0.92);
   }
 
-  html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(
+  html[data-family="world"]:root:not(#r):not(#r):not(#r):not(#r):not(
       #r
     )
     body
@@ -134,14 +134,14 @@ html[data-family="world"] body .rider-console .rider-tabs > button > i {
       inset 0 1px 0 rgb(232 248 255 / 0.14) !important;
   }
 
-  html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(
+  html[data-family="world"]:root:not(#r):not(#r):not(#r):not(#r):not(
       #r
     )
     body
     main.site-shell
     #riders
     .rider-tabs
-    .liquid-selection-surface {
+    .rail-indicator-fill {
     border-color: rgb(168 228 255 / 0.44) !important;
     background:
       radial-gradient(110% 90% at 14% 0%, rgb(122 232 255 / 0.22), transparent 62%),
@@ -153,7 +153,7 @@ html[data-family="world"] body .rider-console .rider-tabs > button > i {
       0 0 22px -6px rgb(122 232 255 / 0.28) !important;
   }
 
-  html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(
+  html[data-family="world"]:root:not(#r):not(#r):not(#r):not(#r):not(
       #r
     )
     body
@@ -191,7 +191,7 @@ html[data-family="world"] body .rider-console .rider-tabs > button > i {
       0 1px 4px rgb(0 0 0 / 0.84);
   }
 
-  html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(
+  html[data-family="world"]:root:not(#r):not(#r):not(#r):not(#r):not(
       #r
     )
     body
@@ -204,7 +204,7 @@ html[data-family="world"] body .rider-console .rider-tabs > button > i {
     text-shadow: 0 0 12px color-mix(in srgb, var(--tab-tone, #7ae8ff) 64%, transparent);
   }
 
-  html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(
+  html[data-family="world"]:root:not(#r):not(#r):not(#r):not(#r):not(
       #r
     )
     body
@@ -719,7 +719,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
       0 0 56px -18px rgb(168 104 255 / 0.34);
   }
 
-  html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(
+  html[data-family="world"]:root:not(#r):not(#r):not(#r):not(#r):not(
       #r
     )
     body
@@ -735,14 +735,14 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
       inset 0 1px 0 rgb(255 244 224 / 0.14) !important;
   }
 
-  html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(
+  html[data-family="world"]:root:not(#r):not(#r):not(#r):not(#r):not(
       #r
     )
     body
     main.site-shell
     #manager-archive
     .manager-archive-tabs
-    .liquid-selection-surface {
+    .rail-indicator-fill {
     border-color: rgb(240 207 134 / 0.72) !important;
     background:
       radial-gradient(120% 100% at 20% 0%, rgb(240 207 134 / 0.26), transparent 62%),
@@ -754,7 +754,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
       0 0 22px -6px rgb(240 207 134 / 0.38) !important;
   }
 
-  html[data-family="world"]:not([data-button-style="liquid"]):not(#r):not(#r):not(#r):not(#r):not(
+  html[data-family="world"]:root:not(#r):not(#r):not(#r):not(#r):not(
       #r
     )
     body
@@ -1847,7 +1847,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
   main.site-shell
   :is(.manager-archive-tabs, .world-column-tabs)
-  :is(.liquid-rail-surface, .liquid-selection-lens, .liquid-selection-surface, button) {
+  :is(.rail-track-fill, .rail-indicator, .rail-indicator-fill, button) {
   border-radius: 20px;
 }
 

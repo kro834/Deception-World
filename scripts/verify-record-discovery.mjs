@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
-// 2026-11-23: the menu is an orbital dial; a row is shown once its region is chosen.
-import { showMenuRow } from "./verify-menu-region.mjs";
 
 // Read-only against the server. Personal bookmark changes use an isolated
 // browser context only; this never posts an image or edits a public title.
@@ -89,6 +87,26 @@ const shot = async (page, name) => {
   await page.screenshot({ path: `${out}/${name}.png` });
 };
 
+// The link creates a new list entry. A later Forward reaches that *same*
+// entry, even though its index is higher than the record's.
+async function checkReadingHistory(page, kind, cardId) {
+  const source = page.url();
+  const key = await page.evaluate(() => history.state.__TSR_key);
+  for (let visit = 0; visit < 2; visit++) {
+    await page.goBack();
+    await page.waitForURL("**/managers/zeus**");
+    await settled(page);
+    const link = page.locator(`.record-return-navigation[data-return-source="${kind}"] a`);
+    await link.waitFor({ state: "visible" });
+    assert.equal(new URL(await link.getAttribute("href"), page.url()).hash, `#${cardId}`);
+    await page.goForward();
+    await page.waitForURL(source);
+    await settled(page);
+    assert.equal(await page.evaluate(() => history.state.__TSR_key), key);
+    await page.waitForFunction((id) => document.activeElement?.id === id, cardId);
+  }
+}
+
 try {
   for (const viewport of [
     { width: 390, height: 844 },
@@ -137,6 +155,7 @@ try {
       "late effects retain return focus",
     );
     await shot(page, `${viewport.width}-library-return`);
+    if (viewport.width === 390) await checkReadingHistory(page, "library", cardId);
 
     // Store and filter actual bookmarks in this isolated context, never a server.
     console.log(`CHECK ${engine}/${viewport.width}: saved shelf`);
@@ -227,6 +246,7 @@ try {
     assert.equal(new URL(page.url()).searchParams.get("category"), "people");
     await page.waitForFunction((id) => document.activeElement?.id === id, resultId);
     await shot(page, `${viewport.width}-search-return`);
+    if (viewport.width === 390) await checkReadingHistory(page, "search", resultId);
 
     // TanStack protects JSON-looking string queries with quotes in the URL.
     // The arrival observer must parse those exactly as the router does.
@@ -403,7 +423,10 @@ try {
       const rect = panel.getBoundingClientRect();
       return rect.left >= -1 && rect.right <= innerWidth + 1;
     });
-    await showMenuRow(page, '.side-panel-links > [aria-current="location"]');
+    // Opening chooses the reader's region. Re-clicking its selected tab here
+    // would invoke the keyboard jump and could change the position
+    // we are checking, particularly while the entrance is still moving.
+    await page.locator('#command-atlas-tab-sections[aria-selected="true"]').waitFor();
     const row = page.locator('.side-panel-links > [aria-current="location"]').first();
     await row.waitFor();
     // Measure the settled menu, as a reader sees it. The panel bloom and the
@@ -438,7 +461,78 @@ try {
       }),
       "current chapter is visible even in short landscape",
     );
+    assert.ok(
+      await row.evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return hit && node.contains(hit);
+      }),
+      "the current chapter can be reached where it is displayed",
+    );
     await shot(page, `${viewport.width}-world-current-menu`);
+    if (viewport.width === 568) {
+      // A real Enter immediately after reopening must focus the current row at
+      // its settled position, clear of the header; later user scrolling must
+      // not be undone by a delayed placement.
+      await page.keyboard.press("Escape");
+      await page.locator('#site-side-panel[data-open="false"]').waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: "メニューを開く", exact: true }).click();
+      const tab = page.locator('#command-atlas-tab-sections[aria-selected="true"]');
+      await tab.waitFor();
+      await tab.focus();
+      await page.keyboard.press("Enter");
+      const first = page.locator('#command-atlas-sections .side-panel-links > a').first();
+      const checkKeyboardRow = async (target, label) => {
+        await target.evaluate(async (node) => {
+          const pending = node.getAnimations({ subtree: true });
+          for (let parent = node.parentElement; parent; parent = parent.parentElement)
+            pending.push(...parent.getAnimations());
+          await Promise.all(pending.filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+            .map((animation) => animation.finished.catch(() => {})));
+        });
+        const keyboardState = await target.evaluate((node) => {
+          const panel = node.closest(".side-panel");
+          const rect = node.getBoundingClientRect();
+          const headEdge = panel.getBoundingClientRect().top + (parseFloat(getComputedStyle(panel).scrollPaddingTop) || 0);
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          return { focused: document.activeElement === node, top: rect.top, bottom: rect.bottom,
+            headEdge, panelBottom: panel.getBoundingClientRect().bottom, hit: Boolean(hit && node.contains(hit)) };
+        });
+        console.log(`CHECK ${engine}/${viewport.width}: keyboard ${label}`, keyboardState);
+        assert.ok(keyboardState.focused && keyboardState.top >= keyboardState.headEdge - 2 &&
+          keyboardState.bottom <= keyboardState.panelBottom + 1 && keyboardState.hit,
+        `Enter focuses a visible, reachable ${label}: ${JSON.stringify(keyboardState)}`);
+      };
+
+      await checkKeyboardRow(row, "current chapter on re-entry");
+      assert.ok(await row.evaluate((node) => node !== node.parentElement.firstElementChild),
+        "the fixture must distinguish the active chapter from the first one");
+      // Enter from a different group must still select its first link.
+      await tab.press("ArrowRight");
+      const inactiveSections = page.locator('#command-atlas-tab-sections[aria-selected="false"]');
+      await inactiveSections.waitFor();
+      await inactiveSections.press("Enter");
+      await tab.waitFor();
+      await checkKeyboardRow(first, "first chapter on group change");
+      await shot(page, `${viewport.width}-world-keyboard-menu`);
+      const panel = page.locator("#site-side-panel");
+      const beforeMove = await panel.evaluate((node) => ({
+        top: node.scrollTop,
+        maximum: node.scrollHeight - node.clientHeight,
+      }));
+      assert.ok(beforeMove.maximum > beforeMove.top + 1, "the menu has room to scroll");
+      await page.mouse.move(viewport.width - 20, viewport.height - 20);
+      await page.mouse.wheel(0, 200);
+      await page.waitForFunction((previous) => document.querySelector("#site-side-panel").scrollTop > previous + 1, beforeMove.top);
+      const moved = await panel.evaluate((node) => node.scrollTop);
+      await page.waitForTimeout(1000);
+      assert.equal(await panel.evaluate((node) => node.scrollTop), moved, "later scrolling is not reset");
+      await row.focus({ preventScroll: true });
+      const focusedPosition = await panel.evaluate((node) => node.scrollTop);
+      await page.waitForTimeout(1000);
+      assert.equal(await panel.evaluate((node) => node.scrollTop), focusedPosition, "later focus is not reset");
+      assert.ok(await row.evaluate((node) => document.activeElement === node), "later focus is retained");
+    }
     report.push({ engine, viewport, utilityLayouts: true, currentMenuRow: true });
     await context.close();
     console.log(`PASS ${engine}/${viewport.width}: layouts, 404/download, current-location menu`);

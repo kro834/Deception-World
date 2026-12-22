@@ -50,6 +50,8 @@ import {
   WORLD_GLOSSARY,
   WORLD_LOCATIONS,
 } from "../src/components/world/world-annex-data.ts";
+import { EPISODE_ROUTE_META } from "../src/lib/episode-route-meta.ts";
+import { worldEpisodeSceneId } from "../src/lib/episode-scene-paths.ts";
 import {
   commitSize,
   DWELL_MS,
@@ -121,12 +123,16 @@ async function ready(page) {
   await page.waitForTimeout(250);
 }
 
+const episodeNumbers = EPISODE_ROUTE_META.map(({ no }) => no);
+const teaserNumbers = episodeNumbers.slice(0, -1);
 const SURFACES = [
   { name: "world", path: "/world#episode-notes", selector: ".wa-episode-synopsis > p" },
-  ...["01", "02", "03", "04", "05", "06"].map((no) => ({
+  ...episodeNumbers.map((no) => ({
     name: `ep${no}`,
     path: `/world/ep/${no}`,
-    selector: "#ep-story p",
+    // The monograph aside repeats the title and setting in its own two
+    // paragraphs. Read the actual story, including the folded continuation.
+    selector: "#ep-story .ep-prose > p",
   })),
   // Batch 2: the /world annex registers, the episode teasers and the dossiers'
   // sections (ids and the surfaces' own classes only: never .ep-section or main p).
@@ -135,7 +141,7 @@ const SURFACES = [
   { name: "locations", path: "/world#world-brief", selector: ".wa-locations li > p" },
   { name: "death", path: "/world#cast-roster", selector: ".wa-person-death > p" },
   { name: "profile", path: "/world#cast-roster", selector: ".wa-profile-body > p.wa-prose" },
-  ...["01", "02", "03", "04", "05"].map((no) => ({
+  ...teaserNumbers.map((no) => ({
     name: `teaser${no}`,
     path: `/world/ep/${no}`,
     selector: "#ep-next .ep-next-teaser",
@@ -201,6 +207,7 @@ async function readSurface(page, selector) {
       for (const a of clone.querySelectorAll("a.wp-term")) a.replaceWith(...a.childNodes);
       const box = p.getBoundingClientRect();
       return {
+        id: p.id,
         text: p.textContent,
         inner: p.innerText,
         html: clone.innerHTML,
@@ -219,8 +226,8 @@ async function readSurface(page, selector) {
   }, selector);
 }
 
-/** The marks each synopsis surface carries per kind (term-map-b2.md). */
-const SYNOPSIS_MARKS = { person: 24, place: 9, term: 13, form: 1 };
+/** Independently pinned in word-portal.test.mjs, including EP.07. */
+const SYNOPSIS_MARKS = { person: 25, place: 11, term: 14, form: 1 };
 const kindCount = (paragraphs) => {
   const out = { person: 0, place: 0, term: 0, form: 0 };
   for (const p of paragraphs) for (const kind of p.kinds) out[kind] += 1;
@@ -289,6 +296,13 @@ async function phaseA() {
         assert.equal(p.text.replace(/\s+/g, ""), p.inner.replace(/\s+/g, ""));
       const words = expected(key);
       if (words) assert.deepEqual(paragraphs.map((p) => p.text), words, "the words are the records' own");
+      if (/^ep\d{2}@/.test(key)) {
+        assert.deepEqual(
+          paragraphs.map((p) => p.id),
+          words.map((_, index) => worldEpisodeSceneId(index)),
+          "all story paragraphs appear in scene order",
+        );
+      }
       if (baseline) {
         const before = baseline[key];
         assert.ok(before, "no baseline view");
@@ -322,14 +336,19 @@ async function phaseA() {
     );
   if (captureDir)
     writeFileSync(join(captureDir, "text-identity.json"), JSON.stringify(summary, null, 1));
-  const totals = Object.entries(summary).filter(([key]) => key.endsWith("@390"));
   await check("A marks", async () => {
-    // Per kind (R1): batch 1's 24 people, and batch 2's places, terms and forms.
-    assert.deepEqual(summary["world@390"]?.kinds, SYNOPSIS_MARKS, "world@390");
-    const eps = { person: 0, place: 0, term: 0, form: 0 };
-    for (const [key, row] of totals)
-      if (/^ep\d/.test(key)) for (const kind in eps) eps[kind] += row.kinds[kind];
-    assert.deepEqual(eps, SYNOPSIS_MARKS, "/world/ep/01-06");
+    assert.deepEqual(episodeNumbers, WORLD_EPISODE_NOTES.map(({ no }) => no), "all public stories");
+    for (const width of widths) {
+      const world = record[`world@${width}`];
+      const stories = episodeNumbers.flatMap((no) => record[`ep${no}@${width}`]);
+      assert.deepEqual(kindCount(world), SYNOPSIS_MARKS, `world@${width}`);
+      assert.deepEqual(kindCount(stories), SYNOPSIS_MARKS, `all episode pages @${width}`);
+      assert.deepEqual(
+        stories.map((p) => p.keys),
+        world.map((p) => p.keys),
+        `the same names in each paragraph @${width}`,
+      );
+    }
   });
   // The /world registers (B3): 用語集 5, 世界と組織 3, 舞台 5, 人物一覧 12 (death 3 + profiles 9).
   await check("A marks (registers)", async () => {
@@ -364,8 +383,15 @@ async function phaseA() {
   // ネクストピース on /world/ep/03, which prints EP.04 ¶1.
   await check("A marks (teasers)", async () => {
     const kinds = { person: 0, place: 0, term: 0, form: 0 };
-    for (const no of ["01", "02", "03", "04", "05"])
+    for (const [index, no] of teaserNumbers.entries()) {
       for (const kind of Object.keys(kinds)) kinds[kind] += summary[`teaser${no}@390`].kinds[kind];
+      for (const width of widths)
+        assert.deepEqual(
+          record[`teaser${no}@${width}`].flatMap((p) => p.keys),
+          record[`ep${episodeNumbers[index + 1]}@${width}`][0].keys,
+          `teaser on EP.${no} and the next story's opening @${width}`,
+        );
+    }
     assert.deepEqual(kinds, { person: 6, place: 5, term: 1, form: 0 });
     const keys = record["teaser03@390"].flatMap((p) => p.keys);
     assert.deepEqual(
@@ -582,9 +608,9 @@ async function phaseA() {
           [...document.querySelectorAll("a.wp-term")]
             .map((node) => [node.textContent, node.getBoundingClientRect()])
             .filter(([, r]) => r.width > 0 && (r.width < 44 || r.height < 44))
-            .map(([name, r]) => `${name} ${r.width.toFixed(1)}x${r.height.toFixed(1)}`),
+            .map(([name, r]) => `${name} ${r.width}x${r.height}`),
         );
-        assert.deepEqual(small, []);
+        assert.deepEqual(small, [], small.join(" | "));
       });
       // A name narrower than 44 px (碧栄, 脚本) widens its target about its
       // middle (PLAN-B2 §14 risk 3): inside its column's padding box, hit at
@@ -633,6 +659,29 @@ async function phaseA() {
         });
         assert.deepEqual(bad, [], bad.join(" | "));
       });
+      if (path === "/world#wa-episode-01") {
+        await check(`A fallback face keeps the story targets at 44 px @${width}`, async () => {
+          const style = await page.addStyleTag({ content: '#episode-notes { font-family: Arial, sans-serif !important }' });
+          try {
+            const { count, small, overflow } = await page.evaluate(async () => {
+              await document.fonts.ready;
+              const names = [...document.querySelectorAll("#episode-notes .wa-episode-synopsis a.wp-term")];
+              const small = names.flatMap((name) => {
+                const box = name.getBoundingClientRect();
+                return box.width < 44 || box.height < 44
+                  ? [`${name.textContent} ${box.width.toFixed(2)}×${box.height.toFixed(2)}`]
+                  : [];
+              });
+              return { count: names.length, small, overflow: document.documentElement.scrollWidth - innerWidth };
+            });
+            assert.equal(count, Object.values(SYNOPSIS_MARKS).reduce((sum, n) => sum + n, 0));
+            assert.deepEqual(small, [], small.join(" | "));
+            assert.ok(overflow <= 0, `horizontal overflow ${overflow}`);
+          } finally {
+            await style.evaluate((node) => node.remove());
+          }
+        });
+      }
     }
     await context.close();
   }
@@ -3697,7 +3746,7 @@ const DENSITY = [
   { name: "brief", path: "/world#world-brief", selector: ".wa-brief-grid", limit: [2, 2] },
   { name: "locations", path: "/world#world-brief", selector: ".wa-locations", limit: [5, 4] },
   { name: "roster", path: "/world#cast-roster", selector: ".wa-roster", limit: [4, 3] },
-  ...["01", "02", "03", "04", "05", "06"].map((no) => ({
+  ...episodeNumbers.map((no) => ({
     name: `ep${no} synopsis`,
     path: `/world/ep/${no}`,
     selector: "#ep-story .ep-prose",

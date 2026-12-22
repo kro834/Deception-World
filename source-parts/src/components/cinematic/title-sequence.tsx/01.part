@@ -15,6 +15,7 @@ import {
   DREAM_CHAPTER_ENTER_ASSETS,
   FINAL_STAGE_ENTER_ASSETS,
   WORLD_ENTER_ASSETS,
+  ASSET_REQUEST_TIMEOUT_MS,
   assetsWarmed,
   preloadAssets,
   warmedSource,
@@ -463,7 +464,65 @@ export function TitleSequence() {
   const mountedRef = useRef(true);
   // Visibility can return between the handoff's first paint and navigation.
   // That operation still owns the diving phase; recovery must not cancel it.
-  const entryPendingRef = useRef(false);
+  // A controller can become ready after a replay and another SKIP. Only
+  // the current ENTER may navigate or release this title's cover.
+  const entryPendingRef = useRef<symbol | null>(null);
+  // Keep the selected full-viewport print only from this title's warm-up to
+  // the dive. A late completion cannot refill a consumed or abandoned slot.
+  const worldForDive = useRef<{ image?: HTMLImageElement; preparing?: boolean } | null>(null);
+  const takeWorldImage = useCallback((owner = worldForDive.current) => {
+    if (!owner || worldForDive.current !== owner) return;
+    worldForDive.current = null;
+    const image = owner.image;
+    owner.image = undefined;
+    return image;
+  }, []);
+  // WebKit can discard the detached print after the GL upload, then request
+  // the same URL for the cover's responsive image. Keep one reference for
+  // this title only, never a second handoff to GL or a new request.
+  const worldForCover = useRef<{
+    owner: NonNullable<typeof worldForDive.current>;
+    print: HTMLImageElement;
+    timer: number;
+  } | null>(null);
+  const releaseCover = useCallback((owner?: typeof worldForDive.current) => {
+    const held = worldForCover.current;
+    if (!held || (owner !== undefined && held.owner !== owner)) return;
+    worldForCover.current = null;
+    window.clearTimeout(held.timer);
+  }, []);
+  // A later choice can arrive while ENTER waits for the controller.
+  // Once the handoff starts, the provider owns cancellation.
+  const abandon = useCallback(() => {
+    if (phaseRef.current === "complete") entryPendingRef.current = null;
+    releaseCover();
+  }, [releaseCover]);
+  const releaseWorld = useCallback((owner?: typeof worldForDive.current) => {
+    takeWorldImage(owner);
+    releaseCover(owner);
+  }, [takeWorldImage, releaseCover]);
+  const warmWorld = useCallback(() => {
+    const owner = (worldForDive.current ??= {});
+    return preloadAssets(WORLD_ENTER_ASSETS, () => undefined, "low", (image) => {
+      if (
+        worldForDive.current === owner && mountedRef.current && !document.hidden &&
+        !hasEconomyOpeningProfile() &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        if (owner.image) return;
+        const previous = worldForCover.current;
+        if (previous) releaseCover(previous.owner);
+        owner.image = image;
+        // Only the extra cover reference expires. A slow GL import may still
+        // consume the original one-shot decode when it arrives.
+        worldForCover.current = {
+          owner,
+          print: image,
+          timer: window.setTimeout(() => releaseCover(owner), ASSET_REQUEST_TIMEOUT_MS),
+        };
+      }
+    });
+  }, [releaseCover]);
   const { beginOpeningHandoff, go, prepare } = useLoadGate();
   const router = useRouter();
   phaseRef.current = phase;
@@ -489,6 +548,11 @@ export function TitleSequence() {
     // A link activation or Forward goes to the adjacent works entry.
     // Back out of an explicit title replay goes in the opposite direction.
     return router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
+      if (
+        entryPendingRef.current && phaseRef.current === "complete" && fromLocation &&
+        (toLocation.href !== fromLocation.href ||
+          toLocation.state.__TSR_index !== fromLocation.state.__TSR_index)
+      ) abandon();
       const target = workIndexRef.current?.getAttribute("href");
       if (
         fromLocation?.state.__TSR_key !== entry ||
@@ -512,7 +576,7 @@ export function TitleSequence() {
         // The in-memory entry covers this document.
       }
     });
-  }, [router]);
+  }, [abandon, router]);
 
   useEffect(() => {
     const connection = navigator as Navigator & {
@@ -537,7 +601,7 @@ export function TitleSequence() {
         if (cancelled || document.hidden) return;
         preloadOpeningDestinationStyles(stageShellCssUrl);
         void Promise.all([
-          preloadAssets(WORLD_ENTER_ASSETS, () => undefined, "low"),
+          warmWorld(),
           router.preloadRoute({ to: "/world" }).catch(() => undefined),
         ]);
       });
@@ -556,8 +620,9 @@ export function TitleSequence() {
       cancelled = true;
       window.clearTimeout(timer);
       if (idleId != null) window.cancelIdleCallback(idleId);
+      releaseWorld();
     };
-  }, [router]);
+  }, [router, releaseWorld, warmWorld]);
 
   // The glass rings' pictures, fetched at mount at low priority (the ice
   // logo's preload stays first) so a cold visit has them for the assembly
@@ -613,6 +678,8 @@ export function TitleSequence() {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      entryPendingRef.current = null;
+      releaseWorld();
       if (videoStartTimerRef.current != null) window.clearTimeout(videoStartTimerRef.current);
       window.clearTimeout(divePrimeTimerRef.current);
       stopBurn();
@@ -621,7 +688,7 @@ export function TitleSequence() {
       // decoded bitmaps and an unclaimed primed context are dropped here.
       diveModuleRef.current?.releaseOpeningDivePrepared();
     };
-  }, [stopBurn]);
+  }, [stopBurn, releaseWorld]);
 
   // Burn priming, well before the burn starts: the engine chunk, both logos as
   // resized ImageBitmaps (decoded off the main thread), then in an idle slice
@@ -796,6 +863,8 @@ export function TitleSequence() {
   const replay = useCallback(() => {
     if (phaseRef.current !== "complete") return;
     phaseRef.current = "idle";
+    entryPendingRef.current = null;
+    releaseWorld();
     stopBurn();
     burnModuleRef.current?.releaseOpeningBurn();
     const video = videoRef.current;
@@ -806,7 +875,7 @@ export function TitleSequence() {
     video?.pause();
     setPhase("idle");
     setReplayKey((k) => k + 1);
-  }, [stopBurn]);
+  }, [stopBurn, releaseWorld]);
 
   // The next control takes focus only after a keyboard press, so a tap or a
   // click never leaves a ring behind. It is enabled in the same commit.
@@ -823,43 +892,64 @@ export function TitleSequence() {
   // The dive's images (the prism logo, the atmosphere still and the world key
   // visual) are decoded as ImageBitmaps once the title has settled.
   const prepareDive = useCallback(() => {
+    if (phaseRef.current !== "complete" || document.hidden) return;
     if (
-      phaseRef.current !== "complete" ||
       economyOpening ||
       hasEconomyOpeningProfile() ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
+    ) {
+      releaseWorld();
       return;
+    }
     // An immediate skip can reach the handoff before the idle warm-up has
     // selected a responsive candidate. Share that request with the renderer.
-    const worldArtReady = assetsWarmed(WORLD_ENTER_ASSETS)
-      ? undefined
-      : preloadAssets(WORLD_ENTER_ASSETS, () => undefined, "low");
+    const worldArtReady = assetsWarmed(WORLD_ENTER_ASSETS) ? undefined : warmWorld();
+    const owner = worldForDive.current;
+    if (owner) owner.preparing = true;
     void Promise.all([loadDiveEngine(), worldArtReady])
       .then(([engine]) => {
+        // A brief hide/show can join the same decode with a new owner.
+        // Only yield to a real successor, never to an idle preload alone.
+        if (worldForDive.current?.preparing && worldForDive.current !== owner) return;
+        const decodedWorld = takeWorldImage(owner);
         // The import may arrive after focus has already navigated away or a
         // replay has begun. A still-mounted handoff may adopt preparation, but
         // an abandoned title must not create module-global decoded assets.
         if (
           !mountedRef.current ||
           (phaseRef.current !== "complete" && phaseRef.current !== "diving") ||
+          (phaseRef.current === "complete" && document.hidden) ||
           economyOpening ||
           hasEconomyOpeningProfile() ||
           window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        )
+        ) {
+          releaseCover(owner);
           return;
+        }
         // Register ownership before the async decode: unmount's release
         // invalidates the pending preparation, whose late bitmaps self-close
         // inside opening-dive rather than leaking or clearing a newer run.
         diveModuleRef.current = engine;
         const logo = logoRef.current;
+        const source = warmedSource(WORLD_ENTER_ASSETS[0]);
+        if (
+          decodedWorld &&
+          (decodedWorld.ownerDocument !== document || decodedWorld.isConnected ||
+            !decodedWorld.complete || !decodedWorld.naturalWidth || decodedWorld.srcset ||
+            decodedWorld.sizes || decodedWorld.crossOrigin !== null ||
+            decodedWorld.src !== source || decodedWorld.currentSrc !== source)
+        )
+          releaseCover(owner);
         return engine.prepareOpeningDive(
           logo?.currentSrc || logo?.src || OPENING_LOGO_FINAL.src,
-          warmedSource(WORLD_ENTER_ASSETS[0]),
+          source,
+          decodedWorld,
         );
       })
-      .catch(() => undefined);
-  }, [economyOpening]);
+      .catch(() => {
+        releaseWorld(owner);
+      });
+  }, [economyOpening, releaseCover, releaseWorld, takeWorldImage, warmWorld]);
 
   useEffect(() => {
     if (phase !== "complete") return;
@@ -876,6 +966,7 @@ export function TitleSequence() {
   const primeDiveNow = () => {
     cancelDivePrime();
     if (
+      document.hidden ||
       !mountedRef.current ||
       phaseRef.current !== "complete" ||
       economyOpening ||
@@ -909,11 +1000,20 @@ export function TitleSequence() {
 
   const enterWorld = useCallback(async () => {
     if (phaseRef.current !== "complete" || entryPendingRef.current) return;
+    const request = Symbol();
     const preparation = prepare?.();
     if (preparation && preparation !== true) {
-      entryPendingRef.current = true;
-      const ready = await preparation;
-      entryPendingRef.current = false;
+      entryPendingRef.current = request;
+      let ready = false;
+      try {
+        ready = await preparation;
+        if (entryPendingRef.current !== request) return;
+      } finally {
+        if (entryPendingRef.current === request) {
+          entryPendingRef.current = null;
+          if (!ready) releaseCover();
+        }
+      }
       if (!mountedRef.current || phaseRef.current !== "complete") return;
       if (!ready) {
         window.location.assign("/world");
@@ -921,10 +1021,13 @@ export function TitleSequence() {
       }
     }
 
+    // Returning to this tab during controller startup can replace the cover.
+    // Pin its current owner for the handoff and its cleanup.
+    const owner = worldForCover.current?.owner ?? worldForDive.current;
     const logo = logoRef.current;
     const hud = hudRef.current;
     const line = lineRef.current;
-    if (!logo) return;
+    if (!logo) return releaseCover(owner);
 
     const video = videoRef.current;
     const started = beginOpeningHandoff({
@@ -945,9 +1048,9 @@ export function TitleSequence() {
       reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       economy: economyOpening,
     });
-    if (!started) return;
+    if (!started) return releaseCover(owner);
 
-    entryPendingRef.current = true;
+    entryPendingRef.current = request;
     const focused = document.activeElement;
     if (focused instanceof HTMLElement) {
       keyboardFocusRef.current = focused === enterRef.current && focused.matches(":focus-visible");
@@ -962,6 +1065,14 @@ export function TitleSequence() {
       // moving the title document or duplicating the transition locally.
       await waitForVisualPaint();
       if (!mountedRef.current || phaseRef.current !== "diving") return;
+      // The layer is lazy: two paints alone do not imply its image has a
+      // request. Never wait for it, nor discard an unconsumed GL handoff.
+      if (
+        worldForCover.current?.owner === owner &&
+        worldForDive.current !== owner &&
+        document.querySelector<HTMLImageElement>("[data-opening-handoff-world] img")?.currentSrc
+      )
+        releaseCover(owner);
       await go({ to: "/world", assets: WORLD_ENTER_ASSETS, transitionCovered: true });
       // The covered route contract deliberately resolves cancellation and
       // timeout paths without throwing. If the title is still mounted, restore
@@ -970,9 +1081,10 @@ export function TitleSequence() {
     } catch {
       restoreTitleAfterEntry();
     } finally {
-      entryPendingRef.current = false;
+      releaseCover(owner);
+      if (entryPendingRef.current === request) entryPendingRef.current = null;
     }
-  }, [beginOpeningHandoff, economyOpening, go, prepare, restoreTitleAfterEntry]);
+  }, [beginOpeningHandoff, economyOpening, go, prepare, releaseCover, restoreTitleAfterEntry]);
 
   useEffect(() => {
     const restoreTitleIfNeeded = () => {
@@ -981,6 +1093,8 @@ export function TitleSequence() {
     const handleVisibilityChange = () => {
       const video = videoRef.current;
       if (document.hidden) {
+        cancelDivePrime();
+        releaseWorld();
         if (videoStartTimerRef.current != null) {
           window.clearTimeout(videoStartTimerRef.current);
           videoStartTimerRef.current = null;
@@ -989,6 +1103,9 @@ export function TitleSequence() {
         return;
       }
       restoreTitleIfNeeded();
+      // A hidden title can miss its idle warm-up or abandon a pending import.
+      if (phaseRef.current === "complete" && !diveModuleRef.current)
+        prepareDive();
       if (
         phaseRef.current === "playing" &&
         !economyOpening &&
@@ -1001,13 +1118,17 @@ export function TitleSequence() {
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) restoreTitleIfNeeded();
     };
+    window.addEventListener("pagehide", abandon);
+    document.addEventListener("deception-world:cancel-route-transition", abandon);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pageshow", handlePageShow);
     return () => {
+      window.removeEventListener("pagehide", abandon);
+      document.removeEventListener("deception-world:cancel-route-transition", abandon);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pageshow", handlePageShow);
     };
-  }, [audit, economyOpening, restoreTitleAfterEntry]);
+  }, [abandon, audit, economyOpening, prepareDive, restoreTitleAfterEntry, releaseWorld]);
 
   // ?opening-audit: a frame-exact clock for the flash audit and the contact
   // sheets (scripts/verify-opening-cinematic.mjs). Nothing runs on timers.
@@ -1271,6 +1392,7 @@ export function TitleSequence() {
           <nav className="cine-work-shortcuts" aria-label="ほかの作品">
             <GuardedLink
               to="/dream-chapter"
+              beforeNavigate={abandon}
               assets={DREAM_CHAPTER_ENTER_ASSETS}
               className="cine-work-shortcut cine-work-shortcut-dream"
             >
@@ -1284,6 +1406,7 @@ export function TitleSequence() {
             </GuardedLink>
             <GuardedLink
               to="/final-stage"
+              beforeNavigate={abandon}
               assets={FINAL_STAGE_ENTER_ASSETS}
               className="cine-work-shortcut cine-work-shortcut-final"
             >

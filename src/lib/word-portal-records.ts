@@ -10,28 +10,19 @@ import {
   WORLD_GLOSSARY,
   WORLD_LOCATIONS,
 } from "../components/world/world-annex-data.ts";
-import { PROSE_CAP, splitPhraseUnits } from "./phrase-units.js";
 import {
   WORD_PORTAL_ALL_KINDS,
-  wordPortalMarks,
+  bare,
+  record,
+  type MarkedRecord,
   type WordPortalParts,
-  type WordPortalRules,
-} from "./word-portal-text.ts";
+  type WordPortalMarkRules,
+} from "./word-portal-parts.ts";
+
+export { wordPortalDossierPart } from "./word-portal-dossier.ts";
 
 /** The /world registers that carry marks (each is one record). */
 export type WordPortalRegister = "glossary" | "brief" | "locations" | "cast";
-
-type MarkedRecord = { paragraphs: readonly string[]; parts: readonly WordPortalParts[] };
-
-function record(paragraphs: readonly string[], rules: WordPortalRules): MarkedRecord {
-  return { paragraphs, parts: wordPortalMarks(paragraphs, rules) };
-}
-
-/** A paragraph's own parts, unmarked (a paragraph no record holds keeps its words). */
-function bare(text: string): WordPortalParts {
-  const units = splitPhraseUnits(text, PROSE_CAP) as string[] | null;
-  return { text, units, marks: units ? units.map(() => null) : [] };
-}
 
 const registers = new Map<string, MarkedRecord>();
 
@@ -52,7 +43,7 @@ function registerRecord(register: WordPortalRegister, owner?: string): MarkedRec
   const id = `${register}:${owner ?? ""}`;
   let found = registers.get(id);
   if (!found) {
-    const rules: WordPortalRules =
+    const rules: WordPortalMarkRules =
       register === "glossary"
         ? // Every term's entry is in this register: no term is marked in it.
           { kinds: WORD_PORTAL_ALL_KINDS, sameBlock: "term" }
@@ -84,32 +75,4 @@ export function wordPortalPart(
   const { paragraphs, parts } = registerRecord(register, owner);
   const index = paragraphs.indexOf(paragraph);
   return index < 0 ? bare(paragraph) : parts[index];
-}
-
-type Sections = readonly { body: readonly string[] }[];
-const dossiers = new WeakMap<Sections, Map<string, MarkedRecord>>();
-
-/**
- * A paragraph of a dossier page's sections, marked as part of the whole page.
- * `sections` is the page's own array (the call site passes it), so the portal
- * never imports a dossier's module.
- */
-export function wordPortalDossierPart(
-  sections: Sections,
-  path: string,
-  paragraph: string,
-): WordPortalParts {
-  let byPath = dossiers.get(sections);
-  if (!byPath) dossiers.set(sections, (byPath = new Map()));
-  let found = byPath.get(path);
-  if (!found) {
-    // Never the page's own person.
-    found = record(
-      sections.flatMap((section) => [...section.body]),
-      { kinds: WORD_PORTAL_ALL_KINDS, self: path },
-    );
-    byPath.set(path, found);
-  }
-  const index = found.paragraphs.indexOf(paragraph);
-  return index < 0 ? bare(paragraph) : found.parts[index];
 }

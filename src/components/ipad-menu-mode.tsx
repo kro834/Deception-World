@@ -29,7 +29,7 @@ export function IpadMenuToggle() {
   const enabled = mode === "on";
   // One switch row for every setting (2026-12-17): the button is a row of
   // the settings list itself, wearing the shared switch (the same track and
-  // knob as シエルボタン and the glass), and its description follows it.
+  // knob as シエルボタン), and its description follows it.
   return (
     <>
       <button

@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 import * as poster from "../src/lib/command-deck-poster.ts";
+import * as pendingImages from "../src/lib/release-pending-images.js";
 import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
 
 const source = readFileSync(new URL("../src/components/command-deck/command-deck.tsx", import.meta.url), "utf8");
@@ -53,15 +54,26 @@ function testPosterFrames(index = 0) {
   };
 }
 
-function runtime({ reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage } = {}) {
+function runtime({ reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage, documentLead = false } = {}) {
   const mounted = [], deadlines = new Map();
   const paint = deferred(), route = deferred(), cleanups = [], starts = [], navigations = [], warmups = [], cancellations = [];
   const saved = [], backgroundImages = [], priorities = [], promoted = [];
   let assetWork;
   const readiness = deferred(), assigned = [];
   const windowHandlers = new Map(), documentHandlers = new Map();
-  class LinkElement { closest() { return this; } blur() {} }
-  const link = new LinkElement();
+  class TestElement {
+    constructor(selector, parent = null) {
+      this.selector = selector;
+      this.parent = parent;
+    }
+    closest(selector) {
+      if (selector === this.selector) return this;
+      return this.parent?.closest(selector) ?? null;
+    }
+    blur() {}
+  }
+  const link = new TestElement("a[href]");
+  const menuTrigger = new TestElement(".command-deck-menu button.side-panel-trigger");
   const values = [], refs = [];
   const posterFrames = testPosterFrames(3 * scene);
   let allow = true, failure = false, warmThrows = false, decoded = true, constrained = false, stateIndex, refIndex, effectIndex;
@@ -75,7 +87,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
   };
   const exports = {};
   runInNewContext(code, {
-    exports, CustomEvent, Element: LinkElement,
+    exports, CustomEvent, Element: TestElement,
     Image: class { constructor() { backgroundImages.push(this); } },
     window: {
       innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }),
@@ -92,6 +104,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
       removeEventListener: (name) => documentHandlers.delete(name),
     },
     require(name) {
+      if (name === "@/lib/release-pending-images.js") return pendingImages;
       if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
       if (name === "react") return {
         useRef: (current) => (refs[refIndex++] ??= { current }),
@@ -151,7 +164,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
     stateIndex = 0;
     refIndex = 0;
     effectIndex = 0;
-    tree = exports.CommandDeck({});
+    tree = exports.CommandDeck({ documentLead });
     return tree;
   };
   render();
@@ -173,7 +186,13 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
     render, posterFrames, anchor, entry, starts, navigations, warmups,
     paint, route, logoRect, cancellations, saved, backgroundImages, readiness, assigned,
     fire: (name) => windowHandlers.get(name)?.({ type: name }),
-    otherLink: () => documentHandlers.get("click")?.({ target: new LinkElement(), button: 0 }),
+    otherLink: (extra = {}) => documentHandlers.get("click")?.({
+      target: new TestElement("a[href]"), button: 0, ...extra,
+    }),
+    openMenu: (detail) => documentHandlers.get("click")?.({
+      target: detail === 0 ? menuTrigger : new TestElement("svg", menuTrigger),
+      button: 0, detail,
+    }),
     set matches(value) { matches = value; },
     set decoded(value) { decoded = value; }, set constrained(value) { constrained = value; },
     set allow(value) { allow = value; }, set failure(value) { failure = value; }, set warmThrows(value) { warmThrows = value; },
@@ -284,6 +303,7 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
   };
   swipe(pointer(120, 120), pointer(65, 120));
   assert.equal(ui.posterFrames.frames.pending.index, 1);
+  assert.deepEqual(ui.cancellations, ["deception-world:deck-poster-swipe"]);
   ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
   await flush();
   panel = findPanel();
@@ -304,6 +324,8 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
   panel.props.onPointerDown(pointer(121, 125, { isPrimary: false, pointerId: 10 }));
   panel.props.onPointerUp(pointer(35, 120));
   assert.equal(ui.saved.length, 2);
+  assert.deepEqual(ui.cancellations, Array(2).fill("deception-world:deck-poster-swipe"),
+    "only completed horizontal swipes take over a pending menu");
   const strip = find(find(ui.tree, (node) => node.props?.variant === "home").props.controls, (node) => node.props?.className === "command-deck-art-strip");
   strip.props.children[2].props.onClick();
   ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
@@ -499,6 +521,7 @@ function deckPauseRuntime({ hidden = false, reduced = false, economy = false, dr
       }
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
       if (name === "@/lib/command-deck-poster") return poster;
+      if (name === "@/lib/release-pending-images.js") return pendingImages;
       if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), launcherTile: (value) => value };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
       if (name === "@/components/screening-ended") return { ScreeningEndedBadge() {}, isScreeningEnded: () => false };
@@ -804,6 +827,84 @@ test("pinning the World cover never exposes a 100vw slot or the old fallback", (
   ui.unmount();
 });
 
+test("hydrating the document lead does not reapply the sources already settled before window.load", () => {
+  const ui = runtime({ documentLead: true });
+  const lead = artworkControls(ui).current.props.children;
+  const src = "https://local.test/deception-world-poster-delivery.webp";
+  const leadAttributes = { src: lead.props.src, sizes: lead.props.sizes, srcset: `${poster.COMMAND_DECK_LEAD_POSTER.src} 1024w` };
+  const coverAttributes = { src };
+  const writes = [];
+  const image = (attributes) => ({
+    hasAttribute: (name) => name in attributes,
+    getAttribute: (name) => attributes[name] ?? null,
+    setAttribute(name, value) { writes.push([name, value]); attributes[name] = value; },
+    removeAttribute(name) { if (name in attributes) writes.push([name]); delete attributes[name]; },
+  });
+  const cover = image(coverAttributes);
+  const commit = (element, node) => element.type(element.props).props.ref(node);
+  commit(lead, image(leadAttributes));
+  commit(workCoverElement(ui), cover);
+  lead.props.onLoad({ currentTarget: { currentSrc: src } });
+  commit(workCoverElement(ui), cover);
+  assert.deepEqual(writes, []);
+  assert.equal(coverAttributes.src, src);
+
+  workCover(ui).onError();
+  commit(workCoverElement(ui), cover);
+  assert.equal(coverAttributes.src, "/work-posters/world-1-384.webp", "the failed shared cover can still fall back");
+  assert.match(coverAttributes.srcset, /world-1-384\.webp 384w/);
+  ui.unmount();
+});
+
+test("the server cover shares the completed print during initial load only", () => {
+  const preview = "/work-posters/world-1-112.webp";
+  const sources = poster.COMMAND_DECK_LEAD_POSTER.srcSet;
+  const makeDocument = ({ complete, readyState = "interactive", coverSrcSet = null }) => {
+    const lead = { complete, naturalWidth: complete ? 512 : 0, currentSrc: "", srcset: sources };
+    const cover = {
+      src: preview,
+      getAttribute(name) { return name === "src" ? this.src : coverSrcSet; },
+    };
+    const view = new EventTarget();
+    const document = Object.assign(new EventTarget(), {
+      readyState,
+      defaultView: view,
+      querySelector: (selector) => selector.startsWith("#command-deck-tab-world") ? cover : lead,
+    });
+    return { lead, cover, view, document };
+  };
+  const currentSource = (path) => `https://local.test${path}`;
+  for (const entry of sources.split(", ")) {
+    const [path] = entry.split(" ");
+    const { lead, cover, document } = makeDocument({ complete: false });
+    poster.shareCommandDeckDocumentLead(document);
+    document.dispatchEvent(new Event("load"));
+    assert.equal(cover.src, preview, "a different image finishing cannot select a print");
+    Object.assign(lead, { complete: true, naturalWidth: 512, currentSrc: currentSource(path) });
+    document.dispatchEvent(new Event("load"));
+    assert.equal(cover.src, lead.currentSrc, `the cover uses the selected ${entry}`);
+    lead.currentSrc = currentSource(poster.COMMAND_DECK_LEAD_POSTER.src);
+    document.dispatchEvent(new Event("load"));
+    assert.equal(cover.src, currentSource(path), "subsequent loads belong to the mounted deck");
+  }
+
+  for (const [options, expected] of [
+    [{ complete: true }, currentSource(poster.COMMAND_DECK_LEAD_POSTER.src)],
+    [{ complete: true, readyState: "complete" }, preview],
+    [{ complete: true, coverSrcSet: sources }, preview],
+    [{ complete: false }, preview],
+  ]) {
+    const { lead, cover, document, view } = makeDocument(options);
+    lead.currentSrc = currentSource(poster.COMMAND_DECK_LEAD_POSTER.src);
+    poster.shareCommandDeckDocumentLead(document);
+    view.dispatchEvent(new Event("load"));
+    lead.complete = true;
+    lead.naturalWidth = 512;
+    document.dispatchEvent(new Event("load"));
+    assert.equal(cover.src, expected);
+  }
+});
+
 test("the World tab shares the pending preview and then the actual selected lead file", async () => {
   const ui = runtime();
   assert.equal(workCover(ui).src, "/work-posters/world-1-112.webp");
@@ -968,6 +1069,42 @@ test("new work links are immediately usable and a failed print cannot show the p
   ui.unmount();
 });
 
+test("poster keyboard navigation wraps, preserves browser shortcuts and commits only the decoded choice", async () => {
+  const ui = runtime();
+  const tabs = find(ui.tree, (node) => node.props?.className === "command-deck-scene-buttons");
+  tabs.props.children[1].props.onClick({ button: 0, preventDefault() {} });
+  artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+  const writes = ui.saved.length;
+  let focused = 0;
+  const buttons = [0, 1, 2].map((index) => ({ focus() { focused = index; } }));
+  const press = (key, extra = {}) => {
+    let handled = false;
+    artworkControls(ui).choices[focused].props.onKeyDown({
+      key, ...extra,
+      currentTarget: { tagName: "BUTTON", parentElement: { querySelectorAll: () => buttons } },
+      preventDefault() { handled = true; },
+    });
+    return handled;
+  };
+  for (const extra of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { defaultPrevented: true }])
+    assert.equal(press("ArrowLeft", extra), false);
+  for (const key of [" ", "Enter", "Tab", "ArrowDown"]) assert.equal(press(key), false);
+  assert.equal(artworkControls(ui).pending, null);
+  for (const [key, expected] of [["ArrowLeft", 2], ["ArrowRight", 0], ["End", 2], ["Home", 0], ["ArrowRight", 1]]) {
+    assert.equal(press(key), true);
+    assert.equal(focused, expected);
+  }
+  assert.equal(artworkControls(ui).number, "01");
+  assert.equal(ui.saved.length, writes);
+  artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+  assert.equal(artworkControls(ui).number, "02");
+  assert.equal(ui.saved.at(-1).scene, 1);
+  assert.equal(ui.saved.at(-1).artwork, 1);
+  ui.unmount();
+});
+
 test("late poster completion cannot overwrite a newer thumbnail choice", async () => {
   const ui = runtime();
   artworkControls(ui).choices[1].props.onClick();
@@ -1010,6 +1147,57 @@ test("cancelled cold clicks do not enter World after the runtime arrives", async
     assert.deepEqual(ui.assigned, [], event);
     ui.unmount();
   }
+});
+
+test("a newer menu activation cancels cold World entry on readiness or fallback", async () => {
+  for (const [detail, input] of [[1, "pointer"], [0, "keyboard"]]) {
+    for (const ready of [true, false]) {
+      const label = `${input}, ${ready ? "controller ready" : "native fallback"}`;
+      const ui = runtime({ cold: true });
+      ui.click();
+      ui.openMenu(detail);
+      ui.readiness.resolve(ready);
+      ui.paint.resolve();
+      await flush();
+      assert.equal(ui.starts.length, 0, label);
+      assert.equal(ui.navigations.length, 0, label);
+      assert.deepEqual(ui.assigned, [], label);
+      ui.unmount();
+    }
+  }
+});
+
+test("a fresh keyboard entry works after cancelling a cold entry with the menu", async () => {
+  const ui = runtime({ cold: true });
+  ui.click();
+  ui.openMenu(1);
+  ui.readiness.resolve(true);
+  await flush();
+  assert.equal(ui.starts.length, 0);
+
+  ui.click({ detail: 0 });
+  ui.paint.resolve();
+  await flush();
+  assert.equal(ui.starts.length, 1);
+  assert.equal(ui.navigations.length, 1);
+  assert.equal(ui.navigations[0].focusDestination, true);
+  ui.route.resolve();
+  await flush();
+  ui.unmount();
+});
+
+test("a modified link activation leaves a pending World entry alone", async () => {
+  const ui = runtime({ cold: true });
+  ui.click();
+  ui.otherLink({ ctrlKey: true });
+  ui.readiness.resolve(true);
+  ui.paint.resolve();
+  await flush();
+  assert.equal(ui.starts.length, 1);
+  assert.equal(ui.navigations.length, 1);
+  ui.route.resolve();
+  await flush();
+  ui.unmount();
 });
 
 test("a failed cold runtime keeps the World door usable as a native navigation", async () => {

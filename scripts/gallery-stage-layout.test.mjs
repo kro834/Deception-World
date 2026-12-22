@@ -34,6 +34,11 @@ test("title and save feedback reserve separate scrollable slots even when their 
   );
   const feedback = elements.find((node) => /className="gallery-stage-feedback"/.test(attrs(node)));
   assert.ok(caption);
+  assert.match(
+    attrs(caption),
+    /key=\{featured\.id\}/,
+    "switching from the end of a long title gives the next work its own scroll position",
+  );
   assert.ok(feedback);
   assert.ok(
     ts.isJsxElement(feedback.parent),

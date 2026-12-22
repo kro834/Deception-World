@@ -5,9 +5,14 @@ import { runInNewContext } from "node:vm";
 import { STARTUP_RECOVERY_SCRIPT } from "../src/lib/startup-recovery.js";
 
 // Execute exactly the head script without React, a module loader or a network.
-function start() {
+function start(navigation = "navigate") {
+  const added = [];
   const document = Object.assign(new EventTarget(), {
-    body: {},
+    body: { append(node) { added.push(node); node.parentNode = document.body; } },
+    createElement: (tag) => ({
+      tagName: tag.toUpperCase(),
+      remove() { this.parentNode = null; },
+    }),
     readyState: "loading",
     getElementById: (id) => (id === "startup-recovery" ? panel : null),
     querySelector: () => skip,
@@ -51,6 +56,7 @@ function start() {
       EventTarget.prototype.addEventListener.call(this, name, callback, options);
     },
     navigator: { onLine: true },
+    performance: { getEntriesByType: (kind) => kind === "navigation" ? [{ type: navigation }] : [] },
     location: { origin, reload: () => reloads++ },
     setTimeout(callback, delay) {
       assert.equal(delay, 12_000);
@@ -80,6 +86,7 @@ function start() {
     dismiss,
     hint,
     skip,
+    added,
     reloads: () => reloads,
     fail: (override = {}) =>
       send(window, "error", {
@@ -92,6 +99,12 @@ function start() {
     timeout: () => timer?.(),
     ready: () => document.dispatchEvent(new Event(ready)),
     click: (node) => send(window, "click", node),
+    restore(value, type) {
+      window.navigator.onLine = value;
+      const event = new Event(type);
+      if (type === "pageshow") Object.defineProperty(event, "persisted", { value: true });
+      (type === "visibilitychange" ? document : window).dispatchEvent(event);
+    },
     online(value) {
       window.navigator.onLine = value;
       window.dispatchEvent(new Event(value ? "online" : "offline"));
@@ -103,8 +116,8 @@ function start() {
       assert.ok(hint.hidden);
       assert.equal(archive.href, undefined);
       for (const [target, events] of [
-        [document, [ready, "DOMContentLoaded"]],
-        [window, ["error", "click", "online", "offline"]],
+        [document, [ready, "DOMContentLoaded", "visibilitychange"]],
+        [window, ["error", "click", "online", "offline", "pageshow", "focus"]],
       ])
         for (const name of events) assert.equal(getEventListeners(target, name).length, 0, name);
     },
@@ -180,6 +193,96 @@ test("a partial HTML stream waits for complete controls unless startup finishes 
     app.controls["[data-dismiss]"] = app.dismiss;
     app.document.dispatchEvent(new Event("DOMContentLoaded"));
     assert.equal(app.panel.hidden, readyFirst);
+    app.ready();
+    app.assertStopped();
+  }
+});
+
+for (const event of ["pageshow", "visibilitychange", "focus"]) {
+  test(`startup recovery rechecks connectivity on ${event} without a network event`, () => {
+    const app = start();
+    app.fail();
+    app.archive.focus();
+    app.restore(false, event);
+    assert.equal(app.document.activeElement, app.dismiss);
+    assert.equal(app.reload.disabled, true);
+    assert.equal(app.archive.href, undefined);
+    assert.equal(app.hint.hidden, false);
+    app.click(app.reload);
+    app.restore(true, event);
+    assert.equal(app.reload.disabled, false);
+    assert.equal(app.archive.href, "/world");
+    assert.equal(app.hint.hidden, true);
+    assert.equal(app.document.activeElement, app.dismiss);
+    assert.equal(app.reloads(), 0);
+    app.click(app.reload);
+    assert.equal(app.reloads(), 1);
+    app.ready();
+    app.assertStopped();
+  });
+}
+
+const bundled = {
+  async: true,
+  src: "https://example.test/assets/index-f7_b5-x9.js",
+  crossOrigin: "anonymous",
+  nonce: "fixture",
+  integrity: "sha384-fixture",
+  referrerPolicy: "same-origin",
+};
+
+test("a failed module reused across a reload has one fresh, constrained URL and no extra navigation", () => {
+  const app = start("reload");
+  app.fail(bundled);
+  assert.equal(app.added.length, 1);
+  assert.equal(app.reloads(), 0);
+  const entry = app.added[0];
+  const url = new URL(entry.src);
+  assert.equal(url.origin + url.pathname, bundled.src);
+  assert.ok(url.searchParams.has("startup-retry"));
+  assert.equal(entry.type, "module");
+  for (const key of ["async", "crossOrigin", "nonce", "integrity", "referrerPolicy"])
+    assert.equal(entry[key], bundled[key], key);
+  assert.ok(app.panel.hidden);
+  app.fail(entry);
+  assert.equal(app.added.length, 1);
+  assert.equal(app.reloads(), 0);
+  assert.equal(app.panel.hidden, false);
+  entry.onerror?.();
+  assert.equal(entry.parentNode, null);
+  app.click(app.dismiss);
+  app.assertStopped();
+});
+
+test("a successful entry retry leaves the original controls dormant", () => {
+  const app = start("reload");
+  app.fail(bundled);
+  assert.equal(app.added.length, 1);
+  app.added[0].onload();
+  assert.equal(app.added[0].parentNode, null);
+  app.ready();
+  app.assertStopped();
+  app.fail(bundled);
+  assert.equal(app.added.length, 1);
+});
+
+test("normal entry, offline, unrelated modules and untrusted URLs cannot inject a retry", () => {
+  for (const [type, source, offline] of [
+    ["navigate", bundled],
+    ["back_forward", bundled],
+    ["reload", bundled, true],
+    ["reload", { ...bundled, async: false }],
+    ["reload", { ...bundled, src: bundled.src + "?manual=yes" }],
+    ["reload", { ...bundled, src: bundled.src + "#fragment" }],
+    ["reload", { ...bundled, src: "https://somewhere.test/assets/index-f7_b5-x9.js" }],
+    ["reload", { ...bundled, src: "https://example.test/assets/optional-f7_b5-x9.js" }],
+    ["reload", { ...bundled, src: "https://example.test/other/index-f7_b5-x9.js" }],
+  ]) {
+    const app = start(type);
+    if (offline) app.online(false);
+    app.fail(source);
+    assert.equal(app.added.length, 0, type + " " + source.src);
+    assert.equal(app.reloads(), 0);
     app.ready();
     app.assertStopped();
   }

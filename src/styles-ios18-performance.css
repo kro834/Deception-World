@@ -12,7 +12,7 @@ html[data-world-effects="economy"][data-ios18-renderer="true"]
     .rxs-local-nav,
     .dream-site-header,
     .side-panel,
-    .ios26-glass,
+    .dw-control-surface,
     .world-column-dialog-card,
     .episode-pickup-dialog,
     .dossier-reader
@@ -20,9 +20,6 @@ html[data-world-effects="economy"][data-ios18-renderer="true"]
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   background-color: #101b29;
-}
-html[data-world-effects="economy"][data-ios18-renderer="true"] :is(.liquid-pointer-glow, .liquid-contact-glow) {
-  display: none !important;
 }
 html[data-world-effects="economy"][data-ios18-renderer="true"]
   :is(.manager-glow, .rider-archive-glow, .rxs-hero-ambient, .dream-aurora) {

@@ -72,12 +72,24 @@ test("site health checks both the document and the settled page, including alias
       return page;
     }, async close() { assert.equal(open, 0); } };
   };
-  chromium.launch = async () => ({
-    newContext: makeContext,
-    async close() {},
-  });
+  let launches = 0;
+  let closes = 0;
+  chromium.launch = async () => {
+    launches++;
+    let active = false;
+    return {
+      newContext(options) {
+        assert.equal(active, false, "a browser must not mix viewport runs");
+        active = true;
+        return makeContext(options);
+      },
+      async close() { closes++; },
+    };
+  };
   const url = pathToFileURL(join(root, script));
   await import(url.href);
+  assert.equal(launches, 3);
+  assert.equal(closes, launches);
   assert.deepEqual([...contexts], [320, 768, 1440]);
   for (const route of [...landings.keys(), "/no-such-record"]) assert.ok(seen.has(route), route);
   for (const [index, fault] of [
@@ -99,5 +111,6 @@ test("site health checks both the document and the settled page, including alias
       (error) => error.code === "ERR_ASSERTION" && error.message.includes(fault.route),
       JSON.stringify(fault),
     );
+    assert.equal(closes, launches, "all browsers are released after a failed assertion");
   }
 });

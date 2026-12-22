@@ -1,3 +1,6 @@
+import { REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
+import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
+import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
 import { NANITE_FORGE_DELIVERIES } from "../src/lib/nanite-surface-assets.js";
 import { SHARED_UNDERSUIT_DELIVERIES } from "./shared-undersuit-deliveries.mjs";
 import { TELOBOROS_DELIVERIES } from "./teloboros-deliveries.mjs";
@@ -412,8 +415,20 @@ test("rain-city release verification accepts exactly seven material paths and ch
   }
 });
 
-test("public verification hashes exhibition, cinema and authored Rexonance assets and rejects changed bytes or unknown paths", async () => {
+const SAGA_RIDER_PORTRAIT_PATHS = [
+  "/rider-saga-world-portrait-20261220.jpeg",
+  "/rider-saga-world-portrait-20261220.webp",
+  "/rider-saga-world-portrait-20261220-400.webp",
+  "/rider-saga-world-portrait-20261220-240.webp",
+];
+
+test("public verification hashes displayed art and rejects changed bytes or unknown paths", async () => {
   const paths = [
+    REXONANCE_PRISM_DRIVER,
+    REXONANCE_PRISM_FIGURE,
+    REXONANCE_PRISM_ARRIVAL,
+    ...SAGA_RIDER_PORTRAIT_PATHS,
+    ...REXONANCE_PORTRAIT_DELIVERIES,
     ...CIEL_INFERNO_PATHS,
     "/rexonance-flame-20261019/flame.webp",
     "/rexonance-flame-20261019/manifest.json",
@@ -481,6 +496,12 @@ test("public verification hashes exhibition, cinema and authored Rexonance asset
   );
   for (const changed of paths) assert.equal((await run({ changed })).report.ok, false, changed);
   for (const unknown of [
+    "/rider-rexonance-max-20261221-delivery-800.webp",
+    "/rider-rexonance-ultra-20261221.webp?draft",
+    "/rider-saga-world-portrait-20261220-800.webp",
+    ...SAGA_RIDER_PORTRAIT_PATHS.flatMap((path) =>
+      ["/extra", "?x=1", "#extra", "\n"].map((suffix) => path + suffix),
+    ),
     "/ciel-inferno-20261019/unknown.webp",
     "/ciel-inferno-20261019/ciel-144.webp",
     "/ciel-inferno-20261020/jet.webp",
@@ -488,6 +509,11 @@ test("public verification hashes exhibition, cinema and authored Rexonance asset
     ...CIEL_INFERNO_PATHS.flatMap((path) =>
       ["/extra", "%2fextra", ".bak", "?x=1", "#extra", "\n", "\r\n"].map((suffix) => path + suffix),
     ),
+    ...["/extra", "%2fextra", ".bak", "?x=1", "#extra", "\n", "\r\n"].map(
+      (suffix) => REXONANCE_PRISM_ARRIVAL + suffix,
+    ),
+    "/rexonance-prism-arrival-20261220.png",
+    "/rexonance-prism-arrival-20261221.webp",
     "/rexonance-flame-20261019/unknown.webp",
     "/rexonance-flame-20261020/flame.webp",
     "/rexonance-flame-natural-20261019/unknown.webp",
@@ -537,6 +563,7 @@ test("public verification hashes exhibition, cinema and authored Rexonance asset
           path.startsWith("/exhibition-metal/") ||
           path.startsWith("/exhibition-studio/") ||
           path.startsWith("/rexonance-flame-") ||
+          path.startsWith("/rexonance-prism-arrival-") ||
           path.startsWith("/ciel-button-") ||
           path.startsWith("/ciel-inferno-") ||
           path.startsWith("/saga-cinema-assets/"),
@@ -719,9 +746,14 @@ test("new release identity requires shared gallery readiness and preserves artwo
   ).replace(/^import .*;\n/gmu, "");
   let written;
   runInNewContext(source, {
+    REXONANCE_PRISM_DRIVER,
+    REXONANCE_PRISM_FIGURE,
+    REXONANCE_PRISM_ARRIVAL,
     NANITE_FORGE_DELIVERIES,
     TELOBOROS_DELIVERIES,
     SHARED_UNDERSUIT_DELIVERIES,
+    SAGA_RIDER_PORTRAIT_DELIVERIES,
+    REXONANCE_PORTRAIT_DELIVERIES,
     process: { env: { PUBLIC_RELEASE_SHA: SHA } },
     createHash,
     execFileSync: () => {
@@ -778,6 +810,11 @@ test("new release identity requires shared gallery readiness and preserves artwo
     "/exhibition-studio/plaster-normal.png",
     "/exhibition-studio/plaster-roughness.png",
     ...RAIN_CITY_ASSET_PATHS,
+    REXONANCE_PRISM_DRIVER,
+    REXONANCE_PRISM_FIGURE,
+    REXONANCE_PRISM_ARRIVAL,
+    ...SAGA_RIDER_PORTRAIT_PATHS,
+    ...REXONANCE_PORTRAIT_DELIVERIES,
   ]) {
     const asset = written.assets.find((item) => item.path === path);
     assert.ok(asset, `${path} must be attested before production promotion`);

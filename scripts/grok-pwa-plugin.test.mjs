@@ -277,7 +277,7 @@ const ROUTE_HEAD = (extra = "") =>
   '<meta name="description" content="究極が始まる。">' +
   '<meta property="og:title" content="レクソナンスサーガ｜Deception World">' +
   '<meta property="og:description" content="覚醒する、全てが最高峰で。">' +
-  '<meta property="og:image" content="/rider-rexonance-saga-pickup-20260923.webp">' +
+  '<meta property="og:image" content="/rider-rexonance-saga-pickup-20261221.webp">' +
   `${extra}</head><body></body></html>`;
 const SHARE = (html) =>
   Object.fromEntries(

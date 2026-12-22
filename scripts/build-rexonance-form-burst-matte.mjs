@@ -22,9 +22,9 @@ import sharp from "sharp";
 const root = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const OUT = "src/lib/rexonance-form-burst-matte.ts";
 const PAINTINGS = [
-  "public/rider-rexonance-saga-pickup-20260923.webp",
-  "public/rider-rexonance-max-20260923.webp",
-  "public/rider-rexonance-ultra-20260923.webp",
+  "public/rider-rexonance-saga-pickup-20261221.webp",
+  "public/rider-rexonance-max-20261221.webp",
+  "public/rider-rexonance-ultra-20261221.webp",
 ];
 /** The working size (a quarter of the 1086 x 1448 paintings) and the matte's. */
 const WORK = { width: 272, height: 362 };

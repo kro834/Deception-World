@@ -50,5 +50,5 @@ test("neo interface recolours the programme layer without touching rail geometry
       /\b(?:width|height|scale|transform|padding|margin|border-radius)\s*:/,
     );
   }
-  assert.doesNotMatch(css, /\.liquid-selection-lens|\.liquid-rail-surface/);
+  assert.doesNotMatch(css, /\.rail-indicator|\.rail-track-fill/);
 });

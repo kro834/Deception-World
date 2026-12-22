@@ -16,7 +16,7 @@ type PosterRequest = {
 };
 
 /** Keep the actual decoded element mounted when it moves into view. */
-export function useDecodedArtworkFrames() {
+export function useDecodedArtworkFrames(followExitAnimation = false) {
   const [frames, setFrames] = useState<PosterFrames>({
     current: { index: 0, key: 0 },
     previous: null,
@@ -99,9 +99,15 @@ export function useDecodedArtworkFrames() {
   useEffect(() => {
     if (!frames.previous) return;
     const frame = frames.previous;
-    const timeout = window.setTimeout(() => finishPrevious(frame), 480);
+    // The dashboard retires the outgoing element on animationend. Keep
+    // a fallback for cancelled animations and a direct swap for reduced motion.
+    if (followExitAnimation && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishPrevious(frame);
+      return;
+    }
+    const timeout = window.setTimeout(() => finishPrevious(frame), followExitAnimation ? 800 : 480);
     return () => window.clearTimeout(timeout);
-  }, [frames.previous, finishPrevious]);
+  }, [frames.previous, finishPrevious, followExitAnimation]);
 
   useEffect(
     () => () => {
@@ -114,5 +120,5 @@ export function useDecodedArtworkFrames() {
     [],
   );
 
-  return { frames, show, cancel, load, settle };
+  return { frames, show, cancel, load, settle, finishPrevious };
 }

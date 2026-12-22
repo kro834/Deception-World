@@ -793,7 +793,7 @@ html[data-family="special"]
   text-wrap: pretty;
 }
 
-/* The existing LiquidLens remains the primary form control. This ledger
+/* The form slider remains the primary form control. This ledger
    makes its place in the three-form sequence legible at a glance. */
 html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rxe-form-status {
   position: relative;

@@ -1,17 +1,4 @@
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Liquid glass, standalone. A vanilla port of LiquidSwipeTabs + the WebGL
-// renderer, with no build step and no framework. Every tunable that mattered
-// during development is named the same as in the React source.
-// ─────────────────────────────────────────────────────────────────────────────
-import VERT_SRC from "./vert.glsl?raw";
-import FRAG_SRC from "./frag.glsl?raw";
-import { prefersLightweightRendering } from "../rendering-profile.js";
 import { acquireViewportScrollLock } from "../viewport-scroll-lock.js";
-
-const VERTEX_SHADER = VERT_SRC;
-const FRAGMENT_SHADER = FRAG_SRC;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -31,277 +18,170 @@ function nearestTab(px, py, geos) {
 const mqCache = new Map();
 const mq = (q) => { let l = mqCache.get(q); if (!l) { l = matchMedia(q); mqCache.set(q, l); } return l; };
 
-// Frosted controls (styles-frosted-controls.css) set --liquid-frosted on :root
-// for the life of the page. Read it once, at the top of the first press while
-// style is still clean: read after the rail's page lock it forced a
-// whole-document style recalculation inside every tap handler.
-let frostedControls = null;
-function isFrosted() {
-  if (frostedControls === null) {
-    frostedControls = getComputedStyle(document.documentElement).getPropertyValue('--liquid-frosted').trim() === '1';
-  }
-  return frostedControls;
-}
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
-function parseColor(color) {
-  const c = document.createElement('canvas').getContext('2d');
-  if (!c) return [0.4, 0.85, 1];
-  c.fillStyle = '#67d8ff'; c.fillStyle = color || '#67d8ff';
-  const n = c.fillStyle;
-  if (n.startsWith('#')) {
-    const hex = n.slice(1);
-    const v = parseInt(hex.length === 3 ? hex.split('').map(x => x + x).join('') : hex.slice(0, 6), 16);
-    return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
-  }
-  const ch = (n.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
-  return ch.length < 3 ? [0.4, 0.85, 1] : [ch[0] / 255, ch[1] / 255, ch[2] / 255];
-}
-
-function roundRect(c, x, y, w, h, r) {
-  const s = Math.min(r, w / 2, h / 2);
-  c.beginPath(); c.moveTo(x + s, y);
-  c.arcTo(x + w, y, x + w, y + h, s); c.arcTo(x + w, y + h, x, y + h, s);
-  c.arcTo(x, y + h, x, y, s); c.arcTo(x, y, x + w, y, s); c.closePath();
-}
-
-// Rasterise whatever sits under the lens so the shader has something to refract.
-function railTexture(root, dpr) {
-  const w = Math.max(root.offsetWidth, 1), h = Math.max(root.offsetHeight, 1);
-  const cv = document.createElement('canvas');
-  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  const c = cv.getContext('2d'); if (!c) return null;
-  c.scale(dpr, dpr);
-  const g = c.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, 'rgba(32,52,72,0.34)'); g.addColorStop(0.48, 'rgba(13,25,39,0.22)');
-  g.addColorStop(1, 'rgba(25,43,62,0.30)');
-  c.fillStyle = g; c.fillRect(0, 0, w, h);
-  const rr = root.getBoundingClientRect();
-  const sx = rr.width / w || 1, sy = rr.height / h || 1;
-  const tabs = [...root.querySelectorAll(':scope > button[role="tab"]')];
-  const cells = tabs.length ? tabs : [root];
-  const standalone = tabs.length === 0;
-  for (const cell of cells) {
-    const r = cell.getBoundingClientRect();
-    const x = (r.left - rr.left) / sx, y = (r.top - rr.top) / sy;
-    const cw = r.width / sx, chh = r.height / sy;
-    const active = standalone || cell.getAttribute('aria-selected') === 'true';
-    roundRect(c, x, y, cw, chh, Math.min(cw, chh) * 0.5);
-    c.fillStyle = active ? 'rgba(213,239,255,0.095)' : 'rgba(255,255,255,0.018)';
-    c.fill();
-    c.strokeStyle = active ? 'rgba(219,243,255,0.19)' : 'rgba(210,235,250,0.065)';
-    c.lineWidth = 1; c.stroke();
-    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-    let n;
-    while ((n = walker.nextNode())) {
-      const raw = n.textContent || ''; if (!raw.trim()) continue;
-      const p = n.parentElement; if (!p) continue;
-      const st = getComputedStyle(p);
-      if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) continue;
-      const range = document.createRange(); range.selectNodeContents(n);
-      const tr = range.getBoundingClientRect(); range.detach();
-      if (tr.width <= 0 || tr.height <= 0) continue;
-      const fs = parseFloat(st.fontSize) || 12;
-      c.save();
-      c.globalAlpha = clamp(parseFloat(st.opacity) || 1, 0, 1);
-      c.fillStyle = st.color;
-      c.font = st.fontStyle + ' ' + st.fontWeight + ' ' + fs + 'px ' + st.fontFamily;
-      c.textBaseline = 'alphabetic';
-      if ('letterSpacing' in c) c.letterSpacing = st.letterSpacing;
-      c.shadowColor = 'rgba(0,0,0,0.34)'; c.shadowBlur = 2;
-      let t = raw;
-      if (st.textTransform === 'uppercase') t = t.toLocaleUpperCase();
-      else if (st.textTransform === 'lowercase') t = t.toLocaleLowerCase();
-      c.fillText(t, (tr.left - rr.left) / sx, (tr.top - rr.top) / sy + (tr.height / sy) * 0.79);
-      c.restore();
+// ── Swipe rail ───────────────────────────────────────────────────────────────
+function initRail(root) {
+  if (!root) return function () {};
+  if (root.dataset.liquidBound === "true") return root.__liquidDispose || function () {};
+  root.dataset.liquidBound = "true";
+  const events = new AbortController();
+  const on = (target, name, handler) => target.addEventListener(name, handler, { signal: events.signal });
+  let disposed = false;
+  const indicator = root.querySelector(':scope > .rail-indicator');
+  const usesTranslate = indicator && 'translate' in indicator.style && root.classList.contains('form-slider') &&
+    root.closest('.rxs-rexonance-page');
+  // WebKit can strand a compositor transition on the previous tab even
+  // with the correct inline destination. Own just this 80ms slide so an
+  // interrupted selection starts at the last painted position.
+  let slideFrame = 0, slideEnd = null, indicatorX, indicatorY, goalX, goalY;
+  const place = (x, y) => {
+    indicatorX = x;
+    indicatorY = y;
+    indicator.style.translate = x.toFixed(2) + 'px ' + y.toFixed(2) + 'px';
+  };
+  const moveIndicator = ({ x, y }, animate = false) => {
+    if (!usesTranslate) {
+      indicator.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
+      return;
     }
-  }
-  return cv;
-}
-
-class GlassRenderer {
-  constructor() {
-    this.canvas = document.createElement('canvas');
-    this.canvas.className = 'liquid-refraction-canvas';
-    this.canvas.setAttribute('aria-hidden', 'true');
-    this.gl = null; this.program = null; this.buffer = null; this.texture = null;
-    this.loc = -1; this.uniforms = new Map();
-    this.activeRoot = null; this.source = null; this.frame = null; this.lastTime = 0;
-    this.phase = 0; this.targetPhase = 0; this.phaseVelocity = 0; this.releasing = false;
-    this.geometry = null; this.targetGeometry = null;
-    this.pointer = { x: 0, y: 0 }; this.targetPointer = { x: 0, y: 0 };
-    this.velocity = { x: 0, y: 0 };
-    this.accent = [0.4, 0.85, 1];
-    this.dpr = 1;
-    this.overscan = 44;               // canvas margin around the rail
-    this.rootWidth = 1; this.rootHeight = 1; this.cornerRadius = 18;
-    // One shared expansion profile for every surface.
-    this.pressExpansion = { x: 0.022, y: 0.034 };
-    this.heldExpansion  = { x: 0.075, y: 0.15 };
-    this.dragExpansion  = { x: 0.05,  y: 0.075 };
-    this.dead = false;
-    // Bound here rather than declared as a class field: class fields are a
-    // syntax error in older WebKit, and one syntax error kills the entire
-    // script — including the code that makes the lens visible at all.
-    this.draw = this.draw.bind(this);
-  }
-  compile(gl, type, src) {
-    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-    return s;
-  }
-  ensure() {
-    if (this.dead) return false;
-    if (this.gl && this.program) return true;
-    try {
-      const gl = this.canvas.getContext('webgl', {
-        alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'low-power',
-      });
-      if (!gl) throw new Error('no webgl');
-      const p = gl.createProgram();
-      gl.attachShader(p, this.compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER));
-      gl.attachShader(p, this.compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
-      gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-      const b = gl.createBuffer(), t = gl.createTexture();
-      gl.bindBuffer(gl.ARRAY_BUFFER, b);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.disable(gl.BLEND);
-      this.gl = gl; this.program = p; this.buffer = b; this.texture = t;
-      this.loc = gl.getAttribLocation(p, 'a_position');
-      return true;
-    } catch (e) { console.warn('[glass] webgl unavailable:', e.message); this.dead = true; return false; }
-  }
-  uniform(n) {
-    if (!this.uniforms.has(n)) this.uniforms.set(n, this.gl.getUniformLocation(this.program, n));
-    return this.uniforms.get(n);
-  }
-  resize(root) {
-    this.dpr = Math.min(devicePixelRatio || 1, 1.5);
-    this.rootWidth = Math.max(root.offsetWidth, 1);
-    this.rootHeight = Math.max(root.offsetHeight, 1);
-    const w = Math.round((this.rootWidth + this.overscan * 2) * this.dpr);
-    const h = Math.round((this.rootHeight + this.overscan * 2) * this.dpr);
-    if (this.canvas.width !== w) this.canvas.width = w;
-    if (this.canvas.height !== h) this.canvas.height = h;
-    this.canvas.style.setProperty('--liquid-canvas-overscan', this.overscan + 'px');
-  }
-  activate(root) {
-    // Frosted controls use the DOM lens, including during hold and drag.
-    // Do not compile shaders or rasterize text behind an opaque surface.
-    if (isFrosted()) {
-      root.dataset.liquidWebgl = 'fallback';
-      return false;
-    }
-    // Keep the CSS lens and all tab/hold/drag handlers, but avoid shader compile,
-    // DOM texture rasterization and GPU uploads on the lightweight profile.
-    if (prefersLightweightRendering(navigator)) {
-      root.dataset.liquidWebgl = 'fallback';
-      return false;
-    }
-    if (!this.ensure()) { root.dataset.liquidWebgl = 'fallback'; return false; }
-    if (this.activeRoot !== root) {
-      this.stop();
-      if (this.activeRoot) { this.activeRoot.dataset.liquidWebgl = 'false'; this.activeRoot.dataset.liquidWebglActive = 'false'; }
-      this.activeRoot = root; root.appendChild(this.canvas);
-      this.phase = 0; this.targetPhase = 0; this.phaseVelocity = 0; this.releasing = false;
-      this.geometry = null; this.targetGeometry = null; this.lastTime = 0;
-    }
-    const lens = root.querySelector(':scope > .liquid-selection-lens');
-    const r = lens ? parseFloat(getComputedStyle(lens).borderTopLeftRadius) : 18;
-    this.cornerRadius = isFinite(r) ? Math.max(r, 0) : 18;
-    this.resize(root);
-    const src = railTexture(root, this.dpr);
-    if (!src) { root.dataset.liquidWebgl = 'fallback'; return false; }
-    this.source = src;
-    const gl = this.gl;
-    gl.bindTexture(gl.TEXTURE_2D, this.texture);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
-    root.dataset.liquidWebgl = 'true'; root.dataset.liquidWebglActive = 'false';
-    return true;
-  }
-  isActive(root) { return this.activeRoot === root; }
-  detach(root) {
-    if (this.activeRoot !== root) return;
-    this.stop(); this.canvas.remove();
-    root.dataset.liquidWebgl = 'false'; root.dataset.liquidWebglActive = 'false';
-    this.activeRoot = null; this.geometry = null; this.targetGeometry = null;
-  }
-  setAccent(c) { this.accent = parseColor(c); this.schedule(); }
-  setGeometry(g) { this.targetGeometry = g; if (!this.geometry) this.geometry = g; this.schedule(); }
-  setContact(p, v) { this.pointer = p; this.velocity = v; this.schedule(); }
-  setPhase(phase) {
-    this.targetPhase = phase === 'pressed' ? 0.33 : phase === 'held' ? 0.72 : phase === 'dragging' ? 1 : 0;
-    this.releasing = phase === 'rest';
-    if (this.releasing && this.activeRoot) this.activeRoot.dataset.liquidWebglActive = 'false';
-    this.schedule();
-  }
-  schedule() {
-    if (this.frame !== null || !this.activeRoot || !this.geometry || !this.source) return;
-    this.frame = requestAnimationFrame(this.draw);
-  }
-  stop() { if (this.frame !== null) cancelAnimationFrame(this.frame); this.frame = null; }
-  applyScissor(gl, g) {
-    const ex = g.width * (this.pressExpansion.x + this.heldExpansion.x + this.dragExpansion.x + 0.24);
-    const ey = g.height * (this.pressExpansion.y + this.heldExpansion.y + this.dragExpansion.y);
-    const halo = 30, ratio = this.dpr;
-    const left = g.x - ex - halo + this.overscan, top = g.y - ey - halo + this.overscan;
-    const w = g.width + ex * 2 + halo * 2, h = g.height + ey * 2 + halo * 2;
-    const pl = Math.max(0, Math.floor(left * ratio));
-    const pb = Math.max(0, Math.floor(this.canvas.height - (top + h) * ratio));
-    const pr = Math.min(this.canvas.width, Math.ceil((left + w) * ratio));
-    const pt = Math.min(this.canvas.height, Math.ceil(this.canvas.height - top * ratio));
-    if (pr - pl <= 0 || pt - pb <= 0) return;
-    gl.enable(gl.SCISSOR_TEST); gl.scissor(pl, pb, pr - pl, pt - pb);
-  }
-  draw(time) {
-    this.frame = null;
-    const root = this.activeRoot, gl = this.gl, g0 = this.geometry;
-    if (!root || !gl || !g0) return;
-    const elapsed = this.lastTime === 0 ? 16 : Math.min(48, time - this.lastTime);
-    this.lastTime = time;
-
-    // Droplet lag: chase the requested geometry instead of snapping to it.
-    let settling = false;
-    const target = this.targetGeometry;
-    if (target) {
-      const follow = 1 - Math.exp(-elapsed / 52);
-      const d = Math.abs(target.x - g0.x) + Math.abs(target.y - g0.y)
-              + Math.abs(target.width - g0.width) + Math.abs(target.height - g0.height);
-      if (d < 0.12) this.geometry = target;
-      else {
-        this.geometry = {
-          x: g0.x + (target.x - g0.x) * follow, y: g0.y + (target.y - g0.y) * follow,
-          width: g0.width + (target.width - g0.width) * follow,
-          height: g0.height + (target.height - g0.height) * follow,
-        };
-        settling = true;
+    if (animate && x === goalX && y === goalY && slideFrame) return;
+    clearTimeout(slideEnd);
+    if (slideFrame) cancelAnimationFrame(slideFrame);
+    slideFrame = 0;
+    goalX = x;
+    goalY = y;
+    if (!animate || indicatorX === undefined || (indicatorX === x && indicatorY === y) || reduce() || disposed)
+      return place(x, y);
+    const start = performance.now(), fromX = indicatorX, fromY = indicatorY;
+    // WebKit can suspend rAF while keyboard focus crosses a long page.
+    // The final value is still due after 80ms even without another frame.
+    slideEnd = setTimeout(() => {
+      if (slideFrame) cancelAnimationFrame(slideFrame);
+      slideFrame = 0;
+      if (!disposed) place(x, y);
+    }, 80);
+    const slide = (now) => {
+      slideFrame = 0;
+      if (disposed) return;
+      const t = clamp((now - start) / 80, 0, 1);
+      if (t === 1 || reduce()) {
+        clearTimeout(slideEnd);
+        return place(x, y);
       }
-    }
+      place(mix(fromX, x, t), mix(fromY, y, t));
+      slideFrame = requestAnimationFrame(slide);
+    };
+    slideFrame = requestAnimationFrame(slide);
+  };
+  const riderStatus = root.parentElement?.querySelector('[data-rider-selection-status]');
+  const statusRest = riderStatus?.textContent;
+  const tabs = () => [...root.querySelectorAll(':scope > button[role="tab"]')];
+  let gesture = null, holdTimer = null, moveFrame = null, pending = null;
+  let active = tabs().findIndex(t => t.getAttribute('aria-selected') === 'true');
+  if (active < 0) active = 0;
 
-    if (this.releasing) {
-      // Exponential release: ~150ms to the shader's transparent cutoff.
-      const fade = Math.exp(-elapsed / 42);
-      this.phase *= fade; this.phaseVelocity = 0;
-      this.velocity.x *= fade; this.velocity.y *= fade;
-      const glide = 1 - fade, s = this.targetGeometry || this.geometry;
-      const tx = s.x + s.width / 2, ty = s.y + s.height / 2;
-      this.pointer = { x: this.pointer.x + (tx - this.pointer.x) * glide, y: this.pointer.y + (ty - this.pointer.y) * glide };
-      if (this.phase <= 0.025) { this.phase = 0; this.velocity = { x: 0, y: 0 }; }
-    } else {
-      const steps = Math.max(1, Math.ceil(elapsed / 12)), ss = elapsed / steps / 1000;
-      for (let i = 0; i < steps; i++) {
-        const k = this.targetPhase > this.phase ? 245 : 210;
-        const c = this.targetPhase > this.phase ? 27 : 29;
-        this.phaseVelocity += ((this.targetPhase - this.phase) * k - this.phaseVelocity * c) * ss;
-        this.phase += this.phaseVelocity * ss;
+  const syncTabState = (i) => {
+    tabs().forEach((tab, index) => {
+      const selected = index === i;
+      if (tab.getAttribute('aria-selected') !== String(selected)) tab.setAttribute('aria-selected', String(selected));
+      tab.classList.toggle('is-active', selected);
+      const tabIndex = selected ? 0 : -1;
+      if (tab.tabIndex !== tabIndex) tab.tabIndex = tabIndex;
+    });
+  };
+  syncTabState(active);
+
+  const reduce = () => mq(REDUCED_MOTION).matches;
+  const measure = () => {
+    const rr = root.getBoundingClientRect();
+    const sx = rr.width / Math.max(root.offsetWidth, 1) || 1;
+    const sy = rr.height / Math.max(root.offsetHeight, 1) || 1;
+    return tabs().map(t => {
+      // The pressed tab is temporarily scaled. Reading its painted bounds
+      // on release would leave a smaller marker after the tab springs back.
+      if (useLayoutBounds && t.offsetParent === root) {
+        return { x: t.offsetLeft, y: t.offsetTop, width: t.offsetWidth, height: t.offsetHeight };
       }
-      this.phase = clamp(this.phase, -0.018, 1.035);
-      if (Math.abs(this.targetPhase - this.phase) < 0.001 && Math.abs(this.phaseVelocity) < 0.008) {
-        this.phase = this.targetPhase; this.phaseVelocity = 0;
+      const r = t.getBoundingClientRect();
+      return { x: (r.left - rr.left) / sx, y: (r.top - rr.top) / sy, width: r.width / sx, height: r.height / sy };
+    });
+  };
+  const settle = (i, geos = measure()) => {
+    const g = geos[i]; if (!g || !indicator) return;
+    // Read the available space before changing the indicator styles, avoiding
+    // another read-after-write layout inside the same settle.
+    const clientWidth = root.clientWidth, clientHeight = root.clientHeight;
+    const spareX = Math.max(0, Math.min(...geos.map(box => Math.min(box.x, clientWidth - box.x - box.width))) - 1) * 2;
+    const spareY = Math.max(0, Math.min(...geos.map(box => Math.min(box.y, clientHeight - box.y - box.height))) - 1) * 2;
+    indicator.style.width = g.width.toFixed(2) + 'px';
+    indicator.style.height = g.height.toFixed(2) + 'px';
+    moveIndicator(g, !gesture);
+    // Enlarge visibly without resizing the hit target or crossing the shell.
+    indicator.style.setProperty('--liquid-held-scale-x', String(1 + Math.min(20, spareX) / Math.max(1, g.width)));
+    indicator.style.setProperty('--liquid-held-scale-y', String(1 + Math.min(16, spareY) / Math.max(1, g.height)));
+    indicator.style.removeProperty('scale');
+    root.dataset.liquidInitialized = 'true';
+  };
+  const select = (i, focus = false) => {
+    const list = tabs();
+    if (!list.length) return;
+    const next = clamp(i, 0, list.length - 1);
+    // A controlled tab can roll back while the finger still owns the indicator.
+    const selected = list.findIndex(t => t.getAttribute('aria-selected') === 'true');
+    const changed = next !== (selected < 0 ? active : selected);
+    active = next;
+    syncTabState(active);
+    if (changed) root.dispatchEvent(new CustomEvent('railselect', { detail: { index: active } }));
+    if (focus) list[active].focus({ preventScroll: true });
+  };
+  let contactIndex = null;
+  const setContact = (i) => {
+    if (contactIndex === i) return;
+    contactIndex = i;
+    tabs().forEach((t, k) => {
+      if (k === i) t.setAttribute('data-liquid-contact', 'true');
+      else t.removeAttribute('data-liquid-contact');
+    });
+    if (riderStatus) {
+      const name = i === null ? null : tabs()[i]?.getAttribute('data-rider-name');
+      riderStatus.textContent = name ? `${name}を選択中。指を離して決定。` : statusRest;
+    }
+  };
+  const reset = () => {
+    root.dataset.liquidDragging = 'false';
+    root.dataset.liquidPressed = 'false';
+    root.dataset.liquidHeld = 'false';
+    setContact(null);
+    clearTimeout(holdTimer);
+  };
+  const lockScroll = root.classList.contains('liquid-swipe-tabs') || root.classList.contains('rider-tabs');
+  // The rider grid covers most of a phone's width in the middle of the page,
+  // so on touch it is a page-scroll surface first (touch-action: pan-y,
+  // styles-frosted-controls.css). A swipe that starts on it scrolls the page
+  // natively: a light outline acknowledges contact, but nothing is measured
+  // or locked until a long press engages. Only then does the finger own the rail, and dragging across the
+  // tabs selects as before. A quick tap still selects the tapped tab. Mouse
+  // and pen keep the immediate press-and-drag.
+  const holdToDrag = root.classList.contains('rider-tabs');
+  const useLayoutBounds = holdToDrag || root.classList.contains('world-column-tabs');
+  const TOUCH_HOLD_MS = 220;
+  const TOUCH_SLOP = 11;
+  let releasePageLock = null;
+  const lockPage = () => {
+    if (!lockScroll || releasePageLock) return;
+    releasePageLock = acquireViewportScrollLock({ rail: true });
+  };
+  const unlockPage = () => {
+    releasePageLock?.();
+    releasePageLock = null;
+  };
+  // An armed touch owns only its contact outline. Release it when the
+  // browser takes the finger for a page scroll, without ever locking the page.
+  const disarm = (suppressClick = false) => {
+    if (suppressClick) swallowClick = true;
+    clearTimeout(holdTimer);
+    delete root.dataset.liquidArmed;
+    tabs().forEach(t => t.removeAttribute('data-liquid-arming'));
+    gesture = null;
+    pending = null;

@@ -212,7 +212,13 @@
       }
       window.requestAnimationFrame(() => {
         reveal();
-        window.requestAnimationFrame(reveal);
+        window.requestAnimationFrame(() => {
+          reveal();
+          // A downloaded face can widen an earlier tier even after load.
+          // Sample the new rail once; revealChip still yields to any input,
+          // an intervening choice, a page departure or a restored offset.
+          if (revealOnOpen) document.fonts?.ready?.then(reveal);
+        });
       });
     }
   };

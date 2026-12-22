@@ -232,6 +232,11 @@ export function mountAssemblyMovie(
   let pinTop = 0;
   let travel = 0;
   let top = 0;
+  let turnFrame = 0;
+  const cancelTurn = () => {
+    if (turnFrame) environment.cancelAnimationFrame(turnFrame);
+    turnFrame = 0;
+  };
 
   const labelOf = (value: MovieState) =>
     value === "playing"
@@ -386,7 +391,7 @@ export function mountAssemblyMovie(
   const farFrom = runway.id === "far-from-assembly-runway";
   let preciseFrame = false;
   const syncFilmFrame = (at: number | null) => {
-    if (!farFrom || (at === null && !preciseFrame)) return;
+    if ((!farFrom && !rexonance) || (at === null && !preciseFrame)) return;
     preciseFrame = at !== null;
     runway.dispatchEvent(new CustomEvent("rexonance:assembly-film-frame", { detail: at }));
   };
@@ -423,7 +428,12 @@ export function mountAssemblyMovie(
     // Pixel-rounded scrolling can give a whole Ultra segment only 20–30
     // distinct positions. The engine can paint the movie's exact fraction.
     const [a, b] = FAR_FROM_FORM_WINDOW;
-    syncFilmFrame(runway.dataset.form !== "standard" && progress >= a && progress < b ? progress : null);
+    // Carry the same fraction as the scroll command. On a short phone
+    // runway a half-speed nanite flight spans several paints per CSS pixel.
+    const showFraction = rexonance
+      ? runway.dataset.form === "standard" && progress < 0.9
+      : runway.dataset.form !== "standard" && progress >= a && progress < b;
+    syncFilmFrame(showFraction ? progress : null);
     syncSeek(progress);
     if (progress >= clipEnd) {
       stop();
@@ -737,7 +747,9 @@ export function mountAssemblyMovie(
     if (open && !(next && control.contains(next))) collapse(false);
   };
   const onOutsidePointer = (event: Event) => {
-    if (open && !control.contains(event.target as Node | null)) collapse(false);
+    if (control.contains(event.target as Node | null)) return;
+    cancelTurn();
+    if (open) collapse(false);
   };
 
   /* ---------------- the speed ---------------- */
@@ -811,6 +823,7 @@ export function mountAssemblyMovie(
     start(from);
   };
   const onSeekInput = () => {
+    cancelTurn();
     clipEnd = 1;
     if (!seek) return;
     const q = clamp01(Number(seek.value) / MOVIE_SEEK_STEPS);
@@ -846,6 +859,7 @@ export function mountAssemblyMovie(
   const outside = (event: Event) => !control.contains(event.target as Node | null);
   /** The reader's own scroll: the movie's turn is over. */
   const yieldToReader = () => {
+    cancelTurn();
     clipEnd = 1;
     // (A play waiting for the page's own leave is dropped with it.)
     dropLeave();
@@ -888,7 +902,7 @@ export function mountAssemblyMovie(
   const onKey = (event: KeyboardEvent) => {
     const retracting = leaving && control.dataset.site === "rexonance" && !event.defaultPrevented;
     if (
-      (state === "playing" || state === "loading" || queuedRestart || leaveRestart || retracting) &&
+      (turnFrame || state === "playing" || state === "loading" || queuedRestart || leaveRestart || retracting) &&
       outside(event) &&
       scrollsThePage(event)
     )
@@ -928,9 +942,50 @@ export function mountAssemblyMovie(
     // the window): its scrolls are not the reader's.
     graceUntil = now() + MOVIE_RESIZE_GRACE_MS;
     strays = 0;
-    if (state === "playing") measure();
-    else travel = 0;
+    let realign = false;
+    if (state === "playing") {
+      const oldTop = top;
+      const oldTravel = travel;
+      measure();
+      realign = rexonance && (top !== oldTop || travel !== oldTravel);
+    } else travel = 0;
     syncLoad();
+    // Rexonance leaves a playing movie in charge of its position on a turn.
+    // A pause or a held scrubber can cancel the next tick. Keep the pose now,
+    // unless the new layout or load state has already stopped the movie.
+    if (realign && state === "playing") {
+      cancelTurn();
+      scrollTo(progress);
+      // The nav height is published in a resize frame. On WebKit our
+      // callback may run first. Allow a single follow-up for that write,
+      // only when the movie clock isn't already updating its own pin.
+      const landed = environment.scrollY;
+      const pin = pinTop;
+      const runwayTop = top + pinTop;
+      let checked = false;
+      const settleTurn = () => {
+        turnFrame = 0;
+        if (disposed || document.hidden || !ready()) return;
+        if (state !== "paused" && !(state === "playing" && scrubbing)) return;
+        measure();
+        // WebKit can anchor the page by exactly the shift of the runway.
+        // A different scroll belongs to the reader, even during resize grace.
+        const moved = environment.scrollY - landed;
+        if (travel <= 0 || (moved !== 0 && moved !== top + pinTop - runwayTop)) return;
+        if (pinTop === pin) {
+          if (checked) return;
+          const nav = runway.closest?.(".rxs-page")?.querySelector(".rxs-local-nav");
+          if (nav && Math.ceil(nav.getBoundingClientRect().height) !== pin) {
+            checked = true;
+            turnFrame = environment.requestAnimationFrame(settleTurn);
+          }
+          return;
+        }
+        scrollTo(progress);
+        syncSeek(progress);
+      };
+      turnFrame = environment.requestAnimationFrame(settleTurn);
+    }
     if (shown) {
       // A height-only change can move the end without a scroll event.
       if (rexonance && state !== "playing" && !scrubbing && control.dataset.tier === "motion")
@@ -959,6 +1014,7 @@ export function mountAssemblyMovie(
   };
   const onVisibility = () => {
     if (document.hidden) {
+      cancelTurn();
       scrubbing = false;
       if (queuedRestart || (clipEnd < 1 && queued !== null)) cancelQueue();
       dropLeave();
@@ -966,6 +1022,7 @@ export function mountAssemblyMovie(
     } else resume();
   };
   const onPageHide = () => {
+    cancelTurn();
     scrubbing = false;
     dropLeave();
     hold();
@@ -1151,6 +1208,7 @@ export function mountAssemblyMovie(
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    cancelTurn();
     if (mounted.get(control) === dispose) mounted.delete(control);
     stop();
     clearQueue();

@@ -1,4 +1,5 @@
 import { MANAGER_ASSETS } from "@/lib/asset-loader";
+import { episodeTeaserThumbnail } from "../../lib/episode-teaser-images.ts";
 import { WORLD_EPISODE_NOTES, type WorldAnnexLine } from "./world-annex-data.ts";
 
 // EP feature pages (/world/ep/01 …). Laid out after a broadcast series'
@@ -501,13 +502,13 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
     cast: [
       {
         label: "仮面ライダーレクソナンスサーガ",
-        src: "/rider-rexonance-saga-pickup-20260923.webp",
+        src: "/rider-rexonance-saga-pickup-20261221.webp",
         pos: "50% 8%",
         alt: "仮面ライダーレクソナンスサーガ",
         width: 1086,
         height: 1448,
         to: "/rexonance-saga",
-        assets: ["/rider-rexonance-saga-pickup-20260923.webp"],
+        assets: ["/rider-rexonance-saga-pickup-20261221.webp"],
       },
     ],
   },
@@ -609,7 +610,15 @@ export function episodeNeighbours(no: string) {
 
 /** The teaser stills of an episode: its key art first, then its pickups. */
 export function episodeGlimpses(page: EpisodePageRecord): readonly EpisodeGlimpse[] {
-  return [{ ...page.key, label: `EP.${page.no} キービジュアル` }, ...page.cast];
+  // The key art is already loaded in the panel. Only the other tabs need
+  // their own prints, so reading a preview doesn't fetch every portrait.
+  return [
+    { ...page.key, label: `EP.${page.no} キービジュアル` },
+    ...page.cast.map((member) => ({
+      ...member,
+      thumbnail: member.thumbnail ?? episodeTeaserThumbnail(member.src),
+    })),
+  ];
 }
 
 export function episodePagePath(no: string) {

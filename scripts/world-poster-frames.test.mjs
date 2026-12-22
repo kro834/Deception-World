@@ -202,3 +202,22 @@ for (const outcome of ["resolve", "reject"]) {
     assert.equal(stage.timers.size, 0);
   });
 }
+
+test("an outgoing dashboard poster cannot retire a newer frame after a quick reversal", async () => {
+  const stage = mount();
+  const first = stage.render();
+  const going = first.show(2);
+  first.settle(stage.render().frames.pending, true);
+  assert.equal(await going, true);
+  const outgoing = stage.render().frames.previous;
+  const back = first.show(0);
+  first.settle(stage.render().frames.pending, true);
+  assert.equal(await back, true);
+  const latest = stage.render().frames.previous;
+  first.finishPrevious(outgoing);
+  assert.strictEqual(stage.render().frames.previous, latest);
+  first.finishPrevious(latest);
+  assert.equal(stage.render().frames.previous, null);
+  assert.equal(stage.render().frames.current.index, 0);
+  stage.dispose();
+});

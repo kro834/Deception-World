@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { useLiquidPointerLight } from "./use-liquid-pointer-light";
 import {
   prefersLightweightRendering,
   prefersNativeScrollProgress,
@@ -28,7 +27,6 @@ const PRISM_TOPBAR = ".site-shell.film-edition.motion-on .topbar";
    and relaid out the whole page in one forced task. This hook only keeps
    native progress in step with reduced motion. */
 export function useWorldMode() {
-  useLiquidPointerLight();
   useEffect(() => {
     const html = document.documentElement;
     // /world enters world mode before the first paint (mirage-boot-gate.js).

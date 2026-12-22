@@ -510,24 +510,37 @@ export function scheduleRexonancePagePreload(preload: () => Promise<unknown>, de
   if (window.location.pathname === "/" || onRexonancePage())
     return () => {};
   if (heldBySuitPage()) return () => {};
+  const pathname = window.location.pathname;
+  const owner = Symbol();
   let timer = 0;
   let idleId = 0;
   let cancelled = false;
+  const eligible = () => !cancelled && !backgroundPauses && !document.hidden &&
+    navigator.onLine !== false && !saving() && pathname === window.location.pathname;
+  const release = () => {
+    if (pageLoading === owner) pageLoading = undefined;
+  };
   const run = () => {
     idleId = 0;
-    if (cancelled || pagePreloaded || document.hidden || saving()) return;
-    pagePreloaded = true;
-    void preload()
+    if (pageLoading || pagePreloaded || !eligible()) return;
+    pageLoading = owner;
+    void Promise.resolve()
+      .then(() => eligible() ? preload() : undefined)
       .then((matches) => {
+        // Route preloads can resolve to an error or an empty match. An old
+        // page must not start a batch of style requests after we leave it.
+        if (!eligible() || !Array.isArray(matches) || !matches.length ||
+            matches.some((match) => match.status === "error")) return;
         // The route's head links (its stylesheets and fonts), once each. Not on
         // /extreme-saga or /far-from-saga: Chrome logged ~20 "preloaded but
         // not used" warnings there for Rexonance-only sheets, so the route
         // chunk stays warm and its stylesheets/fonts are left to load on
         // arrival.
-        if (/^\/(extreme-saga|far-from-saga|illusionculum-saga)/.test(window.location.pathname))
+        if (/^\/(extreme-saga|far-from-saga|illusionculum-saga)/.test(pathname)) {
+          pagePreloaded = true;
           return;
-        const list = Array.isArray(matches) ? matches : [];
-        for (const match of list as {
+        }
+        for (const match of matches as {
           links?: {
             rel?: string;
             as?: string;
@@ -560,44 +573,16 @@ export function scheduleRexonancePagePreload(preload: () => Promise<unknown>, de
             }
           }
         }
+        pagePreloaded = true;
       })
-      .catch(() => {
-        pagePreloaded = false;
-      });
-    // Only the destination hero is needed for arrival. MAX / ULTRA warm
-    // sequentially near their rail in rexonance-saga.tsx; fetching them on
-    // every unrelated page wasted 939,704 bytes even without a visit.
-    // The hero paints a srcset candidate (rexonanceImage); warm that same
-    // file, not the canonical original, which no candidate list contains.
-    // (A dynamic import: the module is already in the gate's graph, so it
-    // costs no request, and this module's own imports stay as they were.)
-    void import("./rexonance-images.ts").then(
-      ({ rexonanceImage }) => {
-        for (const source of [REXONANCE_SITE_ARTWORK.standard]) {
-          const image = new Image();
-          image.decoding = "async";
-          image.fetchPriority = "low";
-          const { srcSet, sizes } = rexonanceImage(source);
-          if (srcSet) {
-            if (sizes) image.sizes = sizes;
-            image.srcset = srcSet;
-          }
-          image.src = source;
-          held.push(image);
-          void image.decode?.().then(
-            () => {
-              // Pin the decoded candidate (as asset-loader does), so the held
-              // image does not select again on a later resize.
-              if (image.currentSrc) image.src = image.currentSrc;
-              image.removeAttribute("srcset");
-              image.removeAttribute("sizes");
-            },
-            () => undefined,
-          );
-        }
-      },
-      () => undefined,
-    );
+      .catch(() => { /* Another opening can retry a failed prefetch. */ })
+      .finally(release);
+    // Share the first artwork with the link and the actual route handoff.
+    // The queue bounds the decode and drops failed requests without retaining
+    // another responsive image that could start a download on every resize.
+    void import("./asset-loader.ts").then(({ preloadAssets }) => {
+      if (eligible()) return preloadAssets([REXONANCE_SITE_ARTWORK.standard], () => {}, "low");
+    }).catch(() => {});
   };
   // Owner (2026-10-11, "load it in a bigger way"): no fixed wait of its own —
   // it follows the suit's warm-up straight on (it shares that warm-up, which
@@ -606,9 +591,9 @@ export function scheduleRexonancePagePreload(preload: () => Promise<unknown>, de
     if (cancelled) return;
     timer = window.setTimeout(() => {
       timer = 0;
-      if (cancelled) return;
+      if (pageLoading || pagePreloaded || !eligible()) return;
       void warmRexonanceSuit().then(() => {
-        if (cancelled) return;
+        if (!eligible()) return;
         if (window.requestIdleCallback) idleId = window.requestIdleCallback(run, { timeout: 800 });
         else run();
       });
@@ -618,9 +603,11 @@ export function scheduleRexonancePagePreload(preload: () => Promise<unknown>, de
   else window.addEventListener("load", afterLoad, { once: true });
   return () => {
     cancelled = true;
+    release();
     window.removeEventListener("load", afterLoad);
     if (timer) window.clearTimeout(timer);
     if (idleId) window.cancelIdleCallback?.(idleId);
   };
 }
+let pageLoading: symbol | undefined;
 let pagePreloaded = false;

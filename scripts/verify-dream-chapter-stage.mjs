@@ -208,6 +208,11 @@ for (const [name, engine, width, height, touch] of matrix) {
           document.documentElement.dataset.motionEnabled = "false";
         } else document.documentElement.dataset.worldEffects = mode;
       }, mode);
+      assert.equal(
+        await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior),
+        "auto",
+        `${name}: ${mode} must not animate the previous chapter's scroll`,
+      );
       for (const index of [2, 4]) {
         const key = keys.nth(index);
         try {

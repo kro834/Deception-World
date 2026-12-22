@@ -68,7 +68,6 @@ export const HOME_ROUTE_SHEETS = [
 export const HOME_MENU_MARKUP = [
   "src/components/world/world-chrome.tsx",
   "src/components/command-deck/home-side-menu.tsx",
-  "src/components/world/liquid-rail.tsx",
   "src/components/world/ui-vector-icon.tsx",
   "src/components/world/render-quality-control.tsx",
   "src/components/world/external-cinema-link.tsx",
@@ -76,7 +75,6 @@ export const HOME_MENU_MARKUP = [
   "src/components/name-text.tsx",
   "src/components/screening-ended.tsx",
   "src/components/zeus-button-toggle.tsx",
-  "src/components/button-style-toggle.tsx",
   "src/components/ipad-menu-mode.tsx",
   "src/components/library/library-controls.tsx",
   "src/components/load-gate.tsx",
@@ -86,7 +84,6 @@ export const HOME_MENU_MARKUP = [
   "src/lib/phrase-children.js",
   "src/lib/phrase-fit.js",
   "src/lib/press-feedback.js",
-  "src/lib/glass-chrome.js",
   "src/lib/ring-motion.js",
   "src/lib/dynamic-gui.js",
   "src/lib/fx-motion.js",
@@ -95,8 +92,7 @@ export const HOME_MENU_MARKUP = [
 /** The trigger's own markup (SideMenuTrigger / HomeMenuTrigger). */
 export const HOME_TRIGGER_CLASSES = [
   "side-panel-trigger",
-  "ios26-glass",
-  "liquid-pointer-glow",
+  "dw-control-surface",
   "side-panel-trigger-convergence",
   "side-panel-trigger-ring",
   "side-panel-trigger-glyph",

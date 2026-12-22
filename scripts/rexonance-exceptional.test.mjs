@@ -251,7 +251,7 @@ test("scroll-linked motion runs on named timelines behind the full gate", () => 
       selector,
     );
     const timelines = splitTopLevel(declaration(body, "animation-timeline"));
-    const hero = /\.rxs-hero-visual img$/.test(withoutMenuGate(selector));
+    const hero = /\.rxs-hero-visual \.rx-hero-portrait$/.test(withoutMenuGate(selector));
     for (const part of splitTopLevel(selector)) {
       if (hero) {
         // The iris joins the motion sheet's recede, the only anonymous view.

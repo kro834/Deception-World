@@ -26,6 +26,8 @@ const HELPERS = [
   "SIDE_MENU_BAND_CLEARANCE_PX",
   "menuHeadEdge",
   "menuKickerLine",
+  "restingBox",
+  "revealMenuBox",
 ];
 function visit(node) {
   if (ts.isVariableDeclaration(node) && node.name.getText(tree) === "jumpAtlasGroup")
@@ -60,6 +62,9 @@ function fixture({
   controlOffset = 70,
   hiddenFirst = false,
   side = false,
+  band = 168,
+  dial = 0,
+  currentOffset = null,
 } = {}) {
   const focusCalls = [];
   const panel = {
@@ -73,12 +78,24 @@ function fixture({
     },
   };
   const control = {
-    getBoundingClientRect: () => ({ bottom: 500 + controlOffset - panel.scrollTop }),
+    getBoundingClientRect: () => ({
+      top: 456 + controlOffset - panel.scrollTop,
+      bottom: 500 + controlOffset - panel.scrollTop,
+    }),
     getClientRects: () => [{}],
     focus: (options) => focusCalls.push(options),
   };
+  const current = currentOffset === null ? null : {
+    getBoundingClientRect: () => ({
+      top: 456 + currentOffset - panel.scrollTop,
+      bottom: 500 + currentOffset - panel.scrollTop,
+    }),
+    getClientRects: () => [{}],
+    focus: (options) => focusCalls.push({ ...options, current: true }),
+  };
   const target = {
     getBoundingClientRect: () => ({ top: 500 - panel.scrollTop }),
+    querySelector: (selector) => selector.includes('aria-current="location"') ? current : null,
     querySelectorAll: () => {
       if (empty) return [];
       if (hiddenFirst) return [{ getClientRects: () => [] }, control];
@@ -89,7 +106,9 @@ function fixture({
     panelRef: { current: panel },
     window: {
       matchMedia: () => ({ matches: side }),
-      getComputedStyle: () => ({ scrollPaddingTop: side ? "88px" : "168px" }),
+      getComputedStyle: () => ({
+        scrollPaddingTop: side ? "88px" : band + "px", scrollPaddingBottom: dial + "px",
+      }),
     },
   };
   vm.runInNewContext(compiled, context);
@@ -98,7 +117,8 @@ function fixture({
     control,
     target,
     focusCalls,
-    jump: (keyboard) => context.jumpAtlasGroup("sections", keyboard),
+    current,
+    jump: (keyboard, reenter = false) => context.jumpAtlasGroup("sections", keyboard, reenter),
   };
 }
 
@@ -129,6 +149,71 @@ test("a short landscape viewport reveals the link below the scene before moving 
   state.jump(true);
   assert.equal(state.control.getBoundingClientRect().bottom, 284);
   assert.equal(state.focusCalls.length, 1);
+});
+
+test("keyboard focus uses the row's settled position during its entrance", () => {
+  const declarations = new Map();
+  function find(node) {
+    if (ts.isFunctionDeclaration(node) && ["restingBox", "revealMenuBox", "revealFocusedMenuRow"].includes(node.name?.text))
+      declarations.set(node.name.text, node.getText(tree));
+    ts.forEachChild(node, find);
+  }
+  find(tree);
+  assert.equal(declarations.size, 3);
+  const compiledReveal = ts.transpileModule(
+    `${helpers.get("SIDE_MENU_BAND_CLEARANCE_PX")}\n${declarations.get("restingBox")}\n${declarations.get("revealMenuBox")}\n${declarations.get("revealFocusedMenuRow")}\nglobalThis.reveal = revealFocusedMenuRow;`,
+    { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },
+  ).outputText;
+  class Row {
+    offsetTop = 177;
+    offsetHeight = 46;
+    matches() { return true; }
+    closest() { return {}; }
+    getClientRects() { return [{}]; }
+    getBoundingClientRect() { return { top: 211, bottom: 257 }; }
+  }
+  const row = new Row();
+  let viewportHeight = 320;
+  const panel = {
+    scrollTop: 0,
+    clientTop: 0,
+    ownerDocument: { activeElement: row },
+    contains: (item) => item === row,
+    getBoundingClientRect: () => ({ top: 0, bottom: viewportHeight }),
+  };
+  row.offsetParent = panel;
+  const context = {
+    HTMLElement: Row,
+    window: { getComputedStyle: () => ({ scrollPaddingTop: "58px", scrollPaddingBottom: "199px" }) },
+  };
+  vm.runInNewContext(compiledReveal, context);
+  context.reveal(panel);
+  assert.equal(panel.scrollTop, 102, "the 34px entrance translation must not be added to the scroll");
+  // A programmatically wrapped Shift+Tab remains keyboard navigation in WebKit.
+  panel.scrollTop = 0;
+  row.matches = () => false;
+  context.reveal(panel);
+  assert.equal(panel.scrollTop, 0, "pointer focus alone must not pull the list back");
+  panel.dataset = { tabNavigation: "true" };
+  context.reveal(panel);
+  assert.equal(panel.scrollTop, 102, "rotation keeps the keyboard-selected row above the dial");
+  row.matches = () => true;
+  delete panel.dataset.tabNavigation;
+
+  // A WebKit re-open left the first row under the 58px header after focusin.
+  panel.scrollTop = 132;
+  context.reveal(panel, true);
+  assert.equal(panel.scrollTop, 111, "the late correction leaves at least 8px on both edges");
+
+  viewportHeight = 500;
+  panel.scrollTop = 120;
+  context.reveal(panel, true);
+  assert.equal(panel.scrollTop, 111, "a 1px overlap uses only the 8px header clearance");
+
+  viewportHeight = 320;
+  panel.scrollTop = 0;
+  context.reveal(panel, true);
+  assert.equal(panel.scrollTop, 0, "the header recheck never pulls a lower row back into view");
 });
 
 test("a missing context group does not scroll or move focus", () => {
@@ -205,4 +290,29 @@ test("compact atlas jumps skip the hidden desktop search control", () => {
   const state = fixture({ hiddenFirst: true });
   state.jump(true);
   assert.equal(state.focusCalls.length, 1);
+});
+
+test("a keyboard return to the current chapter preserves its settled position above the dial", () => {
+  const options = { height: 320, band: 58, dial: 199, currentOffset: 226 };
+  const state = fixture(options);
+  state.panel.scrollTop = 606;
+  const before = state.current.getBoundingClientRect();
+  state.jump(true, true);
+  assert.deepEqual(state.focusCalls, [{ current: true, preventScroll: true }]);
+  assert.deepEqual(state.current.getBoundingClientRect(), before);
+  assert.ok(before.top >= 58 && before.bottom <= 121);
+});
+
+test("a newly chosen group still starts at the first link, clear of the lower dial", () => {
+  const state = fixture({ height: 320, band: 58, dial: 199, controlOffset: 156, currentOffset: 256 });
+  state.jump(true);
+  assert.equal(state.focusCalls.length, 1);
+  assert.equal(state.focusCalls[0].current, undefined);
+  assert.equal(state.focusCalls[0].preventScroll, true);
+  const row = state.control.getBoundingClientRect();
+  assert.ok(row.top >= 58 && row.bottom <= 121);
+  state.jump(true, true);
+  assert.equal(state.focusCalls[1].current, true);
+  const active = state.current.getBoundingClientRect();
+  assert.ok(active.top >= 58 && active.bottom <= 121);
 });

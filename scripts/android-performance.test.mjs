@@ -81,34 +81,6 @@ test("resource hints are separate from the persistent visual quality preference"
   assert.equal(prefersLightweightRendering({}), false);
 });
 
-test("lightweight glass exits before shader setup and texture generation", () => {
-  const source = readSource("src/lib/liquid/boot.js");
-  assert.match(
-    source,
-    /activate\(root\) \{[\s\S]*?prefersLightweightRendering\(navigator\)[\s\S]*?return false;[\s\S]*?this\.ensure\(\)/,
-  );
-});
-
-test("frosted controls keep capable Android on the CSS lens (no WebGL)", () => {
-  assert.match(readSource("src/styles-frosted-controls.css"), /:root \{\s*--liquid-frosted: 1;/);
-  const boot = readSource("src/lib/liquid/boot.js");
-  assert.match(
-    boot,
-    /activate\(root\) \{[\s\S]*?if \(isFrosted\(\)\) \{[\s\S]*?return false;[\s\S]*?this\.ensure\(\)/,
-  );
-  // Read once from :root and cached: read after the rail's page lock it
-  // forced a whole-document style recalculation inside the tap handler.
-  assert.match(
-    boot,
-    /function isFrosted\(\) \{\s*if \(frostedControls === null\) \{\s*frostedControls = getComputedStyle\(document\.documentElement\)\.getPropertyValue\('--liquid-frosted'\)\.trim\(\) === '1';/,
-  );
-  const press = boot.slice(boot.indexOf("on(root, 'pointerdown'"));
-  assert.ok(
-    press.indexOf("isFrosted();") < press.indexOf("lockPage();"),
-    "frosted read after the lock",
-  );
-});
-
 test("Android keeps compositor-driven reading progress, independent of economy", () => {
   const timelines = { scrollTimeline: true, viewTimeline: true, reducedMotion: false };
   for (const userAgent of [PIXEL_9, GALAXY_S24, SAMSUNG_INTERNET, WEBVIEW]) {

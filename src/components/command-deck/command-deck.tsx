@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { readLocalHistoryReturn, rememberLocalHistoryReturn } from "@/lib/local-history-return";
 import { readDeckSelection, saveDeckSelection } from "@/lib/command-deck-selection";
+import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import {
   COMMAND_DECK_LEAD_POSTER,
   commandDeckArtworkSizes,
@@ -224,7 +225,7 @@ const DECK_DESTINATIONS = [
   {
     to: "/transformation-lab",
     label: "変身・フォーム研究室",
-    art: "/archive-media/thumbs/saga-rexonance.webp",
+    art: "/archive-media/thumbs/saga-rexonance-20261221.webp",
   },
   {
     to: "/world-map",
@@ -308,6 +309,9 @@ function CommittedImage({
     (node: HTMLImageElement | null) => {
       if (imageRef) imageRef.current = node;
       if (!node) return;
+      // Initial document images already have their sources. The lead can
+      // retain its selected source before hydration; leave the DOM intact.
+      if (documentLead && node.hasAttribute("src")) return;
       const set = (name: string, value: string | undefined) => {
         if (value === undefined) node.removeAttribute(name);
         else if (node.getAttribute(name) !== value) node.setAttribute(name, value);
@@ -332,7 +336,7 @@ function CommittedImage({
       set("srcset", srcSet);
       set("src", src);
     },
-    [src, srcSet, sizes, imageRef, deferCoverPin],
+    [src, srcSet, sizes, imageRef, deferCoverPin, documentLead],
   );
   // A server-rendered lead is already in the document. Let the browser paint
   // the preloaded print even while JS is in flight. Client-only renders still
@@ -483,18 +487,24 @@ function DeckWorldEntry({
       const href = window.location.href;
       let cancelled = false;
       const cancel = () => { cancelled = true; };
-      const cancelOtherLink = (event: globalThis.MouseEvent) => {
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      const cancelOtherActivation = (event: globalThis.MouseEvent) => {
+        if (event.button !== 0 || !(event.target instanceof Element)) return;
+        // A menu request supersedes entry even if the menu module is still loading.
+        if (event.target.closest(".command-deck-menu button.side-panel-trigger")) {
+          cancel();
+          return;
+        }
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target.closest("a[href]");
         if (link && link !== sourceAnchor) cancel();
       };
       window.addEventListener("popstate", cancel);
       window.addEventListener("pagehide", cancel);
-      document.addEventListener("click", cancelOtherLink, true);
+      document.addEventListener("click", cancelOtherActivation, true);
       const ready = await preparation.finally(() => {
         window.removeEventListener("popstate", cancel);
         window.removeEventListener("pagehide", cancel);
-        document.removeEventListener("click", cancelOtherLink, true);
+        document.removeEventListener("click", cancelOtherActivation, true);
       });
       if (!mounted.current || cancelled || window.location.href !== href) {
         pending.current = false;
@@ -716,6 +726,20 @@ function consumeInitialRootDocumentEntry(): boolean {
   }
 }
 
+function deckKeyIndex(event: KeyboardEvent, index: number, total: number) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    return null;
+  switch (event.key) {
+    case "ArrowLeft": return (index + total - 1) % total;
+    case "ArrowRight": return (index + 1) % total;
+    case "Home": return 0;
+    case "End": return total - 1;
+    // Work tabs start as links. Poster buttons already handle Space natively.
+    case " ": return event.currentTarget.tagName === "A" ? index : null;
+    default: return null;
+  }
+}
+
 /** All navigation and artwork are server-rendered; the canvas layers only add light and depth. */
 export function CommandDeck({
   onReplay,
@@ -741,7 +765,7 @@ export function CommandDeck({
   const artworkRequest = useRef(0);
   const activeArtworkRef = useRef<HTMLImageElement>(null);
   const artworkChoicesRef = useRef<HTMLDivElement>(null);
-  const { frames, show, load, settle, cancel } = useDecodedArtworkFrames();
+  const { frames, show, load, settle, cancel, finishPrevious } = useDecodedArtworkFrames(true);
   const [posterFailure, setPosterFailure] = useState<number | null>(null);
   const [brokenArtworkKey, setBrokenArtworkKey] = useState<number | null>(null);
   const [leadSource, setLeadSource] = useState<string | null>(null);
@@ -763,7 +787,7 @@ export function CommandDeck({
   const worldCover =
     leadSource ??
     (activeFrame.index === 0 && brokenArtworkKey !== activeFrame.key
-      ? "/work-posters/world-1-112.webp"
+      ? COMMAND_DECK_LEAD_POSTER.previewSrc
       : null);
   const previewIndex = artIndex ?? pending?.artIndex ?? (posterFailure === null ? 0 : DECK_ARTWORK[posterFailure].artIndex);
 
@@ -796,6 +820,10 @@ export function CommandDeck({
       });
     }
   }, [rememberSelection, show]);
+
+  // A newer selection can supersede a poster whose request has never settled.
+  // Stop only the discarded print, keeping the visible and fading frames live.
+  useEffect(() => watchRemovedImages(rootRef.current), []);
 
   useEffect(() => {
     setInteractive(true);
@@ -1013,17 +1041,25 @@ export function CommandDeck({
     if (!start || start.pointerId !== event.pointerId) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
-    if (Math.abs(dx) >= 36 && Math.abs(dx) > 1.5 * Math.abs(dy)) turnArt(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) >= 36 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+      // This gesture changes the poster without a click or a focus change.
+      // Only a completed swipe supersedes a pending menu, never a scroll.
+      document.dispatchEvent(new CustomEvent("deception-world:deck-poster-swipe"));
+      turnArt(dx < 0 ? 1 : -1);
+    }
+  };
+  const movePoster = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const next = deckKeyIndex(event, index, scene.artwork.length);
+    if (next === null) return;
+    event.preventDefault();
+    // Focus follows the requested print immediately. The existing decode
+    // gate still owns the pressed state, announcement and history write.
+    event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+    selectArt(next);
   };
   const moveWorkTab = (event: KeyboardEvent<HTMLAnchorElement>, index: number) => {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
-      return;
-    let next = index;
-    if (event.key === "ArrowLeft") next = (index + SCENES.length - 1) % SCENES.length;
-    else if (event.key === "ArrowRight") next = (index + 1) % SCENES.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = SCENES.length - 1;
-    else if (event.key !== " ") return;
+    const next = deckKeyIndex(event, index, SCENES.length);
+    if (next === null) return;
     event.preventDefault();
     selectScene(next);
     event.currentTarget.parentElement?.querySelectorAll<HTMLAnchorElement>("a")[next]?.focus();
@@ -1135,11 +1171,11 @@ export function CommandDeck({
               >
                 <CommittedImage
                   className="command-deck-work-cover"
-                  // Before hydration only the main image selects a responsive
-                  // print. The tab uses its strip preview until that print loads.
-                  documentLead={documentLead && item.id === "world"}
                   {...(item.id === "world" && worldCover && worldCover !== failedCover
                     ? {
+                        // Only the server's initial preview is exempt from
+                        // source writes. Updates and failure recovery still run.
+                        documentLead: documentLead && !leadSource,
                         ...(!documentLead && !leadSource && imageProps(item.artwork[0])),
                         src: worldCover,
                         deferCoverPin:
@@ -1220,6 +1256,7 @@ export function CommandDeck({
             <ArtworkStage
               variant="home"
               className="command-deck-artwork-stage"
+              mediaMoving={!!frames.previous}
               artwork={{ ...artwork, id: `${scene.id}-${artIndex ?? 0}` }}
               media={
                 <>
@@ -1237,6 +1274,13 @@ export function CommandDeck({
                         key={frame.key}
                         className={`artwork-stage__image artwork-stage__image--${layer}`}
                         data-failed={broken || undefined}
+                        onAnimationEnd={layer === "out" ? (event) => {
+                          if (event.target === event.currentTarget &&
+                              (event.animationName === "artwork-stage-out" ||
+                               event.animationName === "artwork-stage-fade")) {
+                            finishPrevious(frame);
+                          }
+                        } : undefined}
                         aria-hidden={!active || !inScene || broken || waiting || undefined}
                         inert={!active || !inScene}
                         style={staged || !inScene || broken || waiting ? { visibility: "hidden" } : undefined}
@@ -1319,6 +1363,7 @@ export function CommandDeck({
                           aria-pressed={artIndex === index}
                           data-pending={pending?.artIndex === index || undefined}
                           disabled={!interactive}
+                          onKeyDown={(event) => movePoster(event, index)}
                           onClick={() => selectArt(index)}
                         >
                           <CommittedImage

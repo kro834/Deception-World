@@ -65,16 +65,30 @@ function mount({ opensDialog, onOpen: open, cancelPendingOnDismissKey } = {}) {
       return open?.(source, win);
     },
   });
+  let geometryReads = 0;
   const button = {
     dataset: {},
-    style: { setProperty() {}, removeProperty() {} },
-    getBoundingClientRect: () => ({ left: 0, right: 240, width: 240, top: 0, height: 56 }),
+    style: {
+      setProperty(name) {
+        assert.doesNotMatch(name, /^--slide-(?:lens|track)-/);
+      },
+      removeProperty(name) {
+        assert.doesNotMatch(name, /^--slide-(?:lens|track)-/);
+      },
+    },
+    getBoundingClientRect() {
+      geometryReads++;
+      return { left: 0, right: 240, width: 240, top: 0, height: 56 };
+    },
     blur() {},
     hasPointerCapture: () => false,
   };
   element.props.ref(button);
   element.props.children.at(-1).props.ref.current = {
-    getBoundingClientRect: () => ({ left: 4, right: 54, width: 50, top: 3, height: 50 }),
+    getBoundingClientRect() {
+      geometryReads++;
+      return { left: 4, right: 54, width: 50, top: 3, height: 50 };
+    },
   };
   const cleanups = effects.map((fn) => fn());
   const click = () =>
@@ -111,6 +125,8 @@ function mount({ opensDialog, onOpen: open, cancelPendingOnDismissKey } = {}) {
     },
     button,
     frames,
+    timers,
+    geometryReads: () => geometryReads,
     startDrag: () => element.props.onPointerDown(pointer(29)),
     drag: () => element.props.onPointerMove(pointer(149)),
     release: () => element.props.onPointerUp(pointer(149)),
@@ -135,6 +151,29 @@ function mount({ opensDialog, onOpen: open, cancelPendingOnDismissKey } = {}) {
     unmount: () => cleanups.forEach((fn) => fn?.()),
   };
 }
+
+test("a held slide only schedules gesture activation and opening", () => {
+  const ui = mount();
+  try {
+    ui.press(29, "touch");
+    assert.equal(ui.timers.size, 1, "only the hold delay runs on contact");
+    ui.flush();
+    assert.equal(ui.button.dataset.dragging, "true");
+    const reads = ui.geometryReads();
+    for (const x of [51, 77, 93, 149]) ui.move(x, "touch");
+    assert.equal(ui.geometryReads(), reads, "the active drag reuses its cached measurements");
+    assert.equal(ui.timers.size, 0, "movement schedules no optical effects");
+    assert.equal(ui.button.dataset.lens, undefined);
+    assert.equal(ui.button.dataset.lensTravel, undefined);
+    ui.up(149, "touch");
+    assert.equal(ui.timers.size, 1, "only the open delay remains");
+    ui.flush();
+    assert.equal(ui.opened(), 1);
+    assert.equal(ui.timers.size, 0);
+  } finally {
+    ui.unmount();
+  }
+});
 
 test("keyboard activation completes only once and cancels its reset frame on unmount", () => {
   const ui = mount();

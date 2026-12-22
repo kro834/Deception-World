@@ -821,7 +821,7 @@ html[data-family="archive"] body .form-archive-page {
     body
     main.site-shell.film-edition.mirage-edition
     :is(.hero, .finale-content)
-    .primary-action.ios26-glass:not(#fx):not(#fx) {
+    .primary-action.dw-control-surface:not(#fx):not(#fx) {
     border-color: transparent;
     background:
       linear-gradient(
@@ -849,7 +849,7 @@ html[data-family="world"]
     #manager-archive#manager-archive#manager-archive .manager-archive-tabs,
     #riders#riders#riders .rider-tabs
   )
-  .liquid-selection-surface {
+  .rail-indicator-fill {
   background: linear-gradient(
     var(--fx-angle),
     #f2fdff 0%,
@@ -871,7 +871,7 @@ html[data-family="world"]
   main.site-shell.film-edition.mirage-edition
   .world-column-index
   > .world-column-tabs
-  .liquid-selection-surface:not(#fx):not(#fx) {
+  .rail-indicator-fill:not(#fx):not(#fx) {
   background:
     linear-gradient(90deg, var(--fx-a), var(--fx-b) 50%, var(--fx-c)) 0 100% / 100% 2px no-repeat,
     linear-gradient(var(--fx-angle), color-mix(in srgb, var(--fx-a) 26%, transparent), color-mix(in srgb, var(--fx-b) 22%, transparent) 50%, color-mix(in srgb, var(--fx-c) 20%, transparent));
@@ -882,8 +882,8 @@ html[data-family="archive"]
   body
   main.command-archive[data-archive-kind]
   #archive-switcher.form-archive-switcher
-  > .liquid-selection-lens
-  > .liquid-selection-surface:not(#fx) {
+  > .rail-indicator
+  > .rail-indicator-fill:not(#fx) {
   background:
     linear-gradient(90deg, var(--fx-a), var(--fx-b) 50%, var(--fx-c)) 0 100% / 100% 2px no-repeat,
     linear-gradient(var(--fx-angle), color-mix(in srgb, var(--fx-a) 34%, #0b1830), color-mix(in srgb, var(--fx-b) 30%, #0b1830) 55%, color-mix(in srgb, var(--fx-c) 26%, #0b1830));

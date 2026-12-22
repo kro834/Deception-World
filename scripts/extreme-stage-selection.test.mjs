@@ -15,15 +15,22 @@ function setup({ decode = true, resolveImage = (stage) => `/${stage}.webp` } = {
   class Image {
     constructor() {
       this.naturalWidth = 1022;
+      this.complete = false;
+      this.decodeCount = 0;
       this.removed = [];
       this.promise = new Promise((resolve, reject) => {
-        this.succeed = resolve;
-        this.reject = reject;
+        this.succeed = () => { this.load(); resolve(); };
+        this.reject = (error) => { this.load(); reject(error); };
       });
       if (!decode) this.decode = undefined;
       images.push(this);
     }
+    load() {
+      this.complete = true;
+      this.onload?.();
+    }
     decode() {
+      this.decodeCount++;
       return this.promise;
     }
     removeAttribute(name) {
@@ -119,8 +126,8 @@ test("returning to the displayed form cancels pending work and ignores its late 
   h.controller.select("middle");
   assert.deepEqual(h.pending(), [true, false]);
   assert.equal(h.timers.size, 0);
-  assert.equal(h.images[0].src, undefined);
-  assert.deepEqual(h.images[0].removed, ["src"]);
+  assert.equal(h.images[0].src, "");
+  assert.deepEqual(h.images[0].removed, []);
   h.images[0].succeed();
   await h.flush();
   assert.deepEqual(h.displays(), []);
@@ -194,7 +201,7 @@ for (const outcome of ["decode-error", "image-error", "empty-image", "timeout"])
     assert.equal(h.errors().length, 1);
     assert.match(h.errors()[0], /もう一度お試しください/);
     assert.equal(h.timers.size, 0);
-    assert.equal(h.images[0].src, undefined);
+    assert.equal(h.images[0].src, h.images[0].complete ? undefined : "");
     assert.equal(h.images[0].onerror, null);
     h.images[0].succeed();
     await h.flush();
@@ -249,4 +256,40 @@ test("an invalid image resolver fails without starting a request", () => {
   assert.deepEqual(h.pending(), [true, false]);
   assert.equal(h.errors().length, 1);
   assert.equal(h.timers.size, 0);
+});
+
+test("pending transfers are released on cancel, timeout and exit without starting a decode", async () => {
+  for (const action of ["cancel", "timeout", "dispose"]) {
+    const h = setup();
+    h.controller.select("ultra");
+    const image = h.images[0];
+    assert.equal(image.decodeCount, 0, "no decode during the transfer");
+    const lateLoad = image.onload;
+    if (action === "cancel") h.controller.select("middle");
+    if (action === "timeout") h.tick(EXTREME_STAGE_IMAGE_TIMEOUT_MS);
+    if (action === "dispose") h.controller.dispose();
+    assert.equal(image.src, "", "removing src alone leaves a pending Chromium request");
+    assert.equal(image.onload, null);
+    assert.equal(image.onerror, null);
+    lateLoad();
+    assert.equal(image.decodeCount, 0);
+    assert.equal(h.timers.size, 0);
+    assert.deepEqual(h.displays(), []);
+  }
+});
+
+test("a decode begun after load cannot replace the new choice after cancellation", async () => {
+  const h = setup();
+  h.controller.select("ultra");
+  h.images[0].load();
+  assert.equal(h.images[0].decodeCount, 1);
+  assert.deepEqual(h.displays(), []);
+  h.controller.select("middle");
+  h.controller.select("ultra");
+  h.images[1].succeed();
+  await h.flush();
+  h.images[0].reject(new Error("old decode"));
+  await h.flush();
+  assert.deepEqual(h.displays(), [["display", "ultra", 0]]);
+  assert.deepEqual(h.errors(), []);
 });
