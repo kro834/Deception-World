@@ -111,6 +111,7 @@ import { startPerfHud } from "@/lib/perf-hud-gate.js";
 import { SIDE_MENU_EARLY_INPUT_SCRIPT } from "@/lib/side-menu-early-input.js";
 import { initialHashScrollScript } from "@/lib/route-initial-hash-scroll.js";
 import { STARTUP_RECOVERY_SCRIPT } from "@/lib/startup-recovery.js";
+import { STYLESHEET_RECOVERY_SCRIPT } from "@/lib/stylesheet-recovery.js";
 import { CAST_SIDE_SCRIPT } from "@/lib/cast-side";
 import androidPerformanceCss from "../styles-android-performance.css?url";
 import ios18PerformanceCss from "../styles-ios18-performance.css?url";
@@ -477,6 +478,8 @@ export const Route = createRootRoute({
       // These capture interactions only before the initial document hydrates.
       ...(import.meta.env.SSR
         ? [
+            // Moved ahead of the stylesheets by its id (scripts/grok-pwa-shared.mjs).
+            { id: "stylesheet-recovery", children: STYLESHEET_RECOVERY_SCRIPT },
             { children: SIDE_MENU_EARLY_INPUT_SCRIPT },
             { children: STARTUP_RECOVERY_SCRIPT },
             { children: initialHashScrollScript() },
