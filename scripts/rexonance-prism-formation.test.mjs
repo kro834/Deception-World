@@ -113,16 +113,27 @@ test("the two clocks form one registered suit from the chest outwards, without a
   assert.ok(Math.abs(at(945, 375).scroll * 648 - 290) < 15);
 });
 
-test("the new portrait helmets retain the blue dome, distinct visor and ULTRA lance without shifting the body", async () => {
+test("the two supplied full figures keep their painted helmet, neck and hardware registered through the burn", async () => {
   for (const [form, path] of Object.entries(PRISM_FORMS)) {
     const { data, info } = await sharp(resource(path)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     assert.deepEqual([info.width, info.height], [size.width, size.height]);
-    for (let a = 3; a < data.length; a += 4) {
-      if (data[a] !== art[a]) assert.fail(`${form}: silhouette shifted at ${(a - 3) / 4}`);
+    const source = fileURLToPath(new URL(`../design/rexonance-portraits-20261221/${form}-standing.webp`, import.meta.url));
+    const original = await sharp(source).extract({ left: 0, top: form === "max" ? 6 : 8, width: 1024, height: 1475 })
+      .ensureAlpha().raw().toBuffer();
+    // All colour in the original must survive black-matte removal. Check
+    // the image composited over black, including fine tips and trailing ends.
+    for (let n = 0; n < data.length; n += 4) {
+      for (let c = 0; c < 3; c++) {
+        if (Math.abs(original[n + c] - data[n + c] * data[n + 3] / 255) > 10)
+          assert.fail(`${form}: painting changed at pixel ${n / 4}`);
+      }
     }
-    const pixel = (x, y) => data.subarray(4 * (y * size.width + x), 4 * (y * size.width + x) + 3);
-    const [r, g, b] = pixel(501, 146);
-    assert.ok(b > 210 && b > g && g > r, "deep blue dome on each side of the crest");
+    const pixel = (x, y) => data.subarray(4 * (y * size.width + x), 4 * (y * size.width + x) + 4);
+    for (const [x, y] of [[0, 0], [512, 1060], [512, 1474], [875, 450], [0, 500]])
+      assert.equal(pixel(x, y)[3], 0, `${form} background at ${x},${y}`);
+    for (let y = 241; y < 290; y++) for (let x = 483; x < 538; x++)
+      assert.equal(pixel(x, y)[3], 255, "the black shadow under the visor belongs to the helmet");
+    assert.ok(pixel(512, 579).every(v => v > 235), "the driver stays on the same centre");
     const [red, green, blue] = pixel(515, 242);
     const facetWidth = y => {
       let count = 0;
@@ -134,12 +145,12 @@ test("the new portrait helmets retain the blue dome, distinct visor and ULTRA la
     };
     if (form === "max") {
       assert.ok(red < 60 && green > 200 && blue > 155, "turquoise visor");
-      assert.equal(facetWidth(177), 0, "gold fin without emerald");
+      assert.equal(facetWidth(164), 0, "gold fin without emerald");
     } else {
       assert.ok(red > 210 && green < 115 && blue > 200, "magenta visor stem");
-      assert.ok(facetWidth(177) >= 10, "the lance widens near its foot");
-      assert.ok(facetWidth(123) < facetWidth(149) && facetWidth(149) < facetWidth(177));
-      assert.ok(facetWidth(185) < facetWidth(177), "the point closes above the visor");
+      assert.ok(facetWidth(164) >= 11, "ULTRA has a broad emerald facet");
+      assert.ok(facetWidth(123) < facetWidth(149) && facetWidth(149) < facetWidth(164));
+      assert.ok(facetWidth(185) < facetWidth(164), "the point closes above the visor");
     }
   }
 });
