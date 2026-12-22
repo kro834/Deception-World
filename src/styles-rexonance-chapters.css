@@ -1952,9 +1952,17 @@
   #top#top#top#top#top.rxs-rexonance-page {
     .rxc-figure > strong,
     .rxc-figure.is-mobility > strong {
+      /* The text's own backplate must not cover the caption over it. */
+      line-height: 1.24;
       color: CanvasText;
       -webkit-text-fill-color: CanvasText;
       background: none;
+    }
+
+    /* The rings are not drawn here: no room is kept for them. */
+    .rxc-resonance > .rxc-head {
+      min-height: 0;
+      padding: 0 0 48px;
     }
 
     .rxc-bars > i {
