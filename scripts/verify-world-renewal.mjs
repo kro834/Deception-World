@@ -164,9 +164,24 @@ try {
   await page.mouse.click(far.x, far.y);
   await page.waitForFunction(() => document.querySelector(".wm-node.is-selected")?.dataset.nodeId !== "person:yuma");
   assert.equal(await page.locator(".wm-node.is-selected").getAttribute("data-node-id"), "form:saga:multi");
+  const centred = (id) =>
+    page.waitForFunction((want) => document.querySelector(".wm-node.is-selected")?.dataset.nodeId === want, id);
+  const moving = () =>
+    page.locator(".wm-canvas svg").evaluate((svg) =>
+      svg.getAnimations({ subtree: true }).map((a) => a.transitionProperty ?? "flight"));
+  await page.goBack();
+  await centred("person:yuma");
+  // The press feedback must not ease a record's place under its own flight.
+  assert.ok(!(await moving()).includes("transform"), "a pressed record slides under its flight");
+  // Let the press and the hover settle, then fly there and back without them.
+  await page.mouse.move(2, 2);
+  await page.waitForTimeout(1500);
+  await page.goForward();
+  await centred("form:saga:multi");
   await page.goBack();
   // The flight back is still under way here: a new size must land it.
-  await page.waitForFunction(() => document.querySelector(".wm-node.is-selected")?.dataset.nodeId === "person:yuma");
+  await centred("person:yuma");
+  assert.ok((await moving()).includes("flight"), "the graph flies back");
   await page.setViewportSize({ width: 1014, height: 768 });
   const edgeLabels = page.locator(".wm-canvas[data-compact=false] svg");
   await page.waitForFunction(() => {
