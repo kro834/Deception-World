@@ -139,6 +139,7 @@
 
 .command-deck-chrono-card > strong {
   margin-block: 6px 5px;
+  word-break: keep-all;
   font-size: 18px;
   font-weight: 800;
   line-height: 1.35;
