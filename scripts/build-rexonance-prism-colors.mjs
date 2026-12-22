@@ -206,20 +206,49 @@ if (info.width !== width || info.height !== height || info.channels !== raw.chan
   throw new Error(`Unexpected HIGH cutout size ${info.width} × ${info.height} × ${info.channels}`);
 }
 
+// ULTRA's forehead is a separate piece, not a green reflection on High's
+// narrow central fin. Register the actual portrait between the inner edges
+// of the horns, ending at the notch above the visor. The crystal tip projects
+// a few pixels beyond High's dome. Only that tip can change the silhouette.
+const crest = { left: 469, top: 77, width: 88, height: 132 };
+async function fitUltraCrest(pixels) {
+  const portrait = new URL("../design/rexonance-portraits-20261221/ultra.webp", import.meta.url);
+  const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="960" viewBox="0 0 160 240">
+    <path fill="white" d="M79 24 L87 70 Q114 74 135 97 Q115 139 79 202 Q45 147 23 97 Q47 73 71 70 Z"/>
+  </svg>`);
+  const plate = await sharp(await readFile(portrait)).extract({ left: 706, top: 150, width: 160, height: 240 })
+    .resize(640, 960).ensureAlpha().composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+  const stamp = await sharp(plate).resize(crest.width, crest.height).png().toBuffer();
+  const placed = await sharp(pixels, { raw }).composite([{ input: stamp, left: crest.left, top: crest.top }]).raw().toBuffer();
+  for (let y = crest.top; y < crest.top + crest.height; y++) {
+    for (let x = crest.left; x < crest.left + crest.width; x++) {
+      const byte = (y * width + x) * 4;
+      const count = Math.abs(x - 512) <= 6 && y >= 88 && y < 114 ? 4 : 3;
+      placed.copy(pixels, byte, byte, byte + count);
+    }
+  }
+  return pixels;
+}
+
 const check = process.argv.includes("--check");
 for (const [form, finish] of [["max", maxFinish], ["ultra", ultraFinish]]) {
   const filename = PRISM_FORMS[form];
   const target = asset(filename);
-  const result = await sharp(colorFigure(base, finish), { raw }).webp({ lossless: true, effort: 6 }).toBuffer();
+  const painted = colorFigure(base, finish);
+  const pixels = form === "ultra" ? await fitUltraCrest(painted) : painted;
+  const result = await sharp(pixels, { raw }).webp({ lossless: true, effort: 6 }).toBuffer();
   // Lossless WebP must round-trip every alpha byte, including the feathered edge.
   const decoded = await sharp(result).ensureAlpha().raw().toBuffer();
   for (let byte = 3; byte < base.length; byte += 4) {
-    if (base[byte] !== decoded[byte]) throw new Error(`${filename}: alpha differs at pixel ${(byte - 3) / 4}`);
+    const pixel = (byte - 3) / 4;
+    const tip = form === "ultra" && Math.abs(pixel % width - 512) <= 6 &&
+      pixel >= 88 * width && pixel < 114 * width;
+    if (pixels[byte] !== decoded[byte] || (!tip && base[byte] !== decoded[byte])) throw new Error(`${filename}: alpha differs at pixel ${(byte - 3) / 4}`);
   }
   if (check) {
     if (!result.equals(await readFile(target))) throw new Error(`${filename} is stale`);
   } else {
     await writeFile(target, result);
   }
-  console.log(`${check ? "Verified" : "Wrote"} ${filename} (${result.length} bytes, matching alpha)`);
+  console.log(`${check ? "Verified" : "Wrote"} ${filename} (${result.length} bytes, verified silhouette)`);
 }

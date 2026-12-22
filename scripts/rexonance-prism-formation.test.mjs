@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { PRISM_CONTACT_FLIGHTS, flightPoint, prismPoint } from "../src/lib/rexonance-prism.ts";
-import { REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
+import { PRISM_FORMS, REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
 import {
   createRexonanceScrollFlow,
   drawPrismWindow,
@@ -111,4 +111,31 @@ test("the two clocks form one registered suit from the chest outwards, without a
   }
   assert.ok(Math.abs(at(512, 200).scroll - 0.669) < 0.003);
   assert.ok(Math.abs(at(945, 375).scroll * 648 - 290) < 15);
+});
+
+test("only ULTRA has the taller pointed forehead and a wide emerald facet between the horns", async () => {
+  for (const [form, path] of Object.entries(PRISM_FORMS)) {
+    const { data, info } = await sharp(resource(path)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height], [size.width, size.height]);
+    let added = 0;
+    for (let n = 0; n < size.width * size.height; n++) {
+      const a = 4 * n + 3;
+      if (data[a] === art[a]) continue;
+      assert.equal(form, "ultra");
+      assert.ok(Math.abs(n % size.width - 512) <= 6 && n >= size.width * 88 && n < size.width * 114);
+      if (data[a] > 180 && art[a] < 50) added++;
+    }
+    if (form !== "ultra") continue;
+    assert.ok(added > 5, "the crest extends above High's fin");
+    const facetWidth = y => {
+      let green = 0;
+      for (let x = 502; x <= 522; x++) {
+        const i = 4 * (y * size.width + x);
+        if (data[i + 1] > 140 && data[i + 1] > data[i] + 50 && data[i + 1] > data[i + 2] + 30) green++;
+      }
+      return green;
+    };
+    assert.ok(facetWidth(149) >= 11, "the new gem has two broad facets");
+    assert.ok(facetWidth(149) > facetWidth(123) && facetWidth(149) > facetWidth(178));
+  }
 });
