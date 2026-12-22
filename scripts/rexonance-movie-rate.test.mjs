@@ -100,6 +100,22 @@ test("the screen turned under a pause keeps it held; the address bar and a later
   assert.equal(c.rate(), 0);
   c.page.scrollY = 2130;
   assert.equal(c.rate(), 1, "the reader's own scroll");
+  // A phone's frame loses its pin in the turn, and the control stands down.
+  c.press("playing");
+  c.press("paused");
+  resize(c, 390, 844);
+  c.turn("idle");
+  c.page.scrollY = 3500;
+  assert.equal(c.rate(), 0);
+  now += 800;
+  assert.equal(c.rate(), 0);
+  c.press("playing");
+  assert.equal(c.rate(), 1);
+  c.press("paused");
+  c.turn("idle");
+  assert.equal(c.rate(), 1, "scrolled out of view, the movie's turn is over");
+  resize(c, 844, 390);
+  now += 800;
   // Turned while it plays, and paused before the movie has pinned its frame
   // again: that move is the movie's.
   c.press("playing");

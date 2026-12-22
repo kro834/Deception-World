@@ -54,6 +54,12 @@ export function watchMovieRate(control: HTMLElement, environment: Window = windo
     own.speed = speed();
     const now = control.dataset.state;
     if (now === state) return;
+    // A phone's turn takes the frame off its pin for a moment, and the
+    // control stands down: what the reader paused stays paused.
+    if (now === "idle" && own.left !== null && performance.now() < own.turning) {
+      state = now;
+      return;
+    }
     const stopped = state === "playing" && (now === "paused" || now === "ended");
     own.left = stopped ? environment.scrollY : null;
     own.held = stopped && pressed;
