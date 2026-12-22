@@ -567,7 +567,13 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
       const natural = image.naturalWidth / image.naturalHeight;
       const drawn = Math.max(print.w, print.h * natural) * scale;
       const width = Math.max(8, Math.round(drawn));
-      bitmap = await win.createImageBitmap(image, {
+      // From the file, not the <img>: Chrome decodes a blob off the main
+      // thread, an element on it (60ms on a slow phone). The file is cached.
+      const file = await win.fetch(source, { cache: "force-cache" });
+      if (!file.ok) throw new Error(source);
+      const blob = await file.blob();
+      if (disposed || lost) return;
+      bitmap = await win.createImageBitmap(blob, {
         resizeWidth: width,
         resizeHeight: Math.max(8, Math.round(width / natural)),
         resizeQuality: "high",
