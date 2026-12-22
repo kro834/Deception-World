@@ -427,6 +427,12 @@ export class SurgeEngine {
     return this.visibleSwarmShare;
   }
 
+  /** Nothing left to ease: the swarm's share and the air stand at their targets. */
+  get eased() {
+    return this.airGain === (this.quiet ? 0 : 1) &&
+      this.visibleSwarmShare === this.swarmLive / Math.max(1, this.swarmCount);
+  }
+
   /** The groups' anchors (figure px), in SURGE_GROUPS order. */
   anchors() {
     return this.groups.map((group) => [group.anchor[0], group.anchor[1]] as const);
