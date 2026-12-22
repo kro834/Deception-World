@@ -886,6 +886,12 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
   outline: none;
 }
 
+/* The press feedback also eases `transform`, which is a record's place here:
+   a pressed record would slide on top of its own flight. */
+html body .wm-page .wm-node[data-press][data-press] {
+  transition-property: scale, filter;
+}
+
 .wm-node circle.wm-node-disc {
   fill: #07111e;
   stroke: currentColor;
