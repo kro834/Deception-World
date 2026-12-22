@@ -621,8 +621,12 @@ test("World's latest event opens its own paragraph and uses that paragraph as ev
   assert.equal(sixth.href, "/world#wa-event-06-14");
   assert.equal(sixth.excerpt, sources.WORLD_EPISODE_NOTES.find(c => c.no === "06").synopsis.at(-1));
   assert.equal(graph.WORLD_MAP_EDGES.find(e => e.to === sixth.id).evidence, sixth.href);
-  const latest = graph.WORLD_MAP_NODES.find((node) => node.id === "event:07:7");
-  assert.equal(latest.href, "/world#wa-event-07-08");
+  const seventh = sources.WORLD_EPISODE_NOTES.at(-1);
+  const decision = graph.WORLD_MAP_NODES.find((node) => node.id === "event:07:7");
+  assert.equal(decision.href, "/world#wa-event-07-08");
+  assert.equal(decision.excerpt, seventh.synopsis[7]);
+  const latest = graph.WORLD_MAP_NODES.find((node) => node.id === "event:07:21");
+  assert.equal(latest.href, "/world#wa-event-07-22");
   assert.equal(latest.excerpt, sources.WORLD_EPISODE_NOTES.at(-1).synopsis.at(-1));
   assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === latest.id).evidence, latest.href);
 });
@@ -635,8 +639,8 @@ test("December 15 links the new fronts to their own chapters and witnesses", () 
   assert.deepEqual(graph.filterMapNodes("CASE 06", "chapter").map(n => n.id), ["dream-chapter:6"]);
   assert.deepEqual(graph.filterMapNodes("EP.07", "chapter").map(n => n.id), ["chapter:07"]);
   const scenes = graph.WORLD_MAP_NODES.filter(n => n.id.startsWith("event:07:"));
-  assert.equal(scenes.length, 8);
-  for (const scene of scenes) {
+  assert.equal(scenes.length, 22);
+  for (const scene of scenes.slice(0, 8)) {
     const cast = graph.WORLD_MAP_EDGES.filter(e => e.to === scene.id && e.label === "場面に登場");
     assert.ok(cast.length && cast.every(e => e.evidence === scene.href));
     assert.equal(cast.some(e => e.from === "dossier:cipher"), scene.excerpt.includes("リュシアン"));
@@ -1115,4 +1119,31 @@ test("a resolved timeline traversal without a render retires its listeners and a
 
 test("the prior resolution cannot cancel a newer timeline render with the same history key", async () => {
   await timelineVisit("index", "newer-render-same-key", "touch");
+});
+
+test("December 22 map links preserve chapter identities and show the reviewed EP7 witnesses", () => {
+  const cast = (target) =>
+    graph.WORLD_MAP_EDGES.filter(({ to, label }) => to === target && label === "場面に登場")
+      .map(({ from }) => from).sort();
+  assert.deepEqual(cast("event:07:8"), [], "the researchers have no person node here");
+  assert.deepEqual(cast("event:07:9"), ["dossier:lejas", "dossier:opus", "person:reemu", "person:rex"]);
+  assert.deepEqual(cast("event:07:10"), ["dream-person:ciel", "dream-person:machiavel", "person:yuma"]);
+  assert.deepEqual(cast("event:07:11"), ["dossier:cipher", "person:yuma"]);
+  assert.deepEqual(cast("event:07:12"), ["dossier:cipher", "dream-person:ciel", "person:yuma"]);
+  assert.deepEqual(cast("event:07:21"), ["dossier:cipher", "person:yuma"]);
+  assert.deepEqual(
+    graph.filterMapNodes("潮見坂 アガサ", "event").map(({ id }) => id),
+    ["event:07:12", "event:07:13"],
+  );
+  assert.ok(graph.WORLD_MAP_TIMELINE_ERAS.at(-1).nodeIds.includes("event:07:21"));
+  assert.match(graph.WORLD_MAP_TIMELINE_ERAS.at(-1).summary, /潮見坂.*アガサ.*赤い海へ戻って名を交わす/);
+
+  const case6 = graph.WORLD_MAP_TIMELINE_ERAS.find(({ id }) => id === "era-dream-saku").fronts.at(-1);
+  assert.equal(case6.sourceHref, "/dream-chapter#dream-case-6");
+  assert.match(case6.summary, /怪作はノクス.*十二神将.*ワンを破ったシエル.*慶弥はロードケイオス/);
+  for (const id of ["dream-person:ciel", "dream-person:sora", "dream-person:baku", "dream-dolminence:lord-knight", "dream-dolminence:lord-chaos"]) {
+    assert.ok(case6.nodeIds.includes(id), id);
+    assert.ok(graph.WORLD_MAP_EDGES.some(({ from, to, evidence }) =>
+      from === id && to === "dream-chapter:6" && evidence === case6.sourceHref), id);
+  }
 });

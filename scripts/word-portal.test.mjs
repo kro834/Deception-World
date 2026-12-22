@@ -33,7 +33,7 @@ const FIXTURE = {
   "04": "ローア 1|夜明護尊 2|シュザ 6|無神千桐 15",
   "05": "シュザ 1|月城悠真 10|ローア 10",
   "06": "月城悠真 3|ローア 12",
-  "07": "",
+  "07": "リームー 10",
 };
 
 test("the marked names are the roster rows filed under a dossier, nothing else", () => {
@@ -85,7 +85,7 @@ test("each episode record marks the first whole-unit mention of each name", () =
     assert.equal(marks.join("|"), FIXTURE[episode.no], `EP.${episode.no}`);
     total += marks.length;
   }
-  assert.equal(total, 25);
+  assert.equal(total, 26);
   // Cached per record: the same paragraphs array gives the same parts.
   const first = WORLD_EPISODE_NOTES[0].synopsis;
   assert.equal(wordPortalRecord(first), wordPortalRecord(first));
@@ -959,7 +959,7 @@ const B2_FIXTURE = {
     "04": "ネクストピース 1|反管理権限 4|管理権限 8|ナイトメア 9",
     "05": "ナイトメア 2|マキャベルゴアナイトメア 4|反管理権限 5|管理権限 11",
     "06": "反管理権限 6",
-    "07": "マキャベルゴアナイトメア 5",
+    "07": "マキャベルゴアナイトメア 5|管理権限 10",
   },
 };
 /** A record's marks of one kind in reading order: "name ¶n". */
@@ -1013,9 +1013,9 @@ test("b2 (b2): the synopsis records mark places and terms as the term map says",
       (sum, episode) => sum + kindMarks(wordPortalRecord(episode.synopsis), kind).length,
       0,
     );
-  assert.equal(count("person"), 25);
+  assert.equal(count("person"), 26);
   assert.equal(count("place"), 11);
-  assert.equal(count("term"), 14);
+  assert.equal(count("term"), 15);
 });
 
 test("b2 (f): no paragraph carries more than one mark per 42 characters", () => {

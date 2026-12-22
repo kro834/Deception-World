@@ -201,7 +201,7 @@ async function checkLabels(page) {
     ["本編EP1〜EP4：六詠介入・レルムズ動乱・天守閣決戦"],
     ["EP5『来訪』全戦線"],
     ["続章 EP6『REXONANCE』：ストーンヘンジ・赤い血の海"],
-    ["最新 EP7『RAGNAROK』：赤い血の海・死者の研究室・南極の地下要塞"],
+    ["最新 EP7『RAGNAROK』：赤い血の海・死者の研究室・南極の地下要塞・光の間・潮見坂"],
   ]);
   // Inline layout boxes must not add spaces inside names for assistive technology.
   for (const { titles: [name] } of cards.slice(-2)) {

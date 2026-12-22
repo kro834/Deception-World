@@ -232,11 +232,11 @@ test("December 14 continues the rescue and opens Case 6 at the confirmed boundar
   const latest = DREAM_CASES[6];
   assert.equal(latest.title, "零れる");
   assert.equal(latest.motto, "Resist Despair.");
-  assert.equal(latest.paragraphs.length, 3);
+  assert.ok(latest.paragraphs.length >= 3);
   assert.match(latest.paragraphs[0], /慶弥.*夕夏には怪作と生き延びるよう託した/);
   assert.match(latest.paragraphs[1], /サヨ.*夕夏の手を振りほどく/);
   assert.match(latest.paragraphs[2], /オムニアムゴアナイトメア.*アルフィクトに酷似した/);
-  assert.doesNotMatch(latest.paragraphs.join(""), /アルフィクトが復活|サヨが蘇|クロクを倒|全員が帰還/);
+  assert.doesNotMatch(latest.paragraphs.slice(0, 3).join(""), /アルフィクトが復活|サヨが蘇|クロクを倒|全員が帰還/);
 
   assert.deepEqual(december14.map(({ no, case: caseNo }) => [no, caseNo]), [
     [95, "5"], [96, "5"], [97, "5"], [98, "5"], [99, "5"], [100, "5"],
@@ -256,5 +256,43 @@ test("December 14 chronology excerpts and chapter boundary match the supplied so
     assert.ok(lines[Number(event.title.lines) - 1].includes(event.title.text));
     assert.ok(anchors.every((line) => (line < 67667) === (event.case === "5")));
     assert.deepEqual(event.segments.map(({ text }) => text), anchors.map((line) => lines[line - 1].trim()));
+  }
+});
+
+const december22 = DREAM_CHRONICLE.filter(({ sourceRevision }) => sourceRevision === "2026-12-22");
+
+test("December 22 preserves the original Case 6 entries and follows each front to its own endpoint", () => {
+  assert.deepEqual(december22.map(({ no }) => no), [106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119]);
+  assert.ok(december22.every((event) => event.case === "6"));
+  const chapter = DREAM_CASES[6];
+  const updates = chapter.paragraphs.slice(3);
+  assert.equal(updates.length, december22.length);
+  assert.match(updates[0], /ヒマワリロックシード.*完全神化で怪作の負傷を引き受け/);
+  assert.match(updates[1], /ロードケイオス.*ヴォイドカプセム.*オムニアムカプセム/);
+  assert.match(updates[2], /怪作.*青い炎.*仮面ライダーノクス.*変身/);
+  assert.match(updates[4], /万津莫.*真咲寝.*手を取った/);
+  assert.match(updates[6], /毘羯羅を倒す.*十二神将.*最後の一体まで/);
+  assert.match(updates[7], /凶星.*Dyna・Mite.*複数の核の一つ.*なお力を残す如月へ挑んだ/);
+  assert.match(updates[8], /ワンが『明晰夢操作』.*シエル.*自身の『仮想現実』/);
+  assert.match(updates[9], /ガンシャドウ.*撃ち落として回収.*紫の蝶.*怪作自身に戻る/);
+  assert.match(updates[11], /ラストディルクルム.*ディルクルムフィニッシャー.*ロードナイトを打ち破る/);
+  assert.match(updates[12], /ワンは.*ムツキも本物の『ゼロ』ではないと語った.*計画の全容は分からない.*最奥へ歩き出す/);
+  assert.match(updates[13], /慶弥.*ロードケイオス.*ロードインヴォーカーへ向かう.*決着も、まだ分からない/);
+  assert.equal(DREAM_CHRONICLE.at(-1), december22.at(-1));
+  assert.equal(december22.at(-1).lines, "70722,70726");
+});
+
+const sourceDec22 = process.env.DREAM_DEC22_SOURCE;
+test("December 22 Dream chronology quotes match the supplied export", { skip: !sourceDec22 }, () => {
+  const lines = readFileSync(sourceDec22, "utf8").split(/\r?\n/);
+  if (lines.at(-1) === "") lines.pop();
+  assert.equal(lines.length, 70726);
+  assert.match(lines[67818], /計画以上、予想以上の大当たり/);
+  for (const event of december22) {
+    assert.ok(lines[Number(event.title.lines) - 1].includes(event.title.text), String(event.no));
+    const refs = event.lines.split(",").map(Number);
+    assert.ok(refs.every((line) => line >= 67827 && line <= lines.length), event.lines);
+    const excerpts = refs.map((line) => lines[line - 1].replace(/^\d{1,2}:\d{2}\t[^\t]*\t/, "").trim().replace(/^"|"$/g, ""));
+    assert.deepEqual(event.segments.map(({ text }) => text), excerpts, String(event.no));
   }
 });

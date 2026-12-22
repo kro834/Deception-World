@@ -41,8 +41,15 @@ const CORNERS = Object.fromEntries(
 
 const KANJI_DIGITS = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"] as const;
 
-/** 1 → 一, 12 → 十二, 40 → 四十: the seals' numerals (as the programme's captions). */
-function toKanjiNumber(value: number) {
+/** 1 → 一, 12 → 十二, 119 → 百十九: the seals' numerals. */
+function toKanjiNumber(value: number): string {
+  if (!Number.isInteger(value) || value < 0 || value > 999) return String(value);
+  if (value >= 100) {
+    const hundreds = Math.floor(value / 100);
+    const rest = value % 100;
+    return (hundreds === 1 ? "" : KANJI_DIGITS[hundreds]) + "百" +
+      (rest === 0 ? "" : toKanjiNumber(rest));
+  }
   if (value < 10) return KANJI_DIGITS[value];
   const tens = Math.floor(value / 10);
   const ones = value % 10;

@@ -23,6 +23,7 @@ const MAX_LINES = {
   "2026-11-26": 63274,
   "2026-11-29": 64866,
   "2026-12-14": 67832,
+  "2026-12-22": 70726,
 };
 const HUD = /^[A-Z0-9][A-Z0-9 ·\-–—:'.&/]*$/;
 
@@ -76,15 +77,15 @@ test("archive corners keep their ids, 目次 rows and English HUD kickers", () =
   for (const label of Object.values(extra.DREAM_ARCHIVE_LABELS)) assert.match(label, HUD);
 });
 
-test("chronicle: 105 events retain case order through the ongoing final battle", () => {
+test("chronicle: 119 events retain case order through the ongoing final battle", () => {
   const events = extra.DREAM_CHRONICLE;
   assert.deepEqual(
     events.map(({ no }) => no),
-    Array.from({ length: 105 }, (_, i) => i + 1),
+    Array.from({ length: 119 }, (_, i) => i + 1),
   );
   const cases = owner.DREAM_CASES.map(({ no }) => no);
   const perCase = cases.map((no) => events.filter((event) => event.case === no).length);
-  assert.deepEqual(perCase, [7, 7, 8, 8, 6, 67, 2]);
+  assert.deepEqual(perCase, [7, 7, 8, 8, 6, 67, 16]);
   for (let i = 1; i < events.length; i += 1) {
     assert.ok(cases.indexOf(events[i].case) >= cases.indexOf(events[i - 1].case), `event ${i + 1}`);
   }

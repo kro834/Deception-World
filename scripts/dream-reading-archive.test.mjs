@@ -400,9 +400,9 @@ test("integrated Case 0-6 dataset respects spoiler boundaries and resolves names
     false,
   );
 
-  // 全67段落での短縮名と用語集・索引語の解決を検証
+  // 全81段落での短縮名と用語集・索引語の解決を検証
   if (DREAM_CASES[5].paragraphs.length >= 46) {
-    assert.equal(records.length, 67);
+    assert.equal(records.length, 81);
     for (const expectedPerson of [
       "博麗霊夢",
       "八雲紫",

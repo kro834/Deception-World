@@ -10,7 +10,7 @@ test("EP7 opens after the three replies and follows the division of roles throug
   // 2026-12-15 export L21226–21845. The title intervenes before James responds.
   assert.equal(ep7.title, "RAGNAROK");
   assert.equal(ep7.titleLang, "en");
-  assert.equal(ep7.stage, "赤い血の海・死者の研究室・南極の地下要塞");
+  assert.equal(ep7.stage, "赤い血の海・死者の研究室・南極の地下要塞・光の間・潮見坂");
   assert.equal(ep7.lines.length, 0);
   const [james, mamoru, world, roles, rest, lab] = ep7.synopsis;
   assert.match(james, /赤い血の海.*ジェームズ.*ゼッツドライバー.*真守/);
@@ -21,12 +21,12 @@ test("EP7 opens after the three replies and follows the division of roles throug
   assert.match(lab, /死者の研究室.*クリスタルコア.*フェイブルとハイク.*ヴィンクルム.*再調律に取りかかる/);
 });
 
-test("the latest EP7 scene stops at Lucien's conditional agreement in Antarctica", () => {
+test("the initial December 15 account reached Lucien's conditional agreement in Antarctica", () => {
   // L21849–21991. The revolt was already put down before the change of title.
-  const [battery, decision] = ep7.synopsis.slice(-2);
+  const [battery, decision] = ep7.synopsis.slice(6, 8);
   assert.match(battery, /同じ頃.*南極.*ソネット.*イデア.*グラウとヴェルム.*結晶バッテリー/);
   assert.match(decision, /第五の犬.*リュシアン.*サイファー.*レクソナンス.*境界を裂いたら.*ソネットを討つ.*計画に乗った/);
-  assert.doesNotMatch(ep7.synopsis.join(""), /再調律が完了|本拠地に乗り込んだ|ソネットを討った|レクソナンスを解体した/);
+  assert.doesNotMatch(ep7.synopsis.slice(0, 8).join(""), /再調律が完了|本拠地に乗り込んだ|ソネットを討った|レクソナンスを解体した/);
   assert.deepEqual(episodeRouteMeta("07"), {
     no: ep7.no,
     title: ep7.title,
@@ -61,5 +61,56 @@ test("EP7 evidence in the December 15 export spans the new title through the Ant
     [21991, /南極要塞/],
   ]) {
     assert.ok(pattern.test(lines[line - 1] ?? ""), "EP7 source mismatch at L" + line);
+  }
+});
+
+test("EP7 appends the Shiomizaka arc and keeps the last record at the Red Sea", () => {
+  const scenes = ep7.synopsis.slice(8);
+  assert.equal(scenes.length, 14);
+  assert.match(scenes[0], /フェイブル.*量産仕様.*専用の機構は複製せず.*ヴィンクルム.*調整を進める/);
+  assert.match(scenes[1], /光の間.*レジャスとオパス.*レックスを無力化.*リームー.*意識を失った/);
+  assert.match(scenes[2], /マキャベル.*和歌山県紀南.*潮見坂.*悠真の声.*赤い海の扉/);
+  assert.match(scenes[3], /リュシアン・ヴァレール.*悠真に手錠/);
+  assert.match(scenes[4], /第三の“犬”アガサ.*悠真とリュシアン.*店先へ降ろす.*レクソナンスサーガへ変身/);
+  assert.match(scenes[5], /遡及終焉.*デウスシフト・レクソナンスパーク.*アガサは、沖から界外へ退く/);
+  assert.match(scenes[7], /シエルがリュシアンに答える.*故郷と家族を喰ったのは自分だと認める/);
+  assert.match(scenes[9], /調整中の『クリスタルコア』.*ヤンをリュシアンが受け取り.*ロザにも手を伸ばす/);
+  assert.match(scenes[10], /上映会.*八ミリの映像.*フィルムの一齣/);
+  assert.match(scenes[11], /結晶から拾った二つの音.*誰のものかは断定しない/);
+  assert.match(scenes[12], /北米の幹線道路.*戻れた道を緑.*見ただけの道を青.*紀南の経路は、まだ開けない/);
+  assert.match(scenes.at(-1), /赤い海.*ソネットを呼ぶのはここを出てから.*名を告げて握手.*今度、昼を見に行かないか/);
+  assert.doesNotMatch(scenes.join(""), /アガサを討伐|太陽が戻った|レックスが死亡|再調律が完了|ソネットを討った/);
+});
+
+const sourceDec22 = process.env.WORLD_TIMELINE_20261222_SOURCE;
+test("EP7 December 22 story anchors match the supplied export", { skip: !sourceDec22 }, () => {
+  const lines = readFileSync(sourceDec22, "utf8").split(/\r?\n/);
+  if (lines.at(-1) === "") lines.pop();
+  assert.equal(lines.length, 29037);
+  for (const [line, pattern] of [
+    [21987, /計画に乗ってやる.*境界を裂いた/],
+    [22021, /エクスサーガドライバー.*量産仕様/],
+    [22180, /レジャスに、オパス/],
+    [22356, /巨大な“目”/],
+    [22441, /和歌山県紀南.*潮見坂/],
+    [22728, /手錠だった/],
+    [23068, /第三の“犬”/],
+    [23402, /仮面ライダーレクソナンスサーガ/],
+    [24012, /デウスシフト・レクソナンスパーク/],
+    [24043, /界外への細い隙間/],
+    [24823, /シエル。俺は、お前の口から聞きたい/],
+    [24914, /お前の町も、そこにいたお前の家族も、俺が喰った/],
+    [27277, /出口がここの窓に引っ掛かってる/],
+    [27301, /ロザも助けに行く/],
+    [27468, /ヴィンクルム.*調整し終えるには、もう暫く/],
+    [28413, /映写台.*一齣/],
+    [28606, /グラウとヴェルムの結晶/],
+    [28919, /青いとこは遠くから.*緑で印/],
+    [28921, /北米の幹線道路/],
+    [28941, /色の付いてないとこは、まだ開けないで/],
+    [29001, /リュシアン・ヴァレール/],
+    [29024, /今度、昼を見に行かないか/],
+  ]) {
+    assert.match(lines[line - 1] ?? "", pattern, "EP7 line " + line);
   }
 });

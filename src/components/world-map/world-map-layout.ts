@@ -187,7 +187,8 @@ const fixed = (value: number) => Number(value.toFixed(2));
    between the hub and the orbit and names only outside it, so neither a name
    nor a spoke can ever meet another name. A group keeps its rows together
    under its title. */
-const ROW_MIN = 21.5;
+// Keep the 12.25px label floor while the fullest wings fit short desktops.
+const ROW_MIN = 19.25;
 const ROW_MAX = 86;
 // A title and the gap above a group stop growing before the rows do, so a
 // title stays with its first record in a roomy graph.

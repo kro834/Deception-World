@@ -51,7 +51,7 @@ const WORLD_EPISODE_LIBRARY_COPY: Partial<Record<string, Pick<LibraryEntry, "des
   },
   "07": {
     description: "RAGNAROKのあらすじ、場面カット、登場人物を収録。",
-    aliases: ["ラグナロク"],
+    aliases: ["ラグナロク", "潮見坂", "アガサ"],
   },
   "05": {
     description: "第二の犬ヴァルグ来訪、ストーンヘンジ零距離防衛戦、死者の研究室でのステラコア超共鳴とレクソナンスサーガ顕現。",
@@ -133,6 +133,7 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
       "夢境戦役",
       "本編一年前",
       ...(no === "5" ? ["saku", "take back the saku", "怪作奪還"] : []),
+      ...(no === "6" ? ["オムニアムカプセム", "ラストディルクルム"] : []),
       ...(no === DREAM_CHAPTERS.at(-1)?.no ? ["最新改稿盤"] : []),
     ],
   })),

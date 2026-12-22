@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
 import { DREAM_ARCHIVE_CORNERS } from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
 import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
@@ -391,4 +393,16 @@ test("the corners, #quotes and the grown annexes carry measured estimates in eve
     [...order].sort((a, b) => a - b),
     order,
   );
+});
+
+test("Dream chronicle seals show the complete record number past 99", () => {
+  const source = slice(extra, "const KANJI_DIGITS", '/** "0" → "00";');
+  const { outputText } = ts.transpileModule(source + "\ntoKanjiNumber;", {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  });
+  const format = runInNewContext(outputText);
+  for (const [no, expected] of [
+    [1, "一"], [10, "十"], [12, "十二"], [99, "九十九"], [100, "百"],
+    [105, "百五"], [110, "百十"], [119, "百十九"], [201, "二百一"],
+  ]) assert.equal(format(no), expected, String(no));
 });

@@ -215,3 +215,8 @@ test("paragraph and nested chapter anchors keep the correct chapter with complet
   }
   assert.equal(findLibraryLocation("/world", "#dream-case-2-paragraph-3")?.id, "world");
 });
+
+test("the added chronology terms lead to the existing episode and case records", () => {
+  assert.deepEqual(searchLibrary("潮見坂").map(({ id }) => id), ["world-ep-07"]);
+  assert.deepEqual(searchLibrary("オムニアムカプセム").map(({ id }) => id), ["dream-case-6"]);
+});

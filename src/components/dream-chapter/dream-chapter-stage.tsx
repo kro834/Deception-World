@@ -223,7 +223,7 @@ const DREAM_CASE_PHASES: readonly CasePhaseSpec[] = [
     },
     dreamscape: {
       head: "オムニアムゴアナイトメア",
-      detail: "怪作の姿が変わり、ドルミネンス本部の広間に緑の波動が広がる。",
+      detail: "怪作の変貌で、本部の広間に緑の波動が広がる。ロードケイオスに奪われた悪夢を、ノクスとなった怪作が取り戻す。",
       href: "#dream-chronicle-case-6",
     },
   },

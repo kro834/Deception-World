@@ -225,9 +225,9 @@ export const DREAM_MAP_APPEARANCES = [
   },
   {
     no: "6",
-    people: ["keiya", "kaisaku", "yuka"],
+    people: ["keiya", "kaisaku", "yuka", "ciel", "sora", "baku", "sanae", "nagamori", "dynamite", "reimu", "marisa"],
     organizations: ["dolminence"],
-    dolminence: [],
+    dolminence: ["lord-knight", "lord-chaos"],
   },
 ] as const;
 
@@ -268,7 +268,7 @@ const EP06_SCENE_11_MENTIONS = [
   { from: "dossier:cipher", quote: "リュシアンが戦いの行方を見届けていた" },
 ] as const;
 
-// EP.07, LINE 2026-12-15. Bind abbreviated names to reviewed passages only.
+// EP.07, reviewed against the December 15 and 22 exports. Bind witnesses to specific passages.
 const episodeSevenCast: Readonly<Record<string, readonly string[]>> = {
   "『赤い血の海』で、悠真を引き止めかけた": ["person:yuma", "person:james", "person:mamoru"],
   "真守は、たとえ結末が同じでも": ["person:mamoru", "person:yuma"],
@@ -278,6 +278,19 @@ const episodeSevenCast: Readonly<Record<string, readonly string[]>> = {
   "悠真は『黒い扉』をくぐり": ["person:yuma"],
   "同じ頃、南極のスカーズ本拠地では": ["dossier:cipher"],
   "故郷を喰らったはずの『第五の犬』": ["dossier:cipher"],
+  "『光の間』でアルケオンの気配に触れた": ["person:rex", "dossier:lejas", "dossier:opus", "person:reemu"],
+  "悠真は赤い海に五人を休ませ": ["person:yuma", "dream-person:ciel", "dream-person:machiavel"],
+  "南極から潮見坂まで追ってきた": ["person:yuma", "dossier:cipher"],
+  "潮見坂に第三の“犬”アガサが姿を現す": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "港と坂を巻き込むアガサに": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "戦いのあと、悠真とリュシアンは": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "窓硝子に映る姿を通して": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "翌朝、悠真とシエルは": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "悠真はマキャベルを通じて研究室に連絡": ["person:yuma", "dream-person:ciel", "dream-person:machiavel", "dossier:cipher"],
+  "潮見坂の上映会では": ["person:yuma", "dossier:cipher"],
+  "リュシアンは結晶から拾った二つの音": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "潮見坂で悠真の声がふたたび聞こえる": ["person:yuma", "dream-person:machiavel"],
+  "悠真とリュシアンは、町から持ち帰る箱": ["person:yuma", "dossier:cipher"],
 };
 
 export const WORLD_MAP_EDGES: readonly MapEdge[] = [
@@ -623,7 +636,7 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
     period: "本編1年前",
     title: "ドリームチャプター Case 0〜6『Resist Despair.』",
     summary:
-      "本編の約1年前。廃墟の碧栄から『幻想郷の夢』へ踏み込んだシエル・東風谷慶弥・怪作は、ベルベットルームのヴァルトマンや幻想郷の住人たちと結びながらドルミネンスおよび縫妖師と激突する。拒絶の悪夢マキャベルと融和してディルクルムサーガへ至ったシエルたちは、奪われた夢主・怪作を奪還すべく決戦『Take back the SAKU.』へ挑む。サヨは培養ポッドから怪作を救い出すが、最深部での戦いは怪作自身の悪夢を呼び覚ます。",
+      "本編の約1年前。廃墟の碧栄から『幻想郷の夢』へ踏み込んだシエル・東風谷慶弥・怪作は、ベルベットルームのヴァルトマンや幻想郷の住人たちと結びながらドルミネンスおよび縫妖師と激突する。拒絶の悪夢マキャベルと融和してディルクルムサーガへ至ったシエルたちは、奪われた夢主・怪作を奪還すべく決戦『Take back the SAKU.』へ挑む。サヨは培養ポッドから怪作を救い出すが、最深部での戦いは怪作自身の悪夢を呼び覚ます。怪作がノクスとなってクロクたちに抗う一方、シエルはワンとの決着をつけ、本部最奥へ向かう。",
     sourceHref: "/dream-chapter#dream-case-6",
     sourceLabel: "ドリームチャプター CASE 6「零れる」を読む",
     accent: "dream",
@@ -658,12 +671,12 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
           ? "碧栄・ベルベットルーム・人里"
           : c.no === "5"
             ? "幻想郷全域・ドルミネンス本部"
-            : c.no === "6" ? "ドルミネンス本部・最深部" : "幻想郷",
+            : c.no === "6" ? "ドルミネンス本部・人里・命蓮寺・博麗神社" : "幻想郷",
       summary:
         c.no === "5"
           ? "サードアイ授与と十二神将・悪夢軍勢の一斉降下。人里の万津莫（ゼッツ オルデルム）、命蓮寺の音澄宙（マイス）、永遠亭・博麗神社の死闘と並行し、本部ではシエルがアグノストゴアナイトメアを宿すロードナイトと激突、最深部では慶弥・夕夏・サヨがクロク（クロノス）の時間停止に立ち向かう。サヨが培養ポッドを破り、怪作を救い出す。"
           : c.no === "6"
-            ? "慶弥がゲムデウスクロノスの前に残る。サヨを置いていけない怪作は夕夏の手を振りほどき、オムニアムゴアナイトメアへと変貌する。"
+            ? "怪作はノクスとして奪われた悪夢を取り戻す。幻想郷では十二神将の最後の一体が倒され、博麗神社では花火師が霊夢たちのもとへ戻る。本部でワンを破ったシエルは最奥へ向かい、慶弥はロードケイオスに再び挑む。"
             : `ドリームチャプター 第${c.no}幕の公開記録と登場人物の接続。`,
       sourceHref: `/dream-chapter#dream-case-${c.no}`,
       nodeIds: [
@@ -843,7 +856,9 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
       kicker: `${latest ? "LATEST" : "CONTINUATION"} / EPISODE ${ep.no} "${ep.title}"`,
       period: label,
       title: `${latest ? "" : "続章 "}${label}：${ep.stage}`,
-      summary: ep.synopsis[0] ?? "",
+      summary: ep.no === "07"
+        ? "死者の研究室では、仲間のための量産仕様が設計される。光の間ではレックスがレジャスとオパスの離反に遭う。潮見坂で悠真とシエルはリュシアンと出会い、第三の“犬”アガサから町の人々を守る。重なった境界を調べ、ヤンとロザを迎えた悠真とリュシアンは赤い海へ戻って名を交わす。"
+        : (ep.synopsis[0] ?? ""),
       sourceHref: `/world#wa-episode-${ep.no}`,
       sourceLabel: `EP${ep.no}「${ep.title}」全${ep.synopsis.length}記録を読む`,
       episodeHref: worldMapEpisodeHref(`chapter:${ep.no}`),

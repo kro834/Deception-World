@@ -61,7 +61,7 @@ test("World records preserve the supplied chapter lengths and EP3's unresolved e
   for (const episode of WORLD_EPISODE_NOTES) {
     // December 1 continues EP5 to the alarm from the UK branch; the owner's
     // flow document then carries EP5 to its end and supplies EP6.
-    const expected = { "03": 9, "04": 16, "05": 27, "06": 14, "07": 8 }[episode.no] ?? 3;
+    const expected = { "03": 9, "04": 16, "05": 27, "06": 14, "07": 22 }[episode.no] ?? 3;
     assert.equal(episode.synopsis.length, expected, episode.no);
     assert.ok(
       episode.synopsis.every((text) => text.length >= 80),
