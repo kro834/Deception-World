@@ -7,6 +7,7 @@ import {
   dialSlots,
   groupRecords,
   layoutWorldMap,
+  nameSeams,
 } from "../src/components/world-map/world-map-layout.ts";
 
 // Wider than the page's fonts set: 12.25-17px Noto Sans JP, measured 2026-12-17.
@@ -133,4 +134,38 @@ test("events are grouped by their work, the other kinds by kind", () => {
     neighborsOf(yuma).map((group) => group.title),
     ["人物", "形態", "HIDE-AND-SEEK", "DECEPTION WORLD", "来訪", "REXONANCE", "RAGNAROK"],
   );
+});
+
+test("a name on the dial breaks only at its own seams", () => {
+  for (const { name, shown } of graphs(PHONES))
+    for (const { title, label } of shown) {
+      const seams = new Set();
+      let at = 0;
+      for (const word of nameSeams(title).split(/\u200b|(?<=\s)/u)) seams.add((at += word.length));
+      let end = 0;
+      for (const line of label.lines.slice(0, -1)) {
+        end += line.length;
+        assert.ok(seams.has(end) || /[\s·・]$/u.test(title.slice(0, end)), `${name}: ${label.lines.join("|")}`);
+      }
+    }
+});
+
+test("an event's opening is the owner's text, cut where a phrase ends", () => {
+  const count = (text, marks) => Array.from(text).filter((letter) => marks.includes(letter)).length;
+  let openings = 0;
+  for (const { name, shown } of graphs(DESKTOPS))
+    for (const { kind, title, excerpt, label } of shown.slice(1)) {
+      if (kind !== "event" || label.lines.join("") === title) continue;
+      const where = `${name}: ${label.lines.join("|")}`;
+      const text = label.lines.join("").replace(/…$/u, "");
+      const next = excerpt.slice(text.length);
+      openings += 1;
+      assert.ok(excerpt.startsWith(text), where);
+      assert.equal(count(text, "「『“（("), count(text, "」』”）)"), where);
+      assert.ok(!(/[A-Za-z0-9]$/u.test(text) && /^[A-Za-z0-9]/u.test(next)), where);
+      assert.ok(!(/[ァ-ヶー]$/u.test(text) && /^[ァ-ヶー]/u.test(next)), where);
+      for (const line of label.lines.slice(1))
+        assert.doesNotMatch(line, /^[、。」』”）ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/u, where);
+    }
+  assert.ok(openings > 100);
 });

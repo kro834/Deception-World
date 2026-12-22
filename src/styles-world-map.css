@@ -1802,6 +1802,7 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
   }
 
   .wm-filters button[aria-pressed="true"],
+  .wm-page .wm-neighbor-groups > button[aria-pressed="true"],
   .wm-index-grid button[aria-pressed="true"] {
     background: Highlight;
     color: HighlightText;
