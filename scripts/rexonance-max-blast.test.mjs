@@ -11,8 +11,11 @@ import {
   MAX_BLAST,
   createRexonanceMaxBlast,
   maxBlastChar,
+  maxBlastCracks,
+  maxBlastDraw,
   maxBlastFire,
   maxBlastFlash,
+  maxBlastGlowing,
   maxBlastHeat,
   maxBlastLit,
   maxBlastReach,
@@ -25,11 +28,14 @@ import {
 import { MAX_ENTRY, ULTRA_ENTRY, createRexonanceDirectAssembly } from "../src/lib/rexonance-direct-assembly.js";
 import {
   ASSEMBLY_BEATS,
+  FORM_PLAY_MS,
   MAX_SCROLL_AURA,
   MAX_SCROLL_BLAST,
   ULTRA_SCROLL_BURN,
 } from "../src/lib/rexonance-resonance.js";
 import { REXONANCE_MOVIE_CLIPS } from "../src/lib/rexonance-movie-clips.ts";
+import { planShards, shardOutline, shardSites } from "../src/lib/rexonance-max-shards.js";
+import { MAX_FIRE_FRAGMENT } from "../src/lib/rexonance-max-fire-shader.js";
 import { createRexonanceUltraBurn } from "../src/lib/rexonance-ultra-burn.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -211,6 +217,79 @@ test("the play's beats: kindle, the whole figure burns, white heat, the blast, M
   assert.equal(maxBlastHeat(B.quiet), 0);
 });
 
+test("the build-up: the reactor draws the fire in, the charred armour cracks, MAX glows from the blast", () => {
+  const B = MAX_BLAST;
+  // Drawn in only once the whole figure has burnt, all of it by the blast.
+  assert.ok(B.draw[0] > B.front[1] && B.draw[1] <= B.burst);
+  assert.equal(maxBlastDraw(B.draw[0]), 0);
+  assert.ok(maxBlastDraw(B.burst - 0.001) > 0.99);
+  assert.equal(maxBlastDraw(B.burst), 0, "let go at the blast");
+  // (The shader keeps the same beats.)
+  assert.ok(MAX_FIRE_FRAGMENT.includes(`u < ${B.burst} ? smoothstep(${B.draw[0]}, ${B.draw[1]}, u)`));
+  assert.ok(MAX_FIRE_FRAGMENT.includes(`(u - ${B.burst}) / 0.17`));
+  // The flames are the figure's size, not its painting's: a frame a quarter
+  // wider would send them flat against the top of their sheet.
+  assert.ok(MAX_FIRE_FRAGMENT.includes("const float TALL = 1040.0 / 571.0;"));
+  assert.ok(MAX_FIRE_FRAGMENT.includes("float wide = TALL / shape.w;"));
+  assert.equal(MAX_FIRE_FRAGMENT.match(/shape\.w/g).length, 1);
+  // The cracks run from the reactor outward, in armour already charred.
+  assert.ok(B.cracks[0] >= B.front[1] && B.cracks[1] <= B.burst);
+  assert.equal(maxBlastCracks(B.cracks[0], 0), 0);
+  for (let u = B.cracks[0]; u < B.cracks[1]; u += 0.01)
+    assert.ok(maxBlastCracks(u, 0) >= maxBlastCracks(u, 1));
+  assert.equal(maxBlastCracks(B.burst, 1), 1);
+  // MAX is at his own colours well before the exact art.
+  assert.equal(maxBlastGlowing(B.reveal[0] - 0.001), 0);
+  assert.equal(maxBlastGlowing(B.reveal[0]), 1);
+  assert.equal(maxBlastGlowing(B.glow[1]), 0);
+  assert.ok(B.glow[1] < B.clear[1]);
+});
+
+test("the old armour breaks into shards of itself: every piece from its own place, none lost, none moved at rest", () => {
+  const size = { width: 571, height: 1040 };
+  const core = [284.2, 275.3];
+  const cols = 108;
+  const rows = 197;
+  // A body: wider at the shoulders, two legs.
+  const solid = (i) => {
+    const x = (((i % cols) + 0.5) * size.width) / cols;
+    const y = ((Math.floor(i / cols) + 0.5) * size.height) / rows;
+    return Math.abs(x - 285) < (y < 500 ? 190 : 130) && (y < 620 || Math.abs(x - 285) > 35);
+  };
+  for (const coarse of [false, true]) {
+    const plan = planShards(size, core, cols, rows, solid, coarse);
+    assert.deepEqual(plan, planShards(size, core, cols, rows, solid, coarse), "the same break every time");
+    assert.ok(plan.pieces.length >= (coarse ? 40 : 70) && plan.pieces.length <= (coarse ? 90 : 140), `${plan.pieces.length}`);
+    // The pieces are Voronoi cells: together they cover the armour once.
+    const area = (shape) => {
+      let sum = 0;
+      for (let k = 0; k < shape.length; k += 2) {
+        const n = (k + 2) % shape.length;
+        sum += shape[k] * shape[n + 1] - shape[n] * shape[k + 1];
+      }
+      return Math.abs(sum) / 2;
+    };
+    const sites = shardSites(size, core, coarse);
+    const box = [-60, -60, size.width + 60, size.height + 60];
+    let whole = 0;
+    for (let i = 0; i < sites.length / 2; i += 1) whole += area(shardOutline(sites, i, box));
+    assert.ok(Math.abs(whole - 691 * 1160) < 1, "no gap and no overlap");
+    const inside = (x, y) => plan.pieces.some((p) => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h);
+    for (let i = 0; i < cols * rows; i += 7)
+      if (solid(i)) assert.ok(inside((((i % cols) + 0.5) * size.width) / cols, ((Math.floor(i / cols) + 0.5) * size.height) / rows));
+    for (const [k, p] of plan.pieces.entries()) {
+      // Each keeps its own place on the sheet…
+      assert.ok(p.sx >= 0 && p.sy >= 0 && p.sx + p.tw <= plan.width && p.sy + p.th <= plan.height);
+      for (const o of plan.pieces.slice(k + 1))
+        assert.ok(p.sx + p.tw <= o.sx || o.sx + o.tw <= p.sx || p.sy + p.th <= o.sy || o.sy + o.th <= p.sy);
+      // …and leaves away from the reactor, never through MAX.
+      if (Math.hypot(p.cx - core[0], p.cy - core[1]) > 160)
+        assert.ok(p.dx * (p.cx - core[0]) + p.dy * (p.cy - core[1]) > 0);
+    }
+    assert.ok(plan.width * plan.height <= 1.3e6, "a small sheet");
+  }
+});
+
 test("the fire is Rexonance's forest green: never gold, never lime, pale only at its core", () => {
   const rgb = (t) => maxFlameColour(t).match(/\d+/g).slice(0, 3).map(Number);
   for (let t = 0; t <= 1.0001; t += 0.05) {
@@ -373,7 +452,10 @@ test("changing either suit at the same MAX progress invalidates the old mask geo
     calls.length = 0;
     blast.draw(ctx, 0.6, standard, max, 1, BOUNDS);
     // The reveal mask erases the old armour and seats MAX through the same canvas.
-    const masks = calls.filter((c) => c.method === "drawImage" && c.mode === "destination-in");
+    // (At the figure's size: the cracks are cut on sheets of half of it.)
+    const masks = calls.filter(
+      (c) => c.method === "drawImage" && c.mode === "destination-in" && c.args[3] === SIZE.width,
+    );
     assert.equal(masks.length, 4, "char, glow, then two reveal passes");
     const mask = masks.at(-1).args[0];
     assert.equal(masks.at(-2).args[0], mask);
@@ -509,8 +591,15 @@ test("the scroll: the standard suit-up, then the blast in the form beat, MAX's e
   // MAX is no longer the direct renderer's radial reveal in the scroll.
   assert.match(scene, /return directRexonance && key === "excelsior" && config\.forms\[key\];/);
   assert.match(scene, /const maxSelected = \(\) =>\s*directRexonance && runway\.dataset\.form === "max"/);
-  assert.match(scene, /maxArt && progress > MAX_SCROLL_BLAST\[0\] && images\.figure/);
-  assert.match(scene, /maxBlast\.draw\(context, span\(progress, MAX_SCROLL_BLAST\), high, maxArt, flameClock\)/);
+  // It is drawn where the change stands (`turn`): on the page its own clock
+  // (rexonance-form-play.js), so it is seen whole and ends whatever the
+  // scroll does; in the lab the playhead itself.
+  assert.match(scene, /const turn = turnAt\(progress\);/);
+  assert.match(scene, /directRexonance && !config\.directProgress\s*\? createFormPlay\(/);
+  assert.match(scene, /max: \{\s*span: MAX_SCROLL_BLAST,\s*ms: FORM_PLAY_MS\.max,\s*flash: MAX_BLAST\.burst,\s*kept: MAX_BLAST\.burst,\s*quiet: MAX_BLAST\.quiet,/);
+  assert.ok(FORM_PLAY_MS.max >= 2500 && FORM_PLAY_MS.max <= 4500);
+  assert.match(scene, /maxArt && turn > MAX_SCROLL_BLAST\[0\] && images\.figure/);
+  assert.match(scene, /maxBlast\.draw\(context, span\(turn, MAX_SCROLL_BLAST\), high, maxArt, flameClock, null, glare\)/);
   // (Made and registered in idle time before the blast, like ULTRA's burn.)
   assert.match(scene, /maxArt && !maxBlast && !maxWarming && images\.figure && progress > ULTRA_BURN_WARM/);
   assert.match(scene, /maxBlast\?\.dispose\(\)/);
@@ -589,4 +678,29 @@ test("MAX's movie clips name the new beats in plain Japanese", () => {
   for (const clip of max) assert.ok(clip.from < clip.to && clip.from >= 0 && clip.to <= 1);
   const blast = max.at(-1);
   assert.ok(blast.from <= MAX_SCROLL_BLAST[0] && blast.to >= MAX_SCROLL_BLAST[1]);
+});
+
+test("MAX's painter can be readied in two idle slices, and a draw in between finishes it", () => {
+  const whole = recordingDocument();
+  const stepped = recordingDocument();
+  const standard = {};
+  const max = {};
+  const a = createRexonanceMaxBlast(whole.document, SIZE, CORE, true);
+  const b = createRexonanceMaxBlast(stepped.document, SIZE, CORE, true);
+  const count = (from) => from.calls.filter((c) => c.method === "stroke").length;
+  assert.equal(a.prepare(standard, max), false);
+  assert.equal(b.prepare(standard, max, true), true, "the suits are registered, the break is left");
+  assert.ok(count(stepped) < count(whole));
+  assert.equal(b.prepare(standard, max, true), false);
+  assert.equal(count(stepped), count(whole), "the same break");
+  const { made } = stepped;
+  const before = { ...made };
+  assert.equal(b.prepare(standard, max, true), false);
+  assert.deepEqual(made, before, "nothing twice");
+  const c = recordingDocument();
+  const early = createRexonanceMaxBlast(c.document, SIZE, CORE, true);
+  early.prepare(standard, max, true);
+  early.draw(sink().ctx, 0.6, standard, max, 1, BOUNDS);
+  assert.equal(count(c), count(whole));
+  for (const blast of [a, b, early]) blast.dispose();
 });

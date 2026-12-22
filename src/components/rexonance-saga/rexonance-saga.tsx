@@ -4,6 +4,7 @@ import { useHydrated, useRouterState } from "@tanstack/react-router";
 import { RexonanceCallSequence } from "./rexonance-call-sequence";
 import { RexonanceAperture } from "./rexonance-aperture";
 import { REXONANCE_MOVIE_CLIPS } from "@/lib/rexonance-movie-clips";
+import { movieRate } from "@/lib/rexonance-movie-rate";
 import { RexonanceDriver } from "./rexonance-driver";
 import { AssemblyMovie } from "./rexonance-assembly-movie";
 import { REXONANCE_CHAPTER_EVENT, requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
@@ -509,6 +510,9 @@ const SUIT_UP: RexonanceAssemblyConfig = {
   // REXONANCE DEUS！: one line a beat.
   callLines: [0, 1, 2, 3, 4],
   covered: (_progress, runway) => "rznCovered" in runway.dataset,
+  // MAX's and ULTRA's changes keep a clock of their own, the movie's while it
+  // has the page (rexonance-movie-rate.ts).
+  changeRate: () => movieRate(window.scrollY),
 };
 // One HUD line per line of the call (owner, 2026-11-23); repeated chant
 // text still splits into individual visual units within its line.

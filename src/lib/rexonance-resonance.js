@@ -1,8 +1,9 @@
 import { prismBurn } from "./rexonance-prism-driver.js";
 import { loadDirectFormSheets, createRexonanceDirectAssembly, createRexonanceWearerFit } from "./rexonance-direct-assembly.js";
-import { createRexonanceUltraBurn, ultraBurnEmbers } from "./rexonance-ultra-burn.js";
+import { ULTRA_BURN, createRexonanceUltraBurn, ultraBurnEmbers } from "./rexonance-ultra-burn.js";
 import { MAX_BLAST, createRexonanceMaxBlast, maxBlastFire } from "./rexonance-max-blast.js";
 import { ultraInrushHud } from "./rexonance-ultra-inrush.js";
+import { FORM_PLAY, createFormPlay, formTurn } from "./rexonance-form-play.js";
 import { usesTouchBudget } from "./rendering-profile.js";
 import { refinedNaniteKit } from "./nanite-surface-assets.js";
 import {
@@ -144,6 +145,9 @@ export function mountRexonanceResonance(page, environment = window) {
       name,
       environment.setTimeout(() => {
         timers.delete(name);
+        // A played hit lets its element go: the P14 comparison replaces its
+        // read-outs with each baseline, and the map kept every old one.
+        if (!timers.size) flags.delete(element);
         if (!disposed) element.removeAttribute(name);
       }, ms),
     );
@@ -1671,6 +1675,11 @@ export const MAX_SCROLL_BLAST = Object.freeze([0.9, 0.973]);
 /** MAX's completion light blooms in as it stands in the blast (the runway's
  * --rzn-max-kindle, 0 → 1 in steps of 1/50). */
 export const MAX_SCROLL_AURA = Object.freeze([0.94, 0.973]);
+/** How long each change lasts on the page (ms). There it plays on a clock of
+ * its own once the scroll has risen past its window's start, so a flick shows
+ * it whole and a rest inside it lets it finish (rexonance-form-play.js); the
+ * windows above are what a backward scroll, and the lab's playhead, scrub. */
+export const FORM_PLAY_MS = Object.freeze({ max: 3400, ultra: 3200 });
 /**
  * Mounts the suit-up scene on its runway. `config`: { figure, undersuit,
  * size: { width, height }, pieces: [{ id, group, x, y, w, h, seat }],
@@ -1720,7 +1729,44 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // end the frame is MAX's exact art.
   const maxSelected = () =>
     directRexonance && runway.dataset.form === "max" && Boolean(config.forms.max);
-  let maxBlast = null;
+  // (Being made in idle time: `warmedMax`.)
+  let maxBlast = null, warmedMax = null;
+  // Where the two changes stand on the page: their own clock, which the lab's
+  // direct playhead does without.
+  const formPlay =
+    directRexonance && !config.directProgress
+      ? createFormPlay({
+          kindle: ULTRA_SCROLL_BURN[0],
+          end: ASSEMBLY_BEATS.form[1],
+          forms: {
+            max: {
+              span: MAX_SCROLL_BLAST,
+              ms: FORM_PLAY_MS.max,
+              flash: MAX_BLAST.burst,
+              kept: MAX_BLAST.burst,
+              quiet: MAX_BLAST.quiet,
+            },
+            // (ULTRA is whole on every cell by then.)
+            ultra: {
+              span: ULTRA_SCROLL_BURN,
+              ms: FORM_PLAY_MS.ultra,
+              kept: ULTRA_BURN.front[1] + ULTRA_BURN.lag + ULTRA_BURN.reveal,
+              quiet: ULTRA_BURN.quiet,
+            },
+          },
+        })
+      : null;
+  /** The runway's progress as the change reads it: the scroll's own under its
+   * window; from there its clock's, over that same window; the exact art's
+   * once it is out. Everything of the change is drawn at this. */
+  const turnAt = (progress) => {
+    if (!formPlay || !(progress > ULTRA_SCROLL_BURN[0]) || !(ultraSelected() || maxSelected()))
+      return progress;
+    const u = formPlay.progress;
+    if (u >= 1) return Math.max(progress, ASSEMBLY_BEATS.form[1]);
+    const [from, to] = ultraSelected() ? ULTRA_SCROLL_BURN : MAX_SCROLL_BLAST;
+    return from + (to - from) * u;
+  };
   let pendingBurn = null;
   const cancelBurnWarm = () => {
     const job = pendingBurn;
@@ -1744,11 +1790,22 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       const art = sheets?.[key];
       if (!art) return;
       if (key === "max" && !maxBlast) {
-        maxBlast = createRexonanceMaxBlast(document, burnSize, burnCore, coarse.matches);
-        maxBlast.prepare(sheets.prism ?? images.figure, art);
+        warmedMax ??= createRexonanceMaxBlast(document, burnSize, burnCore, coarse.matches);
+        // (Its second half in an idle slice of its own.)
+        if (warmedMax.prepare(sheets.prism ?? images.figure, art, true)) {
+          warmBurn(key);
+          return;
+        }
+        maxBlast = warmedMax;
+        warmedMax = null;
       } else if (key === "ultra" && !ultraBurn) {
         ultraBurn = createRexonanceUltraBurn(document, burnSize, burnCore, coarse.matches);
         ultraBurn.prepare(sheets.prism ?? images.figure, art);
+      }
+      // A change that waits for its painter, at rest, starts now.
+      if (formPlay && lastProgress > ULTRA_SCROLL_BURN[0] && !formPlay.playing) {
+        force = true;
+        schedule();
       }
     };
     job.id = job.idle ? environment.requestIdleCallback(warm, { timeout: 500 }) : environment.setTimeout(warm, 0);
@@ -3701,34 +3758,24 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       ? selected
       : null;
   }
-  const drawBurn = (context, progress, high, ultraArt, maxArt, flameClock) => {
-    // ULTRA's completion light blooms in with its fire (ULTRA_SCROLL_AURA).
-    const kindled = ultraArt ? Math.round(50 * smooth(span(progress, ULTRA_SCROLL_AURA))) : 0;
-    if (kindled !== ultraKindled) {
-      ultraKindled = kindled;
-      if (kindled) runway.style?.setProperty?.("--rzn-ultra-kindle", String(kindled / 50));
-      else runway.style?.removeProperty?.("--rzn-ultra-kindle");
-    }
+  /** The change over `high`, the suit it burns, at `turn` (turnAt). */
+  const drawBurn = (context, turn, high, ultraArt, maxArt, flameClock) => {
     // ULTRA: the finished standard suit burns into ULTRA.
-    if (ultraArt && progress > ULTRA_SCROLL_BURN[0] && images.figure) {
+    if (ultraArt && turn > ULTRA_SCROLL_BURN[0] && images.figure) {
       ultraBurn ??= createRexonanceUltraBurn(document, burnSize, burnCore, coarse.matches);
       context.globalCompositeOperation = "source-over";
-      ultraBurn.draw(context, span(progress, ULTRA_SCROLL_BURN), high, ultraArt, flameClock);
+      ultraBurn.draw(context, span(turn, ULTRA_SCROLL_BURN), high, ultraArt, flameClock);
       context.globalAlpha = 1;
       context.globalCompositeOperation = "source-over";
     }
-    // MAX's completion light blooms in as it stands in the blast.
-    const maxKindle = maxArt ? Math.round(50 * smooth(span(progress, MAX_SCROLL_AURA))) : 0;
-    if (maxKindle !== maxKindled) {
-      maxKindled = maxKindle;
-      if (maxKindle) runway.style?.setProperty?.("--rzn-max-kindle", String(maxKindle / 50));
-      else runway.style?.removeProperty?.("--rzn-max-kindle");
-    }
     // MAX: the finished standard suit burns in green fire and explodes apart.
-    if (maxArt && progress > MAX_SCROLL_BLAST[0] && images.figure) {
-      maxBlast ??= createRexonanceMaxBlast(document, burnSize, burnCore, coarse.matches);
+    if (maxArt && turn > MAX_SCROLL_BLAST[0] && images.figure) {
+      maxBlast ??=
+        warmedMax ?? createRexonanceMaxBlast(document, burnSize, burnCore, coarse.matches);
+      warmedMax = null;
       context.globalCompositeOperation = "source-over";
-      maxBlast.draw(context, span(progress, MAX_SCROLL_BLAST), high, maxArt, flameClock);
+      const glare = formPlay?.glare ?? 1;
+      maxBlast.draw(context, span(turn, MAX_SCROLL_BLAST), high, maxArt, flameClock, null, glare);
       context.globalAlpha = 1;
       context.globalCompositeOperation = "source-over";
     }
@@ -3750,10 +3797,11 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     context.globalCompositeOperation = "source-over";
     context.clearRect(0, 0, canvas.width, canvas.height);
     const formKey = runway.dataset.form;
-    if (pendingBurn && (formKey !== pendingBurn.key || progress <= ULTRA_BURN_WARM || progress >= B.form[1]))
+    const turn = turnAt(progress);
+    if (pendingBurn && (formKey !== pendingBurn.key || progress <= ULTRA_BURN_WARM || turn >= B.form[1]))
       cancelBurnWarm();
     // A seek or form change can skip both cold ends of the blast.
-    if (maxBlast && (formKey !== "max" || progress <= MAX_SCROLL_BLAST[0] || progress >= B.form[1]))
+    if (maxBlast && (formKey !== "max" || turn <= MAX_SCROLL_BLAST[0] || turn >= B.form[1]))
       maxBlast.resetHeat();
     if (directSelected()) {
       delete runway.dataset.rznPrismBurn;
@@ -3773,15 +3821,30 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       return;
     }
     // ULTRA's art is fetched from the start of its suit-up (its burn needs
-    // it at the form window); from the window's end its exact art alone.
+    // it at the form window); once the burn is out its exact art alone.
     const ultraArt = ultraSelected() ? directFigures("ultra")?.ultra : null;
     const maxArt = maxSelected() ? directFigures("max")?.max : null;
     const finalArt = ultraArt ?? maxArt;
-    const burning = burn && finalArt && progress >= (maxArt ? MAX_SCROLL_BLAST : ULTRA_SCROLL_BURN)[0];
+    // ULTRA's completion light blooms in with its fire (ULTRA_SCROLL_AURA).
+    const kindled = ultraArt ? Math.round(50 * smooth(span(turn, ULTRA_SCROLL_AURA))) : 0;
+    if (kindled !== ultraKindled) {
+      ultraKindled = kindled;
+      if (kindled) runway.style?.setProperty?.("--rzn-ultra-kindle", String(kindled / 50));
+      else runway.style?.removeProperty?.("--rzn-ultra-kindle");
+    }
+    // MAX's completion light blooms in as it stands in the blast.
+    const maxKindle = maxArt ? Math.round(50 * smooth(span(turn, MAX_SCROLL_AURA))) : 0;
+    if (maxKindle !== maxKindled) {
+      maxKindled = maxKindle;
+      if (maxKindle) runway.style?.setProperty?.("--rzn-max-kindle", String(maxKindle / 50));
+      else runway.style?.removeProperty?.("--rzn-max-kindle");
+    }
+    // (Everything of the change stands where its own clock does: `turn`.)
+    const burning = burn && finalArt && turn >= (maxArt ? MAX_SCROLL_BLAST : ULTRA_SCROLL_BURN)[0];
     if (burning) {
       if (!("rznPrismBurn" in runway.dataset)) runway.dataset.rznPrismBurn = "";
     } else if ("rznPrismBurn" in runway.dataset) delete runway.dataset.rznPrismBurn;
-    const finished = finalArt && progress >= B.form[1];
+    const finished = finalArt && turn >= B.form[1];
     if (burning || finished) {
       if (field && fieldProgress >= 0) {
         fieldProgress = -1;
@@ -3800,7 +3863,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         const high = directArt.get(formKey).prism;
         context.translate(burn.left, 0);
         context.drawImage(high, 0, 0, burnSize.width, burnSize.height);
-        drawBurn(context, progress, high, ultraArt, maxArt,
+        drawBurn(context, turn, high, ultraArt, maxArt,
           config.directProgress ? progress * 12 : started / 1000);
       }
       lastDrawMs = (environment.performance?.now?.() ?? 0) - started;
@@ -4427,7 +4490,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     const ringFrom = Math.max(rings[0], B.light[0]);
     const ringEnd = form === "standard" || !form ? B.complete : B.form[1];
     if (!calm && progress >= ringFrom && progress < ringEnd) {
-      const glow = Math.sin(Math.PI * span(progress, [ringFrom, ringEnd]));
+      // (A change that is out before the scroll has left them takes them along.)
+      const left = turn > progress ? 1 - smooth(span(turn, MAX_SCROLL_AURA)) : 1;
+      const glow = left * Math.sin(Math.PI * span(progress, [ringFrom, ringEnd]));
       if (!buffers.glow) {
         buffers.glow = context.createRadialGradient(coreX, coreY, 0, coreX, coreY, 150);
         buffers.glow.addColorStop(0, palette.coreGlow[0]);
@@ -4443,7 +4508,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         const from = ringFrom + ring * (ringEnd - ringFrom) * 0.18;
         const u = clamp01((progress - from) / (ringEnd - from));
         if (u <= 0 || u >= 1) continue;
-        context.globalAlpha = (1 - u) * 0.9;
+        context.globalAlpha = (1 - u) * 0.9 * left;
         context.strokeStyle = palette.rings[ring];
         context.lineWidth = 5 * (1 - u) + 1;
         context.beginPath();
@@ -4452,7 +4517,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       }
     }
     context.globalAlpha = 1;
-    drawBurn(context, progress, images.figure, ultraArt, maxArt, flameClock);
+    drawBurn(context, turn, images.figure, ultraArt, maxArt, flameClock);
     // A page's own accents over the figure (allocation-free by contract).
     if (accents?.front) {
       accents.front(context, progress, calm, W, H);
@@ -4502,7 +4567,16 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // once the suit stands whole, in idle time, ahead of a choice — never as a
   // long task on the frame a form is chosen. Rexonance has no such kit.
   let formsWarmed = false;
-  const updateHud = (progress) => {
+  // Over MAX's or ULTRA's change the read-outs follow the change, not where
+  // under it the scroll rests: it evolves, and once it is out it is complete.
+  const readoutAt = (progress) => {
+    if (!formPlay || !(progress > ULTRA_SCROLL_BURN[0]) || !(ultraSelected() || maxSelected()))
+      return progress;
+    if (formPlay.finished) return Math.max(progress, ASSEMBLY_BEATS.form[1]);
+    return formPlay.playing ? Math.max(progress, ASSEMBLY_BEATS.light[1]) : progress;
+  };
+  const updateHud = (scrolled) => {
+    const progress = readoutAt(scrolled);
     if (formShiftKit && !formsWarmed && progress >= ASSEMBLY_BEATS.complete) {
       formsWarmed = true;
       const warmForms = () => {
@@ -4514,7 +4588,10 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     }
     const form = runway.dataset.form || "standard";
     const direct = Boolean(directSelected() || selectedGeneration(form) || ultraSelected() || maxSelected());
-    const formReady = direct ? directArt.has(form) : form === "standard" || Boolean(formsState?.[form]);
+    // (MAX and ULTRA stand finished once their change is out.)
+    const formReady = direct
+      ? directArt.has(form) && (!formPlay || !(ultraSelected() || maxSelected()) || formPlay.finished)
+      : form === "standard" || Boolean(formsState?.[form]);
     if (progress === hud.progress && form === hud.form && formReady === hud.formReady) return;
     hud.progress = progress;
     hud.form = form;
@@ -4858,6 +4935,18 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     const seen = Math.min(box.bottom, environment.innerHeight || 0) - Math.max(box.top, 0);
     return box.height > 0 ? seen / box.height : 0;
   };
+  // The share of the figure itself on screen, under the page's header and
+  // over the window's foot: of what this screen shows of it when pinned (on a
+  // short one it never stands whole), so there it is always 1.
+  const figureShown = () => {
+    const foot = environment.innerHeight || 0;
+    if (!view || !foot || !frameBox.getBoundingClientRect) return 1;
+    const inFrame = (canvas.offsetTop || 0) + view.y / view.ratio;
+    const tall = (H * view.scale) / view.ratio;
+    const shown = (top) => Math.max(0, Math.min(top + tall, foot) - Math.max(top, pinTop));
+    const most = shown(pinTop + inFrame) || Math.min(tall, foot - pinTop);
+    return Math.min(1, shown(frameBox.getBoundingClientRect().top + inFrame) / Math.max(1, most));
+  };
   // True when the change plays (the scene's frames are its own until done).
   function requestFormShift() {
     const to = runway.dataset.form || "standard";
@@ -4932,15 +5021,51 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   let restCalm = false;
   let restStep = 0;
   let restStamp = -Infinity;
+  // MAX's or ULTRA's change is under way on its own clock, the figure on
+  // screen: a frame each, at rest too.
+  let changing = false;
+  let held = false;
+  const noted = formTurn(runway);
+  const stepChange = (shown, progress, dt) => {
+    if (!formPlay) return;
+    const form = runway.dataset.form;
+    if (!(ultraSelected() || maxSelected())) {
+      formPlay.step(form, shown, dt, 0, false);
+      changing = held = false;
+      noted.at = 0;
+      delete runway.dataset.rznChanging;
+      return;
+    }
+    // (Pinned, it is as much on screen as it can be; at the runway's ends it
+    // leaves.)
+    const share = progress > 0 && progress < 1 ? 1 : figureShown();
+    // Its art, and the burn's painter made and registered off the frame.
+    const painter = form === "max" ? maxBlast : ultraBurn;
+    const ready = Boolean(painter && directArt.get(form)?.[form] && images?.figure);
+    // (Only over the change is there a pace to ask for.)
+    const rate = shown > ULTRA_SCROLL_BURN[0] && formPlay.progress < 1 ? (config.changeRate?.() ?? 1) : 1;
+    formPlay.step(form, shown, dt, share, ready, rate, travel > 0 ? FORM_PLAY.slack / travel : 0);
+    const under = formPlay.playing;
+    if (under !== "rznChanging" in runway.dataset) {
+      if (under) runway.dataset.rznChanging = "";
+      else delete runway.dataset.rznChanging;
+    }
+    noted.at = formPlay.progress > 0 ? turnAt(shown) : 0;
+    held = formPlay.playing && !(rate > 0);
+    changing = formPlay.playing && share > 0 && (!held || flamesAt(turnAt(shown)));
+  };
+  // Held (the movie paused inside it), the fire flows on only where there are
+  // flames: before they rise and after they are out the picture stands. The
+  // earliest cell bounds the live embers and fuel; the ULTRA painter skips a
+  // site once its embers are at or below 0.01.
+  const flamesAt = (q) =>
+    ultraSelected()
+      ? ultraBurnEmbers(span(q, ULTRA_SCROLL_BURN), 0) > 0.01
+      : maxBlastFire(span(q, MAX_SCROLL_BLAST), MAX_BLAST.front[0]) > 0;
   const burningAt = (q) =>
     (!directSelected() && naniteFlameEnvelope((q - NANITE_FLAME_START) / NANITE_FLAME_SPAN) > 0) ||
-    // The earliest cell bounds the live embers and fuel. The remaining
-    // glow depends only on progress. The ULTRA painter skips a site once
-    // its embers are at or below 0.01. MAX can still hold residual heat.
-    (ultraSelected() && directArt.has("ultra") && q > ULTRA_SCROLL_BURN[0] &&
-      ultraBurnEmbers(span(q, ULTRA_SCROLL_BURN), 0) > 0.01) ||
-    (maxSelected() && directArt.has("max") &&
-      maxBlastFire(span(q, MAX_SCROLL_BLAST), MAX_BLAST.front[0]) > 0);
+    // MAX's and ULTRA's changes run on to their end.
+    changing;
   const REST_FRAME_MS = 1000 / 60;
   const REST_TOUCH_FRAME_MS = 1000 / 31;
   // On long runways a single pixel fits inside the usual deadband. Respect
@@ -4963,6 +5088,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       if (listening) {
         if (!travel) measureRunway();
         nearPast = pinTop - runway.getBoundingClientRect().top >= travel - 1;
+        formPlay?.approach(nearPast ? 1 : readProgress(), frameShown() > 0);
         standIn();
       }
       return;
@@ -4984,7 +5110,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       lastProgress = -1;
     }
     const fresh = typeof stamp === "number" && stamp > lastStamp;
-    const dt = Math.min(50, Math.max(8, fresh ? stamp - lastStamp : 16.7));
+    const elapsed = fresh ? stamp - lastStamp : 16.7;
+    const dt = Math.min(50, Math.max(8, elapsed));
     if (fresh) lastStamp = stamp;
     if (formShift?.active) {
       // A page's form change (FAR FROM): its clock's progress, its mist and
@@ -5022,15 +5149,28 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         // (A page's layer came or went over the resting frame: drawn again.)
         (!coveredAt || coveredDrawn === Boolean(!wire && nano && coveredAt(lastProgress, runway)))
       ) {
-        if (!burningAt(lastProgress)) return;
+        // (Back on screen, a change that waited there goes on.)
+        // (A change that is owed or held: this frame may take it on.)
+        const open = Boolean(formPlay?.open);
+        if (!open && !burningAt(lastProgress)) return;
+        const playing = Boolean(formPlay?.playing);
+        stepChange(lastProgress, progress, elapsed);
+        const ended = playing && !formPlay.playing;
+        // (Out of sight, or still owed: nothing to draw.)
+        if (!ended && !burningAt(lastProgress)) return;
         // At rest the fire keeps flowing (the HUD, the governor and the
-        // calm timer stay as the last moving frame left them).
+        // calm timer stay as the last moving frame left them). A change is
+        // the scene's finest moment: never at the resting fire's half rate.
         const at = typeof stamp === "number" ? stamp : NaN;
-        if (!(at - restStamp < (coarse.matches ? REST_TOUCH_FRAME_MS : REST_FRAME_MS) - 2)) {
+        const paced = coarse.matches && (!playing || held) ? REST_TOUCH_FRAME_MS : REST_FRAME_MS;
+        // (Its last frame, the form's exact art, is never one left out.)
+        if (ended || !(at - restStamp < paced - 2)) {
           restStamp = Number.isFinite(at) ? at : -Infinity;
           draw(lastProgress, restCalm, restStep);
+          // The change out: the read-outs say so.
+          if (formPlay) updateHud(progress);
         }
-        schedule();
+        if (burningAt(lastProgress)) schedule();
         return;
       }
       shown = head.follow(progress, dt, coarsePointer.matches ? PLAYHEAD.omegaTouch : PLAYHEAD.omega);
@@ -5038,6 +5178,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     force = false;
     const step = lastProgress >= 0 ? Math.min(0.01, Math.abs(shown - lastProgress)) : 0;
     lastProgress = shown;
+    stepChange(shown, progress, elapsed);
     // The governor: a slow frame (over 7 ms) draws the far band as rects from
     // the next one on, and it stays so until the scroll rests or 30 frames in
     // a row come in under 4 ms — never alternating frame by frame, which
@@ -5235,7 +5376,9 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   // finished still exactly as before.
   const standIn = () => {
     if (live || !motionAllowed()) return;
-    if (!nearPast) showLoading();
+    // (A reader flung through it from above is past its end too: MAX or
+    // ULTRA does not stand there before its change has played.)
+    if (!nearPast || formPlay?.owes(runway.dataset.form)) showLoading();
     else if (runway.dataset.rznState === "loading") restHud();
   };
   // The field's score from the plan's beats: the four DEUS！ groups, the
@@ -5455,7 +5598,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     ultraBurn?.dispose();
     ultraBurn = null;
     maxBlast?.dispose();
-    maxBlast = null;
+    warmedMax?.dispose();
+    maxBlast = warmedMax = null;
     wire?.release();
     wire = null;
     releasePrimers();
@@ -5465,6 +5609,12 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     buffers = null;
     view = null;
     head.reset();
+    if (formPlay) {
+      formPlay.reset();
+      noted.at = 0;
+      delete runway.dataset.rznChanging;
+    }
+    changing = held = false;
     force = false;
   };
 

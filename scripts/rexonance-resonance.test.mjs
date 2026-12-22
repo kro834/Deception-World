@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { createRexonanceDirectAssembly, createRexonanceWearerFit } from "../src/lib/rexonance-direct-assembly.js";
 import {
   countTemplate,
@@ -589,11 +591,32 @@ test("standard reactor glow waits for sealed armor and selecting MAX requests on
     assert.equal(t.runway.dataset.rznPhase, "evolve");
     assert.deepEqual(t.imageSources, ["/figure", "/undersuit", "/max"]);
     await new Promise((resolve) => setTimeout(resolve, 0));
+    // At the end of the runway the change has only begun; it plays out on a
+    // clock of its own, and only then does MAX stand finished.
     t.scroll(0.975);
-    assert.equal(t.runway.dataset.rznFormComplete, "true");
-    t.scroll(0.914);
     assert.equal(t.runway.dataset.rznFormComplete, undefined);
-    assert.equal(t.runway.dataset.rznPhase, "ignite");
+    // (MAX stands a few frames before the last ember of its change is drawn.)
+    for (
+      let i = 0;
+      i < 100 && (t.runway.dataset.rznFormComplete !== "true" || t.frames.size > 0);
+      i += 1
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      t.settle();
+    }
+    assert.equal(t.runway.dataset.rznFormComplete, "true");
+    assert.equal(t.frames.size, 0, "nothing is left to draw at rest");
+    // Scrolled back into it, the scroll takes the change back with it; under
+    // the kindle the standard suit stands sealed again, and rests.
+    t.scroll(0.914);
+    for (let i = 0; i < 8; i += 1) t.frame();
+    assert.equal(t.runway.dataset.rznFormComplete, undefined);
+    assert.equal(t.runway.dataset.rznPhase, "evolve");
+    t.scroll(0.895);
+    t.settle();
+    assert.equal(t.runway.dataset.rznFormComplete, undefined);
+    assert.equal(t.runway.dataset.rznPhase, "seal");
+    assert.equal(t.frames.size, 0);
   } finally {
     dispose();
   }
@@ -717,9 +740,16 @@ test("ULTRA's scroll suit-up is the standard one, burnt into ULTRA's exact art a
       t.observers[0].callback([{ isIntersecting: true }]);
       for (let i = 0; i < 100 && t.runway.dataset.rznState !== "live"; i += 1)
         await new Promise((resolve) => setTimeout(resolve, 5));
+      // (From the suit-up's start: the change is for a reader who rises to it.)
+      t.settle();
       t.scroll(q);
       await new Promise((resolve) => setTimeout(resolve, 0));
       const calls = [...t.frame(), ...t.settle()];
+      // (The burn's painter is made in idle time, then the burn starts.)
+      for (let i = 0; i < 10; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        calls.push(...t.settle());
+      }
       return { calls, canvas: t.canvas, runway: t.runway };
     } finally {
       dispose();
@@ -732,7 +762,7 @@ test("ULTRA's scroll suit-up is the standard one, burnt into ULTRA's exact art a
   assert.ok(
     !before.calls.some((c) => c.target === before.canvas && c.method === "drawImage" && c.args[0]?.url === "/ultra"),
   );
-  // In it, the standard suit burns into ULTRA, scrubbed by the scroll.
+  // Risen into it, the standard suit burns into ULTRA.
   const burning = await frameAt("ultra", (ULTRA_SCROLL_BURN[0] + ULTRA_SCROLL_BURN[1]) / 2);
   assert.ok(drew(burning.calls, "/ultra"), "ULTRA is laid in behind the front");
   assert.ok(
@@ -764,6 +794,12 @@ test("MAX and ULTRA burn the wide HIGH painting in place and return to it on rev
       t.settle();
       for (const q of [0.93, 1, 0.93, 0.89]) {
         const calls = [...t.scroll(q), ...t.settle()];
+        // (The change plays to its end on its own clock.)
+        const over = () => t.runway.dataset.rznFormComplete === "true" && !t.frames.size;
+        for (let i = 0; q === 1 && i < 60 && !over(); i++) {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          calls.push(...t.settle());
+        }
         assert.equal("rznPrismBurn" in t.runway.dataset, q >= 0.9);
         if (q < 0.9) continue;
         const display = calls.filter(c => c.target === t.canvas);
@@ -1489,6 +1525,36 @@ test("a figure the page renders later is armed and counts; one it removes is dro
   assert.equal(replacement.getAttribute("data-rsn-state"), null);
   assert.ok(t.observers.every((observer) => observer.disconnected));
   assert.ok(t.mutationObservers.every((observer) => observer.disconnected));
+});
+
+// 2026-12-17: the transient flags kept every element they had ever marked, so each switch of the P14
+// baseline left its six replaced read-outs (about 75 nodes) on the page's map until the page was left.
+test("a read-out the page replaces is let go once its hit has played", async () => {
+  setFlagsFromString("--expose-gc");
+  const collect = runInNewContext("gc");
+  const t = environment();
+  const dispose = mountRexonanceResonance(t.pageNode, t.env);
+  const [counts] = t.observers;
+  const pageObserver = t.mutationObservers.at(-1);
+  const replaced = (() => {
+    const readout = t.makeFigure("547.4%");
+    t.figures.push(readout);
+    pageObserver.callback();
+    counts.callback([{ isIntersecting: true, target: readout }]);
+    t.advance(1000);
+    assert.equal(readout.parentElement.getAttribute("data-rsn-hit"), "true");
+    t.figures.pop();
+    readout.isConnected = false;
+    pageObserver.callback();
+    return new WeakRef(readout.parentElement);
+  })();
+  t.advance(2000);
+  for (let turn = 0; turn < 3; turn += 1) {
+    await new Promise((resolve) => setImmediate(resolve));
+    collect();
+  }
+  assert.equal(replaced.deref(), undefined, "the old read-out's card is still held");
+  dispose();
 });
 
 test("hiding the page ends a running count on its value; a route cover holds a count back", () => {

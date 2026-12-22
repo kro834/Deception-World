@@ -394,6 +394,9 @@ export interface RexonanceAssemblyConfig {
    * draws nothing. The page sends rexonance:assembly-redraw when its layer
    * comes or goes. */
   covered?: (progress: number, runway: HTMLElement) => boolean;
+  /** How fast MAX's or ULTRA's change plays on its own clock
+   * (rexonance-form-play.js): 1 its own pace, 0 held where it is. */
+  changeRate?: () => number;
   figure: string;
   undersuit: string;
   size: { readonly width: number; readonly height: number };

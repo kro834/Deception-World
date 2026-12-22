@@ -7,14 +7,18 @@
    green fire (rexonance-fire/fire-tuning.js RAMP_SOOTY: shaded tips, a
    forest body, pale green only in its rare cores) kindles slowly at the
    reactor and runs out over the whole figure — head, feet and the floor
-   under them — and burns it: the armour chars dark under the flames. The
-   fire swells white-hot at the reactor, and the armour explodes apart: a
-   flash from the reactor, a shock ring, charred plates of the old armour
-   and sparks thrown out. MAX stands in the blast, revealed from its middle
-   out, and the fire on it subsides slowly until nothing is left of it (the
-   caller draws MAX's exact art at the end). ULTRA's completion is another
-   thing (its fire turns cyan-blue and violet; nanites pour in): MAX's fire
-   stays green, chars, and blows the old armour off.
+   under them — and burns it: the armour chars dark under the flames. Then
+   the reactor draws the whole fire back in: it falls into the chest,
+   white-hot, and bares the charred armour, cracking from the reactor
+   outward with the light showing through. The armour explodes apart along
+   those cracks (rexonance-max-shards.js): a flash from the reactor, a shock
+   ring in the air and one over the floor, shards and sparks thrown out, and
+   the fire blown off with them. MAX stands clear in the blast, revealed
+   from its middle out, still glowing from it, the fire raging on behind
+   him; it subsides until nothing is left of it (the caller draws MAX's
+   exact art at the end). ULTRA's completion is another thing (its fire
+   turns cyan-blue and violet; nanites pour in): MAX's fire stays green,
+   chars, and blows the old armour off.
 
    One 2D renderer serves the scroll scene (rexonance-resonance.js, over the
    finished standard suit in ASSEMBLY_BEATS.form) and the selected entry
@@ -25,6 +29,7 @@
    and buffers are made once on registration; a frame allocates nothing. */
 import { RAMP_SOOTY } from "./rexonance-fire/fire-tuning.js";
 import { createRexonanceMaxFireGL } from "./rexonance-max-fire-gl.js";
+import { planShards, traceShard } from "./rexonance-max-shards.js";
 
 /** The play's beats, in its own progress u (0 → 1). */
 export const MAX_BLAST = Object.freeze({
@@ -46,6 +51,11 @@ export const MAX_BLAST = Object.freeze({
   /** The armour chars under the fire (this long after the front, over this). */
   charLag: 0.04,
   charRun: 0.16,
+  /** The charred armour cracks, from the reactor outward. */
+  cracks: Object.freeze([0.4, 0.57]),
+  /** The reactor draws the fire in, faster and faster, until the blast
+   * (rexonance-max-fire-shader.js keeps the same beat). */
+  draw: Object.freeze([0.44, 0.575]),
   /** White heat at the reactor and through the fire, just before it goes. */
   swell: Object.freeze([0.47, 0.58]),
   /** It explodes apart. */
@@ -55,14 +65,17 @@ export const MAX_BLAST = Object.freeze({
   reveal: Object.freeze([0.585, 0.645]),
   /** The old armour's plates and the sparks thrown off. */
   debris: Object.freeze([0.58, 0.9]),
+  /** MAX still glows from the blast as he stands in it, and cools to his
+   * own colours. */
+  glow: Object.freeze([0.6, 0.78]),
   /** MAX's shade in its fire at the blast (it comes up as the fire clears). */
-  shade: 0.5,
+  shade: 0.34,
   /** The fire on MAX subsides (slowly) and is out. */
   clear: Object.freeze([0.66, 0.95]),
   /** Nothing of the play after this. */
   quiet: 0.96,
   /** Plates of the old armour blown off (fine, coarse). */
-  plates: Object.freeze({ fine: 120, coarse: 64 }),
+  plates: Object.freeze({ fine: 72, coarse: 36 }),
   /** Sparks thrown out by the blast (fine, coarse). */
   sparks: Object.freeze({ fine: 220, coarse: 110 }),
 });
@@ -136,6 +149,17 @@ export const maxBlastReveal = (u, r) =>
   );
 /** The white heat (0 – 1). */
 export const maxBlastSwell = (u) => (u < MAX_BLAST.burst ? smooth(span(u, MAX_BLAST.swell)) : 0);
+/** How far the reactor has drawn the fire in (0 – 1; let go at the blast). */
+export const maxBlastDraw = (u) => (u < MAX_BLAST.burst ? smooth(span(u, MAX_BLAST.draw)) : 0);
+/** The light in the armour's cracks at `r` (0 the reactor, 1 the farthest
+ * piece), gone with the armour. */
+export const maxBlastCracks = (u, r) => {
+  const [from, to] = MAX_BLAST.cracks;
+  return smooth((u - from - (to - from) * 0.6 * clamp01(r)) / ((to - from) * 0.4));
+};
+/** MAX's glow from the blast (0 – 1). */
+export const maxBlastGlowing = (u) =>
+  u < MAX_BLAST.reveal[0] ? 0 : 1 - smooth(span(u, MAX_BLAST.glow));
 /** The blast's flash: up in a moment, falling away (0 – 1). */
 export const maxBlastFlash = (u) =>
   u < MAX_BLAST.flash[0] || u > MAX_BLAST.flash[1]
@@ -170,6 +194,13 @@ const PLATE_X = RING_X + RING;
 const SHEET_W = PLATE_X + PLATES * PLATE;
 const SHEET_H = RING;
 const PLATE_STRIDE = 8;
+/** A crack's light: wide and forest green, down to its pale line (px on the
+ * half-size sheet, colour). */
+const CRACK = [
+  [9, maxFlameColour(0.5, 0.1)],
+  [4, maxFlameColour(0.72, 0.28)],
+  [1.5, maxFlameColour(1, 0.9)],
+];
 const SPARK_STRIDE = 5;
 const TAU = Math.PI * 2;
 
@@ -224,6 +255,12 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
   const smoked = make(W, H);
   const kindled = make(W, H);
   const sheet = make(SHEET_W, SHEET_H);
+  // The cracks (near the reactor, and further out) and the shards.
+  const cracked = [make(W / 2, H / 2), make(W / 2, H / 2)];
+  const broken = make(1, 1);
+  let shards = [];
+  // The break still to be planned and painted, after the registration.
+  let unbroken = null;
   // The fire: a field of heat on the cells' grid and the rows above the
   // figure that it rises into, stepped every frame. The burning armour
   // feeds it; the heat climbs, wavers sideways and cools as it goes, so the
@@ -401,6 +438,10 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       fireGL.dispose();
       fireGL = null;
     }
+    unbroken = () => {
+      unbroken = null;
+      breakArmour(standard, solid, reach);
+    };
     // The armour's cells, on its outline (open above or beside) or inside
     // (the plates are cut from inside where there is any).
     const edges = [];
@@ -484,6 +525,74 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       sparks[o + 3] = H * (0.3 + 0.55 * hash(j, 54));
       sparks[o + 4] = hash(j, 55);
       sparkCount += 1;
+    }
+  }
+
+  // Where the old armour breaks, painted once: the light in its cracks, and
+  // each shard cut from its own charred art with its edge still hot.
+  function breakArmour(standard, solid, farthest) {
+    const plan = planShards(size, core, cols, rows, solid, coarse);
+    shards = plan.pieces;
+    broken.width = plan.width;
+    broken.height = plan.height;
+    const piece = broken.getContext("2d");
+    const light = cracked.map((canvas) => canvas.getContext("2d"));
+    if (!piece || light.some((paint) => !paint)) {
+      shards = [];
+      return;
+    }
+    for (const paint of light) {
+      paint.setTransform(1, 0, 0, 1, 0, 0);
+      paint.globalCompositeOperation = "source-over";
+      paint.clearRect(0, 0, W / 2, H / 2);
+      paint.globalCompositeOperation = "lighter";
+      paint.lineJoin = "round";
+    }
+    for (const [k, shard] of shards.entries()) {
+      // It leaves its place as the reveal reaches it: MAX is under it.
+      shard.leaves =
+        MAX_BLAST.reveal[0] +
+        (MAX_BLAST.reveal[1] - MAX_BLAST.reveal[0] - 0.03) *
+          clamp01(maxBlastReach(shard.cx, shard.cy, core) / farthest);
+      const paint = light[shard.reach < 0.3 ? 0 : 1];
+      traceShard(paint, shard.shape, 0, 0, 0.5);
+      for (const [width, colour] of CRACK) {
+        // (No two alike: some are hairlines, some gape.)
+        paint.lineWidth =
+          width * (0.35 + 1.3 * hash(k, 61)) * (1.2 - 0.5 * Math.min(1, shard.reach * 1.6));
+        paint.strokeStyle = colour;
+        paint.stroke();
+      }
+      const { grain } = plan;
+      piece.save();
+      piece.beginPath();
+      piece.rect(shard.sx, shard.sy, shard.tw, shard.th);
+      piece.clip();
+      traceShard(piece, shard.shape, shard.sx / grain - shard.x, shard.sy / grain - shard.y, grain);
+      piece.clip();
+      piece.globalCompositeOperation = "source-over";
+      piece.drawImage(
+        standard,
+        shard.sx - shard.x * grain,
+        shard.sy - shard.y * grain,
+        W * grain,
+        H * grain,
+      );
+      piece.globalCompositeOperation = "source-atop";
+      piece.fillStyle = "rgb(5 22 10 / 0.6)";
+      piece.fillRect(shard.sx, shard.sy, shard.tw, shard.th);
+      piece.strokeStyle = maxFlameColour(0.6, 0.5);
+      piece.lineWidth = 9 * grain;
+      piece.stroke();
+      piece.strokeStyle = maxFlameColour(0.93, 0.95);
+      piece.lineWidth = 3.4 * grain;
+      piece.stroke();
+      piece.restore();
+    }
+    for (const paint of light) {
+      paint.globalCompositeOperation = "destination-in";
+      paint.drawImage(standard, 0, 0, W / 2, H / 2);
+      paint.globalCompositeOperation = "source-over";
     }
   }
 
@@ -607,8 +716,10 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
      * already drawn at 0, 0, W, H of `ctx` (figure space): MAX replaces it
      * from the blast. `clock`: seconds (the flames' own motion); `bounds`:
      * the canvas's reach about the figure ([left, top, right, bottom],
-     * figure px), inside which the flames, the glows and the ring stay. */
-    draw(ctx, u, standard, max, clock = 0, bounds = null) {
+     * figure px), inside which the flames, the glows and the ring stay;
+     * `glare`: how much of its flash and white heat shows (0 to 1; one shone
+     * a moment ago). */
+    draw(ctx, u, standard, max, clock = 0, bounds = null, glare = 1) {
       reachL = bounds ? bounds[0] : -Infinity;
       reachT = bounds ? bounds[1] : -Infinity;
       reachR = bounds ? bounds[2] : Infinity;
@@ -637,10 +748,14 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         return;
       }
       if (standard !== from || max !== to) register(standard, max);
+      unbroken?.();
       const poseChanged = u !== pose.progress;
       if (poseChanged) updatePose(u);
       ctx.globalAlpha = 1;
       const shade = maxBlastShade(u);
+      const white = 0.15 + 0.85 * glare;
+      const glowing = maxBlastGlowing(u) * white;
+      const drawn = maxBlastDraw(u);
       if (u >= MAX_BLAST.reveal[1] || pose.whole) {
         ctx.globalCompositeOperation = "destination-out";
         ctx.drawImage(standard, 0, 0, W, H);
@@ -649,6 +764,12 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         if (shade > 0.004) {
           ctx.globalAlpha = shade;
           ctx.drawImage(smoked, 0, 0, W, H);
+          ctx.globalAlpha = 1;
+        }
+        if (glowing > 0.004) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = 0.6 * glowing;
+          ctx.drawImage(max, 0, 0, W, H);
           ctx.globalAlpha = 1;
         }
       } else if (pose.width > 0) {
@@ -673,7 +794,8 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         if (pose.glowing) {
           masked(kindled, glowCanvas, x, y, w, h);
           ctx.globalCompositeOperation = "screen";
-          ctx.globalAlpha = 0.5;
+          // (Less of it once the fire has left the armour.)
+          ctx.globalAlpha = 0.5 - 0.36 * drawn;
           ctx.drawImage(scratch, x, y, w, h, x, y, w, h);
           ctx.globalAlpha = 1;
         }
@@ -687,6 +809,10 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
           masked(max, revealCanvas, x, y, w, h, smoked, shade);
           ctx.globalCompositeOperation = "source-over";
           ctx.drawImage(scratch, x, y, w, h, x, y, w, h);
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = 0.6 * glowing;
+          ctx.drawImage(scratch, x, y, w, h, x, y, w, h);
+          ctx.globalAlpha = 1;
         }
         layer.restore();
       }
@@ -701,8 +827,16 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         ctx.globalAlpha = 0.9 * heat;
         glow(ctx, GLOW_X, W * 0.5, H * 0.44, W * 0.7, H * 0.56);
       }
+      // The light in the charred armour's cracks, over it and under the fire.
+      if (u > MAX_BLAST.cracks[0] && u < MAX_BLAST.burst && shards.length) {
+        ctx.globalCompositeOperation = "lighter";
+        for (let k = 0; k < cracked.length; k += 1) {
+          ctx.globalAlpha = maxBlastCracks(u, k);
+          if (ctx.globalAlpha > 0.004) ctx.drawImage(cracked[k], 0, 0, W, H);
+        }
+      }
       // The reactor kindles, and swells white-hot before the blast.
-      const swell = maxBlastSwell(u);
+      const swell = maxBlastSwell(u) * glare;
       ctx.globalCompositeOperation = "screen";
       const kindle = smooth(span(u, MAX_BLAST.ignite)) * (1 - 0.5 * smooth(span(u, [0.12, 0.3])));
       if (kindle + swell > 0.004 && u < MAX_BLAST.burst) {
@@ -714,7 +848,7 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       // The floor's glow: one band under the feet, spreading outward as the
       // floor catches (its flames stand in it).
       const remaining = 1 - smooth(span(u, MAX_BLAST.clear));
-      const floorLit = smooth(span(u, MAX_BLAST.floor)) * remaining;
+      const floorLit = smooth(span(u, MAX_BLAST.floor)) * remaining * (1 - drawn);
       if (floorLit > 0.004) {
         ctx.globalAlpha = 0.55 * Math.min(1, floorLit * 2);
         // (Kept off the canvas's bottom edge, where it would be cut.)
@@ -833,15 +967,25 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         ctx.globalCompositeOperation = "screen";
         // The fire's feed already subsides. Only in the second half of
         // clearing, fade the heat still aloft to zero along with the floor.
-        ctx.globalAlpha = 0.85 * smooth(2 * remaining);
+        // (Without the shader the reactor cannot draw it in: it thins out.)
+        ctx.globalAlpha = 0.85 * smooth(2 * remaining) * (1 - 0.8 * drawn);
         ctx.drawImage(fireCanvas, 0, 0, cols, fieldRows, 0, -fireTop, W, H + fireTop);
         ctx.restore();
       }
+      // All of the fire in the reactor: its white heat stands over it.
+      if (drawn > 0.004) {
+        const r = H * (0.05 + 0.15 * drawn * drawn);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = drawn * white;
+        glow(ctx, GLOW_X + GLOW, core[0], core[1], r, r);
+        ctx.globalAlpha = 0.6 * drawn;
+        glow(ctx, GLOW_X, core[0], core[1], r * 2.6, r * 2.6);
+      }
       // The blast: its flash and shock ring from the reactor, the old
-      // armour's plates and the sparks thrown out.
+      // armour's shards and plates and the sparks thrown out.
       if (u >= MAX_BLAST.burst && u < MAX_BLAST.debris[1]) {
         const t = (u - MAX_BLAST.burst) / (MAX_BLAST.debris[1] - MAX_BLAST.burst);
-        const flash = maxBlastFlash(u);
+        const flash = maxBlastFlash(u) * glare;
         ctx.globalCompositeOperation = "lighter";
         if (flash > 0.004) {
           // (A pale core over the figure, in a wide forest-green bloom.)
@@ -874,7 +1018,49 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
             r * 2,
             r * 1.84,
           );
+          // …and over the floor, from under the feet.
+          const along = Math.min(wide, W * (0.2 + 1.1 * (1 - Math.pow(1 - ringT, 2))));
+          const deep = Math.min(along * 0.13, reachB - floorY);
+          if (deep > 1) {
+            ctx.globalAlpha = 0.6 * Math.pow(1 - ringT, 1.5);
+            ctx.drawImage(
+              sheet,
+              RING_X,
+              0,
+              RING,
+              RING,
+              core[0] - along,
+              floorY - deep,
+              along * 2,
+              deep * 2,
+            );
+          }
         }
+        // The armour itself, off along its cracks: from its own place, out
+        // and slowing, turning over, a few of them at the reader.
+        ctx.globalCompositeOperation = "source-over";
+        const left = 1 - smooth((t - 0.2) / 0.55);
+        if (left > 0.004)
+          for (let j = 0; j < shards.length; j += 1) {
+            const s = shards[j];
+            const gone = Math.max(0, (u - s.leaves) / (MAX_BLAST.debris[1] - MAX_BLAST.burst));
+            const off = 1 - Math.pow(1 - Math.min(1, gone * 1.2), 2.6);
+            const x = s.cx + s.dx * s.throw * off;
+            const y = s.cy + s.dy * s.throw * off + H * 0.2 * gone * gone;
+            // (Flying, it is gone before the canvas would cut it.)
+            const room = clamp01(Math.min(x - reachL, reachR - x, y - reachT, reachB - y) / 70);
+            const shown = left * (1 - (1 - room) * Math.min(1, 4 * off));
+            if (!(shown > 0.004)) continue;
+            const turnOver = Math.cos(s.flip * off * 1.6);
+            const grown = 1 + s.grow * off;
+            ctx.globalAlpha = shown;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(s.spin * off);
+            ctx.scale(grown * (Math.abs(turnOver) < 0.12 ? 0.12 : turnOver), grown);
+            ctx.drawImage(broken, s.sx, s.sy, s.tw, s.th, -s.w / 2, -s.h / 2, s.w, s.h);
+            ctx.restore();
+          }
         // Plates: thrown out fast and slowing, turning, the rim's heat fading.
         ctx.globalCompositeOperation = "source-over";
         const go = 1 - Math.pow(1 - Math.min(1, t * 1.35), 2.4);
@@ -903,6 +1089,19 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
             );
             ctx.restore();
           }
+        // (The light in the cracks goes out as they open, and the flash
+        // shines through between the shards and for a moment over them.)
+        ctx.globalCompositeOperation = "lighter";
+        const opening = 1 - smooth((u - MAX_BLAST.burst) / 0.026);
+        if (opening > 0.004) {
+          ctx.globalAlpha = opening;
+          ctx.drawImage(cracked[1], 0, 0, W, H);
+        }
+        if (flash > 0.3) {
+          ctx.globalAlpha = Math.min(1, 1.5 * (flash - 0.3));
+          glow(ctx, GLOW_X + GLOW, core[0], core[1], H * 0.4, H * 0.4);
+          glow(ctx, GLOW_X + GLOW, core[0], core[1], H * 0.2, H * 0.2);
+        }
         // Sparks: fine points of the fire, out and gone.
         ctx.globalCompositeOperation = "lighter";
         for (let j = 0; j < sparkCount; j += 1) {
@@ -934,11 +1133,16 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
     // fire when the scene leaves MAX, retaining the registered suits.
     resetHeat: quench,
     /** Registers the two suits ahead of the play (idle time): its first
-     * frame then reads nothing back. */
-    prepare(standard, max) {
-      if (!standard || !max || (standard === from && max === to)) return;
-      register(standard, max);
-      if (!layer) return;
+     * frame then reads nothing back. `inSteps`: only a share of it in this
+     * call; true while there is more to do. */
+    prepare(standard, max, inSteps = false) {
+      if (!standard || !max) return false;
+      if (standard !== from || max !== to) {
+        register(standard, max);
+        if (inSteps && unbroken) return true;
+      } else if (!unbroken) return false;
+      unbroken?.();
+      if (!layer) return false;
       layer.globalCompositeOperation = "source-over";
       layer.drawImage(standard, 0, 0, W, H);
       layer.drawImage(max, 0, 0, W, H);
@@ -950,7 +1154,10 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
       layer.drawImage(glowCanvas, 0, 0, W, H);
       layer.drawImage(fireCanvas, 0, 0);
       layer.drawImage(sheet, 0, 0);
+      for (const canvas of cracked) layer.drawImage(canvas, 0, 0);
+      layer.drawImage(broken, 0, 0);
       layer.clearRect(0, 0, W, H);
+      return false;
     },
     dispose() {
       fireGL?.dispose();
@@ -966,8 +1173,12 @@ export function createRexonanceMaxBlast(doc, size, core, coarse = false) {
         kindled,
         sheet,
         fireCanvas,
+        ...cracked,
+        broken,
       ])
         c.width = c.height = 0;
+      shards = [];
+      unbroken = null;
       from = to = null;
       plateCount = sparkCount = 0;
     },

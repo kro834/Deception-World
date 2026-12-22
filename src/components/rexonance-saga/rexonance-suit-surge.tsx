@@ -62,6 +62,7 @@ import { createRexonanceScrollFlow, drawPrismWindow, scrollMaskAmount } from "@/
 import type { SkinCells, SkinField, SkinFrame, SkinRenderer } from "@/lib/rexonance-suit-skin";
 import { LEAVE_FADE_MS, LEAVE_FROM, LEAVE_SLACK, SuitLeave, isSeek } from "@/lib/rexonance-suit-leave";
 import { rexonanceSuitPicture, rexonanceSuitSource } from "@/lib/rexonance-suit-warmup";
+import { formTurn } from "@/lib/rexonance-form-play.js";
 import { releasePendingImage } from "@/lib/release-pending-images";
 import type { CrescendoEngine, CrescendoFrame } from "@/lib/rexonance-suit-crescendo";
 import { REXONANCE_FORM_FIGURES } from "@/lib/rexonance-forms";
@@ -1224,6 +1225,10 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
           if (classicShown === "") for (const element of classicLayers()) element.style.transition = "";
         });
     };
+    /** The scene has the figure (MAX's and ULTRA's change, and their art):
+     * the print is hidden by its flag, wherever this layer's own playhead is.
+     * (Given directly, both layers stand at the very same playhead.) */
+    const burning = () => !direct && "rznPrismBurn" in runway.dataset;
     // The form burst: its play, the pictures it needs, and the form whose
     // art the scene's end now shows ("": not yet known).
     let burst: { play: FormBurstPlay; from: string; to: string; leaving: number } | null = null;
@@ -1272,6 +1277,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     let filmFrame: number | null = null;
     let shown = -1;
     let lastQ = -1;
+    let lastSkinQ = -1;
+    const turn = formTurn(runway);
     let lastStamp = 0;
     let lastDraw = -Infinity;
     let lastFinaleAt = -Infinity;
@@ -1416,7 +1423,13 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       const grown = skin as Skin | null;
       const skinLive = Boolean(grown && !grown.renderer.lost);
       flagSkin(skinLive);
-      const moving = lastQ < 0 || Math.abs(q - lastQ) > 0.00005;
+      // Under MAX's or ULTRA's change the suit's last light leaves with it,
+      // wherever the scroll rests. The standard form's own print and nanites
+      // read the scroll (or the movie's exact frame) alone.
+      const skinQ = runway.dataset.form === "standard" ? q : Math.max(q, turn.at);
+      const moving =
+        lastQ < 0 || Math.abs(q - lastQ) > 0.00005 || Math.abs(skinQ - lastSkinQ) > 0.00005;
+      lastSkinQ = skinQ;
       // A seek (the scrubber, a jump): the cells in the air were the old
       // playhead's.
       if (isSeek(lastQ, q)) grown?.cells.clear();
@@ -1554,7 +1567,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         grown && skinLive && clock
           ? leaving
             ? grown.lib.skinRetractFrame(grown.frame, leave.ms)
-            : grown.lib.skinFrame(grown.frame, clock, q)
+            : grown.lib.skinFrame(grown.frame, clock, skinQ)
           : null;
       const shellOn = Boolean(growing?.shell);
       engine.quiet = shellOn;
@@ -1608,7 +1621,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
               height: `${REXONANCE_SUIT_SIZE.height * view.scale}px`,
             });
           }
-          if (printing) showClassic(leaving || q < 0.9 ? 0 : 1);
+          if (printing) showClassic(leaving || (q < 0.9 && !burning()) ? 0 : 1);
           else {
             const view = engine.view;
             grown.renderer.resize(
@@ -1674,7 +1687,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             surfaces.front.globalCompositeOperation = "source-over";
           } else if (grown.cells.live) grown.cells.clear();
           if (!surfaces) grown.more?.clear();
-        } else if (printing && q < 0.9) showClassic(0);
+        } else if (printing && q < 0.9 && !burning()) showClassic(0);
         else if (bursting) showClassic(0);
         else showClassic(1);
         // A lost context keeps its original inrush. If WebGL was refused,
@@ -1836,6 +1849,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     intersection.observe(runway);
     const state = new MutationObserver(() => {
       redraw = true;
+      // Handed over in this very frame: never one frame without a figure.
+      if (burning() && !burst && !leave.active) showClassic(1);
       driver = findDriver();
       finish = findFinish();
       // Read the previous painting before the engine draws the new pick.
