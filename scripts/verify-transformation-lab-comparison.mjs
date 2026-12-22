@@ -6,7 +6,11 @@ import { checkedUrl } from "./browser-guard.mjs";
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8851");
 const url = new URL("/transformation-lab", base);
-const browser = await webkit.launch();
+// The Linux runner uses software rasterisation. Bound its worker pool
+// as on the command deck, retaining WebGL and the native canvas sizes.
+const browser = await webkit.launch(process.platform === "linux"
+  ? { env: { ...process.env, LP_NUM_THREADS: "1" } }
+  : {});
 const progress = "0.62";
 
 async function drawn(page, count, at = progress) {
@@ -741,7 +745,9 @@ try {
   }
   console.log("Passed full-body height and sole alignment at both aspect ratios.");
 
-  for (const [width, mode] of [[320, "reduce"], [390, "economy"], [320, "economy"], [390, "reduce"]]) {
+  // No animated engines are running here. Overlap the independent static
+  // settling windows in separate contexts, retaining all four direct loads.
+  async function checkStill(width, mode) {
     const still = await browser.newPage({
       viewport: { width, height: width === 320 ? 740 : 844 },
       reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
@@ -778,6 +784,10 @@ try {
     } finally {
       await still.close();
     }
+  }
+  for (const mode of ["reduce", "economy"]) {
+    await Promise.all([checkStill(320, mode), checkStill(390, mode)]);
+    console.log("Passed full-body clearance at 320 and 390:", mode);
   }
   console.log("Passed full-body clearance under reduced motion and economy.");
 

@@ -32,12 +32,19 @@ test("site health checks both the document and the settled page, including alias
     contexts.add(viewport.width);
     let location, settled;
     let open = 0;
+    let steps = 0, observed = 0, limit = 0;
     const page = {
-      async close() { open--; },
+      async close() {
+        assert.equal(steps, Math.min(limit, 30), "visit the bottom or all thirty scroll positions");
+        assert.equal(observed, steps, "observe even the final scroll");
+        open--;
+      },
       on() {},
       async goto(href) {
         const { pathname, search } = new URL(href);
         const route = pathname + search;
+        steps = observed = 0;
+        limit = viewport.width === 320 ? 40 : 7;
         seen.add(route);
         const expected = landings.get(route) ?? route;
         const override = change?.route === route ? change : {};
@@ -53,11 +60,16 @@ test("site health checks both the document and the settled page, including alias
         };
       },
       url: () => location.href,
-      async waitForTimeout() {
+      async waitForTimeout(ms) {
+        if (ms === 65) observed++;
         location = settled;
       },
       async evaluate(fn) {
-        if (String(fn).includes("scrollBy")) return true;
+        if (String(fn).includes("scrollBy")) {
+          assert.doesNotMatch(String(fn), /setTimeout/, "no timer in the page under test");
+          assert.equal(observed, steps);
+          return ++steps === limit;
+        }
         return {
           overflow: 0,
           duplicateIds: [],

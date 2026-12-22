@@ -95,10 +95,6 @@ try {
     for (const route of routes) {
       active.set(width, "open " + route);
       const page = await context.newPage();
-      page.on("console", (message) => {
-        const step = /^health-scroll (\d+) (\d+) (\d+) (visible|hidden)$/.exec(message.text());
-        if (step) active.set(width, `scroll ${route} #${step[1]} y=${step[2]}/${step[3]} ${step[4]}`);
-      });
       const pageErrors = [];
       const httpErrors = [];
       page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -124,18 +120,18 @@ try {
         waitUntil: "domcontentloaded",
       });
       await page.waitForTimeout(900);
-      // Keep the same scroll steps and observation intervals, issuing them
-      // in the renderer without a round trip to Node between every step.
-      active.set(width, "scroll " + route);
-      await page.evaluate(async () => {
-        for (let step = 0; step < 30; step++) {
-          console.debug("health-scroll", step, Math.round(scrollY), document.documentElement.scrollHeight, document.visibilityState);
+      // Keep observation time on the Playwright clock. The page being
+      // inspected must not be able to strand the entire run by cancelling
+      // or throttling an in-page timer. Each scroll still has to complete.
+      for (let step = 0; step < 30; step++) {
+        active.set(width, `scroll ${route} #${step}`);
+        const done = await page.evaluate(() => {
           window.scrollBy({ top: innerHeight * 0.85, behavior: "instant" });
-          const done = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
-          await new Promise((resolve) => setTimeout(resolve, 65));
-          if (done) break;
-        }
-      });
+          return scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+        });
+        await page.waitForTimeout(65);
+        if (done) break;
+      }
       await page.waitForTimeout(300);
       active.set(width, "inspect " + route);
       const scan = await page.evaluate(() => {

@@ -1,3 +1,4 @@
+import { drawPrismStreams, prismStreamStart } from "./rexonance-prism-streams.ts";
 import { REXONANCE_ENTRY_SCAN } from "./rexonance-ignition.js";
 
 const ART_WIDTH = 1024;
@@ -406,7 +407,7 @@ export function createPrismGrowth(canvas: HTMLCanvasElement, art: HTMLImageEleme
     const clock = entry ? ENTRY : SCROLL;
     const scanEnd = entry ? ENTRY_SCAN_END : SCROLL_SCAN_END;
     let time = Math.max(0, Math.min(Number.isFinite(q) ? q : 0, clock.to + clock.cool));
-    if (time >= scanEnd && time < clock.from - clock.flight) time = scanEnd;
+    if (time >= scanEnd && time < prismStreamStart(entry)) time = scanEnd;
     if (entry && time <= REXONANCE_ENTRY_SCAN.from) time = 0;
     if (lastQ === time && lastEntry === entry) return;
     context.clearRect(0, 0, width, height);
@@ -440,6 +441,12 @@ export function createPrismGrowth(canvas: HTMLCanvasElement, art: HTMLImageEleme
         context.save();
         context.scale(width / artWidth, height / artHeight);
         drawMotes(context, entry ? entryMotes : scrollMotes, time, clock.flight, clock.coat);
+        context.restore();
+      }
+      if (time > 0) {
+        context.save();
+        context.scale(width / ART_WIDTH, height / ART_HEIGHT);
+        drawPrismStreams(context, time, entry, width >= 560);
         context.restore();
       }
     }
