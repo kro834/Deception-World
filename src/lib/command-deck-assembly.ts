@@ -15,7 +15,10 @@
  */
 export type CommandDeckAssembly = { setPaused(paused: boolean): void; dispose(): void };
 
+// Drawing surface. A tablet's is tall and dense: at the desktop's size it cost
+// Safari on an iPad every tenth frame (Simulator), for detail in flight.
 const MAX_PIXELS = 4_200_000;
+const MAX_TOUCH_PIXELS = 2_400_000;
 const TONES: Record<string, readonly [number, number, number]> = {
   ice: [0.48, 0.91, 1],
   violet: [0.75, 0.72, 0.97],
@@ -497,10 +500,11 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
     rootTop = box.top + win.scrollY;
     rootHeight = box.height;
     windowHeight = Math.max(1, ruler.offsetHeight || win.innerHeight);
-    margin = Math.round(clamp(windowHeight * 0.2, 90, 200));
+    margin = Math.round(clamp(windowHeight * 0.13, 80, 140));
     viewWidth = Math.max(1, root.clientWidth);
     viewHeight = Math.max(tallest.offsetHeight, windowHeight) + margin * 2;
-    const scale = Math.min(win.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (viewWidth * viewHeight)));
+    const most = win.matchMedia("(pointer: coarse)").matches ? MAX_TOUCH_PIXELS : MAX_PIXELS;
+    const scale = Math.min(win.devicePixelRatio || 1, 2, Math.sqrt(most / (viewWidth * viewHeight)));
     const width = Math.round(viewWidth * scale);
     const height = Math.round(viewHeight * scale);
     if (canvas.width !== width || canvas.height !== height) {
