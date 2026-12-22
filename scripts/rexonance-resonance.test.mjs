@@ -238,6 +238,7 @@ function scrollAssemblyEnvironment() {
         {},
         {
           get: (_, key) => attrs.get(key),
+          has: (_, key) => attrs.has(key),
           set: (_, key, value) => (attrs.set(key, value), true),
           deleteProperty: (_, key) => (attrs.delete(key), true),
         },
@@ -744,6 +745,42 @@ test("ULTRA's scroll suit-up is the standard one, burnt into ULTRA's exact art a
   // MAX's ending is untouched by it.
   const max = await frameAt("max", (ULTRA_SCROLL_BURN[0] + ULTRA_SCROLL_BURN[1]) / 2);
   assert.ok(!drew(max.calls, "/ultra"));
+});
+
+test("MAX and ULTRA burn the wide HIGH painting in place and return to it on reverse seeks", async () => {
+  for (const form of ["max", "ultra"]) {
+    const t = scrollAssemblyEnvironment();
+    t.runway.dataset.form = form;
+    const dispose = mountRexonanceAssembly(t.runway, {
+      figure: "/plates", undersuit: "/undersuit", size: { width: 60, height: 120 },
+      pieces: [{ id: "leg", group: "legs", x: 0, y: 0, w: 60, h: 120, seat: [30, 90] }],
+      core: [30, 60], visor: [30, 10], glow: [],
+      forms: { max: "/max", ultra: "/ultra", prism: "/high" },
+    }, t.env);
+    try {
+      t.observers[0].callback([{ isIntersecting: true }]);
+      for (let i = 0; i < 100 && t.runway.dataset.rznState !== "live"; i++)
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      t.scroll(0.89);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      t.settle();
+      for (const q of [0.93, 1, 0.93, 0.89]) {
+        const calls = [...t.scroll(q), ...t.settle()];
+        assert.equal("rznPrismBurn" in t.runway.dataset, q >= 0.9);
+        if (q < 0.9) continue;
+        const display = calls.filter(c => c.target === t.canvas);
+        const lastClear = display.findLastIndex(c => c.method === "clearRect");
+        const draws = display.slice(lastClear + 1).filter(c => c.method === "drawImage");
+        assert.ok(!draws.some(c => c.args[0]?.url === "/plates"));
+        assert.equal(draws[0].args[0].url, q === 1 ? "/" + form : "/high");
+        assert.deepEqual(draws[0].args.slice(1), [q === 1 ? -11.5 : 0, 0, 83, 120]);
+        if (q !== 1) assert.ok(display.some(c => c.method === "translate" && c.args[0] === -11.5));
+      }
+    } finally {
+      dispose();
+    }
+    assert.ok(!("rznPrismBurn" in t.runway.dataset));
+  }
 });
 
 test("each direct assembly reverses its local landing mask and keeps its wide source registration", () => {

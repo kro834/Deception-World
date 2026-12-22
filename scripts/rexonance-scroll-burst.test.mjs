@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { REXONANCE_FORM_FIGURES as forms } from "../src/lib/rexonance-forms.ts";
-import { REXONANCE_SUIT_FIGURE as standard } from "../src/lib/rexonance-suit.ts";
+import { REXONANCE_PRISM_FIGURE as standard } from "../src/lib/rexonance-prism-driver.js";
 import { mountSurge } from "./rexonance-scroll-surge-fixture.mjs";
 
 function runway(t, options, offline = () => false) {
@@ -63,7 +63,7 @@ test("native MAX and ULTRA warm no burst in the build or the burn, even after a 
     assert.equal(
       run.images[standard],
       1,
-      "reuse the standard art already readied for the crescendo",
+      "load the registered High art only once",
     );
     assert.equal(plays.length, 0, "the native burn never replays as a burst");
     uncovered();

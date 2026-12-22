@@ -53,7 +53,7 @@ import {
   REXONANCE_SUIT_UNDERSUIT,
 } from "@/lib/rexonance-suit";
 import { rexonanceImage } from "@/lib/rexonance-images";
-import { REXONANCE_FORM_FIGURES, REXONANCE_FORM_PAD } from "@/lib/rexonance-forms";
+import { REXONANCE_ASSEMBLY_FORMS, REXONANCE_FORM_FIGURES } from "@/lib/rexonance-forms";
 import { SKIN_SCROLL_PARTS } from "@/lib/rexonance-suit-skin-marks";
 import { REXONANCE_SUIT_BASE, REXONANCE_SUIT_ORNAMENTS } from "@/lib/rexonance-suit-base";
 import {
@@ -458,7 +458,7 @@ const PRISM_PARTS = [0.412, 0.351, 0.255, 0.369, 0.355, 0.645] as const;
 
 // ZENITH: use the suit atlas's shape masks, not the overlapping part boxes.
 const SUIT_UP: RexonanceAssemblyConfig = {
-  forms: { ...REXONANCE_FORM_FIGURES, pad: REXONANCE_FORM_PAD },
+  forms: REXONANCE_ASSEMBLY_FORMS,
   figure: REXONANCE_SUIT_FIGURE,
   // The armour assembles whole from the figure without its ornaments; the
   // tail and ribbons then form over it (owner, 2026-10-16).
@@ -502,7 +502,7 @@ const SUIT_UP: RexonanceAssemblyConfig = {
   // and the scene draws nothing while that layer holds its canvases hidden
   // (the layer's own flag, set only once their opacity is 0).
   hudParts: (runway) => "rznSkin" in runway.dataset
-    ? runway.dataset.form === "standard" ? PRISM_PARTS : SKIN_SCROLL_PARTS
+    ? runway.dataset.form === "excelsior" ? SKIN_SCROLL_PARTS : PRISM_PARTS
     : null,
   // The call's five lines (owner's canon, 2026-11-23): Ultra DEUS！ over
   // the scan, REXONANCE！ over the motes, then the chant, the response and
@@ -623,7 +623,7 @@ const RexonanceSuitUp = memo(function RexonanceSuitUp({
           />
           <canvas className="rzn-canvas" width={0} height={0} />
           <ScrollSkinCanvas />
-          {stage === "standard" && <RexonanceDriver />}
+          {stage !== "excelsior" && <RexonanceDriver />}
           <ScrollSurgeCanvas layer="front" />
           <div className="rzn-call">
             <p className="rzn-kicker">

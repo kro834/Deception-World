@@ -813,11 +813,11 @@
 .lab-viewport > .rx-prism-finish {
   visibility: var(--rx-finish, hidden);
 }
-.lab-engine[data-rzn-state="live"][data-form="standard"]:not([data-rzn-burst])
+.lab-engine[data-rzn-state="live"]:not([data-rzn-burst], [data-rzn-prism-burn])
   .lab-viewport:has(> .rx-prism-growth[data-ready]:not([hidden])) {
   --rx-assembly-opacity: 0;
 }
-.lab-engine[data-rzn-state="live"][data-form="standard"]:not([data-rzn-burst])
+.lab-engine[data-rzn-state="live"]:not([data-rzn-burst], [data-rzn-prism-burn])
   .lab-viewport > .rx-prism-growth[data-ready]:not([hidden]) {
   visibility: visible;
 }
@@ -849,6 +849,12 @@
   max-width: calc(100% * var(--rzn-fig-w));
   bottom: calc(100% * var(--rzn-fig-b));
   transform: translate(-50%, calc(100% * (1 - var(--rzn-fig-anchor-y, 1))));
+}
+.lab-stage[data-rider="rexonance"] .lab-engine:is([data-form="max"], [data-form="ultra"]) .lab-static {
+  max-width: calc(100% * var(--rzn-fig-w) * 1024 / 1475 * 1040 / 571);
+}
+.lab-engine:is([data-form="max"], [data-form="ultra"]) .lab-viewport > .rx-prism-driver {
+  visibility: hidden;
 }
 .lab-stage-status {
   position: absolute;

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { PRISM_CONTACT_FLIGHTS, flightPoint, prismPoint } from "../src/lib/rexonance-prism.ts";
-import { REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
+import { PRISM_FORMS, REXONANCE_PRISM_FIGURE } from "../src/lib/rexonance-prism-driver.js";
 import {
   createRexonanceScrollFlow,
   drawPrismWindow,
@@ -111,4 +111,35 @@ test("the two clocks form one registered suit from the chest outwards, without a
   }
   assert.ok(Math.abs(at(512, 200).scroll - 0.669) < 0.003);
   assert.ok(Math.abs(at(945, 375).scroll * 648 - 290) < 15);
+});
+
+test("the new portrait helmets retain the blue dome, distinct visor and ULTRA lance without shifting the body", async () => {
+  for (const [form, path] of Object.entries(PRISM_FORMS)) {
+    const { data, info } = await sharp(resource(path)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height], [size.width, size.height]);
+    for (let a = 3; a < data.length; a += 4) {
+      if (data[a] !== art[a]) assert.fail(`${form}: silhouette shifted at ${(a - 3) / 4}`);
+    }
+    const pixel = (x, y) => data.subarray(4 * (y * size.width + x), 4 * (y * size.width + x) + 3);
+    const [r, g, b] = pixel(501, 146);
+    assert.ok(b > 210 && b > g && g > r, "deep blue dome on each side of the crest");
+    const [red, green, blue] = pixel(515, 242);
+    const facetWidth = y => {
+      let count = 0;
+      for (let x = 502; x <= 522; x++) {
+        const [r, g, b] = pixel(x, y);
+        if (g > 140 && g > r + 50 && g > b + 30) count++;
+      }
+      return count;
+    };
+    if (form === "max") {
+      assert.ok(red < 60 && green > 200 && blue > 155, "turquoise visor");
+      assert.equal(facetWidth(177), 0, "gold fin without emerald");
+    } else {
+      assert.ok(red > 210 && green < 115 && blue > 200, "magenta visor stem");
+      assert.ok(facetWidth(177) >= 10, "the lance widens near its foot");
+      assert.ok(facetWidth(123) < facetWidth(149) && facetWidth(149) < facetWidth(177));
+      assert.ok(facetWidth(185) < facetWidth(177), "the point closes above the visor");
+    }
+  }
 });

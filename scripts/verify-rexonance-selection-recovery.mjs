@@ -45,6 +45,9 @@ try {
   assert.equal(navigations, before, "Recovery must not reload the document");
   assert.equal(await runway.getAttribute("data-form"), "max", "Recovery must retain the chosen form");
   await page.waitForFunction(() => ["playing", "ended"].includes(document.querySelector(".rzn-movie")?.dataset.state), null, { timeout: 30000 });
+  // The static clasp is only a stand-in for High. The registered paintings
+  // include their own hardware, even after a real load failure and replay.
+  assert.equal(await runway.locator(".rx-prism-driver").isVisible(), false, "MAX has its own green driver");
   console.log("PASS automatic playback resumed after recovery");
   console.log(`PASS ${kind}: failed assets, latest selection and online recovery (${blocked} blocked requests)`);
   const reduced = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
@@ -61,6 +64,7 @@ try {
     await reducedPicker.selectOption("ultra");
     await still.waitForFunction(() => document.querySelector(".rzn-suitup")?.dataset.form === "ultra");
     assert.equal(await reducedPicker.inputValue(), "ultra");
+    assert.equal(await still.locator(".rzn-frame > .rx-prism-driver").isVisible(), false, "ULTRA uses the painted buckle");
     assert.equal(await still.locator(".rzn-suitup").getAttribute("data-rzn-load"), "static");
     assert.ok(!["playing", "loading"].includes(await still.locator(".rzn-movie").getAttribute("data-state")));
     console.log(`PASS ${kind}: reduced-motion form selection`);

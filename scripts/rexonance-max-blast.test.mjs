@@ -510,7 +510,7 @@ test("the scroll: the standard suit-up, then the blast in the form beat, MAX's e
   assert.match(scene, /return directRexonance && key === "excelsior" && config\.forms\[key\];/);
   assert.match(scene, /const maxSelected = \(\) =>\s*directRexonance && runway\.dataset\.form === "max"/);
   assert.match(scene, /maxArt && progress > MAX_SCROLL_BLAST\[0\] && images\.figure/);
-  assert.match(scene, /maxBlast\.draw\(context, span\(progress, MAX_SCROLL_BLAST\), images\.figure, maxArt, flameClock\)/);
+  assert.match(scene, /maxBlast\.draw\(context, span\(progress, MAX_SCROLL_BLAST\), high, maxArt, flameClock\)/);
   // (Made and registered in idle time before the blast, like ULTRA's burn.)
   assert.match(scene, /maxArt && !maxBlast && !maxWarming && images\.figure && progress > ULTRA_BURN_WARM/);
   assert.match(scene, /maxBlast\?\.dispose\(\)/);
@@ -574,7 +574,7 @@ test("the selected entry: the standard suit-up, the green fire and the blast, th
   const alone = run(null);
   assert.ok(!alone.frames[0.55].some((c) => c.method === "drawImage" && c.mode === "screen"));
   // The entry hands the standard suit to MAX, and room above the figure.
-  assert.match(read("src/lib/rexonance-entry-art.ts"), /stage === "ultra" \|\| stage === "max" \? decode\(REXONANCE_SUIT_FIGURE/);
+  assert.match(read("src/lib/rexonance-entry-art.ts"), /stage === "ultra" \|\| stage === "max" \? decode\(REXONANCE_PRISM_FIGURE/);
   const entry = read("src/components/rexonance-saga/rexonance-selected-entry.tsx");
   assert.match(entry, /const headroom = stage === "max" \? REXONANCE_MAX_ENTRY_HEADROOM : 0;/);
   assert.match(entry, /context\.translate\(pad, headroom\);/);
