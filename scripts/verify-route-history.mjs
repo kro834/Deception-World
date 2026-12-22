@@ -267,21 +267,29 @@ async function returnToTheFoot(page, path, next) {
   await quiet(page);
   await page.waitForFunction((title) => window.__foot()?.title !== title, left.title);
   await page.evaluate((title) => {
-    // As the first frame painted it: a frame callback runs before the page's own
-    // correction in that frame. A face that came in just before it read 23 px
-    // off there (532 for 509), which was never on the screen.
-    const painted = new MessageChannel();
-    painted.port1.onmessage = () => (window.__firstFrame = window.__foot());
+    // As the first two frames painted it: read inside the frame, after the
+    // page's own correction (an observer made later reports later). A frame
+    // callback runs before that correction, and a task after the frame can
+    // already count a face that came in since: 532 for 509, never on the screen.
+    window.__frames = [];
     const look = () => {
-      if (window.__foot()?.title === title) painted.port2.postMessage(null);
-      else requestAnimationFrame(look);
+      if (!window.__frames.length && window.__foot()?.title !== title) return requestAnimationFrame(look);
+      const observer = new ResizeObserver(() => {
+        observer.disconnect();
+        window.__frames.push(window.__foot());
+        if (window.__frames.length < 2) requestAnimationFrame(look);
+      });
+      observer.observe(document.documentElement);
     };
     requestAnimationFrame(look);
   }, left.title);
   await page.goBack({ waitUntil: "commit" });
   await page.waitForURL(new URL(path, base).href);
   const back = await rest();
-  near(await page.evaluate(() => window.__firstFrame), "shown again first");
+  const frames = await page.evaluate(() => window.__frames);
+  assert.equal(frames.length, 2, `${path}: both frames were read`);
+  near(frames[0], "shown again first");
+  near(frames[1], "in the next frame");
   near(back, "returned to");
   await page.reload({ waitUntil: "domcontentloaded" });
   await quiet(page);
