@@ -93,6 +93,8 @@ const typeset = (page) => page.waitForFunction(() => document.fonts.status === "
 async function follow(page, href, keyboard = false) {
   await openMenu(page);
   await showMenuRow(page, `a[href="${href}"]`);
+  // The menu's own text asks for faces the page had no need of yet.
+  await typeset(page);
   const row = page.locator(`#site-side-panel a[href="${href}"]:visible`).first();
   if (keyboard) await row.press("Enter");
   else await row.click();
@@ -121,6 +123,38 @@ const lineTop = (page, { text, nth }) =>
     ([selector, words, index]) =>
       [...document.querySelectorAll(selector)].filter((node) => node.textContent === words)[index]
         ?.getBoundingClientRect().top ?? null,
+    [LINES, text, nth],
+  );
+
+/** A face can still come in between a reading at rest and the way out (the menu
+ * in between takes a second), and a line of the page then wraps anew. What the
+ * reader leaves is what counts: the line and the offset in the page's last frame. */
+const watchLeave = (page, { text, nth }) =>
+  page.evaluate(
+    ([selector, words, index]) => {
+      const { pathname } = location;
+      const find = () => [...document.querySelectorAll(selector)].filter((node) => node.textContent === words)[index];
+      let node = find();
+      const watch = () => {
+        if (location.pathname !== pathname) return;
+        if (!node?.isConnected) node = find();
+        if (node) {
+          const now = {
+            y: Math.round(scrollY),
+            height: document.documentElement.scrollHeight,
+            top: node.getBoundingClientRect().top,
+          };
+          const was = window.__leave;
+          // Only a change of the page itself may move it under the reader.
+          if (was && was.height === now.height && Math.abs(now.y - was.y) > 4)
+            now.strayed = `${was.y} to ${now.y}`;
+          window.__leave = { strayed: was?.strayed, ...now };
+        }
+        requestAnimationFrame(watch);
+      };
+      window.__leave = undefined;
+      watch();
+    },
     [LINES, text, nth],
   );
 
@@ -155,8 +189,12 @@ async function backToColdPage(page, path, y) {
   const left = await rest();
   assert.ok(left.y > 1000, `${path} was read away from its top (${left.y})`);
   const line = await lineInView(page);
+  await watchLeave(page, line);
   await follow(page, "/library");
   await page.waitForURL("**/library");
+  const away = await page.evaluate(() => window.__leave);
+  assert.ok(away, `${path}: the way out was read`);
+  assert.equal(away.strayed, undefined, `${path}: the page stays where the reader is until it goes`);
   await page.reload({ waitUntil: "domcontentloaded" });
   await quiet(page);
   await page.goBack({ waitUntil: "commit" });
@@ -166,10 +204,10 @@ async function backToColdPage(page, path, y) {
   // in late above it has moved the offset.
   const top = await lineTop(page, line);
   assert.ok(
-    Math.abs(back.y - left.y) <= 4 || (top !== null && Math.abs(top - line.top) <= 4),
-    `${path}: read to ${left.y}, returned to ${back.y}; "${line.text.slice(0, 20)}" stood at ${line.top}, now at ${top}`,
+    Math.abs(back.y - away.y) <= 4 || (top !== null && Math.abs(top - away.top) <= 4),
+    `${path}: read to ${left.y}, left at ${away.y}, returned to ${back.y}; "${line.text.slice(0, 20)}" stood at ${line.top}, then ${away.top}, now at ${top}`,
   );
-  return { path, read: left.y, returned: back.y, line: line.top, now: top };
+  return { path, read: left.y, left: away.y, returned: back.y, line: away.top, now: top };
 }
 
 /** 2026-12-17: the router files an offset only for a page that scrolled after its
