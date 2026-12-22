@@ -49,7 +49,11 @@ async function checkPrismGrowth(pose) {
       slider.dispatchEvent(new Event("input", { bubbles: true }));
       const deadline = performance.now() + 5000;
       while (engine.dataset.rznDrawnAt !== String(at)) {
-        if (performance.now() > deadline) throw new Error("No lab frame at " + at);
+        if (performance.now() > deadline)
+          throw new Error("No lab frame at " + at + ": " + JSON.stringify({
+            slider: slider.value, connected: slider.isConnected && engine.isConnected, hidden: document.hidden,
+            engine: { ...engine.dataset }, print: [print.width, print.height, print.isConnected],
+          }));
         await next();
       }
       await next();
