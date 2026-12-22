@@ -160,6 +160,34 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
         await page.waitForTimeout(200);
       }
 
+      // Back from a dossier opened out of a half-built wall: the same place,
+      // and whole, however long the engine takes to return.
+      await scrollTo(page, 0);
+      await page.waitForTimeout(900);
+      const wall = await page.locator(".command-deck-rider-wall").evaluate((e) => {
+        const { top, height } = e.getBoundingClientRect();
+        return { top: top + scrollY, height };
+      });
+      const half = Math.round(wall.top + wall.height * 0.45 - view[1]);
+      for (let y = 0; y < half; y += view[1] * 0.4) {
+        await scrollTo(page, y);
+        await page.waitForTimeout(80);
+      }
+      await scrollTo(page, half);
+      assert.ok((await state(page)).hiddenInWindow > 0, `${name}: the wall is half built`);
+      await page.locator('.command-deck-rider[href="/riders/realm"]').dispatchEvent("click", { detail: 1 });
+      await page.waitForURL("**/riders/realm");
+      await page.locator("html:not([data-loading])").waitFor();
+      assert.equal(await page.locator(".command-deck-assembly").count(), 0, `${name}: the layer leaves with the page`);
+      await page.goBack();
+      await deck(page);
+      for (let i = 0; i < 12; i++) {
+        assert.equal((await state(page)).hiddenInWindow, 0, `${name}: Back lands on whole pictures`);
+        await page.waitForTimeout(200);
+      }
+      const landed = await page.evaluate(() => scrollY);
+      assert.ok(Math.abs(landed - half) <= 2, `${name}: Back keeps the place (${half} → ${landed})`);
+
       // The context goes: the finished page is there at once.
       await scrollTo(page, 0);
       await page.waitForTimeout(600);
