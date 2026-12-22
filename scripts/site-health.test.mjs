@@ -82,7 +82,8 @@ test("site health checks both the document and the settled page, including alias
     return { newPage: async () => {
       assert.equal(open++, 0, "each visit releases its page before the next route");
       return page;
-    }, async close() { assert.equal(open, 0); } };
+    }, newCDPSession: async () => ({ send: async () => ({}) }),
+    async close() { assert.equal(open, 0); } };
   };
   let launches = 0;
   let closes = 0;
