@@ -293,6 +293,43 @@ test("the scene is raised in the very frame the print hands it the figure, where
   assert.equal(scene.style.opacity, "0.000", "scrolled back, the print has it again");
 });
 
+test("the lab's light layer rests with its playhead and draws again for whatever can change it", async (t) => {
+  const prism = { createPrismGrowth: () => ({ draw() {}, dispose() {} }) };
+  const drawn = async (stage, frames) => {
+    const { draws } = stage.stats;
+    await stage.tick(frames);
+    return stage.stats.draws - draws;
+  };
+  const lab = runway(t, { form: "standard", direct: true, q: 0, prism });
+  await lab.tick(6);
+  for (const q of [0.42, 0.6, 0.42]) {
+    lab.q = q;
+    assert.ok((await drawn(lab, 1)) === 1, `a seek to ${q} is drawn in its own frame`);
+    await lab.tick(6);
+    assert.equal(await drawn(lab, 60), 0, `nothing is drawn while ${q} stands`);
+  }
+  // Under the threshold of a move, but not the same picture.
+  lab.place(0.42 + 0.00004);
+  assert.ok((await drawn(lab, 8)) >= 1);
+  assert.equal(await drawn(lab, 30), 0);
+  lab.resize();
+  assert.ok((await drawn(lab, 8)) >= 1, "a new size clears the canvases");
+  assert.equal(await drawn(lab, 30), 0);
+  lab.setVisible(false);
+  await lab.tick(2);
+  lab.setVisible(true);
+  assert.ok((await drawn(lab, 8)) >= 1, "back on the screen");
+  assert.equal(await drawn(lab, 30), 0);
+  lab.host.dataset.form = "ultra";
+  lab.q = 0.55;
+  await lab.tick(4);
+  assert.equal(await drawn(lab, 30), 30, "ULTRA's currents keep running");
+
+  const page = runway(t, { form: "standard", q: 0.42, prism });
+  await page.tick(60);
+  assert.equal(await drawn(page, 30), 30, "the page's flame has a clock of its own");
+});
+
 test("a delayed arrival map waits for a fresh assembly instead of changing the body at ignition", async (t) => {
   const pending = Promise.withResolvers();
   const draws = [];

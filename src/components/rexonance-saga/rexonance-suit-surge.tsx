@@ -1281,6 +1281,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     const turn = formTurn(runway);
     let lastStamp = 0;
     let lastDraw = -Infinity;
+    let drawnWith: unknown[] = [];
+    let alike = 0;
     let lastFinaleAt = -Infinity;
     let size = "";
     let pinTop = 0;
@@ -1596,12 +1598,27 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       }
       const playing = Boolean(pass && crescendo?.lib.crescendoBusy(pass));
       const busy = engine.busy(now) || playing;
+      // Under the lab's own playhead the print, its cells and its flame read
+      // that playhead alone: held still, every frame is the last one again.
+      // A few frames more let the last flash and the easing leave the canvases;
+      // after them it is drawn only for what can still come in (a picture, the art).
+      const drawsWith = [q, skinQ, form, crescendo, crescendo?.engine.wantsArt, scrollSwarm, grown,
+        grown?.clasps.current, field, finish?.naturalWidth, driver?.naturalWidth];
+      const unchanged =
+        !redraw && !moving && !busy && !leaving &&
+        Boolean(direct && printing && sagaFlow && shellOn && grown) &&
+        !(form === "ultra" && ultraInrushGain(q) > 0) &&
+        !((pass?.charge ?? 0) > 0.01) && !grown?.more?.live && !grown?.inrush?.live && engine.eased &&
+        drawsWith.every((value, i) => value === drawnWith[i]);
+      alike = unchanged ? alike + 1 : 0;
       // At rest the swarm keeps flowing (lightweight touch screens at about
       // 30 fps).
       const due =
-        redraw || moving || busy || leaving || (flowing && (!restPaced || now - lastDraw > 31));
+        redraw || moving || busy || leaving ||
+        (flowing && alike < 4 && (!restPaced || now - lastDraw > 31));
       if (due) {
         redraw = false;
+        drawnWith = drawsWith;
         const paced = !moving && !busy;
         lastDraw = now;
         engine.draw(frame, sagaFlow);

@@ -140,6 +140,7 @@ export function mountSurge({
   class SurgeEngine {
     view = { scale, x: 0, y: 0 };
     swarmShare = 1;
+    eased = true;
     resize() {}
     anchors() { return []; }
     clear() {}
