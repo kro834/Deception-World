@@ -252,8 +252,43 @@ function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
   return built;
 }
 
+type Engine = CommandDeckAssembly & { setHeld(held: boolean): void };
+
+/** The first screen's posters turn in depth when they are swapped, two full
+ * prints at a time. This layer leaves the GPU to them: from the start of a swap
+ * (the stage's data-moving) to its end it neither starts, draws nor uploads,
+ * and then goes on from the scroll offset. */
 export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly {
-  const idle: CommandDeckAssembly = { setPaused() {}, dispose() {} };
+  const stage = root.querySelector<HTMLElement>(".command-deck-artwork-stage");
+  const moving = () => stage?.dataset.moving === "true";
+  let paused = false;
+  let engine: Engine | null = null;
+  const start = () => {
+    engine = startAssembly(root);
+    engine.setPaused(paused);
+  };
+  const observer = stage
+    ? new MutationObserver(() => {
+        if (!engine && !moving()) start();
+        engine?.setHeld(moving());
+      })
+    : null;
+  observer?.observe(stage as HTMLElement, { attributes: true, attributeFilter: ["data-moving"] });
+  if (!moving()) start();
+  return {
+    setPaused(next) {
+      paused = next;
+      engine?.setPaused(next);
+    },
+    dispose() {
+      observer?.disconnect();
+      engine?.dispose();
+    },
+  };
+}
+
+function startAssembly(root: HTMLElement): Engine {
+  const idle: Engine = { setPaused() {}, setHeld() {}, dispose() {} };
   const doc = root.ownerDocument;
   const win = doc.defaultView;
   const images = [...root.querySelectorAll<HTMLImageElement>("img[data-build]")];
@@ -377,6 +412,8 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
   let disposed = false;
   let lost = false;
   let paused = false;
+  let held = false;
+  let released: (() => void) | null = null;
   let frame = 0;
   let measured = false;
   let windowHeight = 1;
@@ -591,6 +628,7 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
         resizeHeight: Math.max(8, Math.round(width / natural)),
         resizeQuality: "high",
       });
+      while (held && !disposed && !lost) await new Promise<void>((done) => (released = done));
       if (disposed || lost) return;
       const texture = context.createTexture();
       context.bindTexture(context.TEXTURE_2D, texture);
@@ -641,7 +679,7 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
 
   function draw() {
     frame = 0;
-    if (disposed || lost || paused || doc.hidden) return;
+    if (disposed || lost || paused || held || doc.hidden) return;
     if (!measured) measure();
     const offset = win!.scrollY - rootTop;
     const below = Math.max(win!.innerHeight, windowHeight);
@@ -749,7 +787,7 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
     }
   }
   function request() {
-    if (!frame && !disposed && !lost && !paused) frame = win!.requestAnimationFrame(draw);
+    if (!frame && !disposed && !lost && !paused && !held) frame = win!.requestAnimationFrame(draw);
   }
   const relayout = () => {
     measured = false;
@@ -813,10 +851,19 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
       paused = next;
       request();
     },
+    setHeld(next) {
+      if (held === next) return;
+      held = next;
+      if (held) return;
+      released?.();
+      released = null;
+      request();
+    },
     dispose() {
       if (disposed) return;
       stop();
       disposed = true;
+      released?.();
       for (const print of prints) if (print.texture) context.deleteTexture(print.texture);
       context.deleteBuffer(buffer);
       release();

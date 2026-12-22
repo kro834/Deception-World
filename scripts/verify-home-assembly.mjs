@@ -51,11 +51,21 @@ async function open(browser, [width, height], options = {}, init) {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(() => {
     window.__clears = 0;
-    const own = WebGL2RenderingContext.prototype.clear;
-    WebGL2RenderingContext.prototype.clear = function (...args) {
-      if (this.canvas.classList?.contains("command-deck-assembly")) window.__clears++;
-      return own.apply(this, args);
-    };
+    // Work of this layer while a poster of the first screen is being swapped.
+    window.__duringSwap = [];
+    window.__work = 0;
+    const layer = (gl) => gl.canvas.classList?.contains("command-deck-assembly");
+    for (const name of ["clear", "drawArrays", "texImage2D", "generateMipmap", "linkProgram"]) {
+      const own = WebGL2RenderingContext.prototype[name];
+      WebGL2RenderingContext.prototype[name] = function (...args) {
+        if (layer(this)) {
+          if (name === "clear") window.__clears++;
+          window.__work++;
+          if (document.querySelector('.command-deck-artwork-stage[data-moving="true"]')) window.__duringSwap.push(name);
+        }
+        return own.apply(this, args);
+      };
+    }
   });
   if (init) await page.addInitScript(init);
   await page.goto(base, { waitUntil: "load" });
@@ -148,6 +158,35 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
       await page.waitForTimeout(500);
       await scrollTo(page, first.top + (first.bottom - first.top) * 0.5 - view[1]);
       assert.ok((await state(page)).hiddenInWindow > 0, `${name}: scrolling back takes a picture apart`);
+
+      // A poster is swapped above a half-built picture while the page scrolls:
+      // the layer stands still for as long as the two posters turn, then goes on
+      // from where the reader is. Two swaps, the second as the first one ends.
+      const midway = first.top + (first.bottom - first.top) * 0.5 - view[1];
+      for (let swap = 0; swap < 2; swap++) {
+        const swapped = await page.evaluate(async (y) => {
+          const stage = document.querySelector(".command-deck-artwork-stage");
+          const frame = () => new Promise((done) => requestAnimationFrame(done));
+          const before = window.__work;
+          document.querySelector('.command-deck-art-controls button[aria-label="次のビジュアル"]').click();
+          let turning = 0;
+          let step = 0;
+          const limit = performance.now() + 8000;
+          while (performance.now() < limit) {
+            await frame();
+            window.scrollTo({ top: y + (step++ % 40), behavior: "instant" });
+            if (stage.dataset.moving === "true") turning++;
+            else if (turning) break;
+          }
+          window.scrollTo({ top: y, behavior: "instant" });
+          for (let i = 0; i < 4; i++) await frame();
+          return { turning, during: window.__duringSwap, worked: window.__work - before };
+        }, midway);
+        assert.ok(swapped.turning > 3, `${name}: the poster was swapped (${swapped.turning} frames)`);
+        assert.deepEqual(swapped.during, [], `${name}: nothing is drawn or uploaded during a swap`);
+        assert.ok(swapped.worked > 0, `${name}: the layer goes on after the swap`);
+        assert.ok((await state(page)).hiddenInWindow > 0, `${name}: from the same offset`);
+      }
 
       // A keyboard reader's picture is whole.
       await page.keyboard.press("Tab");
