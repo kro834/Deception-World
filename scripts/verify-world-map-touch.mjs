@@ -169,7 +169,17 @@ try {
         const at = await page.locator(`.wm-node[data-node-id="${id}"] .wm-node-disc`).boundingBox();
         assert.ok(at, `${id} is on the graph`);
         await tap(at.x + at.width / 2, at.y + at.height / 2 + off);
-        await page.waitForTimeout(300);
+        const answered = await page
+          .waitForFunction(
+            () => document.querySelector(".wm-node.is-selected")?.dataset.nodeId !== "person:yuma",
+            null,
+            { timeout: 8000 },
+          )
+          .catch(() => null);
+        if (!answered) {
+          wrong.push(`${id} ${off}px -> nothing`);
+          continue;
+        }
         await rest();
         if ((await centre(page)) !== id) wrong.push(`${id} ${off}px -> ${await centre(page)}`);
         await page.goBack();
