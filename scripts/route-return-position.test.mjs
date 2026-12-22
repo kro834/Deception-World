@@ -54,6 +54,7 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
     scrollX: 0,
     scrollY: 0,
     history: { state: { __TSR_key: key } },
+    location: { hash: "" },
     sessionStorage: {
       getItem: (name) => storage.get(name) ?? null,
       setItem: (name, value) => storage.set(name, value),
@@ -139,7 +140,7 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
       window.scrollY = y;
     },
     /** The router puts `restored` back on a page that stands `contents` tall. */
-    go(from, to, { contents, below = 0, restored = 0, samePage = false }) {
+    go(from, to, { contents, below = 0, restored = 0, samePage = false, beforeLayout }) {
       const change = { fromLocation: entry(from), toLocation: entry(to) };
       change.fromLocation.pathname = samePage ? "/page" : `/${from}`;
       change.toLocation.pathname = samePage ? "/page" : `/${to}`;
@@ -149,6 +150,10 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
       Object.assign(page, { main: contents, below });
       window.scrollY = Math.max(0, Math.min(restored, reach()));
       emit("onRendered", change);
+      clamp();
+      // ResizeObserver delivers the first layout even if neither box changed.
+      beforeLayout?.();
+      observers.forEach((observer) => observer.callback());
       clamp();
     },
     /** The router renders the entry it is already on. */
@@ -316,6 +321,24 @@ function atTheFoot(then = {}) {
   ui.go("b", "a", { contents: 2138, restored: 1628, ...then });
   return ui;
 }
+
+test("the first Saga layout checks the actual offset even if the file did not resize", () => {
+  for (const mode of ["return", "input", "fragment", "same page"]) {
+    const ui = tab(new Map(), phone);
+    ui.read(2137, 1628, 335);
+    ui.go("a", "b", { contents: 2081 });
+    ui.go("b", "a", {
+      contents: 2137, restored: 1628, samePage: mode === "same page",
+      beforeLayout() {
+        assert.equal(ui.window.scrollY, 1628);
+        if (mode === "input") ui.input();
+        if (mode === "fragment") ui.window.location.hash = "#identity-records";
+        ui.window.scrollY = 1605;
+      },
+    });
+    assert.equal(ui.page.main - ui.window.scrollY, mode === "return" ? 509 : 532, mode);
+  }
+});
 
 test("the foot of a page is there at once, and nothing moves as its comments mount", () => {
   const ui = atTheFoot();

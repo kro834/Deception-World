@@ -174,7 +174,7 @@ export function watchReturnedPages(
     }
     place.unsettled = false;
 
-    const check = () => {
+    const check = (firstLayout = false) => {
       if (window.history.state?.__TSR_key !== key) return stop();
       const end = contentEnd();
       if (!foot) {
@@ -195,12 +195,22 @@ export function watchReturnedPages(
       // or a skipped section's estimate, does not carry the reader away. Once per
       // end: a section's own landing may move the page after this.
       const top = place.y + end - place.end;
-      if (top <= 0 || top === entry.top) return;
+      if (top <= 0) return;
+      if (top === entry.top) {
+        // Between the synchronous restore and the first layout the offset can
+        // move without a resize. A later landing or a fragment owns its scroll.
+        if (firstLayout && !samePage && !window.location.hash) put(top);
+        return;
+      }
       entry.top = top;
       hold(top + window.innerHeight);
       put(top);
     };
-    const observer = new ResizeObserver(check);
+    let firstLayout = true;
+    const observer = new ResizeObserver(() => {
+      check(firstLayout);
+      firstLayout = false;
+    });
     const timer = window.setTimeout(() => stop(), RETURN_WAIT_MS);
     const stopInput = options.watchInput(() => {
       entry.following = false;
