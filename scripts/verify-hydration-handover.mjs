@@ -60,8 +60,16 @@ async function open(path, device, storage = {}) {
   // Read until the server's page is at rest: its own first-paint entrances are not the hand-over.
   await page.waitForTimeout(900);
   await page.waitForFunction(entrancesOver);
-  // The browser lands on a fragment by itself, on a busy machine after all this.
-  if (path.includes("#")) await page.waitForFunction(() => scrollY > 0);
+  // The browser glides to a fragment by itself, on a busy machine after all this:
+  // wait until the section stands clear of the bar, not only for the page to move.
+  if (path.includes("#"))
+    await page.waitForFunction(() => {
+      const target = document.querySelector(location.hash);
+      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      return Math.abs(target.getBoundingClientRect().top - padding - margin) < 1;
+    });
+  await page.waitForFunction(() => document.fonts.status === "loaded");
   assert.equal(await page.evaluate(owned, "main"), false, `${path}: still the server's page`);
   return {
     page,

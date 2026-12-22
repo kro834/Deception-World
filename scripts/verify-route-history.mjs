@@ -234,13 +234,16 @@ async function returnToTheFoot(page, path, next) {
   await quiet(page);
   await page.waitForFunction((title) => window.__foot()?.title !== title, left.title);
   await page.evaluate((title) => {
-    // A frame callback runs before that frame is laid out: the next one sees
-    // the page as the first frame painted it.
-    const look = (seen) => {
-      if (seen) window.__firstFrame = window.__foot();
-      else requestAnimationFrame(() => look(window.__foot()?.title === title));
+    // As the first frame painted it: a frame callback runs before the page's own
+    // correction in that frame. A face that came in just before it read 23 px
+    // off there (532 for 509), which was never on the screen.
+    const painted = new MessageChannel();
+    painted.port1.onmessage = () => (window.__firstFrame = window.__foot());
+    const look = () => {
+      if (window.__foot()?.title === title) painted.port2.postMessage(null);
+      else requestAnimationFrame(look);
     };
-    look(false);
+    requestAnimationFrame(look);
   }, left.title);
   await page.goBack({ waitUntil: "commit" });
   await page.waitForURL(new URL(path, base).href);
