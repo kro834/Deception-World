@@ -2,8 +2,8 @@
    The ring system on the home dashboard (2026-11-22).
    Linked by src/routes/index.tsx after styles-command-deck.css, on the
    dashboard branch only (the title never loads it).
-   The poster sits in a single pool of reflected light. The rider directory
-   keeps its glass orbit behind eight portraits with fine metal rims.
+   The poster sits in a single pool of reflected light. The sections below
+   the first screen left this sheet on 2026-12-23 (styles-home-directory.css).
    Copy, links, order and the WebGL engine are unchanged. Motion gates as
    in styles-ring.css (reduced motion and economy get the resting layout).
    ================================================================ */
@@ -15,11 +15,7 @@
 }
 
 .command-deck-main {
-  gap: clamp(22px, 4.5vw, 64px);
-}
-
-.command-deck .command-deck-divider {
-  margin: 0;
+  gap: var(--wall-section, 64px);
 }
 
 /* ---- Header: a ring sigil and quiet navigation ------------------------------ */
@@ -174,181 +170,6 @@
   box-shadow: none;
 }
 
-/* ---- Exhibitions: cards in the ring's material ------------------------- */
-
-.command-deck-destinations a {
-  border-radius: 12px;
-  border-color: rgb(212 215 211 / 0.19);
-  background: #181b1d;
-  box-shadow: 0 8px 24px -18px #000;
-}
-
-.command-deck-destinations a > span > svg {
-  box-sizing: content-box;
-  padding: 7px;
-  border-radius: 50%;
-  box-shadow: none;
-  color: #ddd6c1;
-}
-
-/* ---- The rider orbit ---------------------------------------------------- */
-
-.command-deck-riders {
-  /* The heading and the orbit share one cell: the heading is the centre. */
-  display: grid;
-  grid-template: "orbit" auto / minmax(0, 1fr);
-  justify-items: center;
-  gap: 0;
-  /* Room for the bottom rider's name under the ring. */
-  padding-block: 14px clamp(44px, 5.2vw, 64px);
-  background:
-    radial-gradient(
-      circle closest-side at 50% 49%,
-      transparent calc(96% - 1.5px),
-      color-mix(in srgb, var(--deck-accent, #74d9ec) 22%, transparent) calc(96% - 1.5px) 96%,
-      transparent calc(96% + 1px)
-    ),
-    radial-gradient(
-      ellipse 56% 52% at 50% 49%,
-      color-mix(in srgb, var(--deck-accent, #74d9ec) 22%, transparent) 0%,
-      var(--deck-nebula-2, rgb(255 82 198 / 0.16)) 44%,
-      transparent 74%
-    );
-}
-
-.command-deck-rider-orbit,
-.command-deck-riders .command-deck-rider-core {
-  grid-area: orbit;
-}
-
-/* On the section too, so the centre can size itself from the same ring. */
-.command-deck-riders,
-.command-deck-riders .command-deck-rider-orbit {
-  /* The outer box reserves space between portraits on the orbit. */
-  --ring-item: clamp(112px, 11.4vw, 164px);
-  --ring-r: clamp(206px, 22vw, 300px);
-  --ring-track: color-mix(in srgb, var(--deck-accent, #74d9ec) 44%, transparent);
-}
-
-/* The glass rings: the stack is centred on the orbit and sized so its ticked
-   band (0.88 of the picture's half-width) lies on the orbit line itself,
-   behind the riders. Margins centre it, so its translate stays free for the
-   scroll bounce. */
-.command-deck-rider-orbit > .ring-glass {
-  top: 50%;
-  left: 50%;
-  width: calc(var(--ring-r) * 2.27);
-  margin: calc(var(--ring-r) * -1.135) 0 0 calc(var(--ring-r) * -1.135);
-}
-
-/* The band replaces the plain orbit line once its picture is in. */
-.command-deck-rider-orbit:has(> .ring-glass[data-ring-seen]) > .ring-orbit-track {
-  opacity: 0;
-}
-
-.command-deck-riders .command-deck-rider-core {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  place-self: center;
-  /* Inside the innermost glass ring (0.58 of the orbit radius). */
-  width: calc(var(--ring-r) * 1.02);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background:
-    radial-gradient(
-      closest-side,
-      transparent calc(72% - 1.25px),
-      rgb(var(--ring-gold-rgb) / 0.34) calc(72% - 1.25px) 72%,
-      transparent 73%
-    ),
-    radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--deck-accent, #74d9ec) 20%, transparent) 0%,
-      rgb(8 18 32 / 0.62) 54%,
-      transparent 74%
-    );
-  text-align: center;
-  /* The core only labels the ring; the riders behind it stay clickable. */
-  pointer-events: none;
-}
-
-.command-deck-riders .command-deck-rider-core > a {
-  pointer-events: auto;
-  background: none;
-  text-decoration: underline;
-  text-decoration-color: #818781;
-  text-underline-offset: 0.35em;
-}
-
-.command-deck-riders .command-deck-rider-core h2 {
-  position: relative;
-  font-size: clamp(22px, 2.6vw, 40px);
-}
-
-.command-deck-riders .command-deck-rider-core > a {
-  position: relative;
-  padding-inline: 16px;
-  border-radius: var(--ring-radius-pill);
-  box-shadow: none;
-}
-
-.command-deck-rider {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-}
-
-.command-deck-rider .command-deck-rider-portrait {
-  --ring-gap: 4px;
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 1;
-  overflow: visible;
-  border: 0;
-  border-radius: 50%;
-  /* The disc sits under the portrait only; the glass frame around it is clear. */
-  background: #0b1624 content-box;
-  box-shadow:
-    0 14px 32px -12px rgb(0 0 0 / 0.88),
-    0 0 24px -10px color-mix(in srgb, var(--deck-accent, #74d9ec) 48%, transparent);
-}
-
-.command-deck-rider .command-deck-rider-portrait img {
-  border-radius: 50%;
-  object-position: center 22%;
-}
-
-.command-deck-rider strong {
-  position: absolute;
-  top: calc(100% + 3px);
-  /* The name may sit over a glass ring: a small ink plate keeps it legible. */
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: #171b1e;
-  box-shadow: none;
-  left: 50%;
-  display: block;
-  width: max-content;
-  max-width: calc(100% + 28px);
-  translate: -50% 0;
-  color: #f6faff;
-  font-size: clamp(12px, 1.05vw, 15px);
-  line-height: 1.3;
-  text-align: center;
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.72);
-}
-
-.command-deck-rider strong > span {
-  display: inline-block;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .command-deck-scene-buttons > a:not(.is-selected):hover {
     background: #282d30;
@@ -358,58 +179,6 @@
   .command-deck .command-deck-enter:hover > svg {
     box-shadow: inset 0 0 0 1px #a6abad;
   }
-
-  .command-deck-rider:hover strong {
-    color: #fff;
-    box-shadow: inset 0 -1px 0 var(--deck-accent);
-  }
-}
-
-/* ---- Footer: text links -------------------------------------------------- */
-
-.command-deck-footer {
-  gap: 8px;
-  justify-content: center;
-  padding-block-start: 0;
-  border-top: 0;
-}
-
-.command-deck-footer a {
-  padding-inline: 16px;
-  border-radius: 4px;
-  box-shadow: none;
-  background: none;
-}
-
-/* The poster and the riders each have one stage. Keep the ticked orbit clear
-   but let its inner glass recede behind the eight portraits. */
-.command-deck-rider-orbit > .ring-glass {
-  opacity: 0.46;
-}
-
-.command-deck-rider-orbit > .ring-glass > i:nth-child(n + 2) {
-  opacity: 0.32;
-}
-
-.command-deck-rider .command-deck-rider-portrait.ring-frame-glass {
-  padding: 8%;
-}
-
-.command-deck-rider .command-deck-rider-portrait.ring-frame-glass::before {
-  inset: 7%;
-  border: 1px solid rgb(216 218 211 / 0.55);
-  background: none;
-}
-
-.command-deck .command-deck-divider::after {
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  opacity: 0.58;
-}
-
-.command-deck .command-deck-divider::before {
-  background: linear-gradient(90deg, transparent, #585c5b 28%, #85857d 50%, #585c5b 72%, transparent);
 }
 
 /* ---- Motion --------------------------------------------------------------- */
@@ -466,16 +235,7 @@
   /* Controls answer a press with a sink and an elastic release. */
   html:not([data-world-effects="economy"])
     .command-deck
-    :is(
-      .command-deck-enter,
-      .command-deck-scene-buttons > a,
-      .command-deck-art-controls button,
-      .command-deck-rider,
-      .command-deck-destinations a,
-      .command-deck-footer a,
-      .command-deck-chapter-links a,
-      .command-deck-header-nav a
-    ) {
+    :is(.command-deck-enter, .command-deck-scene-buttons > a, .command-deck-art-controls button, .command-deck-chapter-links a, .command-deck-header-nav a) {
     transition:
       scale var(--ring-dur-elastic) var(--ring-spring-elastic),
       translate var(--ring-dur-spring) var(--ring-spring);
@@ -483,29 +243,10 @@
 
   html:not([data-world-effects="economy"])
     .command-deck
-    :is(
-      .command-deck-enter,
-      .command-deck-scene-buttons > a,
-      .command-deck-art-controls button,
-      .command-deck-rider,
-      .command-deck-destinations a,
-      .command-deck-footer a,
-      .command-deck-chapter-links a,
-      .command-deck-header-nav a
-    ):active {
+    :is(.command-deck-enter, .command-deck-scene-buttons > a, .command-deck-art-controls button, .command-deck-chapter-links a, .command-deck-header-nav a):active {
     scale: 0.94;
     transition-duration: 90ms;
     transition-timing-function: ease-out;
-  }
-
-  /* The exhibition cards arrive one after another: since 2026-11-23 on the
-     shared pulley-and-thread chain (the heading, then each card; the section
-     is no longer a .ring-enter with its own stagger). */
-
-  /* The glass layers answer a hovered rider: each breathes a little, in
-     opposite senses, on the bounce spring. */
-  html:not([data-world-effects="economy"]) .command-deck-rider-orbit > .ring-glass > i {
-    transition: scale var(--ring-dur-bounce) var(--ring-spring-bounce);
   }
 
   html:not([data-world-effects="economy"]) .command-deck .command-deck-enter > svg {
@@ -520,83 +261,12 @@
     scale: 0.92;
     rotate: 0deg;
   }
-
-  html:not([data-world-effects="economy"]) .command-deck-rider .command-deck-rider-portrait {
-    transition:
-      scale var(--ring-dur-elastic) var(--ring-spring-elastic),
-      rotate var(--ring-dur-bounce) var(--ring-spring-bounce);
-  }
-
-  html:not([data-world-effects="economy"]) .command-deck-rider strong {
-    transition:
-      translate var(--ring-dur-bounce) var(--ring-spring-bounce),
-      scale var(--ring-dur-elastic) var(--ring-spring-elastic),
-      box-shadow 220ms ease,
-      color 220ms ease;
-  }
-
-  html:not([data-world-effects="economy"]) .command-deck-rider:active .command-deck-rider-portrait {
-    scale: 0.94;
-  }
-
-  html:not([data-world-effects="economy"]) .command-deck-rider:active strong {
-    translate: -50% 1px;
-    scale: 0.96;
-  }
-
-  /* The orbit's centre pops once the ring has turned in. */
-  html[data-ring-ready]:not([data-world-effects="economy"])
-    .command-deck-riders:has(.ring-orbit[data-ring-in])
-    .command-deck-rider-core
-    > :is(h2, a) {
-    animation: ring-home-pop var(--ring-dur-bounce) var(--ring-spring-bounce) 260ms backwards;
-  }
-
-  html[data-ring-ready]:not([data-world-effects="economy"])
-    .command-deck-riders:has(.ring-orbit:not([data-ring-in]))
-    .command-deck-rider-core {
-    opacity: 0;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"]) .command-deck-rider:hover {
-    scale: 1.1;
-  }
-
-  html:not([data-world-effects="economy"])
-    .command-deck-rider:hover
-    .command-deck-rider-portrait {
-    scale: 1.04;
-    rotate: 4deg;
-  }
-
-  html:not([data-world-effects="economy"]) .command-deck-rider:hover strong {
-    translate: -50% -3px;
-    scale: 1.06;
-  }
-
-  html:not([data-world-effects="economy"])
-    .command-deck-rider-orbit:has(.command-deck-rider:hover)
-    > .ring-glass
-    > i:nth-child(odd) {
-    scale: 1.035;
-  }
-
-  html:not([data-world-effects="economy"])
-    .command-deck-rider-orbit:has(.command-deck-rider:hover)
-    > .ring-glass
-    > i:nth-child(even) {
-    scale: 0.95;
-  }
-
-  html:not([data-world-effects="economy"]) .command-deck-destinations a:hover {
-    translate: 0 -6px;
-  }
-
   html:not([data-world-effects="economy"])
     .command-deck
-    :is(.command-deck-footer, .command-deck-chapter-links, .command-deck-header-nav)
+    :is(.command-deck-chapter-links, .command-deck-header-nav)
     a:hover {
     translate: 0 -2px;
   }
@@ -621,114 +291,14 @@
 
 .command-deck-scene-buttons > :nth-child(2),
 .command-deck-chapter-links > :nth-child(2),
-.command-deck-header-nav > :nth-child(2),
-.command-deck-destinations > :nth-child(2) {
+.command-deck-header-nav > :nth-child(2) {
   --ring-i: 1;
 }
 
 .command-deck-scene-buttons > :nth-child(3),
 .command-deck-chapter-links > :nth-child(3),
-.command-deck-header-nav > :nth-child(3),
-.command-deck-destinations > :nth-child(3) {
+.command-deck-header-nav > :nth-child(3) {
   --ring-i: 2;
-}
-
-/* ---- Phone: the orbit is sized to the viewport, so it stays a ring ------ */
-
-@media (max-width: 739px) {
-  .command-deck-riders,
-  .command-deck-riders .command-deck-rider-orbit {
-    /* 2026-11-30: a name plate used to run into the portrait ring of the
-       next rider on the circle (3-16px at 320-430px: ヴァンダール over
-       レディック, オーバーゼッツ over アルゲノム). Smaller portraits (still
-       over the 44px target) and the plate set on one line keep every plate
-       clear of every ring. */
-    --ring-item: clamp(56px, 17.6vw, 76px);
-    --ring-r: min(152px, calc(50vw - var(--ring-item) / 2 - 20px));
-    /* Half a step round: no rider sits on the horizontal axis, so each
-       side has the full step of height for the name under its frame. */
-    --ring-start: -112.5deg;
-  }
-
-  .command-deck-riders .command-deck-rider-core {
-    gap: 2px;
-  }
-
-  .command-deck-riders .command-deck-rider-core h2 {
-    font-size: 19px;
-  }
-
-  .command-deck-riders .command-deck-rider-core > a {
-    min-height: 44px;
-    font-size: 12px;
-  }
-
-  .command-deck-rider strong {
-    max-width: none;
-    padding: 1px 4px;
-    top: calc(100% + 2px);
-    font-size: 11px;
-    line-height: 1.15;
-  }
-
-  .command-deck-riders {
-    padding-block-end: 44px;
-  }
-}
-
-/* Landscape phones (e.g. 667x375): size the 8-rider orbit against the short
-   viewport height so the bottom riders and their name plates stay comfortably
-   inside the frame without touching the bottom edge. */
-@media (max-height: 440px) {
-  .command-deck-riders,
-  .command-deck-riders .command-deck-rider-orbit {
-    --ring-item: clamp(58px, 16.5svh, 68px);
-    --ring-r: min(112px, calc(50svh - var(--ring-item) / 2 - 28px), calc(50vw - var(--ring-item) / 2 - 22px));
-    --ring-start: -112.5deg;
-  }
-
-  .command-deck-riders {
-    padding-block: 6px 28px;
-  }
-
-  .command-deck-riders .command-deck-rider-core {
-    gap: 2px;
-  }
-
-  .command-deck-riders .command-deck-rider-core h2 {
-    font-size: 17px;
-  }
-
-  .command-deck-riders .command-deck-rider-core > a {
-    min-height: 44px;
-    padding-inline: 10px;
-    font-size: 12px;
-  }
-
-  .command-deck-rider strong {
-    top: calc(100% + 1px);
-    padding: 1px 7px;
-    font-size: 12px;
-    line-height: 1.15;
-  }
-}
-
-/* The narrowest phones: the ring takes the width the plates need on its sides. */
-@media (max-width: 340px) {
-  .command-deck-riders,
-  .command-deck-riders .command-deck-rider-orbit {
-    --ring-r: calc(50vw - var(--ring-item) / 2 - 14px);
-  }
-}
-
-@media (max-width: 360px) {
-  .command-deck-riders .command-deck-rider-core h2 {
-    font-size: 17px;
-  }
-
-  .command-deck-riders .command-deck-rider-core > a {
-    padding-inline: 8px;
-  }
 }
 
 @media (max-width: 520px) {
@@ -753,10 +323,6 @@
 
   .command-deck-scene-buttons > a:focus-visible {
     outline-offset: 2px;
-  }
-
-  .command-deck-rider .command-deck-rider-portrait {
-    border: 1px solid ButtonText;
   }
 }
 
@@ -865,8 +431,6 @@
    === Ring Home Astra Obsidian Monograph: Quiet Surfaces & Focused Rims ===
    ========================================================================== */
 
-.command-deck-rider strong,
-.command-deck-riders .command-deck-rider-core > a,
 .command-deck-chapter-links a,
 .command-deck-header-nav a {
   font-variant-numeric: tabular-nums lining-nums;
@@ -914,38 +478,9 @@
       var(--dw-btn-primary-glow, 0 14px 34px -12px rgb(122 232 255 / 0.68)),
       0 10px 24px -8px rgb(0 0 0 / 0.86);
   }
-
-  .command-deck-rider:focus-visible,
-  .command-deck-riders .command-deck-rider-core > a:focus-visible {
-    outline: 2px solid #fff0b5;
-    outline-offset: 4px;
-    box-shadow:
-      0 0 0 2px rgb(6 10 18 / 0.96),
-      0 0 0 5px rgb(232 211 163 / 0.54),
-      0 0 22px 2px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.38);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .command-deck-riders .command-deck-rider-core > a {
-    transition:
-      scale var(--ring-dur-elastic) var(--ring-spring-elastic),
-      translate var(--ring-dur-spring) var(--ring-spring);
-  }
-
-  html:not([data-world-effects="economy"]) .command-deck-riders .command-deck-rider-core > a:active {
-    scale: 0.95;
-    transition-duration: 90ms;
-    transition-timing-function: ease-out;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"]) .command-deck-riders .command-deck-rider-core > a:hover {
-    translate: 0 -2px;
-    scale: 1.04;
-  }
-
   html:not([data-world-effects="economy"]) .command-deck-art-controls button:hover {
     translate: 0 -2px;
     scale: 1.06;
@@ -953,34 +488,15 @@
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .command-deck-scene-buttons,
-  .command-deck-rider strong,
-  .command-deck-riders .command-deck-rider-core > a {
+  .command-deck-scene-buttons {
     background-color: #07101d;
     background-image: none;
     box-shadow: inset 0 0 0 1.5px var(--ring-key, #7ae8ff);
   }
 }
 
-@media (forced-colors: active) {
-  .command-deck-rider strong,
-  .command-deck-riders .command-deck-rider-core > a {
-    background: Canvas;
-    color: CanvasText;
-    border: 1px solid ButtonText;
-    box-shadow: none;
-  }
-
-  .command-deck-rider:focus-visible,
-  .command-deck-riders .command-deck-rider-core > a:focus-visible {
-    outline: 3px double Highlight;
-    outline-offset: 3px;
-    box-shadow: none;
-  }
-}
-
 /* ==========================================================================
-   === Home Command Deck Brand Crest & Rider Portrait Obsidian Ring ===
+   === Home Command Deck Brand Crest ===
    ========================================================================== */
 .command-deck .command-deck-brand-mark.command-deck-brand-mark {
   font-size: max(11px, calc(var(--dw-header-mark, 44px) * 0.25));
@@ -990,34 +506,6 @@
     0 8px 20px -10px rgb(2 8 18 / 0.88);
 }
 
-@media (forced-colors: none) {
-  .command-deck .command-deck-rider {
-    border: 1px solid rgb(226 236 248 / 0.18);
-    background:
-      linear-gradient(180deg, rgb(255 255 255 / 0.05) 0%, transparent 52%),
-      linear-gradient(168deg, rgb(12 20 33 / 0.95) 0%, rgb(5 9 17 / 0.98) 100%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.22),
-      0 16px 34px -16px rgb(2 8 18 / 0.9);
-  }
-
-  .command-deck .command-deck-rider:focus-visible,
-  .command-deck .command-deck-rider:focus-within {
-    border-color: rgb(232 211 163 / 0.8);
-    box-shadow:
-      inset 0 1px 0 rgb(252 254 255 / 0.48),
-      0 20px 40px -12px rgb(2 8 18 / 0.94),
-      0 0 26px -6px rgb(122 232 255 / 0.42);
-  }
-
-  .command-deck .command-deck-rider-portrait {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.26),
-      0 0 0 1px rgb(226 236 248 / 0.18),
-      0 12px 26px -12px rgb(2 8 18 / 0.88);
-  }
-}
-
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   .command-deck .command-deck-brand:hover .command-deck-brand-mark.command-deck-brand-mark {
     box-shadow:
@@ -1025,51 +513,17 @@
       0 0 20px -6px rgb(232 211 163 / 0.44),
       0 8px 20px -8px rgb(2 8 18 / 0.9);
   }
-
-  .command-deck .command-deck-rider:hover {
-    border-color: rgb(232 211 163 / 0.8);
-    box-shadow:
-      inset 0 1px 0 rgb(252 254 255 / 0.48),
-      0 20px 40px -12px rgb(2 8 18 / 0.94),
-      0 0 26px -6px rgb(122 232 255 / 0.42);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) body .command-deck .command-deck-rider {
-    transition:
-      translate var(--ring-dur-spring) var(--ring-spring),
-      scale var(--ring-dur-elastic) var(--ring-spring-elastic),
-      border-color 220ms ease,
-      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  html:not([data-world-effects="economy"]) body .command-deck .command-deck-rider:active {
-    translate: 0 1px;
-    scale: 0.96;
-    transition-duration: 90ms;
-    transition-timing-function: ease-out;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"]) body .command-deck .command-deck-rider:hover {
-    translate: 0 -3px;
-    scale: 1.06;
-  }
 }
 
 @media (forced-colors: active) {
-  .command-deck .command-deck-brand-mark.command-deck-brand-mark,
-  .command-deck .command-deck-rider,
-  .command-deck .command-deck-rider-portrait {
+  .command-deck .command-deck-brand-mark.command-deck-brand-mark {
     background-image: none;
     box-shadow: none;
     border-color: ButtonText;
   }
 }
 
-/* ---- Chronology rail, featured jump & edition pills (2026-12-06) ---- */
+/* ---- Featured jump & edition pills (2026-12-06) ---- */
 .command-deck-edition-badge {
   display: inline-flex;
   align-items: center;
@@ -1167,99 +621,7 @@
   letter-spacing: 0.04em;
 }
 
-.command-deck-chrono-rail {
-  container: command-deck-chrono / inline-size;
-  display: grid;
-  gap: 12px;
-  padding: clamp(14px, 2vw, 20px);
-  border-radius: 22px;
-  border: 1px solid rgb(226 236 248 / 0.16);
-  background: linear-gradient(160deg, rgb(14 21 33 / 0.92), rgb(6 10 18 / 0.96));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 18px 40px -18px rgb(0 0 0 / 0.88);
-}
-
-.command-deck-chrono-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #ebcd97;
-}
-
-.command-deck-chrono-head > svg {
-  flex: none;
-}
-
-.command-deck-chrono-head > span {
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-
-.command-deck-chrono-steps {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.command-deck-chrono-card {
-  display: grid;
-  gap: 3px;
-  min-height: 44px;
-  padding: 12px 16px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--chrono-tone) 32%, rgb(226 236 248 / 0.12));
-  background: linear-gradient(
-    148deg,
-    color-mix(in srgb, var(--chrono-tone) 10%, #101826),
-    #080d16 82%
-  );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 12px 26px -16px rgb(0 0 0 / 0.86);
-  text-decoration: none;
-  color: #f5f7f8;
-  overflow-wrap: anywhere;
-}
-
-.command-deck-chrono-card > small {
-  font-size: 0.75rem;
-  color: var(--chrono-tone);
-  font-weight: 700;
-}
-
-.command-deck-chrono-card > strong {
-  font-size: 0.875rem;
-  color: #ffffff;
-}
-
-.command-deck-chrono-card > span {
-  font-size: 0.75rem;
-  color: rgb(218 226 232 / 0.82);
-}
-
-@container command-deck-chrono (min-width: 38rem) {
-  .command-deck-chrono-steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 3px;
-  }
-
-  .command-deck-chrono-steps > li,
-  .command-deck-chrono-card {
-    display: grid;
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-  }
-}
-
-.command-deck-featured-jump > a:focus-visible,
-.command-deck-chrono-card:focus-visible {
+.command-deck-featured-jump > a:focus-visible {
   outline: 2px solid #fff0b5;
   outline-offset: 3px;
 }
@@ -1272,19 +634,10 @@
       0 0 0 2px rgb(6 10 18 / 0.96),
       0 0 20px -4px color-mix(in srgb, var(--deck-accent) 44%, transparent);
   }
-
-  .command-deck-chrono-card:focus-visible {
-    border-color: color-mix(in srgb, var(--chrono-tone, var(--deck-accent)) 78%, #fff0b5);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.34),
-      0 0 0 2px rgb(6 10 18 / 0.96),
-      0 0 20px -4px color-mix(in srgb, var(--chrono-tone, var(--deck-accent)) 44%, transparent);
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .command-deck-featured-jump > a,
-  html:not([data-world-effects="economy"]) .command-deck-chrono-card {
+  html:not([data-world-effects="economy"]) .command-deck-featured-jump > a {
     transition:
       border-color 200ms ease,
       box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -1299,30 +652,19 @@
       0 14px 30px -14px rgb(0 0 0 / 0.92),
       0 0 22px -6px color-mix(in srgb, var(--deck-accent) 42%, transparent);
   }
-
-  .command-deck-chrono-card:hover {
-    border-color: color-mix(in srgb, var(--chrono-tone, var(--deck-accent)) 74%, #ffffff);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.32),
-      0 14px 30px -14px rgb(0 0 0 / 0.92),
-      0 0 22px -6px color-mix(in srgb, var(--chrono-tone, var(--deck-accent)) 42%, transparent);
-  }
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .command-deck-edition-badge,
   .command-deck-kicker-pill,
   .command-deck-featured-badge,
-  .command-deck-featured-jump > a,
-  .command-deck-chrono-rail,
-  .command-deck-chrono-card {
+  .command-deck-featured-jump > a {
     background-color: #07101d;
     background-image: none;
     box-shadow: none;
   }
 
-  .command-deck-featured-jump > a,
-  .command-deck-chrono-card {
+  .command-deck-featured-jump > a {
     border-color: #dbe8f5;
   }
 }
@@ -1330,8 +672,7 @@
 @media (forced-colors: active) {
   .command-deck-edition-badge,
   .command-deck-kicker-pill,
-  .command-deck-featured-badge,
-  .command-deck-chrono-rail {
+  .command-deck-featured-badge {
     background: Canvas;
     background-image: none;
     color: CanvasText;
@@ -1339,8 +680,7 @@
     box-shadow: none;
   }
 
-  .command-deck-featured-jump > a,
-  .command-deck-chrono-card {
+  .command-deck-featured-jump > a {
     background: Canvas;
     background-image: none;
     color: LinkText;
@@ -1348,14 +688,7 @@
     box-shadow: none;
   }
 
-  .command-deck-chrono-card > small,
-  .command-deck-chrono-card > strong,
-  .command-deck-chrono-card > span {
-    color: LinkText;
-  }
-
-  .command-deck-featured-jump > a:focus-visible,
-  .command-deck-chrono-card:focus-visible {
+  .command-deck-featured-jump > a:focus-visible {
     outline: 3px double Highlight;
     outline-offset: 3px;
     box-shadow: none;

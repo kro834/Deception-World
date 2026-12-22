@@ -16,16 +16,18 @@ test("the comments clear a sideways iPhone's side safe areas", () => {
   );
 });
 
-// The works screen's 展示・資料 tiles are 16:10 with a 150px floor; as grid
-// items with a ratio they took 240px whatever their column, so from about
-// 800px down they ran into each other (8px at the iPad mini's 744px, 32px on
-// a sideways iPhone SE, whose last tile ran 15px off the screen).
+// The works screen's 展示・資料 tiles once had a ratio and a 150px floor; as
+// grid items they took 240px whatever their column, so from about 800px down
+// they ran into each other (8px at the iPad mini's 744px, 32px on a sideways
+// iPhone SE, whose last tile ran 15px off the screen). Since 2026-12-23 they
+// are one justified wall: the column sizes each tile and no floor widens it.
 test("the works destination tiles keep to their columns", () => {
-  const rule = read("src/styles-home-directory.css").match(
-    /\.command-deck:not\(#d\) \.home-directory \.command-deck-destinations a \{[^}]*\}/,
-  )?.[0];
-  assert.ok(rule, "the destination tile rule");
-  assert.match(rule, /aspect-ratio: 16 \/ 10;/);
-  assert.match(rule, /min-height: 150px;/);
-  assert.match(rule, /justify-self: stretch;/);
+  const sheet = read("src/styles-home-directory.css");
+  const rules = [...sheet.matchAll(/[^{}]*\.command-deck-destinations a(?::nth-child\(\d\))? \{[^}]*\}/g)]
+    .map(([rule]) => rule);
+  const tile = rules.find((rule) => /justify-self/.test(rule));
+  assert.ok(tile, "the destination tile rule");
+  assert.match(tile, /justify-self: stretch;/);
+  assert.match(tile, /min-width: 0;/);
+  for (const rule of rules) assert.doesNotMatch(rule, /min-(?:height|block-size|width): (?!0;)/);
 });

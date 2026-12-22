@@ -11,6 +11,10 @@ const source = readFileSync(new URL("../src/components/command-deck/command-deck
 const code = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
+// The rider wall reads each rider's file and its two smaller steps.
+const launcherTiles = new Proxy({}, {
+  get: (_, route) => ({ source: route, variants: [{ path: route }, { path: route }] }),
+});
 const deferred = () => {
   let resolve;
   const promise = new Promise((done) => { resolve = done; });
@@ -141,7 +145,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
       };
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
       if (name === "@/lib/command-deck-poster") return poster;
-      if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), launcherTile: (url) => url };
+      if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), episodeThumbnail: () => ({}), LAUNCHER_TILE_IMAGES: launcherTiles };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
       if (name === "@/lib/local-history-return") return { readLocalHistoryReturn: () => null, rememberLocalHistoryReturn() {} };
       if (name === "@/lib/command-deck-selection") return {
@@ -522,7 +526,7 @@ function deckPauseRuntime({ hidden = false, reduced = false, economy = false, dr
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
       if (name === "@/lib/command-deck-poster") return poster;
       if (name === "@/lib/release-pending-images.js") return pendingImages;
-      if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), launcherTile: (value) => value };
+      if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), episodeThumbnail: () => ({}), LAUNCHER_TILE_IMAGES: launcherTiles };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
       if (name === "@/components/screening-ended") return { ScreeningEndedBadge() {}, isScreeningEnded: () => false };
       return {};

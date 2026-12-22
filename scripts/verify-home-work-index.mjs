@@ -1,8 +1,49 @@
-// Cold entry, shareable works URL and the rider disclosure use real navigation.
+// Cold entry, shareable works URL and the open rider wall use real navigation.
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 
+// The eight riders stand open: nothing to unfold, one target each, side by side.
+const RIDERS = {
+  saga: "サーガ",
+  realm: "レルム",
+  lore: "ローア",
+  vandal: "ヴァンダール",
+  leddic: "レディック",
+  argenome: "アルゲノム",
+  "over-zeztz": "オーバーゼッツ",
+  cipher: "サイファー",
+};
+async function checkRiders(page) {
+  const wall = page.getByRole("navigation", { name: "ライダーショートカット" });
+  await wall.scrollIntoViewIfNeeded();
+  for (const [id, name] of Object.entries(RIDERS)) {
+    const rider = wall.getByRole("link", { name, exact: true });
+    assert.equal(await rider.getAttribute("href"), `/riders/${id}`);
+    assert.ok(await rider.isVisible(), `${name} is visible without opening anything`);
+  }
+  assert.equal(
+    await wall.getByRole("link", { name: "すべて見る", exact: true }).getAttribute("href"),
+    "/riders",
+  );
+  const faults = await wall.evaluate((nav) => {
+    const boxes = [...nav.querySelectorAll("a")].map((a) => {
+      const x = a.offsetLeft, y = a.offsetTop;
+      return { name: a.textContent, x, y, right: x + a.offsetWidth, bottom: y + a.offsetHeight };
+    });
+    const out = boxes
+      .filter((b) => b.right - b.x < 44 || b.bottom - b.y < 44 || b.right > innerWidth + 1)
+      .map((b) => `${b.name}: target`);
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
+      if (Math.min(a.right, b.right) - Math.max(a.x, b.x) > 0 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 0) out.push(`${a.name} over ${b.name}`);
+    }));
+    return out;
+  });
+  assert.deepEqual(faults, [], "each rider has its own full-size place");
+}
+
 async function checkDirectory(page) {
+  await checkRiders(page);
   const footer = page.locator(".command-deck-footer");
   const rows = await footer.locator("a").evaluateAll((links) => {
     const counts = new Map();
@@ -25,17 +66,7 @@ async function checkDirectory(page) {
   assert.ok(header.targets.every(([w, h]) => w >= 44 && h >= 44));
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  const toggle = page.locator(".home-rider-shelf > summary");
-  const position = () => toggle.evaluate((el) => {
-    const { left, top } = el.getBoundingClientRect();
-    return [Math.round(left + scrollX), Math.round(top + scrollY)];
-  });
-  const closed = await position();
-  await toggle.press("Enter");
-  await page.locator(".home-rider-shelf[open]").waitFor();
-  assert.deepEqual(await position(), closed, "opening riders keeps the summary in place");
-  await toggle.press("Enter");
-  await page.locator(".home-rider-shelf:not([open])").waitFor();
+  await checkRiders(page);
   await page.setViewportSize({ width: 390, height: 844 });
 }
 
@@ -74,33 +105,24 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
         await page.waitForURL("**/?view=works");
         if (javascript) {
           await page.locator('.command-deck-scene-buttons[role="tablist"]').waitFor();
-          const shelf = page.locator(".home-rider-shelf");
-          await shelf.waitFor();
-          assert.equal(await shelf.evaluate((el) => el.open), false);
           await checkDirectory(page);
-          const toggle = shelf.locator("summary");
-          await toggle.press("Space");
-          await page.locator('.home-rider-shelf[open] a[href="/riders/saga"]').waitFor();
-          assert.equal(await shelf.locator("nav a").count(), 8);
           await page.reload({ waitUntil: "domcontentloaded" });
-          await page.locator(".home-rider-shelf[open]").waitFor();
-          const rider = shelf.locator('a[href="/riders/saga"]');
+          await page.locator('.command-deck-scene-buttons[role="tablist"]').waitFor();
+          const rider = page.locator('#command-deck-riders a[href="/riders/saga"]');
           await rider.press("Enter");
           await page.waitForURL("**/riders/saga");
           await page.locator("html:not([data-loading])").waitFor();
           await page.goBack();
           await page.waitForFunction(() =>
-            document.activeElement?.matches('.home-rider-shelf a[href="/riders/saga"]')
+            document.activeElement?.matches('#command-deck-riders a[href="/riders/saga"]')
           );
-          await toggle.press("Enter");
-          await page.locator(".home-rider-shelf:not([open])").waitFor();
           await page.goBack();
           await page.locator(".cine-stage").waitFor();
           await page.goForward();
           await page.locator(".command-deck").waitFor();
           assert.equal(await page.locator(".cine-stage").count(), 0);
         } else {
-          for (const path of ["/world", "/dream-chapter", "/final-stage"]) {
+          for (const path of ["/world", "/dream-chapter", "/final-stage", "/riders/saga"]) {
             assert.ok(
               await page.locator(`a[href="${path}"]:visible`).count(),
               `no-script door ${path}`,
@@ -113,7 +135,7 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
         console.log(
           engine,
           javascript
-            ? "early keyboard entry, shelf, reload and history passed"
+            ? "early keyboard entry, riders, reload and history passed"
             : "scriptless entry to Dream passed",
         );
       } finally {
