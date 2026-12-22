@@ -17,7 +17,6 @@ import {
   ArrowUpRight,
   BookOpen,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Images,
@@ -40,7 +39,7 @@ import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussi
 import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
 import { OPENING_LOGO_FIRST } from "@/lib/opening-logo";
 import { LATEST_PUBLISHED_EPISODE } from "@/lib/episode-route-meta";
-import { launcherTile, posterImage } from "@/lib/thumbnail-images";
+import { episodeThumbnail, LAUNCHER_TILE_IMAGES, posterImage } from "@/lib/thumbnail-images";
 import { rexonanceImage } from "@/lib/rexonance-images";
 import { useLoadGate } from "@/components/shared-navigation-context";
 import { useRouter } from "@tanstack/react-router";
@@ -179,6 +178,8 @@ const SCENES = [
   },
 ] as const;
 
+// The line of time stands one print over each point. The middle one is the
+// form that woke in the Azato incident (world-map-data.ts, ERA 04).
 const CHRONO_NODES = [
   {
     phase: "PHASE 01 · 本編一年前",
@@ -186,6 +187,14 @@ const CHRONO_NODES = [
     sub: "CASE 0–6『Resist Despair.』",
     href: "/dream-chapter#dream-case-6",
     tone: "#beb7f7",
+    print: {
+      src: "/dream-chapter-poster-05-768.webp",
+      srcSet:
+        "/work-posters/dream-1-384.webp 384w, /dream-chapter-poster-05-768.webp 768w, /dream-chapter-poster-05-1088.webp 1088w",
+      sizes: "(max-width: 759px) 116px, min(20.2vw, 390px)",
+      width: 1448,
+      height: 1086,
+    },
   },
   {
     phase: "PHASE 02 · 本編前夜",
@@ -193,6 +202,13 @@ const CHRONO_NODES = [
     sub: "碧栄壊滅と偽りの討伐令の起点",
     href: "/world#wa-person-azato",
     tone: "#edcf99",
+    print: {
+      src: "/record-art/saga-vinculum-480.webp",
+      srcSet: "/record-art/saga-vinculum-480.webp 480w, /record-art/saga-vinculum-960.webp 960w",
+      sizes: "(max-width: 759px) 96px, min(16.4vw, 320px)",
+      width: 480,
+      height: 720,
+    },
   },
   {
     phase: "PHASE 03 · 本編開幕〜第七話",
@@ -200,6 +216,13 @@ const CHRONO_NODES = [
     sub: "英国支部防衛戦から南極の地下要塞へ",
     href: LATEST_PUBLISHED_EPISODE.href,
     tone: "#74d9ec",
+    print: {
+      src: LATEST_PUBLISHED_EPISODE.src,
+      ...episodeThumbnail(LATEST_PUBLISHED_EPISODE.src, "hero"),
+      sizes: "(max-width: 759px) 76vw, min(46vw, 900px)",
+      width: 1536,
+      height: 1024,
+    },
   },
 ] as const;
 
@@ -221,18 +244,39 @@ const RIDERS = [
   ["cipher", "サイファー"],
 ] as const;
 
+// Three rooms in order of size: the lab with the same rider in three forms,
+// then the map and the gallery, each on a print shown whole.
+const LAB_FORMS = ["saga-rexonance", "saga-rexonance-max", "saga-rexonance-ultra"].map(
+  (form, index) => ({
+    src: `/record-art/${form}-20261221-480.webp`,
+    srcSet: `/archive-media/thumbs/${form}-20261221.webp 240w, /record-art/${form}-20261221-480.webp 480w, /record-art/${form}-20261221-960.webp 960w`,
+    sizes: index
+      ? "(max-width: 759px) 31vw, min(18vw, 350px)"
+      : "(max-width: 759px) 61vw, min(36vw, 700px)",
+  }),
+);
 const DECK_DESTINATIONS = [
   {
     to: "/transformation-lab",
     label: "変身・フォーム研究室",
-    art: "/archive-media/thumbs/saga-rexonance-20261221.webp",
+    prints: LAB_FORMS,
   },
   {
     to: "/world-map",
     label: "世界関係図",
-    art: "/episode-01-hide-and-seek-delivery-600.webp",
+    prints: [{ ...posterImage("/poster-card-16.jpeg") }],
   },
-  { to: "/gallery", label: "ギャラリー", art: "/gallery/g03-288.webp" },
+  {
+    to: "/gallery",
+    label: "ギャラリー",
+    prints: [
+      {
+        src: "/gallery/g03-480.webp",
+        srcSet: "/gallery/g03-288.webp 288w, /gallery/g03-480.webp 480w, /gallery/g03-900.webp 900w",
+        sizes: "(max-width: 759px) 44vw, min(39vw, 760px)",
+      },
+    ],
+  },
 ] as const;
 
 type Renderer = ReturnType<
@@ -611,8 +655,6 @@ function DeckWorldEntry({
   );
 }
 
-const RIDER_SHELF_KEY = "dw-home-rider-shelf";
-
 // The title and the dashboard replace each other on "/". A switch made from
 // the keyboard (the title's 作品を選ぶ, the deck's オープニング) removes the
 // focused control with its view, so the arriving view takes focus instead of
@@ -634,75 +676,43 @@ function takeKeyboardViewSwitch(view: "title" | "dashboard") {
   }
 }
 
-/** Preserve the rider shelf on a dossier round trip within the same tab. */
-function RiderShelf({ children }: { children: ReactNode }) {
+/** The eight riders. A dossier opened from the keyboard gives focus back to
+ * its rider on return within the same tab. */
+function RiderWall({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const shelf = useRef<HTMLDetailsElement>(null);
-  // Reopen before the first paint, so the shelf doesn't paint closed and then
-  // push the page down (and Back's scroll restore lands on the full layout).
-  useLayoutEffect(() => {
-    const element = shelf.current;
-    if (!element) return;
-    try {
-      if (window.sessionStorage.getItem(RIDER_SHELF_KEY) === "open") element.open = true;
-    } catch { /* Native disclosure also works with storage disabled. */ }
-  }, []);
+  const wall = useRef<HTMLElement>(null);
   useEffect(() => {
-    const element = shelf.current;
+    const element = wall.current;
     if (!element) return;
     const restoreOrigin = () => {
       const previous = readLocalHistoryReturn()?.value;
       if (!previous) return;
       const origin = [...element.querySelectorAll("a")].find((a) => a.pathname === previous);
       if (origin) {
-        element.open = true;
         origin.focus({ preventScroll: true });
         rememberLocalHistoryReturn({ value: "" });
       }
     };
     restoreOrigin();
-    // Back can cancel a pending dossier before React unmounts this shelf.
-    const stopRestore = router.subscribe("onResolved", ({ toLocation }) => {
+    // Back can cancel a pending dossier before React unmounts this wall.
+    return router.subscribe("onResolved", ({ toLocation }) => {
       if (toLocation.pathname === "/") restoreOrigin();
     });
-    const remember = () => {
-      try {
-        window.sessionStorage.setItem(RIDER_SHELF_KEY, element.open ? "open" : "closed");
-      } catch { /* Storage is optional. */ }
-    };
-    element.addEventListener("toggle", remember);
-    // Native toggle events are queued. Capture the final value even if the
-    // reader follows a portrait or reloads immediately after expanding it.
-    window.addEventListener("pagehide", remember);
-    return () => {
-      remember();
-      stopRestore();
-      element.removeEventListener("toggle", remember);
-      window.removeEventListener("pagehide", remember);
-    };
   }, [router]);
   return (
-    <details
-      className="home-rider-shelf"
-      ref={shelf}
+    <section
+      ref={wall}
+      className="command-deck-riders"
+      id="command-deck-riders"
+      aria-labelledby="command-deck-riders-title"
       onClickCapture={(event) => {
         if (event.detail || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
         if (link) rememberLocalHistoryReturn({ value: link.pathname });
       }}
     >
-      <summary>
-        <span className="home-rider-samples" aria-hidden="true">
-          {RIDERS.slice(0, 3).map(([id]) => (
-            <img key={id} src={launcherTile(`/riders/${id}`)} width="40" height="40" alt="" loading="lazy" />
-          ))}
-        </span>
-        <strong>ライダーを選ぶ</strong>
-        <span className="home-rider-count">{RIDERS.length}人</span>
-        <ChevronDown size={18} aria-hidden="true" />
-      </summary>
       {children}
-    </details>
+    </section>
   );
 }
 
@@ -1463,10 +1473,12 @@ export function CommandDeck({
         </section>
 
         <nav className="command-deck-chrono-rail" aria-label="正史時系列ガイド">
-          <div className="command-deck-chrono-head">
-            <BookOpen size={15} aria-hidden="true" />
-            <span>CHRONOLOGY GUIDE ／ 正史時系列で辿る</span>
-          </div>
+          <h2 className="command-deck-chrono-head">
+            <span>
+              CHRONOLOGY GUIDE<span className="command-deck-sr"> ／ </span>
+            </span>
+            <strong>正史時系列で辿る</strong>
+          </h2>
           <ol className="command-deck-chrono-steps">
             {CHRONO_NODES.map((node) => (
               <li key={node.href} style={{ "--chrono-tone": node.tone } as CSSProperties}>
@@ -1474,103 +1486,41 @@ export function CommandDeck({
                   <small>{node.phase}</small>
                   <strong>{node.title}</strong>
                   <span>{node.sub}</span>
+                  <img {...node.print} alt="" loading="lazy" decoding="async" />
                 </DeckLink>
               </li>
             ))}
           </ol>
         </nav>
 
-        <div className="home-directory" data-ring-chain={interactive ? undefined : "off"}>
-        {/* The amber pulley-and-thread chain lifts the heading, then each
-            card in turn (ring-motion.js, DESIGN.md section 10; 2026-11-23). */}
-        <section className="command-deck-discover" aria-labelledby="command-deck-discover-title">
-          <h2 id="command-deck-discover-title">展示・資料</h2>
-          <div className="command-deck-destinations" data-ring-open="">
-            {DECK_DESTINATIONS.map(({ to, label, art }) => (
-              <DeckLink
-                key={to}
-                href={to}
-                className={to === "/gallery" ? "command-deck-gallery-link" : undefined}
-              >
-                <img src={art} alt="" loading="lazy" decoding="async" />
-                <span>
-                  {label}
-                  <ArrowUpRight size={19} aria-hidden="true" />
-                </span>
-                {to === "/gallery" && (
-                  <div ref={htmlHost} className="command-deck-html-projection" aria-hidden="true" />
-                )}
-              </DeckLink>
-            ))}
-          </div>
-        </section>
-
-        <nav className="command-deck-footer" aria-label="資料を探す">
-          <DeckLink href="/world#cast-roster">
-            <UsersRound size={18} aria-hidden="true" />
-            人物一覧
-          </DeckLink>
-          <DeckLink href="/gallery-tours">
-            <Images size={18} aria-hidden="true" />
-            展示ツアー
-          </DeckLink>
-          <DeckLink href="/library">
-            <BookOpen size={18} aria-hidden="true" />
-            ライブラリ
-          </DeckLink>
-          <DeckLink href="/search">
-            <Search size={18} aria-hidden="true" />
-            全文検索
-          </DeckLink>
-        </nav>
-
-        <RiderShelf>
-        <section
-          className="command-deck-riders"
-          id="command-deck-riders"
-          aria-labelledby="command-deck-riders-title"
-        >
-          {/* The ring system: the eight riders stand on one orbit and the
-              section's own heading sits at its centre, so the ring itself
-              says "these eight belong together" without a caption. */}
-          <header className="command-deck-rider-core">
-            <h2 id="command-deck-riders-title">ライダー</h2>
-            <DeckLink href="/riders">
-              すべて見る
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </DeckLink>
-          </header>
-          <nav
-            aria-label="ライダーショートカット"
-            className="ring-orbit ring-enter ring-orbit-keep command-deck-rider-orbit"
-            style={{ "--ring-n": RIDERS.length } as CSSProperties}
-          >
-            <span className="ring-orbit-track" aria-hidden="true" />
-            {/* The pre-rendered glass rings (four layers, each turning at its
-                own speed). The band lies on the orbit itself, behind the riders. */}
-            <span className="ring-glass ring-glass-hero ring-bounce" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            {RIDERS.map(([id, name], index) => (
-              <div
-                className="ring-orbit-item"
-                style={{ "--ring-i": index } as CSSProperties}
-                key={id}
-              >
-                <DeckLink href={`/riders/${id}`} aria-label={name} className="command-deck-rider">
-                  <span className="command-deck-rider-portrait ring-frame ring-frame-glass">
-                    <img
-                      src={launcherTile(`/riders/${id}`)}
-                      alt=""
-                      width="240"
-                      height="300"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </span>
+        {/* One wall of eight: サーガ takes four places of twelve, the other
+            seven and すべて見る one each, so the module fills on any screen. */}
+        <RiderWall>
+          <h2 id="command-deck-riders-title">ライダーを選ぶ</h2>
+          <nav aria-label="ライダーショートカット" className="command-deck-rider-wall">
+            {RIDERS.map(([id, name]) => {
+              const { source, variants } = LAUNCHER_TILE_IMAGES[`/riders/${id}`];
+              return (
+                <DeckLink
+                  key={id}
+                  href={`/riders/${id}`}
+                  aria-label={name}
+                  className="command-deck-rider"
+                >
+                  <img
+                    src={variants[1].path}
+                    srcSet={`${variants[0].path} 240w, ${variants[1].path} 400w, ${source} 720w`}
+                    sizes={
+                      id === "saga"
+                        ? "(max-width: 759px) 47vw, min(31vw, 600px)"
+                        : "(max-width: 759px) 24vw, min(16vw, 300px)"
+                    }
+                    alt=""
+                    width="240"
+                    height="320"
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <strong>
                     {id === "over-zeztz" ? (
                       <>
@@ -1589,11 +1539,66 @@ export function CommandDeck({
                     )}
                   </strong>
                 </DeckLink>
-              </div>
-            ))}
+              );
+            })}
+            <DeckLink href="/riders" className="command-deck-rider-all">
+              <span>すべて見る</span>
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </DeckLink>
           </nav>
-        </section>
-        </RiderShelf>
+        </RiderWall>
+
+        <div className="home-directory" data-ring-chain={interactive ? undefined : "off"}>
+          {/* The amber pulley-and-thread chain lifts the heading, then each
+              card in turn (ring-motion.js, DESIGN.md section 10; 2026-11-23). */}
+          <section className="command-deck-discover" aria-labelledby="command-deck-discover-title">
+            <h2 id="command-deck-discover-title">展示・資料</h2>
+            <div className="command-deck-destinations" data-ring-open="">
+              {DECK_DESTINATIONS.map(({ to, label, prints }) => (
+                <DeckLink
+                  key={to}
+                  href={to}
+                  className={
+                    to === "/gallery"
+                      ? "command-deck-gallery-link"
+                      : to === "/transformation-lab"
+                        ? "command-deck-lab-link"
+                        : undefined
+                  }
+                >
+                  {prints.map((print) => (
+                    <img key={print.src} {...print} alt="" loading="lazy" decoding="async" />
+                  ))}
+                  <span>
+                    {label}
+                    <ArrowUpRight size={20} aria-hidden="true" />
+                  </span>
+                  {to === "/gallery" && (
+                    <div ref={htmlHost} className="command-deck-html-projection" aria-hidden="true" />
+                  )}
+                </DeckLink>
+              ))}
+            </div>
+          </section>
+
+          <nav className="command-deck-footer" aria-label="資料を探す">
+            <DeckLink href="/world#cast-roster">
+              <UsersRound size={18} aria-hidden="true" />
+              人物一覧
+            </DeckLink>
+            <DeckLink href="/gallery-tours">
+              <Images size={18} aria-hidden="true" />
+              展示ツアー
+            </DeckLink>
+            <DeckLink href="/library">
+              <BookOpen size={18} aria-hidden="true" />
+              ライブラリ
+            </DeckLink>
+            <DeckLink href="/search">
+              <Search size={18} aria-hidden="true" />
+              全文検索
+            </DeckLink>
+          </nav>
         </div>
       </main>
     </div>
