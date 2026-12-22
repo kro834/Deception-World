@@ -18,7 +18,10 @@
  *  - the lock: when a group's last plate lands, a small ring and a spark
  *    burst at the plate, a short camera kick; the seal's closing ring; the
  *    light's one impact glow (at most one large glow a second; never red,
- *    never full-screen white) and its afterglow of rising embers;
+ *    never full-screen white) and its afterglow of rising embers. The fire
+ *    over the undersuit is that second's light: a plate locking within a
+ *    second of it keeps its ring, sparks and kick, without the glow, and
+ *    its seams cool as the plates fill in rather than after the impact;
  *  - a restrained camera: a slow push in over the build and a few pixels of
  *    damped shake on each lock, applied to the scene's own layers.
  *
@@ -534,6 +537,7 @@ export function mountMetaUnitasBoost(
   const effects: Effect[] = [];
   let lastBig = -Infinity;
   let lastGlow = -Infinity;
+  let fireAt = -1e9;
   let afterglowAt = -Infinity;
   let afterglowTone: Tone = GOLD;
 
@@ -831,6 +835,9 @@ export function mountMetaUnitasBoost(
     const drawable = live || preRoll;
     show(drawable);
 
+    // The engine's fire rises from here and is out within half a second: one
+    // flash. A lock glow on the chest in the same second would be a second.
+    if (live && lastP >= 0 && lastP < B.motes[0] && p >= B.motes[0]) fireAt = now;
     // Forward crossings fire the timed effects (a jump does not).
     if (live && lastP >= 0 && p > lastP && p - lastP < 0.08) {
       for (let g = 0; g < groups.length; g += 1) {
@@ -839,7 +846,7 @@ export function mountMetaUnitasBoost(
           const group = groups[g];
           const x = toX(group.ax);
           const y = toY(group.ay);
-          const glow = now - lastGlow > 240;
+          const glow = now - lastGlow > 240 && now - fireAt >= 1000;
           if (glow) lastGlow = now;
           effects.push({ x, y, at: now, kind: "lock", glow });
           burst(x, y, budget.sparks, 260, 0.55, (k) => (k % 3 === 0 ? 2 : k % 3 === 1 ? 1 : 0));
@@ -1062,7 +1069,10 @@ export function mountMetaUnitasBoost(
     bc.globalAlpha = 1;
 
     if (live) {
-      // The construction scan and the afterglow on the seams.
+      // The construction scan and the afterglow on the seams. The impact's
+      // punch brings the lit chest forward and lets it go: with the seams at
+      // full light on top, that swing counts as the fire's second flash.
+      const hush = 0.75 * (1 - span(now, fireAt + 1000, fireAt + 1400));
       for (let g = 0; g < groups.length; g += 1) {
         const [a, lock] = windows[g];
         if (p < a - 0.01 || p > lock + 0.04) continue;
@@ -1112,12 +1122,20 @@ export function mountMetaUnitasBoost(
             fctx,
             groups[g],
             easeOut(Math.min(1, s * 1.2)),
-            0.55 + 0.45 * s,
+            (0.55 + 0.45 * s) * (1 - hush * smooth(span(s, 0.65, 0.95))),
             true,
             TEAL,
             lilac ? LILAC : ORANGE,
           );
-        else drawSeams(fctx, groups[g], 1, 1 - span(p, lock, lock + 0.04), false, ORANGE, GOLD);
+        else drawSeams(
+            fctx,
+            groups[g],
+            1,
+            (1 - span(p, lock, lock + 0.04)) * (1 - hush),
+            false,
+            ORANGE,
+            GOLD,
+          );
         drawShards(fctx, groups[g], g, p, lilac);
       }
       // The seal: two rings closing on the core.
