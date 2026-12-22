@@ -103,15 +103,16 @@ function balancedLabel(title: string, perLine: number) {
   return best;
 }
 
-/** Wrap at the name seams. A 中黒 may hang past the line's end. Only a word
- * with no seam of its own, wider than the line, is split. */
+/** Wrap at the name seams. A 中黒 hangs past the line's end only where its word
+ * fills the line by itself. Only a word with no seam of its own, wider than
+ * the line, is split. */
 function wrappedLabel(title: string, perLine: number) {
-  const fits = (text: string) => labelMeasure(text.replace(/[・\s]+$/u, "")) <= perLine;
+  const whole = (word: string) => labelMeasure(word.replace(/[・\s]+$/u, "")) <= perLine;
   const lines: string[] = [];
   let line = "";
   for (const word of labelWords(title)) {
-    for (const part of fits(word) ? [word] : Array.from(word)) {
-      if (line && !fits(line + part)) {
+    for (const part of whole(word) ? [word] : Array.from(word)) {
+      if (line && labelMeasure(line + part) > perLine) {
         lines.push(line);
         line = "";
       }

@@ -647,9 +647,9 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
 .wm-neighbor-pages button {
   min-inline-size: 44px;
   padding: 0 0 3px;
-  border: 1px solid rgb(164 226 243 / 42%);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 24%, rgb(122 232 255 / 22%), rgb(8 20 33 / 92%) 72%);
+  border: 1px solid rgb(166 196 212 / 20%);
+  border-radius: 8px;
+  background: #0e1925;
   color: #f0fbff;
   font-size: 24px;
   line-height: 1;
@@ -680,9 +680,6 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
   gap: 7px;
   flex: 1 1 auto;
   padding: 4px 12px;
-  border: 1px solid rgb(198 222 240 / 18%);
-  border-radius: 999px;
-  background: rgb(138 193 222 / 7%);
   color: #e8f3fa;
   font-size: 12.5px;
   font-weight: 600;
@@ -690,9 +687,9 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
 }
 
 .wm-page .wm-neighbor-groups > button[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--wm-kind) 72%, transparent);
-  background: color-mix(in srgb, var(--wm-kind) 15%, #0a1624);
-  color: #ffffff;
+  border-color: var(--wm-kind);
+  background: #20313d;
+  color: #fff4dd;
 }
 
 .wm-neighbor-groups > button > i {
@@ -2626,7 +2623,13 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
   width: 44px;
   min-height: 44px;
   padding: 0;
-  border-radius: 12px;
+  border-radius: 8px;
+}
+
+/* The era keys' flat face and hairline. */
+.wm-page .wm-index-grid > button[data-scene]:not([aria-pressed="true"]) {
+  background: #0e1925;
+  box-shadow: inset 0 0 0 1px rgb(166 196 212 / 20%);
 }
 
 .wm-page .wm-index-grid > button[data-scene] > span {
@@ -2692,7 +2695,7 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
     column-gap: 6px;
     min-height: 44px;
     padding: 4px 11px 4px 7px;
-    border-radius: 999px;
+    border-radius: 8px;
   }
 
   .wm-page .wm-index-group:not([data-kind=""]) .wm-index-grid > button:not([data-scene]) > span {
@@ -2716,7 +2719,6 @@ html:not([data-mode="world"]) .wm-page .wm-canvas svg,
 
   .wm-page .wm-index-group[data-kind]:not([data-kind=""])[data-kind="form"] .wm-index-grid > button {
     padding-right: 6px;
-    border-radius: 23px;
   }
 
   .wm-page .wm-index-group[data-kind]:not([data-kind=""])[data-kind="form"] .wm-index-grid > button > span {
@@ -4043,7 +4045,7 @@ html[data-world-effects="economy"]
     padding-block: clamp(16px, 2.2vw, 30px) 14px;
   }
 
-  #world-map-main .wm-intro h1 {
+  #world-map-main .wm-title {
     letter-spacing: 0.035em;
     line-height: 1.12;
   }
@@ -4181,6 +4183,14 @@ html[data-world-effects="economy"]
     grid-template:
       "search views" auto
       "filters eras" auto / minmax(320px, 29fr) minmax(0, 71fr);
+  }
+
+  /* Six kinds do not fit one line of this column. They stand in two, level
+     with the two lines of eras beside them. */
+  #world-map-main .wm-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-self: start;
+    padding-block: 2px;
   }
 
   #world-map-main .wm-display-mode {
