@@ -227,6 +227,11 @@ test("the build-up: the reactor draws the fire in, the charred armour cracks, MA
   // (The shader keeps the same beats.)
   assert.ok(MAX_FIRE_FRAGMENT.includes(`u < ${B.burst} ? smoothstep(${B.draw[0]}, ${B.draw[1]}, u)`));
   assert.ok(MAX_FIRE_FRAGMENT.includes(`(u - ${B.burst}) / 0.17`));
+  // The flames are the figure's size, not its painting's: a frame a quarter
+  // wider would send them flat against the top of their sheet.
+  assert.ok(MAX_FIRE_FRAGMENT.includes("const float TALL = 1040.0 / 571.0;"));
+  assert.ok(MAX_FIRE_FRAGMENT.includes("float wide = TALL / shape.w;"));
+  assert.equal(MAX_FIRE_FRAGMENT.match(/shape\.w/g).length, 1);
   // The cracks run from the reactor outward, in armour already charred.
   assert.ok(B.cracks[0] >= B.front[1] && B.cracks[1] <= B.burst);
   assert.equal(maxBlastCracks(B.cracks[0], 0), 0);
