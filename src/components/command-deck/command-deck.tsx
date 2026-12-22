@@ -959,7 +959,8 @@ export function CommandDeck({
       }
       // The pictures below build themselves as the reader scrolls. Until this
       // arrives, and wherever it cannot run, they stand as they were served.
-      if (!economy && !assemblyRequested) {
+      // Forced colours ask for a plain page: there they simply stand too.
+      if (!economy && !assemblyRequested && !window.matchMedia("(forced-colors: active)").matches) {
         assemblyRequested = true;
         void loadDeckAssembly().then(({ mountCommandDeckAssembly }) => {
           if (disposed || motion.matches) {

@@ -75,6 +75,13 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
     assert.equal(finished.hidden, 0);
     await plain.context.close();
 
+    const forced = await open(browser, views[3], { forcedColors: "active" });
+    await forced.page.waitForTimeout(1500);
+    if (await forced.page.evaluate(() => matchMedia("(forced-colors: active)").matches)) {
+      assert.equal((await state(forced.page)).canvas, false, "forced colours keep the finished page");
+    }
+    await forced.context.close();
+
     const economy = await open(browser, views[3], {}, () => {
       new MutationObserver((_, own) => {
         if (!document.documentElement) return;
