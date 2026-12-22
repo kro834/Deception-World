@@ -241,7 +241,17 @@ async function returnToTheFoot(page, path, next) {
         if (!main) return null;
         let end = main.offsetHeight - scrollY;
         for (let box = main; box; box = box.offsetParent) end += box.offsetTop;
-        return { end: Math.round(end), title: main.querySelector("h1")?.textContent };
+        const now = { end: Math.round(end), title: main.querySelector("h1")?.textContent };
+        // What stands where, so that a miss on another machine names its cause.
+        now.state = {
+          y: scrollY,
+          main: main.offsetHeight,
+          held: document.documentElement.style.minHeight,
+          faces: [...document.fonts].filter((face) => face.status === "loaded").length,
+        };
+        now.parts = [...main.querySelectorAll("*")].map((node) =>
+          [`${node.localName}.${String(node.getAttribute("class")).slice(0, 40)}`, node.offsetHeight ?? 0]);
+        return now;
       };
     });
   await install();
@@ -257,15 +267,43 @@ async function returnToTheFoot(page, path, next) {
     }
     return page.evaluate(() => window.__foot());
   };
-  const left = await rest(true);
-  const near = (now, how) =>
-    assert.ok(Math.abs(now.end - left.end) <= 4, `${path}: left with its end at ${left.end}, ${how} at ${now.end}`);
+  // A face can come in between the reading at rest and the way out, and the page
+  // is then left a line taller. What the reader leaves is what counts: read at
+  // the press, and in every frame until the address changes.
+  const leaving = () =>
+    page.evaluate((path) => {
+      window.__left = {};
+      addEventListener("click", () => (window.__left.press = window.__left.away = window.__foot()), { capture: true, once: true });
+      const watch = () => {
+        if (location.pathname !== path) return;
+        if (window.__left.press) window.__left.away = window.__foot() ?? window.__left.away;
+        requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    }, path);
+  const rested = await rest(true);
+  let left = rested;
+  await leaving();
+  const near = (now, how) => {
+    const moved = now.parts.flatMap(([name, height], i) =>
+      left.parts[i]?.[0] === name && left.parts[i][1] !== height ? [`${name} ${left.parts[i][1]}>${height}`] : []);
+    assert.ok(Math.abs(now.end - left.end) <= 4,
+      `${path}: left with its end at ${left.end}, ${how} at ${now.end} ` +
+      JSON.stringify({ rested: [rested.end, rested.state], left: left.state, now: now.state, parts: [left.parts.length, now.parts.length], moved: moved.slice(0, 24) }));
+  };
   // A raw press on the part of the card that shows: locator.click() would scroll the page first.
   const card = await page.locator(`main a[href="${next}"]:visible`).last().boundingBox();
   await page.mouse.click(card.x + card.width / 2, card.y + card.height - 40);
   await page.waitForURL(`**${next}`);
   await quiet(page);
   await page.waitForFunction((title) => window.__foot()?.title !== title, left.title);
+  const { press, away } = await page.evaluate(() => window.__left);
+  assert.ok(press && away, `${path}: the way out was read`);
+  // Only what the page itself grew by may move it under the reader.
+  for (const now of [press, away])
+    assert.ok(Math.abs(now.state.y - rested.state.y) <= Math.abs(now.state.main - rested.state.main) + 4,
+      `${path}: the page stays where the reader is until it goes: ${JSON.stringify([rested.state, now.state])}`);
+  left = away;
   await page.evaluate((title) => {
     // As the first two frames painted it: read inside the frame, after the
     // page's own correction (an observer made later reports later). A frame
