@@ -37,6 +37,9 @@ const scrollTo = async (page, top) => {
   await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
   await settle(page);
 };
+// The comments' last row (62 px) comes in after the load, on a slow machine
+// more than two seconds after: a page's height is read once it stands.
+const comments = (page) => page.locator(".discussion-picture-index").waitFor();
 const deck = (page) => page.locator('.command-deck-scene-buttons[role="tablist"]').waitFor();
 
 async function open(browser, [width, height], options = {}, init) {
@@ -79,6 +82,7 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
   try {
     // The page without the layer: reduced motion never asks for it.
     const plain = await open(browser, views[3], { reducedMotion: "reduce" });
+    await comments(plain.page);
     await plain.page.waitForTimeout(1500);
     const finished = await state(plain.page);
     assert.equal(finished.canvas, false, "reduced motion keeps the finished page");
@@ -108,6 +112,7 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
     for (const view of views) {
       const name = `${engine} ${view.join("x")}`;
       const { context, page, errors } = await open(browser, view);
+      await comments(page);
       await page.waitForTimeout(2500);
       const top = await state(page);
       if (!top.canvas) {
