@@ -2,12 +2,12 @@
 
    Owner: 「サイトデザインはスクロールで組み上がる方式に、WebGLなどを使って仕上げて」.
    The chapters' titles, the two large figures and the P14 picture are built
-   as the suit is: kite-cut plates like the ones on its knees and skirt, a
-   gem in a bevelled gold rim, come up out of depth one after the other, each
-   at its own place, and seat into the very glyphs the page prints. A thin
-   line of nanite light runs along each joint and goes out; the same light
-   runs into the tables' rules. Then the real DOM stands there and nothing is
-   drawn.
+   as the suit is: dark lacquered plates with a thin gold edge, long shoulder
+   feathers, narrow thigh plates and small joints, come up out of depth group
+   by group, each at its own place, and seat into the very glyphs the page
+   prints; the suit's gem closes a group. A thin line of nanite light runs
+   along each joint and goes out; the same light runs into the tables' rules.
+   Then the real DOM stands there and nothing is drawn.
 
    - One canvas and one context for every chapter. The canvas lives in the
      document, not on the screen: each frame seats it over the viewport and
@@ -53,7 +53,7 @@ const LAST = 0.84;
  * words come up over it in what is left. */
 const PRINTED = 0.94;
 /** Plates, sparks and rails, in floats a vertex. */
-const PLATE_STRIDE = 14;
+const PLATE_STRIDE = 16;
 const SPARK_STRIDE = 6;
 const RAIL_STRIDE = 6;
 
@@ -78,8 +78,6 @@ type Piece = {
   /** The opacity last written to the element (-1: none). */
   written: number;
   shown: number;
-  /** The width of its plates. */
-  kite: number;
   plates: WebGLBuffer | null;
   plateCount: number;
   sparks: WebGLBuffer | null;
@@ -98,37 +96,46 @@ const PLATE_VERTEX = `
 precision highp float;
 attribute vec4 aSeat;
 attribute vec4 aFace;
-attribute vec2 aHeart;
+attribute vec4 aHeart;
 attribute vec4 aRand;
 uniform vec4 uRect;
 uniform vec2 uCanvas;
-uniform vec2 uKite;
-uniform float uRim;
 uniform float uP;
 varying vec4 vUv;
 varying vec3 vNormal;
-varying vec3 vCut;
+varying vec3 vGrain;
+varying vec3 vPlace;
+varying vec4 vCut;
 varying vec4 vState;
 void main() {
   float start = aRand.x * ${(LAST - FLIGHT).toFixed(3)};
   float t = clamp((uP - start) / ${FLIGHT.toFixed(3)}, 0.0, 1.0);
   float q = 1.0 - t;
   float far = q * q;
-  // It turns about an axis in its own plane, never far enough to show its back.
-  float angle = (0.55 + aRand.y * 0.6) * far * (aRand.z > 0.5 ? 1.0 : -1.0);
-  vec3 axis = vec3(cos(aRand.w * 6.2832), sin(aRand.w * 6.2832), 0.0);
+  // It turns about its own length, as a feather of the suit does, never far
+  // enough to show its back.
+  float angle = (0.62 + aRand.y * 0.62) * far * (aRand.w > 0.5 ? 1.0 : -1.0);
+  float lean = (aRand.w - 0.5) * 0.9;
+  vec2 along = aHeart.zw;
+  vec3 axis = normalize(vec3(along * cos(lean) + vec2(-along.y, along.x) * sin(lean), 0.0));
   float c = cos(angle);
   float s = sin(angle);
   float body = 1.0 - smoothstep(0.84, 1.0, t);
-  vec3 local = vec3(aSeat.xy - aHeart, aSeat.z * body);
+  vec3 local = vec3(aSeat.xy - aHeart.xy, aSeat.z * body);
   vec3 turned = local * c + cross(axis, local) * s + axis * dot(axis, local) * (1.0 - c);
   vec3 normal = aFace.xyz * c + cross(axis, aFace.xyz) * s + axis * dot(axis, aFace.xyz) * (1.0 - c);
+  vec3 grain = vec3(along, 0.0);
+  grain = grain * c + cross(axis, grain) * s + axis * dot(axis, grain) * (1.0 - c);
   float z = turned.z - 1050.0 * far + 9.0 * sin(3.14159 * smoothstep(0.7, 1.0, t));
   float scale = ${FOCAL.toFixed(1)} / (${FOCAL.toFixed(1)} - z);
-  vec2 at = uRect.xy + aHeart + vec2(0.0, 22.0) * far + turned.xy * scale;
-  vUv = vec4(aSeat.xy / uRect.zw, (aSeat.xy - aHeart) / uKite);
+  vec2 at = uRect.xy + aHeart.xy + vec2(0.0, 22.0) * far + turned.xy * scale;
+  vec2 flat_ = aSeat.xy - aHeart.xy;
+  vUv = vec4(aSeat.xy / uRect.zw, dot(flat_, along), dot(flat_, vec2(-along.y, along.x)));
   vNormal = normal;
-  vCut = vec3(aFace.w, aSeat.w, uRim);
+  vGrain = grain;
+  // Lit from one side: a lamp up and to the left of the print.
+  vPlace = vec3(uRect.zw * vec2(-0.1, -0.35) - (aHeart.xy + turned.xy), uRect.w * 0.9 + 120.0 - turned.z);
+  vCut = vec4(aFace.w, aSeat.w, aRand.z, aRand.y);
   float after = clamp((uP - start - ${FLIGHT.toFixed(3)}) / ${(1 - LAST).toFixed(3)}, 0.0, 1.0);
   vState = vec4(
     smoothstep(0.8, 1.0, t),
@@ -136,52 +143,61 @@ void main() {
     smoothstep(0.74, 0.96, t) * (1.0 - after) * (1.0 - after),
     t
   );
-  gl_Position = vec4(at.x / uCanvas.x * 2.0 - 1.0, 1.0 - at.y / uCanvas.y * 2.0, clamp(-z / 2400.0, -0.9, 0.9), t > 0.0 ? 1.0 : 0.0);
+  gl_Position = vec4(at.x / uCanvas.x * 2.0 - 1.0, 1.0 - at.y / uCanvas.y * 2.0, clamp(-z / 2400.0 - (aFace.w > 2.5 ? 0.002 : 0.0), -0.9, 0.9), t > 0.0 ? 1.0 : 0.0);
 }`;
 
-/* The gem on the suit's knees and skirt: a lozenge in a broad copper-gold rim,
-   cut in eight facets round a white-pink star, blue out to the setting. As
-   the plate seats, its print comes up through it and the rim closes into the
-   joint. */
+/* The suit's own make. A plate is deep violet and blue lacquer over brushed
+   relief, a step cut inside its thin gold edge, on a dark bronze wall; the
+   lamp's streak crosses its grain as it turns. A gem is a lozenge cut in
+   facets round a low star. Both stay a third under the art's own light: the
+   print is the star. As a plate seats, its print comes up through it and the
+   edge closes into the joint. */
 const PLATE_FRAGMENT = `
 precision mediump float;
 uniform sampler2D uPrint;
+uniform mediump float uJoint;
 varying vec4 vUv;
 varying vec3 vNormal;
-varying vec3 vCut;
+varying vec3 vGrain;
+varying vec3 vPlace;
+varying vec4 vCut;
 varying vec4 vState;
+float hash(float n) { return fract(sin(n * 12.9898) * 43758.5); }
 void main() {
   vec4 print = texture2D(uPrint, vUv.xy);
   vec3 n = normalize(vNormal);
-  float key = clamp(dot(n, vec3(-0.42, -0.56, 0.71)), 0.0, 1.0);
-  float fill = clamp(dot(n, vec3(0.62, 0.3, 0.72)), 0.0, 1.0);
-  float shine = pow(clamp(dot(n, vec3(-0.225, -0.3, 0.927)), 0.0, 1.0), 22.0);
-  vec2 l = vUv.zw;
-  float away = abs(l.x) + abs(l.y);
-  float angle = atan(l.y, l.x) / 6.2832 + 0.5;
-  float ring = step(0.44, away);
-  float facet = floor(angle * 8.0 + ring * 0.5);
-  float cut = fract(sin(facet * 12.99 + ring * 7.3 + vCut.z * 3.1) * 43.7);
-  float spoke = abs(fract(angle * 8.0 + 0.5) - 0.5) * away;
-  float line = max((1.0 - smoothstep(0.004, 0.016, spoke)) * smoothstep(0.08, 0.2, away), 1.0 - smoothstep(0.004, 0.018, abs(away - 0.44)));
-  vec3 blue = mix(vec3(0.08, 0.34, 1.0), vec3(0.16, 0.78, 1.0), cut * cut);
-  vec3 deep = mix(vec3(0.10, 0.07, 0.56), vec3(0.42, 0.1, 0.86), step(0.62, cut));
-  vec3 gem = mix(blue, deep, smoothstep(0.4, 0.74, away) * 0.8);
-  gem = mix(vec3(1.0, 0.42, 0.94), gem, smoothstep(0.02, 0.36, away + (cut - 0.5) * 0.16));
-  gem *= (0.5 + 0.5 * cut) * (0.5 + 0.75 * key + 0.15 * fill);
-  gem += vec3(0.72, 0.9, 1.0) * line * 0.34;
-  gem += vec3(1.0, 0.96, 1.0) * (exp(-away * away * 46.0) + 0.5 * exp(-abs(l.x) * 46.0 - away * 3.4) + 0.5 * exp(-abs(l.y) * 46.0 - away * 3.4));
-  gem += vec3(0.86, 0.95, 1.0) * shine * 0.28;
-  float lit = clamp(key * 0.8 + fill * 0.26, 0.0, 1.0);
-  float crown = sin(clamp(vCut.y / vCut.z, 0.0, 1.0) * 3.14159);
-  vec3 gold = mix(vec3(0.24, 0.105, 0.04), vec3(0.86, 0.53, 0.29), smoothstep(0.12, 0.72, lit));
-  gold = mix(gold, vec3(1.0, 0.87, 0.68), smoothstep(0.7, 1.0, lit) * 0.8 + shine * 0.4);
-  gold *= 0.46 + 0.72 * crown;
-  vec3 wall = vec3(0.085, 0.04, 0.03) + gold * 0.12;
-  vec3 make = vCut.x < 0.5 ? gem : vCut.x < 1.5 ? gold : wall;
-  vec4 color = mix(vec4(make, 1.0), print, vState.x);
+  vec3 lamp = normalize(vPlace);
+  vec3 half_ = normalize(lamp + vec3(0.0, 0.0, 1.0));
+  float key = clamp(dot(n, lamp), 0.0, 1.0);
+  // Brushed along the plate's length, so the streak runs across it.
+  float brush = hash(floor(vUv.w * 1.4) + vCut.z * 57.0);
+  float across = dot(normalize(vGrain + n * (brush - 0.5) * 0.14), half_);
+  float streak = pow(clamp(1.0 - across * across, 0.0, 1.0), 70.0) * smoothstep(0.35, 0.95, dot(n, half_));
+  float gloss = pow(clamp(dot(n, half_), 0.0, 1.0), 48.0);
+  vec3 lacquer = mix(vec3(0.085, 0.035, 0.23), vec3(0.02, 0.075, 0.26), smoothstep(0.25, 0.8, vCut.z));
+  lacquer = mix(lacquer, vec3(0.2, 0.025, 0.2), step(0.86, vCut.z) * 0.8);
+  vec3 sheen = mix(vec3(0.42, 0.3, 0.98), vec3(0.24, 0.66, 1.0), smoothstep(0.25, 0.8, vCut.z));
+  vec3 plate = lacquer * (0.35 + 1.25 * key) * (0.86 + 0.28 * brush);
+  plate += sheen * (streak * 0.56 + gloss * 0.26 + 0.05 * key);
+  // The second layer: a step inside the edge, a third of the way to the ridge.
+  float inset = clamp(vCut.x * 300.0, 2.6, 9.0);
+  float step_ = smoothstep(inset - 1.4, inset - 0.2, vCut.y) - smoothstep(inset + 0.2, inset + 1.6, vCut.y);
+  plate *= 1.0 - 0.6 * step_;
+  plate += sheen * 0.2 * (smoothstep(inset + 0.8, inset + 1.8, vCut.y) - smoothstep(inset + 2.0, inset + 4.4, vCut.y)) * key;
+  // The gem, sparely: a lozenge in facets round a star.
+  float away = clamp(1.0 - vCut.y / max(vCut.w, 1.0), 0.0, 1.0);
+  float facet = floor((atan(vUv.w, vUv.z) / 6.2832 + 0.5) * 8.0);
+  float cut = hash(facet + vCut.z * 9.0);
+  vec3 gem = mix(vec3(0.07, 0.2, 0.72), vec3(0.1, 0.5, 0.86), cut) * (0.4 + 0.7 * key);
+  gem = mix(vec3(0.72, 0.3, 0.72), gem, smoothstep(0.04, 0.5, away));
+  gem += vec3(0.62, 0.6, 0.66) * exp(-away * away * 34.0) + vec3(0.4, 0.6, 0.7) * gloss * 0.4;
+  vec3 gold = mix(vec3(0.15, 0.07, 0.028), vec3(0.62, 0.39, 0.2), smoothstep(0.1, 0.8, key));
+  gold += vec3(0.5, 0.42, 0.3) * (streak * 0.7 + gloss * 0.8);
+  vec3 wall = vec3(0.04, 0.022, 0.03) + gold * 0.3 * key;
+  vec3 make = vCut.x < 0.5 ? plate : vCut.x < 1.5 ? gold : vCut.x < 2.5 ? wall : gem;
+  vec4 color = mix(vec4(make, 1.0), vCut.z > 1.5 ? vec4(0.0) : print, vState.x);
   float joint = (1.0 - smoothstep(0.0, 1.7, vCut.y)) + 0.3 * (1.0 - smoothstep(0.0, 9.0, vCut.y));
-  float light = joint * vState.z * mix(0.4, 1.0, print.a) * (vCut.x < 1.5 ? 1.0 : 0.0);
+  float light = joint * vState.z * mix(0.4, 1.0, print.a) * (vCut.x < 1.5 ? 1.0 : 0.0) * uJoint;
   color.rgb += mix(vec3(0.36, 0.84, 1.0), vec3(1.0), joint * 0.45) * light;
   color.a = min(1.0, color.a + light * 0.6);
   color *= vState.y;
@@ -419,133 +435,225 @@ function printPicture(image: HTMLImageElement, width: number, height: number, ra
 }
 
 type Point = readonly [number, number];
-/** The setting's width: broad, as on the suit. */
-const rimOf = (kite: number) => Math.min(17, Math.max(3, kite * 0.1));
-const TALL = 1.55;
 
-/** Cuts a polygon at the print's box. */
-function trim(polygon: Point[], w: number, h: number) {
-  let shape = polygon;
-  const sides: readonly (readonly [0 | 1, number, 1 | -1])[] = [[0, 0, 1], [0, w, -1], [1, 0, 1], [1, h, -1]];
-  for (const [axis, at, sign] of sides) {
-    const next: Point[] = [];
-    shape.forEach((a, index) => {
-      const b = shape[(index + 1) % shape.length];
-      const inA = (a[axis] - at) * sign >= 0;
-      const inB = (b[axis] - at) * sign >= 0;
-      if (inA) next.push(a);
-      if (inA !== inB) {
-        const u = (at - a[axis]) / (b[axis] - a[axis]);
-        next.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
-      }
-    });
-    shape = next;
-  }
-  return shape;
+/** Keeps the part of a convex shape where x * nx + y * ny <= d. */
+function trim(shape: readonly Point[], nx: number, ny: number, d: number) {
+  const next: Point[] = [];
+  shape.forEach((a, index) => {
+    const b = shape[(index + 1) % shape.length];
+    const da = a[0] * nx + a[1] * ny - d;
+    const db = b[0] * nx + b[1] * ny - d;
+    if (da <= 0) next.push(a);
+    if (da <= 0 !== db <= 0) {
+      const u = da / (da - db);
+      next.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
+    }
+  });
+  return next;
 }
 
-/** Cuts a print into the suit's kite plates, only where there is ink: a
- * lattice of tall lozenges, each a cut gem, a bevelled rim and a wall. */
-function cutPlates(print: HTMLCanvasElement, w: number, h: number, kite: number, seed: number) {
+/** The suit's plates by group: the lean from the horizontal, how much longer
+ * than wide they are, and their share of the common area. The small joints
+ * stand at a group's end, toward the next. */
+const KINDS = [
+  // The shoulders' feathers, one way and the other.
+  { lean: 0.98, long: 5.4, share: 1.6 },
+  // The thighs' narrow plates.
+  { lean: 1.42, long: 4.2, share: 1 },
+  { lean: 2.08, long: 4.8, share: 1.35 },
+  // The skirt's broad blades.
+  { lean: 0.66, long: 3.4, share: 1.25 },
+] as const;
+
+/** Cuts a print into armour, only where there is ink: slanted groups, each of
+ * one kind of plate, each plate with a relief, a gold edge and a wall; a gem
+ * closes every group. */
+function cutPlates(print: HTMLCanvasElement, w: number, h: number, count: number, seed: number) {
   const random = seeded(seed);
-  const columns = Math.max(2, Math.round((w / kite) * 2));
-  const rows = Math.max(2, Math.round((h / (kite * TALL)) * 2));
-  const stepX = w / columns;
-  const stepY = h / rows;
-  const context = (() => {
-    const reader = print.ownerDocument.createElement("canvas");
-    reader.width = columns * 6;
-    reader.height = rows * 6;
-    const pen = reader.getContext("2d", { willReadFrequently: true });
-    pen?.drawImage(print, 0, 0, reader.width, reader.height);
-    return pen;
-  })();
-  if (!context) return null;
-  const ink = context.getImageData(0, 0, columns * 6, rows * 6).data;
-  // The lattice's corners, each a little off true, shared by its neighbours.
-  const corners = new Map<string, Point>();
-  const corner = (column: number, row: number): Point => {
-    const key = `${column},${row}`;
-    let at = corners.get(key);
-    if (!at) {
-      at = [(column + (random() - 0.5) * 0.24) * stepX, (row + (random() - 0.5) * 0.24) * stepY];
-      corners.set(key, at);
-    }
-    return at;
+  const columns = 160;
+  const rows = Math.max(12, Math.round((columns * h) / w));
+  const reader = print.ownerDocument.createElement("canvas");
+  reader.width = columns;
+  reader.height = rows;
+  const pen = reader.getContext("2d", { willReadFrequently: true });
+  if (!pen) return null;
+  pen.drawImage(print, 0, 0, columns, rows);
+  const ink = pen.getImageData(0, 0, columns, rows).data;
+  const dot = w / columns;
+  let left = columns;
+  let right = 0;
+  let top = rows;
+  let bottom = 0;
+  for (let y = 0; y < rows; y += 1)
+    for (let x = 0; x < columns; x += 1)
+      if (ink[(y * columns + x) * 4 + 3] > 12) {
+        left = Math.min(left, x);
+        right = Math.max(right, x + 1);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + 1);
+      }
+  if (right <= left) return null;
+  // The box the armour covers: the ink and a little air, inside the print.
+  const air = h * 0.05;
+  const x0 = Math.max(0, left * dot - air);
+  const x1 = Math.min(w, right * dot + air);
+  const y0 = Math.max(0, top * dot - air);
+  const y1 = Math.min(h, bottom * dot + air);
+  const bw = x1 - x0;
+  const bh = y1 - y0;
+  const inked = (shape: readonly Point[]) => {
+    const xs = shape.map(([x]) => x);
+    const ys = shape.map(([, y]) => y);
+    for (let y = Math.max(0, Math.floor(Math.min(...ys) / dot)); y < Math.min(rows, Math.ceil(Math.max(...ys) / dot)); y += 1)
+      for (let x = Math.max(0, Math.floor(Math.min(...xs) / dot)); x < Math.min(columns, Math.ceil(Math.max(...xs) / dot)); x += 1) {
+        if (ink[(y * columns + x) * 4 + 3] <= 12) continue;
+        const px = (x + 0.5) * dot;
+        const py = (y + 0.5) * dot;
+        let side = 0;
+        const within = shape.every((a, index) => {
+          const b = shape[(index + 1) % shape.length];
+          const turn = (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0]);
+          if (Math.abs(turn) < dot) return true;
+          if (!side) side = Math.sign(turn);
+          return Math.sign(turn) === side;
+        });
+        if (within) return true;
+      }
+    return false;
   };
   const plates: number[] = [];
   const sparks: number[] = [];
-  const rim = rimOf(kite);
-  const deep = Math.min(26, kite * 0.2);
-  let count = 0;
-  for (let row = 0; row <= rows; row += 1)
-    for (let column = 0; column <= columns; column += 1) {
-      if ((row + column) % 2) continue;
-      const shape = trim(
-        [corner(column, row - 1), corner(column + 1, row), corner(column, row + 1), corner(column - 1, row)],
-        w,
-        h,
-      );
-      if (shape.length < 3) continue;
-      let inked = false;
-      for (let y = Math.max(0, (row - 1) * 6); y < Math.min(rows * 6, (row + 1) * 6) && !inked; y += 1)
-        for (let x = Math.max(0, (column - 1) * 6); x < Math.min(columns * 6, (column + 1) * 6) && !inked; x += 1)
-          inked =
-            Math.abs(x + 0.5 - column * 6) + Math.abs(y + 0.5 - row * 6) < 6.6 &&
-            ink[(y * columns * 6 + x) * 4 + 3] > 12;
-      if (!inked) continue;
-      const cx = shape.reduce((sum, [x]) => sum + x, 0) / shape.length;
-      const cy = shape.reduce((sum, [, y]) => sum + y, 0) / shape.length;
-      // One after the other, along the line and a little down it.
-      const order = Math.min(1, Math.max(0, (cx / w) * 0.8 + (cy / h) * 0.14 + random() * 0.06));
-      const spin = random();
-      const tone = random();
-      const lean = random();
-      const vertex = (x: number, y: number, z: number, edge: number, normal: readonly number[], part: number) =>
-        plates.push(x, y, z, edge, normal[0], normal[1], normal[2], part, cx, cy, order, spin, tone, lean);
-      const tilt = (nx: number, ny: number, nz: number) => {
-        const length = Math.hypot(nx, ny, nz) || 1;
-        return [nx / length, ny / length, nz / length] as const;
-      };
-      const inner = shape.map(([x, y]): Point => {
-        const reach = Math.hypot(cx - x, cy - y) || 1;
-        const by = Math.min(0.42, (rim * 1.7) / reach);
-        return [x + (cx - x) * by, y + (cy - y) * by];
-      });
-      const face = rim * 0.8;
-      shape.forEach((a, index) => {
-        const next = (index + 1) % shape.length;
-        const b = shape[next];
-        const ai = inner[index];
-        const bi = inner[next];
-        // The edge's outward direction.
-        const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        const side = (b[1] - a[1]) * (a[0] - cx) - (b[0] - a[0]) * (a[1] - cy) >= 0 ? 1 : -1;
-        const ox = ((b[1] - a[1]) / length) * side;
-        const oy = (-(b[0] - a[0]) / length) * side;
-        const wall = [ox, oy, 0] as const;
-        vertex(a[0], a[1], -deep, 0, wall, 2);
-        vertex(b[0], b[1], -deep, 0, wall, 2);
-        vertex(a[0], a[1], 0, 0, wall, 2);
-        vertex(b[0], b[1], -deep, 0, wall, 2);
-        vertex(b[0], b[1], 0, 0, wall, 2);
-        vertex(a[0], a[1], 0, 0, wall, 2);
-        const bevel = tilt(ox * 0.75, oy * 0.75, 0.66);
-        vertex(a[0], a[1], 0, 0, bevel, 1);
-        vertex(b[0], b[1], 0, 0, bevel, 1);
-        vertex(ai[0], ai[1], face, rim, bevel, 1);
-        vertex(b[0], b[1], 0, 0, bevel, 1);
-        vertex(bi[0], bi[1], face, rim, bevel, 1);
-        vertex(ai[0], ai[1], face, rim, bevel, 1);
-        const gem = tilt(ox * 0.42, oy * 0.42, 0.9);
-        vertex(ai[0], ai[1], face, rim, gem, 0);
-        vertex(bi[0], bi[1], face, rim, gem, 0);
-        vertex(cx, cy, face + kite * 0.09, rim * 4, gem, 0);
-        sparks.push(a[0], a[1], b[0], b[1], order, random());
-      });
-      count += shape.length * 15;
+  let vertices = 0;
+  /** One plate, or one gem, as a solid. */
+  const cast = (shape: readonly Point[], ax: number, ay: number, order: number, edge: number, deep: number, gem: boolean) => {
+    const cx = shape.reduce((sum, [x]) => sum + x, 0) / shape.length;
+    const cy = shape.reduce((sum, [, y]) => sum + y, 0) / shape.length;
+    // (A gem is marked by its tone: it lies over the plates and goes out as
+    // it closes them.)
+    const tone = random() + (gem ? 2 : 0);
+    const lean = random();
+    const inner: Point[] = [];
+    let reach = Infinity;
+    const outward = shape.map((a, index) => {
+      const b = shape[(index + 1) % shape.length];
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const nx = (b[1] - a[1]) / length;
+      const ny = -(b[0] - a[0]) / length;
+      const away = (a[0] - cx) * nx + (a[1] - cy) * ny;
+      reach = Math.min(reach, Math.abs(away));
+      return away >= 0 ? ([nx, ny] as const) : ([-nx, -ny] as const);
+    });
+    const spin = gem ? reach : random();
+    for (const [x, y] of shape) {
+      const by = Math.min(0.5, edge / Math.max(1, reach));
+      inner.push([x + (cx - x) * by, y + (cy - y) * by]);
     }
-  return { plates: new Float32Array(plates), count, sparks: new Float32Array(sparks), sparkCount: sparks.length / SPARK_STRIDE };
+    const vertex = (x: number, y: number, z: number, off: number, nx: number, ny: number, nz: number, part: number) => {
+      const length = Math.hypot(nx, ny, nz) || 1;
+      plates.push(x, y, z, off, nx / length, ny / length, nz / length, part, cx, cy, ax, ay, order, spin, tone, lean);
+      vertices += 1;
+    };
+    shape.forEach((a, index) => {
+      const next = (index + 1) % shape.length;
+      const b = shape[next];
+      const ai = inner[index];
+      const bi = inner[next];
+      const [ox, oy] = outward[index];
+      vertex(a[0], a[1], -deep, 0, ox, oy, 0, 2);
+      vertex(b[0], b[1], -deep, 0, ox, oy, 0, 2);
+      vertex(a[0], a[1], 0, 0, ox, oy, 0, 2);
+      vertex(b[0], b[1], -deep, 0, ox, oy, 0, 2);
+      vertex(b[0], b[1], 0, 0, ox, oy, 0, 2);
+      vertex(a[0], a[1], 0, 0, ox, oy, 0, 2);
+      const rise = edge * 0.8;
+      vertex(a[0], a[1], 0, 0, ox * 0.8, oy * 0.8, 0.6, 1);
+      vertex(b[0], b[1], 0, 0, ox * 0.8, oy * 0.8, 0.6, 1);
+      vertex(ai[0], ai[1], rise, edge, ox * 0.8, oy * 0.8, 0.6, 1);
+      vertex(b[0], b[1], 0, 0, ox * 0.8, oy * 0.8, 0.6, 1);
+      vertex(bi[0], bi[1], rise, edge, ox * 0.8, oy * 0.8, 0.6, 1);
+      vertex(ai[0], ai[1], rise, edge, ox * 0.8, oy * 0.8, 0.6, 1);
+      // The relief: a ridge along the plate's length.
+      const slope = gem ? 0.5 : 0.34;
+      // (A plate's own depth rides under its part number.)
+      const part = gem ? 3 : Math.min(0.45, reach / 1000);
+      vertex(ai[0], ai[1], rise, edge, ox * slope, oy * slope, 0.92, part);
+      vertex(bi[0], bi[1], rise, edge, ox * slope, oy * slope, 0.92, part);
+      vertex(cx, cy, rise + reach * 0.3, reach, ox * slope, oy * slope, 0.92, part);
+      sparks.push(a[0], a[1], b[0], b[1], order, random());
+    });
+  };
+  const area = (bw * bh) / count;
+  // The groups: bands that lean one way and the other, in one or two decks.
+  const decks = bh > bw * 0.7 ? 2 : 1;
+  const bands = Math.max(2, Math.min(6, Math.round(bw / (bh / decks) / 0.95)));
+  const total = bands * decks;
+  const seam = Array.from({ length: bands + 1 }, (_, index) => ({
+    at: x0 + (bw * (index + (index % bands ? (random() - 0.5) * 0.34 : 0))) / bands,
+    lean: index % bands ? (index % 2 ? 0.34 : -0.3) + (random() - 0.5) * 0.16 : 0,
+  }));
+  const box: Point[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const middle = (y0 + y1) / 2;
+  const shelf = y0 + bh * (0.46 + random() * 0.1);
+  for (let deck = 0; deck < decks; deck += 1)
+    for (let band = 0; band < bands; band += 1) {
+      let ground: Point[] = box;
+      const a = seam[band];
+      const b = seam[band + 1];
+      if (band) ground = trim(ground, -1, a.lean, -(a.at - a.lean * middle));
+      if (band < bands - 1) ground = trim(ground, 1, -b.lean, b.at - b.lean * middle);
+      if (decks > 1) ground = deck ? trim(ground, -0.12, -1, -shelf - 0.12 * x0) : trim(ground, 0.12, 1, shelf + 0.12 * x0);
+      if (ground.length < 3) continue;
+      const group = deck * bands + band;
+      const kind = KINDS[(group * 3 + (seed % 2)) % KINDS.length];
+      const lean = kind.lean + (random() - 0.5) * 0.22;
+      const ax = Math.cos(lean);
+      const ay = Math.sin(lean);
+      // In the plates' own measure (their length drawn in), a plain cell each.
+      const into = ([x, y]: Point): Point => [(x * ax + y * ay) / kind.long, -x * ay + y * ax];
+      const back = ([u, v]: Point): Point => [u * kind.long * ax - v * ay, u * kind.long * ay + v * ax];
+      const own = ground.map(into);
+      const step = Math.sqrt((area * kind.share) / kind.long);
+      const us = own.map(([u]) => u);
+      const vs = own.map(([, v]) => v);
+      const hearts: Point[] = [];
+      let odd = 0;
+      for (let v = Math.min(...vs) - step * 0.2; v < Math.max(...vs) + step; v += step) {
+        odd += 1;
+        for (let u = Math.min(...us) - step * (odd % 2 ? 0.1 : 0.6); u < Math.max(...us) + step; u += step) {
+          const chance = random();
+          if (chance < 0.1) continue;
+          hearts.push([u + (random() - 0.5) * step * 0.42, v + (random() - 0.5) * step * 0.2]);
+          // A small joint beside a blade, oftener toward the next group.
+          const end = Math.min(1, Math.max(0, ((back([u, v])[0] - x0) / bw) * bands - band));
+          if (chance > 0.92 - end * end * 0.5)
+            hearts.push([u + step * (0.34 + random() * 0.26), v + step * (random() - 0.5) * 0.5]);
+        }
+      }
+      for (const heart of hearts) {
+        let cell: Point[] = own;
+        for (const other of hearts) {
+          if (other === heart || cell.length < 3) continue;
+          const nx = other[0] - heart[0];
+          const ny = other[1] - heart[1];
+          cell = trim(cell, nx, ny, (other[0] ** 2 + other[1] ** 2 - heart[0] ** 2 - heart[1] ** 2) / 2);
+        }
+        const shape = cell.map(back);
+        if (shape.length < 3 || !inked(shape)) continue;
+        const cx = shape.reduce((sum, [x]) => sum + x, 0) / shape.length;
+        const cy = shape.reduce((sum, [, y]) => sum + y, 0) / shape.length;
+        const within = Math.min(1, Math.max(0, ((cx - x0) / bw) * bands - band)) * 0.6 + ((cy - y0) / bh) * 0.25;
+        const size = Math.sqrt(area);
+        cast(shape, ax, ay, (group + within * 0.95) / total, Math.min(4.4, Math.max(1.1, size * 0.022)), Math.min(24, size * 0.16), false);
+      }
+      // The gem that closes the group, on the seam to the next.
+      const gw = Math.sqrt(area) * 0.3;
+      const gy = decks > 1 ? (deck ? shelf + (y1 - shelf) * 0.5 : y0 + (shelf - y0) * 0.5) : middle + (band % 2 ? 0.2 : -0.18) * bh;
+      const gx = band < bands - 1 ? b.at + b.lean * (gy - middle) : x1 - bw * 0.06;
+      const gem: Point[] = [[gx, gy - gw * 1.7], [gx + gw, gy], [gx, gy + gw * 1.7], [gx - gw, gy]];
+      const cut = trim(trim(trim(trim(gem, -1, 0, -x0), 1, 0, x1), 0, -1, -y0), 0, 1, y1);
+      if (cut.length > 2 && inked(cut)) cast(cut, 0, 1, (group + 0.97) / total, Math.max(1.6, gw * 0.16), gw * 0.3, true);
+    }
+  return { plates: new Float32Array(plates), count: vertices, sparks: new Float32Array(sparks), sparkCount: sparks.length / SPARK_STRIDE };
 }
 
 function link(
@@ -716,7 +824,7 @@ export function mountRexonancePageMatter(
       return false;
     }
     seat.append(canvas);
-    plateProgram = link(gl, PLATE_VERTEX, PLATE_FRAGMENT, ["aSeat", "aFace", "aHeart", "aRand"], ["uRect", "uCanvas", "uKite", "uRim", "uP", "uPrint"]);
+    plateProgram = link(gl, PLATE_VERTEX, PLATE_FRAGMENT, ["aSeat", "aFace", "aHeart", "aRand"], ["uRect", "uCanvas", "uP", "uPrint", "uJoint"]);
     sparkProgram = link(gl, SPARK_VERTEX, SPARK_FRAGMENT, ["aEdge", "aRand"], ["uRect", "uCanvas", "uP", "uRatio"]);
     railProgram = link(gl, RAIL_VERTEX, RAIL_FRAGMENT, ["aRail", "aCorner"], ["uScroll", "uTop", "uCanvas"]);
     if (!plateProgram || !sparkProgram || !railProgram) {
@@ -780,7 +888,7 @@ export function mountRexonancePageMatter(
       const pad = picture ? 0 : Math.round(at.h * 0.1);
       const piece: Piece = before.get(el) ?? {
         el, picture, tone, x: 0, y: 0, w: 0, h: 0, from: 0, to: 1, held: 0, armed: false,
-        written: -1, shown: 1, kite: 1, plates: null, plateCount: 0, sparks: null, sparkCount: 0, texture: null, stamp: "",
+        written: -1, shown: 1, plates: null, plateCount: 0, sparks: null, sparkCount: 0, texture: null, stamp: "",
       };
       before.delete(el);
       piece.x = at.x - pad;
@@ -846,14 +954,8 @@ export function mountRexonancePageMatter(
       ? printPicture(image, piece.w, piece.h, Math.min(ratio, 1.5))
       : printGlyphs(el, el.getBoundingClientRect(), pad, ratio, (gaps ??= gapsOf(seat, el)));
     if (!print) return;
-    // Few and large: a figure is some thirty plates, a title some forty.
-    const kite = piece.picture
-      ? piece.w / 4.6
-      : piece.tone
-        ? piece.h * 0.46
-        : Math.max(34, piece.h * 0.3);
-    piece.kite = kite;
-    const made = cutPlates(print, piece.w, piece.h, kite, Math.round(piece.w * 7 + piece.h));
+    // Few and large: some thirty plates a print.
+    const made = cutPlates(print, piece.w, piece.h, piece.picture ? 30 : piece.tone ? 30 : 34, Math.round(piece.w * 7 + piece.h));
     if (!made) return;
     piece.texture ??= gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, piece.texture);
@@ -946,8 +1048,8 @@ export function mountRexonancePageMatter(
     context.bindBuffer(context.ARRAY_BUFFER, buffer);
     context.vertexAttribPointer(program.attributes[0], 4, context.FLOAT, false, PLATE_STRIDE * 4, 0);
     context.vertexAttribPointer(program.attributes[1], 4, context.FLOAT, false, PLATE_STRIDE * 4, 16);
-    context.vertexAttribPointer(program.attributes[2], 2, context.FLOAT, false, PLATE_STRIDE * 4, 32);
-    context.vertexAttribPointer(program.attributes[3], 4, context.FLOAT, false, PLATE_STRIDE * 4, 40);
+    context.vertexAttribPointer(program.attributes[2], 4, context.FLOAT, false, PLATE_STRIDE * 4, 32);
+    context.vertexAttribPointer(program.attributes[3], 4, context.FLOAT, false, PLATE_STRIDE * 4, 48);
   };
   const render = (now: number) => {
     frame = 0;
@@ -1024,9 +1126,9 @@ export function mountRexonancePageMatter(
         gl.bindTexture(gl.TEXTURE_2D, piece.texture);
         bindPlates(gl, plateProgram, piece.plates);
         gl.uniform4f(uniforms.uRect, piece.x, piece.y - top, piece.w, piece.h);
-        gl.uniform2f(uniforms.uKite, piece.kite / 2, (piece.kite * TALL) / 2);
-        gl.uniform1f(uniforms.uRim, rimOf(piece.kite));
         gl.uniform1f(uniforms.uP, piece.shown / PRINTED);
+        // A picture is bright enough: its joints only show.
+        gl.uniform1f(uniforms.uJoint, piece.picture ? 0.34 : 1);
         gl.drawArrays(gl.TRIANGLES, 0, piece.plateCount);
       }
       for (let index = 0; index < 4; index += 1) gl.disableVertexAttribArray(attributes[index]);

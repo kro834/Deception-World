@@ -1045,6 +1045,113 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
     box-shadow: none;
   }
 
+  .rxc-forms .rxe-comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 3%;
+    margin: 0;
+    padding: 12px 0 64px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rxc-forms .rxe-comparison-card {
+    display: grid;
+    grid-template: auto auto auto 1fr auto / minmax(0, 1fr);
+    align-content: start;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    translate: none;
+    scale: none;
+  }
+
+  .rxc-forms .rxe-comparison-card::before,
+  .rxc-forms .rxe-comparison-card::after,
+  .rxc-forms .rxe-comparison-card li::before {
+    content: none;
+  }
+
+  /* The cards' numerals only counted them. */
+  .rxc-forms .rxe-comparison-card > p:first-child {
+    display: none;
+  }
+
+  .rxc-forms .rxe-comparison-card > * {
+    grid-area: auto;
+  }
+
+  .rxc-forms .rxe-comparison-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1086 / 1448;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    object-fit: contain;
+    background: none;
+    box-shadow: none;
+    -webkit-mask: linear-gradient(180deg, #000 76%, transparent 99%);
+    mask: linear-gradient(180deg, #000 76%, transparent 99%);
+  }
+
+  .rxc-forms .rxe-comparison-card > h3 {
+    margin: 16px 0 0;
+    color: var(--rxs-stage-accent);
+    font-size: clamp(22px, 2.3vw, 40px);
+    line-height: 1.3;
+  }
+
+  .rxc-forms .rxe-comparison-card > .rxe-comparison-title {
+    margin: 8px 0 0;
+    color: var(--rxc-ink);
+    font-size: clamp(15px, 1.25vw, 21px);
+    line-height: 1.7;
+  }
+
+  .rxc-forms .rxe-comparison-card > ul {
+    display: grid;
+    align-content: start;
+    gap: 0;
+    margin: 20px 0 24px;
+    padding: 0;
+    border: 0;
+    list-style: none;
+  }
+
+  .rxc-forms .rxe-comparison-card li {
+    display: block;
+    margin: 0;
+    padding: 12px 0;
+    border-top: 1px solid var(--rxc-hair);
+    color: var(--rxc-text);
+    font-family: var(--rxc-body);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .rxc-forms .rxe-comparison-card > button {
+    min-height: 48px;
+    margin: 0;
+    border: 1px solid var(--rxs-stage-accent);
+    border-radius: 999px;
+    color: var(--rxc-ink);
+    font: 700 14px / 1.4 var(--rxt-gothic);
+    background: none;
+    box-shadow: none;
+  }
+
+  .rxc-forms .rxe-comparison-card > button[aria-pressed="true"] {
+    color: #061018;
+    background: var(--rxs-stage-accent);
+  }
+
   /* ================================================================
      05: three rings, three rows, two engines
      ================================================================ */
@@ -1367,6 +1474,41 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
     }
   }
 
+  /* A sideways phone: the whole opening in one screen. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    > .rxs-hero h1 {
+      font-size: min(12vw, 17.5svh);
+      line-height: 1.06;
+    }
+
+    > .rxs-hero h1#rxs-title > span {
+      margin-bottom: 0.3em;
+      font-size: clamp(14px, 5svh, 22px);
+    }
+
+    > .rxs-hero > .rxs-hero-copy > .rxf-mark {
+      display: none;
+    }
+
+    > .rxs-hero .rxs-hero-lede {
+      margin-top: 6px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    > .rxs-hero .rxe-hero-rail {
+      margin: 8px 0 10px;
+    }
+
+    > .rxs-hero > .rxs-scroll-cue {
+      position: absolute;
+      right: 24px;
+      bottom: 0;
+      justify-self: auto;
+      margin: 0;
+    }
+  }
+
   @media (max-width: 767.98px) {
     .rxc {
       padding-top: 72px;
@@ -1610,7 +1752,11 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
       font-size: 14.6vw;
     }
 
-    /* 04 */
+    /* 04 (the movie's control leaves a little after the runway does) */
+    &:not(#rxd) > .rxc-forms {
+      padding-top: 108px;
+    }
+
     .rxc-forms > .rxc-head > h2 {
       font-size: 13.2vw;
       text-wrap: wrap;
@@ -1644,6 +1790,37 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
 
     .rxs-stage-panel > div > h3 {
       font-size: 11.6vw;
+    }
+
+    .rxc-forms .rxe-comparison-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 56px;
+      padding-bottom: 48px;
+    }
+
+    .rxc-forms .rxe-comparison-card {
+      grid-template: auto auto auto / 40% minmax(0, 1fr);
+      column-gap: 6%;
+    }
+
+    .rxc-forms .rxe-comparison-card img {
+      grid-area: 1 / 1 / 4 / 2;
+    }
+
+    .rxc-forms .rxe-comparison-card > :is(h3, .rxe-comparison-title, ul) {
+      grid-column: 2;
+    }
+
+    .rxc-forms .rxe-comparison-card > h3 {
+      margin-top: 0;
+    }
+
+    .rxc-forms .rxe-comparison-card > ul {
+      margin-block: 12px 20px;
+    }
+
+    .rxc-forms .rxe-comparison-card > button {
+      grid-column: 1 / -1;
     }
 
     /* 05 */

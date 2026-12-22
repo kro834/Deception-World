@@ -153,7 +153,14 @@ async function checkSpecialComparison(page, route, width) {
         const ratio = (table ? node.querySelector(".rxc-ratio b") : node.lastElementChild).getBoundingClientRect();
         const bounds = node.getBoundingClientRect();
         if (table) {
-          const first = nodes[0].querySelector(".rxc-ratio b").getBoundingClientRect();
+          // Rows below the fold are still coming up on the scroll: the column
+          // is read from the layout, which their rise never touches.
+          const column = (row) => {
+            const value = row.querySelector(".rxc-ratio b");
+            let x = 0;
+            for (let at = value; at && at.localName !== "table"; at = at.offsetParent) x += at.offsetLeft;
+            return x;
+          };
           return {
             overlap:
               actual.left < ratio.right - 1 &&
@@ -161,7 +168,7 @@ async function checkSpecialComparison(page, route, width) {
               actual.top < ratio.bottom - 1 &&
               actual.bottom > ratio.top + 1,
             inside: ratio.left >= bounds.left - 1 && ratio.right <= bounds.right + 1,
-            aligned: Math.abs(ratio.left - first.left) <= 1,
+            aligned: Math.abs(column(node) - column(nodes[0])) <= 1,
             stacked: true,
           };
         }
