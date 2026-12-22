@@ -81,7 +81,7 @@ try {
       failed.push(check.id);
       console.error("Failure", check.id, result);
       const outputText = readFileSync(log, "utf8");
-      for (const match of outputText.matchAll(/^FAIL .+|"status": "fail",\s*"error": .+/gm))
+      for (const match of outputText.matchAll(/^FAIL .+|^Site health stall .+|"status": "fail",\s*"error": .+/gm))
         console.error("  |", match[0].slice(0, 1000));
       const tail = outputText.slice(-4000);
       for (const line of tail.split(/[\r\n]/)) console.error("  |", line);
