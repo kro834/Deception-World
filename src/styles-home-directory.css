@@ -310,10 +310,14 @@
     letter-spacing: 0;
   }
 
-  /* The oldest phase's title takes two lines here. Hold both from the start:
-     on a tall tablet the row is in the first window when the face arrives. */
+  /* On a tall tablet this row is in the first window when the Japanese face
+     arrives: hold the oldest title's two lines, and keep the newest on one. */
   .command-deck-chrono-steps > li:first-child strong {
     min-block-size: 2lh;
+  }
+
+  .command-deck-chrono-steps > li:last-child strong {
+    font-size: 2.8vw;
   }
 }
 

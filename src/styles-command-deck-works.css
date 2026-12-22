@@ -1440,7 +1440,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     .command-deck-works .command-deck-featured-jump strong { font-size: 12px; }
   }
 }
-@media (min-width: 660px) and (max-width: 900px) and (min-height: 501px) {
+@media (min-width: 660px) and (max-width: 900px) and (min-height: 501px) and (orientation: landscape) {
   .command-deck[data-scene="world"] .command-deck-works .command-deck-featured-jump > a {
     padding-inline: 6px;
     gap: 4px;
