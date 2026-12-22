@@ -1238,7 +1238,7 @@ const P14Comparator = memo(function P14Comparator({
           The roles are written out for the phones' grid rows. */}
       <table
         role="table"
-        className="rxc-table rxc-generations"
+        className="rxc-table rxc-ratios"
         data-baseline={p14Baseline}
         aria-live="polite"
         aria-atomic="true"
@@ -1247,12 +1247,12 @@ const P14Comparator = memo(function P14Comparator({
           <tr role="row">
             <td role="cell" />
             <th role="columnheader" scope="col">
-              {p14Baseline.toUpperCase()}（基準）
-            </th>
-            <th role="columnheader" scope="col">
               P14（換算）
             </th>
             <td role="cell" />
+            <th role="columnheader" scope="col">
+              {p14Baseline.toUpperCase()}（基準）
+            </th>
           </tr>
         </thead>
         <tbody role="rowgroup">
@@ -1261,9 +1261,6 @@ const P14Comparator = memo(function P14Comparator({
               <th role="rowheader" scope="row">
                 {metric.label}
               </th>
-              <td role="cell" className="rxc-base">
-                <b>100%</b>
-              </td>
               <td role="cell" className="rxc-now">
                 {/* owner 2026-10-17: the read-out counts and locks like the
                 headline figures (it was skipped); the value stays its own text. */}
@@ -1277,6 +1274,9 @@ const P14Comparator = memo(function P14Comparator({
               <td role="cell" className="rxc-delta">
                 <span>{metric.deltaLabel}</span> <b>{metric.delta[p14Baseline]}</b>
               </td>
+              <td role="cell" className="rxc-base">
+                <b>100%</b>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -1285,24 +1285,23 @@ const P14Comparator = memo(function P14Comparator({
   );
 });
 
-/* A specification line breaks only after its "/" or "·": each part stays
-   whole, so neither mark begins a line (the text is unchanged). */
-const renderSpecLine = (line: string) =>
-  / · | \/ /.test(line)
-    ? line.split(" · ").flatMap((unit, index, units) =>
-        unit.split(" / ").flatMap((part, at, parts) => [
-          index > 0 || at > 0 ? " " : null,
-          <span key={`${index}-${at}`} className="rxp-nowrap">
-            {at < parts.length - 1 ? `${part} /` : index < units.length - 1 ? `${part} ·` : part}
-          </span>,
-        ]),
-      )
-    : line;
-
 // Keep performance selection updates inside their own chapter.
 const RexonancePerformance = memo(function RexonancePerformance() {
   const [performanceBaseline, setPerformanceBaseline] = useState<PerformanceBaseline>("extreme");
   const activePerformanceBaseline = PERFORMANCE_BASELINES[performanceBaseline];
+  /* A specification line breaks only after its "/" or "·": each part stays
+     whole, so neither mark begins a line (the text is unchanged). */
+  const renderSpecLine = (line: string) =>
+    / · | \/ /.test(line)
+      ? line.split(" · ").flatMap((unit, index, units) =>
+          unit.split(" / ").flatMap((part, at, parts) => [
+            index > 0 || at > 0 ? " " : null,
+            <span key={`${index}-${at}`} className="rxp-nowrap">
+              {at < parts.length - 1 ? `${part} /` : index < units.length - 1 ? `${part} ·` : part}
+            </span>,
+          ]),
+        )
+      : line;
   return (
     <section id="performance" className="rxs-section rxc rxc-power">
       {/* CHAPTERS (2026-12-23): the two figures are the story and hold the
@@ -1823,16 +1822,6 @@ export function RexonanceSaga() {
       if (page.style.getPropertyValue("--rxs-local-nav-reserve") !== reserve) {
         page.style.setProperty("--rxs-local-nav-reserve", reserve);
       }
-      // The emitted ring belongs to the forged number's column, not half
-      // the entire title. Measure only on layout/font changes, never scroll.
-      for (const heading of page.querySelectorAll<HTMLElement>(".rxs-section-heading")) {
-        const width = parseFloat(getComputedStyle(heading, "::before").width);
-        if (Number.isFinite(width) && width > 0) {
-          const center = `${width / 2}px`;
-          if (heading.style.getPropertyValue("--rsn-emitter-x") !== center)
-            heading.style.setProperty("--rsn-emitter-x", center);
-        }
-      }
     };
     // Rotation can deliver all three resize notifications in one frame.
     // Read layout once for that frame, keeping the first measurement immediate.
@@ -1857,8 +1846,6 @@ export function RexonanceSaga() {
       document.fonts?.removeEventListener("loadingdone", queueNavReserve);
       if (frame) window.cancelAnimationFrame(frame);
       page.style.removeProperty("--rxs-local-nav-reserve");
-      for (const heading of page.querySelectorAll<HTMLElement>(".rxs-section-heading"))
-        heading.style.removeProperty("--rsn-emitter-x");
     };
   }, []);
 
@@ -2392,7 +2379,9 @@ export function RexonanceSaga() {
                 <li key={system.number}>
                   {/* The row's numeral, the rings' own (owner, 2026-10-23:
                       the English code that restated the title went). */}
-                  <b aria-hidden="true">{system.number}</b>
+                  <header aria-hidden="true">
+                    <span>{system.number}</span>
+                  </header>
                   <h3>{renderPlateTitle(system.title)}</h3>
                   <p>{renderStageLede(system.body)}</p>
                 </li>
@@ -2450,6 +2439,15 @@ export function RexonanceSaga() {
               loading="lazy"
               decoding="async"
             />
+            {/* Back to this page's own top (the floating button's top is the
+                World's; sweep 2, F92): first in the end card, so its closing
+                row still ends on the way home. */}
+            <p className="rxs-footer-top">
+              <a href="#top">
+                <span>ページの先頭へ</span>
+                <i aria-hidden="true">↑</i>
+              </a>
+            </p>
             <div className="rxc-end-line">
               <h2>
                 理不尽すら
@@ -2457,11 +2455,11 @@ export function RexonanceSaga() {
                 殺して見せろ。
               </h2>
             </div>
-            <GuardedLink to="/riders/saga" assets={[]} className="rxc-door is-first">
+            <GuardedLink to="/riders/saga" assets={[]}>
               <span>人物・能力の詳細を見る</span>
               <i aria-hidden="true">↗</i>
             </GuardedLink>
-            <GuardedLink to="/form-archive" assets={[]} className="rxc-door">
+            <GuardedLink to="/form-archive" assets={[]}>
               <span>全形態を比較する</span>
               <i aria-hidden="true">↗</i>
             </GuardedLink>
@@ -2469,17 +2467,11 @@ export function RexonanceSaga() {
               to="/world"
               hash="top"
               assets={WORLD_ENTER_ASSETS}
-              className="rxc-door is-return dg-control dg-focus"
+              className="rxs-footer-return dg-control dg-focus"
             >
               <span>メインサイトへ戻る</span>
               <i aria-hidden="true">←</i>
             </GuardedLink>
-            {/* Back to this page's own top (the floating button's top is the
-                World's; sweep 2, F92). */}
-            <a href="#top" className="rxc-door is-top">
-              <span>ページの先頭へ</span>
-              <i aria-hidden="true">↑</i>
-            </a>
           </footer>
         </>
       ) : null}

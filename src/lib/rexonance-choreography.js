@@ -2,9 +2,7 @@
  * KINETIC (rxk, 2026-10-21): the Rexonance page's chapter choreography.
  *
  * What the script runs, once each, as the reader reaches it:
- * - the English calls (the chapter kickers 01 to 05, the suit-up's
- *   eyebrow, the P14 plate's code, the specs' labels and the end card's
- *   call) are set letter by letter (or word by word, where letters would
+ * - the two engines' names (KHAOS DeuX, KOSMOS DeuX) are set letter by letter (or word by word, where letters would
  *   change the call's measure) and rise in a stagger;
  * - the chapter titles (01 to 05, the P14 line) and the last line arrive
  *   line by line through a mask (each line pushed up into view, the next a
@@ -18,10 +16,9 @@
  *   scroll (the rail's fill is the sheet's scroll timeline; this script only
  *   places the ticks and names the chapter; every width already has the
  *   shell's reading line under the local navigation);
- * - OPTICS (2026-11-14): the plates still below the fold catch one specular
- *   pass as they come up, a chapter's guideway carries one run of light as
- *   its title lands (both in elements made for the run and removed after
- *   it), and the rail keeps the chapters behind the reader lit.
+ * - OPTICS (2026-11-14): the P14 picture, still below the fold, catches one
+ *   specular pass as it comes up (in an element made while the page is at
+ *   rest), and the rail keeps the chapters behind the reader lit.
  *
  * Rules (the page's, kept): content is complete and visible without this
  * script, without observers and without animation support — nothing is
@@ -36,36 +33,24 @@
 // Static, text-only nodes: React never rewrites them, so the wrappers stand,
 // and no rule of the page reaches into them (a call with inline units of
 // its own, such as the system plates' codes, is left whole).
-const KICKERS = [
-  ".rxs-section > .rxs-section-heading > p",
-  ".rxs-assembly-heading > div > .rxs-assembly-eyebrow",
-  ".rxs-p14-copy > small",
-  ".rxs-specs > div > small",
-  ".rxs-footer > div > p",
-].join(", ");
+const KICKERS = ".rxc-engines > div > dt";
 const TITLES = [
-  ".rxs-section > .rxs-section-heading > h2",
+  ".rxc > .rxc-head > h2",
   ".rxs-assembly-heading > div > h2",
-  ".rxs-p14-copy > h3",
-  ".rxs-footer > div > h2",
+  ".rxc-stability > h3",
+  ".rxc-end > div > h2",
 ].join(", ");
-const END_TITLE = ".rxs-footer > div > h2";
+const END = ".rxc-end";
+const END_TITLE = ".rxc-end > div > h2";
 const END_LINKS = ":scope > a";
 const CHAPTERS = ["performance", "p14", "assembly", "stages", "system"];
 const OUT = "cubic-bezier(.16,1,.3,1)";
-// OPTICS (2026-11-14): the instrument plates catch one specular pass as
-// they come up, and a chapter's guideway carries one run of light as its
-// title lands. Decoration only: the light is the script's own element,
-// made once while the page is at rest and drawn only for its run.
-const PLATES = [
-  "#performance .rxs-comparison",
-  "#p14 .rxs-p14-overview > figure",
-  "#p14 .rxs-p14-comparator",
-  "#system > .rxs-system-grid",
-  "#system > .rxs-specs",
-  "#stages .rxe-form-comparison",
-].join(", ");
-const HEADING = ".rxs-section-heading";
+// OPTICS (2026-11-14): the P14 picture catches one specular pass as it comes
+// up. Decoration only: the light is the script's own element, made once
+// while the page is at rest and drawn only for its run. (CHAPTERS,
+// 2026-12-23: the plates and the chapters' guideways it also ran over are
+// gone with the boxes.)
+const PLATES = "#p14 > .rxc-chip";
 
 // Text, or text in the phrase-unit wrappers (<dw-t>, <dw-u>; phrase-children.js),
 // which hold nothing else; letterise sets the call from its textContent.
@@ -333,51 +318,37 @@ export function mountRexonanceChoreography(page, environment = globalThis) {
   // and only lit for its run (a class: display none otherwise). Putting an
   // element in, and taking it out, in the middle of a scroll restyled the
   // whole document (the page's :has() rules) for a 50-70 ms frame on a slow
-  // phone, two per run (2026-11-23). It goes last in its host, except where
-  // the host styles its last child (the specs' last card), where it goes
-  // first: checked to leave every other box as it was.
+  // phone, two per run (2026-11-23). It goes last in its host.
   const shells = new Map();
-  const shellOf = (host, kind) => {
+  const shellOf = (host) => {
     let made = shells.get(host);
     if (!made) {
       const shell = document.createElement("rxk-flare");
-      shell.className = `rxk-flare is-${kind}`;
+      shell.className = "rxk-flare is-sheen";
       shell.setAttribute("aria-hidden", "true");
       const band = document.createElement("rxk-flare-band");
       band.className = "rxk-flare-band";
       shell.appendChild(band);
-      if (host.matches(".rxs-specs")) host.prepend(shell);
-      else host.appendChild(shell);
+      host.appendChild(shell);
       made = { shell, band };
       shells.set(host, made);
     }
     return made;
   };
-  const flare = (host, kind, delay) => {
+  const flare = (host, delay) => {
     if (!host || dim()) return;
     if (!positions(host)) return;
-    const { shell, band } = shellOf(host, kind);
+    const { shell, band } = shellOf(host);
     shell.classList.add("rxk-flare-lit");
-    const animation =
-      kind === "rule"
-        ? band.animate(
-            [
-              { opacity: 0, transform: "translate3d(-100%, 0, 0)" },
-              { opacity: 1, offset: 0.18 },
-              { opacity: 1, offset: 0.7 },
-              { opacity: 0, transform: "translate3d(100%, 0, 0)" },
-            ],
-            { duration: 820, delay, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" },
-          )
-        : band.animate(
-            [
-              { opacity: 0, transform: "translate3d(-130%, 0, 0) skewX(-18deg)" },
-              { opacity: 1, offset: 0.22 },
-              { opacity: 1, offset: 0.74 },
-              { opacity: 0, transform: "translate3d(420%, 0, 0) skewX(-18deg)" },
-            ],
-            { duration: 900, delay, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" },
-          );
+    const animation = band.animate(
+      [
+        { opacity: 0, transform: "translate3d(-130%, 0, 0) skewX(-18deg)" },
+        { opacity: 1, offset: 0.22 },
+        { opacity: 1, offset: 0.74 },
+        { opacity: 0, transform: "translate3d(420%, 0, 0) skewX(-18deg)" },
+      ],
+      { duration: 900, delay, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" },
+    );
     flares.add(animation);
     const drop = () => {
       flares.delete(animation);
@@ -394,7 +365,7 @@ export function mountRexonanceChoreography(page, environment = globalThis) {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         plateObserver.unobserve(entry.target);
-        flare(entry.target, "sheen", 140);
+        flare(entry.target, 140);
       }
     },
     { rootMargin: "0px 0px -12%", threshold: 0.3 },
@@ -444,17 +415,12 @@ export function mountRexonanceChoreography(page, environment = globalThis) {
     for (const { node: title, lines } of titles) {
       if (!lines.length) continue;
       if (!title.matches(END_TITLE)) {
-        // A chapter's guideway carries its run of light as the lines land.
-        const heading = title.closest(HEADING);
-        arm(title, () => {
-          run(title, lineRun(lines));
-          flare(heading, "rule", 160);
-        });
+        arm(title, () => run(title, lineRun(lines)));
         continue;
       }
       // The end card: its links rise in order (the return last) as the last
       // line lands, in the same run, so they never arrive before it.
-      const footer = title.closest(".rxs-footer");
+      const footer = title.closest(END);
       const links = footer ? [...footer.querySelectorAll(END_LINKS)] : [];
       const linkRun = (offset) =>
         links.map((link, index) =>
@@ -482,15 +448,9 @@ export function mountRexonanceChoreography(page, environment = globalThis) {
     }
     // The flares' hosts, read here in one pass (no write between them),
     // then their elements made, unlit, while the page is still at rest.
-    const ruled = [];
     for (const plate of plates) positions(plate);
-    for (const { node: title, lines } of titles) {
-      const heading = lines.length && !title.matches(END_TITLE) ? title.closest(HEADING) : null;
-      if (heading && positions(heading)) ruled.push(heading);
-    }
     if (!dim()) {
-      for (const plate of plates) if (positions(plate)) shellOf(plate, "sheen");
-      for (const heading of ruled) shellOf(heading, "rule");
+      for (const plate of plates) if (positions(plate)) shellOf(plate);
     }
     if (covered()) {
       // Observe once the cover lifts: what stands on the first screen then

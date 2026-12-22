@@ -114,6 +114,11 @@ export const Route = createFileRoute("/rexonance-saga")({
       // feature's sheet).
       { rel: "stylesheet", href: visualAstraCssUrl },
       { rel: "stylesheet", href: commandSpecialCssUrl },
+      // CHAPTERS (2026-12-23): each chapter's own composition and scale, in
+      // classes of their own (styles-rexonance-chapters.css). It also seats
+      // the hero, whose parts keep their names; like the ring rules it wins
+      // by weight, not by order, so TYPE and KINETIC stay last.
+      { rel: "stylesheet", href: rexonanceChaptersCssUrl },
       // The ring system on the special sites (2026-11-23): pill bar, chapter
       // rings, ring cards, springing disclosures. Before the TYPE sheet, which
       // stays the last of the page's sheets but the motion one; the ring rules
@@ -125,10 +130,6 @@ export const Route = createFileRoute("/rexonance-saga")({
       // src/lib/rexonance-choreography.js arms and plays them). Last of the
       // page's sheets, after the layout.
       { rel: "stylesheet", href: rexonanceKineticCssUrl },
-      // CHAPTERS (2026-12-23): each chapter's own composition and scale, in
-      // classes of their own (styles-rexonance-chapters.css). Last of the
-      // page's sheets: it also seats the hero, whose parts keep their names.
-      { rel: "stylesheet", href: rexonanceChaptersCssUrl },
       CINEMATIC_STYLESHEET_LINK,
       {
         rel: "preload",
