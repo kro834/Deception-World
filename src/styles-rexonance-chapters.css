@@ -38,6 +38,24 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
   --rxc-gold-metal: linear-gradient(180deg, #fffdf6 14%, #f9e6b6 44%, #dfb061 76%, #9a6a2a 98%);
   display: block;
 
+  /* The assembly layer's canvas (src/lib/rexonance-page-matter.ts): in the
+     document, behind every chapter's words. */
+  > .rxc-matter {
+    position: relative;
+    z-index: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  > .rxc-matter > .rxc-matter-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: none;
+    max-width: none;
+    transform-origin: 0 0;
+  }
+
   /* ================================================================
      The chapters' common ground
      ================================================================ */
@@ -356,7 +374,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
     width: fit-content;
     color: #dff6ff;
     font: 800 clamp(112px, 26.4vw, 520px) / 0.82 var(--rxc-forge);
-    font-variant-numeric: lining-nums tabular-nums;
+    font-variant-numeric: lining-nums;
     letter-spacing: -0.045em;
     white-space: nowrap;
   }
@@ -624,14 +642,6 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
     height: auto;
     aspect-ratio: 1;
     object-fit: cover;
-    -webkit-mask: linear-gradient(90deg, transparent 2%, #000 58%), linear-gradient(180deg, transparent, #000 16%, #000 62%, transparent 98%);
-    -webkit-mask-composite: source-in;
-    mask: linear-gradient(90deg, transparent 2%, #000 58%), linear-gradient(180deg, transparent, #000 16%, #000 62%, transparent 98%);
-    mask-composite: intersect;
-  }
-
-  /* The one specular pass keeps to the picture's fade. */
-  .rxc-chip > .rxk-flare {
     -webkit-mask: linear-gradient(90deg, transparent 2%, #000 58%), linear-gradient(180deg, transparent, #000 16%, #000 62%, transparent 98%);
     -webkit-mask-composite: source-in;
     mask: linear-gradient(90deg, transparent 2%, #000 58%), linear-gradient(180deg, transparent, #000 16%, #000 62%, transparent 98%);
@@ -1490,7 +1500,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
       width: 100%;
     }
 
-    .rxc-chip > :is(img, .rxk-flare) {
+    .rxc-chip > img {
       -webkit-mask: linear-gradient(180deg, transparent, #000 14%, #000 52%, transparent 98%);
       mask: linear-gradient(180deg, transparent, #000 14%, #000 52%, transparent 98%);
     }
@@ -1672,16 +1682,69 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
   }
 }
 
-/* The end card's links wait under their line (the script runs them up in
-   order as it lands); only while the script has armed the card. */
-@media screen and (prefers-reduced-motion: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"])
-    body
-    .rxs-page.rxs-page.rxs-rexonance-page[data-motion-ready="true"]
-    > .rxc-end[data-rxk="armed"]
-    > a {
+/* The rows, the text and the readings come up out of the same depth as the
+   matter, on the scroll itself (the compositor's timeline, no script), and
+   stand whole a fifth of the screen in. Only while the assembly layer is
+   live: without it, or without scroll timelines, the page is simply there. */
+@supports (animation-timeline: view()) and (animation-range: entry 0% cover 16%) {
+  @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    html[data-family="special"]:not([data-world-effects="economy"])
+      body
+      .rxs-page.rxs-page.rxs-rexonance-page[data-rxc-matter="live"]:not(#rxc):not(#rxc):not(#rxc):not(#rxc):not(#rxc) {
+      :is(
+        .rxc-power > .rxc-head > .rxc-lede,
+        .rxc-core > .rxc-head > .rxc-lede,
+        .rxc-figure > figcaption,
+        .rxc-evidence-bar,
+        .rxc-table tbody tr,
+        .rxc-processing h3,
+        .rxc-processing h4,
+        .rxc-processing li,
+        .rxc-stability > h3,
+        .rxc-prose > p,
+        .rxc-readings > div,
+        .rxc-systems > li > *,
+        .rxc-engines > div
+      ) {
+        animation: rxc-seat linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 16%;
+      }
+
+      .rxc-end-figure {
+        animation: rxc-stand linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 62%;
+      }
+    }
+  }
+}
+
+@keyframes rxc-seat {
+  from {
     opacity: 0;
-    transform: translate3d(0, 26px, 0);
+    transform: perspective(900px) translate3d(0, 54px, -190px) rotateX(16deg);
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rxc-stand {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 9%, 0) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

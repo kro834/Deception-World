@@ -17,6 +17,7 @@ import {
 import { RexonanceHeroRail, RexonanceChapterMap } from "./rexonance-editorial";
 import { scheduleRexonancePageStep } from "@/lib/rexonance-page-step";
 import { RexonanceFormComparison } from "./rexonance-form-comparison";
+import { usePageMatter } from "./use-page-matter";
 import { RexonanceFormBurst, formBurstPlays, useFormBurstNear } from "./rexonance-form-burst";
 import {
   REXONANCE_ENTRY_CALLS,
@@ -1303,7 +1304,7 @@ const RexonancePerformance = memo(function RexonancePerformance() {
         )
       : line;
   return (
-    <section id="performance" className="rxs-section rxc rxc-power">
+    <section id="performance" className="rxs-section rxc rxc-power" data-ring-chain="off">
       {/* CHAPTERS (2026-12-23): the two figures are the story and hold the
           screen; the catalogue is one table beneath them, the evidence. */}
       <header className="rxc-head">
@@ -1326,24 +1327,16 @@ const RexonancePerformance = memo(function RexonancePerformance() {
         </p>
       </header>
 
-      {/* The figure keeps the owner's value as its text; the hidden <b> is
-          the counter that runs over it once. */}
       <div className="rxc-figures">
         <figure className="rxc-figure is-reaction">
-          <strong data-rsn-count="">
+          <strong>
             650<span>%+</span>
-            <b className="rsn-count" aria-hidden="true">
-              650<span>%+</span>
-            </b>
           </strong>
           <figcaption>ヴィンクルムサーガと比較した反応速度</figcaption>
         </figure>
         <figure className="rxc-figure is-mobility">
-          <strong data-rsn-count="">
+          <strong>
             900<span>%</span>
-            <b className="rsn-count" aria-hidden="true">
-              900<span>%</span>
-            </b>
           </strong>
           <figcaption>エクスプリームサーガと比較した最大機動力</figcaption>
         </figure>
@@ -1682,6 +1675,9 @@ export function RexonanceSaga() {
     syncRexonanceRouteCover(page);
   }, []);
   const stageTabsRef = useRef<HTMLDivElement | null>(null);
+  const matterRef = useRef<HTMLDivElement | null>(null);
+  // The chapters build themselves with the scroll (src/lib/rexonance-page-matter.ts).
+  usePageMatter(pageRef, matterRef, lower && motionReady);
   const activeStage = STAGES[stage];
   // The form burst's chunk, once the forms' panel nears the view.
   useFormBurstNear(stageTabsRef, lower);
@@ -2094,6 +2090,8 @@ export function RexonanceSaga() {
 
       <SideMenuLayer context="rexonance" open={menuOpen} onOpenChange={setMenuOpen} />
 
+      <div ref={matterRef} className="rxc-matter" aria-hidden="true" />
+
       <section className="rxs-hero" aria-labelledby="rxs-title">
         <div className="rxs-hero-ambient" aria-hidden="true">
           <i />
@@ -2168,7 +2166,7 @@ export function RexonanceSaga() {
       {step >= 1 ? <RexonancePerformance /> : null}
 
       {step >= 2 ? (
-        <section id="p14" className="rxs-section rxc rxc-core" aria-labelledby="rxs-p14-title">
+        <section id="p14" className="rxs-section rxc rxc-core" data-ring-chain="off" aria-labelledby="rxs-p14-title">
           <figure className="rxc-chip">
             <img
               src="/rexonance-p14-core.jpg"
@@ -2244,7 +2242,7 @@ export function RexonanceSaga() {
         <>
           <RexonanceSuitUp stage={stage} onSelect={selectAssemblyStage} />
 
-          <section id="stages" className="rxs-section rxc rxc-forms">
+          <section id="stages" className="rxs-section rxc rxc-forms" data-ring-chain="off">
             <header className="rxc-head">
               <h2>まだ、次元は変わる。</h2>
             </header>
@@ -2352,7 +2350,7 @@ export function RexonanceSaga() {
             />
           </section>
 
-          <section id="system" className="rxs-section rxc rxc-resonance">
+          <section id="system" className="rxs-section rxc rxc-resonance" data-ring-chain="off">
             <header className="rxc-head">
               <h2>
                 悠真自身が、
@@ -2426,7 +2424,7 @@ export function RexonanceSaga() {
             </dl>
           </section>
 
-          <footer className="rxc-end" role="contentinfo">
+          <footer className="rxc-end" data-ring-chain="off" role="contentinfo">
             {/* The suit, finished, stands behind the last line: the owner's
                 standing art, which the suit-up above has already loaded. */}
             <img
