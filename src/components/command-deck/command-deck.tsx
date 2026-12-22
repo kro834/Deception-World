@@ -189,6 +189,8 @@ const CHRONO_NODES = [
     href: "/dream-chapter#dream-case-6",
     tone: "#beb7f7",
     print: {
+      "data-build": "0 0.08",
+      "data-build-tone": "violet",
       src: "/dream-chapter-poster-05-768.webp",
       srcSet:
         "/work-posters/dream-1-384.webp 384w, /dream-chapter-poster-05-768.webp 768w, /dream-chapter-poster-05-1088.webp 1088w",
@@ -204,6 +206,8 @@ const CHRONO_NODES = [
     href: "/world#wa-person-azato",
     tone: "#edcf99",
     print: {
+      "data-build": "0.05 0.15",
+      "data-build-tone": "gold",
       src: "/record-art/saga-vinculum-480.webp",
       srcSet: "/record-art/saga-vinculum-480.webp 480w, /record-art/saga-vinculum-960.webp 960w",
       sizes: "(max-width: 759px) 96px, min(16.6vw, 325px)",
@@ -218,6 +222,8 @@ const CHRONO_NODES = [
     href: LATEST_PUBLISHED_EPISODE.href,
     tone: "#74d9ec",
     print: {
+      "data-build": "0.12 0.22",
+      "data-build-tone": "ice",
       src: LATEST_PUBLISHED_EPISODE.src,
       ...episodeThumbnail(LATEST_PUBLISHED_EPISODE.src, "hero"),
       sizes: "(max-width: 759px) 76vw, min(44.7vw, 870px)",
@@ -287,6 +293,9 @@ const DECK_DESTINATIONS = [
 type Renderer = ReturnType<
   (typeof import("@/lib/command-deck-renderer"))["mountCommandDeckRenderer"]
 >;
+type Assembly = ReturnType<
+  (typeof import("@/lib/command-deck-assembly"))["mountCommandDeckAssembly"]
+>;
 type HtmlCanvas = ReturnType<
   (typeof import("@/lib/command-deck-html-canvas"))["mountCommandDeckHtmlCanvas"]
 >;
@@ -309,6 +318,7 @@ function retriedEngine<T>(load: () => Promise<T>) {
 }
 const loadDeckRenderer = retriedEngine(() => import("@/lib/command-deck-renderer"));
 const loadDeckHtmlCanvas = retriedEngine(() => import("@/lib/command-deck-html-canvas"));
+const loadDeckAssembly = retriedEngine(() => import("@/lib/command-deck-assembly"));
 
 function imageProps(art: Artwork) {
   const sizes = commandDeckArtworkSizes(art.width, art.height);
@@ -683,7 +693,7 @@ function takeKeyboardViewSwitch(view: "title" | "dashboard") {
 
 /** The eight riders. A dossier opened from the keyboard gives focus back to
  * its rider on return within the same tab. */
-function RiderWall({ children, chain }: { children: ReactNode; chain: boolean }) {
+function RiderWall({ children }: { children: ReactNode }) {
   const router = useRouter();
   const wall = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -710,7 +720,7 @@ function RiderWall({ children, chain }: { children: ReactNode; chain: boolean })
       className="command-deck-riders"
       id="command-deck-riders"
       aria-labelledby="command-deck-riders-title"
-      data-ring-chain={chain ? undefined : "off"}
+      data-ring-chain="off"
       onClickCapture={(event) => {
         if (event.detail || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
@@ -776,6 +786,7 @@ export function CommandDeck({
   const htmlHost = useRef<HTMLDivElement>(null);
   const renderer = useRef<Renderer | null>(null);
   const htmlCanvas = useRef<HtmlCanvas | null>(null);
+  const assembly = useRef<Assembly | null>(null);
   const currentScene = useRef(0);
   const requestedArtwork = useRef(0);
   const artworkRequest = useRef(0);
@@ -915,6 +926,7 @@ export function CommandDeck({
     let ready = false;
     let rendererRequested = false;
     let projectionRequested = false;
+    let assemblyRequested = false;
     let rendererNear = typeof IntersectionObserver === "undefined";
     let projectionNear = rendererNear;
     const paused = () => document.hidden || motion.matches ||
@@ -937,6 +949,19 @@ export function CommandDeck({
           renderer.current.setScene(currentScene.current);
           renderer.current.setPaused(paused());
         }).catch(() => { /* Keep the static stage. */ });
+      }
+      // The pictures below build themselves as the reader scrolls. Until this
+      // arrives, and wherever it cannot run, they stand as they were served.
+      if (!economy && !assemblyRequested) {
+        assemblyRequested = true;
+        void loadDeckAssembly().then(({ mountCommandDeckAssembly }) => {
+          if (disposed || motion.matches) {
+            assemblyRequested = false;
+            return;
+          }
+          assembly.current = mountCommandDeckAssembly(root);
+          assembly.current.setPaused(paused());
+        }).catch(() => { /* Keep the finished pictures. */ });
       }
       if (supportsProjection && projectionNear && !projectionRequested) {
         projectionRequested = true;
@@ -967,6 +992,12 @@ export function CommandDeck({
       const stop = paused();
       renderer.current?.setPaused(stop);
       htmlCanvas.current?.setPaused(stop);
+      if (motion.matches && assembly.current) {
+        assembly.current.dispose();
+        assembly.current = null;
+        assemblyRequested = false;
+      }
+      assembly.current?.setPaused(stop);
       if (!stop) mount();
     };
     // These reflections are optional. On a slow link, even a low-priority
@@ -1004,8 +1035,10 @@ export function CommandDeck({
       motion.removeEventListener("change", pause);
       renderer.current?.dispose();
       htmlCanvas.current?.dispose();
+      assembly.current?.dispose();
       renderer.current = null;
       htmlCanvas.current = null;
+      assembly.current = null;
     };
   }, []);
 
@@ -1500,16 +1533,14 @@ export function CommandDeck({
         </nav>
 
         {/* One wall of eight: サーガ takes four places of twelve, the other
-            seven and すべて見る one each, so the module fills on any screen.
-            They arrive one after another on the same chain as the exhibits. */}
-        <RiderWall chain={interactive}>
+            seven and すべて見る one each, so the module fills on any screen. */}
+        <RiderWall>
           <h2 id="command-deck-riders-title">ライダーを選ぶ</h2>
           <nav
             aria-label="ライダーショートカット"
             className="command-deck-rider-wall"
-            data-ring-open=""
           >
-            {RIDERS.map(([id, name]) => {
+            {RIDERS.map(([id, name], index) => {
               const { source, variants } = LAUNCHER_TILE_IMAGES[`/riders/${id}`];
               return (
                 <DeckLink
@@ -1526,6 +1557,7 @@ export function CommandDeck({
                           srcSet: `${variants[0].path} 240w, ${variants[1].path} 400w, ${source} 720w`,
                           sizes: "(max-width: 759px) 24vw, min(16vw, 300px)",
                         })}
+                    data-build={`${(index % 4) * 0.03} ${0.08 + (index % 4) * 0.02}`}
                     alt=""
                     width="240"
                     height="320"
@@ -1559,12 +1591,10 @@ export function CommandDeck({
           </nav>
         </RiderWall>
 
-        <div className="home-directory" data-ring-chain={interactive ? undefined : "off"}>
-          {/* The amber pulley-and-thread chain lifts the heading, then each
-              card in turn (ring-motion.js, DESIGN.md section 10; 2026-11-23). */}
+        <div className="home-directory" data-ring-chain="off">
           <section className="command-deck-discover" aria-labelledby="command-deck-discover-title">
             <h2 id="command-deck-discover-title">展示・資料</h2>
-            <div className="command-deck-destinations" data-ring-open="">
+            <div className="command-deck-destinations">
               {DECK_DESTINATIONS.map(({ to, label, prints }) => (
                 <DeckLink
                   key={to}
@@ -1577,8 +1607,15 @@ export function CommandDeck({
                         : undefined
                   }
                 >
-                  {prints.map((print) => (
-                    <img key={print.src} {...print} alt="" loading="lazy" decoding="async" />
+                  {prints.map((print, index) => (
+                    <img
+                      key={print.src}
+                      {...print}
+                      data-build={`${index * 0.05} ${0.08 + index * 0.03}`}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
                   ))}
                   <span>
                     {label}

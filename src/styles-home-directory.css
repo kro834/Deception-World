@@ -518,6 +518,47 @@
   }
 }
 
+/* ---- The wall builds itself (src/lib/command-deck-assembly.ts) ------------
+   The canvas lies under every word and link. While it draws a picture the
+   <img> is transparent; whole, the <img> is back and the canvas is empty. */
+.command-deck-assembly,
+.command-deck-assembly-ruler {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.command-deck-assembly-ruler {
+  width: 0;
+  height: 100svh;
+}
+
+.command-deck img[data-building] {
+  opacity: 0;
+}
+
+.command-deck[data-assembly] :is(.command-deck-rider, .home-directory .command-deck-destinations a) {
+  background: none;
+}
+
+@media (min-width: 760px) {
+  .command-deck-chrono-card:has(> img[data-building])::before {
+    opacity: 0;
+  }
+}
+
+@media print {
+  .command-deck img[data-building] {
+    opacity: 1;
+  }
+
+  .command-deck-assembly {
+    display: none;
+  }
+}
+
 /* ---- Answers to a pointer: the print moves a little inside its place ------ */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"])
