@@ -139,12 +139,16 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
       window.scrollY = y;
     },
     /** The router puts `restored` back on a page that stands `contents` tall. */
-    go(from, to, { contents, below = 0, restored = 0 }) {
-      emit("onBeforeLoad", { fromLocation: entry(from), toLocation: entry(to) });
+    go(from, to, { contents, below = 0, restored = 0, samePage = false }) {
+      const change = { fromLocation: entry(from), toLocation: entry(to) };
+      change.fromLocation.pathname = samePage ? "/page" : `/${from}`;
+      change.toLocation.pathname = samePage ? "/page" : `/${to}`;
+      emit("onBeforeLoad", change);
+      if (samePage) assert.equal(root.style.overflowAnchor, "", "a page that stays keeps its scroll anchoring");
       window.history.state = { __TSR_key: to };
       Object.assign(page, { main: contents, below });
       window.scrollY = Math.max(0, Math.min(restored, reach()));
-      emit("onRendered", { fromLocation: entry(from), toLocation: entry(to) });
+      emit("onRendered", change);
       clamp();
     },
     /** The router renders the entry it is already on. */
@@ -550,4 +554,8 @@ test("the browser's scroll anchoring stays out of a return, and comes back after
   ui.go("b", "a", { contents: 5000, restored: 2000 });
   assert.equal(anchoring(), "none");
   frames();
+  // Within one page the browser goes on making up for what folds above the reader.
+  ui.go("a", "c", { contents: 5000, samePage: true });
+  ui.go("c", "a", { contents: 5000, restored: 2000, samePage: true });
+  assert.equal(anchoring(), "");
 });

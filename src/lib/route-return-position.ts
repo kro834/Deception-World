@@ -20,7 +20,7 @@
    unless the router does not know: it files an offset only if the page scrolled
    after its own first render. A reader who scrolled while the app was still
    loading (the first page of a visit, on a phone) came back to the top. */
-type HistoryEntry = { state: { __TSR_key?: string } };
+type HistoryEntry = { pathname?: string; state: { __TSR_key?: string } };
 type Change = { fromLocation?: HistoryEntry; toLocation: HistoryEntry };
 type ReturnRouter = {
   subscribe: (event: "onBeforeLoad" | "onRendered", listener: (change: Change) => void) => () => void;
@@ -67,6 +67,9 @@ function contentEnd() {
   return 0;
 }
 
+const isSamePage = (from: HistoryEntry | undefined, to: HistoryEntry) =>
+  from?.pathname !== undefined && from.pathname === to.pathname;
+
 // A few lines' difference is the page's own. A missing part is far more.
 const cameBackShort = (end: number, place: LeftPlace) => end < place.end * 0.99;
 
@@ -84,7 +87,9 @@ function hold(height: number) {
 
 /* Scroll anchoring moves the page after its offset is put back, by a line the
    browser picked before that (return-anchoring-gate.js). It is off from before
-   the page is there until two frames after the last offset. */
+   the page is there until two frames after the last offset. A return within one
+   page keeps it: that page is whole, and what folds above the reader (a Dream
+   case) is the browser's to make up for. */
 let anchoringOff = 0;
 let anchoringFrame = 0;
 export function pauseScrollAnchoring() {
@@ -150,7 +155,7 @@ export function watchReturnedPages(
     if (places.size > LEFT_PLACES_LIMIT) places.delete(places.keys().next().value!);
   };
 
-  const arrive = (key: string) => {
+  const arrive = (key: string, samePage = false) => {
     pending?.stop();
     hold(0);
     const place = places.get(key);
@@ -158,7 +163,7 @@ export function watchReturnedPages(
     if (!place || place.width !== window.innerWidth || options.skip()) return;
     // The end of the content was on screen: what lay below it is what is late.
     const foot = place.end > place.y && place.end < place.y + window.innerHeight;
-    const resumeAnchoring = pauseScrollAnchoring();
+    const resumeAnchoring = samePage ? () => {} : pauseScrollAnchoring();
     const put = (top: number) => {
       if (Math.abs(window.scrollY - top) > 2)
         window.scrollTo({ top, left: place.x, behavior: "instant" });
@@ -235,7 +240,8 @@ export function watchReturnedPages(
     if (key === next) return;
     leave(key);
     const before = traversal;
-    traversal = next && places.has(next) ? pauseScrollAnchoring() : undefined;
+    traversal =
+      next && places.has(next) && !isSamePage(fromLocation, toLocation) ? pauseScrollAnchoring() : undefined;
     before?.();
   });
   let { reloaded } = options;
@@ -243,7 +249,7 @@ export function watchReturnedPages(
     const key = toLocation.state.__TSR_key;
     current = key;
     // The router's own first render may have sent a reloaded page to its top.
-    if (key && (reloaded || key !== fromLocation?.state.__TSR_key)) arrive(key);
+    if (key && (reloaded || key !== fromLocation?.state.__TSR_key)) arrive(key, !reloaded && isSamePage(fromLocation, toLocation));
     reloaded = false;
     traversal?.();
     traversal = undefined;
