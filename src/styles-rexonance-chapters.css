@@ -499,7 +499,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
   .rxc-versus .rxc-now {
     width: 22%;
     color: var(--rxc-ink);
-    font-size: clamp(26px, 3vw, 54px);
+    font-size: clamp(20px, 2.9vw, 54px);
     line-height: 1;
     white-space: nowrap;
   }
