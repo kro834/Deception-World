@@ -225,7 +225,9 @@ const ZEUS_AVOID_SELECTOR = [
   ".search-map-link",
   ".library-jump-links > a",
   ".rxs-assembly-controls a",
-  ".gallery-work-open",
+  // 2026-12-17: a card's rail. The whole print (.gallery-work-open) left no
+  // spot free on a phone, so the button stayed where it was, on the hearts.
+  ".gallery-favorite-toggle",
   ".gallery-feature-open",
   ".gallery-tour-course-preview",
   /* 2026-11-23 overlap audit. The saga pages' accordion rows (the drawn "+"

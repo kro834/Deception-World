@@ -431,7 +431,10 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
       padding-inline: 24px;
     }
 
-    & .gallery-feature-save,
+    & .gallery-feature-save {
+      grid-area: 3 / 2 / 4 / 3;
+    }
+
     & .gallery-feature:not(:has(.exhibition-room-entry)) .gallery-feature-save {
       grid-area: 3 / 2 / 4 / 3;
     }
@@ -518,7 +521,10 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
       padding-inline: 24px;
     }
 
-    & .gallery-feature-save,
+    & .gallery-feature-save {
+      grid-area: 1 / 2 / 2 / 3;
+    }
+
     & .gallery-feature:not(:has(.exhibition-room-entry)) .gallery-feature-save {
       grid-area: 1 / 2 / 2 / 3;
     }
@@ -580,8 +586,7 @@ html[data-world-effects="economy"]
 
 html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
   & .gallery-grid {
-    /* The last button reaches past the print, so that the heart itself ends
-       on the print's edge; never past the gap beside it. */
+    /* The heart's target reaches past the print into the gap, never beyond it. */
     --rail-out: min(12px, var(--hang-desktop-gap));
     display: flex;
     flex-wrap: wrap;
@@ -735,6 +740,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
   & .gallery-favorite-toggle,
   & .gallery-favorite-toggle[aria-pressed="true"] {
     grid-area: 1 / 2 / 2 / 3;
+    box-sizing: border-box;
     display: grid;
     place-items: center;
     width: 44px;
@@ -742,9 +748,9 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
     height: 44px;
     min-height: 44px;
     margin: 0;
-    padding: 0;
+    padding: 0 14px 0 0;
     border: 0;
-    border-radius: 50% !important;
+    border-radius: 14px !important;
     background: none;
     box-shadow: none;
     color: #d9cba6;
@@ -776,11 +782,15 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
     inset-inline-end: calc(44px - var(--rail-out));
     block-size: 44px;
     min-block-size: 44px;
-    border-radius: 50%;
+    border-radius: 14px;
     color: #d9cba6;
   }
 
+  /* Comment and heart lean towards each other inside their 44px targets, so
+     the pair stays together and clear of the next print's number. */
   & .discussion-trigger--gallery-card > span {
+    box-sizing: border-box;
+    padding-inline-start: 14px;
     inline-size: 44px;
     block-size: 44px;
     border: 0;
@@ -822,6 +832,14 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
         inset 0 1px 0 #fffaf0;
     }
 
+    & .gallery-favorite-toggle {
+      --lean: -7px;
+    }
+
+    & .discussion-trigger--gallery-card {
+      --lean: 7px;
+    }
+
     & .gallery-work-open:hover .gallery-work-hint > svg {
       border: 0;
       background: none;
@@ -829,7 +847,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
     }
 
     & :is(.gallery-favorite-toggle, .discussion-trigger--gallery-card):hover {
-      background: radial-gradient(circle, rgb(240 207 134 / 0.2), transparent 68%);
+      background: radial-gradient(circle at calc(50% + var(--lean)), rgb(240 207 134 / 0.2), transparent 20px);
       box-shadow: none;
       color: #fff4d6;
     }

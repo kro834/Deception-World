@@ -14,7 +14,8 @@ export function useGalleryTitleRoom(
 ) {
   useLayoutEffect(() => {
     const captions = Array.from(
-      grid.current?.querySelectorAll<HTMLElement>(".gallery-work > figcaption:has(h3)") ?? [],
+      grid.current?.querySelectorAll(".gallery-work > figcaption > h3") ?? [],
+      (title) => title.parentElement as HTMLElement,
     );
     const below = captions.map((caption) => caption.parentElement?.nextElementSibling as HTMLElement | null);
     if (!captions.length) return;

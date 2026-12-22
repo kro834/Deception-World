@@ -175,6 +175,7 @@ const GalleryGridCard = memo(function GalleryGridCard({
   changeFavorite: (id: string) => void;
 }) {
   const discussionTarget = discussionGalleryTarget(work.id);
+  const favoriteName = `${numberFor(work)}を${favorite ? "お気に入りから解除" : "お気に入りに追加"}`;
   const artwork = (
     <a
       className="gallery-work-open"
@@ -247,7 +248,8 @@ const GalleryGridCard = memo(function GalleryGridCard({
           type="button"
           className="gallery-favorite-toggle"
           aria-pressed={favorite}
-          aria-label={`${numberFor(work)}を${favorite ? "お気に入りから解除" : "お気に入りに追加"}`}
+          aria-label={favoriteName}
+          title={favoriteName}
           onClick={() => changeFavorite(work.id)}
         >
           {/* 2026-12-17: the heart alone; the button's name above keeps the words. */}

@@ -4,6 +4,7 @@ import test from "node:test";
 import { GALLERY_ARTWORKS } from "../src/components/gallery/gallery-data.ts";
 import {
   GALLERY_RAIL,
+  GALLERY_TILE,
   GALLERY_WALLS,
   createGalleryHanger,
   galleryHangGaps,
@@ -13,6 +14,7 @@ import {
 
 const css = readFileSync(new URL("../src/styles-gallery-wall.css", import.meta.url), "utf8");
 const DENSITIES = ["standard", "compact", "spacious"];
+const DENSITIES_IN_ORDER = ["compact", "standard", "spacious"];
 // The widest measure each wall is used at (up to 540, 1020 and 1440px).
 const WIDEST = { phone: 500, tablet: 900, desktop: 1320 };
 const ratio = (work) => Number((work.width / work.height).toFixed(3));
@@ -105,32 +107,95 @@ test("groups fill the measure, never overlap or overflow, and every rail holds i
             assert.ok(Math.max(...bottoms) - Math.min(...bottoms) < 0.6, `${where}: columns end together`);
             assert.ok(right <= measure + 1 / 64, `${where}: no overflow`);
             if (index < plan.length - 1) {
-              assert.ok(own.length === 1 || right > measure - 1, `${where}: the group fills the wall`);
+              const scroll = works.slice(group.start, group.end).some((work) => ratio(work) < 0.5);
+              assert.ok(scroll || right > measure - 1, `${where}: the group fills the wall`);
               assert.ok(
                 boxes[group.end].top >= Math.max(...own.map((box) => box.bottom)) + GALLERY_RAIL,
                 `${where}: the next group starts below the rails`,
               );
             }
+            const least = measure < wall.measure ? GALLERY_TILE.narrow : GALLERY_TILE.usual;
             if (own.length > 1)
-              for (const box of own) assert.ok(box.right - box.left >= wall.tile - 0.6, `${where}: ${box.right - box.left}`);
+              for (const box of own) assert.ok(box.right - box.left >= least - 0.6, `${where}: ${box.right - box.left}`);
           }
         }
       }
     }
 });
 
-test("the wall's rhythm: neighbours differ, and landscapes stack beside portraits", () => {
-  for (const name of Object.keys(GALLERY_WALLS)) {
-    const plan = planGalleryWall(GALLERY_ARTWORKS, name, "standard");
-    const stacks = plan.filter((group) => group.shape.includes(2)).length;
-    assert.ok(stacks >= 5, `${name}: ${stacks} stacks`);
-    const shapes = new Set(plan.map((group) => group.shape.join()));
-    assert.ok(shapes.size >= 4, `${name}: ${[...shapes]}`);
+/** Share of the measure left blank beside each group of a wall. */
+function blanks(works, name, density, styles = hangGallery(works, density)) {
+  const { measure } = GALLERY_WALLS[name];
+  const boxes = layOut(works, styles, galleryHangGaps(density), name, measure);
+  return planGalleryWall(works, name, density).map((group) => ({
+    prints: group.end - group.start,
+    last: group.end === works.length,
+    blank: 1 - Math.max(...boxes.slice(group.start, group.end).map((box) => box.right)) / measure,
+  }));
+}
+
+test("any selection hangs without holes: a print stands alone beside blank wall only when it is the only one", () => {
+  let seed = 20261217;
+  const random = (below) => (seed = (seed * 48271) % 2147483647) % below;
+  const selections = [
+    GALLERY_ARTWORKS,
+    ...["scenes", "portraits", "places", "designs"].map((category) =>
+      GALLERY_ARTWORKS.filter((work) => work.category === category),
+    ),
+  ];
+  for (let count = 2; count <= 6; count++)
+    for (let turn = 0; turn < 120; turn++) {
+      const picked = new Set();
+      while (picked.size < count) picked.add(random(GALLERY_ARTWORKS.length));
+      selections.push([...picked].sort((a, b) => a - b).map((index) => GALLERY_ARTWORKS[index]));
+    }
+  for (const chosen of selections)
+    for (const works of [chosen, chosen.toReversed()])
+      for (const density of DENSITIES) {
+        const styles = hangGallery(works, density);
+        for (const name of Object.keys(GALLERY_WALLS)) {
+          const label = `${works.map(ratio).slice(0, 8)} ${name} ${density}`;
+          // Three chibi banners are 2:1. Beside one, a 9:16 print would be
+          // narrower than its own controls.
+          const banner = works.some((work) => ratio(work) >= 2);
+          for (const { prints, last, blank } of blanks(works, name, density, styles)) {
+            if (!last) assert.ok(blank < 0.01, `${label}: ${blank} blank inside the wall`);
+            else if (prints === 1 && !banner) assert.ok(blank < 0.1, `${label}: alone beside ${blank}`);
+            else if (prints > 1) assert.ok(blank < (works.length === 2 ? 0.5 : 0.3), `${label}: last row ${blank}`);
+          }
+        }
+      }
+});
+
+test("the cases a reader met: two favourites, the first row and a category keep their prints side by side", () => {
+  const works = (...ids) => ids.map((id) => GALLERY_ARTWORKS.find((work) => work.id === id));
+  for (const density of DENSITIES) {
+    assert.equal(planGalleryWall(works("g01", "g02"), "desktop", density).length, 1, density);
+    assert.ok(planGalleryWall(GALLERY_ARTWORKS, "tablet", density)[0].end >= 2, density);
+    const places = GALLERY_ARTWORKS.filter((work) => work.category === "places");
+    assert.ok(blanks(places, "tablet", density).every(({ blank }) => blank < 0.01), density);
   }
-  const [compact, standard, spacious] = ["compact", "standard", "spacious"].map(
-    (density) => planGalleryWall(GALLERY_ARTWORKS, "desktop", density).length,
-  );
-  assert.ok(compact < standard && standard < spacious, "the reader's 標準・コンパクト・ゆったり still changes the wall");
+  assert.ok(blanks(GALLERY_ARTWORKS, "phone", "compact").every(({ blank }) => blank < 0.01));
+});
+
+test("on a phone a landscape keeps the whole measure, and prints are no smaller than before", () => {
+  const { measure } = GALLERY_WALLS.phone;
+  const boxes = layOut(GALLERY_ARTWORKS, hangGallery(GALLERY_ARTWORKS, "standard"), galleryHangGaps("standard"), "phone", measure);
+  const areas = boxes.map(({ left, right, top, bottom }) => (right - left) * (bottom - top)).sort((a, b) => a - b);
+  for (const [index, work] of GALLERY_ARTWORKS.entries())
+    if (ratio(work) >= 1.2) assert.ok(boxes[index].right - boxes[index].left > measure - 1, work.id);
+  // The justified rows before 2026-12-17 had a median of 57.8k px² at 390px.
+  assert.ok(areas[areas.length >> 1] > 57_800, `median ${areas[areas.length >> 1]}`);
+});
+
+test("the wall's rhythm, and three densities that differ on every wall", () => {
+  for (const name of Object.keys(GALLERY_WALLS)) {
+    const [compact, standard, spacious] = DENSITIES_IN_ORDER.map((density) => planGalleryWall(GALLERY_ARTWORKS, name, density));
+    assert.ok(compact.length < standard.length * 0.78, `${name}: ${compact.length} rows against ${standard.length}`);
+    assert.ok(standard.length < spacious.length * 0.78, `${name}: ${standard.length} rows against ${spacious.length}`);
+    assert.ok(compact.filter((group) => group.shape.includes(2)).length >= 5, `${name}: stacks`);
+    assert.ok(new Set(compact.map((group) => group.shape.join())).size >= 4, `${name}: shapes`);
+  }
   assert.ok(
     planGalleryWall(GALLERY_ARTWORKS, "phone", "spacious").every((group) => group.end - group.start === 1),
   );

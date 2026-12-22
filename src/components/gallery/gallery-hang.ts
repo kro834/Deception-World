@@ -24,28 +24,38 @@ type Wall = {
   /** Space between columns and between rows. */
   gap: number;
   row: number;
-  /** A rail that holds the number, the comment and the heart. */
-  tile: number;
   /** Preferred print (the side of a square of equal area). */
   size: number;
   /** Comfortable height of a group: above `low`, below `tall`. */
   low: number;
   tall: number;
+  /** A group fills the wall up to this height, and only then stops short of its right edge. */
+  cap: number;
+  /** A landscape may share its row. On a phone that would leave half its scene. */
+  shared: boolean;
   /** How much the length of the page counts, and how welcome a stack is. */
   pace: number;
   stack: number;
-  /** Most prints in one group. */
+  /** Most prints in one group, and most columns side by side. */
   most: number;
+  columns: number;
 };
 
 /** Height of the caption rail under every print. */
 export const GALLERY_RAIL = 44;
 
+/**
+ * The narrowest print beside others: its rail holds the number, the comment
+ * and the heart. A window at the narrow end of a wall may go a little under,
+ * where the number still clears the comment's icon.
+ */
+export const GALLERY_TILE = { usual: 100, narrow: 79 };
+
 // styles-gallery-wall.css uses the phone wall up to 540px, the tablet's to 1020px.
 export const GALLERY_WALLS = {
-  phone: { measure: 358, narrow: 288, gap: 10, row: 12, tile: 110, size: 236, low: 150, tall: 480, pace: 0.5, stack: 1.2, most: 3 },
-  tablet: { measure: 764, narrow: 501, gap: 16, row: 18, tile: 132, size: 330, low: 190, tall: 560, pace: 0.3, stack: 0.35, most: 5 },
-  desktop: { measure: 1320, narrow: 920, gap: 22, row: 26, tile: 132, size: 430, low: 260, tall: 660, pace: 0.3, stack: 0.35, most: 6 },
+  phone: { measure: 358, narrow: 288, gap: 12, row: 12, size: 236, low: 150, tall: 480, cap: 720, shared: false, pace: 0.5, stack: 1.2, most: 3, columns: 2 },
+  tablet: { measure: 764, narrow: 501, gap: 16, row: 18, size: 340, low: 200, tall: 560, cap: 680, shared: true, pace: 0.3, stack: 0.35, most: 5, columns: 5 },
+  desktop: { measure: 1320, narrow: 920, gap: 22, row: 26, size: 430, low: 260, tall: 660, cap: 740, shared: true, pace: 0.3, stack: 0.35, most: 6, columns: 6 },
 } satisfies Record<string, Wall>;
 
 export type GalleryWall = keyof typeof GALLERY_WALLS;
@@ -59,10 +69,24 @@ function wallFor(name: GalleryWall, density: GalleryDensity): Wall {
     row: Math.round(wall.row * scale),
   });
   if (density === "compact")
-    return { ...wall, ...spaced(0.7), size: wall.size * 0.74, low: wall.low * 0.6, tall: wall.tall * 0.74 };
+    return {
+      ...wall,
+      ...spaced(0.7),
+      size: wall.size * 0.62,
+      low: wall.low * 0.55,
+      tall: wall.tall * 0.66,
+      shared: true,
+    };
   if (density === "spacious")
     // A spacious phone shows one work at a time.
-    return { ...wall, ...spaced(1.5), size: wall.size * 1.42, most: name === "phone" ? 1 : wall.most };
+    return {
+      ...wall,
+      ...spaced(1.5),
+      size: wall.size * 1.6,
+      tall: wall.tall * 1.12,
+      cap: wall.cap * 1.06,
+      most: name === "phone" ? 1 : wall.most,
+    };
   return wall;
 }
 
@@ -100,55 +124,76 @@ const ratioOf = (work: HangWork) => Number((work.width / work.height).toFixed(3)
  * Widths that bring every column of a group to one height. A column of prints
  * with ratios r is `width * Σ(1/r)` tall, plus a rail and a row gap inside a
  * stack, so its width is linear in the measure: `share * measure + shift`.
+ *
+ * One rule for every group: it fills the wall unless that makes it clearly
+ * taller than the cap. Then it stops at the cap and leaves the rest blank.
  */
 function solve(ratios: number[], start: number, shape: Shape, wall: Wall) {
   // Half a pixel stays free: sub-pixel rounding must never push the last print
   // of a group onto the next line.
   const spare = (shape.length - 1) * wall.gap + 0.5;
   const inverse: number[] = [];
+  const fixed = shape.map((count) => (count === 2 ? GALLERY_RAIL + wall.row : 0));
   let total = 0;
   let pull = 0;
   let at = start;
-  for (const count of shape) {
+  for (const [index, count] of shape.entries()) {
     const sum = count === 2 ? 1 / ratios[at] + 1 / ratios[at + 1] : 1 / ratios[at];
     inverse.push(sum);
     total += 1 / sum;
-    if (count === 2) pull += (GALLERY_RAIL + wall.row) / sum;
+    pull += fixed[index] / sum;
     at += count;
   }
-  const fixed = (pull - spare) / total;
+  const height = (wall.measure - spare + pull) / total;
+  if (height <= wall.cap * 1.13)
+    return {
+      height,
+      short: false,
+      share: inverse.map((sum) => 1 / (total * sum)),
+      shift: inverse.map((sum, index) => ((pull - spare) / total - fixed[index]) / sum),
+    };
+  // Even a scroll of a post keeps room for its rail.
+  const least = Math.max(...inverse.map((sum, index) => GALLERY_TILE.usual * sum + fixed[index]));
+  const capped = Math.min(height, Math.max(wall.cap, least));
   return {
-    height: wall.measure / total + fixed,
-    share: inverse.map((sum) => 1 / (total * sum)),
-    shift: inverse.map((sum, index) => (fixed - (shape[index] === 2 ? GALLERY_RAIL + wall.row : 0)) / sum),
+    height: capped,
+    short: true,
+    share: inverse.map((sum) => capped / (wall.measure * sum)),
+    shift: inverse.map((sum, index) => -fixed[index] / sum),
   };
 }
 
 /** What a group costs the wall, or null when it cannot hang there. */
-function weigh(ratios: number[], start: number, shape: Shape, wall: Wall) {
+function weigh(works: HangWork[], ratios: number[], start: number, shape: Shape, wall: Wall) {
   const alone = shape.length === 1;
-  let at = start;
-  for (const count of shape) {
-    // A portrait in a stack would be a sliver.
-    if (count === 2 && (ratios[at] < 1.2 || ratios[at + 1] < 1.2)) return null;
-    at += count;
-  }
+  const last = start + shape.reduce((sum, count) => sum + count, 0) === works.length;
   const { height, share, shift } = solve(ratios, start, shape, wall);
-  if (!alone && (height < wall.low || height > wall.tall * 1.3)) return null;
   let cost = (wall.pace * (height + GALLERY_RAIL + wall.row)) / wall.measure;
-  if (height > wall.tall) cost += ((height - wall.tall) / 60) ** 2;
-  at = start;
+  // Comfort, then the hole beside a group that stops short. Anything that can
+  // hang beside a print is better than blank wall, above all inside the wall.
+  if (height > wall.tall) cost += ((height - wall.tall) / (wall.tall / 8)) ** 2;
+  if (!alone && height < wall.low) cost += ((wall.low - height) / (wall.low / 8)) ** 2;
+  let painted = (shape.length - 1) * wall.gap;
+  let at = start;
   for (const [index, count] of shape.entries()) {
-    if (share[index] * wall.narrow + shift[index] < wall.tile) return null;
     const width = share[index] * wall.measure + shift[index];
+    const least = share[index] * wall.narrow + shift[index];
+    if (!alone && (width < GALLERY_TILE.usual || least < GALLERY_TILE.narrow)) return null;
+    painted += width;
     for (const end = at + count; at < end; at++) {
+      const landscape = ratios[at] >= 1.2;
+      // A portrait in a stack would be a sliver.
+      if (count === 2 && !landscape) return null;
+      if (landscape && !alone && !wall.shared) return null;
       const side = Math.log(width / Math.sqrt(ratios[at]) / wall.size);
       // A small print costs more than a large one: the art leads.
       cost += side < 0 ? 2.25 * side * side : side * side;
+      // A small upload should not be blown up where another place will do.
+      if (width > works[at].width) cost += 4 * Math.log(width / works[at].width) ** 2;
     }
     if (count === 2) cost -= wall.stack;
   }
-  return { height, cost };
+  return { height, cost: cost + Math.max(0, 1 - painted / wall.measure) * (last ? 24 : 90) };
 }
 
 /** Choose the groups of one wall: the cheapest path through the sequence. */
@@ -161,8 +206,8 @@ function plan(works: HangWork[], wall: Wall): HangGroup[] {
       for (const shape of SHAPES[count]) {
         // The first row is found by its shared top edge when its pictures are
         // requested early, so it holds no stack.
-        if (start === 0 && shape.length !== count) continue;
-        const set = weigh(ratios, start, shape, wall);
+        if (shape.length > wall.columns || (start === 0 && shape.length !== count)) continue;
+        const set = weigh(works, ratios, start, shape, wall);
         if (!set) continue;
         let before: Step | null = null;
         let total = set.cost;
@@ -204,20 +249,12 @@ export function hangGallery(works: HangWork[], density: GalleryDensity): CSSProp
   for (const name of NAMES) {
     const wall = wallFor(name, density);
     for (const group of plan(works, wall)) {
-      const { share, shift } = solve(ratios, group.start, group.shape, wall);
-      // A last row that would grow into a poster, or a post far taller than it
-      // is wide, keeps a natural size from the left edge instead.
-      const last = group.end === works.length;
-      const alone = group.shape.length === 1;
-      const limit =
-        (last || alone) && group.height > wall.tall * (last ? 1.2 : 1.4) ? wall.tall / group.height : 1;
+      const { share, shift, short } = solve(ratios, group.start, group.shape, wall);
       let at = group.start;
       for (const [index, count] of group.shape.entries()) {
-        const part = share[index] * limit;
-        const rest = shift[index] * limit;
+        const part = share[index];
+        const rest = shift[index];
         styles[at][`--hang-${name}`] = length(part, rest);
-        // The next group must not move up beside it.
-        if (limit < 1 && !last) styles[at][`--hang-${name}-end`] = length(1 - part, -rest);
         if (count === 2) {
           const lower = styles[at + 1];
           lower[`--hang-${name}`] = length(part, rest);
@@ -228,6 +265,14 @@ export function hangGallery(works: HangWork[], density: GalleryDensity): CSSProp
             `calc(${length(part / ratios[at], rest / ratios[at] + GALLERY_RAIL + wall.row)} + var(--hang-title, 0px))`;
         }
         at += count;
+      }
+      // The next group must not move up beside one that stops short.
+      if (short && group.end < works.length) {
+        const sum = (values: number[]) => values.reduce((all, value) => all + value, 0);
+        styles[group.end - 1][`--hang-${name}-end`] = length(
+          1 - sum(share),
+          -sum(shift) - (group.shape.length - 1) * wall.gap,
+        );
       }
     }
   }
