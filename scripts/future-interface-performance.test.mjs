@@ -12,7 +12,14 @@ test("adaptive futuristic interface layer is last in the world cascade", async (
 test("modern interface layer includes mobile and economy rendering fallbacks", async () => {
   const css = await read("src/styles-world/25.css");
   assert.match(css, /data-world-effects="economy"/);
-  assert.match(css, /data-world-page-visible="false"/);
+  // A hidden tab rests every loop. Its flag is one that only a hidden tab sets:
+  // the rule names every element, so each change of the flag restyles the page,
+  // and data-world-page-visible is first written just after hydration.
+  assert.match(
+    css,
+    /html\[data-page-hidden\] :is\(\.site-shell, \.manager-page, \.rider-archive-page\) \*,[^{]*\*::before,[^{]*\*::after \{\s*animation-play-state: paused !important;/,
+  );
+  assert.doesNotMatch(css, /\[data-world-page-visible/);
   assert.match(css, /@media \(max-width: 840px\), \(pointer: coarse\)/);
   assert.match(css, /content-visibility: auto/);
   assert.match(css, /@media \(prefers-reduced-transparency: reduce\)/);
@@ -37,6 +44,7 @@ test("world mode no longer installs pointer lighting", async () => {
   // root's device profile; the World hook keeps the page-visibility flag.
   assert.match(await read("src/lib/device-profile-gate.js"), /data-world-effects", "economy"/);
   assert.match(mode, /worldPageVisible/);
+  assert.match(mode, /html\.toggleAttribute\("data-page-hidden", document\.hidden\);/);
 });
 
 test("final future interface polish stays finite, light, and motion-safe", async () => {

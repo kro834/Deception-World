@@ -40,7 +40,7 @@ try {
     await page.goto(`${origin}/rexonance-saga`);
     await page.waitForFunction(
       () =>
-        document.documentElement.dataset.mode === "world" &&
+        document.documentElement.dataset.scrollMotionReady === "true" &&
         !document.documentElement.hasAttribute("data-route-scroll-settling"),
     );
     await page.waitForTimeout(900);

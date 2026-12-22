@@ -685,11 +685,18 @@ function navigateUnderCover(
 // subtree's list that held stale pseudo-element style animations, the same
 // crash zeus-button.tsx's readEntrance had (b253070e); seen on phones loading
 // /illusionculum-saga.
-function ownAnimations(root: Element | null | undefined): Animation[] {
+// `shown` passes over what is not drawn now. Asking an element for its
+// animations styles and lays it out first, so the chapters the browser is
+// skipping (content-visibility: auto, far below the screen) were all laid out
+// under the cover, one after another: 463ms of a held cover on the Dream page
+// at 4x CPU. Nothing in them is part of what the cover opens onto.
+function ownAnimations(root: Element | null | undefined, shown = false): Animation[] {
   if (!root || typeof root.getAnimations !== "function") return [];
   const found: Animation[] = [...root.getAnimations()];
   for (const element of root.querySelectorAll("*")) {
-    if (typeof element.getAnimations === "function") found.push(...element.getAnimations());
+    if (typeof element.getAnimations !== "function") continue;
+    if (shown && element.checkVisibility?.({ contentVisibilityAuto: true }) === false) continue;
+    found.push(...element.getAnimations());
   }
   return found;
 }
@@ -701,7 +708,7 @@ function ownAnimations(root: Element | null | undefined): Animation[] {
 async function entranceLead(cap = 160) {
   const from = performance.now();
   await settleUnderCover(undefined, 1);
-  const delays = ownAnimations(document.querySelector("main"))
+  const delays = ownAnimations(document.querySelector("main"), true)
     .filter((animation) => {
       const end = animation.effect?.getComputedTiming().endTime;
       return (

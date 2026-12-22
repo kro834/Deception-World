@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { autoSizedImageRef } from "@/lib/auto-sized-image";
 import { useImageRecovery } from "@/lib/image-recovery";
 import { GALLERY_ARTWORKS } from "@/components/gallery/gallery-data";
@@ -83,6 +83,14 @@ export function ExhibitionArtworkBrowser({
   const shelfRef = useRef<HTMLElement>(null);
   useImageRecovery(shelfRef);
   const searchRef = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    // Text typed before hydration is in the field but not in the state; the
+    // next render would empty the field under the reader's hands.
+    const typed = searchRef.current?.value;
+    if (!typed) return;
+    setQuery(typed);
+    setPage(0);
+  }, []);
   const matches = findExhibitionArtworks(GALLERY_ARTWORKS, query, format);
   const { count, page, start, end } = exhibitionBrowsePage(
     matches.length,

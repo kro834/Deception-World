@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { checkedUrl } from "./browser-guard.mjs";
 import { browserChannel } from "./harness/runtime.mjs";
+import { showMenuRow } from "./verify-menu-region.mjs";
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 const engine = process.env.PW_ENGINE === "webkit" ? webkit : chromium;
@@ -48,6 +49,47 @@ async function checkAnnexReload() {
     console.log(`World annex failed load and reload: passed (${channel})`);
   } finally {
     await page.close();
+  }
+}
+
+// The ciel button's choice applies after hydration, while the annex is still
+// server HTML waiting for its module. Its chapters must stay in the page.
+async function checkCielSwitch() {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  try {
+    await context.addInitScript((origin) => {
+      if (window !== window.top || location.origin !== origin) return;
+      localStorage.setItem("deception-world:zeus-button-enabled", "false");
+    }, new URL(base).origin);
+    const page = await context.newPage();
+    // Never answered: the chapters stay server HTML for the whole check.
+    await page.route(annexModule, () => {});
+    await page.goto(new URL("/world", base).href, { waitUntil: "commit" });
+    await ready(page);
+    const chapters = () =>
+      page.evaluate(() => ({
+        headingsOnly: document.querySelectorAll("[data-annex-pending]").length,
+        people: document.querySelectorAll(".wa-profile").length,
+      }));
+    const whole = { headingsOnly: 0, people: 14 };
+    assert.equal(await page.locator(".ciel-button").count(), 0);
+    await page.locator(".side-panel-trigger").click();
+    await page.locator('.side-panel[data-open="true"]').waitFor();
+    const switchRow = ".side-panel-zeus-toggle:not(.side-panel-glass-toggle)";
+    await showMenuRow(page, switchRow);
+    const toggle = page.locator(switchRow);
+    assert.equal(await toggle.getAttribute("aria-pressed"), "false", "the saved OFF applies");
+    assert.deepEqual(await chapters(), whole, "a saved OFF keeps the server-rendered chapters");
+    await toggle.click();
+    await page.locator(".ciel-button").waitFor({ state: "attached" });
+    assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+    assert.deepEqual(await chapters(), whole, "so does the switch in the menu");
+    console.log(`World annex and the ciel switch: passed (${channel})`);
+  } finally {
+    await context.close();
   }
 }
 
@@ -265,6 +307,7 @@ try {
     }
   }
   await checkAnnexReload();
+  await checkCielSwitch();
   const widths = process.env.PW_WIDTHS?.split(",").map(Number);
   for (const [width, height] of [
     [320, 780],

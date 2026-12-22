@@ -1045,15 +1045,8 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 }
 
 /* DW Relay / Command Deck. The original display face is Latin-only; Japanese
-   labels, prose, and the cinematic opening keep their existing font stacks. */
-@font-face {
-  font-family: "DW Relay";
-  src: url("/fonts/dw-relay.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  unicode-range: U+0020-007E;
-}
+   labels, prose, and the cinematic opening keep their existing font stacks.
+   (Declared in styles-site-metric-faces.css.) */
 
 .command-deck {
   --deck-relay: "DW Relay", var(--deck-display), sans-serif;

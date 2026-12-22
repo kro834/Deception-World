@@ -8,6 +8,14 @@ html[data-mode="world"] {
 html[data-mode="world"] body {
   overflow: auto;
   overflow-x: hidden;
+  /* The document scrolls on <html>. `hidden` made <body> a scroll container
+     that never scrolls, so a sticky bar or a view() timeline inside it was
+     held by the wrong box: the driver page's header, the map's group heads
+     and an episode's side column stuck until hydration and then left with the
+     page. `clip` keeps the sideways clipping without a scroller (the lines
+     above stay for a browser without it). */
+  overflow-x: clip;
+  overflow-y: visible;
   height: auto;
   overscroll-behavior: auto;
 }

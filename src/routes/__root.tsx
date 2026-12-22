@@ -1,13 +1,14 @@
 import {
   lazy,
   Suspense,
-  useCallback,
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ComponentType,
   type ReactNode,
 } from "react";
+import { preload } from "react-dom";
 import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { scheduleGalleryStickerWarmup } from "@/lib/gallery-sticker-warmup";
 import { DeferredCoreFonts, DeferredDisplayFonts } from "@/components/site-display-fonts";
@@ -77,8 +78,9 @@ const LazyLegacyDataRetirement = optionalLazy(
 import { AppGuards as RouteAppGuards } from "@/components/route-scroll-guards";
 import { LoadGateProvider } from "@/components/shared-navigation-shell";
 import {
+  createZeusButtonSettings,
   sharedZeusButtonContext,
-  ZEUS_BUTTON_ENABLED_KEY,
+  type SharedZeusButtonSettings,
   type ZeusButtonSettings,
 } from "@/lib/zeus-button-context";
 
@@ -109,9 +111,11 @@ import { watchPhraseFit } from "@/lib/phrase-fit.js";
 import { releasePendingImages } from "@/lib/release-pending-images.js";
 import { startPerfHud } from "@/lib/perf-hud-gate.js";
 import { SIDE_MENU_EARLY_INPUT_SCRIPT } from "@/lib/side-menu-early-input.js";
+import { EARLY_PRESS_SCRIPT } from "@/lib/early-press.js";
 import { initialHashScrollScript } from "@/lib/route-initial-hash-scroll.js";
 import { STARTUP_RECOVERY_SCRIPT } from "@/lib/startup-recovery.js";
 import { CAST_SIDE_SCRIPT } from "@/lib/cast-side";
+import { getPresentedPathname } from "@/lib/route-family";
 import androidPerformanceCss from "../styles-android-performance.css?url";
 import ios18PerformanceCss from "../styles-ios18-performance.css?url";
 import ios27EnhancementsCss from "../styles-ios27-enhancements.css?url";
@@ -155,7 +159,7 @@ import chromeUnifyCss from "../styles-chrome-unify.css?url";
 import { DEVICE_PROFILE_SCRIPT } from "@/lib/device-profile-gate";
 import { IPAD_STANDALONE_VIEWPORT_SCRIPT } from "@/lib/ipad-standalone-viewport";
 import { getViewportChrome, getViewportChromeColor } from "@/lib/viewport-chrome";
-import { getRouteFamily } from "@/lib/route-family";
+import { getRouteFamily, startsInWorldMode } from "@/lib/route-family";
 import {
   DREAM_FONTS_URL,
   siteFontLinks,
@@ -363,46 +367,37 @@ function IpadMenuMode() {
   );
 }
 
-function ZeusButtonProvider({ children }: { children: ReactNode }) {
+function ZeusButtonHost({ shared }: { shared: SharedZeusButtonSettings }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [enabled, setEnabledState] = useState(true);
-  useEffect(() => {
-    try {
-      setEnabledState(window.localStorage.getItem(ZEUS_BUTTON_ENABLED_KEY) !== "false");
-    } catch {
-      setEnabledState(true);
-    }
-    // The switch flipped in another tab applies here too.
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== null && event.key !== ZEUS_BUTTON_ENABLED_KEY) return;
-      setEnabledState(event.newValue !== "false");
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-  const setEnabled = useCallback((next: boolean) => {
-    setEnabledState(next);
-    try {
-      window.localStorage.setItem(ZEUS_BUTTON_ENABLED_KEY, String(next));
-    } catch {
-      /* Session state still applies when localStorage is unavailable. */
-    }
-  }, []);
-  const settings = useMemo(() => ({ enabled, setEnabled }), [enabled, setEnabled]);
+  const enabled = useSyncExternalStore(
+    shared.subscribe,
+    () => shared.enabled,
+    () => true,
+  );
+  const settings = useMemo(() => ({ enabled, setEnabled: shared.setEnabled }), [enabled, shared]);
+  if (pathname === "/") return null;
+  return (
+    <OptionalPartBoundary resetKey={pathname}>
+      <Suspense fallback={null}>
+        <LazyZeusButtonHost externalSettings={settings}>{null}</LazyZeusButtonHost>
+      </Suspense>
+    </OptionalPartBoundary>
+  );
+}
+
+// The context value stays the same object for the whole visit; the switch's
+// state is read through it (src/lib/zeus-button-context.ts says why).
+function ZeusButtonProvider({ children }: { children: ReactNode }) {
+  const [shared] = useState(createZeusButtonSettings);
+  useEffect(() => shared.watch(), [shared]);
   const Context = sharedZeusButtonContext;
   const content = (
     <>
       {children}
-      {pathname !== "/" && (
-        <OptionalPartBoundary resetKey={pathname}>
-          <Suspense fallback={null}>
-            <LazyZeusButtonHost externalSettings={settings}>{null}</LazyZeusButtonHost>
-          </Suspense>
-        </OptionalPartBoundary>
-      )}
+      <ZeusButtonHost shared={shared} />
     </>
   );
-  return Context ? <Context.Provider value={settings}>{content}</Context.Provider> : content;
+  return Context ? <Context.Provider value={shared}>{content}</Context.Provider> : content;
 }
 
 // A missing record says so in the tab and to screen readers, as its heading
@@ -478,6 +473,8 @@ export const Route = createRootRoute({
       ...(import.meta.env.SSR
         ? [
             { children: SIDE_MENU_EARLY_INPUT_SCRIPT },
+            // After the menu's own script, which stops the presses it keeps.
+            { children: EARLY_PRESS_SCRIPT },
             { children: STARTUP_RECOVERY_SCRIPT },
             { children: initialHashScrollScript() },
           ]
@@ -650,9 +647,17 @@ export const Route = createRootRoute({
 // The published Japanese glyphs are served locally. Request the supplemental
 // faces after hydration so a slow external stylesheet cannot hold the cover.
 // The local sheet comes last for the same priority on direct and in-app visits.
-function DreamFontLinks() {
+// On an in-app visit both are fetched as soon as Dream is asked for, and linked
+// in the commit that shows it: seventy faces arriving on the page being left
+// laid all of that page out again, behind the cover.
+function DreamFontLinks({ shown }: { shown: boolean }) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
+  if (!shown) {
+    preload(DREAM_FONTS_URL, { as: "style" });
+    preload(fontSubsetsDreamCss, { as: "style" });
+    return null;
+  }
   return (
     <>
       {hydrated ? (
@@ -787,17 +792,39 @@ function RootDocument() {
   useEffect(() => {
     document.dispatchEvent(new Event("deception-world:startup-ready"));
   }, []);
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // The page on screen, not the one just asked for: the family, the edge colour
+  // and the comments change in the commit that shows the new page.
+  const pathname = useRouterState({ select: getPresentedPathname });
+  const dreamShown = pathname === "/dream-chapter";
+  const dreamAsked = useRouterState({
+    select: (state) => state.location.pathname === "/dream-chapter",
+  });
   const deferredDisplayFonts = useRouterState({
     select: ({ matches }) => matches.some((match) => defersDisplayFonts(match.routeId)),
   });
   const chrome = getViewportChrome(pathname);
   const family = getRouteFamily(pathname);
+  // A missing record shows the 404, which never enters World mode.
+  const found = useRouterState({
+    select: ({ matches }) => !matches.some((match) => match.status === "notFound" || match._notFound),
+  });
+  // In the server's markup only: from hydration on, useWorldMode() owns the
+  // attribute, and "prepaint" tells it that this page brought it.
+  const worldMode =
+    import.meta.env.SSR && found && startsInWorldMode(pathname)
+      ? { "data-mode": "world", "data-mode-origin": "prepaint" }
+      : undefined;
   return (
-    <html lang="ja" data-viewport-chrome={chrome} data-family={family} suppressHydrationWarning>
+    <html
+      lang="ja"
+      data-viewport-chrome={chrome}
+      data-family={family}
+      {...worldMode}
+      suppressHydrationWarning
+    >
       <head>
         <HeadContent />
-        {pathname === "/dream-chapter" && <DreamFontLinks />}
+        {(dreamShown || dreamAsked) && <DreamFontLinks shown={dreamShown} />}
       </head>
       <body className="antialiased">
         <SkipLink />

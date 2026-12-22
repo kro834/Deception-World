@@ -151,6 +151,12 @@ body:has(.dw-account) {
   gap: 12px;
 }
 
+/* While the session is checked: the room of the sign-in buttons that follow
+   (50px each, 12px apart). */
+.dw-account-checking {
+  min-height: calc(var(--dw-acc-choices, 0) * 62px - 12px);
+}
+
 .dw-account-actions button,
 .dw-account-action-link {
   display: flex;

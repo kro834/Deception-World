@@ -440,9 +440,10 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
   /* Routed long-form pages can paint before their code-split stylesheet has
      finished evaluating. Promote the document scroller from the first DOM
      frame so iOS does not latch the initial gesture to the title screen's
-     overflow lock. */
+     overflow lock. (data-mode-origin: the mode came with the server's markup
+     and its script has not run yet.) */
   body:has(.site-shell, .manager-page, .rider-archive-page, .dw-account),
-  html:not([data-mode]) body:has(
+  html:is(:not([data-mode]), [data-mode-origin]) body:has(
     main [data-skip-native-target],
     main h1#main[tabindex="-1"],
     .world > main,
