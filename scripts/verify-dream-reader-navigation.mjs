@@ -100,10 +100,16 @@ async function checkCaseFiveNoteReturn(page) {
     .waitFor({ state: "attached" });
   await page.evaluate(() => document.fonts.ready);
   const link = page.locator(opener);
-  const departureTop = await link.evaluate((element) => {
+  await link.evaluate((element) => {
     element.scrollIntoView({ block: "center", behavior: "instant" });
     element.focus({ preventScroll: true });
-    return element.getBoundingClientRect().top;
+    // Chapters still being laid out above can move the link after this. The place
+    // Back has to return to is the one it is pressed at.
+    element.addEventListener(
+      "keydown",
+      () => (element.dataset.pressedAt = String(element.getBoundingClientRect().top)),
+      { capture: true, once: true },
+    );
   });
   await page.keyboard.press("Enter");
   const summary = `${chronicle} > summary`;
@@ -112,7 +118,10 @@ async function checkCaseFiveNoteReturn(page) {
   await page.goBack();
   await page.waitForURL(`**${note}`);
   await page.waitForFunction((selector) => document.activeElement?.matches(selector), opener);
-  const restoredTop = await link.evaluate((element) => element.getBoundingClientRect().top);
+  const [departureTop, restoredTop] = await link.evaluate((element) => [
+    Number(element.dataset.pressedAt ?? NaN),
+    element.getBoundingClientRect().top,
+  ]);
   assert.ok(Math.abs(restoredTop - departureTop) < 44, "Back preserves the note link's position");
   await page.keyboard.press(linkTab);
   assert.equal(await page.locator('#dream-case-note-6 a[href="#dream-case-6"]:focus').count(), 1);

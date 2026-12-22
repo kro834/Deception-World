@@ -85,6 +85,11 @@ const quiet = (page) =>
       ),
   );
 
+// A place is only comparable once its text stands in its own fonts. Read before
+// they were in, it was a line or two from where the page was really left: the
+// browser keeps the reader's text still, so the offset moves instead.
+const typeset = (page) => page.waitForFunction(() => document.fonts.status === "loaded");
+
 async function follow(page, href, keyboard = false) {
   await openMenu(page);
   await showMenuRow(page, `a[href="${href}"]`);
@@ -103,11 +108,12 @@ async function backToColdPage(page, path, y) {
     page.evaluate(() => ({
       y: Math.round(scrollY),
       height: document.documentElement.scrollHeight,
-      loading: !!document.querySelector("[data-annex-pending]"),
+      loading:
+        document.fonts.status !== "loaded" || !!document.querySelector("[data-annex-pending]"),
     }));
   const rest = async () => {
     let last = await read();
-    for (let still = 0, left = 80; still < 4 && left > 0; left -= 1) {
+    for (let still = 0, left = 120; still < 4 && left > 0; left -= 1) {
       await page.waitForTimeout(150);
       const now = await read();
       still = !now.loading && now.y === last.y && now.height === last.height ? still + 1 : 0;
@@ -155,6 +161,7 @@ async function readBeforeTheApp(page, path, how) {
     await page.mouse.wheel(0, 300);
     await page.waitForTimeout(60);
   }
+  await typeset(page);
   const read = await y();
   assert.ok(read >= 600, `${path} scrolls before the app is there (${read})`);
   app.resolve();
@@ -162,6 +169,12 @@ async function readBeforeTheApp(page, path, how) {
   await page.locator(".site-discussion").waitFor({ state: "attached" });
   await page.unroute("**/*", hold);
   assert.equal(await y(), read, `${path} stays where it was read to as the app takes over`);
+  // The app's own faces can still move the text by a few pixels: compare with
+  // where the page is left, which is still the place it was read to.
+  await typeset(page);
+  await page.waitForTimeout(600);
+  const left = await y();
+  assert.ok(Math.abs(left - read) <= 48, `${path}: read to ${read}, left at ${left}`);
   if (how === "reload") await page.reload({ waitUntil: "domcontentloaded" });
   else {
     // The header's own link, pressed raw: nothing here may scroll the page.
@@ -174,9 +187,10 @@ async function readBeforeTheApp(page, path, how) {
   }
   await quiet(page);
   await page.locator(".site-discussion").waitFor({ state: "attached" });
+  await typeset(page);
   await page.waitForTimeout(600);
-  assert.ok(Math.abs((await y()) - read) <= 4, `${path}: read to ${read}, ${how} gives ${await y()}`);
-  return { path, how, read, returned: await y() };
+  assert.ok(Math.abs((await y()) - left) <= 4, `${path}: left at ${left}, ${how} gives ${await y()}`);
+  return { path, how, read, left, returned: await y() };
 }
 
 /** 2026-12-17: the comments below a page mount once it has arrived. A reader who
@@ -199,12 +213,12 @@ async function returnToTheFoot(page, path, next) {
     });
   await install();
   const rest = async (toEnd) => {
-    for (let last = "", still = 0, left = 80; still < 5 && left > 0; left -= 1) {
+    for (let last = "", still = 0, left = 120; still < 5 && left > 0; left -= 1) {
       const now = await page.evaluate((down) => {
         if (down) scrollTo({ top: 1e7, behavior: "instant" });
-        return `${Math.round(scrollY)} ${document.documentElement.scrollHeight}`;
+        return `${Math.round(scrollY)} ${document.documentElement.scrollHeight} ${document.fonts.status}`;
       }, toEnd);
-      still = now === last ? still + 1 : 0;
+      still = now === last && now.endsWith("loaded") ? still + 1 : 0;
       last = now;
       await page.waitForTimeout(150);
     }
