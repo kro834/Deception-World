@@ -48,3 +48,53 @@ export function watchRemovedImages(root) {
     releasePendingImages(root);
   };
 }
+
+/** The pages of a document: every page is a child of <body> and has a <main>. */
+const pagesOf = (document) =>
+  [...document.body.children].filter((node) => node.matches("main") || node.querySelector("main"));
+
+const LEAVING = "[data-leaving]";
+const LEAVING_RULE = `${["", "::before", "::after"]
+  .flatMap((part) => [`${LEAVING}${part}`, `${LEAVING} *${part}`])
+  .join(",")}{animation-timeline:auto!important}`;
+let leavingSheet = null;
+
+/** Whether the page on screen has to be released that way: in every WebKit
+ * browser (on iOS Chrome and Edge too), where one of its animations runs on a
+ * scroll or view timeline. Ask as a navigation starts, while style is clean:
+ * the release costs a style pass over the page, and most pages need none. */
+export function hasScrollTimelines(environment = window) {
+  const { document, navigator, CSS } = environment;
+  if (!/^Apple/.test(navigator.vendor ?? "") || !CSS?.supports?.("animation-timeline: view()"))
+    return false;
+  for (const page of pagesOf(document))
+    for (const element of page.getElementsByTagName("*"))
+      for (const { timeline } of element.getAnimations())
+        if (timeline && timeline !== document.timeline) return true;
+  return false;
+}
+
+/** WebKit never frees an element taken out of the document while its CSS
+ * animation runs on a scroll or view timeline: the two hold each other, and the
+ * animation holds the element with everything under it (Safari 26, which brought
+ * these timelines; cancel() or animation: none first does not help). Each visit
+ * of World left some 460 animations and their elements behind, for good. Moved
+ * back to the document's own timeline while still in the document, all of it is
+ * let go.
+ * React takes a page's nodes out in one step: call this just before (a layout
+ * effect's cleanup). Returns what to call after it, for a page that stayed. */
+export function releaseScrollTimelines(environment = window) {
+  const { document } = environment;
+  const pages = pagesOf(document);
+  if (!leavingSheet && pages.length) {
+    leavingSheet = new environment.CSSStyleSheet();
+    leavingSheet.replaceSync(LEAVING_RULE);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, leavingSheet];
+  }
+  for (const page of pages) page.setAttribute("data-leaving", "");
+  // The style update moves the animations over; nothing is laid out.
+  for (const page of pages) void environment.getComputedStyle(page).display;
+  return () => {
+    for (const page of pages) if (page.isConnected) page.removeAttribute("data-leaving");
+  };
+}

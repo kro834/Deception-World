@@ -4,7 +4,12 @@ import { stripTypeScriptTypes } from "node:module";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { mountRexonanceAssembly } from "../src/lib/rexonance-resonance.js";
-import { releasePendingImage, releasePendingImages } from "../src/lib/release-pending-images.js";
+import {
+  hasScrollTimelines,
+  releasePendingImage,
+  releasePendingImages,
+  releaseScrollTimelines,
+} from "../src/lib/release-pending-images.js";
 
 /* Audit #31: leaving /rexonance-saga releases the whole page. Five SPA round
    trips to /world kept a detached main.rxs-page (about 1,130 nodes, with its
@@ -202,6 +207,78 @@ test("the removed hero drops its viewport listener without falling back to the m
   cleanup();
   assert.equal(hero.src, "", "an unfinished hero stays cancelled");
   assert.equal(hero.attributes.has("srcset"), false);
+});
+
+// 2026-12-17: WebKit keeps an element removed while its animation runs on a scroll or view timeline, with all
+// it holds (macOS `heap`: some 460 animations with their elements a visit of /world). PW_ENGINE=webkit
+// verify-leave-releases-pictures checks the real page.
+test("WebKit: a leaving page goes back to the document's timeline before it is removed", () => {
+  const log = [];
+  const clock = {};
+  const element = (name, { main = false, holdsMain = false, inside = [] } = {}) => ({
+    isConnected: true,
+    matches: (selector) => selector === "main" && main,
+    querySelector: (selector) => (selector === "main" && holdsMain ? {} : null),
+    getElementsByTagName: () => inside,
+    setAttribute: (attribute) => log.push(`${name} +${attribute}`),
+    removeAttribute: (attribute) => log.push(`${name} -${attribute}`),
+  });
+  const moving = (...timelines) => ({ getAnimations: () => timelines.map((timeline) => ({ timeline })) });
+  const gate = element("gate", { inside: [moving({})] });
+  const page = element("page", { holdsMain: true });
+  const environment = (vendor, { supports = true, pages = [gate, page] } = {}) => ({
+    navigator: { vendor },
+    CSS: { supports: (query) => supports && query === "animation-timeline: view()" },
+    CSSStyleSheet: class {
+      replaceSync(text) {
+        this.text = text;
+      }
+    },
+    getComputedStyle: (node) => ({
+      get display() {
+        log.push(`style of ${node === page ? "page" : "another"}`);
+        return "block";
+      },
+    }),
+    document: { timeline: clock, body: { children: pages }, adoptedStyleSheets: ["kept"] },
+  });
+  // Only a page with such an animation is released: that costs a style pass over it.
+  const driven = element("page", { main: true, inside: [moving(), moving(clock, null), moving(clock, {})] });
+  const still = element("page", { main: true, inside: [moving(), moving(clock), moving(null)] });
+  const asks = (vendor, pages, supports) => hasScrollTimelines(environment(vendor, { pages, supports }));
+  assert.equal(asks("Apple Computer, Inc.", [gate, driven]), true);
+  assert.equal(asks("Apple Computer, Inc.", [gate, still]), false);
+  assert.equal(asks("Apple Computer, Inc.", [gate, driven], false), false, "before Safari 26");
+  for (const other of ["Google Inc.", "", undefined]) assert.equal(asks(other, [driven]), false, "the others free them");
+  const safari = environment("Apple Computer, Inc.");
+  const stayed = releaseScrollTimelines(safari);
+  assert.deepEqual(log.splice(0), ["page +data-leaving", "style of page"], "marked, and styled so");
+  assert.equal(safari.document.adoptedStyleSheets.length, 2);
+  const { text } = safari.document.adoptedStyleSheets[1];
+  for (const selector of ["[data-leaving]", "[data-leaving] *", "[data-leaving] *::before", "[data-leaving] *::after"])
+    assert.ok(text.slice(0, text.indexOf("{")).split(",").includes(selector), selector);
+  assert.match(text, /\{animation-timeline:auto!important\}$/);
+  // Removed, as a page is: nothing to undo.
+  page.isConnected = false;
+  stayed();
+  assert.deepEqual(log, []);
+  // Kept by React for the next address: it gets its timelines back.
+  page.isConnected = true;
+  releaseScrollTimelines(safari)();
+  assert.deepEqual(log, ["page +data-leaving", "style of page", "page -data-leaving"]);
+  assert.equal(safari.document.adoptedStyleSheets.length, 2, "one sheet for the visit");
+  // Asked as a navigation starts; released ahead of the outlet, in a layout effect's cleanup, which React runs
+  // before it removes the page.
+  const root = read("src/routes/__root.tsx");
+  assert.match(root, /<LoadGateProvider>\s*<ReleaseLeavingPage \/>\s*<ZeusButtonProvider>[^]*<Outlet \/>[^]*<\/ZeusButtonProvider>/);
+  assert.match(
+    root,
+    /router\.subscribe\("onBeforeNavigate", \(\) => \{\s*driven\.current = hasScrollTimelines\(\);\s*\}\)/,
+  );
+  assert.match(
+    root,
+    /useLayoutEffect\(\(\) => \{\s*stayed\.current\?\.\(\);\s*return \(\) => \{\s*stayed\.current = driven\.current \? releaseScrollTimelines\(\) : null;\s*\};\s*\}, \[page\]\);/,
+  );
 });
 
 test("the page releases its unfinished images after removal; the form change its loaders and sheets", () => {

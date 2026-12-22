@@ -12,8 +12,12 @@
 // picture held, to prove a leak that needs no slow network; ":link" also enters it through the library's own
 // link, so the route's entry call plays).
 //   BASE_URL=http://127.0.0.1:<port> PW_BROWSER_CHANNEL=chrome node scripts/verify-leave-releases-pictures.mjs [route[:normal|:link] ...]
+// 2026-12-17, PW_ENGINE=webkit: WebKit keeps every element that is removed while its animation runs on a scroll
+// or view timeline (some 460 animations with their elements a visit of /world, counted with macOS `heap`: their
+// JS wrappers are collected). A page must be back on the document's own timeline when React takes it out
+// (releaseScrollTimelines).
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
+import { chromium, devices, webkit } from "playwright";
 import { detachedDOMReport } from "./heap-retainers.mjs";
 
 const base = process.env.BASE_URL ?? "http://127.0.0.1:8082";
@@ -56,6 +60,64 @@ const settled = (page) =>
     undefined,
     { timeout: 90000 },
   );
+
+if (process.env.PW_ENGINE === "webkit") {
+  await verifyScrollTimelines();
+  process.exit();
+}
+
+async function verifyScrollTimelines() {
+  const browser = await webkit.launch();
+  try {
+    const page = await (await browser.newContext({ ...devices["iPhone 15"] })).newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    await page.addInitScript(() => {
+      const driven = (root) => {
+        let count = 0;
+        for (const element of root.querySelectorAll("*"))
+          for (const { timeline } of element.getAnimations())
+            if (timeline && timeline !== document.timeline) count += 1;
+        return count;
+      };
+      window.__driven = () => driven(document.body);
+      window.__left = [];
+      const remove = Node.prototype.removeChild;
+      Node.prototype.removeChild = function (node) {
+        if (this === document.body && node.nodeType === 1 && (node.matches("main") || node.querySelector("main")))
+          window.__left.push(driven(node));
+        return remove.call(this, node);
+      };
+    });
+    await page.goto(new URL("/library", base).href, { waitUntil: "load" });
+    await settled(page);
+    await page.waitForTimeout(2500);
+    let seen = 0;
+    for (const route of ["/world", "/library", "/rexonance-saga", "/library", "/riders/saga", "/riders/realm", "/gallery", "/world", "/library"]) {
+      const before = await page.evaluate(() => ((window.__left = []), window.__driven()));
+      seen += before;
+      await page.evaluate((to) => void window.__TSR_ROUTER__.navigate({ to }), route);
+      await page.waitForURL((url) => url.pathname === route, { timeout: 60000 });
+      // The address changes first; the old page stays until the new one has loaded.
+      await page.waitForFunction(() => window.__left.length > 0, undefined, { timeout: 60000 }).catch(() => undefined);
+      await settled(page);
+      await page.waitForTimeout(1200);
+      const { left, held } = await page.evaluate(() => ({
+        left: window.__left,
+        held: document.querySelectorAll("[data-leaving]").length,
+      }));
+      console.log(`to ${route}: ${before} scroll-driven animations on the page left, ${left.join(" + ")} as it was removed`);
+      assert.ok(left.length > 0, `to ${route}: the page's removal was not seen, the check proves nothing`);
+      assert.ok(left.every((count) => count === 0), `to ${route}: WebKit keeps what is removed on a scroll timeline`);
+      assert.equal(held, 0, `to ${route}: the page on screen is marked as leaving`);
+    }
+    assert.ok(seen > 50, `only ${seen} scroll-driven animations were met, the check proves nothing`);
+    assert.deepEqual(errors, []);
+    console.log("leave releases scroll timelines: ok");
+  } finally {
+    await browser.close();
+  }
+}
 
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" });
 const failures = [];
