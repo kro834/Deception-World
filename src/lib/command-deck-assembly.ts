@@ -617,6 +617,9 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
     if (!measured) measure();
     const offset = win!.scrollY - rootTop;
     const below = Math.max(win!.innerHeight, windowHeight);
+    // The browser scrolls ahead of this thread. Further down than this the
+    // pictures stay whole, so a hard flick runs past pictures, not past holes.
+    const soon = below + windowHeight * 0.4;
     let busy = false;
     let next: Print | null = null;
     let nearest = Infinity;
@@ -646,6 +649,7 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
       const built =
         !print.armed ||
         progress === 1 ||
+        from > soon ||
         // A reader on the keyboard gets the picture they stand on whole.
         (progress > 0 && print.link?.matches(":focus-visible"));
       if (built) show(print);
@@ -659,7 +663,7 @@ export function mountCommandDeckAssembly(root: HTMLElement): CommandDeckAssembly
       if (rule.stays || rule.y - offset >= below || progress === 1) rule.armed = true;
       const drawn = !rule.armed || progress === 1;
       rule.lit = !drawn && progress > 0;
-      if (drawn || rule.stays) showRule(rule);
+      if (drawn || rule.stays || rule.y - offset > soon) showRule(rule);
       else hideRule(rule);
       if (rule.lit) busy = true;
     }
