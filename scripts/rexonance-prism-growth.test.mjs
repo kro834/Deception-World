@@ -33,6 +33,7 @@ function fixture(box, options) {
       removeEventListener() {},
     } : null,
     createElement() {
+      const stack = [];
       const context = {
         draws: [],
         globalAlpha: 1,
@@ -52,8 +53,11 @@ function fixture(box, options) {
           uploads += 1;
           mask = image;
         },
+        createRadialGradient() { return { addColorStop() {} }; }, stroke() {},
         fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {},
-        save() {}, scale() {}, restore() {},
+        save() { stack.push([this.globalAlpha, this.globalCompositeOperation]); },
+        scale() {},
+        restore() { [this.globalAlpha, this.globalCompositeOperation] = stack.pop(); },
       };
       contexts.push(context);
       return { ownerDocument: document, width: 0, height: 0, getContext: () => context };
