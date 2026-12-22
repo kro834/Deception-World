@@ -1226,8 +1226,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         });
     };
     /** The scene has the figure (MAX's and ULTRA's change, and their art):
-     * the print is hidden by its flag, wherever this layer's own playhead is. */
-    const burning = () => "rznPrismBurn" in runway.dataset;
+     * the print is hidden by its flag, wherever this layer's own playhead is.
+     * (Given directly, both layers stand at the very same playhead.) */
+    const burning = () => !direct && "rznPrismBurn" in runway.dataset;
     // The form burst: its play, the pictures it needs, and the form whose
     // art the scene's end now shows ("": not yet known).
     let burst: { play: FormBurstPlay; from: string; to: string; leaving: number } | null = null;
