@@ -145,7 +145,7 @@ try {
   await measure(0);
   for (let cycle = 1; cycle <= warmupRounds + measuredRounds; cycle++) {
     await go("/rexonance-saga");
-    const image = page.locator(".rxs-p14-overview img");
+    const image = page.locator(".rxc-chip > img");
     assert.match(
       await image.getAttribute("sizes"),
       /^auto, /,
@@ -159,7 +159,7 @@ try {
     } else {
       await image.scrollIntoViewIfNeeded();
       await page.waitForFunction(() => {
-        const image = document.querySelector(".rxs-p14-overview img");
+        const image = document.querySelector(".rxc-chip > img");
         return image?.complete && image.naturalWidth > 0;
       });
     }

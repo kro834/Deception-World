@@ -100,7 +100,7 @@ async function verifySelect(page, ariaLabel) {
 
 async function verifyReactionWhileScrolling(page) {
   await page.locator(".rxs-rexonance-page[data-motion-ready='true']").waitFor();
-  const reaction = page.locator(".rxs-headline-metrics > article").first();
+  const reaction = page.locator(".rxc-figures > figure").first();
   await reaction.evaluate((card) => {
     window.scrollBy({
       top: card.getBoundingClientRect().top - innerHeight * 0.46,
@@ -114,7 +114,7 @@ async function verifyReactionWhileScrolling(page) {
       const { top, bottom } = card.getBoundingClientRect();
       return {
         visible: top >= 0 && bottom <= innerHeight,
-        opacity: Number(getComputedStyle(card).opacity),
+        opacity: Number(getComputedStyle(card.querySelector("strong")).opacity),
       };
     }, distance);
     assert.equal(reading.visible, true, "the reaction card is still on screen");
@@ -129,14 +129,13 @@ async function verifyReactionWhileScrolling(page) {
 async function numericClipReport(page) {
   return page.evaluate(() => {
     const selectors = [
-      ".rxs-headline-metrics strong",
-      ".rxs-comparison article strong",
-      ".rxs-comparison-result b",
-      ".rxs-p14-copy dd",
-      ".rxs-p14-values b",
-      ".rxs-p14-values strong",
-      ".rxs-p14-metrics article > p b",
-      ".rxs-specs strong",
+      ".rxc-figure strong",
+      ".rxc-versus strong",
+      ".rxc-ratio b",
+      ".rxc-readings dd",
+      ".rxc-ratios td b",
+      ".rxc-ratios td strong",
+      ".rxc-engines strong",
     ].join(",");
     const failures = [];
     let ranges = 0;
@@ -237,10 +236,10 @@ try {
     let measuredCommaRanges = 0;
     for (const comparison of comparisonValues) {
       await page.getByLabel("比較する相手：レクソナンスの比較対象", { exact: true }).selectOption(comparison);
-      await page.locator(`.rxs-comparison-metrics[data-baseline="${comparison}"]`).waitFor();
+      await page.locator(`.rxc-versus[data-baseline="${comparison}"]`).waitFor();
       for (const p14 of p14Values) {
         await page.getByLabel("基準にする世代：P14の比較基準", { exact: true }).selectOption(p14);
-        await page.locator(`.rxs-p14-metrics[data-baseline="${p14}"]`).waitFor();
+        await page.locator(`.rxc-ratios[data-baseline="${p14}"]`).waitFor();
         const clipping = await numericClipReport(page);
         measuredRanges += clipping.ranges;
         measuredCommaRanges += clipping.commaRanges;

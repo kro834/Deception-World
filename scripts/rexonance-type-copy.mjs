@@ -98,10 +98,9 @@ export function rexonanceTypeCopy() {
   const brand = page.match(/<DisplayName value="([^"]+)" \/>/)?.[1];
   if (!heroTitle.length || !heroLede || !scrollCue || !brand) throw new Error("the first screen's copy");
 
-  // Every chapter heading's lede: the header minus its kicker and its title.
-  const sectionLedes = [...page.matchAll(/<header className="rxs-section-heading rxs-reveal">([\s\S]*?)<\/header>/g)].map(
-    ([, inner]) =>
-      jsxText(inner.replace(/<p(?:\s[^>]*)?>[\s\S]*?<\/p>/, "").replace(/<h2[\s\S]*?<\/h2>/, "")),
+  // Every chapter heading's lede.
+  const sectionLedes = [...page.matchAll(/<p className="rxc-lede">([\s\S]*?)<\/p>/g)].map(([, inner]) =>
+    jsxText(inner),
   );
   const guideLede = jsxText(between(guide, "</h2>", '<p className="rxs-assembly-status"'));
 

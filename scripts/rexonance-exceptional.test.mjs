@@ -480,10 +480,8 @@ test("the call ornaments are textless <i> elements and keep the component SSR-st
     /"--rx-call-response-start": `\$\{clock\(REXONANCE_SUIT_BEATS\[3\]\.start\)\}ms`/,
   );
   const ornaments = page.match(/<i className="rxp-[^"]+"[^>]*\/>/g) ?? [];
-  assert.equal(ornaments.length, 5);
-  for (const ornament of ornaments.filter((item) => item.includes("rxp-gauge"))) {
-    assert.match(ornament, /aria-hidden="true"/);
-  }
+  // CHAPTERS (2026-12-23): the two gauges went with the figures' plates.
+  assert.equal(ornaments.length, 3);
   const visual = page.match(
     /<div className="rxs-hero-visual" aria-hidden="true">[\s\S]*?<\/div>/,
   )?.[0];

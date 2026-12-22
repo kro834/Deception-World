@@ -279,7 +279,9 @@ try {
   // A tall block can enter a short landscape viewport without ever reaching
   // a ten-percent intersection ratio. Grow only these test DOM elements to
   // check the pixel-entry contract without changing source content.
-  for (const route of ["/rexonance-saga", "/extreme-saga", "/final-stage"]) {
+  // (Rexonance's chapters are built with the scroll since 2026-12-23 and have
+  // no one-shot reveal: scripts/rexonance-page-matter.test.mjs.)
+  for (const route of ["/extreme-saga", "/final-stage"]) {
     const landscape = await browser.newContext({ viewport: { width: 568, height: 320 } });
     await landscape.addInitScript(() => {
       const selector = ".rxs-comparison.rxs-reveal,.fst-story-layout.rxs-reveal";

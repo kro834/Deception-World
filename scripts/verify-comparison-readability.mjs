@@ -143,11 +143,35 @@ async function checkSpecialComparison(page, route, width) {
       }, baseline);
     } else await select.selectOption(baseline);
     await page.waitForTimeout(550);
-    const rows = await page.locator(".rxs-comparison-metrics article header").evaluateAll((nodes) =>
+    // Rexonance's comparison is a table since 2026-12-23: a row's value and
+    // its ratio, set beside each other in shared columns. Extreme keeps cards.
+    const table = await page.locator(".rxc-versus").count();
+    const rows = await page.locator(table ? ".rxc-versus tbody tr" : ".rxs-comparison-metrics article header").evaluateAll((nodes) =>
       nodes.map((node) => {
-        const actual = node.firstElementChild.getBoundingClientRect();
-        const ratio = node.lastElementChild.getBoundingClientRect();
+        const table = node.localName === "tr";
+        const actual = (table ? node.querySelector(".rxc-now strong") : node.firstElementChild).getBoundingClientRect();
+        const ratio = (table ? node.querySelector(".rxc-ratio b") : node.lastElementChild).getBoundingClientRect();
         const bounds = node.getBoundingClientRect();
+        if (table) {
+          // Rows below the fold are still coming up on the scroll: the column
+          // is read from the layout, which their rise never touches.
+          const column = (row) => {
+            const value = row.querySelector(".rxc-ratio b");
+            let x = 0;
+            for (let at = value; at && at.localName !== "table"; at = at.offsetParent) x += at.offsetLeft;
+            return x;
+          };
+          return {
+            overlap:
+              actual.left < ratio.right - 1 &&
+              actual.right > ratio.left + 1 &&
+              actual.top < ratio.bottom - 1 &&
+              actual.bottom > ratio.top + 1,
+            inside: ratio.left >= bounds.left - 1 && ratio.right <= bounds.right + 1,
+            aligned: Math.abs(column(node) - column(nodes[0])) <= 1,
+            stacked: true,
+          };
+        }
         return {
           overlap:
             actual.left < ratio.right - 1 &&

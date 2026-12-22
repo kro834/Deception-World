@@ -365,7 +365,7 @@ try {
       await page.waitForTimeout(150);
       assert.equal(await comparison.inputValue(), "vinculum");
       assert.equal(
-        await page.locator(".rxs-comparison-metrics").getAttribute("data-baseline"),
+        await page.locator(".rxc-versus").getAttribute("data-baseline"),
         "vinculum",
       );
       assert.equal(
@@ -377,11 +377,11 @@ try {
       await slider.focus();
       await page.keyboard.press("End");
       assert.equal(await slider.inputValue(), "2");
-      assert.equal(await page.locator(".rxs-p14-metrics").getAttribute("data-baseline"), "p2");
+      assert.equal(await page.locator(".rxc-ratios").getAttribute("data-baseline"), "p2");
       assert.equal(await slider.evaluate((control) => document.activeElement === control), true);
       await page.keyboard.press("Home");
       assert.equal(await slider.inputValue(), "1");
-      assert.equal(await page.locator(".rxs-p14-metrics").getAttribute("data-baseline"), "p1");
+      assert.equal(await page.locator(".rxc-ratios").getAttribute("data-baseline"), "p1");
       assert.ok(await waitForStableScroll(page), "slider focus scroll must settle before Tab");
 
       // Focus the controls with actual Tab navigation from the slider and

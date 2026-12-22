@@ -98,21 +98,17 @@ test("keyframes and transitions are compositor-only, finite and short", () => {
   });
 });
 
-test("the script arms only what is unseen, follows the calm tiers and never scrolls the page", () => {
+test("the script only places the rail, follows the calm tiers and never scrolls the page", () => {
+  // Owner (2026-12-23): 「サイトデザインはスクロールで組み上がる方式に」. The one-shot
+  // title, call and link arrivals are gone; the page builds itself with the
+  // scroll (scripts/rexonance-page-matter.test.mjs holds that contract).
   assert.match(script, /prefers-reduced-motion: reduce/);
   assert.match(script, /worldEffects === "economy"/);
-  assert.doesNotMatch(script, /saveData/);
-  assert.doesNotMatch(script, /effectiveType/);
-  assert.match(script, /if \(!covered\(\) && !belowFold\(node\)\) return false;/);
-  assert.match(script, /attributeFilter: \["data-loading"\]/);
-  assert.match(script, /visibilitychange/);
+  assert.doesNotMatch(script, /saveData|effectiveType/);
   assert.doesNotMatch(script, /addEventListener\("scroll"/);
   assert.doesNotMatch(script, /scrollTo|scrollIntoView|scrollBy/);
-  assert.doesNotMatch(script, /iterations|Infinity/);
-  for (const duration of script.matchAll(/duration: (\d+)/g)) assert.ok(Number(duration[1]) <= 900);
-  // The lettered call keeps its words whole for assistive technology.
-  assert.match(script, /sr\.className = "rxk-sr";\n\s+sr\.textContent = node\.textContent;/);
-  assert.match(script, /word\.setAttribute\("aria-hidden", "true"\)/);
+  assert.doesNotMatch(script, /\.animate\(|iterations|Infinity/);
+  assert.doesNotMatch(script, /opacity|dataset\.rxk\b/, "it hides nothing");
 });
 
 test("a split title drifts in place of the scroll's cut-in, under the same gates and one step more specific", () => {
@@ -147,40 +143,7 @@ test("a split title drifts in place of the scroll's cut-in, under the same gates
   assert.match(resonance, /> \.rxs-section\s+> \.rxs-section-heading\s+> h2:not\(\[inert\], \[inert\] \*\) \{\s+transform-origin: 0 70%;\s+animation-name: rsn-cut-in;/);
 });
 
-test("lettered calls wrap only where their words did and keep a text-clipped paint in flight", () => {
-  // Their own elements (no page rule for a span or an i reaches them), text-only
-  // calls only, and a measured fall-back: by word, then left whole.
-  for (const tag of ["rxk-sr", "rxk-word", "rxk-run", "rxk-ch", "rxk-line", "rxk-line-in"]) {
-    assert.match(script, new RegExp(`createElement\\("${tag}"\\)`), tag);
-  }
-  assert.doesNotMatch(script, /createElement\("(span|i)"\)/);
-  assert.match(script, /\.filter\(textOnly\)/);
-  assert.match(script, /call\.boxes = letterise\(call\.node, "words"\)/);
-  assert.match(script, /unlineise\(title\.node\)/);
-  assert.match(script, /run\.className = "rxk-run"/);
-  assert.match(script, /if \(char === "-"\) close\(\);/);
-  let nowrap = false;
-  let carried = false;
-  sheet.walkRules((rule) => {
-    if (/\.rxk-run$/.test(rule.selector)) {
-      rule.walkDecls("white-space", (decl) => {
-        nowrap ||= decl.value === "nowrap";
-      });
-    }
-    if (/\[data-rxk-paint="text"\] :is\(\.rxk-word, \.rxk-run, \.rxk-ch\)/.test(rule.selector)) {
-      rule.walkDecls("background", (decl) => {
-        carried ||= decl.value === "inherit";
-      });
-    }
-  });
-  assert.ok(nowrap, "a word's letters are one unbreakable run");
-  assert.ok(carried, "a text-clipped paint is carried down to the letters");
-  assert.match(script, /style\.backgroundClip === "text" \|\| style\.webkitBackgroundClip === "text"/);
-});
-
-test("the end card's links land in its last line's run, and nothing time-based holds its end frame", () => {
-  assert.match(script, /run\(title, \[\.\.\.lineRun\(lines\), \.\.\.linkRun\(520\)\]\)/);
-  assert.match(script, /companions\.set\(title, \[footer\]\)/);
+test("nothing time-based holds its end frame", () => {
   // A held end frame would pin translate or scale after the run (the hover
   // lifts and the scroll's own steps need them back).
   sheet.walkDecls(/^animation(-fill-mode)?$/, (decl) => {

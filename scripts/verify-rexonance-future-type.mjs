@@ -74,7 +74,14 @@ try {
     assert.deepEqual(actions.map((action) => action.href), ["#assembly", "#stages"]);
     assert.ok(artwork.top >= barBottom - 1 && title.top >= barBottom - 1);
     if (width >= 901 && width > height) {
-      assert.ok(artwork.right <= title.left + 1, "landscape art and copy have their own columns");
+      // Since 2026-12-23 the figure stands at the right and the title at the
+      // left reaches its shoulder. The helmet, from two fifths of the art in,
+      // stays clear, and so does the driver under it.
+      assert.ok(title.left < artwork.left, "the copy stands beside the figure");
+      assert.ok(
+        title.right <= artwork.left + artwork.width * 0.36,
+        "the title never reaches the helmet or the driver",
+      );
       assert.ok(
         artwork.width >= Math.min(width * 0.31, (height - barBottom) * 0.6),
         "the figure remains prominent in landscape",

@@ -1,0 +1,2023 @@
+/* ================================================================
+   CHAPTERS (2026-12-23): the Rexonance page as one descent
+
+   Owner: 「レクソナンスのページ…のデザインを大きく改善して」. Every chapter has
+   its own composition and scale, led by the art, the two large figures and
+   the titles; the catalogue values are quiet, aligned tables.
+
+   - Hero: the portrait stands large at the right, the title at poster size
+     over its shoulder, the outlined name behind both.
+   - 01: 650%+ and 900% hold the screen, one line each; one table is the
+     evidence.
+   - 02: the P14 picture runs off the page; its title stands on the fade.
+   - 04: the title crosses the page; the form stands without a frame.
+   - 05: the three rings, large; the three systems as rows.
+   - End: the last line at poster size, the ways out on one line.
+
+   The chapters use their own classes (rxc-*): none of the earlier
+   editions' plates reach them. The suit-up (#assembly, its runway and
+   replay), the entry call and the form play are not styled here. The page's
+   own id, five times over, outranks every edition by weight in a short
+   selector (the build writes the nesting out in full). Values
+   keep left of the floating button's rest. Only transform and opacity
+   move, once; nothing runs at rest.
+   ================================================================ */
+
+#top#top#top#top#top.rxs-rexonance-page {
+  --rxc-side: max(5.6%, calc(50% - 760px));
+  --rxc-hair: rgb(150 236 255 / 20%);
+  --rxc-hair-soft: rgb(150 236 255 / 11%);
+  --rxc-ice: #96ecff;
+  --rxc-gold: #f2d896;
+  --rxc-pink: #ff8fd8;
+  --rxc-ink: #f7f9fc;
+  --rxc-text: #d6e0ea;
+  --rxc-quiet: #a2b1c0;
+  --rxc-face: var(--rxt-mincho);
+  --rxc-forge: var(--rxt-forge);
+  --rxc-body: var(--rxt-sans);
+  /* The Forge is one variable file: every size and weight of it costs the
+     first layout some time. The small texts share one size, and a caption
+     that is all Japanese asks for the same face without it. */
+  --rxc-face-ja: var(--rxt-mincho-text);
+  --rxc-fine: 500 clamp(14px, 1.15vw, 18px) / 1.6 var(--rxf-forge-text);
+  --rxc-plain: var(--rxc-fine);
+  --rxc-ice-metal: linear-gradient(180deg, #ffffff 14%, #dcf6ff 44%, #8fdcf5 74%, #4aa3c8 96%);
+  --rxc-gold-metal: linear-gradient(180deg, #fffdf6 14%, #f9e6b6 44%, #dfb061 76%, #9a6a2a 98%);
+  display: block;
+
+  /* The assembly layer's canvas (src/lib/rexonance-page-matter.ts): in the
+     document, behind every chapter's words. */
+  > .rxc-matter {
+    position: relative;
+    z-index: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  > .rxc-matter > .rxc-matter-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: none;
+    max-width: none;
+    transform-origin: 0 0;
+  }
+
+  /* ================================================================
+     The chapters' common ground
+     ================================================================ */
+  .rxc {
+    position: relative;
+    display: block;
+    margin: 0;
+    padding: clamp(96px, 13vw, 208px) var(--rxc-side) 0;
+    border: 0;
+    color: var(--rxc-text);
+    font-family: var(--rxc-body);
+    background: none;
+    overflow: visible;
+  }
+
+  .rxc::before,
+  .rxc::after {
+    content: none;
+  }
+
+  .rxc-head {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rxc-head > h2,
+  .rxc-end-line > h2 {
+    margin: 0;
+    color: var(--rxc-ink);
+    font-family: var(--rxc-face);
+    font-size: clamp(60px, 8.6vw, 164px);
+    font-weight: 800;
+    font-feature-settings: "palt" 1, "kern" 1;
+    line-height: 1.12;
+    letter-spacing: 0.01em;
+    text-wrap: nowrap;
+    word-break: keep-all;
+  }
+
+  .rxc-lede {
+    margin: 0;
+    max-width: 31em;
+    color: var(--rxc-text);
+    font-family: var(--rxt-mincho-text);
+    font-size: clamp(15px, 0.35vw + 13px, 19px);
+    font-weight: 500;
+    line-height: 2;
+    letter-spacing: 0.03em;
+  }
+
+  .rxc h3,
+  .rxc h4 {
+    margin: 0;
+    color: var(--rxc-ink);
+    font-family: var(--rxc-face);
+    font-weight: 800;
+    font-feature-settings: "palt" 1, "kern" 1;
+  }
+
+  .rxc-note {
+    margin: 0;
+  }
+
+  /* Upright everywhere, the words only heard too: no face here has a Japanese
+     italic, and looking for one held the first layout up. */
+  em {
+    font-style: normal;
+  }
+
+  .rxc small {
+    color: var(--rxc-quiet);
+    font-family: var(--rxc-body);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.95;
+    letter-spacing: 0.03em;
+  }
+
+  /* A figure and the counter that runs over it once. */
+  .rxc [data-rsn-count] {
+    position: relative;
+    display: block;
+    width: fit-content;
+  }
+
+  .rxc [data-rsn-count]:is([data-rsn-state="armed"], [data-rsn-state="count"], [data-rsn-state="lock"]) {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background: none;
+  }
+
+  .rxc .rsn-count {
+    padding: 0;
+    color: var(--rxc-gold);
+    -webkit-text-fill-color: currentcolor;
+    background: none;
+    text-shadow: none;
+    transform-origin: 0 60%;
+  }
+
+  /* ================================================================
+     Tables: hairlines and alignment, no plates
+     ================================================================ */
+  .rxc-table {
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-collapse: collapse;
+    font-family: var(--rxc-forge);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .rxc-table :is(th, td) {
+    padding: 0;
+    border: 0;
+    color: var(--rxc-text);
+    font-weight: 500;
+    text-align: left;
+    vertical-align: baseline;
+    background: none;
+  }
+
+  .rxc-table tbody tr {
+    border-top: 1px solid var(--rxc-hair);
+  }
+
+  .rxc-table thead th {
+    padding-bottom: 16px;
+    color: var(--rxc-quiet);
+    font-family: var(--rxc-body);
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .rxc-table tbody th {
+    color: var(--rxc-ink);
+    font-family: var(--rxc-body);
+    font-size: clamp(16px, 1.4vw, 24px);
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+  }
+
+  .rxc-table :is(strong, b) {
+    font-weight: inherit;
+  }
+
+  /* ================================================================
+     The hero: the portrait at the right, the title over its shoulder,
+     the outlined name behind both. One screen, on its own.
+     ================================================================ */
+  > .rxs-hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    width: auto;
+    height: auto;
+    min-height: calc(100svh - var(--rxs-local-nav-reserve, 77px));
+    margin: 0;
+    padding: 0;
+    overflow: clip;
+  }
+
+  > .rxs-hero > .rxs-hero-visual {
+    --rxc-portrait: min(62vw, calc((100svh - 77px) * 1.05), 1240px);
+    position: absolute;
+    z-index: 1;
+    inset: 0 1.5vw auto auto;
+    width: var(--rxc-portrait);
+    height: auto;
+    aspect-ratio: 648 / 823;
+    margin: 0;
+    background: none;
+    -webkit-mask: linear-gradient(180deg, #000 calc(64svh - 77px), transparent calc(100svh - 77px));
+    mask: linear-gradient(180deg, #000 calc(64svh - 77px), transparent calc(100svh - 77px));
+  }
+
+  > .rxs-hero > .rxs-hero-visual::before,
+  > .rxs-hero > .rxs-hero-visual::after {
+    content: none;
+  }
+
+  /* The copy fills the hero, so the outlined name can cross it; the name
+     fades where the figure stands, as if it passed behind. */
+  > .rxs-hero > .rxs-hero-copy {
+    position: relative;
+    z-index: 3;
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: end;
+    justify-items: start;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0 var(--rxc-side);
+  }
+
+  > .rxs-hero > .rxs-hero-copy::before,
+  > .rxs-hero > .rxs-hero-copy::after {
+    content: none;
+  }
+
+  > .rxs-hero > .rxs-hero-copy > :is(h1, .rxs-hero-lede, .rxe-hero-rail) {
+    position: relative;
+    z-index: 3;
+  }
+
+  > .rxs-hero > .rxs-hero-copy > .rxf-mark {
+    z-index: -1;
+    inset: 3svh auto auto var(--rxc-side);
+    font-size: calc((100vw - 11.2vw) / 6.95);
+    -webkit-mask: linear-gradient(90deg, #000 26%, transparent 46%);
+    mask: linear-gradient(90deg, #000 26%, transparent 46%);
+  }
+
+  > .rxs-hero h1 {
+    width: fit-content;
+    max-width: none;
+    font-size: min(13vw, 23svh);
+    line-height: 1.1;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  > .rxs-hero h1#rxs-title > span {
+    margin: 0 0 0.6em;
+    font-size: clamp(20px, 2.3vw, 44px);
+  }
+
+  > .rxs-hero .rxs-hero-lede {
+    margin: clamp(16px, 2.4svh, 32px) 0 0;
+  }
+
+  > .rxs-hero .rxe-hero-rail {
+    margin: clamp(18px, 3svh, 40px) 0 0;
+    max-width: none;
+  }
+
+  > .rxs-hero > .rxs-scroll-cue {
+    z-index: 3;
+    grid-area: 2 / 1;
+    justify-self: center;
+    margin: 12px 0 0;
+  }
+
+  /* ================================================================
+     The map: one line of doors
+     ================================================================ */
+  .rxc-map {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0 var(--rxc-side);
+    border-top: 1px solid var(--rxc-hair);
+  }
+
+  .rxc-map a {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 96px;
+    padding: 20px 8px 20px 0;
+    color: var(--rxc-ink);
+    text-decoration: none;
+    transition: opacity 200ms ease;
+  }
+
+  .rxc-map a > b {
+    color: var(--rxc-gold);
+    font: 700 13px / 1 var(--rxc-forge);
+    letter-spacing: 0.08em;
+  }
+
+  .rxc-map a > span {
+    font-family: var(--rxc-face-ja);
+    font-size: clamp(12px, 1.3vw, 22px);
+    font-weight: 800;
+    line-height: 1.4;
+  }
+
+  /* ================================================================
+     01: the two figures, then the evidence
+     ================================================================ */
+  /* The first chapter follows the map at once. */
+  &:not(#rxd) > .rxc-power {
+    padding-top: clamp(56px, 5.6vw, 96px);
+  }
+
+  .rxc-power > .rxc-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 40px;
+  }
+
+  .rxc-power .rxc-lede > span {
+    display: block;
+  }
+
+  .rxc-power .rxc-lede > span > span {
+    display: inline-block;
+  }
+
+  .rxc-figures {
+    display: grid;
+    gap: clamp(24px, 3vw, 56px);
+    margin-top: clamp(56px, 7vw, 120px);
+  }
+
+  .rxc-figure {
+    position: relative;
+    display: grid;
+    width: fit-content;
+    margin: 0;
+  }
+
+  .rxc-figure.is-mobility {
+    justify-self: end;
+  }
+
+  .rxc-figure > strong {
+    display: block;
+    width: fit-content;
+    color: #dff6ff;
+    font: 800 clamp(112px, 26.4vw, 520px) / 0.82 var(--rxc-forge);
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+
+  .rxc-figure > strong > span,
+  .rxc-figure > strong > .rsn-count > span {
+    margin-left: 0.12em;
+    font-size: 0.34em;
+    letter-spacing: 0;
+  }
+
+  .rxc-figure.is-mobility > strong {
+    color: #f9e6b6;
+  }
+
+  .rxc-figure > figcaption {
+    margin-top: clamp(18px, 1.8vw, 32px);
+    padding-top: 16px;
+    border-top: 1px solid var(--rxc-hair);
+    color: var(--rxc-ink);
+    font-family: var(--rxc-face-ja);
+    font-size: clamp(14px, 1.25vw, 22px);
+    font-weight: 700;
+    line-height: 1.7;
+    letter-spacing: 0.04em;
+  }
+
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    .rxc-figure > strong:not([data-rsn-state="armed"], [data-rsn-state="count"], [data-rsn-state="lock"]),
+    .rxc-figure > strong > .rsn-count {
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      background: var(--rxc-ice-metal);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .rxc-figure.is-mobility > strong:not([data-rsn-state="armed"], [data-rsn-state="count"], [data-rsn-state="lock"]),
+    .rxc-figure.is-mobility > strong > .rsn-count {
+      background-image: var(--rxc-gold-metal);
+    }
+  }
+
+  .rxc-evidence {
+    margin-top: clamp(96px, 11vw, 184px);
+  }
+
+  .rxc-evidence-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 20px 40px;
+    margin-bottom: 40px;
+  }
+
+  .rxc-evidence-bar > .rxs-comparison-selector {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    width: min(100%, 500px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .rxc-evidence-bar > .rxs-comparison-selector::before,
+  .rxc-evidence-bar > .rxs-comparison-selector::after {
+    content: none;
+  }
+
+  .rxc-evidence-bar > .rxs-comparison-selector > span {
+    color: var(--rxc-quiet);
+    font-family: var(--rxc-body);
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+
+  .rxc-evidence-bar > .rxs-comparison-selector > select {
+    flex: 1 1 260px;
+    width: auto;
+    min-height: 48px;
+  }
+
+  .rxc-evidence-bar > small {
+    color: var(--rxc-text);
+    font-size: 14px;
+  }
+
+  .rxc-versus thead th.is-rexonance::before,
+  .rxc-versus thead th.is-extreme::before {
+    content: "";
+    display: inline-block;
+    width: 22px;
+    height: 3px;
+    margin-right: 10px;
+    vertical-align: middle;
+    background: linear-gradient(90deg, #ffffff, var(--rxc-ice));
+  }
+
+  .rxc-versus thead th.is-extreme::before {
+    background: rgb(162 177 192 / 70%);
+  }
+
+  .rxc-versus tbody :is(th, td) {
+    padding-block: clamp(24px, 2.1vw, 36px);
+  }
+
+  .rxc-versus th[scope="row"] {
+    width: 13%;
+    white-space: nowrap;
+  }
+
+  .rxc-versus .rxc-now {
+    width: 22%;
+    color: var(--rxc-ink);
+    font-size: clamp(20px, 2.9vw, 54px);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .rxc-versus .rxc-ratio {
+    width: 27%;
+    padding-right: 28px;
+  }
+
+  .rxc-ratio > b {
+    display: block;
+    width: fit-content;
+    color: var(--rxc-gold);
+    font-size: clamp(38px, 4.5vw, 82px);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  .rxc-ratio > em {
+    display: block;
+    margin-top: 14px;
+    color: var(--rxc-text);
+    font: var(--rxc-fine);
+    font-variant-numeric: inherit;
+  }
+
+  .rxc-was > small {
+    display: block;
+    margin-top: 14px;
+    font: var(--rxc-fine);
+    font-variant-numeric: inherit;
+  }
+
+  .rxc-bars {
+    display: grid;
+    gap: 5px;
+  }
+
+  .rxc-bars > i {
+    display: block;
+    height: 5px;
+    background: linear-gradient(90deg, #ffffff, var(--rxc-ice));
+  }
+
+  .rxc-bars > i.is-extreme {
+    min-width: 2px;
+    background: rgb(162 177 192 / 70%);
+  }
+
+  .rxc-processing {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: 6%;
+    margin-top: clamp(80px, 9vw, 152px);
+  }
+
+  .rxc-processing > header > h3 {
+    font-size: clamp(28px, 3vw, 54px);
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  .rxc-processing > div {
+    grid-area: 1 / 2 / 3 / 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 7%;
+  }
+
+  .rxc-processing h4 {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rxc-hair);
+    color: var(--rxc-quiet);
+    font-family: var(--rxc-face-ja);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .rxc-processing section + section h4 {
+    border-color: var(--rxc-gold);
+    color: var(--rxc-ink);
+  }
+
+  .rxc-processing ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rxc-processing li {
+    display: block;
+    margin: 0;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--rxc-hair-soft);
+    color: var(--rxc-quiet);
+    font: var(--rxc-plain);
+  }
+
+  .rxc-processing section + section li {
+    color: var(--rxc-ink);
+  }
+
+  .rxc-processing > p {
+    margin: 28px 0 0;
+    max-width: 32em;
+  }
+
+  .rxc-processing > p > small {
+    font-size: 14px;
+  }
+
+  .rxc-power > .rxc-note {
+    margin-top: clamp(56px, 6vw, 96px);
+    max-width: 1040px;
+    column-gap: 56px;
+    columns: 2 380px;
+  }
+
+  /* ================================================================
+     02: the picture runs off the page
+     ================================================================ */
+  .rxc-core {
+    margin-top: clamp(96px, 11vw, 192px);
+    padding-top: 0;
+  }
+
+  .rxc-chip {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: min(56vw, 1000px);
+    margin: 0;
+  }
+
+  .rxc-chip > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    -webkit-mask: linear-gradient(90deg, transparent 2%, #000 58%), linear-gradient(180deg, transparent, #000 16%, #000 62%, transparent 98%);
+    -webkit-mask-composite: source-in;
+    mask: linear-gradient(90deg, transparent 2%, #000 58%), linear-gradient(180deg, transparent, #000 16%, #000 62%, transparent 98%);
+    mask-composite: intersect;
+  }
+
+  .rxc-core > .rxc-head {
+    align-content: end;
+    min-height: min(56vw, 1000px);
+    padding-bottom: clamp(24px, 4vw, 72px);
+  }
+
+  .rxc-core > .rxc-head > h2 {
+    font-size: clamp(80px, 12vw, 232px);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+  }
+
+  .rxc-core > .rxc-head > h2::first-line {
+    font-size: 0.4em;
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+  }
+
+  .rxc-core > .rxc-head > .rxc-lede {
+    margin-top: clamp(24px, 2.6vw, 48px);
+    max-width: 34em;
+  }
+
+  .rxc-stability {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(64px, 6vw, 104px) 6%;
+    margin-top: clamp(72px, 8vw, 136px);
+  }
+
+  .rxc-readings {
+    grid-area: 1 / 1 / 2 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1.5fr 1fr;
+    margin: 0;
+    border-top: 1px solid var(--rxc-hair);
+  }
+
+  .rxc-readings > div {
+    display: grid;
+    gap: 18px;
+    padding-top: 20px;
+  }
+
+  .rxc-readings dt {
+    color: var(--rxc-quiet);
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+  }
+
+  .rxc-readings dd {
+    width: fit-content;
+    margin: 0;
+    color: var(--rxc-ink);
+    font: 700 clamp(48px, 6.4vw, 118px) / 1 var(--rxc-forge);
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+
+  .rxc-stability > h3 {
+    font-size: clamp(28px, 3vw, 54px);
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  .rxc-prose {
+    display: grid;
+    gap: 1.6em;
+  }
+
+  .rxc-prose > p {
+    margin: 0;
+    max-width: 42em;
+    color: var(--rxc-text);
+    font-size: 16px;
+    line-height: 2.05;
+  }
+
+  .rxc-calibration {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 17fr);
+    column-gap: 5%;
+    align-items: start;
+    margin-top: clamp(96px, 10vw, 168px);
+  }
+
+  .rxc-calibration-lead {
+    position: sticky;
+    top: calc(var(--rxs-local-nav-reserve, 77px) + 40px);
+  }
+
+  .rxc-calibration-lead > h3 {
+    margin-bottom: 28px;
+    font-family: var(--rxc-forge);
+    font-size: clamp(34px, 3.8vw, 68px);
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .rxc-calibration-lead > .rxc-note {
+    margin-top: 28px;
+  }
+
+  .rxc-ratios tbody :is(th, td) {
+    padding-block: clamp(18px, 1.6vw, 28px);
+  }
+
+  .rxc-ratios tbody th {
+    width: 37%;
+    padding-right: 20px;
+    font-size: clamp(15px, 1.25vw, 21px);
+    text-wrap: balance;
+  }
+
+  .rxc-ratios .rxc-base {
+    color: var(--rxc-quiet);
+    font: var(--rxc-plain);
+    font-variant-numeric: inherit;
+  }
+
+  .rxc-ratios .rxc-now {
+    width: 28%;
+    padding-right: 24px;
+    color: var(--rxc-ink);
+    font-size: clamp(32px, 3.6vw, 66px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  .rxc-delta > span {
+    display: block;
+    color: var(--rxc-quiet);
+    font-family: var(--rxc-body);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .rxc-delta > b {
+    color: var(--rxc-gold);
+    font: var(--rxc-fine);
+    font-variant-numeric: inherit;
+    white-space: nowrap;
+  }
+
+  /* ================================================================
+     03: only the title over the suit-up and the row under it. The runway
+     between them is the scene's own and is not touched.
+     ================================================================ */
+  > .rxs-assembly-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 32px 40px;
+    margin: 0;
+    padding: clamp(112px, 13vw, 208px) var(--rxc-side) clamp(40px, 4.4vw, 76px);
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  > .rxs-assembly-heading::before,
+  > .rxs-assembly-heading::after,
+  > .rxs-assembly-heading > div::before,
+  > .rxs-assembly-heading > div::after,
+  > .rxs-assembly-footer::before,
+  > .rxs-assembly-footer::after {
+    content: none;
+  }
+
+  > .rxs-assembly-heading > div:first-child {
+    display: block;
+  }
+
+  > .rxs-assembly-heading #rxs-assembly-title {
+    max-width: 6.8em;
+    margin: 0;
+    color: var(--rxc-ink);
+    font-family: var(--rxc-face);
+    font-size: clamp(60px, 8.6vw, 164px);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: 0.01em;
+    white-space: normal;
+    word-break: keep-all;
+  }
+
+  > .rxs-assembly-footer {
+    margin: 0;
+    padding: 28px var(--rxc-side) 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* ================================================================
+     04: the form without a frame
+     ================================================================ */
+  .rxc-forms > .rxc-head > h2 {
+    font-size: clamp(50px, 9.15vw, 174px);
+    line-height: 1.1;
+  }
+
+  .rxc-form-stage {
+    position: relative;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 7fr);
+    margin-top: clamp(28px, 3vw, 56px);
+  }
+
+  .rxc-form-stage > .form-slider {
+    z-index: 3;
+    grid-area: 1 / 1;
+    align-self: start;
+    width: 100%;
+    margin: 0;
+  }
+
+  .rxc-form-stage > .rxs-stage-panel {
+    grid-area: 1 / 1 / 3 / 3;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: start;
+    gap: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rxs-stage-panel > figure {
+    z-index: 0;
+    grid-area: 1 / 2;
+    justify-self: end;
+    width: min(100%, 860px);
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rxs-stage-panel > figure::before,
+  .rxs-stage-panel > figure > span {
+    content: none;
+    display: none;
+  }
+
+  /* The picture's foot sinks into the page (over the form play's canvases,
+     which stay as they are). */
+  .rxs-stage-panel > figure::after {
+    content: "";
+    position: absolute;
+    z-index: 5;
+    inset: auto 0 0;
+    display: block;
+    width: auto;
+    height: 20%;
+    border: 0;
+    background: linear-gradient(180deg, transparent, rgb(11 14 19) 92%);
+    box-shadow: none;
+    opacity: 1;
+    pointer-events: none;
+  }
+
+  .rxs-stage-panel > div {
+    position: relative;
+    z-index: 2;
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: start;
+    width: 100%;
+    margin: 0;
+    padding: clamp(116px, 10vw, 184px) 0 0;
+  }
+
+  .rxs-stage-panel > div > h3 {
+    margin: 0;
+    font-size: clamp(38px, 5.4vw, 104px);
+    line-height: 1.2;
+    letter-spacing: 0;
+    word-break: keep-all;
+    overflow-wrap: normal;
+    white-space: normal;
+  }
+
+  .rxs-stage-panel > div > p {
+    max-width: 27em;
+    margin: clamp(24px, 2.4vw, 44px) 0 0;
+    font-size: clamp(16px, 1.15vw, 19px);
+    line-height: 2.05;
+  }
+
+  .rxs-stage-panel > div > ul {
+    display: grid;
+    gap: 0;
+    width: min(100%, 26em);
+    margin: clamp(28px, 3vw, 52px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rxs-stage-panel > div > ul > li {
+    display: block;
+    margin: 0;
+    padding: 14px 0;
+    border: 0;
+    border-top: 1px solid var(--rxc-hair);
+    color: var(--rxc-ink);
+    font-family: var(--rxc-body);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.6;
+    background: none;
+  }
+
+  .rxs-stage-panel > div > ul > li::before,
+  .rxs-stage-panel > div > ul > li::after {
+    content: none;
+  }
+
+  .rxs-stage-panel > div > * {
+    order: 0;
+    grid-area: auto;
+  }
+
+  .rxs-stage-panel > div > .rzn-form-code {
+    order: 1;
+    position: relative;
+    inset: auto;
+    margin: clamp(28px, 3vw, 56px) 0 0;
+  }
+
+  /* The three forms side by side: a line that opens, not a plate. */
+  .rxc-forms > .rxe-form-comparison {
+    margin: clamp(56px, 6vw, 104px) 0 0;
+    border: 0;
+    border-block: 1px solid var(--rxc-hair);
+    /* The ring sheet rounds the special sites' drawers with !important. */
+    border-radius: 0 !important;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .rxc-forms > .rxe-form-comparison::before,
+  .rxc-forms > .rxe-form-comparison::after,
+  .rxc-forms > .rxe-form-comparison > summary::before,
+  .rxc-forms > .rxe-form-comparison > summary::after {
+    content: none;
+  }
+
+  .rxc-forms > .rxe-form-comparison > summary {
+    min-height: 88px;
+    padding: 20px 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rxc-forms > .rxe-form-comparison > summary > strong {
+    font-size: clamp(20px, 2.3vw, 44px);
+    line-height: 1.4;
+  }
+
+  .rxc-forms .rxe-comparison-codes {
+    gap: 6px 20px;
+  }
+
+  .rxc-forms .rxe-comparison-codes > b {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    color: var(--rxe-code-accent);
+    font-size: 14px;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rxc-forms > .rxe-form-comparison > summary > i {
+    border: 0;
+    color: var(--rxc-gold);
+    background: none;
+    box-shadow: none;
+  }
+
+  .rxc-forms .rxe-comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 3%;
+    margin: 0;
+    padding: 12px 0 64px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rxc-forms .rxe-comparison-card {
+    display: grid;
+    grid-template: auto auto auto 1fr auto / minmax(0, 1fr);
+    align-content: start;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    translate: none;
+    scale: none;
+  }
+
+  .rxc-forms .rxe-comparison-card::before,
+  .rxc-forms .rxe-comparison-card::after,
+  .rxc-forms .rxe-comparison-card li::before {
+    content: none;
+  }
+
+  /* The cards' numerals only counted them. */
+  .rxc-forms .rxe-comparison-card > p:first-child {
+    display: none;
+  }
+
+  .rxc-forms .rxe-comparison-card > * {
+    grid-area: auto;
+  }
+
+  .rxc-forms .rxe-comparison-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1086 / 1448;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    object-fit: contain;
+    background: none;
+    box-shadow: none;
+    -webkit-mask: linear-gradient(180deg, #000 76%, transparent 99%);
+    mask: linear-gradient(180deg, #000 76%, transparent 99%);
+  }
+
+  .rxc-forms .rxe-comparison-card > h3 {
+    margin: 16px 0 0;
+    color: var(--rxs-stage-accent);
+    font-size: clamp(22px, 2.3vw, 40px);
+    line-height: 1.3;
+  }
+
+  .rxc-forms .rxe-comparison-card > .rxe-comparison-title {
+    margin: 8px 0 0;
+    color: var(--rxc-ink);
+    font-size: clamp(15px, 1.25vw, 21px);
+    line-height: 1.7;
+  }
+
+  .rxc-forms .rxe-comparison-card > ul {
+    display: grid;
+    align-content: start;
+    gap: 0;
+    margin: 20px 0 24px;
+    padding: 0;
+    border: 0;
+    list-style: none;
+  }
+
+  .rxc-forms .rxe-comparison-card li {
+    display: block;
+    margin: 0;
+    padding: 12px 0;
+    border-top: 1px solid var(--rxc-hair);
+    color: var(--rxc-text);
+    font-family: var(--rxc-body);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .rxc-forms .rxe-comparison-card > button {
+    min-height: 48px;
+    margin: 0;
+    border: 1px solid var(--rxs-stage-accent);
+    border-radius: 999px;
+    color: var(--rxc-ink);
+    font: 700 14px / 1.4 var(--rxt-gothic);
+    background: none;
+    box-shadow: none;
+  }
+
+  .rxc-forms .rxe-comparison-card > button[aria-pressed="true"] {
+    color: #061018;
+    background: var(--rxs-stage-accent);
+  }
+
+  /* ================================================================
+     05: three rings, three rows, two engines
+     ================================================================ */
+  .rxc-resonance {
+    overflow: clip;
+  }
+
+  .rxc-resonance > .rxc-head {
+    align-content: center;
+    min-height: min(52vw, 860px);
+  }
+
+  &:not(#rxd) > #system > .rzn-trinity {
+    --rzn-s: min(60vw, 1020px);
+    position: absolute;
+    z-index: 0;
+    top: clamp(56px, 8vw, 128px);
+    right: max(-7vw, calc(50% - 1100px));
+    margin: 0;
+  }
+
+  .rxc-systems {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rxc-systems > li {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 4fr) minmax(0, 6fr);
+    gap: 0 3%;
+    align-items: baseline;
+    margin: 0;
+    padding: clamp(36px, 3.6vw, 64px) 0 clamp(44px, 4.4vw, 76px);
+    border-top: 1px solid var(--rxc-hair);
+  }
+
+  .rxc-systems > li > header {
+    color: var(--rxc-ice);
+    font: 300 clamp(56px, 6.6vw, 124px) / 0.8 var(--rxc-forge);
+    letter-spacing: -0.03em;
+  }
+
+  .rxc-systems > li:nth-child(2) > header {
+    color: #b6a3ff;
+  }
+
+  .rxc-systems > li:nth-child(3) > header {
+    color: var(--rxc-gold);
+  }
+
+  .rxc-systems h3 {
+    font-size: clamp(24px, 2.3vw, 40px);
+    line-height: 1.45;
+    word-break: keep-all;
+  }
+
+  .rxc-systems p {
+    margin: 0;
+    max-width: 38em;
+    color: var(--rxc-text);
+    font-size: 16px;
+    line-height: 2.05;
+  }
+
+  .rxc-engines {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 13fr) minmax(0, 10fr);
+    gap: 0 4%;
+    margin: 0;
+    padding: clamp(40px, 5vw, 88px) 0 clamp(96px, 11vw, 184px);
+    border-top: 1px solid var(--rxc-hair);
+  }
+
+  .rxc-engines > div {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+  }
+
+  .rxc-engines dt {
+    color: var(--rxc-quiet);
+    font: 400 14px / 1.4 var(--rxt-etch);
+    letter-spacing: 0.12em;
+  }
+
+  .rxc-engines dd {
+    margin: 0;
+    color: var(--rxc-quiet);
+    font: var(--rxc-plain);
+  }
+
+  .rxc-engines strong {
+    display: block;
+    width: fit-content;
+    color: var(--rxc-ink);
+    font: 700 clamp(60px, 7.7vw, 142px) / 1.05 var(--rxc-forge);
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+
+  /* The wave is the figure's mark, smaller than its digits. */
+  .rxc-engines strong .rxf-wave {
+    font: 400 max(12px, 0.62em) / 1 var(--dx-body);
+  }
+
+  .rxc-engines strong span {
+    margin-left: 0.18em;
+    color: var(--rxc-gold);
+    /* The unit stands while its figure counts. */
+    -webkit-text-fill-color: currentcolor;
+    font-size: 0.3em;
+    letter-spacing: 0.02em;
+  }
+
+  /* ================================================================
+     The end
+     ================================================================ */
+  .rxc-end {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: end;
+    gap: 16px 36px;
+    min-height: min(100svh, 1100px);
+    margin: 0;
+    padding: 160px var(--rxc-side) clamp(56px, 6vw, 96px);
+    overflow: clip;
+  }
+
+  .rxc-end-figure {
+    position: absolute;
+    z-index: 0;
+    top: 4%;
+    right: max(-1.5%, calc(50% - 860px));
+    width: auto;
+    height: 94%;
+    object-fit: contain;
+  }
+
+  .rxc-end-line {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 100%;
+    margin-bottom: clamp(24px, 3vw, 56px);
+  }
+
+  .rxc-end-line > h2 {
+    font-size: clamp(44px, 7.9vw, 150px);
+    line-height: 1.14;
+    /* Breaks at its own <wbr> only (WebKit ignores one under nowrap). */
+    max-width: 8em;
+    text-wrap: wrap;
+  }
+
+  .rxs-footer-top {
+    position: absolute;
+    z-index: 2;
+    top: clamp(24px, 4vw, 64px);
+    left: var(--rxc-side);
+    margin: 0;
+  }
+
+  .rxs-footer-top > a,
+  .rxc-end > a {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 44px;
+    min-height: 52px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--rxc-ink);
+    font: 700 15px / 1.4 var(--rxt-gothic);
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rxs-footer-top > a {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .rxc-end > a > i,
+  .rxs-footer-top > a > i {
+    color: var(--rxc-gold);
+    font-style: normal;
+  }
+
+  .rxc-end > .rxc-end-line + a {
+    padding: 0 26px;
+    border-radius: 999px;
+    color: #17110a;
+    background: linear-gradient(180deg, #fffaf0, #f2d896 62%, #dfb873);
+  }
+
+  .rxc-end > .rxc-end-line + a > i {
+    color: inherit;
+  }
+
+  .rxc-end a:focus-visible,
+  .rxc-map a:focus-visible {
+    outline: 2px solid var(--rxc-gold);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rxc-end > a:hover > span,
+    .rxs-footer-top > a:hover > span,
+    .rxc-map a:hover > span {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.4em;
+    }
+  }
+
+  /* ================================================================
+     Upright screens: tablets and phones
+     ================================================================ */
+  @media (max-width: 1099.98px) and (orientation: portrait), (max-width: 567.98px) {
+    > .rxs-hero {
+      grid-template: auto auto auto / minmax(0, 1fr);
+      min-height: 0;
+      padding-bottom: 8px;
+    }
+
+    > .rxs-hero > .rxs-hero-visual {
+      --rxc-portrait: min(100vw, 52svh);
+      position: relative;
+      grid-area: 1 / 1;
+      justify-self: center;
+      inset: auto;
+      -webkit-mask: linear-gradient(180deg, #000 66%, transparent 97%);
+      mask: linear-gradient(180deg, #000 66%, transparent 97%);
+    }
+
+    > .rxs-hero > .rxs-hero-copy {
+      grid-area: 2 / 1;
+      margin-top: calc(min(100vw, 52svh) * -0.34);
+    }
+
+    > .rxs-hero > .rxs-hero-copy > .rxf-mark {
+      inset: 4px auto auto var(--rxc-side);
+    }
+
+    > .rxs-hero h1 {
+      font-size: min(23.4vw, 15.5svh);
+      line-height: 1.08;
+    }
+
+    > .rxs-hero h1#rxs-title > span {
+      margin-bottom: 0.5em;
+      font-size: clamp(18px, 5vw, 40px);
+    }
+
+    > .rxs-hero > .rxs-scroll-cue {
+      grid-area: 3 / 1;
+    }
+
+    .rxc-calibration {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 48px;
+    }
+
+    .rxc-calibration-lead {
+      position: static;
+    }
+
+    .rxc-calibration-lead > :is(.rxs-p14-range-control, .rxc-note) {
+      max-width: 520px;
+    }
+
+    /* The end: the figure whole, the line on its own ground under it, the
+       ways out as rows. */
+    .rxc-end {
+      gap: 0;
+      min-height: 0;
+      padding-top: 72px;
+    }
+
+    .rxc-end-figure {
+      position: relative;
+      inset: auto;
+      flex: 0 0 100%;
+      width: 100%;
+      height: min(136vw, 74svh);
+      margin-bottom: 28px;
+    }
+
+    .rxc-end-line > h2 {
+      font-size: 11vw;
+    }
+
+    .rxc-end > a,
+    .rxc-end > .rxc-end-line + a {
+      flex: 0 0 100%;
+      justify-content: space-between;
+      min-height: 56px;
+      padding: 0;
+      border-top: 1px solid var(--rxc-hair);
+      border-radius: 0 !important;
+      color: var(--rxc-ink);
+      background: none;
+    }
+
+    .rxc-end > .rxc-end-line + a,
+    .rxc-end > .rxc-end-line + a > i {
+      color: var(--rxc-gold);
+    }
+  }
+
+  /* A sideways phone: the whole opening in one screen. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    > .rxs-hero h1 {
+      font-size: min(12vw, 17.5svh);
+      line-height: 1.06;
+    }
+
+    > .rxs-hero h1#rxs-title > span {
+      margin-bottom: 0.3em;
+      font-size: clamp(14px, 5svh, 22px);
+    }
+
+    > .rxs-hero > .rxs-hero-copy > .rxf-mark {
+      display: none;
+    }
+
+    > .rxs-hero .rxs-hero-lede {
+      margin-top: 6px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    > .rxs-hero .rxe-hero-rail {
+      margin: 8px 0 10px;
+    }
+
+    > .rxs-hero > .rxs-scroll-cue {
+      position: absolute;
+      right: 24px;
+      bottom: 0;
+      justify-self: auto;
+      margin: 0;
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    .rxc {
+      padding-top: 72px;
+    }
+
+    .rxc-map a {
+      gap: 8px;
+      min-height: 72px;
+      padding: 16px 4px 16px 0;
+    }
+
+    --rxc-fine: 500 13px / 1.6 var(--rxf-forge-text);
+    --rxc-plain: 500 15px / 1.6 var(--rxf-forge-text);
+
+    .rxc-map a > b {
+      font-size: 3.5vw;
+    }
+
+    .rxc-map a > span {
+      font-size: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .rxc-head > h2 {
+      font-size: 17.4vw;
+    }
+
+    .rxc-power > .rxc-head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+
+    /* The figures run the whole measure. */
+    .rxc-figures {
+      gap: 36px;
+      margin-top: 40px;
+    }
+
+    .rxc-figure > strong {
+      font-size: 33.4vw;
+    }
+
+    .rxc-figure > strong > span,
+    .rxc-figure > strong > .rsn-count > span {
+      font-size: 11.5vw;
+    }
+
+    .rxc-figure > figcaption {
+      margin-top: 16px;
+      padding-top: 12px;
+    }
+
+    .rxc-evidence {
+      margin-top: 64px;
+    }
+
+    .rxc-evidence-bar {
+      display: grid;
+      justify-content: stretch;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    /* Rows as grids. Values stay in the first three quarters of the
+       measure: the floating button rests at the right. */
+    .rxc-table,
+    .rxc-table :is(thead, tbody) {
+      display: block;
+    }
+
+    .rxc-table tr {
+      display: grid;
+      grid-template-columns: 43% auto;
+      align-items: end;
+    }
+
+    .rxc-table tbody tr > :is(th[scope], .rxc-now, .rxc-base, .rxc-ratio, .rxc-delta) {
+      width: auto;
+      padding-inline: 0;
+    }
+
+    .rxc-table thead td {
+      display: none;
+    }
+
+    .rxc-table tbody th {
+      grid-column: 1 / -1;
+      font-size: 15px;
+    }
+
+    .rxc-versus tbody tr {
+      padding: 20px 0 22px;
+    }
+
+    .rxc-versus tbody :is(th, td) {
+      padding-block: 0;
+    }
+
+    .rxc-versus thead tr {
+      grid-template-columns: auto auto auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 20px;
+    }
+
+    .rxc-versus .rxc-now {
+      grid-area: 2 / 1;
+      font-size: clamp(19px, 5.9vw, 26px);
+      line-height: 1.2;
+    }
+
+    .rxc-versus .rxc-ratio {
+      display: contents;
+    }
+
+    .rxc-ratio > b {
+      grid-area: 2 / 2;
+      margin-top: 8px;
+      /* The longest ratio is 285,714.3%. */
+      font-size: clamp(22px, 7.6vw, 36px);
+    }
+
+    .rxc-ratio > em {
+      grid-area: 3 / 2;
+      margin-top: 8px;
+    }
+
+    .rxc-versus .rxc-was {
+      grid-area: 4 / 1 / 5 / 3;
+      width: auto;
+      margin-top: 16px;
+    }
+
+    .rxc-processing {
+      display: block;
+    }
+
+    .rxc-processing > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 36px;
+      margin-top: 32px;
+    }
+
+    .rxc-power > .rxc-note {
+      margin-top: 40px;
+      columns: auto;
+    }
+
+    .rxc-processing > header > h3,
+    .rxc-stability > h3,
+    .rxc-systems h3 {
+      font-size: 26px;
+    }
+
+    .rxc-forms > .rxe-form-comparison > summary > strong {
+      font-size: clamp(18px, 5vw, 40px);
+    }
+
+    /* 02 */
+    .rxc-core {
+      margin-top: 80px;
+    }
+
+    .rxc-chip {
+      width: 100%;
+    }
+
+    .rxc-chip > img {
+      -webkit-mask: linear-gradient(180deg, transparent, #000 14%, #000 52%, transparent 98%);
+      mask: linear-gradient(180deg, transparent, #000 14%, #000 52%, transparent 98%);
+    }
+
+    .rxc-core > .rxc-head {
+      display: block;
+      min-height: 0;
+      padding: 74vw 0 0;
+    }
+
+    .rxc-core > .rxc-head > h2 {
+      font-size: 17.4vw;
+    }
+
+    .rxc-core > .rxc-head > h2::first-line {
+      font-size: 10.2vw;
+    }
+
+    .rxc-stability {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 56px;
+    }
+
+    .rxc-readings {
+      grid-area: auto;
+      grid-template-columns: minmax(0, 1fr);
+      border-top: 0;
+    }
+
+    .rxc-readings > div {
+      gap: 8px;
+      padding: 16px 0 22px;
+      border-top: 1px solid var(--rxc-hair);
+    }
+
+    .rxc-readings dd {
+      font-size: 14.6vw;
+    }
+
+    .rxc-stability > h3 + .rxc-prose {
+      margin-top: -32px;
+    }
+
+    .rxc-prose > p {
+      font-size: 15px;
+      line-height: 2;
+    }
+
+    .rxc-calibration-lead > h3 {
+      font-size: 11.5vw;
+    }
+
+    .rxc-ratios thead tr {
+      display: flex;
+      gap: 20px;
+    }
+
+    .rxc-ratios tbody tr {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 16px;
+      align-items: baseline;
+      padding: 18px 0 20px;
+    }
+
+    .rxc-ratios tbody :is(th, td) {
+      padding-block: 0;
+    }
+
+    .rxc-ratios .rxc-now {
+      margin-top: 8px;
+      font-size: 36px;
+    }
+
+    .rxc-ratios .rxc-delta {
+      grid-area: 3 / 1 / 4 / 3;
+      margin-top: 8px;
+    }
+
+    .rxc-delta > span {
+      display: inline;
+      margin-right: 0.6em;
+    }
+
+    /* 03 */
+    > .rxs-assembly-heading {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      padding-top: 112px;
+    }
+
+    > .rxs-assembly-heading #rxs-assembly-title {
+      font-size: 14.6vw;
+    }
+
+    /* 04 (the movie's control leaves a little after the runway does) */
+    &:not(#rxd) > .rxc-forms {
+      padding-top: 108px;
+    }
+
+    .rxc-forms > .rxc-head > h2 {
+      font-size: 13.2vw;
+      text-wrap: wrap;
+    }
+
+    .rxc-form-stage {
+      grid-template: auto auto / minmax(0, 1fr);
+    }
+
+    .rxc-form-stage > .rxs-stage-panel {
+      grid-area: 2 / 1;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rxs-stage-panel > figure {
+      grid-area: 1 / 1;
+      justify-self: center;
+      width: 100vw;
+      margin: 0 calc(50% - 50vw);
+    }
+
+    .rxs-stage-panel > div {
+      grid-area: 2 / 1;
+      margin-top: 20px;
+      padding: 0;
+    }
+
+    .rxs-stage-panel > div > .rzn-form-code {
+      margin-top: 36px;
+    }
+
+    .rxs-stage-panel > div > h3 {
+      font-size: 11.5vw;
+    }
+
+    .rxc-forms .rxe-comparison-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 56px;
+      padding-bottom: 48px;
+    }
+
+    .rxc-forms .rxe-comparison-card {
+      grid-template: auto auto auto / 40% minmax(0, 1fr);
+      column-gap: 6%;
+    }
+
+    .rxc-forms .rxe-comparison-card img {
+      grid-area: 1 / 1 / 4 / 2;
+    }
+
+    .rxc-forms .rxe-comparison-card > :is(h3, .rxe-comparison-title, ul) {
+      grid-column: 2;
+    }
+
+    .rxc-forms .rxe-comparison-card > h3 {
+      margin-top: 0;
+    }
+
+    .rxc-forms .rxe-comparison-card > ul {
+      margin-block: 12px 20px;
+    }
+
+    .rxc-forms .rxe-comparison-card > button {
+      grid-column: 1 / -1;
+    }
+
+    /* 05 */
+    .rxc-resonance > .rxc-head {
+      min-height: 0;
+      padding-top: 70vw;
+    }
+
+    .rxc-resonance > .rxc-head > h2 {
+      font-size: 11.5vw;
+    }
+
+    &:not(#rxd) > #system > .rzn-trinity {
+      --rzn-s: 112vw;
+      top: 40px;
+      right: -26vw;
+    }
+
+    .rxc-systems {
+      margin-top: 48px;
+    }
+
+    .rxc-systems > li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding: 28px 0 40px;
+    }
+
+    .rxc-systems p {
+      font-size: 15px;
+      line-height: 2;
+    }
+
+    .rxc-engines {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 48px;
+    }
+
+    .rxc-engines strong {
+      font-size: 14.6vw;
+    }
+
+    .rxc-engines strong span {
+      font-size: clamp(18px, 5vw, 40px);
+      font-weight: 800;
+    }
+
+    /* The end */
+    .rxc-end-line > h2 {
+      font-size: 13.2vw;
+    }
+  }
+}
+
+/* The rows, the text and the readings come up out of the same depth as the
+   matter, on the scroll itself (the compositor's timeline, no script). A line
+   is fully lit as soon as it is on the screen, and seated a little later. Only while the assembly layer is
+   live: without it, or without scroll timelines, the page is simply there. */
+@supports (animation-timeline: view()) and (animation-range: entry 0% cover 16%) {
+  @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    html:not([data-world-effects="economy"]) #top#top#top#top#top.rxs-rexonance-page[data-rxc-matter="live"] {
+      :is(
+        .rxc-power > .rxc-head > .rxc-lede,
+        .rxc-core > .rxc-head > .rxc-lede,
+        .rxc-figure > figcaption,
+        .rxc-evidence-bar,
+        .rxc-table tbody tr,
+        .rxc-processing h3,
+        .rxc-processing h4,
+        .rxc-processing li,
+        .rxc-stability > h3,
+        .rxc-prose > p,
+        .rxc-readings > div,
+        .rxc-systems > li > *,
+        .rxc-engines > div
+      ) {
+        animation:
+          rxc-light linear both,
+          rxc-seat linear both;
+        animation-timeline: view(), view();
+        animation-range:
+          entry 0px entry 56px,
+          entry 0% cover 16%;
+      }
+
+      .rxc-end-figure {
+        animation: rxc-stand linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 62%;
+      }
+    }
+  }
+}
+
+@keyframes rxc-light {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rxc-seat {
+  from {
+    transform: perspective(900px) translate3d(0, 54px, -190px) rotateX(16deg);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes rxc-stand {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 9%, 0) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Forced colours: the figures and names print in the system's own ink. */
+@media (forced-colors: active) {
+  #top#top#top#top#top.rxs-rexonance-page {
+    .rxc-figure > strong,
+    .rxc-figure.is-mobility > strong {
+      /* The text's own backplate must not cover the caption over it. */
+      line-height: 1.24;
+      color: CanvasText;
+      -webkit-text-fill-color: CanvasText;
+      background: none;
+    }
+
+    /* The rings are not drawn here: no room is kept for them. */
+    .rxc-resonance > .rxc-head {
+      min-height: 0;
+      padding: 0 0 48px;
+    }
+
+    .rxc-bars > i {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+
+    .rxc-bars > i.is-extreme {
+      background: GrayText;
+    }
+
+    .rxc-end > .rxc-end-line + a {
+      border: 1px solid LinkText;
+    }
+
+    .rxs-stage-panel > figure::after,
+    .rxs-hero > .rxs-hero-copy > .rxf-mark {
+      content: none;
+      display: none;
+    }
+  }
+}
+
+@media print {
+  #top#top#top#top#top.rxs-rexonance-page .rxc-calibration-lead {
+    position: static;
+  }
+}

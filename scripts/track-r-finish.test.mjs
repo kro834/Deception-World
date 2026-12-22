@@ -186,12 +186,10 @@ test("the components carry the vetted copy shape: lede sentences, keyboard hint,
   // the standard-value comparison and unpublished stages stay explicit.
   assert.match(
     rexonance,
-    /<span>\s*<span>\s*<span>\{activePerformanceBaseline\.label\}サーガと、<\/span>\s*<span>標準値で比較。<\/span>\s*<\/span>\s*<span>\s*<span>マックスとウルトラの数値は、<\/span>\s*<span>未公表です。<\/span>\s*<\/span>\s*<\/span>/,
+    /<p className="rxc-lede">\s*<span>\s*<span>\{activePerformanceBaseline\.label\}サーガと、<\/span>\s*<span>標準値で比較。<\/span>\s*<\/span>\s*<span>\s*<span>マックスとウルトラの数値は、<\/span>\s*<span>未公表です。<\/span>\s*<\/span>\s*<\/p>/,
   );
-  assert.match(
-    rexonanceCss,
-    /\.rxs-section-heading > span > span > span \{\s*display: inline-block;/,
-  );
+  const chaptersCss = read("src/styles-rexonance-chapters.css");
+  assert.match(chaptersCss, /\.rxc-power \.rxc-lede > span > span \{\s*display: inline-block;/);
   // rx2/COPY2.md L2–L4: units that never split, and the P14 paragraph's phrases.
   assert.match(rexonance, /<span className="rxp-nowrap">第14世代<\/span>/);
   // rx2 fix (COPY2.md L6): 必要部位 joins SA-GA OS 5.5 as a nowrap unit.
@@ -200,17 +198,12 @@ test("the components carry the vetted copy shape: lede sentences, keyboard hint,
   assert.match(rexonance, /<p key=\{paragraph\}>\{renderStageLede\(paragraph\)\}<\/p>/);
   assert.match(rexonanceCss, /\.rxp-nowrap \{\s*white-space: nowrap;/);
   assert.match(rexonanceCss, /\.rxs-p14-copy > p \{\s*word-break: auto-phrase;/);
-  // rx2/COPY2.md C8: the spec joint is a textless hairline, CanvasText in
-  // forced colours; YOPS and TOPS are never shown multiplied.
-  const specs = rexonance.match(/<div className="rxs-specs rxs-reveal">[\s\S]*?<\/section>/)?.[0];
+  // rx2/COPY2.md C8: YOPS and TOPS stand side by side and are never shown
+  // multiplied (CHAPTERS, 2026-12-23: two terms of one list, no joint).
+  const specs = rexonance.match(/<dl className="rxc-engines">[\s\S]*?<\/dl>/)?.[0];
   assert.ok(specs);
-  assert.match(specs, /<i aria-hidden="true" \/>/);
+  assert.equal((specs.match(/<dt lang="en">/g) || []).length, 2);
   assert.doesNotMatch(specs, /×/);
-  const forced = rexonanceCss.slice(rexonanceCss.indexOf("@media (forced-colors: active)"));
-  assert.match(
-    forced,
-    /\.rxs-specs > i \{\s*background: none;\s*border-inline-start: 1px solid CanvasText;/,
-  );
   // Both sheets hold the phrases together where auto-phrase is missing.
   for (const css of [rexonanceCss, extremeCss]) {
     assert.match(

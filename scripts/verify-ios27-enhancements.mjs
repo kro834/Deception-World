@@ -78,13 +78,13 @@ try {
       assert.ok(scroll.y > 20);
       assert.equal(scroll.writes, 0, "CSS timeline must not retain JS progress updates");
       assert.notEqual(scroll.transform, "none");
-      const heading = page.locator(".rxs-section-heading").first();
-      await heading.scrollIntoViewIfNeeded();
-      assert.equal(
-        await heading.evaluate((e) => getComputedStyle(e).animationName),
-        "rxs-ios27-heading-entry",
-      );
-      assert.ok(await heading.evaluate((e) => Number(getComputedStyle(e).opacity) >= 0.81));
+      // The chapters' text rises with the assembly layer (2026-12-23), on the
+      // scroll's own timeline, and stands whole where it is read.
+      await page.locator('main[data-rxc-matter="live"]').waitFor();
+      const lede = page.locator(".rxc-power .rxc-lede");
+      await lede.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+      assert.equal(await lede.evaluate((e) => getComputedStyle(e).animationName), "rxc-light, rxc-seat");
+      assert.ok(await lede.evaluate((e) => Number(getComputedStyle(e).opacity) >= 0.99));
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.waitForFunction(() => !document.documentElement.dataset.ios27Enhanced);
       assert.equal(
@@ -93,7 +93,7 @@ try {
       );
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.waitForFunction(() => document.documentElement.dataset.ios27Enhanced === "true");
-      const p14 = page.locator(".rxs-p14-overview img");
+      const p14 = page.locator(".rxc-chip > img");
       await p14.scrollIntoViewIfNeeded();
       for (let n = 0; n < 12; n++) {
         if (await p14.evaluate((e) => e.complete && e.naturalWidth > 0)) break;

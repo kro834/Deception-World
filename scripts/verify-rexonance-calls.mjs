@@ -554,11 +554,10 @@ async function verifyProfile(profile) {
   assert.equal(zeusRelease.stageHasMatches, 0, "no stage-call :has selector remains after unmount");
   await page.locator(".rxs-stage-panel").scrollIntoViewIfNeeded();
   await page.waitForFunction(() => {
-    const panel = document.querySelector(".rxs-stage-switcher");
+    const panel = document.querySelector(".rxc-form-stage");
     const image = panel?.querySelector(".rxs-stage-panel img");
     return (
-      panel?.classList.contains("is-visible") &&
-      Number(getComputedStyle(panel).opacity) > 0.98 &&
+      panel && Number(getComputedStyle(panel).opacity) > 0.98 &&
       image?.complete &&
       image.naturalWidth > 0
     );

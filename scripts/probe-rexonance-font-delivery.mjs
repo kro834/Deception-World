@@ -16,7 +16,7 @@ const selectors = [
   ".rxs-hero-lede-text > span",
   ".rxs-hero-copy > p:first-child",
   ".rxs-stage-tabs button span",
-  ".rxs-system-grid p",
+  ".rxc-systems p",
 ];
 const geometry = () =>
   [
@@ -147,7 +147,7 @@ try {
       const phrases = await page.evaluate(() => {
         const found = [];
         for (const el of document.querySelectorAll(
-          ".rxs-stage-panel > div > p,.rxs-system-grid p",
+          ".rxs-stage-panel > div > p,.rxc-systems p",
         )) {
           const text = el.textContent;
           const points = [];

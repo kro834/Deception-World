@@ -680,13 +680,13 @@ test("the owner's copy renders unchanged: the cut kickers and every processing l
     const root = context.control();
     // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明）: the cuts'
     // English kickers went; each cut is its figure and its Japanese line.
-    const cuts = nodes(root, (node) => node.props.className === "rxs-headline-metrics")[0];
-    const lines = nodes(cuts, (node) => node.type === "p").map(text);
+    const cuts = nodes(root, (node) => node.props.className === "rxc-figures")[0];
+    const lines = nodes(cuts, (node) => node.type === "figcaption").map(text);
     assert.deepEqual(lines, ["ヴィンクルムサーガと比較した反応速度", "エクスプリームサーガと比較した最大機動力"]);
     assert.equal(nodes(cuts, (node) => node.type === "small").length, 0);
     const comparison = nodes(
       root,
-      (node) => node.props.className === "rxs-processing-comparison",
+      (node) => node.props.className === "rxc-processing",
     )[0];
     const items = nodes(comparison, (node) => node.type === "li").map(text);
     const { processing } = context.catalog[value];
@@ -705,14 +705,14 @@ test("the owner's copy renders unchanged: the cut kickers and every processing l
     }
     // owner request 2026-10-16: FORGE (rx18) — the result and the foot keep
     // their slash on the line it ends.
-    const metrics = nodes(root, (node) => node.props.className === "rxs-comparison-metrics")[0];
-    for (const row of nodes(metrics, (node) => node.type === "article")) {
+    const metrics = nodes(root, (node) => /\brxc-versus\b/.test(node.props.className))[0];
+    for (const row of nodes(metrics, (node) => node.type === "tr" && node.key !== null)) {
       const result = nodes(row, (node) => node.type === "em")[0];
       const parts = nodes(result, (node) => node.props.className === "rxp-nowrap").map(text);
       assert.equal(parts.length, 2);
       assert.match(parts[0], / \/$/);
       assert.equal(parts.join(" "), text(result));
-      const foot = nodes(row, (node) => node.type === "p")[0];
+      const foot = nodes(row, (node) => node.type === "small")[0];
       assert.equal(
         text(nodes(foot, (node) => node.props.className === "rxp-nowrap")[0]),
         `${context.catalog[value].code} /`,
@@ -721,7 +721,7 @@ test("the owner's copy renders unchanged: the cut kickers and every processing l
     }
     // owner request 2026-10-16: FORGE (rx18) — the foot reads as before, and a
     // note's slash stays with the value it follows.
-    const feet = nodes(metrics, (node) => node.type === "p");
+    const feet = nodes(metrics, (node) => node.type === "small");
     context.catalog[value].metrics.forEach((metric, index) => {
       const { code } = context.catalog[value];
       const expected = `${code} / ${metric.previous}${metric.note ? ` / ${metric.note}` : ""}`;
@@ -747,15 +747,16 @@ test("the plates break between phrases, and the KHAOS wave is the figure's mark"
   assert.doesNotMatch(page, /renderPlateCode|PLATE_CODE_UNITS/);
   assert.match(page, /<header aria-hidden="true">\s*<span>\{system\.number\}<\/span>\s*<\/header>/);
   // owner request 2026-10-16: FORGE (rx18) — the wave is wrapped, never changed.
-  const figure = page.match(/<small>KHAOS DeuX<\/small>[\s\S]*?<\/strong>/)?.[0] ?? "";
+  const figure = page.match(/<dt lang="en">KHAOS DeuX<\/dt>[\s\S]*?<\/strong>/)?.[0] ?? "";
   assert.match(
     figure,
     /50,000<i className="rxf-wave">〜<\/i>\s*<span lang="en">YOPS<\/span>\s*<b className="rsn-count" aria-hidden="true">\s*50,000<i className="rxf-wave">〜<\/i>\s*<span>YOPS<\/span>/,
   );
   assert.equal((figure.match(/50,000<i className="rxf-wave">〜<\/i>\s*<span(?: lang="en")?>YOPS<\/span>/g) || []).length, 2);
-  assert.match(css, /\.rxs-specs strong \.rxf-wave \{[^}]*font: 400 max\(12px, 0\.62em\) \/ 1 var\(--dx-body\);/);
+  const chapters = read("src/styles-rexonance-chapters.css");
+  assert.match(chapters, /\.rxc-engines strong \.rxf-wave \{[^}]*font: 400 max\(12px, 0\.62em\) \/ 1 var\(--dx-body\);/);
   // It paints with the figure (counts, locks and cools with it): no own fill.
-  assert.doesNotMatch(css.match(/\.rxs-specs strong \.rxf-wave \{[^}]*\}/)[0], /background|color|fill/);
+  assert.doesNotMatch(chapters.match(/\.rxc-engines strong \.rxf-wave \{[^}]*\}/)[0], /background|color|fill/);
 });
 
 test("the HUD's call is etched, and its percent turns gold only when complete or at rest", () => {

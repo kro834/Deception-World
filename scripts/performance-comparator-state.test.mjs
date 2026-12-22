@@ -16,6 +16,16 @@ const cases = [
     setter: "setPerformanceBaseline",
     initial: "extreme",
     values: ["vertex", "vinculum", "extreme"],
+    // CHAPTERS (2026-12-23): the comparison is a real table, in classes of
+    // its own; every value, key and live rule below is unchanged.
+    names: {
+      chapter: "rxs-section rxc rxc-power",
+      metrics: "rxc-versus",
+      row: "tr",
+      bars: "rxc-bars",
+      processing: "rxc-processing",
+      formula: "rxc-formula",
+    },
   },
   {
     file: "extreme-saga",
@@ -27,6 +37,14 @@ const cases = [
     initial: "diluculum",
     values: ["diluculum", "vinculum"],
     buttons: true,
+    names: {
+      chapter: "rxs-performance rxs-section",
+      metrics: "rxs-comparison-metrics",
+      row: "article",
+      bars: "rxs-bars",
+      processing: "rxs-processing-comparison",
+      formula: "rxs-comparison-formula",
+    },
   },
 ];
 
@@ -169,13 +187,13 @@ for (const config of cases) {
       root = h.render();
       assert.equal(root.type, "section");
       assert.equal(root.props.id, "performance");
-      assert.equal(root.props.className, "rxs-performance rxs-section");
+      assert.equal(root.props.className, config.names.chapter);
       assert.deepEqual(
         React.Children.toArray(root.props.children).map((node) => node.type),
         ["header", "div", "div", "p"],
       );
       assert.equal(selectedBaseline(root, config), value);
-      const metrics = byClass(root, "rxs-comparison-metrics");
+      const metrics = byClass(root, config.names.metrics);
       assert.equal(metrics.key, config.file === "rexonance-saga" ? null : value);
       assert.equal(metrics.props["data-baseline"], value);
       const expected = h.context.catalog[value];
@@ -193,7 +211,8 @@ for (const config of cases) {
         assert.equal(metrics.props["aria-live"], "polite");
         assert.equal(metrics.props["aria-atomic"], "true");
       }
-      const rows = nodes(metrics, (node) => node.type === "article");
+      // (The table's head row carries no key.)
+      const rows = nodes(metrics, (node) => node.type === config.names.row && node.key !== null);
       assert.equal(rows.length, expected.metrics.length);
       expected.metrics.forEach((metric, index) => {
         const row = rows[index];
@@ -207,13 +226,13 @@ for (const config of cases) {
           metric.delta,
         ])
           assert.ok(text(row).includes(label), `${value}: ${label}`);
-        const bars = byClass(row, "rxs-bars");
+        const bars = byClass(row, config.names.bars);
         assert.ok(bars.props["aria-label"].includes(expected.label));
         const baselineBar = byClass(row, "is-extreme");
         assert.equal(baselineBar.props.style.width, `${metric.bar ?? metric.baselineBar}%`);
       });
-      assert.equal(byClass(root, "rxs-processing-comparison").key, `${value}-processing`);
-      assert.ok(text(byClass(root, "rxs-comparison-formula")).includes(`${expected.label}＝100%`));
+      assert.equal(byClass(root, config.names.processing).key, `${value}-processing`);
+      assert.ok(text(byClass(root, config.names.formula)).includes(`${expected.label}＝100%`));
       if (config.file === "rexonance-saga")
         assert.ok(text(root.props.children[0]).includes(expected.label));
       const html = renderToStaticMarkup(root);
@@ -284,9 +303,9 @@ test("Rex comparison retains native input/change synchronization and pointer foc
   assert.equal(control.dataset.pointerFocus, "true");
   select.props.onInput({ currentTarget: control });
   root = h.render();
-  assert.equal(byClass(root, "rxs-comparison-metrics").props["data-baseline"], "vertex");
+  assert.equal(byClass(root, "rxc-versus").props["data-baseline"], "vertex");
   control.value = "vinculum";
   select.props.onChange({ currentTarget: control });
   root = h.render();
-  assert.equal(byClass(root, "rxs-comparison-metrics").props["data-baseline"], "vinculum");
+  assert.equal(byClass(root, "rxc-versus").props["data-baseline"], "vinculum");
 });
