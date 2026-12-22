@@ -72,6 +72,13 @@ test("explicit lightweight choice scales budgets; a touch screen in high quality
 
 test("flashes: one large glow a second, never red or white full-screen; finite", () => {
   assert.match(boost, /now - lastBig >= 1000/);
+  // The fire over the undersuit is its second's one flash: a lock inside it
+  // has no glow and cooler seams. A page opened past the fire has none to
+  // answer, and the start value must stay finite (the seams' alpha uses it).
+  assert.match(boost, /lastP >= 0 && lastP < B\.motes\[0\] && p >= B\.motes\[0\]\) fireAt = now/);
+  assert.match(boost, /now - lastGlow > 240 && now - fireAt >= 1000/);
+  assert.match(boost, /let fireAt = -1e9;/);
+  assert.equal(boost.match(/\(1 - hush/g)?.length, 2);
   assert.doesNotMatch(boost, /\[255, 0, 0\]|rgb\(255 0 0|#f00\b/i);
   assert.doesNotMatch(boost, /fillRect\(0, 0, cssW, cssH\)/);
   // It sleeps when the scroll rests and the effects die, and never draws
