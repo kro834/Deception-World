@@ -45,6 +45,7 @@ const RUN_FOR = 0.3;
 const OVERSCAN = 0.12;
 const REST_MS = 170;
 const SETTLE_MS = 480;
+const DROP_MS = 1500;
 /** One plate's share of a piece's run, and when the last one is seated: the
  * rest of the run lets the last joint's light go out. */
 const FLIGHT = 0.26;
@@ -739,6 +740,7 @@ export function mountRexonancePageMatter(
   let frame = 0;
   let idle = 0;
   let restTimer = 0;
+  let dropTimer = 0;
   let settleFrom = 0;
   let lastY = view.scrollY;
   let drawn = false;
@@ -1031,10 +1033,17 @@ export function mountRexonancePageMatter(
     }
     return false;
   };
+  /** The drawing buffer's memory goes when nothing is being built. */
+  const drop = () => {
+    dropTimer = 0;
+    if (!drawn && canvas) canvas.width = canvas.height = 0;
+  };
   const clear = () => {
     if (!canvas || !drawn) return;
     drawn = false;
     canvas.style.display = "none";
+    if (dropTimer) view.clearTimeout(dropTimer);
+    dropTimer = view.setTimeout(drop, DROP_MS);
   };
   /** Nothing is drawn outside the print's own box: no plate over a line of
    * text, over the runway, or over a neighbour. */
@@ -1063,10 +1072,8 @@ export function mountRexonancePageMatter(
     if (onRunway(y)) {
       // The suit-up has the screen: the drawing buffer and the pictures go.
       clear();
-      if (canvas.width) {
-        canvas.width = canvas.height = 0;
-        for (const piece of pieces) if (piece.y < y) forget(piece);
-      }
+      if (canvas.width) canvas.width = canvas.height = 0;
+      for (const piece of pieces) if (piece.texture && piece.y < y) forget(piece);
       return;
     }
     // Scrolling back undoes a rest: the pieces it finished come apart again.
@@ -1224,6 +1231,7 @@ export function mountRexonancePageMatter(
     document.removeEventListener("visibilitychange", onVisibility);
     if (frame) view.cancelAnimationFrame(frame);
     if (restTimer) view.clearTimeout(restTimer);
+    if (dropTimer) view.clearTimeout(dropTimer);
     if (idle) {
       if (view.cancelIdleCallback) view.cancelIdleCallback(idle);
       else view.clearTimeout(idle);

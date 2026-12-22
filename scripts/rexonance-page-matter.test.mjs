@@ -228,6 +228,8 @@ test("a reader who stops halfway is left with a finished title, and nothing runs
   r.stop();
   assert.equal(r.calls.draw, drawn, "no draw at rest");
   assert.equal(r.frames.size, 0, "no frame asked for at rest");
+  r.stop();
+  for (const canvas of r.canvases) assert.equal(canvas.width, 0, "and no drawing buffer is kept");
 });
 
 test("the page's last line is seated by the last offset the scroll has", () => {

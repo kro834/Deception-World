@@ -16,12 +16,14 @@
 
    The chapters use their own classes (rxc-*): none of the earlier
    editions' plates reach them. The suit-up (#assembly, its runway and
-   replay), the entry call and the form play are not styled here. Values
+   replay), the entry call and the form play are not styled here. The page's
+   own id, five times over, outranks every edition by weight in a short
+   selector (the build writes the nesting out in full). Values
    keep left of the floating button's rest. Only transform and opacity
    move, once; nothing runs at rest.
    ================================================================ */
 
-html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc):not(#rxc):not(#rxc):not(#rxc):not(#rxc) {
+#top#top#top#top#top.rxs-rexonance-page {
   --rxc-side: max(5.6%, calc(50% - 760px));
   --rxc-hair: rgb(150 236 255 / 20%);
   --rxc-hair-soft: rgb(150 236 255 / 11%);
@@ -1617,7 +1619,8 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
     .rxc-ratio > b {
       grid-area: 2 / 2;
       margin-top: 8px;
-      font-size: clamp(25px, 8.2vw, 36px);
+      /* The longest ratio is 285,714.3%. */
+      font-size: clamp(22px, 7.6vw, 36px);
     }
 
     .rxc-ratio > em {
@@ -1878,9 +1881,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
    live: without it, or without scroll timelines, the page is simply there. */
 @supports (animation-timeline: view()) and (animation-range: entry 0% cover 16%) {
   @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-    html[data-family="special"]:not([data-world-effects="economy"])
-      body
-      .rxs-page.rxs-page.rxs-rexonance-page[data-rxc-matter="live"]:not(#rxc):not(#rxc):not(#rxc):not(#rxc):not(#rxc) {
+    html:not([data-world-effects="economy"]) #top#top#top#top#top.rxs-rexonance-page[data-rxc-matter="live"] {
       :is(
         .rxc-power > .rxc-head > .rxc-lede,
         .rxc-core > .rxc-head > .rxc-lede,
@@ -1948,7 +1949,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
 
 /* Forced colours: the figures and names print in the system's own ink. */
 @media (forced-colors: active) {
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc):not(#rxc):not(#rxc):not(#rxc):not(#rxc) {
+  #top#top#top#top#top.rxs-rexonance-page {
     .rxc-figure > strong,
     .rxc-figure.is-mobility > strong {
       color: CanvasText;
@@ -1978,7 +1979,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc)
 }
 
 @media print {
-  html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page:not(#rxc):not(#rxc):not(#rxc):not(#rxc):not(#rxc) .rxc-calibration-lead {
+  #top#top#top#top#top.rxs-rexonance-page .rxc-calibration-lead {
     position: static;
   }
 }
