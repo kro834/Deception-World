@@ -452,6 +452,7 @@ test("a late movie controller honours only the guide's latest uninterrupted repl
         if (name === "@/lib/chunk-retry.js") return { importWithRetry: () => chunk.promise };
         if (name === "@/lib/rexonance-assembly-replay") return replay;
         if (name === "@/lib/reload-when-online") return {};
+        if (name === "@/lib/rexonance-movie-rate") return { watchMovieRate: () => () => {} };
         return require(name);
       },
     });

@@ -165,7 +165,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   color: var(--wm-kind-chapter);
 }
 
-.wm-intro h1 {
+.wm-title {
   font-size: clamp(32px, 4vw, 58px);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -187,7 +187,32 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
     drop-shadow(0 0 28px rgb(122 232 255 / 34%));
 }
 
-.wm-intro h1 span {
+/* The light runs over the name and the line under it, so it belongs to both. */
+.wm-title {
+  word-break: auto-phrase;
+  text-wrap-style: balance;
+}
+
+.wm-title > h1 {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  -webkit-text-fill-color: inherit;
+}
+
+/* The skip link lands on the name: its ring clears the line under or beside it. */
+.wm-page .wm-title > h1:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+
+.wm-page .wm-title > h1[data-skip-mark="true"] {
+  outline: 2px solid rgb(255 240 181 / 80%);
+  outline-offset: 1px;
+}
+
+.wm-title > span {
   display: block;
   font-size: 13px;
   font-weight: 500;
@@ -426,6 +451,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   display: grid;
   /* Keep a 660px graph at the narrowest full desktop layout. */
   grid-template-columns: minmax(0, 1fr) clamp(270px, 100% - 660px, 31%);
+  --wm-graph: clamp(540px, 62svh, 700px);
   min-width: 0;
   border: 1px solid rgb(198 222 240 / 24%);
   border-top: 2px solid rgb(240 207 134 / 76%);
@@ -559,22 +585,10 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
     linear-gradient(rgb(240 207 134 / 58%) 0 0) 14px 14px / 1px 18px no-repeat,
     linear-gradient(rgb(164 226 243 / 52%) 0 0) calc(100% - 14px) 14px / 18px 1px no-repeat,
     linear-gradient(rgb(164 226 243 / 52%) 0 0) calc(100% - 14px) 14px / 1px 18px no-repeat,
-    linear-gradient(rgb(164 226 243 / 46%) 0 0) 14px calc(100% - 76px) / 18px 1px no-repeat,
-    linear-gradient(rgb(164 226 243 / 46%) 0 0) 14px calc(100% - 76px) / 1px 18px no-repeat,
-    linear-gradient(rgb(240 207 134 / 52%) 0 0) calc(100% - 14px) calc(100% - 76px) / 18px 1px no-repeat,
-    linear-gradient(rgb(240 207 134 / 52%) 0 0) calc(100% - 14px) calc(100% - 76px) / 1px 18px no-repeat,
-    radial-gradient(
-      circle at 50% 46%,
-      transparent 17%,
-      rgb(240 207 134 / 7%) 19%,
-      transparent 21%,
-      transparent 31%,
-      rgb(164 226 243 / 9%) 34%,
-      transparent 37%,
-      transparent 54%,
-      rgb(240 207 134 / 6%) 57%,
-      transparent 60%
-    );
+    linear-gradient(rgb(164 226 243 / 46%) 0 0) 14px calc(100% - 78px) / 18px 1px no-repeat,
+    linear-gradient(rgb(164 226 243 / 46%) 0 0) 14px calc(100% - 78px) / 1px 18px no-repeat,
+    linear-gradient(rgb(240 207 134 / 52%) 0 0) calc(100% - 14px) calc(100% - 78px) / 18px 1px no-repeat,
+    linear-gradient(rgb(240 207 134 / 52%) 0 0) calc(100% - 14px) calc(100% - 78px) / 1px 18px no-repeat;
 }
 
 .wm-stage::after,
@@ -583,18 +597,13 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse 78% 74% at 50% 48%,
-    transparent 54%,
-    rgb(2 5 11 / 82%) 100%
-  );
   box-shadow: inset 0 0 0 1px rgb(164 226 243 / 8%);
 }
 
 .wm-canvas svg {
   display: block;
   width: 100%;
-  height: clamp(480px, 56svh, 640px);
+  height: var(--wm-graph);
   touch-action: none;
   cursor: grab;
 }
@@ -608,33 +617,32 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   touch-action: pan-y pinch-zoom;
 }
 
-.wm-canvas[data-compact="true"] svg {
-  min-height: 310px;
-}
-
-.wm-canvas[data-compact="true"] .wm-line-glow,
 .wm-canvas[data-compact="true"]::before,
 .wm-canvas[data-compact="true"]::after {
   display: none;
 }
 
-.wm-canvas[data-compact="true"] .wm-node text {
-  font-size: 14px;
-  stroke-width: 4px;
-}
-
-.wm-canvas[data-compact="true"] .wm-node.is-selected text {
-  font-size: 15px;
-}
-
+/* The dial's buttons stand in the open foot of its horseshoe. */
 .wm-neighbor-pages {
-  display: flex;
-  align-items: center;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 44px 44px;
+  gap: 2px 8px;
+  justify-self: center;
   justify-content: center;
-  gap: 8px;
+  margin-top: -72px;
   color: var(--wm-ink);
-  font-size: 13px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.wm-neighbor-pages > span {
+  grid-area: 1 / 1 / 2 / 3;
+  justify-self: center;
+  line-height: 18px;
 }
 
 .wm-neighbor-pages button,
@@ -649,12 +657,66 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
 
 .wm-neighbor-pages button {
   min-inline-size: 44px;
+  padding: 0 0 3px;
+  border: 1px solid rgb(166 196 212 / 20%);
+  border-radius: 8px;
+  background: #0e1925;
+  color: #f0fbff;
   font-size: 24px;
+  line-height: 1;
 }
 
 .wm-neighbor-pages button[aria-disabled="true"] {
   opacity: 0.35;
   cursor: default;
+}
+
+.wm-neighbor-pages:not(.wm-neighbor-groups) > button {
+  block-size: 44px;
+}
+
+/* The dial's groups: each turns it to that group's first record. */
+.wm-page .wm-neighbor-groups {
+  display: flex;
+  flex-wrap: wrap;
+  justify-self: stretch;
+  gap: 6px;
+  margin: 10px 12px 12px;
+}
+
+.wm-page .wm-neighbor-groups > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 1 1 auto;
+  padding: 4px 12px;
+  color: #e8f3fa;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.wm-page .wm-neighbor-groups > button[aria-pressed="true"] {
+  border-color: var(--wm-kind);
+  background: #20313d;
+  color: #fff4dd;
+}
+
+.wm-neighbor-groups > button > i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wm-kind);
+}
+
+.wm-neighbor-groups > button:is([data-kind="organization"], [data-kind="form"], [data-kind="chapter"]) > i {
+  border-radius: 1px;
+}
+
+.wm-neighbor-groups > button[data-kind="form"] > i {
+  rotate: 45deg;
 }
 
 .wm-index-return {
@@ -677,9 +739,9 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   flex-wrap: wrap-reverse;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px 10px;
   min-width: 0;
-  padding: 10px 14px;
+  padding: 5px 14px;
   border-top: 1px solid rgb(198 222 240 / 18%);
   background:
     linear-gradient(
@@ -736,109 +798,116 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   border-radius: 1px;
 }
 
-/* Orbital guide geometry & non-interactive connection edges */
+/* The graph. Spokes live between the hub and the orbit, names outside it. */
+.wm-page :is(.wm-kind-person, .wm-neighbor-groups > [data-kind="person"]) { --wm-kind: var(--wm-kind-person); }
+.wm-page :is(.wm-kind-organization, .wm-neighbor-groups > [data-kind="organization"]) { --wm-kind: var(--wm-kind-organization); }
+.wm-page :is(.wm-kind-form, .wm-neighbor-groups > [data-kind="form"]) { --wm-kind: var(--wm-kind-form); }
+.wm-page :is(.wm-kind-event, .wm-neighbor-groups > [data-kind="event"]) { --wm-kind: var(--wm-kind-event); }
+.wm-page :is(.wm-kind-chapter, .wm-neighbor-groups > [data-kind="chapter"]) { --wm-kind: var(--wm-kind-chapter); }
+
 .wm-astrolabe,
 .wm-constellation,
-.wm-edge-group,
-.wm-line,
-.wm-line-glow {
+.wm-edges,
+.wm-late {
   pointer-events: none;
-}
-
-.wm-sighting-axis {
-  fill: none;
-  stroke: rgb(164 226 243 / 15%);
-  stroke-width: 1;
-  stroke-dasharray: 4 6;
 }
 
 .wm-rangefinder-ring {
   fill: none;
-  stroke: rgb(240 207 134 / 36%);
+  stroke: rgb(240 207 134 / 46%);
   stroke-width: 1.1;
   stroke-dasharray: 6 4 1.5 4;
 }
 
+/* The astrolabe's rings stand around the hub, wherever the hub stands. */
+.wm-hub-ring {
+  fill: none;
+  stroke: rgb(164 226 243 / 13%);
+  stroke-width: 7;
+}
+
+.wm-hub-ring.is-outer {
+  stroke: rgb(240 207 134 / 8%);
+  stroke-width: 11;
+}
+
 .wm-orbit {
   fill: none;
-  stroke: rgb(164 226 243 / 24%);
-  stroke-width: 1.05;
-  stroke-dasharray: 3 8;
-}
-
-.wm-orbit.is-outer-track {
-  stroke: rgb(240 207 134 / 22%);
-  stroke-dasharray: 7 7;
-}
-
-/* Connection edges: glowing dual-layer strokes + constellation cross-links */
-.wm-line {
-  stroke: rgb(168 206 226 / 40%);
-  stroke-width: 1.1;
+  stroke: rgb(164 226 243 / 15%);
+  stroke-width: 1;
+  stroke-dasharray: 2 7;
 }
 
 .wm-line.is-secondary-edge {
-  stroke: rgb(164 226 243 / 20%);
-  stroke-width: 0.9;
-  stroke-dasharray: 2 5;
+  fill: none;
+  stroke: rgb(214 236 246 / 30%);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
 }
 
-.wm-line-glow {
-  stroke: currentColor;
-  stroke-width: 6;
+.wm-edge {
+  fill: none;
+  stroke-width: 1.5;
   stroke-linecap: round;
-  opacity: 0.3;
-  color: var(--wm-kind-person);
+  transform-origin: 0 0;
 }
 
-.wm-line.is-active-edge {
-  stroke-width: 2.35;
+.wm-edge.is-lit {
+  stroke: var(--wm-kind);
+  stroke-width: 3;
+}
+
+/* A group: its title's mark, then one arc through all of its discs. */
+.wm-arc {
+  fill: none;
+  stroke: var(--wm-kind);
+  stroke-width: 2;
   stroke-linecap: round;
+  opacity: 0.62;
 }
 
-/* Node discs per MapKind */
+.wm-group-title circle {
+  fill: var(--wm-kind);
+}
+
+.wm-group-title text {
+  fill: color-mix(in srgb, var(--wm-kind) 78%, #ffffff);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
 .wm-node {
-  color: var(--wm-kind-person);
+  color: var(--wm-kind);
   cursor: pointer;
   outline: none;
 }
 
-.wm-kind-organization {
-  color: var(--wm-kind-organization);
-}
-
-.wm-kind-form {
-  color: var(--wm-kind-form);
-}
-
-.wm-kind-event {
-  color: var(--wm-kind-event);
-}
-
-.wm-kind-chapter {
-  color: var(--wm-kind-chapter);
+/* The press feedback also eases `transform`, which is a record's place here:
+   a pressed record would slide on top of its own flight. */
+html body .wm-page .wm-node[data-press][data-press] {
+  transition-property: scale, filter;
 }
 
 .wm-node circle.wm-node-disc {
   fill: #07111e;
   stroke: currentColor;
-  stroke-width: 1.9;
-  filter: drop-shadow(0 0 6px rgb(4 10 18 / 85%));
+  stroke-width: 1.5;
 }
 
-.wm-node circle.wm-node-hit {
+.wm-node .wm-node-hit {
   fill: transparent;
   stroke: transparent;
   stroke-width: 0;
   pointer-events: all;
 }
 
-.wm-node-glyph {
+.wm-node-glyph,
+.wm-node-no {
   pointer-events: none;
 }
 
 .wm-node-glyph .wm-node-plate {
-  fill: rgb(8 19 31 / 88%);
+  fill: color-mix(in srgb, var(--wm-kind) 24%, #07111e);
   stroke: currentColor;
   stroke-width: 1.3;
 }
@@ -851,34 +920,41 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
 .wm-node-glyph .wm-node-tick {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.25;
+  stroke-width: 1.4;
   stroke-linecap: round;
 }
 
-.wm-node text {
+.wm-page .wm-node text.wm-node-label {
   fill: #f4fbff;
-  font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  font-feature-settings: "palt", "kern";
+}
+
+.wm-page .wm-node[data-kind="event"]:not(.is-selected) text.wm-node-label {
+  font-weight: 500;
+}
+
+.wm-page .wm-node text.wm-node-no {
+  fill: #f1f8ff;
+  font: 700 11px "Oxanium", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Only the hub's name can stand over a spoke: it keeps a dark edge. */
+.wm-page .wm-node.is-selected text.wm-node-label {
+  fill: #ffffff;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   paint-order: stroke fill;
   stroke: rgb(4 8 15 / 94%);
   stroke-width: 5px;
   stroke-linejoin: round;
-  stroke-linecap: round;
-  text-shadow:
-    0 1px 6px rgb(2 5 12 / 96%),
-    0 0 12px rgb(2 5 12 / 88%);
 }
 
 .wm-node.is-selected circle.wm-node-disc {
   fill: rgb(14 38 58 / 95%);
   stroke-width: 3;
-  filter: drop-shadow(0 0 14px currentColor);
-}
-
-.wm-node.is-selected text {
-  fill: #fffdf5;
-  font-size: 15px;
-  font-weight: 700;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -933,6 +1009,10 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
 
   .wm-node:hover .wm-node-glyph .wm-node-tick {
     stroke: #050b14;
+  }
+
+  .wm-page .wm-node:hover text.wm-node-no {
+    fill: #050b14;
   }
 
   .wm-view-controls button:not([aria-disabled="true"]):hover {
@@ -1023,6 +1103,10 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   stroke: #050b14;
 }
 
+.wm-page .wm-node:focus-visible text.wm-node-no {
+  fill: #050b14;
+}
+
 .wm-view-controls {
   display: flex;
   align-items: center;
@@ -1105,7 +1189,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
     radial-gradient(ellipse 84% 34% at 50% 0%, rgb(164 226 243 / 10%), transparent 68%),
     linear-gradient(166deg, #0e1928 0%, #070e19 58%, #040912 100%);
   box-shadow: inset 1px 0 0 rgb(255 248 228 / 12%);
-  max-height: calc(clamp(480px, 56svh, 640px) + 84px);
+  max-height: calc(var(--wm-graph) + 66px);
   overflow: auto;
   scroll-margin-top: 12px;
 }
@@ -1502,6 +1586,25 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   }
 }
 
+/* A finger needs taller rows than a mouse: the fullest wing (22 forms and a
+   title) gets 28px a row here, and the page still scrolls past the graph. */
+@media (min-width: 1001px) and (pointer: coarse) {
+  .wm-workspace {
+    --wm-graph: clamp(680px, 84svh, 860px);
+  }
+}
+
+/* A canvas under 660px wears the dial, with its groups under it. */
+@media (max-width: 1000px) {
+  .wm-workspace {
+    --wm-graph: clamp(460px, 48svh, 560px);
+  }
+
+  .wm-detail {
+    max-height: calc(var(--wm-graph) + 220px);
+  }
+}
+
 @media (max-width: 900px) {
   .wm-workspace {
     grid-template-columns: minmax(0, 1fr) 276px;
@@ -1537,7 +1640,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
     padding: 16px 0 14px;
   }
 
-  .wm-intro h1 {
+  .wm-title {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -1546,7 +1649,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
     letter-spacing: 0.04em;
   }
 
-  .wm-intro h1 span {
+  .wm-title > span {
     margin: 0;
     font-size: 12px;
     letter-spacing: 0.075em;
@@ -1576,15 +1679,12 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   }
 
   .wm-workspace {
+    --wm-graph: clamp(360px, 50svh, 460px);
     display: block;
   }
 
-  .wm-canvas svg {
-    height: clamp(245px, 43svh, 375px);
-  }
-
   .wm-map-toolbar {
-    padding: 8px 10px 12px;
+    padding: 6px 10px;
   }
 
   .wm-detail {
@@ -1613,19 +1713,16 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
-  .wm-canvas svg {
-    height: 310px;
+  .wm-workspace {
+    --wm-graph: 310px;
   }
 }
 
 @media (min-width: 651px) and (max-height: 500px) and (orientation: landscape) {
   .wm-intro { padding-block: 12px; }
-  .wm-intro h1 { font-size: 26px; }
+  .wm-title { font-size: 26px; }
   .wm-tools { padding: 8px 10px; gap: 5px 8px; }
 
-  .wm-detail {
-    max-height: calc(310px + 78px);
-  }
 }
 
 /* At 320 the back pill, 変身ラボ and the menu ran 2.5px past one row: the
@@ -1639,7 +1736,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
 }
 
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-  .wm-intro h1 {
+  .wm-title {
     filter: none;
   }
 
@@ -1666,16 +1763,16 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
     border-color: #96bac9;
   }
 
-  .wm-node text {
+  .wm-page .wm-node.is-selected text.wm-node-label {
     stroke-width: 6px;
   }
 }
 
 @media (forced-colors: active) {
-  .wm-centre-portrait { display: none; }
+  .wm-node-art { display: none; }
 
-  .wm-intro h1,
-  .wm-intro h1 span {
+  .wm-title,
+  .wm-title > span {
     background: none;
     color: CanvasText;
     -webkit-text-fill-color: CanvasText;
@@ -1684,15 +1781,12 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   }
 
   .wm-canvas::before,
-  .wm-canvas::after,
-  .wm-line-glow {
+  .wm-canvas::after {
     display: none;
   }
 
-  .wm-line.is-active-edge {
+  .wm-edge {
     stroke: Highlight;
-    stroke-width: 2;
-    stroke-dasharray: none;
   }
 
   .wm-header,
@@ -1725,11 +1819,17 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   }
 
   .wm-filters button[aria-pressed="true"],
+  .wm-page .wm-neighbor-groups > button[aria-pressed="true"],
   .wm-index-grid button[aria-pressed="true"] {
     background: Highlight;
     color: HighlightText;
     border-color: Highlight;
     box-shadow: none;
+  }
+
+  /* Without this the text's own backplate hides HighlightText. */
+  .wm-neighbor-groups > button[aria-pressed="true"] {
+    forced-color-adjust: none;
   }
 
   .wm-filters button[aria-pressed="true"] .wm-filter-count {
@@ -1776,9 +1876,15 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
     filter: none;
   }
 
-  .wm-node text {
+  /* Over every state's own fill above, the chosen record's included. */
+  .wm-page.wm-page .wm-canvas.wm-canvas :is(.wm-node, .wm-group-title) text {
     fill: CanvasText;
     stroke: Canvas;
+    paint-order: stroke fill;
+  }
+
+  .wm-arc {
+    stroke: CanvasText;
   }
 
   .wm-page button:focus-visible,
@@ -1808,8 +1914,8 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
     color: #000000;
   }
 
-  .wm-intro h1,
-  .wm-intro h1 span {
+  .wm-title,
+  .wm-title > span {
     font-size: 24px;
     background: none;
     color: #000000;
@@ -1836,14 +1942,14 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   }
 
   .wm-canvas::before,
-  .wm-canvas::after,
-  .wm-line-glow {
+  .wm-canvas::after {
     display: none !important;
   }
 
-  .wm-canvas svg text {
+  .wm-page.wm-page .wm-canvas.wm-canvas svg text {
     fill: #000000;
     stroke: #ffffff;
+    paint-order: stroke fill;
   }
 
   .wm-canvas svg circle.wm-node-disc,
@@ -2240,49 +2346,6 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   }
 }
 
-/* ================================================================
-   P5 records and tools (2026-12-03): legible map labels. Desktop labels
-   are sized in screen pixels by the component (the viewBox scale is
-   undone), break only at word seams and keep to two balanced lines.
-   The chosen node steps up; ring labels sit on the muted tier.
-   ================================================================ */
-.wm-page .wm-node text.wm-node-label {
-  fill: #f4fbff;
-  font-weight: 650;
-  letter-spacing: 0.015em;
-  font-feature-settings: "palt", "kern";
-  paint-order: stroke fill;
-  stroke: rgb(4 8 15 / 94%);
-  stroke-width: 4.5px;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  text-shadow:
-    0 1px 6px rgb(2 5 12 / 96%),
-    0 0 12px rgb(2 5 12 / 88%);
-}
-
-.wm-page .wm-node.is-selected text.wm-node-label {
-  fill: #ffffff;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  stroke: rgb(4 8 15 / 96%);
-  stroke-width: 5px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wm-page .wm-node:hover text.wm-node-label,
-  .wm-page .wm-node:focus-visible text.wm-node-label {
-    fill: #f2fbff;
-  }
-}
-
-@media (forced-colors: active) {
-  .wm-page .wm-node text.wm-node-label {
-    fill: CanvasText;
-    stroke: Canvas;
-  }
-}
-
 /* P5 (2026-12-03): the map index as glass cards. Each kind is one card on
    the reading surface with its count, a head lit by the filter chips' dot,
    rows that glow from inside instead of underlines, small portraits for
@@ -2406,7 +2469,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
 .wm-page .wm-index-grid {
   row-gap: 8px;
   column-gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
 }
 
 .wm-page .wm-index-grid > button {
@@ -2429,7 +2492,8 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
 
 .wm-page .wm-index-group[data-kind]:not([data-kind=""]) .wm-index-grid > button {
   grid-template-areas: "sigil name";
-  min-height: 56px;
+  min-height: 50px;
+  padding-block: 6px;
 }
 
 .wm-page .wm-index-grid > button > small {
@@ -2513,20 +2577,194 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
     linear-gradient(var(--sigil), var(--sigil)) 50% 50% / 100% 1.5px no-repeat;
 }
 
-/* Each work's events start a fresh row; alternate works sit on a tint. */
-.wm-page .wm-index-group[data-kind="event"] .wm-index-grid > button[data-work-start] {
-  grid-column-start: 1;
+.wm-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.wm-page .wm-index-group[data-kind="event"] .wm-index-grid > button {
-  min-height: 50px;
+/* Events (2026-12-17): each work is one run of number keys under its own
+   picture and name, as many works to a line as fit. */
+.wm-page .wm-index-group[data-kind="event"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 18px 32px;
 }
 
-.wm-page .wm-index-group[data-kind="event"] .wm-index-grid > button:is([data-work$="1"], [data-work$="3"], [data-work$="5"], [data-work$="7"], [data-work$="9"]) {
-  background:
-    radial-gradient(ellipse 60% 140% at 0% 50%, rgb(142 197 255 / 14%), transparent 70%),
-    rgb(142 197 255 / 7%);
-  box-shadow: inset 0 0 0 1px rgb(142 197 255 / 24%);
+.wm-page .wm-index-group[data-kind="event"] > .wm-index-group-head {
+  flex: 1 1 100%;
+  margin-bottom: -6px;
+}
+
+.wm-index-work {
+  min-width: 0;
+}
+
+/* Filtered over the graph, the works scroll together in one shelf. */
+.wm-page > .wm-index[data-filtered="true"] .wm-index-group[data-kind="event"] {
+  max-height: clamp(28rem, 60svh, 44rem);
+  overflow-y: auto;
+}
+
+.wm-page .wm-index[data-filtered="true"] .wm-index-group[data-kind="event"] .wm-index-grid {
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.wm-index-work-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  color: #f3f8fa;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  font-feature-settings: "palt", "kern";
+}
+
+.wm-index-work-head > .wm-index-sigil {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.wm-page .wm-index-work-head + .wm-index-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wm-page .wm-index-group[data-kind]:not([data-kind=""]) .wm-index-grid > button[data-scene] {
+  display: grid;
+  grid-template-areas: none;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+/* The era keys' flat face and hairline. */
+.wm-page .wm-index-grid > button[data-scene]:not([aria-pressed="true"]) {
+  background: #0e1925;
+  box-shadow: inset 0 0 0 1px rgb(166 196 212 / 20%);
+}
+
+.wm-page .wm-index-grid > button[data-scene] > span {
+  grid-area: auto;
+  font-family: "Oxanium", monospace;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #cfe5ff;
+}
+
+@media (max-width: 650px) {
+  .wm-page .wm-index-group,
+  .wm-page .wm-index-group:focus-within {
+    padding-inline: 8px;
+  }
+
+  .wm-page .wm-index-group-head {
+    min-height: 46px;
+    margin-inline: -6px;
+    padding: 7px 14px;
+  }
+
+  .wm-page .wm-index-group + .wm-index-group {
+    margin-top: 14px;
+  }
+
+  .wm-index-work-head > .wm-index-sigil {
+    width: 28px;
+    height: 28px;
+  }
+
+  .wm-page .wm-index-work-head + .wm-index-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 44px);
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .wm-page .wm-index-work:not(:has(button:nth-child(4))) > .wm-index-grid {
+    grid-template-columns: repeat(3, 44px);
+    justify-content: start;
+  }
+
+  /* Names fill each line like bricks: whole names, no empty cells. Forms, all
+     long, stand two to a line. */
+  .wm-page .wm-index-group:not([data-kind=""], [data-kind="event"]) .wm-index-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .wm-page .wm-index-group:not([data-kind=""], [data-kind="event"]) .wm-index-grid::after {
+    content: "";
+    flex: 1000 0 0;
+  }
+
+  .wm-page .wm-index-group[data-kind]:not([data-kind=""], [data-kind="event"]) .wm-index-grid > button {
+    flex: 1 1 auto;
+    max-width: 100%;
+    grid-template-columns: 28px minmax(0, auto);
+    justify-content: start;
+    column-gap: 6px;
+    min-height: 44px;
+    padding: 4px 11px 4px 7px;
+    border-radius: 8px;
+  }
+
+  .wm-page .wm-index-group:not([data-kind=""]) .wm-index-grid > button:not([data-scene]) > span {
+    font-size: 13.5px;
+    letter-spacing: 0;
+  }
+
+  .wm-page .wm-index-group:not([data-kind=""]) .wm-index-grid > button > .wm-index-sigil {
+    width: 28px;
+    height: 28px;
+  }
+
+  .wm-page .wm-index-group[data-kind]:not([data-kind="event"])[data-kind="form"] .wm-index-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wm-page .wm-index-group[data-kind]:not([data-kind="event"])[data-kind="form"] .wm-index-grid::after {
+    content: none;
+  }
+
+  .wm-page .wm-index-group[data-kind]:not([data-kind=""])[data-kind="form"] .wm-index-grid > button {
+    padding-right: 6px;
+  }
+
+  .wm-page .wm-index-group[data-kind]:not([data-kind=""])[data-kind="form"] .wm-index-grid > button > span {
+    font-size: 13px;
+    line-height: 1.3;
+    word-break: keep-all;
+  }
+
+  .wm-page .wm-index-group[data-kind="event"] {
+    gap: 12px 16px;
+  }
+
+  .wm-page .wm-index-group[data-kind="event"] > .wm-index-work {
+    flex: 1 1 auto;
+  }
+
+  /* A work of a line's length or more takes the whole line. */
+  .wm-page .wm-index-group[data-kind="event"] > .wm-index-work:has(button:nth-child(4)) {
+    flex-basis: 100%;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2647,6 +2885,219 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   }
 }
 
+/* Connections stand in the graph's groups (2026-12-17). What holds for a whole
+   group is said once over it; an event is its number beside its source. */
+.wm-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.wm-links + .wm-links {
+  margin-top: 20px;
+}
+
+.wm-links-relation {
+  flex: 1 1 100%;
+  margin: 0;
+  color: color-mix(in srgb, var(--wm-link, var(--wm-kind-person)) 78%, #ffffff);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+}
+
+.wm-links[data-link="form"] { --wm-link: var(--wm-kind-form); }
+.wm-links[data-link="belong"] { --wm-link: var(--wm-kind-organization); }
+.wm-links[data-link="rikuei"] { --wm-link: #ffb36b; }
+.wm-links[data-link="appear"] { --wm-link: var(--wm-kind-event); }
+.wm-links[data-link="record"] { --wm-link: #6fe3c8; }
+.wm-links[data-link="bridge"] { --wm-link: #ffd48a; }
+
+.wm-link-group {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.wm-links[data-scenes] > .wm-link-group {
+  flex: 0 1 auto;
+}
+
+.wm-link-group > h5 {
+  margin: 0 0 6px;
+  color: #f7fbff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+}
+
+.wm-page .wm-detail li {
+  padding: 5px 8px 5px 12px;
+}
+
+.wm-page .wm-detail li > button > span > span {
+  display: inline;
+  min-width: 0;
+  font-size: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+
+.wm-page .wm-detail li > button > small.wm-unseen {
+  position: absolute;
+  margin: 0;
+}
+
+.wm-page .wm-detail li > button:has(> small.wm-unseen) {
+  grid-template-areas: "sigil name";
+}
+
+/* An event: its number, then its source. */
+.wm-page .wm-links[data-scenes] ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wm-page .wm-links[data-scenes] li {
+  gap: 0;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.wm-page .wm-links[data-scenes] li > button {
+  grid-template-areas: none;
+  grid-template-columns: auto;
+  place-content: center;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.wm-page .wm-links[data-scenes] li > button > span {
+  grid-area: auto;
+  font: 700 14px/1 "Oxanium", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.wm-page .wm-links[data-scenes] li > button b {
+  display: none;
+}
+
+.wm-page .wm-links[data-scenes] li > a {
+  min-width: 0;
+  padding-inline: 10px;
+}
+
+/* In the narrow detail column a name and its arrow keep to one line. */
+@media (min-width: 651px) and (max-width: 1100px) {
+  .wm-page .wm-links:not([data-scenes]) li {
+    gap: 4px;
+    padding-inline: 10px 5px;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li > button {
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 7px;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li > button > .wm-index-sigil {
+    width: 28px;
+    height: 28px;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li > button > span {
+    font-size: 13px;
+    letter-spacing: 0;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li > button > span > b {
+    padding-left: 4px;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li > a {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}
+
+/* A phone: two names to a line, broken only at their own seams. */
+@media (max-width: 650px) {
+  .wm-page .wm-detail {
+    padding-inline: 10px;
+  }
+
+  .wm-page .wm-links {
+    gap: 8px 10px;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) ul {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 163px), 1fr));
+    gap: 6px;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li {
+    gap: 1px;
+    min-height: 46px;
+    padding: 0 0 0 7px;
+    border-radius: 23px;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li > button {
+    grid-template-columns: 26px minmax(0, 1fr);
+    column-gap: 5px;
+    padding-block: 4px;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li > button > .wm-index-sigil {
+    width: 26px;
+    height: 26px;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li > button > span {
+    font-size: 12.5px;
+    line-height: 1.3;
+    letter-spacing: 0;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li > button b {
+    display: none;
+  }
+
+  .wm-page .wm-links:not([data-scenes]) li > a {
+    flex: none;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 359px) {
+  .wm-page .wm-index-group[data-kind]:not([data-kind=""])[data-kind="form"] .wm-index-grid > button {
+    grid-template-columns: 20px minmax(0, 1fr);
+    column-gap: 4px;
+    padding-left: 5px;
+  }
+
+  .wm-page .wm-index-group:not([data-kind=""])[data-kind="form"] .wm-index-grid > button > .wm-index-sigil {
+    width: 20px;
+    height: 20px;
+  }
+
+  .wm-page .wm-index-group[data-kind]:not([data-kind=""])[data-kind="form"] .wm-index-grid > button > span {
+    font-size: 12px;
+  }
+}
+
 /* ==========================================================================
    Wave-18: Astra Obsidian Monograph — World Map Safe SVG Optics & Guards
    - Preserves SVG <g class="wm-node" transform="translate(x y)"> coordinates:
@@ -2731,7 +3182,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   }
 }
 
-.wm-page .wm-node :is(circle.wm-node-disc, .wm-node-glyph) {
+.wm-page .wm-node :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
   transform-origin: 0 0;
 }
 
@@ -2769,7 +3220,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   html:not([data-world-effects="economy"])
     .wm-page
     .wm-node
-    :is(circle.wm-node-disc, .wm-node-glyph) {
+    :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
     transition: scale 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
@@ -2797,7 +3248,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   html:not([data-world-effects="economy"])
     .wm-page
     .wm-node:hover
-    :is(circle.wm-node-disc, .wm-node-glyph) {
+    :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
     scale: 1.08;
   }
 }
@@ -3620,7 +4071,7 @@ html[data-world-effects="economy"]
     padding-block: clamp(16px, 2.2vw, 30px) 14px;
   }
 
-  #world-map-main .wm-intro h1 {
+  #world-map-main .wm-title {
     letter-spacing: 0.035em;
     line-height: 1.12;
   }
@@ -3758,6 +4209,14 @@ html[data-world-effects="economy"]
     grid-template:
       "search views" auto
       "filters eras" auto / minmax(320px, 29fr) minmax(0, 71fr);
+  }
+
+  /* Six kinds do not fit one line of this column. They stand in two, level
+     with the two lines of eras beside them. */
+  #world-map-main .wm-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-self: start;
+    padding-block: 2px;
   }
 
   #world-map-main .wm-display-mode {

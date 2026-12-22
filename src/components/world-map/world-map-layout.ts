@@ -1,28 +1,78 @@
-import { withWordBreaks } from "@/lib/name-breaks";
-import type { MapNode } from "@/lib/world-map-data";
+import { withWordBreaks } from "../../lib/name-breaks.ts";
+import { MAP_KINDS, type MapKind, type MapNode } from "../../lib/world-map-data.ts";
 
-type LabelPlace = {
+type GraphSize = { width: number; height: number };
+type Anchor = "start" | "end" | "middle";
+export type MapLabel = {
   x: number;
   y: number;
-  anchor: "start" | "end" | "middle" | "above" | "below";
+  anchor: Anchor;
   lines: string[];
+  /** From one line's baseline to the next. */
+  leading: number;
+  width: number;
 };
-type Box = { l: number; t: number; r: number; b: number };
-type GraphSize = { width: number; height: number };
+export type MapPoint = MapNode & {
+  x: number;
+  y: number;
+  r: number;
+  label: MapLabel;
+  /** The spoke from the hub, which is always at 0,0. Empty for the hub. */
+  edge: string;
+  side: number;
+  /** A row's own height on the desktop: its pointer target. */
+  row: number;
+  /** An event's record number, drawn in its disc beside its opening words. */
+  no?: string;
+  /** Dial only: 0-1, and 0 once a record is off the dial. */
+  opacity: number;
+};
+/** Neighbours that belong together: one kind, or one work's events. */
+export type MapGroup = { key: string; kind: MapKind; title: string; nodes: MapNode[] };
 
-// Compact pages keep four neighbours readable in a short landscape viewport too.
+// Compact pages keep the neighbours readable in a short landscape viewport too.
 export const compactMap = ({ width, height }: GraphSize) => width < 660 || height < 440;
 
-/** A label's words: the archive's name seams, the フォーム seam and hyphens.
- * Each word keeps its trailing space, so joining them gives the title back. */
-function labelWords(title: string) {
-  return (
-    withWordBreaks(title)
-      .replace(/フォーム/gu, "\u200bフォーム")
-      .replace(/-/g, "-\u200b")
-      .match(/[^\s\u200b]+\s*|\s+/gu) ?? []
-  );
+/** An event's work and number, from its stored title (来訪 · 05). */
+export function sceneOf(node: MapNode) {
+  if (node.kind !== "event") return undefined;
+  const cut = node.title.lastIndexOf(" · ");
+  return {
+    work: node.id.split(":")[1],
+    title: node.title.slice(0, cut),
+    no: node.title.slice(cut + 3),
+  };
 }
+
+/** One order for the graph, its dial and the connection list: kind by kind,
+ * each work's events together, archive order inside a group. */
+export function groupRecords(nodes: readonly MapNode[]): MapGroup[] {
+  const groups = new Map<string, MapGroup>();
+  for (const kind of Object.keys(MAP_KINDS) as MapKind[])
+    for (const node of nodes) {
+      if (node.kind !== kind) continue;
+      const scene = sceneOf(node);
+      const key = scene ? `event:${scene.work}` : kind;
+      const group = groups.get(key);
+      if (group) group.nodes.push(node);
+      else groups.set(key, { key, kind, title: scene?.title ?? MAP_KINDS[kind], nodes: [node] });
+    }
+  return [...groups.values()];
+}
+
+/** Where a title may break: the archive's name seams, those the records need
+ * beside them, and hyphens. */
+export const nameSeams = (title: string) =>
+  withWordBreaks(title)
+    .replace(
+      /フォーム|(?<=ラスト)ヴィンクルム|(?<=レルム)(?:レジェンズ|ロイヤル)|(?<=傷を)負った|(?<=負った)者共/gu,
+      "\u200b$&",
+    )
+    .replace(/-/g, "-\u200b");
+/** A label's words. Each keeps its trailing space, so joining them gives the
+ * title back; an event's dot stays with its number (REXONANCE / · 03). */
+const labelWords = (title: string) =>
+  nameSeams(title).match(/· \d+|[^\s\u200b]+\s*|\s+/gu) ?? [];
 
 const labelMeasure = (text: string) =>
   Array.from(text.trimEnd()).reduce(
@@ -30,9 +80,9 @@ const labelMeasure = (text: string) =>
     0,
   );
 
-/** Desktop labels (2026-12-03): one line when the title fits its budget, else
- * the two-line split at a word seam whose longer line is shortest. A title
- * with no seam stays on one line; a word is never split. */
+/** One line when the title fits its budget, else the two-line split at a word
+ * seam whose longer line is shortest. A title with no seam stays on one line;
+ * a word is never split. */
 function balancedLabel(title: string, perLine: number) {
   const words = labelWords(title);
   if (words.length < 2 || labelMeasure(title) <= perLine) return [title];
@@ -53,232 +103,430 @@ function balancedLabel(title: string, perLine: number) {
   return best;
 }
 
-/** `width` is the graph's width on a phone, or a desktop line's budget in ems. */
-export function mapLabel(title: string, width: number, compact: boolean) {
-  if (!compact) return balancedLabel(title, width);
-  const perLine = Math.max(4, Math.floor((width / 2 - 18) / 15));
-  // Wrap at the same name boundaries as the archive; keep record numbers and
-  // form suffixes readable at fit scale. Only oversized words need splitting.
+/** Wrap at the name seams. A 中黒 hangs past the line's end only where its word
+ * fills the line by itself. Only a word with no seam of its own, wider than
+ * the line, is split. */
+function wrappedLabel(title: string, perLine: number) {
+  const whole = (word: string) => labelMeasure(word.replace(/[・\s]+$/u, "")) <= perLine;
   const lines: string[] = [];
   let line = "";
-  let used = 0;
-  const measure = (word: string) =>
-    Array.from(word).reduce((total, letter) => total + (letter.charCodeAt(0) < 128 ? 0.7 : 1), 0);
   for (const word of labelWords(title)) {
-    for (const part of measure(word.trimEnd()) <= perLine ? [word] : Array.from(word)) {
-      if (line && used + measure(part.trimEnd()) > perLine) {
+    for (const part of whole(word) ? [word] : Array.from(word)) {
+      if (line && labelMeasure(line + part) > perLine) {
         lines.push(line);
         line = "";
-        used = 0;
       }
       line += part;
-      used += measure(part);
     }
   }
   return [...lines, line];
 }
 
-// Greedy label placement can leave a few crowded pairs in a dense neighbourhood.
-// Move each glyph and its label as one unit, within the viewBox, keeping the
-// selected node anchored. This runs only when the composition or size changes.
-function separate(points: { x: number; y: number }[], boxes: Box[], bounds: Box) {
-  const shift = (index: number, dx: number, dy: number) => {
-    if (index === 0) return;
-    const box = boxes[index];
-    const x = Math.max(bounds.l - box.l, Math.min(bounds.r - box.r, dx));
-    const y = Math.max(bounds.t - box.t, Math.min(bounds.b - box.b, dy));
-    box.l += x;
-    box.r += x;
-    box.t += y;
-    box.b += y;
-    points[index].x += x;
-    points[index].y += y;
-  };
-  for (let i = 1; i < boxes.length; i++) shift(i, 0, 0);
-  for (let pass = 0; pass < 12; pass++) {
-    let moved = false;
-    for (let i = 0; i < boxes.length; i++) {
-      const a = boxes[i];
-      for (let j = i + 1; j < boxes.length; j++) {
-        const b = boxes[j];
-        if (a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t) continue;
-        const x = a.r - b.l < b.r - a.l ? a.r - b.l : a.l - b.r;
-        const y = a.b - b.t < b.b - a.t ? a.b - b.t : a.t - b.b;
-        const horizontal = Math.abs(x) < Math.abs(y);
-        const distance = horizontal ? x : y;
-        if (Math.abs(distance) < 0.1) continue;
-        // Leave room for nearby pairs to move, then settle to the painted edge.
-        const step = distance * (pass < 3 ? 1.15 : 1.01);
-        const share = i === 0 ? 0 : step / 2;
-        shift(i, horizontal ? -share : 0, horizontal ? 0 : -share);
-        shift(j, horizontal ? step - share : 0, horizontal ? 0 : step - share);
-        moved = true;
-      }
-    }
-    if (!moved) break;
-  }
+const OPENING = "「『“‘（(《【";
+const CLOSING = "」』”’）)》】";
+const HIRAGANA = /[ぁ-ゖ]/u;
+// A compound verb's joint (引き止める, 斬り伏せる) is no place to stop.
+const VERB_JOINT = /\p{Script=Han}[いきぎしちびみりえけげせねべめれ]\p{Script=Han}/u;
+
+/** Where a phrase of prose ends: after its punctuation, or where the next
+ * phrase's kanji, katakana, Latin or bracket follows its last kana. Never in a
+ * name, a Latin or katakana word, a compound or a compound verb, and never
+ * where a line would open on ー, a small kana or a closing mark. */
+function phraseEnds(letters: string[], at: number) {
+  const before = letters[at - 1];
+  const after = letters[at];
+  if (!after || "、。！？…ー々".includes(after) || CLOSING.includes(after)) return false;
+  if ("、。！？".includes(before)) return true;
+  if (HIRAGANA.test(after) || /\s/u.test(before + after)) return false;
+  if (CLOSING.includes(before)) return true;
+  if (!HIRAGANA.test(before)) return OPENING.includes(after) && !OPENING.includes(before);
+  if (/[おご]/u.test(before) && !HIRAGANA.test(letters[at - 2] ?? "")) return false;
+  return !VERB_JOINT.test(letters.slice(Math.max(0, at - 2), at + 1).join(""));
 }
 
-export function layoutWorldMap(nodes: readonly MapNode[], size: GraphSize, isMap: boolean) {
-  const compact = compactMap(size);
-  const graphWidth = compact ? size.width : 1000;
-  const graphHeight = compact ? size.height : 720;
-  const unitPx = Math.min(size.width / graphWidth, size.height / graphHeight);
-  // SVG's meet scaling leaves unused space to the sides on wide displays.
-  const stretch = size.width / unitPx / graphWidth;
-  const totalNeighbors = nodes.length - 1;
-  const orbitTracks = (
-    totalNeighbors > 14
-      ? [
-          [175, 130],
-          [305, 215],
-          [425, 292],
-        ]
-      : totalNeighbors > 7
-        ? [
-            [215, 155],
-            [355, 255],
-          ]
-        : [[265, 195]]
-  ).map(([rx, ry]) => [rx * stretch, ry]);
-  const ringCount = orbitTracks.length;
-  const angularSlots = Math.max(1, Math.ceil(totalNeighbors / ringCount) * ringCount);
-
-  const points = nodes.map((n, i) => {
-    if (i === 0) return { ...n, x: 0, y: 0 };
-    const slot = i - 1;
-    if (compact) {
-      const bottom = slot >= 2;
-      const centered = (slot === 0 && totalNeighbors === 1) || (slot === 2 && totalNeighbors === 3);
-      return {
-        ...n,
-        x: centered ? 0 : (slot % 2 === 0 ? -1 : 1) * graphWidth * 0.25,
-        y: bottom ? graphHeight * 0.28 : -graphHeight * 0.34,
-      };
+/** An event's opening words, for as many lines as its row holds: the owner's
+ * text up to the last phrase that fits with every bracket closed. Nothing when
+ * no phrase fits; the event then shows its own title. */
+function openingWords(excerpt: string, perLine: number, rows: number) {
+  const letters = Array.from(excerpt);
+  const lines: string[] = [];
+  let start = 0;
+  let depth = 0;
+  let cut: { lines: string[] } | undefined;
+  while (lines.length < rows && start < letters.length) {
+    let end = start;
+    for (let at = start + 1; at <= letters.length; at += 1) {
+      const line = letters.slice(start, at).join("");
+      // The mark after a cut needs its own place; a comma gives it up.
+      const bare = line.replace(/[、。\s]+$/u, "");
+      if (labelMeasure(bare) + 1 > perLine) break;
+      const letter = letters[at - 1];
+      if (OPENING.includes(letter)) depth += 1;
+      if (CLOSING.includes(letter)) depth -= 1;
+      if (at < letters.length && !phraseEnds(letters, at)) continue;
+      end = at;
+      if (depth === 0) cut = { lines: [...lines, `${bare}…`] };
     }
-    const angle = (slot / angularSlots) * Math.PI * 2 - Math.PI / 2;
-    const tier = slot % ringCount;
-    const [rx, ry] = orbitTracks[tier];
-    return {
-      ...n,
-      x: Number((Math.cos(angle) * rx).toFixed(3)),
-      y: Number((Math.sin(angle) * ry).toFixed(3)),
-    };
-  });
+    if (end === start) break;
+    // Brackets opened in the part that did not fit are read again.
+    depth = 0;
+    for (const letter of letters.slice(0, end)) {
+      if (OPENING.includes(letter)) depth += 1;
+      if (CLOSING.includes(letter)) depth -= 1;
+    }
+    lines.push(letters.slice(start, end).join(""));
+    start = end;
+  }
+  return cut?.lines;
+}
 
-  const labelPx = (chosen: boolean) => (chosen ? 17 : 12.25) / unitPx;
-  const labelPlan = (() => {
-    if (compact || !isMap) return new Map<string, LabelPlace>();
-    const halfWidth = size.width / unitPx / 2;
-    const halfHeight = size.height / unitPx / 2;
-    const viewport = { l: -halfWidth, t: -halfHeight, r: halfWidth, b: halfHeight };
-    const overlap = (p: Box, q: Box) =>
-      Math.max(0, Math.min(p.r, q.r) - Math.max(p.l, q.l)) *
-      Math.max(0, Math.min(p.b, q.b) - Math.max(p.t, q.t));
-    const disc = (x: number, y: number, chosen: boolean): Box => {
-      const r = chosen ? 28 : 10;
-      return { l: x - r, t: y - r, r: x + r, b: y + r };
-    };
-    const plan = new Map<string, LabelPlace>();
-    const placed = new Map<string, Box>();
-    const pending = new Map(points.map((p, i) => [p.id, disc(p.x, p.y, i === 0)]));
-    const placeOne = (p: (typeof points)[number], i: number) => {
-      const chosen = i === 0;
-      const font = labelPx(chosen);
-      const step = font * 1.22;
-      const gap = (chosen ? 28 : 10) + (chosen ? 9 : 6) / unitPx;
-      const own = disc(p.x, p.y, chosen);
-      pending.delete(p.id);
-      const settings = chosen
-        ? [mapLabel(p.title, 11, false)]
-        : [mapLabel(p.title, 8.5, false), mapLabel(p.title, 5, false)];
-      const length = Math.hypot(p.x, p.y * 1.35) || 1;
-      const across = p.x / length;
-      const sides: LabelPlace["anchor"][] = chosen
-        ? ["middle"]
-        : Math.abs(across) >= 0.5
-          ? [
-              across > 0 ? "start" : "end",
-              p.y > 0 ? "below" : "above",
-              p.y > 0 ? "above" : "below",
-              across > 0 ? "end" : "start",
-            ]
-          : [
-              p.y > 0 ? "below" : "above",
-              across >= 0 ? "start" : "end",
-              across >= 0 ? "end" : "start",
-              p.y > 0 ? "above" : "below",
-            ];
-      let best: { place: LabelPlace; clipping: number; cost: number; box: Box } | undefined;
-      for (const lines of settings) {
-        const width = Math.max(...lines.map(labelMeasure)) * font * 1.06;
-        const height = (lines.length - 1) * step + font * 1.45;
-        const shifts = [0, -0.62, 0.62];
-        const tries: [LabelPlace["anchor"], number][] = sides.flatMap((side) =>
-          side === "start" || side === "end"
-            ? shifts.map((shift): [LabelPlace["anchor"], number] => [side, shift])
-            : [
-                [side, 0],
-                [side, -0.5],
-                [side, 0.5],
-              ],
-        );
-        for (const [side, shift] of tries) {
-          const below = side === "middle" || side === "below";
-          const y = below
-            ? gap + font * 0.86
-            : side === "above"
-              ? -gap - (lines.length - 1) * step - font * 0.22
-              : font * 0.34 - ((lines.length - 1) * step) / 2 + shift * (height + 12);
-          const x =
-            side === "start"
-              ? gap
-              : side === "end"
-                ? -gap
-                : below || side === "above"
-                  ? shift * width
-                  : 0;
-          const left = side === "start" ? x : side === "end" ? x - width : x - width / 2;
-          const text = {
-            l: p.x + left,
-            t: p.y + y - font * 1.12,
-            r: p.x + left + width,
-            b: p.y + y - font * 1.12 + height,
-          };
-          const pad = 4 / unitPx;
-          const paintedText = {
-            l: text.l - pad,
-            t: text.t - pad,
-            r: text.r + pad,
-            b: text.b + pad,
-          };
-          const clipping =
-            (paintedText.r - paintedText.l) * (paintedText.b - paintedText.t) -
-            overlap(paintedText, viewport);
-          const box = {
-            l: Math.min(own.l, text.l) - pad,
-            t: Math.min(own.t, text.t) - pad,
-            r: Math.max(own.r, text.r) + pad,
-            b: Math.max(own.b, text.b) + pad,
-          };
-          let cost = 0;
-          for (const [id, other] of placed) if (id !== p.id) cost += overlap(box, other);
-          for (const other of pending.values()) cost += overlap(box, other);
-          if (!best || clipping < best.clipping || (clipping === best.clipping && cost < best.cost))
-            best = { place: { x, y, anchor: side, lines }, clipping, cost, box };
-          if (clipping === 0 && cost === 0) break;
-        }
-        if (best?.clipping === 0 && best.cost === 0) break;
+const fixed = (value: number) => Number(value.toFixed(2));
+
+/* ---------- The desktop: two wings on one orbit ----------
+   Records stand one to a row where the orbit passes that row. Spokes run only
+   between the hub and the orbit and names only outside it, so neither a name
+   nor a spoke can ever meet another name. A group keeps its rows together
+   under its title. */
+const ROW_MIN = 21.5;
+const ROW_MAX = 86;
+// A title and the gap above a group stop growing before the rows do, so a
+// title stays with its first record in a roomy graph.
+const titleRow = (row: number) => Math.min(row, 32);
+const groupGap = (row: number) => Math.min(row * 0.5, 34);
+const EDGE = 16;
+
+type Wing = { group: MapGroup; titled: boolean }[];
+const wingHeight = (wing: Wing, row: number) =>
+  wing.reduce(
+    (sum, { group, titled }) => sum + group.nodes.length * row + (titled ? titleRow(row) : 0),
+    0,
+  ) +
+  Math.max(0, wing.length - 1) * groupGap(row);
+/** The tallest row with which a wing still fits. */
+function wingRow(wing: Wing, usable: number) {
+  let row = ROW_MAX;
+  while (row > ROW_MIN && wingHeight(wing, row) > usable) row -= 0.25;
+  return row;
+}
+
+function wingsOf(groups: MapGroup[], hubTitle: string): [right: Wing, left: Wing] {
+  const titled = (group: MapGroup) => group.title !== hubTitle;
+  if (groups.length === 1 && groups[0].nodes.length > 1) {
+    // A hub with a single group spreads it over both wings.
+    const [group] = groups;
+    const half = Math.ceil(group.nodes.length / 2);
+    return [
+      [{ group: { ...group, nodes: group.nodes.slice(0, half) }, titled: titled(group) }],
+      [{ group: { ...group, nodes: group.nodes.slice(half) }, titled: titled(group) }],
+    ];
+  }
+  // Keep every group whole and let the fuller wing be as short as it can.
+  let best: [Wing, Wing] = [[], []];
+  let bestRows = Infinity;
+  for (let mask = 0; mask < 1 << Math.max(0, groups.length - 1); mask += 1) {
+    const sides: [Wing, Wing] = [[], []];
+    groups.forEach((group, i) => {
+      sides[i && (mask >> (i - 1)) & 1 ? 1 : 0].push({ group, titled: titled(group) });
+    });
+    const [a, b] = sides.map((wing) => wingHeight(wing, 1));
+    const rows = Math.max(a, b) + (a < b ? 0.01 : 0);
+    if (rows < bestRows) {
+      bestRows = rows;
+      best = sides;
+    }
+  }
+  return best;
+}
+
+export type MapTitle = { key: string; kind: MapKind; text: string; x: number; y: number; anchor: Anchor };
+export type MapArc = { key: string; kind: MapKind; d: string };
+
+function wingLayout(nodes: readonly MapNode[], { width, height }: GraphSize) {
+  const [selected, ...neighbors] = nodes;
+  const wings = wingsOf(groupRecords(neighbors), selected.title);
+  const usable = height - EDGE * 2;
+  const row = Math.min(...wings.map((wing) => wingRow(wing, usable)));
+  const r = fixed(Math.max(9.5, Math.min(32, width * 0.035, row * 0.42)));
+  const font = fixed(Math.max(12.25, Math.min(15, 12.25 + (row - 34) / 10)));
+  const leading = fixed(font * 1.42);
+  const openings = row < 47 ? 1 : row < 70 ? 2 : 3;
+  const hubR = 36;
+  const hubFont = 17;
+  const hubLines = balancedLabel(selected.title, 11);
+  const hubHalf = Math.max(hubR, (Math.max(...hubLines.map(labelMeasure)) * hubFont) / 2);
+
+  // Names are never cut. An event shows as much of its opening as fits.
+  const gap = r + 8;
+  const need = wings.map((wing) =>
+    Math.max(
+      0,
+      ...wing.flatMap(({ group, titled }) => [
+        titled ? labelMeasure(group.title) * font : 0,
+        ...group.nodes.map((n) => (n.kind === "event" ? 150 : labelMeasure(n.title) * font)),
+      ]),
+    ),
+  );
+  const free = width - EDGE * 2 - gap * 2 - need[0] - need[1];
+  const rx = Math.max(hubHalf + r + 24, Math.min(width * 0.235, 260, free / 2));
+  const ry = height * 0.74;
+  // The hub stands in the middle unless one wing needs the room.
+  const half = width / 2 - EDGE - gap - rx;
+  const hubX = Math.max(need[1] - half, Math.min(half - need[0], 0));
+  const orbitX = (y: number) => rx * Math.sqrt(1 - (y / ry) ** 2);
+
+  const points: MapPoint[] = [
+    {
+      ...selected,
+      x: 0,
+      y: 0,
+      r: hubR,
+      side: 0,
+      row: 0,
+      no: sceneOf(selected)?.no,
+      edge: "",
+      opacity: 1,
+      label: {
+        x: 0,
+        y: hubR + 9 + hubFont * 0.86,
+        anchor: "middle",
+        lines: hubLines,
+        leading: 21,
+        width: hubHalf * 2,
+      },
+    },
+  ];
+  const titles: MapTitle[] = [];
+  const arcs: MapArc[] = [];
+  const placed = new Map<string, MapPoint>();
+  wings.forEach((wing, w) => {
+    const side = w === 0 ? 1 : -1;
+    const anchor = side > 0 ? "start" : "end";
+    // The lighter wing may breathe a little more than the fuller one.
+    const pitch = Math.min(row * 1.3, wingRow(wing, usable));
+    let y = -wingHeight(wing, pitch) / 2;
+    const room = (x: number) =>
+      width / 2 - EDGE - gap - (side > 0 ? hubX : -hubX) - x;
+    wing.forEach(({ group, titled }, g) => {
+      if (g) y += groupGap(pitch);
+      const top = y + (titled ? titleRow(pitch) : pitch) / 2;
+      if (titled) {
+        titles.push({
+          key: `${group.key}:${w}`,
+          kind: group.kind,
+          text: group.title,
+          x: fixed(side * orbitX(top)),
+          y: fixed(top),
+          anchor,
+        });
+        y += titleRow(pitch);
       }
-      if (best) {
-        plan.set(p.id, best.place);
-        placed.set(p.id, best.box);
+      let last = top;
+      for (const node of group.nodes) {
+        const at = y + pitch / 2;
+        const x = orbitX(at);
+        const scene = sceneOf(node);
+        const lines = (scene && openingWords(node.excerpt ?? "", room(x) / font, openings)) || [
+          node.title,
+        ];
+        placed.set(node.id, {
+          ...node,
+          x: fixed(side * x),
+          y: fixed(at),
+          r,
+          side,
+          row: pitch,
+          no: scene?.no,
+          opacity: 1,
+          edge: spoke(side * x, at, rx * side),
+          label: {
+            x: side * gap,
+            y: fixed(font * 0.36 - ((lines.length - 1) * leading) / 2),
+            anchor,
+            lines,
+            leading,
+            width: fixed(Math.max(...lines.map(labelMeasure)) * font),
+          },
+        });
+        last = at;
+        y += pitch;
       }
-    };
-    points.forEach(placeOne);
-    for (let round = 0; round < 3; round += 1) points.forEach((p, i) => i > 0 && placeOne(p, i));
-    separate(points, [...placed.values()], viewport);
-    return plan;
-  })();
-  return { graphWidth, graphHeight, orbitTracks, points, labelPx, labelPlan };
+      if (last > top)
+        arcs.push({
+          key: `${group.key}:${w}`,
+          kind: group.kind,
+          d: `M${fixed(side * orbitX(top))} ${fixed(top)}A${fixed(rx)} ${fixed(ry)} 0 0 ${side > 0 ? 1 : 0} ${fixed(side * orbitX(last))} ${fixed(last)}`,
+        });
+    });
+  });
+  for (const node of neighbors) points.push(placed.get(node.id)!);
+  return {
+    compact: false as const,
+    origin: { x: fixed(hubX), y: 0 },
+    points,
+    titles,
+    arcs,
+    orbit: { rx: fixed(rx), ry: fixed(ry) },
+    font,
+    hubFont,
+    dial: undefined,
+  };
+}
+
+/** Leave the hub level, then fan out to the row. */
+const spoke = (x: number, y: number, reach: number) =>
+  `M0 0C${fixed(reach * 0.9)} 0 ${fixed(x - reach * 0.3)} ${fixed(y)} ${fixed(x)} ${fixed(y)}`;
+
+/* ---------- The phone: a dial around the hub ----------
+   Seven records (five on a short screen) stand on a horseshoe that is open at
+   the foot, where the dial's buttons sit. Turning it moves every record along
+   the horseshoe: one leaves at one end while the next arrives at the other. */
+const DIAL_FONT = 12.5;
+const DIAL_LINE = 15;
+
+type Slot = { x: number; y: number; above: boolean };
+export type MapDial = { slots: Slot[]; seats?: number[]; r: number; count: number };
+const SHORT = 350;
+export const dialSlots = ({ height }: GraphSize) => (height < SHORT ? 5 : 7);
+// Which slots a smaller neighbourhood takes, so that it stays balanced.
+const DIAL_SEATS: Record<number, number[][]> = {
+  5: [[], [2], [1, 3], [0, 2, 4], [0, 1, 3, 4]],
+  7: [[], [3], [1, 5], [1, 3, 5], [0, 2, 4, 6], [0, 1, 3, 5, 6], [0, 1, 2, 4, 5, 6]],
+};
+
+function dialOf(count: number, size: GraphSize) {
+  const { width, height } = size;
+  const short = height < SHORT;
+  const r = height >= 520 ? 28 : count <= 4 && !short ? 25 : height < 400 ? 20 : 23;
+  const hubR = short ? 25 : height < 400 ? 28 : height < 520 ? 33 : 40;
+  const labelWidth = Math.max(92, Math.min(132, width * 0.3));
+  // Room for three lines above or below a disc.
+  const words = DIAL_LINE * 3 + 14;
+  const cx = width / 2 - labelWidth / 2 - 2;
+  const top = words + r - height / 2;
+  const foot = -top;
+  const hubY = short ? top + r + hubR + 14 : Math.max(top + r + hubR + 20, -height * 0.075);
+  const shoulder = { x: cx, y: top + height * 0.05, above: true };
+  const last = { x: cx, y: foot - height * 0.02, above: false };
+  const half: Slot[] = short
+    ? [last, shoulder]
+    : [last, { x: cx, y: (shoulder.y + last.y) / 2 - words * 0.35, above: false }, shoulder];
+  const slots = [
+    ...half.map((s) => ({ ...s, x: -s.x })),
+    { x: 0, y: top, above: true },
+    ...[...half].reverse(),
+  ].map((s) => ({ ...s, y: s.y - hubY }));
+  return {
+    dial: { slots, r, count, seats: DIAL_SEATS[slots.length][count] },
+    hubY,
+    hubR,
+    labelWidth,
+  };
+}
+
+/** The last turn still fills every slot. */
+export const dialEnd = ({ slots, count }: MapDial) => Math.max(0, count - slots.length);
+
+export type DialPlace = { x: number; y: number; opacity: number; above: boolean; words: number };
+const OFF_DIAL: DialPlace = { x: 0, y: 0, opacity: 0, above: false, words: 0 };
+
+/** Where a record stands when the dial is turned by `turn` records. */
+export function dialPlace(dial: MapDial, index: number, turn: number): DialPlace {
+  const { slots, seats } = dial;
+  const at = seats ? seats[index] : index - turn;
+  if (at <= -1 || at >= slots.length) return OFF_DIAL;
+  // Past either end the horseshoe closes towards its open foot.
+  const point = (i: number): Slot => {
+    if (slots[i]) return slots[i];
+    const end = slots[i < 0 ? 0 : slots.length - 1];
+    return { x: end.x * 0.62, y: end.y + 30, above: false };
+  };
+  const from = Math.floor(at);
+  const part = at - from;
+  const a = point(from);
+  const b = point(from + 1);
+  const outside = Math.max(0, -at, at - slots.length + 1);
+  return {
+    x: fixed(a.x + (b.x - a.x) * part),
+    y: fixed(a.y + (b.y - a.y) * part),
+    opacity: fixed(Math.max(0, 1 - outside * 1.8)),
+    above: part < 0.5 ? a.above : b.above,
+    // The name changes sides half way between the two slots, unseen.
+    words: a.above === b.above ? 1 : fixed(Math.min(1, Math.abs(part - 0.5) * 2.6)),
+  };
+}
+
+export const dialLabelY = (r: number, lines: number, above: boolean) =>
+  fixed(above ? -r - 9 - (lines - 1) * DIAL_LINE : r + 7 + DIAL_FONT * 0.86);
+
+/** The dial's spoke passes between the hub's name and the records' names. */
+export const dialSpoke = (x: number, y: number) =>
+  y <= 20
+    ? `M0 0L${x} ${y}`
+    : `M0 0C${fixed(x * 0.8)} ${fixed(y * 0.05)} ${fixed(x * 0.2)} ${fixed(y * 0.85)} ${x} ${y}`;
+
+function dialLayout(nodes: readonly MapNode[], size: GraphSize, turn: number) {
+  const [selected, ...neighbors] = nodes;
+  const { dial, hubY, hubR, labelWidth } = dialOf(neighbors.length, size);
+  const hubFont = size.width < 340 ? 14 : 15;
+  const points: MapPoint[] = [
+    {
+      ...selected,
+      x: 0,
+      y: 0,
+      r: hubR,
+      side: 0,
+      row: 0,
+      no: sceneOf(selected)?.no,
+      edge: "",
+      opacity: 1,
+      label: {
+        x: 0,
+        y: hubR + 7 + hubFont * 0.86,
+        anchor: "middle",
+        lines: wrappedLabel(selected.title, Math.max(7.05, labelWidth / hubFont)),
+        leading: 17,
+        width: labelWidth,
+      },
+    },
+    ...neighbors.map((node, i): MapPoint => {
+      const { x, y, opacity, above } = dialPlace(dial, i, turn);
+      const lines = wrappedLabel(node.title, labelWidth / DIAL_FONT);
+      return {
+        ...node,
+        x,
+        y,
+        r: dial.r,
+        side: Math.sign(x),
+        row: 0,
+        no: sceneOf(node)?.no,
+        opacity,
+        edge: dialSpoke(x, y),
+        label: {
+          x: 0,
+          y: dialLabelY(dial.r, lines.length, above),
+          anchor: "middle",
+          lines,
+          leading: DIAL_LINE,
+          width: labelWidth,
+        },
+      };
+    }),
+  ];
+  return {
+    compact: true as const,
+    origin: { x: 0, y: fixed(hubY) },
+    points,
+    titles: [] as MapTitle[],
+    arcs: [] as MapArc[],
+    orbit: undefined,
+    font: DIAL_FONT,
+    hubFont,
+    dial,
+  };
+}
+
+/** `nodes` is the selected record and its neighbours in the groups' order.
+ * One unit is one CSS pixel and the hub stands at 0,0. */
+export function layoutWorldMap(nodes: readonly MapNode[], size: GraphSize, turn = 0) {
+  return compactMap(size) ? dialLayout(nodes, size, turn) : wingLayout(nodes, size);
 }

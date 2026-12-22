@@ -704,8 +704,10 @@ test("the retract plays where the suit leaves; a plain scroll back stays the bui
   assert.match(surge, /const leaving = step !== "" && step !== "moved" && retracting;/);
   assert.match(
     surge,
-    /\? leaving\s*\? grown\.lib\.skinRetractFrame\(grown\.frame, leave\.ms\)\s*: grown\.lib\.skinFrame\(grown\.frame, clock, q\)/,
+    /\? leaving\s*\? grown\.lib\.skinRetractFrame\(grown\.frame, leave\.ms\)\s*: grown\.lib\.skinFrame\(grown\.frame, clock, skinQ\)/,
   );
+  // The standard suit's own playhead; only MAX's and ULTRA's change moves it on.
+  assert.match(surge, /const skinQ = runway\.dataset\.form === "standard" \? q : Math\.max\(q, turn\.at\);/);
   assert.equal(surge.match(/leave\.begin\("retract"/g).length, 1, "only a leave starts it");
   assert.equal(surge.match(/skinRetractFrame\(/g).length, 1);
   // The entry has no retract: the call hands the suit to the page.

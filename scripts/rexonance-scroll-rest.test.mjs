@@ -274,6 +274,25 @@ test("the standard print follows the lab playhead and keeps the fire in front an
   assert.equal(disposals, 2);
 });
 
+test("the scene is raised in the very frame the print hands it the figure, wherever the layer's own playhead is", async (t) => {
+  const prism = { createPrismGrowth: () => ({ draw() {}, dispose() {} }) };
+  const stage = runway(t, { form: "max", q: 0.5, prism, printed: (form) => form !== "excelsior" });
+  const scene = stage.host.querySelector().querySelector("canvas.rzn-canvas");
+  await stage.tick(12);
+  assert.equal(stage.surface.dataset.ready, "");
+  assert.equal(scene.style.opacity, "0.000", "the print alone shows the assembly");
+  // The scene's playhead is past the kindle first: its flag hides the print.
+  stage.q = 0.86;
+  await stage.tick(2);
+  stage.host.dataset.rznPrismBurn = "";
+  assert.equal(scene.style.opacity, "", "never a frame without a figure");
+  await stage.tick(3);
+  assert.equal(scene.style.opacity, "", "nor while this layer is still under it");
+  delete stage.host.dataset.rznPrismBurn;
+  await stage.tick(2);
+  assert.equal(scene.style.opacity, "0.000", "scrolled back, the print has it again");
+});
+
 test("a delayed arrival map waits for a fresh assembly instead of changing the body at ignition", async (t) => {
   const pending = Promise.withResolvers();
   const draws = [];
