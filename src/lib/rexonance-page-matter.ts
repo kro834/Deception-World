@@ -317,39 +317,13 @@ function stopsOf(image: string) {
 }
 
 const CJK = (glyph: string) => glyph.charCodeAt(0) > 0x2e7f;
-/** Under `palt` these keep their left bearing and lose only the right one. */
-const CLOSING = /[、。，．」』）]/;
-
-type Gaps = { readonly before: number; readonly after: number };
-/** Where the engine puts `text-autospace` between a kana and a digit: in the
- * kana's own advance (Chromium after it, WebKit before it), in ems. */
-function gapsOf(seat: HTMLElement, el: HTMLElement): Gaps {
-  const document = seat.ownerDocument;
-  const style = document.defaultView!.getComputedStyle(el);
-  const probe = document.createElement("span");
-  probe.textContent = "の1のの";
-  probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;letter-spacing:0;font-size:100px";
-  probe.style.fontFamily = style.fontFamily;
-  probe.style.fontWeight = style.fontWeight;
-  probe.style.fontFeatureSettings = style.fontFeatureSettings;
-  seat.append(probe);
-  const range = document.createRange();
-  const width = (index: number) => {
-    range.setStart(probe.firstChild!, index);
-    range.setEnd(probe.firstChild!, index + 1);
-    return range.getBoundingClientRect().width;
-  };
-  const plain = width(3);
-  const gaps = { before: Math.max(0, width(2) - plain) / 100, after: Math.max(0, width(0) - plain) / 100 };
-  probe.remove();
-  return gaps;
-}
+const KANA = /[\u3040-\u30ff]/;
 
 /** Prints an element's own glyphs into a canvas, each where the page set it.
  * Canvas text has no `palt`, so a kana is centred in the advance the layout
- * gave it (less the space the engine set beside a digit); the digits and the
- * Latin stand on their own origin. */
-function printGlyphs(el: HTMLElement, box: DOMRect, pad: number, ratio: number, gaps: Gaps) {
+ * gave it (less the space the engine set beside a digit); every other glyph
+ * stands on its own origin. */
+function printGlyphs(el: HTMLElement, box: DOMRect, pad: number, ratio: number) {
   const document = el.ownerDocument;
   const view = document.defaultView!;
   const canvas = document.createElement("canvas");
@@ -383,27 +357,46 @@ function printGlyphs(el: HTMLElement, box: DOMRect, pad: number, ratio: number, 
     }
   }
   context.fillStyle = paint;
-  for (let index = 0; index < set.length; index += 1) {
-    const { glyph, at, style } = set[index];
+  const sizes: number[] = [];
+  for (const { at, style } of set) {
     context.font = `${style.fontWeight} 100px ${style.fontFamily}`;
     const face = context.measureText("0");
     const extent = face.fontBoundingBoxAscent + face.fontBoundingBoxDescent;
     if (!extent) return null;
     // The first line of a title can be set in its own size: the line box
     // says which.
-    const size = (at.height / extent) * 100;
+    sizes.push((at.height / extent) * 100);
+  }
+  const beside = (index: number, other: number) =>
+    Boolean(set[other]) && set[other].at.top === set[index].at.top && !CJK(set[other].glyph);
+  // The space between a digit and a Japanese glyph (`text-autospace`, an
+  // eighth of an em): Chromium ends the glyph before it with it, WebKit starts
+  // the glyph after it. A digit with more than its own advance says which.
+  let lead = 0;
+  let tail = 0;
+  for (let index = 1; index < set.length; index += 1) {
+    if (!CJK(set[index].glyph) || !beside(index, index - 1)) continue;
+    const { glyph, at, style } = set[index - 1];
+    const size = sizes[index - 1];
     context.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
-    const baseline = at.top - box.top + pad + (face.fontBoundingBoxAscent / 100) * size;
+    const extra = at.width - context.measureText(glyph).width - (parseFloat(style.letterSpacing) || 0);
+    if (extra > size * 0.05) tail = extra / size;
+    else if (view.CSS?.supports?.("text-autospace", "normal")) lead = 0.125;
+    break;
+  }
+  for (let index = 0; index < set.length; index += 1) {
+    const { glyph, at, style } = set[index];
+    const size = sizes[index];
+    context.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+    const baseline = at.top - box.top + pad + context.measureText("0").fontBoundingBoxAscent;
     let x = at.left - box.left + pad;
-    if (CJK(glyph) && !CLOSING.test(glyph)) {
+    const before = CJK(glyph) && beside(index, index - 1) ? lead * size : 0;
+    x += before;
+    if (KANA.test(glyph)) {
       const ink = context.measureText(glyph);
-      const beside = (other: (typeof set)[number] | undefined) =>
-        other && other.at.top === at.top && !CJK(other.glyph);
-      const before = beside(set[index - 1]) ? gaps.before * size : 0;
-      const after =
-        (beside(set[index + 1]) ? gaps.after * size : 0) + (parseFloat(style.letterSpacing) || 0);
+      const after = (beside(index, index + 1) ? tail * size : 0) + (parseFloat(style.letterSpacing) || 0);
       const inkWidth = ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight;
-      x += before + (at.width - before - after - inkWidth) / 2 + ink.actualBoundingBoxLeft;
+      x += (at.width - before - after - inkWidth) / 2 + ink.actualBoundingBoxLeft;
     }
     context.fillText(glyph, x, baseline);
   }
@@ -777,7 +770,6 @@ export function mountRexonancePageMatter(
   let drawn = false;
   let failed = false;
   let measureQueued = false;
-  let gaps: Gaps | null = null;
   let making: Making | null = null;
   /** The programs the driver is still at. */
   let asked: (WebGLProgram | null)[] | null = null;
@@ -1001,8 +993,8 @@ export function mountRexonancePageMatter(
     piece.y < y + height * (1 + reach) && piece.y + piece.h > y - height * reach;
   /** The suit-up's frame is pinned (the bar's height is within the share). */
   const onRunway = (y: number) => y > runwayTop - height * 0.14 && y < runwayEnd - height;
-  /** The picture, decoded and brought to its size off the frame's thread where
-   * the browser offers it. */
+  /** The picture, decoded and brought to its size away from this thread, where
+   * the browser has workers: here it would hold a frame up. */
   const fetchPicture = (now: Making, image: HTMLImageElement) => {
     now.asked = true;
     const have = (source: CanvasImageSource) => {
@@ -1010,17 +1002,29 @@ export function mountRexonancePageMatter(
       now.source = source;
       prepareSoon();
     };
-    if (!view.createImageBitmap) return have(image);
+    if (!view.Worker || !view.createImageBitmap) return have(image);
     const { piece } = now;
     const scale =
       Math.max(piece.w / image.naturalWidth, piece.h / image.naturalHeight) * Math.min(ratio, 1.5);
-    view
-      .createImageBitmap(image, {
-        resizeWidth: Math.max(1, Math.round(image.naturalWidth * scale)),
-        resizeHeight: Math.max(1, Math.round(image.naturalHeight * scale)),
-        resizeQuality: "medium",
-      })
-      .then(have, () => have(image));
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("./rexonance-picture-worker.ts", import.meta.url), { type: "module" });
+    } catch {
+      return have(image);
+    }
+    worker.onmessage = ({ data }: MessageEvent<ImageBitmap | null>) => {
+      worker.terminate();
+      have(data ?? image);
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      have(image);
+    };
+    worker.postMessage({
+      url: image.currentSrc || image.src,
+      width: Math.max(1, Math.round(image.naturalWidth * scale)),
+      height: Math.max(1, Math.round(image.naturalHeight * scale)),
+    });
   };
   /** One step of a piece: its picture, its print, its cut, its upload. */
   const work = (now: Making) => {
@@ -1037,7 +1041,7 @@ export function mountRexonancePageMatter(
     if (!now.print) {
       now.print = now.source
         ? printPicture(el as HTMLImageElement, now.source, piece.w, piece.h, Math.min(ratio, 1.5))
-        : printGlyphs(el, el.getBoundingClientRect(), (piece.h - el.offsetHeight) / 2, ratio, (gaps ??= gapsOf(seat, el)));
+        : printGlyphs(el, el.getBoundingClientRect(), (piece.h - el.offsetHeight) / 2, ratio);
       (now.source as Partial<ImageBitmap> | null)?.close?.();
       if (now.print) return;
     } else if (!now.cut) {

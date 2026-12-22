@@ -313,6 +313,15 @@ test("a frame allocates nothing, reads no layout and never moves the scroll", ()
   assert.doesNotMatch(engine, /uTime|uClock/);
 });
 
+test("no slot carries a whole print: the picture is decoded in a worker, and nothing is put into the page to be measured", () => {
+  const worker = read("src/lib/rexonance-picture-worker.ts");
+  assert.match(engine, /new Worker\(new URL\("\.\/rexonance-picture-worker\.ts", import\.meta\.url\)/);
+  assert.match(worker, /cache: "force-cache"/, "from the copy the page already has");
+  assert.match(worker, /postMessage\(null\)/, "and the page prints by itself where that fails");
+  assert.doesNotMatch(engine, /view\s*\.createImageBitmap\(/, "it would decode on this thread");
+  assert.equal(engine.match(/\.append\(/g).length, 1, "only the canvas goes into the page");
+});
+
 test("the rows rise only with a live layer, on the scroll's own timeline, by transform and opacity", () => {
   const block = sheet.slice(sheet.indexOf("@supports (animation-timeline: view())"), sheet.indexOf("@keyframes rxc-light"));
   assert.match(block, /prefers-reduced-motion: no-preference/);

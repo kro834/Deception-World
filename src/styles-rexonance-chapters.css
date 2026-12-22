@@ -36,6 +36,12 @@
   --rxc-face: var(--rxt-mincho);
   --rxc-forge: var(--rxt-forge);
   --rxc-body: var(--rxt-sans);
+  /* The Forge is one variable file: every size and weight of it costs the
+     first layout some time. The small texts share one size, and a caption
+     that is all Japanese asks for the same face without it. */
+  --rxc-face-ja: var(--rxt-mincho-text);
+  --rxc-fine: 500 clamp(14px, 1.15vw, 18px) / 1.6 var(--rxf-forge-text);
+  --rxc-plain: var(--rxc-fine);
   --rxc-ice-metal: linear-gradient(180deg, #ffffff 14%, #dcf6ff 44%, #8fdcf5 74%, #4aa3c8 96%);
   --rxc-gold-metal: linear-gradient(180deg, #fffdf6 14%, #f9e6b6 44%, #dfb061 76%, #9a6a2a 98%);
   display: block;
@@ -338,7 +344,7 @@
   }
 
   .rxc-map a > span {
-    font-family: var(--rxc-face);
+    font-family: var(--rxc-face-ja);
     font-size: clamp(12px, 1.3vw, 22px);
     font-weight: 800;
     line-height: 1.4;
@@ -409,7 +415,7 @@
     padding-top: 16px;
     border-top: 1px solid var(--rxc-hair);
     color: var(--rxc-ink);
-    font-family: var(--rxc-face);
+    font-family: var(--rxc-face-ja);
     font-size: clamp(14px, 1.25vw, 22px);
     font-weight: 700;
     line-height: 1.7;
@@ -532,18 +538,15 @@
     display: block;
     margin-top: 14px;
     color: var(--rxc-text);
-    font-family: var(--rxf-forge-text);
-    font-size: clamp(13px, 1.1vw, 18px);
-    font-style: normal;
-    line-height: 1.5;
+    font: var(--rxc-fine);
+    font-variant-numeric: inherit;
   }
 
   .rxc-was > small {
     display: block;
     margin-top: 14px;
-    font-family: var(--rxf-forge-text);
-    font-size: clamp(13px, 1.05vw, 17px);
-    line-height: 1.6;
+    font: var(--rxc-fine);
+    font-variant-numeric: inherit;
   }
 
   .rxc-bars {
@@ -586,6 +589,7 @@
     padding-bottom: 14px;
     border-bottom: 1px solid var(--rxc-hair);
     color: var(--rxc-quiet);
+    font-family: var(--rxc-face-ja);
     font-size: 16px;
     line-height: 1.5;
   }
@@ -608,10 +612,7 @@
     padding: 16px 0;
     border-bottom: 1px solid var(--rxc-hair-soft);
     color: var(--rxc-quiet);
-    font-family: var(--rxf-forge-text);
-    font-size: clamp(15px, 1.2vw, 20px);
-    font-weight: 500;
-    line-height: 1.6;
+    font: var(--rxc-plain);
   }
 
   .rxc-processing section + section li {
@@ -779,7 +780,8 @@
 
   .rxc-ratios .rxc-base {
     color: var(--rxc-quiet);
-    font-size: clamp(16px, 1.3vw, 22px);
+    font: var(--rxc-plain);
+    font-variant-numeric: inherit;
   }
 
   .rxc-ratios .rxc-now {
@@ -803,8 +805,8 @@
 
   .rxc-delta > b {
     color: var(--rxc-gold);
-    font-family: var(--rxf-forge-text);
-    font-size: clamp(14px, 1.15vw, 19px);
+    font: var(--rxc-fine);
+    font-variant-numeric: inherit;
     white-space: nowrap;
   }
 
@@ -1028,7 +1030,7 @@
   }
 
   .rxc-forms > .rxe-form-comparison > summary > strong {
-    font-size: clamp(20px, 2.1vw, 36px);
+    font-size: clamp(20px, 2.3vw, 44px);
     line-height: 1.4;
   }
 
@@ -1254,8 +1256,7 @@
   .rxc-engines dd {
     margin: 0;
     color: var(--rxc-quiet);
-    font-family: var(--rxf-forge-text);
-    font-size: 15px;
+    font: var(--rxc-plain);
   }
 
   .rxc-engines strong {
@@ -1530,6 +1531,13 @@
       padding: 16px 4px 16px 0;
     }
 
+    --rxc-fine: 500 13px / 1.6 var(--rxf-forge-text);
+    --rxc-plain: 500 15px / 1.6 var(--rxf-forge-text);
+
+    .rxc-map a > b {
+      font-size: 3.5vw;
+    }
+
     .rxc-map a > span {
       font-size: 12px;
       letter-spacing: -0.02em;
@@ -1552,6 +1560,11 @@
 
     .rxc-figure > strong {
       font-size: 33.4vw;
+    }
+
+    .rxc-figure > strong > span,
+    .rxc-figure > strong > .rsn-count > span {
+      font-size: 11.5vw;
     }
 
     .rxc-figure > figcaption {
@@ -1655,6 +1668,16 @@
       columns: auto;
     }
 
+    .rxc-processing > header > h3,
+    .rxc-stability > h3,
+    .rxc-systems h3 {
+      font-size: 26px;
+    }
+
+    .rxc-forms > .rxe-form-comparison > summary > strong {
+      font-size: clamp(18px, 5vw, 40px);
+    }
+
     /* 02 */
     .rxc-core {
       margin-top: 80px;
@@ -1676,7 +1699,7 @@
     }
 
     .rxc-core > .rxc-head > h2 {
-      font-size: 18.4vw;
+      font-size: 17.4vw;
     }
 
     .rxc-core > .rxc-head > h2::first-line {
@@ -1701,7 +1724,7 @@
     }
 
     .rxc-readings dd {
-      font-size: 15.4vw;
+      font-size: 14.6vw;
     }
 
     .rxc-stability > h3 + .rxc-prose {
@@ -1714,7 +1737,7 @@
     }
 
     .rxc-calibration-lead > h3 {
-      font-size: 11vw;
+      font-size: 11.5vw;
     }
 
     .rxc-ratios thead tr {
@@ -1731,10 +1754,6 @@
 
     .rxc-ratios tbody :is(th, td) {
       padding-block: 0;
-    }
-
-    .rxc-ratios .rxc-base {
-      font-size: 16px;
     }
 
     .rxc-ratios .rxc-now {
@@ -1800,7 +1819,7 @@
     }
 
     .rxs-stage-panel > div > h3 {
-      font-size: 11.6vw;
+      font-size: 11.5vw;
     }
 
     .rxc-forms .rxe-comparison-grid {
@@ -1872,6 +1891,11 @@
 
     .rxc-engines strong {
       font-size: 14.6vw;
+    }
+
+    .rxc-engines strong span {
+      font-size: clamp(18px, 5vw, 40px);
+      font-weight: 800;
     }
 
     /* The end */
