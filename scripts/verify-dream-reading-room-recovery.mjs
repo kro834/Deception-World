@@ -69,6 +69,12 @@ async function ready(page) {
   });
   await page.locator(".dream-reading-entry button").scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts?.ready);
+  // The comments and their picture index are the last block of the page and
+  // join it after hydration (358 px, some 41000 px below the launcher, moving
+  // nothing above them). The heights compared below start once they are there.
+  await page
+    .locator(".site-discussion > .discussion-picture-index")
+    .waitFor({ state: "attached", timeout: 15000 });
   await settled(page);
 }
 
