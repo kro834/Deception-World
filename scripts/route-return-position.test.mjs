@@ -254,6 +254,19 @@ test("a place that fits the short page is kept while chapters mount above its fo
   assert.equal(ui.window.scrollY, 11_891);
 });
 
+test("a cold World return ends when its last line and the comments resize in opposite directions", () => {
+  const ui = reloadThenBack({ contents: 42_646, y: 30_023, cold: 12_968 });
+  ui.grow({ contents: 42_619, below: 393 });
+  // The body stays 43,012 px tall. Only main reaches its saved height.
+  ui.grow({ contents: 42_646, below: 366 });
+  assert.ok(ui.settled(), "stop following the page before any further layout");
+  ui.frame();
+  ui.frame();
+  assert.equal(ui.root.style.overflowAnchor, "");
+  ui.grow({ contents: 42_673 }, 30_050);
+  assert.equal(ui.window.scrollY, 30_050, "later anchoring belongs to the reader");
+});
+
 test("a reader who was not at the foot of a whole page is the router's alone", () => {
   for (const contents of [42_109, 41_900]) {
     const ui = tab();

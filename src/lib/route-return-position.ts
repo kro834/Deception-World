@@ -226,10 +226,8 @@ export function watchReturnedPages(
       observer.observe(document.body);
       // The file can grow by exactly what the comments lose on reload. Its
       // end moved even though the body did not. Match offsetHeight's box.
-      if (foot) {
-        for (const main of document.querySelectorAll("main")) {
-          observer.observe(main, { box: "border-box" });
-        }
+      for (const main of document.querySelectorAll("main")) {
+        observer.observe(main, { box: "border-box" });
       }
     }
   };

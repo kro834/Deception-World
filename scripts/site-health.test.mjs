@@ -3,6 +3,7 @@ import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { runInNewContext } from "node:vm";
 
@@ -25,10 +26,11 @@ test("site health checks both the document and the settled page, including alias
   const stub = join(root, "stub.mjs");
   writeFileSync(stub, "export const chromium = {};");
   const { chromium } = await import(pathToFileURL(stub).href);
-  t.mock.method(console, "log", () => {});
+  const log = t.mock.method(console, "log", () => {});
   let change;
   const seen = new Set();
   const contexts = new Set();
+  const visits = [];
   const makeContext = (options) => {
     const { viewport } = options;
     assert.deepEqual(options, {
@@ -37,6 +39,8 @@ test("site health checks both the document and the settled page, including alias
       reducedMotion: "reduce",
     });
     contexts.add(viewport.width);
+    const routes = [];
+    visits.push({ width: viewport.width, routes });
     let location, settled;
     let override;
     const listeners = new Map();
@@ -85,6 +89,7 @@ test("site health checks both the document and the settled page, including alias
         observationWindows.length = 0;
         limit = viewport.width === 320 ? 40 : 7;
         seen.add(route);
+        routes.push(route);
         const expected = landings.get(route) ?? route;
         override = change?.route === route ? change : {};
         const document = new URL(override.document ?? expected, href);
@@ -118,6 +123,23 @@ test("site health checks both the document and the settled page, including alias
         if (String(fn).includes("scrollBy")) {
           assert.doesNotMatch(String(fn), /setTimeout/, "no timer in the page under test");
           assert.equal(observed, steps);
+          if (viewport.width === 320 && steps === 8 && override.stalls > 0) {
+            override.stalls--;
+            if (override.errorBeforeStall) {
+              listeners.get("pageerror")(new Error(override.errorBeforeStall));
+            }
+            const response = Promise.withResolvers();
+            void (async () => {
+              // The first task starts the watchdog. The next gives both CDP
+              // queries a chance to run before advancing the probe deadline.
+              await setImmediate();
+              t.mock.timers.tick(45_000);
+              await setImmediate();
+              t.mock.timers.tick(5_000);
+              if (override.rendererAnswers) response.resolve(++steps === limit);
+            })();
+            return response.promise;
+          }
           return ++steps === limit;
         }
         return {
@@ -138,6 +160,9 @@ test("site health checks both the document and the settled page, including alias
       async newCDPSession() {
         return {
           async send(command) {
+            if (command === "Runtime.evaluate" && !override.rendererAnswers) {
+              return new Promise(() => {});
+            }
             if (command === "Page.resetNavigationHistory") {
               assert.equal(visiting, false, "reset history with the previous document retired");
               historyReset = true;
@@ -160,6 +185,15 @@ test("site health checks both the document and the settled page, including alias
         active = true;
         return makeContext(options);
       },
+      async newBrowserCDPSession() {
+        return {
+          async send(command) {
+            assert.equal(command, "SystemInfo.getProcessInfo");
+            return { processInfo: [{ type: "renderer", id: 1, cpuTime: 87.3 }] };
+          },
+          async detach() {},
+        };
+      },
       async close() { closes++; },
     };
   };
@@ -168,6 +202,8 @@ test("site health checks both the document and the settled page, including alias
   assert.equal(launches, 3);
   assert.equal(closes, launches);
   assert.deepEqual([...contexts], [320, 768, 1440]);
+  const order = visits.find(({ width }) => width === 320).routes;
+  assert.equal(order.length, 53);
   for (const route of [...landings.keys(), "/world/ep/02", "/no-such-record"]) {
     assert.ok(seen.has(route), route);
   }
@@ -193,5 +229,41 @@ test("site health checks both the document and the settled page, including alias
       JSON.stringify(fault),
     );
     assert.equal(closes, launches, "all browsers are released after a failed assertion");
+  }
+
+  // The real watchdog and its one permitted recovery use the normal route
+  // assertions, including conditions checked before a detected stop.
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const [index, fault] of [
+    { stalls: 1, expectedViews: 2 },
+    { stalls: 2, expectedViews: 2, failure: /renderer no answer in 5 s/ },
+    { stalls: 1, expectedViews: 1, rendererAnswers: true },
+    { stalls: 1, expectedViews: 1, errorBeforeStall: "broken app", failure: /pageErrors before renderer stop/ },
+  ].entries()) {
+    change = { route: "/dream-chapter", ...fault };
+    visits.length = 0;
+    log.mock.resetCalls();
+    const launchedBefore = launches;
+    url.searchParams.set("stall", index);
+    const run = import(url.href);
+    if (fault.failure) await assert.rejects(run, fault.failure);
+    else {
+      await run;
+      assert.ok(log.mock.calls.some(({ arguments: args }) => args[0] === "159/159 site health checks passed"));
+    }
+    const mobile = visits.filter(({ width }) => width === 320);
+    assert.equal(mobile.length, fault.expectedViews);
+    assert.equal(launches - launchedBefore, fault.expectedViews + 2, "retry only the stopped viewport");
+    assert.equal(closes, launches, "retire the old browser and release every active browser");
+    assert.deepEqual(visits.filter(({ width }) => width !== 320).map(({ routes }) => routes), [order, order]);
+    const dreamPosition = order.indexOf("/dream-chapter") + 1;
+    const expectedMobileRoutes = fault.rendererAnswers
+      ? [order]
+      : mobile.map((_, index) => fault.stalls === index ? order : order.slice(0, dreamPosition));
+    assert.deepEqual(mobile.map(({ routes }) => routes), expectedMobileRoutes);
+    assert.equal(
+      log.mock.calls.some(({ arguments: args }) => /320px recovery passed/.test(args[0])),
+      fault.stalls === 1 && fault.expectedViews === 2,
+    );
   }
 });
