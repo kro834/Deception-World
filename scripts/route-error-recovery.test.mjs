@@ -144,6 +144,7 @@ test("the router renders one synchronous error page while the lazy 404 stalls or
       if (name === "./routeTree.gen") return {};
       if (name === "@/lib/route-initial-hash-scroll.js") return { preserveInitialHashScroll: () => false };
       if (name === "@/lib/load-error-boundary") return { AppErrorComponent: mount(true).component };
+      if (name === "@/lib/offline-chunk-failure") return { nameOfflineChunkFailures: () => {} };
       assert.equal(name, "@/lib/error-component");
       loads++;
       return missing.promise;

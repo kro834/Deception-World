@@ -1,5 +1,6 @@
 import { createRouter, lazyRouteComponent } from "@tanstack/react-router";
 import { AppErrorComponent } from "@/lib/load-error-boundary";
+import { nameOfflineChunkFailures } from "@/lib/offline-chunk-failure";
 import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { routeTree } from "./routeTree.gen";
 
@@ -40,6 +41,7 @@ function dreamDialogHoldsScroll() {
 }
 
 export function getRouter() {
+  if (typeof window !== "undefined") nameOfflineChunkFailures(window);
   return createRouter({
     routeTree,
     defaultErrorComponent: AppErrorComponent,
