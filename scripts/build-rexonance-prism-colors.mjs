@@ -119,18 +119,18 @@ function maxFinish(original, paint) {
   const [hue, saturation, value] = original;
   // Gold reflections and the neutral star cores remain intact. Dark armor
   // drifts toward cobalt, with turquoise on the beveled shoulder and limb plates.
-  const coldPlate = tint(original, 226, saturation * .97, value * 1.055, cool * (1 - shine) * .93);
-  const body = mix(.94, .065, pink);
+  const coldPlate = tint(original, 220, Math.max(.82, saturation), value * 1.52, cool * (1 - shine));
+  const body = mix(.94, .19, pink);
   const tailTip = 1 - ramp(273, 388, y);
   const tailAccent = tail * mix(.25, tailTip, pink);
   const panelColor = panel * mix(1, .22, ramp(815, 867, y));
   const accents = Math.max(panelColor, coat * mix(.88, .44, pink), jewel, tailAccent);
   const enamel = Math.max(body * shine, accents * mix(.54, 1, shine));
-  const teal = mix(165, 181, ramp(173, 262, hue)) - 6 * jewel;
+  const teal = mix(161, 174, ramp(173, 262, hue)) - 6 * jewel;
   let finish = tint(coldPlate, teal, saturation * 1.18, value * mix(1.09, 1.035, shine), cool * enamel);
   finish = tint(finish, teal, Math.max(saturation, .7), value * 1.23,
     (1 - shine) * cool * Math.max(coat, panelColor * .55));
-  finish = tint(finish, hue + 8, saturation * 1.15, value * 1.035, warm * .79);
+  finish = tint(finish, mix(29, 43, value / 255), saturation * 1.29, value * 1.25, warm * .94);
   // Silver rails surround a dark green chamber with a bright mint center.
   if (clasp > 0) {
     const core = 1 - ramp(12, 48, Math.abs(x - 512));
@@ -145,8 +145,8 @@ function ultraFinish(original, paint) {
   const { x, y, cool, warm, pink, shine, clasp, glass, jewel, accent, keel } = paint;
   const [hue, saturation, value] = original;
   // Indigo and fuchsia stay in the fabric, visor and most of the tail.
-  const purple = tint(original, mix(232, 321, pink), Math.min(1, saturation * 1.08),
-    value * 1.035, cool * mix(.23, .48, shine));
+  const purple = tint(original, mix(228, 313, pink * shine), Math.min(1, saturation * 1.14),
+    value * mix(1.34, 1, shine), cool * mix(.70, .42, shine));
   // Keep pink glints in the upper fan and hanging waist blades. The clear
   // gem cuts and chest chevron get the strongest emerald treatment.
   const edge = accent * mix(.98, .32, pink);
@@ -157,7 +157,7 @@ function ultraFinish(original, paint) {
   finish = tint(finish, green, Math.max(saturation, .81), value * 1.15, lightInlay * (1 - shine) * .73);
   finish = tint(finish, green, Math.max(saturation, .85 * (1 - ramp(215, 255, value))),
     value * 1.35 + 36, keel * (1 - warm) * ramp(12, 45, value) * .86);
-  finish = tint(finish, hue + 3, saturation * 1.09, value, warm * .64);
+  finish = tint(finish, mix(20, 36, value / 255), saturation * .72, value * 1.13, warm * .93);
   if (clasp > 0) {
     const lowerEdge = ramp(581, 601, y);
     const core = 1 - ramp(9, 26, Math.hypot(x - 512, (y - 582) * 1.25));
@@ -206,25 +206,23 @@ if (info.width !== width || info.height !== height || info.channels !== raw.chan
   throw new Error(`Unexpected HIGH cutout size ${info.width} × ${info.height} × ${info.channels}`);
 }
 
-// ULTRA's forehead is a separate piece, not a green reflection on High's
-// narrow central fin. Register the actual portrait between the inner edges
-// of the horns, ending at the notch above the visor. The crystal tip projects
-// a few pixels beyond High's dome. Only that tip can change the silhouette.
-const crest = { left: 469, top: 77, width: 88, height: 132 };
-async function fitUltraCrest(pixels) {
-  const portrait = new URL("../design/rexonance-portraits-20261221/ultra.webp", import.meta.url);
-  const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="960" viewBox="0 0 160 240">
-    <path fill="white" d="M79 24 L87 70 Q114 74 135 97 Q115 139 79 202 Q45 147 23 97 Q47 73 71 70 Z"/>
-  </svg>`);
-  const plate = await sharp(await readFile(portrait)).extract({ left: 706, top: 150, width: 160, height: 240 })
-    .resize(640, 960).ensureAlpha().composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
-  const stamp = await sharp(plate).resize(crest.width, crest.height).png().toBuffer();
-  const placed = await sharp(pixels, { raw }).composite([{ input: stamp, left: crest.left, top: crest.top }]).raw().toBuffer();
-  for (let y = crest.top; y < crest.top + crest.height; y++) {
-    for (let x = crest.left; x < crest.left + crest.width; x++) {
-      const byte = (y * width + x) * 4;
-      const count = Math.abs(x - 512) <= 6 && y >= 88 && y < 114 ? 4 : 3;
-      placed.copy(pixels, byte, byte, byte + count);
+// The two front views have the same optical axis and visor point. Register
+// these at the native scale of the full figure. Keep the long horns and the
+// outside contour from the standing pose, including its antialiased edge.
+const faceMask = await mask(path("M512 95 517 118 Q539 118 549 132 L562 112 571 129 560 159 588 136 571 177 587 167 558 209 550 232 542 250 512 268 482 250 474 232 466 209 437 167 454 177 436 136 464 159 453 129 462 112 475 132 Q485 118 507 118Z"), 1.35);
+async function fitHelmet(pixels, form) {
+  const helmet = new URL(`../design/rexonance-portraits-20261221/${form}-helmet.webp`, import.meta.url);
+  const face = await sharp(await readFile(helmet)).removeAlpha().raw().toBuffer();
+  for (let y = 95; y < 270; y++) {
+    for (let x = 430; x < 594; x++) {
+      const n = y * width + x;
+      const weight = faceMask[n] / 255;
+      if (weight === 0 || !pixels[4 * n + 3]) continue;
+      const src = ((y + 5) * 250 + x - 387) * 3;
+      for (let c = 0; c < 3; c++) {
+        const dst = n * 4 + c;
+        pixels[dst] = Math.round(mix(pixels[dst], face[src + c], weight));
+      }
     }
   }
   return pixels;
@@ -235,15 +233,12 @@ for (const [form, finish] of [["max", maxFinish], ["ultra", ultraFinish]]) {
   const filename = PRISM_FORMS[form];
   const target = asset(filename);
   const painted = colorFigure(base, finish);
-  const pixels = form === "ultra" ? await fitUltraCrest(painted) : painted;
+  const pixels = await fitHelmet(painted, form);
   const result = await sharp(pixels, { raw }).webp({ lossless: true, effort: 6 }).toBuffer();
   // Lossless WebP must round-trip every alpha byte, including the feathered edge.
   const decoded = await sharp(result).ensureAlpha().raw().toBuffer();
   for (let byte = 3; byte < base.length; byte += 4) {
-    const pixel = (byte - 3) / 4;
-    const tip = form === "ultra" && Math.abs(pixel % width - 512) <= 6 &&
-      pixel >= 88 * width && pixel < 114 * width;
-    if (pixels[byte] !== decoded[byte] || (!tip && base[byte] !== decoded[byte])) throw new Error(`${filename}: alpha differs at pixel ${(byte - 3) / 4}`);
+    if (base[byte] !== decoded[byte]) throw new Error(`${filename}: alpha differs at pixel ${(byte - 3) / 4}`);
   }
   if (check) {
     if (!result.equals(await readFile(target))) throw new Error(`${filename} is stale`);

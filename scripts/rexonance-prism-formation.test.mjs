@@ -113,29 +113,33 @@ test("the two clocks form one registered suit from the chest outwards, without a
   assert.ok(Math.abs(at(945, 375).scroll * 648 - 290) < 15);
 });
 
-test("only ULTRA has the taller pointed forehead and a wide emerald facet between the horns", async () => {
+test("the new portrait helmets retain the blue dome, distinct visor and ULTRA lance without shifting the body", async () => {
   for (const [form, path] of Object.entries(PRISM_FORMS)) {
     const { data, info } = await sharp(resource(path)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     assert.deepEqual([info.width, info.height], [size.width, size.height]);
-    let added = 0;
-    for (let n = 0; n < size.width * size.height; n++) {
-      const a = 4 * n + 3;
-      if (data[a] === art[a]) continue;
-      assert.equal(form, "ultra");
-      assert.ok(Math.abs(n % size.width - 512) <= 6 && n >= size.width * 88 && n < size.width * 114);
-      if (data[a] > 180 && art[a] < 50) added++;
+    for (let a = 3; a < data.length; a += 4) {
+      if (data[a] !== art[a]) assert.fail(`${form}: silhouette shifted at ${(a - 3) / 4}`);
     }
-    if (form !== "ultra") continue;
-    assert.ok(added > 5, "the crest extends above High's fin");
+    const pixel = (x, y) => data.subarray(4 * (y * size.width + x), 4 * (y * size.width + x) + 3);
+    const [r, g, b] = pixel(501, 146);
+    assert.ok(b > 210 && b > g && g > r, "deep blue dome on each side of the crest");
+    const [red, green, blue] = pixel(515, 242);
     const facetWidth = y => {
-      let green = 0;
+      let count = 0;
       for (let x = 502; x <= 522; x++) {
-        const i = 4 * (y * size.width + x);
-        if (data[i + 1] > 140 && data[i + 1] > data[i] + 50 && data[i + 1] > data[i + 2] + 30) green++;
+        const [r, g, b] = pixel(x, y);
+        if (g > 140 && g > r + 50 && g > b + 30) count++;
       }
-      return green;
+      return count;
     };
-    assert.ok(facetWidth(149) >= 11, "the new gem has two broad facets");
-    assert.ok(facetWidth(149) > facetWidth(123) && facetWidth(149) > facetWidth(178));
+    if (form === "max") {
+      assert.ok(red < 60 && green > 200 && blue > 155, "turquoise visor");
+      assert.equal(facetWidth(177), 0, "gold fin without emerald");
+    } else {
+      assert.ok(red > 210 && green < 115 && blue > 200, "magenta visor stem");
+      assert.ok(facetWidth(177) >= 10, "the lance widens near its foot");
+      assert.ok(facetWidth(123) < facetWidth(149) && facetWidth(149) < facetWidth(177));
+      assert.ok(facetWidth(185) < facetWidth(177), "the point closes above the visor");
+    }
   }
 });

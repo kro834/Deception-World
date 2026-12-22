@@ -3476,7 +3476,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
 }
 html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page
   > .rzn-suitup:is([data-form="max"], [data-form="ultra"]) > .rzn-frame > .rx-prism-driver {
-  visibility: hidden;
+  display: none;
 }
 
 /* Very tall, narrow screens can reach the width limit before the height
