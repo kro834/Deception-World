@@ -60,11 +60,14 @@ export function groupRecords(nodes: readonly MapNode[]): MapGroup[] {
   return [...groups.values()];
 }
 
-/** Where a title may break: the archive's name seams, three the records need
+/** Where a title may break: the archive's name seams, those the records need
  * beside them, and hyphens. */
 export const nameSeams = (title: string) =>
   withWordBreaks(title)
-    .replace(/フォーム|(?<=ラスト)ヴィンクルム|(?<=負った)者共/gu, "\u200b$&")
+    .replace(
+      /フォーム|(?<=ラスト)ヴィンクルム|(?<=レルム)(?:レジェンズ|ロイヤル)|(?<=傷を)負った|(?<=負った)者共/gu,
+      "\u200b$&",
+    )
     .replace(/-/g, "-\u200b");
 /** A label's words. Each keeps its trailing space, so joining them gives the
  * title back; an event's dot stays with its number (REXONANCE / · 03). */
@@ -100,13 +103,15 @@ function balancedLabel(title: string, perLine: number) {
   return best;
 }
 
-/** Wrap at the name seams. Only a word wider than the line is split. */
+/** Wrap at the name seams. A 中黒 may hang past the line's end. Only a word
+ * with no seam of its own, wider than the line, is split. */
 function wrappedLabel(title: string, perLine: number) {
+  const fits = (text: string) => labelMeasure(text.replace(/[・\s]+$/u, "")) <= perLine;
   const lines: string[] = [];
   let line = "";
   for (const word of labelWords(title)) {
-    for (const part of labelMeasure(word) <= perLine ? [word] : Array.from(word)) {
-      if (line && labelMeasure(line + part) > perLine) {
+    for (const part of fits(word) ? [word] : Array.from(word)) {
+      if (line && !fits(line + part)) {
         lines.push(line);
         line = "";
       }
@@ -116,24 +121,62 @@ function wrappedLabel(title: string, perLine: number) {
   return [...lines, line];
 }
 
-/** An event's opening words, for as many lines as its row holds. */
+const OPENING = "「『“‘（(《【";
+const CLOSING = "」』”’）)》】";
+const HIRAGANA = /[ぁ-ゖ]/u;
+// A compound verb's joint (引き止める, 斬り伏せる) is no place to stop.
+const VERB_JOINT = /\p{Script=Han}[いきぎしちびみりえけげせねべめれ]\p{Script=Han}/u;
+
+/** Where a phrase of prose ends: after its punctuation, or where the next
+ * phrase's kanji, katakana, Latin or bracket follows its last kana. Never in a
+ * name, a Latin or katakana word, a compound or a compound verb, and never
+ * where a line would open on ー, a small kana or a closing mark. */
+function phraseEnds(letters: string[], at: number) {
+  const before = letters[at - 1];
+  const after = letters[at];
+  if (!after || "、。！？…ー々".includes(after) || CLOSING.includes(after)) return false;
+  if ("、。！？".includes(before)) return true;
+  if (HIRAGANA.test(after) || /\s/u.test(before + after)) return false;
+  if (CLOSING.includes(before)) return true;
+  if (!HIRAGANA.test(before)) return OPENING.includes(after) && !OPENING.includes(before);
+  if (/[おご]/u.test(before) && !HIRAGANA.test(letters[at - 2] ?? "")) return false;
+  return !VERB_JOINT.test(letters.slice(Math.max(0, at - 2), at + 1).join(""));
+}
+
+/** An event's opening words, for as many lines as its row holds: the owner's
+ * text up to the last phrase that fits with every bracket closed. Nothing when
+ * no phrase fits; the event then shows its own title. */
 function openingWords(excerpt: string, perLine: number, rows: number) {
+  const letters = Array.from(excerpt);
   const lines: string[] = [];
-  let line = "";
-  for (const letter of Array.from(excerpt)) {
-    const last = lines.length === rows - 1;
-    const full = labelMeasure(line + letter) > perLine - (last ? 1 : 0);
-    // A closing mark hangs at the end of its line, never at the next one's head.
-    if (full && !(!last && /[、。」』）”]/u.test(letter))) {
-      if (last) return [...lines, `${line.replace(/[、。「『“(（\s]+$/u, "")}…`];
-      // Nor does an opening mark stay behind at a line's end.
-      const carried = /[「『“(（]$/u.exec(line)?.[0] ?? "";
-      lines.push(line.slice(0, line.length - carried.length));
-      line = carried;
+  let start = 0;
+  let depth = 0;
+  let cut: { lines: string[] } | undefined;
+  while (lines.length < rows && start < letters.length) {
+    let end = start;
+    for (let at = start + 1; at <= letters.length; at += 1) {
+      const line = letters.slice(start, at).join("");
+      // The mark after a cut needs its own place; a comma gives it up.
+      const bare = line.replace(/[、。\s]+$/u, "");
+      if (labelMeasure(bare) + 1 > perLine) break;
+      const letter = letters[at - 1];
+      if (OPENING.includes(letter)) depth += 1;
+      if (CLOSING.includes(letter)) depth -= 1;
+      if (at < letters.length && !phraseEnds(letters, at)) continue;
+      end = at;
+      if (depth === 0) cut = { lines: [...lines, `${bare}…`] };
     }
-    line += letter;
+    if (end === start) break;
+    // Brackets opened in the part that did not fit are read again.
+    depth = 0;
+    for (const letter of letters.slice(0, end)) {
+      if (OPENING.includes(letter)) depth += 1;
+      if (CLOSING.includes(letter)) depth -= 1;
+    }
+    lines.push(letters.slice(start, end).join(""));
+    start = end;
   }
-  return [...lines, line];
+  return cut?.lines;
 }
 
 const fixed = (value: number) => Number(value.toFixed(2));
@@ -281,10 +324,9 @@ function wingLayout(nodes: readonly MapNode[], { width, height }: GraphSize) {
         const at = y + pitch / 2;
         const x = orbitX(at);
         const scene = sceneOf(node);
-        // One em short of the room, for the mark that may hang there.
-        const lines = scene
-          ? openingWords(node.excerpt ?? "", room(x) / font - (openings > 1 ? 1 : 0), openings)
-          : [node.title];
+        const lines = (scene && openingWords(node.excerpt ?? "", room(x) / font, openings)) || [
+          node.title,
+        ];
         placed.set(node.id, {
           ...node,
           x: fixed(side * x),

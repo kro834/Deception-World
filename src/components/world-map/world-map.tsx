@@ -217,9 +217,6 @@ type IndexRun = { key: string; title?: string; nodes: MapNode[] };
 const worksOf = (kind: string, nodes: MapNode[]): IndexRun[] =>
   kind === "event" ? groupRecords(nodes) : [{ key: "all", nodes }];
 
-/** An event's first sentence. The row clips it where it ends. */
-const openingOf = (node: MapNode) => node.excerpt?.match(/^.*?(?:。|$)/u)?.[0];
-
 /** The picture of the work an event belongs to. */
 function WorkSigil({ node }: { node: MapNode }) {
   const work = sceneOf(node)?.work;
@@ -506,7 +503,8 @@ export function WorldMap({
       if (!observer) window.removeEventListener("resize", measure);
     };
   }, [isMap]);
-  const pageScroll = compact && view.zoom <= 1;
+  // At fit scale a finger scrolls the page past the graph, in both layouts.
+  const pageScroll = view.zoom <= 1;
   const layout = useMemo(
     () => layoutWorldMap([selected, ...neighborhood], size, page),
     [neighborhood, page, selected, size],
@@ -679,6 +677,9 @@ export function WorldMap({
     let bestDistance = Infinity;
     landMap(svgRef.current);
     for (const node of svgRef.current?.querySelectorAll<SVGGElement>(".wm-node") ?? []) {
+      // While the dial turns, a record leaving it can no longer be chosen.
+      if (node.getAttribute("visibility") === "hidden") continue;
+      if (Number(node.getAttribute("opacity") ?? 1) < 0.5) continue;
       const disc = node.querySelector(".wm-node-disc")?.getBoundingClientRect();
       if (!disc) continue;
       const distance = Math.hypot(
@@ -948,8 +949,8 @@ export function WorldMap({
               <span>{shelf.nodes.length}</span>
             </h3>
           )}
-          {/* A work's events stand under its own name and picture, so a row
-              shows only its number and, where there is room, its opening. */}
+          {/* A work's events stand under its own name and picture: each is a
+              key with its number. */}
           {worksOf(shelf.kind, shelf.nodes).map((group) => (
             <div className="wm-index-work" key={group.key}>
               {group.title && (
@@ -974,11 +975,6 @@ export function WorldMap({
                         wherever the column ends. Zero-width seams only: the title's
                         own spaces and spelling render as stored. */}
                     <span>{shelf.kind ? <GroupedTitle node={n} /> : withWordBreaks(n.title)}</span>
-                    {group.title && (
-                      <span className="wm-scene-opening" aria-hidden="true">
-                        {openingOf(n)}
-                      </span>
-                    )}
                   </button>
                 ))}
               </div>
@@ -1146,10 +1142,12 @@ export function WorldMap({
           </div>
         </header>
         <div className="wm-intro">
-          <div>
+          {/* The title's light runs over both; only the h1 names the page. */}
+          <div className="wm-title">
             <h1 id="world-map-title" tabIndex={-1} data-skip-native-target="">
-              世界関係図<span>記録の、その先へ。</span>
+              世界関係図
             </h1>
+            <span>記録の、その先へ。</span>
           </div>
           <p>
             人物から形態へ。出来事から正史の流れへ。
@@ -1397,6 +1395,8 @@ export function WorldMap({
                   plot.current?.setAttribute("transform", viewTransform);
                 }}
                 onLostPointerCapture={(e) => {
+                  // A finger's first target holds it until the dial takes over.
+                  if (e.target !== e.currentTarget) return;
                   if (spin.current?.pointerId === e.pointerId) return releaseDial();
                   if (drag.current?.pointerId !== e.pointerId) return;
                   drag.current = null;
@@ -1627,7 +1627,7 @@ export function WorldMap({
                     <div
                       className="wm-neighbor-pages wm-neighbor-groups"
                       role="group"
-                      aria-label="図に表示する接続"
+                      aria-label="直接の接続"
                     >
                       {groups.map((group) => {
                         const first = neighborhood.indexOf(group.nodes[0]);
@@ -1636,10 +1636,8 @@ export function WorldMap({
                             key={group.key}
                             type="button"
                             data-kind={group.kind}
-                            data-on={
+                            aria-pressed={
                               first < page + slots && first + group.nodes.length > page
-                                ? ""
-                                : undefined
                             }
                             onClick={() => changePage(first)}
                           >
