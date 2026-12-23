@@ -40,6 +40,9 @@ import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 /* The first poster's right edge (#8a5f48), a quarter of it in the site's ink. */
 const INTRO_GROUND = "#251d1d";
 
+/* The last poster's left edge (#292f40), the same way. */
+const ENDING_GROUND = "#131823";
+
 /* The light each poster is built with: firelight for the first and the third. */
 const POSTER_LIGHT = ["gold", "ice", "gold", "ice"] as const;
 
@@ -808,7 +811,7 @@ export function SagaCinema() {
           </main>
           <footer
             className="site-footer pk-field"
-            {...fieldOn(filmPlate(SAGA_CINEMA_FILMS[3].image).edges.l)}
+            {...fieldOn(ENDING_GROUND)}
           >
             {/* The last film's sky closes the page. */}
             <img
