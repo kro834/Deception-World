@@ -1284,8 +1284,8 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
 @media (max-width: 719.98px) {
   /* Room for two letters in the ring. */
   html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .site-header .brand-mark {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
   }
 
   html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-actions .text-button:first-child {
@@ -1436,5 +1436,9 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
 html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .poster-caption {
   position: relative;
   z-index: 1;
+  color: var(--pk-text);
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .auto-play {
   color: var(--pk-text);
 }

@@ -42,7 +42,6 @@ import { RoyalExhibitLoader } from "./royal-exhibit-loader";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { PagePeak } from "@/components/peak/page-peak";
 import { filmPlate, filmPlateStyle } from "@/lib/film-plates";
-import { plateStyle } from "@/lib/print-plates";
 import { SagaChapterToggle } from "@/components/special/saga-chapter-header";
 
 const LOGO = "/final-stage-logo.webp";
@@ -898,7 +897,7 @@ export function FinalStage() {
           >
             <figure
               key={`${activeCast.id}-visual`}
-              style={activeCast.image ? plateStyle(activeCast.image) : undefined}
+              style={{ ["--pl-l" as string]: activeCast.ground }}
             >
               <CastVisual person={activeCast} />
             </figure>
