@@ -260,6 +260,17 @@ test("routes without a cover answer with the prism signal, never a scroll lock",
 
 test("the covered page keeps its scrollbar gutter and the Zeus button waits for the entrance", () => {
   assert.match(css, /html\[data-loading\]\[data-route-cover\] \{\s*scrollbar-gutter: stable;/);
+  // The gutter never comes and goes with the cover: always open where the bar
+  // takes room, never opened where it takes none.
+  assert.match(
+    readFileSync(new URL("../src/styles.css", import.meta.url), "utf8"),
+    /html\[data-root-scrollbar\] \{\s*scrollbar-gutter: stable;/,
+  );
+  assert.match(
+    css,
+    /html\[data-loading\]\[data-route-cover\]:not\(\[data-root-scrollbar\]\) \{\s*scrollbar-gutter: auto;/,
+  );
+  assert.match(gate, /window\.innerWidth - root\.clientWidth >= 1\) root\.dataset\.rootScrollbar = "";/);
   assert.match(
     css,
     /html\[data-route-cover\] \.zeus-button:not\(\[data-navigating="true"\]\) \{\s*visibility: hidden;\s*opacity: 0;\s*pointer-events: none;/,

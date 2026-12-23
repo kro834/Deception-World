@@ -1,7 +1,3 @@
-  color: rgb(232 238 248 / 0.62);
-  font: 600 0.5rem/1 var(--font-sans);
-  letter-spacing: 0.3em;
-}
 
 .cine-cue span {
   position: absolute;
@@ -1651,6 +1647,13 @@ textarea,
 html[data-loading],
 html[data-rail-lock] {
   overflow: hidden;
+}
+
+/* Where the page's scrollbar takes room (load-gate-controller), its gutter
+   stays open all the time, so a lock never changes the page's width. A gutter
+   also takes its width out of vw, so it must not come and go with a cover. */
+html[data-root-scrollbar] {
+  scrollbar-gutter: stable;
 }
 
 html[data-loading] body,
