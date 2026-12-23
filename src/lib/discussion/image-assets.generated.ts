@@ -1241,6 +1241,7 @@ const paths: Record<string, DiscussionTarget> = {
   "/work-posters/final-1-384.webp": "image:asset-final-stage-logo-768e17d5a36441f2cee4446070d05c71",
   "/work-posters/final-2-112.webp": "image:asset-rider-far-from-saga-middle-5e98c5e428599e7fba0c7cf1cd9b893e",
   "/work-posters/final-3-112.webp": "image:asset-rider-realm-royal-80dacd12b07f202b3151476a4cec322d",
+  "/work-posters/world-1-1024.webp": "image:asset-deception-world-poster-8a38b37e026c890f90f317d1f8e82268",
   "/work-posters/world-1-112.webp": "image:asset-deception-world-poster-8a38b37e026c890f90f317d1f8e82268",
   "/work-posters/world-1-384.webp": "image:asset-deception-world-poster-8a38b37e026c890f90f317d1f8e82268",
   "/work-posters/world-2-112.webp": "image:asset-poster-card-16-87515deea2480aa5ec88f5f5071b20a7",
