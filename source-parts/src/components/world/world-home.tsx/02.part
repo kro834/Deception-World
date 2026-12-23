@@ -572,3 +572,4 @@ export function WorldHome() {
   const episodePickupTriggerRef = useRef<HTMLButtonElement | null>(null);
   const episodePickupOpenedByKeyboard = useRef(false);
   const episodePointerFocusTimer = useRef<number | null>(null);
+  const episodeScrollTimer = useRef<number | null>(null);

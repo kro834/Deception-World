@@ -2928,6 +2928,7 @@ export function WorldHome() {
                     }
                     alt={i === riderTab ? `仮面ライダー${r.ja}のビジュアル` : ""}
                     className={i === riderTab ? "is-on" : ""}
+                    data-build={i === riderTab ? "ice" : undefined}
                     style={{ objectPosition: r.pos }}
                     decoding="async"
                     loading={i === riderTab && previousRiderTab !== null ? "eager" : "lazy"}
@@ -3182,6 +3183,7 @@ export function WorldHome() {
             <img
               {...posterImage(WORLD_ENTER_ASSETS[0], WORLD_BACKDROP_SIZES)}
               alt=""
+              data-build="gold"
               width={1024}
               height={1536}
               loading="lazy"

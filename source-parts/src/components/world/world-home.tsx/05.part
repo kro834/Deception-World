@@ -1,5 +1,3 @@
-              )}
-            </div>
           }
         >
           <div className="world-stage-front">
@@ -572,3 +570,5 @@
               <div className="world-column-summary-stack">
                 {COLUMNS.map((item, index) => (
                   <div
+                    key={item.no}
+                    className={`world-column-summary-pane world-column-stack-item${index === columnTab ? " is-active" : ""}`}

@@ -315,7 +315,7 @@ function startAssembly(root: HTMLElement): Engine {
   ruler.append(tallest);
   root.append(canvas, ruler);
 
-  const prints: Print[] = images.map((image) => ({
+  const print = (image: HTMLImageElement): Print => ({
     image,
     link: image.closest("a"),
     tone: TONES[image.dataset.build || "ice"] ?? TONES.ice,
@@ -333,7 +333,21 @@ function startAssembly(root: HTMLElement): Engine {
     armed: false,
     hidden: false,
     drawn: false,
-  }));
+  });
+  let prints: Print[] = images.map(print);
+  /** The chapters arrive after the page and the shown rider changes: a new
+   * layout asks which pictures stand in it. */
+  const collect = () => {
+    const now = root.querySelectorAll<HTMLImageElement>("img[data-build]");
+    if (now.length === prints.length && prints.every((entry, i) => entry.image === now[i])) return;
+    const known = new Map(prints.map((entry) => [entry.image, entry]));
+    prints = [...now].map((image) => {
+      const kept = known.get(image);
+      known.delete(image);
+      return kept ?? print(image);
+    });
+    known.forEach(drop);
+  };
 
   let disposed = false;
   let lost = false;
@@ -449,6 +463,7 @@ function startAssembly(root: HTMLElement): Engine {
 
   /** Read the layout once; a frame reads only the scroll offset. */
   const measure = () => {
+    collect();
     const box = root.getBoundingClientRect();
     rootTop = box.top + win.scrollY;
     rootHeight = box.height;
@@ -488,6 +503,12 @@ function startAssembly(root: HTMLElement): Engine {
         print.y += ((print.h - h) * (parseFloat(py) || 0)) / 100;
         print.w = w;
         print.h = h;
+      }
+      // A picture that fades into its panel (a mask) stands as it is.
+      const frame = print.image.parentElement;
+      if (frame && win.getComputedStyle(frame).maskImage !== "none") {
+        drop(print);
+        print.w = 0;
       }
       if (print.texture) fit(print, style);
     }
@@ -558,7 +579,7 @@ function startAssembly(root: HTMLElement): Engine {
         premultiplyAlpha: "premultiply",
       });
       while (held && !disposed && !lost) await new Promise<void>((done) => (released = done));
-      if (disposed || lost) return;
+      if (disposed || lost || !prints.includes(print)) return;
       const texture = context.createTexture();
       context.bindTexture(context.TEXTURE_2D, texture);
       context.texImage2D(

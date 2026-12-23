@@ -725,6 +725,7 @@ export function EpisodeNotes() {
                     src={art.src}
                     {...episodeThumbnail(art.src)}
                     alt=""
+                    data-build="violet"
                     width={art.width}
                     height={art.height}
                     loading="lazy"

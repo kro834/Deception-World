@@ -244,6 +244,7 @@ export function WorldSpecialDoors() {
             decoding="async"
             fetchPriority="low"
             draggable={false}
+            data-build="gold"
           />
           <span>
             <DisplayName value={name} />

@@ -888,3 +888,571 @@ img[data-build][data-building] {
     aspect-ratio: 4 / 5;
   }
 }
+
+/* --------------------------------------------- the six, and their column */
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > #manager-archive#manager-archive#manager-archive {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: clamp(30px, 6vw, 72px) 0 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w)
+  > #story
+  > #manager-archive#manager-archive#manager-archive::before,
+.mirage-edition:is(*, #w#w#w#w#w#w)
+  > #story
+  > #manager-archive#manager-archive#manager-archive::after,
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .world-column::before,
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .world-column::after {
+  content: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w)
+  > #story
+  > #manager-archive#manager-archive#manager-archive
+  .manager-archive-tabs {
+  width: auto;
+  margin-inline: calc(var(--wall-gutter) - 4px);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .world-column {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 var(--wall-gutter) 56px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .world-column .world-column-heading-stack h3 {
+  font-size: clamp(25px, 6.6vw, 44px);
+}
+
+/* ----------------------------------- the eight: choice, picture and name */
+
+@media (max-width: 1023px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders {
+    padding-inline: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders > :is(.section-index, .section-title) {
+    margin-inline: var(--wall-gutter);
+    width: auto;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-console {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-console::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-console::after,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-detail::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-detail::after,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-copy-block::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-copy-block::after {
+    content: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-tabs.liquid-swipe-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    margin: 0 calc(var(--wall-gutter) - 8px) 10px;
+    padding: 4px;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-detail {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-visual {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 5 / 6;
+    border: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-copy-block {
+    width: auto;
+    max-width: none;
+    margin: -138px 0 0;
+    padding: 56px var(--wall-gutter) 40px;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(transparent, rgb(6 10 24 / 78%) 84px, #070c1b 156px);
+    box-shadow: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-copy-block .rider-person {
+    margin: 0;
+    padding: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-copy-block h3 {
+    font-size: clamp(31px, 8.6vw, 58px);
+  }
+}
+
+@media (max-width: 599px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-tabs.liquid-swipe-tabs > button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 4px 0;
+  }
+}
+
+/* ----------------------------------------------------- records: the stills */
+
+@media (max-width: 1023px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #records {
+    padding-inline: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #records > :is(.section-index, .records-heading) {
+    width: auto;
+    margin-inline: var(--wall-gutter);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #records .episode-archive {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0 0 26px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #records .episode-archive::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #records .episode-archive::after {
+    content: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #records .episode-archive-heading {
+    margin: 0;
+    padding: 0 var(--wall-gutter) 12px;
+    border: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #records:not(#dz-p1) .episode-grid {
+    padding-block: 0;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* ------------------------------------------------- 04-06: the record room */
+
+@media (max-width: 899px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .wa-contents {
+    padding-inline: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .wa-contents > .wa-contents-inner {
+    border: 0;
+    border-radius: 0;
+    padding-inline: var(--wall-gutter);
+    background: none;
+    box-shadow: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episodes {
+    width: auto;
+    margin-inline: calc(50% - 50vw);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episode {
+    z-index: auto;
+    isolation: auto;
+    margin: 0;
+    padding: 0 var(--wall-gutter) 40px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episode::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episode::after,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episode-art::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episode-art::after {
+    content: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episode-art {
+    grid-area: 1 / 1;
+    width: auto;
+    height: auto;
+    margin: 0 calc(-1 * var(--wall-gutter));
+    aspect-ratio: auto;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    mask-image: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episode-art > img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    opacity: 1;
+    filter: none;
+    mask-image: none;
+    transform: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episode-head {
+    z-index: 2;
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: stretch;
+    width: auto;
+    max-width: none;
+    margin: 0 calc(-1 * var(--wall-gutter)) 18px;
+    padding: 44px var(--wall-gutter) 6px;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(transparent, rgb(6 14 24 / 80%) 46%, #07121d 92%);
+    box-shadow: none;
+    transform: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episode-head strong {
+    font-size: clamp(26px, 7.4vw, 46px);
+    line-height: 1.15;
+  }
+}
+
+/* The faces fill their plates. */
+.mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-person > .wa-portrait {
+  justify-self: stretch;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-person > .wa-portrait > img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+/* --------------------------------------------- the end, and the six doors */
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wall-gap);
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 28px 0 44px;
+  aspect-ratio: auto;
+  transform: none;
+  opacity: 1;
+  animation: none;
+  transition: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors::before,
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors::after,
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a::before,
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a::after,
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a > i {
+  content: none;
+  display: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a {
+  position: relative;
+  grid-area: auto;
+  inset: auto;
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0;
+  aspect-ratio: 3 / 4;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  translate: none;
+  scale: none;
+  animation: none;
+  opacity: 1;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: 50% 0;
+  transform: none;
+  filter: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a > span {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 46px 12px 12px;
+  transform: none;
+  translate: none;
+  background: linear-gradient(transparent, rgb(4 6 14 / 76%) 56%, rgb(4 6 14 / 92%));
+  color: #fff;
+  font-size: clamp(14px, 3.9vw, 19px);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: start;
+}
+
+@media (min-width: 640px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (orientation: portrait) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section {
+    height: auto;
+    min-height: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section > .finale-sticky {
+    position: relative;
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section > .finale-sticky::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section > .finale-sticky::after,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-content::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-content::after {
+    content: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-backdrop {
+    position: relative;
+    inset: auto;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    transform: none;
+    opacity: 1;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-backdrop::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-backdrop::after {
+    content: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-backdrop > img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+    opacity: 1;
+    filter: none;
+    mask-image: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-content {
+    z-index: 2;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: -76px 0 0;
+    padding: 56px var(--wall-gutter) 40px;
+    background: linear-gradient(transparent, rgb(6 5 6 / 88%) 84px, #070505 150px);
+    transform: none;
+  }
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-person > .wa-portrait::before,
+.mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-person > .wa-portrait::after {
+  content: none;
+}
+
+@media (max-width: 659px) {
+  /* The ring's outer faces reach past its own box. */
+  .mirage-edition:is(*, #w#w#w#w#w#w) #manager-archive .manager-archive-panel.is-managers {
+    margin-inline: 14px;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-tabs.liquid-swipe-tabs > button > span {
+    letter-spacing: 0;
+  }
+}
+
+/* No stacking context between a building picture's words and the layer. */
+.mirage-edition:is(*, #w#w#w#w#w#w) > :is(#riders, #episode-notes, .finale-section, footer) {
+  z-index: auto;
+  isolation: auto;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #riders :is(.rider-console, .rider-visual),
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a,
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a > img {
+  z-index: auto;
+  isolation: auto;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a {
+  outline-color: transparent;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a:focus-visible {
+  outline-color: currentcolor;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section > .finale-sticky {
+  isolation: auto;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-backdrop {
+  z-index: 0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-content {
+  z-index: 2;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > footer {
+  padding-inline: 0;
+}
+
+@media (min-width: 640px) and (max-width: 899px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wr-record-context {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 20px;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wr-record-group {
+    margin-top: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+/* A wide window: the print whole on the left, its words beside it. */
+@media (orientation: landscape) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section {
+    height: auto;
+    min-height: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section > .finale-sticky {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section > .finale-sticky::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section > .finale-sticky::after,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-backdrop::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-backdrop::after {
+    content: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-backdrop {
+    position: relative;
+    inset: auto;
+    grid-area: 1 / 1;
+    display: block;
+    width: min(50vw, 72svh);
+    height: auto;
+    margin: 0;
+    aspect-ratio: 2 / 3;
+    transform: none;
+    opacity: 1;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-backdrop > img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+    opacity: 1;
+    filter: none;
+    mask-image: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-content {
+    grid-area: 1 / 2;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 24px clamp(20px, 5vw, 96px);
+    transform: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section .finale-content :is(h2, p) {
+    font-size: clamp(26px, 4.4vw, 84px);
+  }
+}
+
+/* The tablet's page keeps its length. */
+@media (min-width: 640px) and (max-width: 899px) and (orientation: portrait) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-visual {
+    aspect-ratio: 1;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > .world-annex .wa-episode {
+    padding-bottom: 20px;
+  }
+}
