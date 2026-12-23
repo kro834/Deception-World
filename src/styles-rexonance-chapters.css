@@ -873,7 +873,7 @@
     width: fit-content;
     margin: 0;
     color: #3a2ab8;
-    font: 700 clamp(48px, 8.6vw, 168px) / 0.96 var(--rxc-forge);
+    font: 700 clamp(48px, 8.2vw, 138px) / 0.96 var(--rxc-forge);
     letter-spacing: -0.045em;
     white-space: nowrap;
   }
@@ -1498,7 +1498,7 @@
     display: block;
     width: fit-content;
     color: #bfe9ff;
-    font: 700 clamp(60px, 9vw, 172px) / 1.05 var(--rxc-forge);
+    font: 700 clamp(60px, 8.8vw, 146px) / 1.05 var(--rxc-forge);
     letter-spacing: -0.045em;
     white-space: nowrap;
   }
