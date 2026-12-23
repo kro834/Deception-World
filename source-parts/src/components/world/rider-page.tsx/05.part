@@ -1,3 +1,4 @@
+                style={{ ["--name-len" as string]: [...rider.civilian.name].length }}
               >
                 <NameText value={rider.civilian.name} />
               </span>
@@ -6,7 +7,7 @@
           </header>
           <div className="manager-quotes">
             {rider.quotes.map((q) => (
-              <q key={q}>{q}</q>
+              <Quote key={q} text={q} />
             ))}
           </div>
           <dl className="manager-facts">
@@ -358,14 +359,14 @@
           </div>
         </section>
       ) : null}
-      <DossierNav
-        items={RIDER_NAV}
-        currentHref={`/riders/${rider.id}`}
-        // ヴァンダール's record is レックス・ロワ's: the door stands in that file.
+      {/* ヴァンダール's record is レックス・ロワ's: the door stands in that file. */}
+      <FileEnd
         door={
           rider.id !== "vandal" && pickupForms[0]?.img ? { src: pickupForms[0].img } : undefined
         }
-      />
+      >
+        <DossierNav items={RIDER_NAV} currentHref={`/riders/${rider.id}`} />
+      </FileEnd>
       <PagePeak />
       {rider.nightmare ? (
         <dialog

@@ -117,10 +117,16 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
   /* ============================================ 2. the ground of the stage */
 
-  /* Ink everywhere in a person's file. The stage of 人物紹介 stands on the
-     picture's own edges: `t` at the top, and from the picture's head on `l` to
-     its left and `r` to its right, the change hidden behind it. Under its foot
-     the floor is ink again, at a hard edge. */
+  /* A picture as black as the page: the page takes its black, because an edge
+     between two blacks looks like a mistake. */
+  &[data-plate="black"] {
+    --pk-ink: var(--pl-r);
+  }
+
+  /* Ink everywhere in a person's file. The stage stands in the picture's own
+     light, in every part that shows the person (変身記録 shows the form):
+     beside the picture the colours of its sides, above it they pass over the
+     middle of its top. Under its foot the floor is ink, at a hard edge. */
   &:has(> .dossier-orbit[data-part]) {
     background: var(--pk-ink, #05080f);
 
@@ -133,22 +139,40 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
 
     #dossier-profile .manager-portrait-column {
-      background: var(--pk-ink, #05080f);
+      background: var(--d1-ground, none);
       box-shadow: none;
     }
   }
 
-  &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-portrait-column {
-    --foot: calc(50% + var(--d1-fig-h) / 2);
-    --head: calc(50% - var(--d1-fig-h) / 2);
-    background:
-      linear-gradient(180deg, transparent var(--foot), var(--pk-ink, #05080f) 0),
-      linear-gradient(180deg, var(--pl-t), transparent var(--head)),
+  &:has(> .dossier-orbit[data-part]:not([data-part="form-records"])) {
+    --d1-ground:
       linear-gradient(
-        90deg,
-        var(--pl-l) calc(50% - var(--d1-fig-w) / 2),
-        var(--pl-r) calc(50% + var(--d1-fig-w) / 2)
-      );
+          90deg,
+          var(--pl-l1) calc(50% - var(--d1-fig-w) / 2),
+          var(--pl-tm),
+          var(--pl-r1) calc(50% + var(--d1-fig-w) / 2)
+        )
+        0 0 / 100% calc((var(--d1-stage-h) - var(--d1-fig-h)) / 2 + 1px) no-repeat,
+      linear-gradient(180deg, var(--pl-ls)) 0 50% / 50% var(--d1-fig-h) no-repeat,
+      var(--d1-out, none),
+      linear-gradient(180deg, var(--pl-rs)) 100% 50% / 50% var(--d1-fig-h) no-repeat,
+      var(--d1-foot, none), var(--pk-ink, #05080f);
+  }
+
+  /* Black runs out into black: no edge under the foot, none at the words. */
+  &[data-plate="black"] {
+    --d1-out: linear-gradient(90deg, transparent, var(--pk-ink)) 100% 50% /
+      calc((100% - var(--d1-fig-w)) / 2) var(--d1-fig-h) no-repeat;
+    --d1-foot:
+      linear-gradient(transparent, var(--pk-ink)) 0 100% / 100%
+        calc((var(--d1-stage-h) - var(--d1-fig-h)) / 2 + 1px) no-repeat,
+      linear-gradient(
+          90deg,
+          var(--pl-l4) calc(50% - var(--d1-fig-w) / 2),
+          var(--pl-b),
+          var(--pk-ink) calc(50% + var(--d1-fig-w) / 2)
+        )
+        0 100% / 100% calc((var(--d1-stage-h) - var(--d1-fig-h)) / 2 + 1px) no-repeat;
   }
 
   /* ============================================== 3. the picture, unframed */
@@ -171,29 +195,6 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
-  @supports (grid-template-rows: subgrid) {
-    @media (min-width: 1100px) and (min-height: 540px),
-      (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
-      &:has(> .dossier-orbit[data-part]) #dossier-profile .manager-portrait-frame {
-        border: 0;
-        border-radius: 0;
-        background: none;
-        box-shadow: none;
-
-        &::before,
-        &::after {
-          content: none;
-        }
-
-        > img {
-          filter: none;
-          -webkit-mask-image: none;
-          mask-image: none;
-        }
-      }
-    }
-  }
-
   /* The form in the ring: the same rule with its own proportion. */
   .dossier-orbit-art {
     width: min(213px, var(--d1-room-w), var(--d1-room-h) * var(--pl-a));
@@ -208,48 +209,10 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
-  /* The comment mark stands on the ground beside the picture's foot. */
-  &:has(> .dossier-orbit[data-part="dossier-profile"])
-    ~ .discussion-mark-layer
-    > button:first-child {
-    translate: 52px 52px;
-  }
-
-  /* ======================================= 4. the line, the marks beside it */
-
-  &:has(> .dossier-orbit[data-part="dossier-profile"]) .dossier-orbit-track {
-    box-shadow: none;
-  }
-
-  /* On a light ground the line and the numeral are dark; below the floor's
-     edge the line is light again. */
-  &[data-plate="light"]:has(> .dossier-orbit[data-part="dossier-profile"]) {
-    --d1-dark: color-mix(in srgb, var(--ring-key) 45%, #05080f);
-
-    .dossier-orbit-track::before,
-    .dossier-orbit-track::after {
-      content: "";
-      inset: 0;
-      padding: 0;
-      border: 1.5px solid var(--d1-dark);
-      background: none;
-      -webkit-mask: none;
-      mask: none;
-      clip-path: inset(0 0 calc(50% - var(--d1-fig-h) / 2) 0);
-    }
-
-    .dossier-orbit-track::after {
-      border-color: color-mix(in srgb, var(--ring-key) 70%, #fff);
-      clip-path: inset(calc(50% + var(--d1-fig-h) / 2) 0 0 0);
-    }
-  }
-
   /* レジャス: the other shot stands off his picture, on the floor of the
      stage. It stays the frame's child (one button, one name), so the frame
      no longer cuts at its own edge but along both boxes. */
-  &:has(> .dossier-orbit[data-part="dossier-profile"])
-    #dossier-profile
-    button.manager-portrait-frame {
+  &:has(> .dossier-orbit[data-part]) #dossier-profile button.manager-portrait-frame {
     --shot: min(88px, 18vw);
     --shot-x: calc((var(--d1-fig-w) - 100vw) / 2 + 12px);
     --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 12px);
@@ -303,6 +266,125 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
+  /* ======================================= 4. the line, the marks beside it */
+
+  .dossier-orbit-track {
+    box-shadow: none;
+  }
+
+  /* On a light ground the line and the numeral are dark, and no button casts a
+     soft shadow; below the floor's edge the line is light again. */
+  &[data-plate="half"] {
+    --d1-mid: 50%;
+  }
+
+  &:is([data-plate="light"], [data-plate="half"]):has(
+      > .dossier-orbit[data-part]:not([data-part="form-records"])
+    ) {
+    --d1-floor: calc(50% + var(--d1-fig-h) / 2);
+    --d1-dark: color-mix(in srgb, var(--ring-key) 45%, #05080f);
+
+    .dossier-orbit-track::before,
+    .dossier-orbit-track::after {
+      content: "";
+      inset: 0;
+      padding: 0;
+      border: 1.5px solid var(--d1-dark);
+      background: none;
+      -webkit-mask: none;
+      mask: none;
+      clip-path: inset(0 0 calc(100% - var(--d1-floor)) var(--d1-mid, 0));
+    }
+
+    .dossier-orbit-track::after {
+      border-color: color-mix(in srgb, var(--ring-key) 70%, #fff);
+      clip-path: polygon(
+        0 0,
+        var(--d1-mid, 0) 0,
+        var(--d1-mid, 0) var(--d1-floor),
+        100% var(--d1-floor),
+        100% 100%,
+        0 100%
+      );
+    }
+
+    .dossier-orbit-ring > button {
+      box-shadow: inset 0 1px 0 rgb(255 248 228 / 28%);
+    }
+  }
+
+  /* The comment mark stands on the ground beside the picture's foot. */
+  &:has(> .dossier-orbit[data-part="dossier-profile"])
+    ~ .discussion-mark-layer
+    > button:first-child {
+    translate: 52px 52px;
+  }
+
+  /* The split stage keeps the person beside their records, unframed too; for
+     変身記録 they make room for the form, a picture of another shape. */
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 1100px) and (min-height: 540px),
+      (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+      &:has(> .dossier-orbit[data-part]) #dossier-profile .manager-portrait-frame {
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        transition: opacity 320ms linear;
+
+        &::before,
+        &::after {
+          content: none;
+        }
+
+        > img {
+          filter: none;
+          -webkit-mask-image: none;
+          mask-image: none;
+        }
+      }
+
+      &:has(> .dossier-orbit[data-part="form-records"]) #dossier-profile .manager-portrait-frame {
+        opacity: 0;
+      }
+
+      &:has(> .dossier-orbit[data-part]) #dossier-profile button.manager-portrait-frame {
+        --shot: clamp(64px, 10.6svh, 96px);
+        --shot-x: calc((var(--d1-fig-w) + var(--sd-stage-w)) / 2 - var(--shot) - 16px);
+        --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 16px);
+      }
+
+      &:has(> .dossier-orbit[data-part]:not([data-part="form-records"]))
+        ~ .discussion-mark-layer
+        > button:first-child {
+        translate: 52px 52px;
+      }
+
+      .dossier-orbit-stage::after {
+        content: none;
+      }
+    }
+  }
+
+  /* Docked beside the name the person is a small disc, as before. */
+  @media (max-width: 899px),
+    (max-width: 1099px) and (orientation: portrait),
+    (max-width: 1099px) and (max-height: 599px),
+    (max-height: 539px) {
+    &:has(> .dossier-orbit[data-part]:not([data-part="dossier-profile"])) {
+      --d1-ground: none;
+
+      #dossier-profile button.manager-portrait-frame {
+        overflow: hidden;
+        clip-path: none;
+
+        > .lejas-shot-inset {
+          display: none;
+        }
+      }
+    }
+  }
+
   /* ==================================================== 5. the introduction */
 
   /* Name, what they say, what is known: large type on ink, no cards. */
@@ -342,6 +424,11 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
           line-height: 1.7;
           letter-spacing: 0.02em;
           text-shadow: none;
+
+          /* Safari breaks between phrases too: at their seams (<wbr>). */
+          @supports not (word-break: auto-phrase) {
+            word-break: keep-all;
+          }
         }
 
         q:first-child {
@@ -462,7 +549,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
             }
 
             q:first-child {
-              font-size: 32px;
+              font-size: clamp(26px, 2.8vw, 32px);
               line-height: 1.42;
             }
           }
@@ -474,12 +561,6 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
         > .dossier-reader {
           height: 72px;
-        }
-
-        #dossier-profile button.manager-portrait-frame {
-          --shot: clamp(64px, 10.6svh, 96px);
-          --shot-x: calc((var(--d1-fig-w) + var(--sd-stage-w)) / 2 - var(--shot) - 16px);
-          --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 16px);
         }
       }
     }
@@ -520,7 +601,6 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
      and the field form no stacking context (src/components/peak/page-peak.tsx):
      what builds the picture stands between the grounds and the words. */
   > .manager-pagination {
-    --pl-under: var(--pk-ink, #05080f);
     z-index: auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -535,6 +615,16 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
     > .manager-pagination-spacer {
       display: none;
+    }
+
+    a:focus-visible {
+      outline: 3px solid var(--pk-text, #f3f8ff);
+      outline-offset: 4px;
+      animation: none;
+    }
+
+    > a:focus-visible {
+      outline-offset: -6px;
     }
 
     > a {
@@ -585,23 +675,47 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       }
     }
 
+    /* Beside a picture stands its own light. It runs out into the ground of
+       the words, whose ink holds on both; a ground that had to be mixed is
+       there before the words begin. */
+    > :is(.pk-door-cell, a:last-child:not(:first-child)) {
+      --pl-fade: linear-gradient(90deg, transparent var(--from), var(--pk-ground));
+
+      &[data-quiet] {
+        --fall: calc(var(--words) - var(--from));
+        --pl-fade: linear-gradient(
+          90deg,
+          transparent var(--from),
+          color-mix(in srgb, var(--pk-ground) 45%, transparent)
+            calc(var(--from) + var(--fall) * 0.5),
+          color-mix(in srgb, var(--pk-ground) 78%, transparent) var(--words),
+          color-mix(in srgb, var(--pk-ground) 94%, transparent)
+            calc(var(--words) + var(--fall) * 0.8),
+          var(--pk-ground) calc(var(--words) + var(--fall) * 2)
+        );
+      }
+    }
+
     /* The door: a phone shows it from edge to edge, an upright tablet between
-       the two grounds of its sides. */
+       the light of its two sides. */
+    --pl-door: min(100vw, 72svh * var(--pl-a));
+
+    @media (min-width: 561px) {
+      --pl-door: min(100vw, 60svh * var(--pl-a), var(--pl-cap));
+    }
+
     > .pk-door-cell {
+      --pb-x: calc(50% - var(--pl-door) / 2);
+      --pb-w: var(--pl-door);
+      --pb-h: calc(var(--pl-door) / var(--pl-a));
       grid-row: 2;
       grid-column: 1 / -1;
-      display: grid;
+      display: none;
       justify-items: center;
-      background: linear-gradient(90deg, var(--pl-l) 50%, var(--pl-r) 50%);
+      background: var(--pk-blend), var(--pk-ground, #05080f);
 
       > .pk-plate {
-        width: min(100%, 72svh * var(--pl-a));
-      }
-
-      @media (min-width: 561px) {
-        > .pk-plate {
-          width: min(100%, 60svh * var(--pl-a), var(--pl-cap));
-        }
+        width: var(--pl-door);
       }
     }
 
@@ -612,14 +726,14 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       grid-row: 3;
       grid-column: 1 / -1;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       grid-template-rows: auto;
       align-items: center;
       align-content: center;
       gap: 20px 32px;
-      padding: 32px 16px 56px;
+      padding: 32px 16px 48px;
       border: 0;
-      background: var(--pl-under);
+      background: var(--pk-ink, #05080f);
       color: var(--pk-text, #f3f8ff);
     }
 
@@ -693,8 +807,30 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       background: none;
 
       &:is(:has(> li:nth-child(6):last-child), :has(> li:nth-child(8):last-child)) {
+        --step: 72deg;
         width: min(520px, 100vw - 40px);
-        margin-bottom: 28px;
+        margin-bottom: 24px;
+      }
+
+      &:has(> li:nth-child(8):last-child) {
+        --step: 51.4286deg;
+      }
+
+      /* Soft arcs from tile to tile: no line runs through a name. */
+      &::before {
+        padding: 0;
+        border: 1.5px solid var(--roster-line, color-mix(in srgb, var(--ring-key) 60%, #f3f8ff));
+        background: none;
+        -webkit-mask: repeating-conic-gradient(
+          transparent 0 calc(var(--step) * 0.27),
+          #000 calc(var(--step) * 0.5),
+          transparent calc(var(--step) * 0.73) var(--step)
+        );
+        mask: repeating-conic-gradient(
+          transparent 0 calc(var(--step) * 0.27),
+          #000 calc(var(--step) * 0.5),
+          transparent calc(var(--step) * 0.73) var(--step)
+        );
       }
 
       &::after {
@@ -706,17 +842,66 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         box-shadow: none;
       }
 
-      /* The ring's line runs behind the names, not through them. */
       > li > :is(a, span) > b {
-        padding-inline: 5px;
-        background: var(--pl-under);
+        max-width: none;
         color: var(--pk-text, #f3f8ff);
         text-shadow: none;
+        white-space: nowrap;
+      }
+
+      /* A list of two: two faces side by side, this file's the larger. */
+      &:not(:has(> li:nth-child(3))) {
+        --face: 104px;
+        display: grid;
+        grid-template-columns: 156px 156px;
+        align-items: center;
+        gap: 24px;
+        width: auto;
+        padding: 0;
+
+        > li,
+        > li > :is(a, span) {
+          border: 0;
+          background: none;
+        }
+
+        > li.is-current {
+          --face: 156px;
+        }
+
+        > li > :is(a, span) {
+          grid-template: auto auto auto / auto;
+          justify-items: center;
+          gap: 6px;
+          padding: 0;
+
+          &::before {
+            content: none;
+          }
+
+          > * {
+            grid-area: auto;
+          }
+
+          > .dossier-roster-portrait {
+            width: var(--face);
+            height: var(--face);
+            border-radius: 50%;
+          }
+
+          > :is(i, b) {
+            color: inherit;
+            text-align: center;
+          }
+        }
       }
     }
 
-    /* The next person. */
+    /* The next person, in the light of their own picture: it runs out into
+       that ground's mean, whose ink the name has. */
     > a:last-child:not(:first-child) {
+      --card-h: max(44svh, 320px);
+      --card-w: 100vw;
       grid-row: 4;
       grid-column: 1 / -1;
       grid-template-columns: minmax(0, 1fr) auto;
@@ -724,7 +909,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       align-content: stretch;
       align-items: center;
       gap: 0 12px;
-      min-height: max(44svh, 320px);
+      min-height: var(--card-h);
       padding: 0 20px;
       background: var(--pk-ground, #05080f);
 
@@ -741,7 +926,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         }
 
         > img {
-          object-position: 50% var(--pl-y, 0%);
+          object-position: 50% calc(var(--pl-y, 0) * 100%);
           opacity: 1;
         }
       }
@@ -775,14 +960,23 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       }
 
       @media (min-width: 561px) {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        --card-gap: clamp(32px, 6vw, 96px);
+        grid-template-columns: var(--card-w) minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
-        gap: 0 40px;
-        padding: 0 32px 0 0;
+        gap: 0 var(--card-gap);
+        padding: 0 24px 0 0;
+        --card-w: 50vw;
+        --pb-w: max(var(--card-w), var(--card-h) * var(--pl-a));
+        --pb-h: calc(var(--pb-w) / var(--pl-a));
+        --pb-x: calc((var(--card-w) - var(--pb-w)) / 2);
+        --pb-y: calc((var(--card-h) - var(--pb-h)) * var(--pl-y, 0));
+        --from: var(--card-w);
+        --words: calc(var(--card-w) + var(--card-gap));
+        background: var(--pl-fade), var(--pk-blend), var(--pk-ground, #05080f);
 
         > .dossier-nav-portrait {
           inset: 0 auto 0 0;
-          width: 50%;
+          width: var(--card-w);
         }
 
         > .dossier-nav-numeral {
@@ -795,7 +989,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
         > b {
           grid-area: 3 / 2;
-          font-size: clamp(40px, 5.6vw, 48px);
+          font-size: clamp(28px, 5.4vw, 48px);
         }
 
         > span:last-child {
@@ -807,49 +1001,52 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
-  /* Beside its picture the index stands on the picture's ground and takes that
-     ground's ink. Only 人物紹介 shows the door: 変身記録 is where it leads. */
-  &:has(> .dossier-orbit[data-part="dossier-profile"]) > .manager-pagination > .pk-door-cell {
-    + .manager-pagination-index {
-      --pl-under: var(--pk-ground, #05080f);
-    }
+  /* Only 人物紹介 shows the door: 変身記録 is where it leads, and without script
+     that part is in the page already. Beside its picture the index stands on
+     the picture's ground and takes that ground's ink. */
+  @media not all and (scripting: none) {
+    &:has(> .dossier-orbit[data-part="dossier-profile"]) > .manager-pagination > .pk-door-cell {
+      display: grid;
 
-    &[data-ground="paper"] + .manager-pagination-index {
-      --pk-text: #0b1220;
-      --pk-counter: #f3f8ff;
-      --pk-hair: rgb(11 18 32 / 18%);
+      + .manager-pagination-index.manager-pagination-index {
+        grid-column: var(--index-column, 1 / -1);
+        background: var(--index-ground, var(--pk-ground, #05080f));
+      }
 
-      .dossier-roster::before {
-        padding: 0;
-        border: 1.5px solid color-mix(in srgb, var(--ring-key) 45%, #05080f);
-        background: none;
-        -webkit-mask: none;
-        mask: none;
+      &[data-ground="paper"] + .manager-pagination-index {
+        --pk-text: #0b1220;
+        --pk-counter: #f3f8ff;
+        --pk-hair: rgb(11 18 32 / 18%);
+        --roster-line: color-mix(in srgb, var(--ring-key) 45%, #05080f);
       }
     }
-  }
-
-  &:has(> .dossier-orbit:not([data-part="dossier-profile"])) > .manager-pagination > .pk-door-cell {
-    display: none;
   }
 
   @supports (grid-template-rows: subgrid) {
     @media (min-width: 1100px) and (min-height: 540px),
       (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
       > .manager-pagination {
+        --index-column: 2;
+        --index-ground: none;
         --pl-view: calc(100svh - var(--sd-head));
-        --pl-door: min(var(--pl-view) * var(--pl-a), 48vw, var(--pl-cap));
-        grid-template-columns: max(var(--sd-stage-w), var(--pl-door)) minmax(0, 1fr);
+        --pl-door: min(var(--pl-view) * var(--pl-a), max(52vw, 100vw - 500px), var(--pl-cap));
+        --pl-side: max(var(--sd-stage-w), var(--pl-door));
+        --pl-room: calc(100vw - var(--pl-side) - var(--sd-pad) - var(--sd-pad-end));
+        --pl-list: 336px;
+        grid-template-columns: var(--pl-side) minmax(0, 1fr);
+
+        &:has(.dossier-roster > li:nth-child(6)) {
+          --pl-list: clamp(260px, var(--pl-view) - 200px, min(520px, var(--pl-room)));
+        }
 
         > .pk-door-cell {
           align-items: end;
           justify-items: start;
-          min-height: var(--pl-view);
-          background: var(--pk-ground, #05080f);
-
-          > .pk-plate {
-            width: var(--pl-door);
-          }
+          --pb-x: 0px;
+          --pb-y: calc(100% - var(--pb-h));
+          --from: var(--pl-door);
+          --words: calc(var(--pl-side) + var(--sd-pad) + (var(--pl-room) - var(--pl-list)) / 2);
+          background: var(--pl-fade), var(--pk-blend), var(--pk-ground, #05080f);
         }
 
         > .manager-pagination-index.manager-pagination-index {
@@ -857,8 +1054,11 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
           padding: 24px var(--sd-pad-end) 32px var(--sd-pad);
         }
 
-        .dossier-roster:is(:has(> li:nth-child(6):last-child), :has(> li:nth-child(8):last-child)) {
-          width: clamp(260px, var(--pl-view) - 200px, min(520px, 100%));
+        .dossier-roster.dossier-roster:is(
+            :has(> li:nth-child(6):last-child),
+            :has(> li:nth-child(8):last-child)
+          ) {
+          width: min(100%, var(--pl-list));
         }
 
         > a:last-child:not(:first-child) {
@@ -866,12 +1066,8 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
           grid-template-columns: minmax(0, var(--sd-stage-w)) minmax(0, max-content) auto;
           grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
           justify-content: start;
-          gap: 0 32px;
           padding: 0 var(--sd-pad-end) 0 0;
-
-          > .dossier-nav-portrait {
-            width: var(--sd-stage-w);
-          }
+          --card-w: var(--sd-stage-w);
 
           > .dossier-nav-numeral {
             grid-area: 2 / 2;
@@ -884,15 +1080,8 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
           > span:last-child {
             grid-area: 3 / 3;
-            margin: 0;
+            margin: 0 0 0 calc(32px - var(--card-gap));
           }
-        }
-      }
-
-      &:has(> .dossier-orbit[data-part="dossier-profile"]) > .manager-pagination > .pk-door-cell {
-        + .manager-pagination-index.manager-pagination-index {
-          grid-column: 2;
-          background: none;
         }
       }
     }

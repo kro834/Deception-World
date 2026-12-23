@@ -5,19 +5,21 @@ import { useRouter } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { useWorldMode } from "./use-world-mode";
 import { DossierNav, RIKUEI_NAV, NameText } from "./dossier-nav";
+import { FileEnd } from "./file-end";
 import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { keepOpenerPlace, resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
 import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
-import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
+import { DossierContents, DossierReader, PhrasedText, Quote } from "./dossier-reader";
 import { CharacterChapterTools } from "./character-reading-tools";
 import { DisplayName } from "@/components/name-text";
 import { nameWords } from "@/lib/name-breaks";
 import { compoundSeams, isPhrase } from "@/lib/compound-seams";
 import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 import { PagePeak } from "@/components/peak/page-peak";
-import { plate, plateStyle } from "@/lib/print-plates";
+import { plateTone } from "@/lib/plate-tone";
+import { plateStyle } from "@/lib/print-plates";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { FormSignature, settleSignature } from "./form-signature";
 import { FormArrival, FormGate } from "./form-signature-gate";
@@ -756,7 +758,7 @@ function ManagerDossier({ profile }: { profile: Profile }) {
   return (
     <main
       className={`manager-page${profile.sovereign ? " is-sovereign" : ""} dg-focus-scope`}
-      data-plate={plate(profile.image).light ? "light" : undefined}
+      data-plate={plateTone(profile.image)}
       style={{
         ...plateStyle(profile.image),
         ["--manager-accent" as string]: profile.accent,
@@ -875,7 +877,7 @@ function ManagerDossier({ profile }: { profile: Profile }) {
           ) : null}
           <div className="manager-quotes" aria-label={`${profile.name}の台詞`}>
             {profile.quotes.map((q) => (
-              <q key={q}>{q}</q>
+              <Quote key={q} text={q} />
             ))}
           </div>
           <dl className="manager-facts">
@@ -942,11 +944,9 @@ function ManagerDossier({ profile }: { profile: Profile }) {
           <FormPickup rider={profile.rider} />
         </div>
       ) : null}
-      <DossierNav
-        items={RIKUEI_NAV}
-        currentHref={`/managers/${profile.id}`}
-        door={profile.rider ? { src: profile.rider.img } : undefined}
-      />
+      <FileEnd door={profile.rider ? { src: profile.rider.img } : undefined}>
+        <DossierNav items={RIKUEI_NAV} currentHref={`/managers/${profile.id}`} />
+      </FileEnd>
       <PagePeak />
     </main>
   );

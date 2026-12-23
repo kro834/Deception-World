@@ -1,11 +1,13 @@
 import { useWorldMode } from "./use-world-mode";
 import { DossierNav, RELATED_NAV, NameText } from "./dossier-nav";
+import { FileEnd } from "./file-end";
 import { FormPickup, type RiderForm } from "./manager-stub";
-import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
+import { DossierContents, DossierReader, PhrasedText, Quote } from "./dossier-reader";
 import { DossierTopbar } from "./world-chrome";
 import { dossierImage } from "@/lib/dossier-images";
 import { PagePeak } from "@/components/peak/page-peak";
-import { plate, plateStyle } from "@/lib/print-plates";
+import { plateTone } from "@/lib/plate-tone";
+import { plateStyle } from "@/lib/print-plates";
 import { RELATED_SECTIONS } from "./related-data";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
 
@@ -164,7 +166,7 @@ export function RelatedPage({ id }: { id: "terra" | "luna" }) {
   return (
     <main
       className="manager-page related-character-page dg-focus-scope"
-      data-plate={plate(person.image).light ? "light" : undefined}
+      data-plate={plateTone(person.image)}
       style={{
         ...plateStyle(person.image),
         ["--manager-accent" as string]: person.accent,
@@ -219,7 +221,7 @@ export function RelatedPage({ id }: { id: "terra" | "luna" }) {
           </header>
           <div className="manager-quotes">
             {person.quotes.map((q) => (
-              <q key={q}>{q}</q>
+              <Quote key={q} text={q} />
             ))}
           </div>
           <dl className="manager-facts">
@@ -285,11 +287,9 @@ export function RelatedPage({ id }: { id: "terra" | "luna" }) {
       <div id="form-records">
         <FormPickup rider={person.rider} />
       </div>
-      <DossierNav
-        items={RELATED_NAV}
-        currentHref={`/characters/${person.id}`}
-        door={{ src: person.rider.img }}
-      />
+      <FileEnd door={{ src: person.rider.img }}>
+        <DossierNav items={RELATED_NAV} currentHref={`/characters/${person.id}`} />
+      </FileEnd>
       <PagePeak />
     </main>
   );

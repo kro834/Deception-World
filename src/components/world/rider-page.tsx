@@ -6,7 +6,8 @@ import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/ass
 import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
 import { useImageRecovery } from "@/lib/image-recovery";
 import { PagePeak } from "@/components/peak/page-peak";
-import { plate, plateStyle } from "@/lib/print-plates";
+import { plateTone } from "@/lib/plate-tone";
+import { plateStyle } from "@/lib/print-plates";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
   TELOBOROS_TRIO,
@@ -31,8 +32,9 @@ import { useWorldMode } from "./use-world-mode";
 import { revealFormPill, useRiderFormHistory } from "./use-rider-form-history";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { DossierNav, RIDER_NAV, NameText } from "./dossier-nav";
+import { FileEnd } from "./file-end";
 import { FormPickup, REX_LOI } from "./manager-stub";
-import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
+import { DossierContents, DossierReader, PhrasedText, Quote } from "./dossier-reader";
 import { rememberDossierArchiveReturn } from "@/lib/dossier-origin";
 import { CharacterChapterTools } from "./character-reading-tools";
 import { SlideOpenControl } from "./slide-open-control";
@@ -1793,7 +1795,7 @@ export function RiderPage({ id }: { id: string }) {
       ref={pageRef}
       className="manager-page rider-dossier-page dg-focus-scope"
       data-rider={rider.id}
-      data-plate={plate(rider.civilianImg).light ? "light" : undefined}
+      data-plate={plateTone(rider.civilianImg)}
       style={{
         ...plateStyle(rider.civilianImg),
         ["--manager-accent" as string]: rider.tone,
@@ -1854,7 +1856,7 @@ export function RiderPage({ id }: { id: string }) {
           </header>
           <div className="manager-quotes">
             {rider.quotes.map((q) => (
-              <q key={q}>{q}</q>
+              <Quote key={q} text={q} />
             ))}
           </div>
           <dl className="manager-facts">
@@ -2206,14 +2208,14 @@ export function RiderPage({ id }: { id: string }) {
           </div>
         </section>
       ) : null}
-      <DossierNav
-        items={RIDER_NAV}
-        currentHref={`/riders/${rider.id}`}
-        // ヴァンダール's record is レックス・ロワ's: the door stands in that file.
+      {/* ヴァンダール's record is レックス・ロワ's: the door stands in that file. */}
+      <FileEnd
         door={
           rider.id !== "vandal" && pickupForms[0]?.img ? { src: pickupForms[0].img } : undefined
         }
-      />
+      >
+        <DossierNav items={RIDER_NAV} currentHref={`/riders/${rider.id}`} />
+      </FileEnd>
       <PagePeak />
       {rider.nightmare ? (
         <dialog

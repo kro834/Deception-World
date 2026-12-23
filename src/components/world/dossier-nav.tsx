@@ -1,15 +1,12 @@
-import { Fragment, type CSSProperties } from "react";
+import { createContext, Fragment, useContext, type CSSProperties, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { DisplayName } from "@/components/name-text";
 import { nameWords } from "@/lib/name-breaks";
 import { UiVectorIcon } from "./ui-vector-icon";
-import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
+import { dossierImage } from "@/lib/dossier-images";
 import { LAUNCHER_TILE_IMAGES, portraitThumbnail } from "@/lib/thumbnail-images";
 import { CAST_ROSTER_SEARCH, isCastRosterOrigin } from "@/lib/dossier-origin";
-import { pageGround } from "@/lib/page-grounds";
-import type { PeakTone } from "@/lib/page-peak";
-import { fieldOn, plate, plateStyle } from "@/lib/print-plates";
 
 export type DossierLink = {
   id: string;
@@ -63,7 +60,6 @@ export const RIKUEI_NAV: DossierLink[] = [
     kicker: "RIKUEI VI",
   },
 ];
-
 
 export const RIDER_NAV: DossierLink[] = [
   {
@@ -343,71 +339,16 @@ function DossierRoster({
   );
 }
 
-/** The picture beside the index at the end of 人物紹介: the form that stands
- * in the ring, as large as the window, and the way into 変身記録. `still`: a
- * picture and nothing else (ゼウス has no form record). */
-export type DossierDoor = { src: string; srcSet?: string; sizes?: string; still?: boolean };
-
-/** The light a form is built in (src/lib/page-peak.ts): the metal or the glow
- * it wears; ice where nothing is said. */
-const FORM_LIGHT: Record<string, PeakTone> = {
-  "/saga-extreme-middle-20261006.jpeg": "gold",
-  "/rider-profile-leddic.jpeg": "gold",
-  "/rider-profile-over-zeztz.jpeg": "gold",
-  "/manager-reemu-rider.jpeg": "gold",
-  "/rider-realm-moon.jpeg": "gold",
-  "/rider-profile-realm.jpeg": "violet",
-  "/rider-cipher.jpeg": "violet",
-  "/rider-vandal-20260826.jpeg": "violet",
-  "/manager-opus-rider.jpeg": "violet",
-  "/manager-shuza-rider.jpeg": "violet",
+/** What a person's page hands the end of its file (file-end.tsx): the door and
+ * the ground under it and the index, and the ground of the next person's card.
+ * Pages without a person import this module too, so the colours of the
+ * pictures stay out of it. */
+export type FileEndParts = {
+  door?: ReactNode;
+  style?: CSSProperties;
+  card: (next: DossierLink) => { style: CSSProperties };
 };
-
-/** Person above, power below (2026-12-24). The file, its candidates and its
- * `sizes` are those of the ring's form (dossier-orbit.tsx), so the picture is
- * already here. The bar and the ring hold the same way in for the keyboard. */
-function FormDoor({ src, still, ...given }: DossierDoor) {
-  const picture = (
-    <img
-      data-peak={still ? undefined : (FORM_LIGHT[src] ?? "ice")}
-      src={src}
-      {...dossierImage(src)}
-      {...riderPortraitImage(src)}
-      {...given}
-      alt=""
-      loading="lazy"
-      decoding="async"
-    />
-  );
-  return (
-    <div className="pk-door-cell pk-field" data-ground={fieldOn(plate(src).edges.r)["data-ground"]}>
-      {still ? (
-        <div className="pk-plate" data-ring-chain="off">
-          {picture}
-        </div>
-      ) : (
-        <a
-          className="pk-door pk-plate"
-          href="#form-records"
-          tabIndex={-1}
-          aria-labelledby="dossier-reader-link-form-records"
-          data-ring-chain="off"
-        >
-          {picture}
-        </a>
-      )}
-    </div>
-  );
-}
-
-/** The next person's card stands on the ground of their file, their portrait
- * cropped from just above the head. */
-function cardStyle({ href, assets }: DossierLink) {
-  const [, top] = plate(assets[0]).face ?? [0, 0];
-  return fieldOn(pageGround(href ?? "").door, {
-    "--pl-y": `${2 * Math.max(0, top - 3)}%`,
-  } as CSSProperties);
-}
+export const FileEndContext = createContext<FileEndParts | undefined>(undefined);
 
 /** The end of a file (2026-10-23: no PREV / NEXT / list-name / count
  * captions): the previous file's row with its arrow, the form as a door, the
@@ -418,14 +359,13 @@ export function DossierNav({
   items,
   currentHref,
   returnHash: listHash,
-  door,
 }: {
   items: DossierLink[];
   currentHref: string;
   /** The list on the World page to return to, when the path does not say. */
   returnHash?: string;
-  door?: DossierDoor;
 }) {
+  const end = useContext(FileEndContext);
   const fromCastRoster = useRouterState({
     select: (state) => isCastRosterOrigin(state.location.search),
   });
@@ -446,7 +386,7 @@ export function DossierNav({
       className="manager-pagination dg-focus-scope"
       aria-label="前後の資料"
       data-numerals={romanList(items) ? "roman" : undefined}
-      style={door && fieldOn(plate(door.src).edges.r, plateStyle(door.src)).style}
+      style={end?.style}
     >
       {prev?.href ? (
         <GuardedLink
@@ -467,7 +407,7 @@ export function DossierNav({
       ) : (
         <span className="manager-pagination-spacer" aria-hidden="true" />
       )}
-      {door ? <FormDoor {...door} /> : null}
+      {end?.door}
       <div className="manager-pagination-index">
         <GuardedLink
           to="/world"
@@ -502,11 +442,11 @@ export function DossierNav({
       {next?.href ? (
         <GuardedLink
           to={next.href}
-          className="dg-control dg-control-sweep"
+          className="dg-control dg-control-sweep pk-blend"
           search={originSearch}
           assets={next.assets}
           aria-label={`${next.name}の資料へ`}
-          {...cardStyle(next)}
+          {...end?.card(next)}
         >
           <NavPortrait item={next} />
           {/* The next file's numeral, large and drawn in outline on the

@@ -25,6 +25,19 @@ export function PhrasedText({ text }: { text: string }) {
     .flatMap((phrase, index) => (index ? [<wbr key={`seam-${index}`} />, phrase] : [phrase]));
 }
 
+/* What somebody says also breaks after its verbs and adjectives (死なないと
+   いけない / 運命って); in a title that would part 言い訳. */
+const SPOKEN_SEAM = /には(?=[\u3041-\u3096])|[いるう](?=[\u4e00-\u9fff])/gu;
+
+/** One of a person's lines. Large under their name, it breaks between phrases. */
+export function Quote({ text }: { text: string }) {
+  return (
+    <q>
+      <PhrasedText text={text.replace(SPOKEN_SEAM, `$&${PHRASE_MARK}`)} />
+    </q>
+  );
+}
+
 /** Native anchors keep the archive navigable before hydration, too. */
 export function DossierContents({ sections }: { sections: readonly Chapter[] }) {
   const [fragment, setFragment] = useState("");

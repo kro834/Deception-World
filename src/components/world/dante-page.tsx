@@ -1,7 +1,8 @@
 import { useWorldMode } from "./use-world-mode";
 import { DossierNav, NameText } from "./dossier-nav";
+import { FileEnd } from "./file-end";
 import { DossierTopbar } from "./world-chrome";
-import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
+import { DossierContents, DossierReader, PhrasedText, Quote } from "./dossier-reader";
 import { FormPickup } from "./manager-stub";
 import { VARG_FACTS, VARG_SECTIONS } from "./varg-data";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
@@ -84,7 +85,7 @@ export function DantePage() {
           </header>
           <div className="manager-quotes">
             {DANTE_QUOTES.map((quote) => (
-              <q key={quote}>{quote}</q>
+              <Quote key={quote} text={quote} />
             ))}
           </div>
           <dl className="manager-facts" aria-label="宿主・ダンテの人物録">
@@ -223,17 +224,20 @@ export function DantePage() {
           </div>
         ))}
       </div>
-      <DossierNav
-        items={UNMANAGED_NAV}
-        currentHref="/characters/dante"
-        returnHash="manager-archive-dogs"
+      <FileEnd
         door={{
           src: "/character-varg-20261021.webp",
           srcSet:
             "/character-varg-20261021-360.webp 360w, /character-varg-20261021-720.webp 720w, /character-varg-20261021.webp 1088w",
           sizes: "(max-width: 899px) 100vw, min(40vw, 725px)",
         }}
-      />
+      >
+        <DossierNav
+          items={UNMANAGED_NAV}
+          currentHref="/characters/dante"
+          returnHash="manager-archive-dogs"
+        />
+      </FileEnd>
       <PagePeak />
     </main>
   );

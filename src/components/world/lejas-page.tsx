@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useWorldMode } from "./use-world-mode";
 import { DossierNav, NameText, RIKUEI_NAV } from "./dossier-nav";
+import { FileEnd } from "./file-end";
 import { FormPickup } from "./manager-stub";
 import { DossierTopbar } from "./world-chrome";
-import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
+import { DossierContents, DossierReader, PhrasedText, Quote } from "./dossier-reader";
 import { CharacterChapterTools } from "./character-reading-tools";
 import { PagePeak } from "@/components/peak/page-peak";
 import { plateStyle } from "@/lib/print-plates";
@@ -65,6 +66,7 @@ export function LejasPage() {
     <main
       className="manager-page dg-focus-scope"
       id="top"
+      data-plate="black"
       style={{
         ...plateStyle("/manager-lejas.jpeg"),
         ["--manager-accent" as string]: "#78b69b",
@@ -164,9 +166,9 @@ export function LejasPage() {
             <p className="manager-title"># 真実だけで破滅を組み上げる盤面の管理人</p>
           </header>
           <div className="manager-quotes" aria-label="レジャスの台詞">
-            <q>私は一度も嘘を吐いていない</q>
-            <q>選んだのは君だ。私が並べた選択肢の中から</q>
-            <q>希望は本物だったよ。君の望んだ結末へ続いていなかっただけで</q>
+            <Quote text="私は一度も嘘を吐いていない" />
+            <Quote text="選んだのは君だ。私が並べた選択肢の中から" />
+            <Quote text="希望は本物だったよ。君の望んだ結末へ続いていなかっただけで" />
           </div>
           <dl className="manager-facts">
             <div>
@@ -364,11 +366,9 @@ export function LejasPage() {
           }}
         />
       </div>
-      <DossierNav
-        items={RIKUEI_NAV}
-        currentHref="/managers/lejas"
-        door={{ src: "/manager-lejas-rider.jpeg" }}
-      />
+      <FileEnd door={{ src: "/manager-lejas-rider.jpeg" }}>
+        <DossierNav items={RIKUEI_NAV} currentHref="/managers/lejas" />
+      </FileEnd>
       <PagePeak />
     </main>
   );

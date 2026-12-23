@@ -1,3 +1,5 @@
+            </div>
+          ) : null}
           <div className="form-pickup-heading">
             <small>
               {rider.system?.includes("エクスサーガドライバー") ? (
@@ -253,7 +255,7 @@ function ManagerDossier({ profile }: { profile: Profile }) {
   return (
     <main
       className={`manager-page${profile.sovereign ? " is-sovereign" : ""} dg-focus-scope`}
-      data-plate={plate(profile.image).light ? "light" : undefined}
+      data-plate={plateTone(profile.image)}
       style={{
         ...plateStyle(profile.image),
         ["--manager-accent" as string]: profile.accent,
@@ -372,7 +374,7 @@ function ManagerDossier({ profile }: { profile: Profile }) {
           ) : null}
           <div className="manager-quotes" aria-label={`${profile.name}の台詞`}>
             {profile.quotes.map((q) => (
-              <q key={q}>{q}</q>
+              <Quote key={q} text={q} />
             ))}
           </div>
           <dl className="manager-facts">
@@ -439,11 +441,9 @@ function ManagerDossier({ profile }: { profile: Profile }) {
           <FormPickup rider={profile.rider} />
         </div>
       ) : null}
-      <DossierNav
-        items={RIKUEI_NAV}
-        currentHref={`/managers/${profile.id}`}
-        door={profile.rider ? { src: profile.rider.img } : undefined}
-      />
+      <FileEnd door={profile.rider ? { src: profile.rider.img } : undefined}>
+        <DossierNav items={RIKUEI_NAV} currentHref={`/managers/${profile.id}`} />
+      </FileEnd>
       <PagePeak />
     </main>
   );

@@ -12,7 +12,6 @@ import {
 } from "@/lib/cast-side";
 import { sideArtFor } from "@/lib/cast-side-pairs";
 import { dossierImage, formPickupImage, riderPortraitImage } from "@/lib/dossier-images";
-import { makePlate, plateVariables } from "@/lib/plate";
 import { plateStyle } from "@/lib/print-plates";
 
 /* The exploded-view dossier (分解図, owner 2026-11-23: 「m1 d1で。」).
@@ -47,13 +46,6 @@ function partOf(target: Element, parts: readonly DossierPart[]) {
   }
   return target.closest(`#${PROFILE_PART}`) ? PROFILE_PART : null;
 }
-
-// The form's proportion and grounds, so its box stands before the file lands.
-// ダンテ's first record is the one picture the shared table does not hold.
-const formPlate = (src: string) =>
-  src === "/rider-ruler-polaris.webp"
-    ? plateVariables(makePlate(1023, 1537, ["#ebeaeb", "#efefef", "#d0d0d0", "#efefef"]))
-    : plateStyle(src);
 
 function focusAnchor(target: HTMLElement) {
   if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) {
@@ -523,7 +515,8 @@ export function DossierOrbit({
             src={formArt.src}
             srcSet={formArt.srcSet}
             sizes={formArt.sizes}
-            style={formPlate(formArt.src)}
+            // Its proportion and grounds: the box stands before the file lands.
+            style={plateStyle(formArt.src)}
             alt=""
             loading="lazy"
             decoding="async"
