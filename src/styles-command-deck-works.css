@@ -2040,3 +2040,10 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     --door-out: 44px;
   }
 }
+
+/* The switcher on the print's foot needs its own ground in forced colours. */
+@media (forced-colors: active) and (min-width: 660px) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
+    background: Canvas content-box;
+  }
+}
