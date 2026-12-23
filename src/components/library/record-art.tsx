@@ -15,8 +15,8 @@ const plateRun = (words: string) =>
     .filter(Boolean)
     .map((word, index) => <span key={index}>{word}</span>);
 
-/** One of the pictures that share a frame. `fill`: a picture lying wide in an
- * upright tile fills its height, so it is this many times as wide as the tile. */
+/** One of the pictures that share a frame. `fill`: a picture of a wider shape
+ * than its pane fills the pane's height, so it is this many times as wide. */
 type Pane = { src: string; srcSet?: string; pos?: string; fill?: number };
 
 const steps = (stem: string, widths: number[], pos?: string): Pane => ({
@@ -35,10 +35,6 @@ const UPRIGHT: Record<string, Pane> = {
   "/world-map": { ...steps("/record-art/tile-map", [768, 1200], "80% 50%"), fill: 2.1 },
   "/ex-saga-driver": { ...steps("/record-art/tile-driver", [768, 1200]), fill: 2.1 },
   "/managers/zeus": steps("/manager-zeus-detail", [240, 720], "50% 0%"),
-  "/dream-chapter": {
-    ...steps("/dream-chapter-poster-thumb-01", [480, 720], "50% 30%"),
-    src: "/record-art/tile-dream-360.webp",
-  },
 };
 
 /** Lying wide. A page that owns only uprights shows several of its own side by
@@ -66,9 +62,10 @@ const WIDE: Record<string, Pane[]> = {
   "/dream-chapter": [steps("/gallery/g18", [480, 900, 1672], "50% 0%")],
   "/world": [steps("/gallery/g19", [480, 900, 1672], "50% 0%")],
   "/extreme-saga": [steps("/gallery/g94", [480, 900, 1448], "50% 20%")],
-  "/far-from-saga": ["middle", "max", "ultra"].map((mode) =>
-    steps(`/far-from-saga-20261022/${mode}`, [640, 960], "50% 0%"),
-  ),
+  "/far-from-saga": ["middle", "max", "ultra"].map((mode) => ({
+    ...steps(`/far-from-saga-20261022/${mode}`, [640, 960], "50% 0%"),
+    fill: 1.4,
+  })),
   "/world/ep/01": [
     { src: "/episode-01-hide-and-seek-delivery-600.webp" },
     steps("/record-art/tile-episode-01", [360, 720]),
@@ -93,7 +90,7 @@ const SMALLER: Record<string, string> = {
   "/archive-media/thumbs/saga-extreme-ultra.webp": tile("extreme-ultra"),
   "/archive-media/thumbs/realm-royal.webp": tile("realm-royal"),
   "/poster-card-03-delivery.webp": `${tile("world")}, /poster-card-03-delivery.webp 1086w`,
-  "/record-art/tile-dream-360.webp": tile("dream"),
+  "/dream-chapter-poster-thumb-01.jpeg": tile("dream"),
   "/gallery/g01-480.webp": tile("gallery"),
   "/far-from-saga-20261022/middle-640.webp": `${tile("far-from")}, /far-from-saga-20261022/middle-tile-400.webp 400w`,
   "/illusionculum-saga-20261023/hero-tile-400.webp": `${tile("illusionculum")}, /illusionculum-saga-20261023/hero-tile-640.webp 640w`,
@@ -112,11 +109,14 @@ const SMALLER: Record<string, string> = {
   "/character-yoake-mamori-delivery-360.webp": "/character-yoake-mamori-delivery-240.webp 240w",
 };
 
-/** A pane's candidates, the smaller file first. */
+/** A pane's candidates, the smaller file first. It also stands for a 320px file
+ * of its own picture: the Dream poster's weighs three times as much. */
 function paneImage({ src, srcSet }: Pane) {
   const image = srcSet ? { src, srcSet } : recordImage(src);
-  const larger = "srcSet" in image ? image.srcSet : undefined;
-  return { ...image, srcSet: [SMALLER[src], larger].filter(Boolean).join(", ") || undefined };
+  const smaller = SMALLER[src];
+  const larger = ("srcSet" in image && image.srcSet) || "";
+  const wider = larger.split(", ").filter((step) => step && !(smaller && step.endsWith(" 320w")));
+  return { ...image, srcSet: [smaller, ...wider].filter(Boolean).join(", ") || undefined };
 }
 
 /** The width a frame's picture is decoded at: near two source pixels for each

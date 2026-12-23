@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { DisplayName } from "@/components/name-text";
@@ -46,6 +46,53 @@ function downloadExport(saved: LibrarySaved) {
   }
 }
 
+const PLACES_KEY = "dw-library-places";
+type Place = { top: number; height: number };
+/** Where this shelf stood in the window when the page was left, by history entry. */
+function readPlaces(): Partial<Record<string, Place>> {
+  try {
+    return JSON.parse(window.sessionStorage.getItem(PLACES_KEY) || "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** The record just read makes this shelf taller, and Back puts back an offset
+ * from before that: whoever read below the shelf finds the cards where they
+ * were. Once, before the page is painted, and only if the offset did return. */
+function useKeptPlace(shelf: RefObject<HTMLElement | null>) {
+  const entry = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    // A filter writes a new entry while the page stays; on leaving, the address is the next page's.
+    if (typeof window !== "undefined" && window.location.pathname === "/library")
+      entry.current = window.history.state?.__TSR_key;
+  });
+  useLayoutEffect(() => {
+    const element = shelf.current;
+    if (!element || typeof window === "undefined") return;
+    const left = readPlaces()[entry.current ?? ""];
+    const below = left && left.height > 0 && left.top + left.height <= 0;
+    const frame = window.requestAnimationFrame(() => {
+      const { top, height } = element.getBoundingClientRect();
+      if (below && Math.abs(top - left.top) < 2)
+        window.scrollBy({ top: height - left.height, behavior: "instant" });
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      const { top, height } = element.getBoundingClientRect();
+      if (!entry.current) return;
+      try {
+        window.sessionStorage.setItem(
+          PLACES_KEY,
+          JSON.stringify({ ...readPlaces(), [entry.current]: { top, height } }),
+        );
+      } catch {
+        // Without storage Back keeps the plain offset.
+      }
+    };
+  }, [shelf]);
+}
+
 /** The reader's own shelf: where they left off, saved records, history, searches. */
 export function LibraryHub({
   saved,
@@ -69,6 +116,8 @@ export function LibraryHub({
   const [expanded, setExpanded] = useState(false);
   const [clearIncomplete, setClearIncomplete] = useState(false);
   const [notice, setNotice] = useState("");
+  const hubRef = useRef<HTMLElement>(null);
+  useKeptPlace(hubRef);
   const shelfTitleRef = useRef<HTMLHeadingElement>(null);
   const hubTitleRef = useRef<HTMLHeadingElement>(null);
   const returnFocusRef = useRef<HTMLButtonElement | null>(null);
@@ -172,6 +221,7 @@ export function LibraryHub({
     <section
       className="library-hub"
       id="my-library"
+      ref={hubRef}
       aria-labelledby="library-hub-title"
       data-quiet={quiet ? "" : undefined}
       onKeyDown={(event) => {

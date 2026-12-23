@@ -704,7 +704,7 @@ export function SearchPage({
           公開資料の見出し・紹介文・本文・用語を検索しています。ギャラリーの公開タイトルは、展示室内の検索から探せます。
         </p>
         <div className="search-map-door">
-          <RecordArtFrame art={pathArt("/world-map")} title="" of="/world-map" />
+          <RecordArtFrame art={{ ...pathArt("/world-map"), code: "" }} title="" of="/world-map" />
           <GuardedLink
             className="search-map-link"
             to="/world-map"
