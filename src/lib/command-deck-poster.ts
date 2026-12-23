@@ -142,9 +142,10 @@ export function commandDeckArtworkSizes(width: number, height: number) {
     worldPrint
       ? `min(${column}, max(${withReserve(words)}, ${door}))`
       : `min(${column}, ${+(share * ratio).toFixed(2)}vw, clamp(${px(145)}, ${withReserve(396)}, ${px(325)}))`;
-  // A sharp phone shows no more of a print past two pixels to the point.
+  // A sharp phone shows no more of a print past two pixels to the point; this
+  // keeps an iPhone on the 640 px copy.
   const sharp = (query: string, size: string) => [
-    `${query} and (min-resolution: 2.6dppx) calc(${size} * 0.667)`,
+    `${query} and (min-resolution: 2.6dppx) calc(${size} * 0.62)`,
     `${query} ${size}`,
   ];
   // The wide stage and the upright tablet. World's bay is 2:3.

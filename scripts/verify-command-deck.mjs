@@ -431,7 +431,8 @@ for (const engine of engines) {
         await page.goto(base);
         await waitForArtwork(page, "world", 0);
         await page.locator("#command-deck-tab-world .command-deck-work-cover").evaluate((image) => image.decode());
-        assert.deepEqual(prints, ["/work-posters/world-1-384.webp"]);
+        // The print fills a phone's first screen since 2026-12-23: one copy, 640 px.
+        assert.deepEqual(prints, ["/deception-world-poster-delivery-640.webp"]);
         results.push({ engine, flow: "mobile-shared-lead-poster", pass: true });
       } finally {
         await page.close();
