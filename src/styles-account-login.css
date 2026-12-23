@@ -8,7 +8,6 @@
      wide     words in the left half, the picture as high as the window allows
      upright  words across the top, the picture under them, as large as is left
      phone    veil and cross on top, then the words, on one screen
-     staff    the same; on a phone without the picture
 
    The words' column keeps its height while the session is checked (the 62, 12
    and 50px below belong together: scripts/login-card-room.test.mjs), so
@@ -279,20 +278,6 @@ body:has(.dw-account) {
   margin-block: 14px 0;
 }
 
-/* ---- Staff: a phone shows the words alone ---- */
-
-.dw-account--staff {
-  grid-template-rows: auto;
-}
-
-.dw-account--staff::before {
-  display: none;
-}
-
-.dw-account--staff .dw-account-card {
-  padding-top: 24px;
-}
-
 /* ---- Wide, and a phone on its side: words left, オパス right ---- */
 
 @media (min-width: 720px), (min-width: 560px) and (orientation: landscape) {
@@ -308,7 +293,6 @@ body:has(.dw-account) {
   }
 
   .dw-account::before {
-    display: block;
     grid-area: 1 / 2;
     align-self: end;
     width: 100%;
@@ -321,10 +305,6 @@ body:has(.dw-account) {
     grid-area: 1 / 1;
     align-self: center;
     padding-block: 6px;
-  }
-
-  .dw-account--staff .dw-account-card {
-    padding-top: 12px;
   }
 
   .dw-account-card h1 {
@@ -367,8 +347,7 @@ body:has(.dw-account) {
     width: var(--acc-art);
   }
 
-  .dw-account-card,
-  .dw-account--staff .dw-account-card {
+  .dw-account-card {
     padding-block: 40px 24px;
   }
 }
