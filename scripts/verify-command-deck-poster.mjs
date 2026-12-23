@@ -22,7 +22,7 @@ const prints = new Map([
   ["/work-posters/world-1-384.webp", [384, 58_000]],
   ["/deception-world-poster-delivery-640.webp", [640, 132_000]],
   ["/deception-world-poster-delivery-720.webp", [720, 152_000]],
-  ["/deception-world-poster-delivery.webp", [1024, 315_000]],
+  ["/work-posters/world-1-1024.webp", [1024, 191_000]],
 ]);
 const poster = /^\/(?:work-posters\/world-1-(?!112\.)\d+|deception-world-poster[^/]*)\.webp$/;
 // A fresh desktop portrait visit is a separate control for the resize below.

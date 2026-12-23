@@ -1,11 +1,12 @@
 // The dashboard and its document preload must ask for the same poster candidate.
-// Its source remains the existing delivery asset. This module has no catalogue
+// The 1024 px copy is the deck's own (webp q60 of the same print, 191 KB for
+// 314): it is fetched beside the stylesheets, and the first paint waits for them. This module has no catalogue
 // imports, so the route head can use it without pulling all the poster data in.
 const prints = [
   ["/work-posters/world-1-384.webp", 384],
   ["/deception-world-poster-delivery-640.webp", 640],
   ["/deception-world-poster-delivery-720.webp", 720],
-  ["/deception-world-poster-delivery.webp", 1024],
+  ["/work-posters/world-1-1024.webp", 1024],
 ] as const;
 
 const printSources = (minimum: number) =>
