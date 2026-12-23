@@ -1140,7 +1140,7 @@ test("December 22 map links preserve chapter identities and show the reviewed EP
 
   const case6 = graph.WORLD_MAP_TIMELINE_ERAS.find(({ id }) => id === "era-dream-saku").fronts.at(-1);
   assert.equal(case6.sourceHref, "/dream-chapter#dream-case-6");
-  assert.match(case6.summary, /怪作はノクス.*十二神将.*ワンを破ったシエル.*慶弥はロードケイオス/);
+  assert.match(case6.summary, /怪作はノクス.*ゲムデウスクロノスを撃破.*十二神将.*流壱と狗瓦.*如月を討ち.*ワンを破ったシエル.*慶弥の拳はロードケイオスの大鎌とぶつかろうとしている/);
   for (const id of ["dream-person:ciel", "dream-person:sora", "dream-person:baku", "dream-dolminence:lord-knight", "dream-dolminence:lord-chaos"]) {
     assert.ok(case6.nodeIds.includes(id), id);
     assert.ok(graph.WORLD_MAP_EDGES.some(({ from, to, evidence }) =>
