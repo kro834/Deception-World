@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build } from "vite";
 import { keepPeak } from "../src/components/peak/peak-life.ts";
+import { mountPagePeak, peakProgress, peakSpan } from "../src/lib/page-peak.ts";
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -27,7 +28,10 @@ function rule(selector) {
     found[2]
       .split(";")
       .filter((line) => line.trim())
-      .map((line) => [line.slice(0, line.indexOf(":")).trim(), line.slice(line.indexOf(":") + 1).trim()]),
+      .map((line) => [
+        line.slice(0, line.indexOf(":")).trim(),
+        line.slice(line.indexOf(":") + 1).trim(),
+      ]),
   );
 }
 
@@ -240,7 +244,11 @@ function stand({ html = {}, ready = "complete", reduced = false, forced = false 
   const observers = new Set();
   const idle = [];
   const log = [];
-  const saved = { document: globalThis.document, window: globalThis.window, MutationObserver: globalThis.MutationObserver };
+  const saved = {
+    document: globalThis.document,
+    window: globalThis.window,
+    MutationObserver: globalThis.MutationObserver,
+  };
   globalThis.document = {
     readyState: ready,
     documentElement: {
@@ -364,7 +372,11 @@ test("menus, dialogs, covers and the page itself pause it", async () => {
 });
 
 test("reduced motion, economy and forced colours keep it out, and end it mid-visit", async () => {
-  for (const calm of [{ reduced: true }, { forced: true }, { html: { "data-world-effects": "economy" } }]) {
+  for (const calm of [
+    { reduced: true },
+    { forced: true },
+    { html: { "data-world-effects": "economy" } },
+  ]) {
     const page = stand(calm);
     await page.rest();
     assert.deepEqual(page.log, [], JSON.stringify(calm));
@@ -388,7 +400,10 @@ test("leaving the page ends it and leaves no listener behind", async () => {
   page.close();
   assert.equal(page.log.at(-1), "disposed");
   assert.equal(page.observers.size, 0);
-  assert.deepEqual(Object.values(page.listeners).map((set) => set.size), [0, 0, 0]);
+  assert.deepEqual(
+    Object.values(page.listeners).map((set) => set.size),
+    [0, 0, 0],
+  );
 
   // Left while the browser was still busy, or while the chunk was on its way.
   const early = stand();
@@ -400,3 +415,483 @@ test("leaving the page ends it and leaves no listener behind", async () => {
 /* ==========================================================================
    Half two: the engine (src/lib/page-peak.ts), by P0b.
    ========================================================================== */
+
+/** An element, window or document that knows who listens to it. */
+class Heard {
+  listeners = new Map();
+  addEventListener(type, run) {
+    if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+    this.listeners.get(type).add(run);
+  }
+  removeEventListener(type, run) {
+    this.listeners.get(type)?.delete(run);
+  }
+  fire(type, event = {}) {
+    for (const run of [...(this.listeners.get(type) ?? [])]) run({ target: this, ...event });
+  }
+  heard() {
+    return [...this.listeners.values()].reduce((sum, set) => sum + set.size, 0);
+  }
+}
+
+/** A page of 6000px with pictures (`top`, `width`, `height`, own size) in
+ * their plates, and a WebGL2 context that writes down what it is told. */
+function screen(pictures, options = {}) {
+  const { wide = 1440, high = 900, dense = 1, coarse = false, long = 6000, scroll = 0 } = options;
+  const log = { reads: 0, lost: 0, textures: 0, uploads: [], progress: [], bitmaps: [], draws: 0 };
+  const queue = [];
+  const observers = new Set();
+  const saved = {
+    MutationObserver: globalThis.MutationObserver,
+    ResizeObserver: globalThis.ResizeObserver,
+  };
+  for (const name of Object.keys(saved))
+    globalThis[name] = class {
+      constructor(run) {
+        this.run = run;
+        this.seen = [];
+      }
+      observe(target, how) {
+        this.seen.push([target, how]);
+        observers.add(this);
+      }
+      disconnect() {
+        this.seen = [];
+        observers.delete(this);
+      }
+    };
+  const gl = new Proxy(
+    {
+      createProgram: () => ({}),
+      createShader: () => ({}),
+      getProgramParameter: () => true,
+      getUniformLocation: (_, name) => name,
+      uniform1f: (name, value) => name === "u_p" && log.progress.push(value),
+      createTexture: () => (log.textures++, {}),
+      deleteTexture: () => log.textures--,
+      texImage2D: (...given) => log.uploads.push(given.at(-1)),
+      readPixels: (...given) => given.at(-1).fill(options.blank ? 0 : 90),
+      drawArrays: () => log.draws++,
+      getExtension: (name) =>
+        name === "WEBGL_lose_context" ? { loseContext: () => log.lost++ } : null,
+    },
+    { get: (known, name) => known[name] ?? (/^[A-Z_\d]+$/.test(name) ? name : () => undefined) },
+  );
+  const measured = (box) => () => (log.reads++, box());
+  const plain = {
+    transform: "none",
+    opacity: "1",
+    overflowX: "visible",
+    overflowY: "visible",
+    backgroundImage: "none",
+  };
+  const styles = new Map();
+  const win = Object.assign(new Heard(), {
+    scrollY: scroll,
+    innerHeight: high,
+    devicePixelRatio: dense,
+    navigator: {},
+    requestAnimationFrame: (run) => queue.push(run),
+    cancelAnimationFrame: (id) => (queue[id - 1] = null),
+    matchMedia: () => ({ matches: coarse }),
+    getComputedStyle: (element) => (log.reads++, { ...plain, ...styles.get(element) }),
+    createImageBitmap: async (source, how) => {
+      const bitmap = {
+        width: how.resizeWidth,
+        height: how.resizeHeight,
+        close: () => log.bitmaps.pop(),
+      };
+      log.bitmaps.push(bitmap);
+      return bitmap;
+    },
+  });
+  const canvas = Object.assign(new Heard(), {
+    style: {},
+    setAttribute() {},
+    getContext: (_, how) => ((log.asked = how), options.none ? null : gl),
+    remove: () => (host.children = host.children.filter((child) => child !== canvas)),
+  });
+  const html = { clientWidth: wide, scrollHeight: long, dataset: {} };
+  const doc = Object.assign(new Heard(), {
+    defaultView: win,
+    documentElement: html,
+    body: {},
+    hidden: false,
+    createElement: () => canvas,
+  });
+  const host = {
+    style: {},
+    children: [],
+    append: (child) => host.children.push(child),
+    getBoundingClientRect: measured(() => ({ left: 0, top: 0 - win.scrollY })),
+    firstElementChild: { offsetHeight: high, firstElementChild: { offsetHeight: high } },
+  };
+  const main = Object.assign(new Heard(), {
+    ownerDocument: doc,
+    contains: (other) => other === host,
+  });
+  main.querySelectorAll = () => prints;
+  const print = ({ top, width = 548, height = 824, own = [1200, 1800], left = 0, over = {} }) => {
+    const rect = measured(() => ({
+      left,
+      right: left + width,
+      top: top - win.scrollY,
+      bottom: top + height - win.scrollY,
+    }));
+    const plate = { parentElement: main, contains: () => false, getBoundingClientRect: rect };
+    styles.set(plate, {
+      overflowX: "hidden",
+      overflowY: "hidden",
+      backgroundColor: "rgb(31, 39, 66)",
+      ...over,
+    });
+    const marks = new Set();
+    const image = {
+      src: `/${top}.webp`,
+      srcset: "",
+      currentSrc: `/${top}.webp`,
+      naturalWidth: own[0],
+      naturalHeight: own[1],
+      complete: true,
+      isConnected: true,
+      dataset: { peak: "gold" },
+      parentElement: plate,
+      link: { matches: () => false },
+      closest: () => image.link,
+      getBoundingClientRect: rect,
+      decode: async () => {},
+      setAttribute: (name) => marks.add(name),
+      removeAttribute: (name) => marks.delete(name),
+      get building() {
+        return marks.has("data-peak-building");
+      },
+    };
+    styles.set(image, {
+      width: `${width}px`,
+      height: `${height}px`,
+      objectFit: "cover",
+      objectPosition: "50% 50%",
+    });
+    return image;
+  };
+  const prints = pictures.map(print);
+  const peak = mountPagePeak(main, host);
+  const rest = () => new Promise((resolve) => setImmediate(resolve));
+  const page = {
+    log,
+    prints,
+    print,
+    peak,
+    canvas,
+    host,
+    html,
+    doc,
+    win,
+    main,
+    observers,
+    on: () => canvas.style.visibility === "visible",
+    /** Run every frame that is asked for, and what it waits for. */
+    async frames(most = 20) {
+      let ran = 0;
+      for (await rest(); queue.some(Boolean) && ran < most; ran++) {
+        for (const run of queue.splice(0)) run?.();
+        await rest();
+      }
+      return ran;
+    },
+    async to(y, step = 60) {
+      while (win.scrollY !== y) {
+        win.scrollY += Math.sign(y - win.scrollY) * Math.min(step, Math.abs(y - win.scrollY));
+        win.fire("scroll");
+        await page.frames();
+      }
+    },
+    change(target) {
+      for (const observer of observers)
+        if (observer.seen.some(([one]) => one === target)) observer.run();
+    },
+    close() {
+      peak?.dispose();
+      Object.assign(globalThis, saved);
+    },
+  };
+  return page;
+}
+
+test("a picture builds from its top edge in the window to its centre at 55%", () => {
+  assert.deepEqual(peakSpan(1000, 824, 900, 9999), [100, 917]);
+  assert.deepEqual(peakSpan(1000, 824, 900, 600), [100, 600], "at the page's end it is whole");
+  assert.deepEqual(peakSpan(1000, 20, 900, 40), [100, 101], "never backwards");
+  const span = peakSpan(1000, 824, 900, 9999);
+  assert.deepEqual(
+    [0, 100, 508.5, 917, 2000].map((y) => peakProgress(y, span)),
+    [0, 0, 0.5, 1, 1],
+  );
+});
+
+test("only a picture wholly below the window is ever taken apart", async () => {
+  // Entered in the middle of the page: by reload, Back or a hash.
+  const page = screen([{ top: 400 }, { top: 1400 }, { top: 2300 }], { scroll: 600 });
+  await page.frames();
+  assert.deepEqual(
+    page.prints.map((print) => print.building),
+    [false, false, false],
+  );
+  await page.to(1500);
+  assert.deepEqual(
+    page.prints.map((print) => print.building),
+    [false, false, true],
+  );
+  page.close();
+});
+
+test("the offset alone builds it, both ways, and a frame reads no layout", async () => {
+  const page = screen([{ top: 1500 }]);
+  await page.frames();
+  assert.equal(page.log.uploads.length, 1, "its texture is ready before it comes");
+  assert.equal(page.on(), false);
+  assert.equal(await page.frames(), 0, "nothing runs at rest");
+  const reads = page.log.reads;
+  const span = peakSpan(1500, 824, 900, 5100);
+  const walk = async (list) => {
+    const seen = [];
+    for (const y of list) {
+      await page.to(y);
+      seen.push(page.log.progress.at(-1));
+      assert.equal(page.prints[0].building, true);
+      assert.equal(page.on(), true);
+    }
+    assert.deepEqual(
+      seen,
+      list.map((y) => peakProgress(y, span)),
+    );
+  };
+  const way = [600, 700, 900, 1100, 1400];
+  await walk(way);
+  await walk(way.toReversed());
+  assert.equal(page.log.reads, reads);
+  assert.equal(await page.frames(), 0, "nothing runs at rest");
+  const { frames } = page.peak.stats();
+  page.win.fire("scroll");
+  await page.frames();
+  assert.equal(page.peak.stats().frames, frames, "the same offset is not drawn twice");
+  page.close();
+});
+
+test("whole, the image comes first, then the canvas goes and its memory with it", async () => {
+  const page = screen([{ top: 1500 }]);
+  await page.frames();
+  await page.to(1400);
+  assert.ok(page.peak.stats().bufferPixels > 548 * 824);
+  assert.ok(page.peak.stats().textureBytes > 0);
+  page.win.scrollY = 1420;
+  page.win.fire("scroll");
+  await page.frames(1);
+  assert.deepEqual([page.prints[0].building, page.on()], [false, true]);
+  assert.equal(page.log.progress.at(-1), 1);
+  await page.frames();
+  assert.equal(page.on(), false);
+  assert.deepEqual(page.peak.stats(), {
+    prints: 1,
+    bufferPixels: 1,
+    textureBytes: 0,
+    frames: page.peak.stats().frames,
+  });
+  assert.equal(page.log.textures, 0);
+  // It stays whole on the way up, and builds again once it has left the window.
+  await page.to(700);
+  assert.deepEqual([page.prints[0].building, page.on()], [false, false]);
+  await page.to(500);
+  await page.to(700);
+  assert.deepEqual([page.prints[0].building, page.on()], [true, true]);
+  page.close();
+});
+
+test("a jump and the keyboard get the finished picture", async () => {
+  const page = screen([{ top: 1500 }]);
+  await page.frames();
+  await page.to(700);
+  assert.equal(page.prints[0].building, true);
+  await page.to(1300, 600);
+  assert.equal(page.prints[0].building, false, "jumped");
+
+  await page.to(500);
+  await page.to(700);
+  assert.equal(page.prints[0].building, true);
+  page.prints[0].link.matches = (state) => state === ":focus";
+  page.main.fire("focusin");
+  await page.frames();
+  assert.deepEqual([page.prints[0].building, page.on()], [false, false], "focused");
+  page.close();
+});
+
+test("far below the window the image stands again, so a hard flick meets a picture", async () => {
+  const page = screen([{ top: 3000 }]);
+  await page.to(1600);
+  assert.equal(page.prints[0].building, false, "500px below");
+  assert.equal(page.log.uploads.length, 1);
+  await page.to(1800);
+  assert.equal(page.prints[0].building, true, "300px below, on the way down");
+  await page.to(1700);
+  assert.equal(page.prints[0].building, false);
+  page.close();
+});
+
+test("a quick first step that carries its edge into the window still builds it", async () => {
+  // At rest 105px under the window's edge, and two frames of a flick later in it.
+  const page = screen([{ top: 1005 }]);
+  await page.frames();
+  assert.equal(page.on(), false, "at rest it is too far to be taken apart");
+  await page.to(120, 120);
+  assert.deepEqual([page.prints[0].building, page.on()], [true, true]);
+  page.close();
+  // A jump that lands on it does not.
+  const jumped = screen([{ top: 1005 }]);
+  await jumped.frames();
+  await jumped.to(600, 600);
+  assert.equal(jumped.prints[0].building, false);
+  jumped.close();
+});
+
+test("another picture in the same plate stands finished", async () => {
+  const page = screen([{ top: 1500 }]);
+  await page.frames();
+  await page.to(1000);
+  const [image] = page.prints;
+  image.src = image.currentSrc = "/other.webp";
+  page.change(image.parentElement);
+  assert.deepEqual([image.building, page.on()], [false, false], "before the next paint");
+  await page.to(1100);
+  assert.equal(image.building, false);
+  // The same through a new element.
+  await page.to(500);
+  await page.to(1000);
+  assert.equal(image.building, true);
+  image.isConnected = false;
+  page.prints[0] = page.print({ top: 1500 });
+  page.change(image.parentElement);
+  assert.deepEqual([image.building, page.on()], [false, false]);
+  await page.to(1100);
+  assert.equal(page.prints[0].building, false);
+  page.close();
+});
+
+test("paused, everything stands and nothing is kept; later pictures build again", async () => {
+  const page = screen([{ top: 1500 }, { top: 3200 }]);
+  await page.frames();
+  await page.to(1000);
+  page.peak.setPaused(true);
+  page.peak.setPaused(true);
+  assert.deepEqual([page.prints[0].building, page.on()], [false, false]);
+  assert.equal(page.peak.stats().bufferPixels, 1);
+  assert.equal(page.peak.stats().textureBytes, 0);
+  await page.to(1100);
+  assert.equal(page.log.textures, 0);
+  page.peak.setPaused(false);
+  await page.frames();
+  assert.equal(page.prints[0].building, false);
+  await page.to(2500);
+  assert.equal(page.prints[1].building, true);
+  page.close();
+});
+
+test("dispose, economy and a lost context leave the pictures and nothing else", async () => {
+  const ends = {
+    dispose: (page) => page.peak.dispose(),
+    economy: (page) => ((page.html.dataset.worldEffects = "economy"), page.change(page.html)),
+    lost: (page) => page.canvas.fire("webglcontextlost"),
+  };
+  for (const [name, end] of Object.entries(ends)) {
+    const page = screen([{ top: 1500 }]);
+    await page.frames();
+    await page.to(1000);
+    assert.equal(page.prints[0].building, true);
+    page.win.fire("scroll");
+    end(page);
+    assert.equal(page.prints[0].building, false, name);
+    assert.deepEqual(page.host.children, [], name);
+    assert.deepEqual(page.host.style, { contain: "" }, name);
+    assert.ok(!("pagePeak" in page.host), name);
+    assert.equal(page.canvas.width * page.canvas.height, 1, name);
+    assert.equal(page.log.textures, 0, name);
+    assert.equal(page.log.lost, 1, name);
+    assert.equal(page.observers.size, 0, name);
+    for (const one of [page.win, page.doc, page.main, page.canvas])
+      assert.equal(one.heard(), 0, name);
+    assert.equal(await page.frames(), 0, name);
+    page.peak.dispose();
+    page.peak.setPaused(true);
+    assert.equal(page.log.lost, 1, name);
+    page.close();
+  }
+});
+
+test("a picture the layer cannot follow, and every picture without WebGL2, simply stands", async () => {
+  for (const over of [
+    { transform: "matrix(1, 0, 0, 1, 0, 4)" },
+    { filter: "saturate(0.8)" },
+    { clipPath: "polygon(0 0, 100% 0, 100% 90%)" },
+    { maskImage: "linear-gradient(#000, transparent)" },
+    { opacity: "0.6" },
+    { position: "sticky" },
+  ]) {
+    const page = screen([{ top: 1500, over }]);
+    await page.frames();
+    await page.to(1000);
+    assert.equal(page.prints[0].building, false, JSON.stringify(over));
+    assert.equal(page.log.uploads.length, 0);
+    page.close();
+  }
+  const page = screen([{ top: 1500 }], { none: true });
+  assert.equal(page.peak, null);
+  assert.deepEqual([page.host.children, page.observers.size, page.win.heard()], [[], 0, 0]);
+  assert.equal(page.log.asked.failIfMajorPerformanceCaveat, true);
+  assert.equal(page.log.asked.antialias || page.log.asked.depth, false);
+  page.close();
+  // Safari once handed over an empty texture: asked again, then left alone.
+  const empty = screen([{ top: 1500 }], { blank: true });
+  await empty.frames();
+  await empty.to(1000);
+  assert.equal(empty.log.uploads.length, 2);
+  assert.deepEqual([empty.prints[0].building, empty.log.textures], [false, 0]);
+  empty.close();
+});
+
+test("what the canvas and the textures may cost", async () => {
+  const at = async (pictures, options, y) => {
+    const page = screen(pictures, options);
+    await page.frames();
+    await page.to(y);
+    assert.equal(page.on(), true);
+    const { width, height } = page.canvas;
+    const cost = { ...page.peak.stats(), scale: width / parseFloat(page.canvas.style.width) };
+    const [first] = page.log.uploads;
+    assert.ok(Math.abs(cost.bufferPixels - width * height) < 1);
+    page.close();
+    return {
+      ...cost,
+      side: Math.max(first.width, first.height),
+      shape: first.width / first.height,
+    };
+  };
+  const wide = { top: 1500, width: 1440, height: 824, own: [3600, 2060] };
+  const desk = await at([wide], { dense: 2 }, 800);
+  assert.ok(desk.bufferPixels <= 4.2e6 && desk.bufferPixels > 4.1e6, `${desk.bufferPixels}`);
+  assert.equal(desk.side, 1800);
+  assert.ok(Math.abs(desk.shape - 3600 / 2060) < 0.01);
+  const pad = await at([wide], { dense: 2, coarse: true }, 800);
+  assert.ok(pad.bufferPixels <= 2.4e6 && pad.bufferPixels > 2.3e6, `${pad.bufferPixels}`);
+  assert.ok(pad.bufferPixels * 8 + pad.textureBytes < 32 * 1024 ** 2);
+  const phone = await at(
+    [{ top: 1500, width: 390, height: 586 }],
+    { wide: 390, high: 844, dense: 3, coarse: true },
+    800,
+  );
+  assert.equal(phone.scale, 2);
+  assert.ok(phone.bufferPixels * 8 + phone.textureBytes < 32 * 1024 ** 2);
+  const [two, four] = [2, 4].map((count) =>
+    Array.from({ length: count }, (_, i) => ({ ...wide, top: 1500 + i * 900 })),
+  );
+  assert.equal((await at(two, { dense: 2 }, 800)).side, 1200);
+  assert.equal((await at(four, { dense: 2 }, 800)).side, 900);
+});
