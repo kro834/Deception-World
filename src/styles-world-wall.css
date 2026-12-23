@@ -285,7 +285,7 @@ img[data-build][data-building] {
 
 /* Level windows: the print stands at the right at full height, the words and
    the controls at the left, on one foot line. */
-@media (orientation: landscape) and (min-width: 700px) {
+@media (orientation: landscape) and (min-width: 560px) {
   .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage.world-poster-stage {
     --wall-stage: max(300px, calc(100svh - var(--wall-bar)));
     justify-content: flex-end;
@@ -539,7 +539,7 @@ img[data-build][data-building] {
   -webkit-text-fill-color: currentcolor;
 }
 
-@media (orientation: landscape) and (min-width: 700px) {
+@media (orientation: landscape) and (min-width: 560px) {
   .mirage-edition:is(*, #w#w#w#w#w#w) > #story > .story-layout {
     display: grid;
     grid-template: auto auto / min(50vw, calc((100svh - var(--wall-bar)) * 0.75)) minmax(0, 1fr);
