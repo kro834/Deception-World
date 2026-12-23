@@ -421,3 +421,257 @@ html[data-family="dream"] main#top.dream-page.dream-image-cinema #cases {
     }
   }
 }
+
+/* Reading matter stands on the page's own ground (2026-12-24). The gilt
+   frames belong to pictures and to what a reader operates; around text one
+   hairline, as wide as the text, parts a record from the next. Only paint
+   changes: no box changes its size, so the heights the skipped scenes are
+   estimated with stay true. Forced colours and print keep the older lines. */
+@media screen and (forced-colors: none) {
+  html[data-family="dream"] body main#top.dream-page.dream-page:not(#r#r#r#r) {
+    --dream-hair: rgb(230 194 142 / 34%);
+    --dream-hair-rise: 14px;
+
+    &
+      :is(
+        .dream-character-copy,
+        .dream-record-explorer,
+        .dream-glossary-search,
+        .dream-glossary-index,
+        .dream-archive-index,
+        .dream-archive-explore,
+        dl.dream-glossary,
+        .dream-quote-band,
+        .dream-faction-limit,
+        .dream-faction-pact,
+        .dream-agent-code,
+        .dream-roster-affiliation,
+        .dream-record-meta > span:first-child,
+        .dream-agent-roster,
+        .dream-case-notes,
+        .dream-atlas-grid
+      ) {
+      border-color: transparent;
+      background: none;
+      box-shadow: none;
+    }
+
+    &
+      :is(
+        .dream-roster article,
+        .dream-faction,
+        .dream-agent-roster > li,
+        .dream-case-notes > li,
+        .dream-atlas-grid article,
+        .dream-relations-tie,
+        .dream-record-card,
+        .dream-reading-archive,
+        .dream-research-notes,
+        .dream-chrono-bridge
+      ) {
+      border-color: transparent;
+      background: linear-gradient(var(--dream-hair) 0 0) 0 calc(-1 * var(--dream-hair-rise)) / 100%
+        1px no-repeat content-box border-box;
+      box-shadow: none;
+    }
+
+    & :is(.dream-agent-roster > li, .dream-relations-tie) {
+      --dream-hair-rise: 11px;
+    }
+
+    /* The lines these boxes drew inside their own edge. A mark for focus or
+       for a target is an outline too, and none of these carries one. */
+    &
+      :is(
+        dl.dream-glossary,
+        .dream-glossary-search,
+        .dream-glossary-index,
+        .dream-archive-index,
+        .dream-archive-explore,
+        .dream-chrono-bridge,
+        .dream-quote-band > li,
+        .dream-agent-code
+      ) {
+      outline-color: transparent;
+    }
+
+    & .dream-record-explorer::before,
+    & > .dream-footer::before {
+      display: none;
+    }
+
+    & .dream-atlas-wave {
+      visibility: hidden;
+    }
+
+    /* Words that nobody can press do not rise under the pointer. */
+    &
+      :is(
+        .dream-roster > li,
+        .dream-record-card,
+        .dream-relations-tie,
+        .dream-glossary > div
+      ):hover {
+      translate: none;
+    }
+
+    /* Without its box a number or a tag begins where the text below begins. */
+    & .dream-agent-code {
+      justify-items: start;
+    }
+
+    & .dream-record-meta > span:first-child {
+      margin-inline: -9px 9px;
+    }
+
+    & :is(.dream-faction-limit, .dream-faction-pact) {
+      translate: -15px;
+    }
+
+    /* A saved record keeps its mark: its line is gold. */
+    & .dream-record-card[data-saved="true"] {
+      --dream-hair: #f0d6a8;
+      background-size: 100% 2px;
+    }
+
+    /* Three lanes, each under its own colour. */
+    & .dream-chrono-lane {
+      border-inline-color: transparent;
+      border-block-end-color: transparent;
+      background: none;
+      box-shadow: none;
+    }
+
+    & .dream-chrono-bridge-banner {
+      border-block-color: transparent;
+      border-inline-end-color: transparent;
+      background: none;
+    }
+
+    /* Vertical text begins at the right, and so does its line. */
+    & .dream-quote-band > li {
+      border-color: transparent;
+      background: linear-gradient(var(--dream-hair) 0 0) 100% 50% / 1px calc(100% - 28px) no-repeat;
+      box-shadow: none;
+    }
+
+    /* One filled button a record; every other way out is words on a line. */
+    & .dream-record-card nav a:first-child {
+      border-color: #eed3a5;
+      border-radius: 3px;
+      color: #291722;
+      background: #eed3a5;
+      box-shadow: none;
+    }
+
+    &
+      :is(
+        .dream-record-card nav a:not(:first-child),
+        .dream-record-save,
+        .dream-chrono-lane a,
+        .dream-credits dd a,
+        .dream-footer-nav a
+      ) {
+      border-color: transparent;
+      color: #f0dba9;
+      background: none;
+      box-shadow: none;
+    }
+
+    &
+      :is(
+        .dream-record-card nav a:not(:first-child),
+        .dream-record-save,
+        .dream-chrono-lane a > span:first-child,
+        .dream-credits dd a,
+        .dream-footer-nav a
+      ) {
+      text-decoration: underline 1px rgb(230 194 142 / 48%);
+      text-underline-offset: 0.42em;
+    }
+
+    & .dream-record-save {
+      margin-inline-start: -13px;
+    }
+
+    & .dream-record-save > span {
+      display: inline-block;
+    }
+
+    & .dream-record-save[aria-pressed="true"] {
+      color: #ffe9ae;
+      text-decoration-color: currentcolor;
+    }
+
+    & .dream-chrono-lane a {
+      margin-inline-start: -13px;
+    }
+
+    /* The reel ends on the plum its comments stand on. */
+    & > .dream-footer {
+      border-color: transparent;
+      background: linear-gradient(180deg, transparent, #140812 60%);
+      box-shadow: none;
+    }
+  }
+}
+
+@media screen and (forced-colors: none) and (max-width: 760px),
+  screen and (forced-colors: none) and (max-height: 520px) and (orientation: landscape) {
+  html[data-family="dream"]
+    body
+    main#top.dream-page.dream-page:not(#r#r#r#r)
+    .dream-roster-affiliation {
+    grid-column: 1 / -1;
+  }
+}
+
+@media screen and (forced-colors: none) and (max-width: 760px) {
+  html[data-family="dream"]
+    body
+    main#top.dream-page.dream-page:not(#r#r#r#r)
+    .dream-record-card
+    nav
+    a:not(:first-child) {
+    justify-content: flex-start;
+    margin-inline: -13px 13px;
+  }
+}
+
+@media screen and (forced-colors: none) and (prefers-contrast: more) {
+  html[data-family="dream"] body main#top.dream-page.dream-page:not(#r#r#r#r) {
+    --dream-hair: rgb(248 220 156 / 88%);
+
+    &
+      :is(
+        .dream-record-card nav a:not(:first-child),
+        .dream-record-save,
+        .dream-chrono-lane a > span:first-child,
+        .dream-credits dd a,
+        .dream-footer-nav a
+      ) {
+      text-decoration-color: currentcolor;
+    }
+  }
+}
+
+@media screen and (forced-colors: none) and (hover: hover) and (pointer: fine) {
+  html[data-family="dream"] body main#top.dream-page.dream-page:not(#r#r#r#r) {
+    & .dream-record-card nav a:first-child:hover {
+      border-color: #fff0cf;
+      background: #fff0cf;
+    }
+
+    &
+      :is(
+        .dream-record-card nav a:not(:first-child),
+        .dream-record-save,
+        .dream-chrono-lane a,
+        .dream-credits dd a,
+        .dream-footer-nav a
+      ):hover {
+      color: #fff6dc;
+      text-decoration-color: currentcolor;
+    }
+  }
+}
