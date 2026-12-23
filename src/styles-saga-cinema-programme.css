@@ -1282,6 +1282,12 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
 }
 
 @media (max-width: 719.98px) {
+  /* Room for two letters in the ring. */
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .site-header .brand-mark {
+    width: 40px;
+    height: 40px;
+  }
+
   html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-actions .text-button:first-child {
     flex-basis: 100%;
   }
