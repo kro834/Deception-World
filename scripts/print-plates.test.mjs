@@ -10,10 +10,11 @@ import {
   CAST_SIDE_MANAGERS,
   CAST_SIDE_RIDERS,
 } from "../src/lib/cast-side-pairs.generated.ts";
-import { FILM_PLATE_ROWS, filmPlate } from "../src/lib/film-plates.ts";
+import { EPISODE_PLATE_ROWS, episodePlate, episodePlateStyle } from "../src/lib/episode-plates.ts";
+import { FILM_PLATE_ROWS, filmPlate, filmPlateStyle } from "../src/lib/film-plates.ts";
 import { GALLERY_PLATE_ROWS, galleryPlate } from "../src/lib/gallery-plates.ts";
 import { pageGround } from "../src/lib/page-grounds.ts";
-import { contrast, fieldOn, inkOn, wordsOn } from "../src/lib/plate.ts";
+import { contrast, fieldOn, INK, inkOn, wordsOn } from "../src/lib/plate.ts";
 import { plate, plateStyle, PRINT_PLATE_ROWS } from "../src/lib/print-plates.ts";
 
 // The grounds of the owner's pictures are committed constants (src/lib/*-plates.ts). A picture stands
@@ -25,7 +26,8 @@ const lines = (rows) => rows.trim().split("\n");
 const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 const apart = (hex, colour) => Math.max(...channels(hex).map((v, i) => Math.abs(v - colour[i])));
 
-/** Mean colour of the outer 4% at each edge; the median too for the top. */
+/** Mean colour of the outer 4% at each edge; the median too for the top. And the light along the left
+ * and the right side: the outer 8% in each quarter of the height, smoothed 1-2-1. */
 async function measure(path) {
   const { data, info } = await sharp(join(root, "public", path))
     .flatten({ background: "#05080f" })
@@ -56,10 +58,19 @@ async function measure(path) {
     let seen = 0;
     return count.findIndex((n) => (seen += n) >= (width * y) / 2);
   });
+  const lit = (x0, x1) => {
+    const cut = (quarter) => Math.round((height * quarter) / 4);
+    const quarters = [0, 1, 2, 3].map((at) => mean(x0, cut(at), x1, cut(at + 1)));
+    return quarters.map((colour, at) =>
+      colour.map((value, i) => (quarters[Math.max(0, at - 1)][i] + 2 * value + quarters[Math.min(3, at + 1)][i]) / 4),
+    );
+  };
+  const wide = Math.max(1, Math.round(width * 0.08));
   return {
     width,
     height,
     median,
+    sides: { l: lit(0, wide), r: lit(width - wide, width) },
     t: mean(0, 0, width, y),
     r: mean(width - x, 0, width, height),
     b: mean(0, height - y, width, height),
@@ -85,9 +96,36 @@ function matches(name, { edges }, file, sides = ["t", "r", "b", "l"]) {
     );
 }
 
-test("people, riders and films: each row is its file's size and its four edges", async () => {
+const hexOf = (colour) => `#${colour.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
+/** Four samples as a row carries them (`sideOf` in plate.ts reads them back). */
+const digitsOf = (samples) =>
+  samples.flat().map((value) => Math.round(35 * (value / 255) ** (1 / 1.4)).toString(36)).join("");
+
+/** An edge that changes from top to foot carries its light; a flat one is its one colour. */
+function litAsMeasured(name, row, found, file) {
+  for (const [side, cell] of [["r", 3], ["l", 5]]) {
+    const samples = file.sides[side];
+    const spread = Math.max(
+      ...[0, 1, 2].map((i) => Math.max(...samples.map((c) => c[i])) - Math.min(...samples.map((c) => c[i]))),
+    );
+    const written = `${name}: ${side} should be ${row[cell].slice(0, 6)}${spread > 8 ? digitsOf(samples) : ""}`;
+    assert.match(row[cell], /^[\da-f]{6}(?:[\da-z]{12})?$/, written);
+    if (row[cell].length === 6) {
+      assert.ok(spread <= 9, `${written}, it changes by ${spread.toFixed(1)}`);
+      assert.deepEqual(found.sides[side], Array(4).fill(found.edges[side]), name);
+    } else {
+      assert.ok(spread > 7, `${written}, it is flat`);
+      found.sides[side].forEach((colour, at) =>
+        assert.ok(apart(colour, samples[at]) <= 6, `${written}: ${colour} is ${hexOf(samples[at])} in the file`),
+      );
+    }
+  }
+}
+
+test("people, episodes and films: each row is its file's size, its four edges and its light", async () => {
   for (const [rows, find] of [
     [PRINT_PLATE_ROWS, plate],
+    [EPISODE_PLATE_ROWS, episodePlate],
     [FILM_PLATE_ROWS, filmPlate],
   ]) {
     assert.equal(new Set(lines(rows).map((row) => row.split(" ")[0])).size, lines(rows).length);
@@ -103,6 +141,7 @@ test("people, riders and films: each row is its file's size and its four edges",
         assert.ok(apart(found.edges.l, file.median) <= 6, `${name}: the top's median`);
         matches(name, found, file, ["r", "b", "l"]);
       } else matches(name, found, file);
+      litAsMeasured(name, row.split(" "), found, file);
       assert.ok(boxes.length === 0 || boxes.length === 4 || boxes.length === 8, name);
       for (const box of [found.face, found.hand])
         if (box) assert.ok(0 <= box[0] && box[0] < box[2] && box[2] <= 100 && 0 <= box[1] && box[1] < box[3] && box[3] <= 100, name);
@@ -126,9 +165,14 @@ test("the size ceilings: 1.5 source pixels each for an upright, 1.2 for a wide p
   assert.equal(plate("/character-yoake-mamori.jpeg").cap, 490);
   assert.equal(plate("/rider-profile-lore.jpeg").cap, 1200);
   assert.equal(plate("/manager-zeus.jpeg").cap, 1187);
-  assert.equal(filmPlate("/episode-02-legends.jpeg").cap, 1207);
-  assert.equal(filmPlate("/episode-06-rexonance.webp").cap, 1393);
+  assert.equal(episodePlate("/episode-02-legends.jpeg").cap, 1207);
+  assert.equal(episodePlate("/episode-06-rexonance.webp").cap, 1393);
   assert.equal(galleryPlate(GALLERY_ASSETS[67]).cap, 1493);
+});
+
+test("what a page writes on its field: a picture's grounds, its measures and its light", () => {
+  const yuma = plate("/civilian-yuma-20260826.jpeg");
+  const flat = "#f2f2f2 12.5%,#f2f2f2 37.5%,#f2f2f2 62.5%,#f2f2f2 87.5%";
   assert.deepEqual(plateStyle("/civilian-yuma-20260826.jpeg"), {
     "--pl-t": "#efefef",
     "--pl-r": "#f2f2f2",
@@ -136,7 +180,32 @@ test("the size ceilings: 1.5 source pixels each for an upright, 1.2 for a wide p
     "--pl-l": "#f2f2f2",
     "--pl-a": 0.75,
     "--pl-cap": "640px",
+    ...Object.fromEntries([1, 2, 3, 4].flatMap((at) => [[`--pl-l${at}`, "#f2f2f2"], [`--pl-r${at}`, "#f2f2f2"]])),
+    "--pl-ls": flat,
+    "--pl-rs": flat,
+    "--pl-tm": "#f1f1f1",
   });
+  assert.deepEqual(yuma.sides, { l: Array(4).fill("#f2f2f2"), r: Array(4).fill("#f2f2f2") });
+
+  // A painted ground: the four samples, evenly down the picture; above it, the mean of its top edge and of
+  // the two colours it lies between.
+  for (const [found, style] of [
+    [plate("/character-luna.jpeg"), plateStyle("/character-luna.jpeg")],
+    [episodePlate("/episode-05-arrival.webp"), episodePlateStyle("/episode-05-arrival.webp")],
+    [filmPlate("/realm-royal-selected-20261007.webp"), filmPlateStyle("/realm-royal-selected-20261007.webp")],
+  ]) {
+    assert.ok(new Set([...found.sides.l, ...found.sides.r]).size > 4, "a light that changes");
+    for (const side of ["l", "r"]) {
+      const stops = found.sides[side];
+      assert.equal(stops.length, 4);
+      stops.forEach((colour, at) => assert.equal(style[`--pl-${side}${at + 1}`], colour));
+      assert.equal(style[`--pl-${side}s`], stops.map((colour, at) => `${colour} ${[12.5, 37.5, 62.5, 87.5][at]}%`).join());
+    }
+    const middle = [found.edges.t, found.sides.l[0], found.sides.r[0]].map(channels);
+    assert.ok(apart(style["--pl-tm"], [0, 1, 2].map((i) => middle.reduce((sum, colour) => sum + colour[i], 0) / 3)) <= 0.5);
+  }
+  // The gallery's walls stay flat: its table carries no light.
+  assert.ok(!("sides" in galleryPlate(GALLERY_ASSETS[0])));
 });
 
 const OTHERS = {
@@ -172,14 +241,22 @@ test("every picture the pages can show large is measured, by any of its file nam
   for (const src of Object.values(PORTRAITS)) assert.equal(plate(src).face?.length, 4, src);
   for (const src of DOORS) plate(src);
   assert.equal(KEY_ART.length, 7);
-  for (const [, src] of KEY_ART) filmPlate(src);
+  for (const [, src] of KEY_ART) episodePlate(src);
   const stills = [...read("src/components/world/episode-pages-data.ts").matchAll(/"(\/episodes\/\d\d\/still-\d\d\.webp)"/g)];
   assert.equal(new Set(stills.map(([, src]) => src)).size, 24);
-  for (const [, src] of stills) filmPlate(src);
+  for (const [, src] of stills) episodePlate(src);
   for (const [, src] of read("src/components/saga-cinema/saga-cinema-data.ts").matchAll(/image: "([^"]+)"/g))
     filmPlate(src);
   const stage = read("src/components/final-stage/final-stage-data.ts");
-  for (const [, src] of stage.slice(0, stage.indexOf("FAR_FROM_SAGA")).matchAll(/image: "([^"]+)"/g)) plate(src);
+  const cast = [...stage.slice(0, stage.indexOf("FAR_FROM_SAGA")).matchAll(/image: "([^"]+)"/g)].map(([, src]) => src);
+  assert.equal(cast.length, 8);
+  for (const src of cast) filmPlate(src);
+  // Five of them have a page of their own and stand in both tables: one picture, one ground.
+  const people = new Set(Object.values(PORTRAITS).map((src) => src.split("?")[0]));
+  const both = cast.filter((src) => people.has(src));
+  assert.equal(both.length, 5);
+  for (const src of both)
+    for (const part of ["edges", "sides"]) assert.deepEqual(filmPlate(src)[part], plate(src)[part], src);
   for (const [, src] of stage.matchAll(/image: "(\/(?:realm-|rider-far-from-saga-middle)[^"]+)"/g)) filmPlate(src);
   for (const name of ["", "-delivery", "-360", "-delivery-720"])
     assert.equal(plate(`/civilian-yuma-20260826${name}.webp?v=2`), plate("/civilian-yuma-20260826.jpeg"));
@@ -210,7 +287,7 @@ test("words on a ground can be read, or they stand on ink", () => {
     // Beside a door and beside the next person; under an episode's key art.
     ...DOORS.map((src) => plate(src).edges.r),
     ...Object.values(PORTRAITS).map((src) => plate(src).edges.r),
-    ...KEY_ART.map(([, src]) => filmPlate(src).edges.l),
+    ...KEY_ART.map(([, src]) => episodePlate(src).edges.l),
   ]) {
     assert.ok(contrast(inkOn(colour), colour) >= 4.5, colour);
     assert.deepEqual(wordsOn(colour), { ground: colour, ink: inkOn(colour) });
@@ -219,6 +296,16 @@ test("words on a ground can be read, or they stand on ink", () => {
   const between = plate("/character-yoake-mamori.jpeg").edges.l;
   assert.ok(contrast(inkOn(between), between) < 4.5);
   assert.deepEqual(wordsOn(between), { ground: "#05080f", ink: "#f3f8ff" });
+
+  // A band of light carries words only where one ink reads on all of it.
+  assert.deepEqual(wordsOn("#f2f2f2", "#e0e0e0"), { ground: "#f2f2f2", ink: "#0b1220" });
+  assert.deepEqual(wordsOn("#f2f2f2", "#101018"), { ground: "#05080f", ink: "#f3f8ff" });
+  const luna = plate("/character-luna.jpeg").sides;
+  for (const side of [luna.l, luna.r, plate("/manager-shuza.webp").sides.l]) {
+    const { ground, ink } = wordsOn(...side);
+    if (ground === INK) assert.ok(side.some((colour) => contrast(inkOn(side[0]), colour) < 4.5));
+    else for (const colour of side) assert.ok(contrast(ink, colour) >= 4.5, colour);
+  }
 
   for (const colour of ["#ffffff", "#a9a6a8", "#784e7a", "#5b59b3", between, "#05080f"]) {
     const field = fieldOn(colour);
@@ -234,7 +321,7 @@ test("a way out stands on the next page's own ground, and an ending can be read"
     assert.deepEqual(pageGround(route), { door: plate(src).edges.r, end: "#05080f" }, route);
   const ink = channels("#05080f");
   for (const [no, src] of KEY_ART) {
-    const door = filmPlate(src).edges.l;
+    const door = episodePlate(src).edges.l;
     const end = channels(door).map((value, i) => Math.round(value * 0.22 + ink[i] * 0.78));
     assert.deepEqual(
       pageGround(`/world/ep/${no}`),

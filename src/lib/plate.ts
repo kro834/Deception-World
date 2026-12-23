@@ -1,9 +1,10 @@
 import type { CSSProperties } from "react";
 
 /* One of the owner's pictures as the site-wide redesign (2026-12-24) shows it:
-   whole, unframed, on the colour of its own edge. The measured pictures are
-   in print-plates.ts (people and their riders), film-plates.ts (episodes,
-   final stage, cinema) and gallery-plates.ts, so a page loads only its own. */
+   whole, unframed, on the colour of its own edge, or in its own light where
+   its ground is painted (`.pk-blend`). The measured pictures are in
+   print-plates.ts (people and their riders), episode-plates.ts, film-plates.ts
+   (final stage, cinema) and gallery-plates.ts, so a page loads only its own. */
 
 /** The page's ground, and the two inks that words take. */
 export const INK = "#05080f";
@@ -30,11 +31,19 @@ export type Plate = {
   light: boolean;
 };
 
-const linear = (value: number) =>
-  value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+/** A plate with the light along its left and its right side: four colours each,
+ * from top to foot, or one colour four times where the edge is flat. */
+export type LitPlate = Plate & { sides: { l: readonly string[]; r: readonly string[] } };
+
+const channels = (colour: string) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+
+const hex = (values: readonly number[]) =>
+  `#${values.map((value) => Math.round(value).toString(16).padStart(2, "0")).join("")}`;
 
 function luminance(colour: string) {
-  const [r, g, b] = [1, 3, 5].map((at) => linear(parseInt(colour.slice(at, at + 2), 16) / 255));
+  const [r, g, b] = channels(colour).map((value) =>
+    value <= 10 ? value / 3294.6 : ((value / 255 + 0.055) / 1.055) ** 2.4,
+  );
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
@@ -51,10 +60,13 @@ export function inkOn(ground: string) {
 }
 
 /** The ground and the ink for words beside a picture: its own ground, or the
- * page's ink where no ink can be read on that. */
-export function wordsOn(ground: string) {
+ * page's ink where no ink can be read on that. Words on a blended side need one
+ * ink for all of it: `wordsOn(...plate(src).sides.r)`. */
+export function wordsOn(ground: string, ...more: readonly string[]) {
   const ink = inkOn(ground);
-  return contrast(ink, ground) >= READABLE ? { ground, ink } : { ground: INK, ink: LIGHT_TEXT };
+  return [ground, ...more].every((colour) => contrast(ink, colour) >= READABLE)
+    ? { ground, ink }
+    : { ground: INK, ink: LIGHT_TEXT };
 }
 
 /** The props of a `.pk-field` in this colour: `<div className="pk-field"
@@ -87,6 +99,23 @@ export function plateVariables({ edges, aspect, cap }: Plate) {
   } as CSSProperties;
 }
 
+/** The same, and the light around the picture for `.pk-blend`: `--pl-l1` to
+ * `--pl-l4` and `--pl-r1` to `--pl-r4` from top to foot; each side as colour
+ * stops for `linear-gradient(180deg, var(--pl-ls))` as tall as the picture
+ * (`--pl-ls`, `--pl-rs`); the middle of the band above it (`--pl-tm`). */
+export function blendVariables(plate: LitPlate) {
+  const style = plateVariables(plate) as Record<string, string | number>;
+  for (const [side, stops] of Object.entries(plate.sides)) {
+    stops.forEach((colour, i) => {
+      style[`--pl-${side}${i + 1}`] = colour;
+    });
+    style[`--pl-${side}s`] = stops.map((colour, i) => `${colour} ${i * 25 + 12.5}%`).join();
+  }
+  const [t, l, r] = [plate.edges.t, plate.sides.l[0], plate.sides.r[0]].map(channels);
+  style["--pl-tm"] = hex(t.map((value, i) => (value + l[i] + r[i]) / 3));
+  return style as CSSProperties;
+}
+
 export function makePlate(
   width: number,
   height: number,
@@ -113,11 +142,36 @@ const nameOf = (src: string) =>
     .replace(/^\//, "")
     .replace(/(?:-delivery|-thumb)?(?:-\d{3,4})?\.\w+$/, "");
 
+/** The samples behind an edge's colour: a digit (0 to z) a channel, in steps
+ * that are finer in the dark, for each quarter of the height. */
+const sideOf = (edge: string) =>
+  edge
+    .slice(7)
+    .match(/.../g)
+    ?.map((stop) => hex([...stop].map((digit) => 255 * (parseInt(digit, 36) / 35) ** 1.4))) ??
+  Array<string>(4).fill(edge);
+
+const litPlate = (
+  width: number,
+  height: number,
+  edges: readonly string[],
+  boxes?: readonly number[],
+): LitPlate => ({
+  ...makePlate(
+    width,
+    height,
+    edges.map((edge) => edge.slice(0, 7)),
+    boxes,
+  ),
+  sides: { l: sideOf(edges[3]), r: sideOf(edges[1]) },
+});
+
 /** Reads a table of `file WIDTHxHEIGHT top right bottom left [face] [hand]`.
- * A top of `=` is the left edge's ground: white marks stand in that band. */
+ * A top of `=` is the left edge's ground: white marks stand in that band. A
+ * right or left edge that is not flat carries four samples (`sideOf`). */
 export function platesOf(rows: string) {
-  let plates: Map<string, Plate> | undefined;
-  return (src: string): Plate => {
+  let plates: Map<string, LitPlate> | undefined;
+  return (src: string): LitPlate => {
     plates ??= new Map(
       rows
         .trim()
@@ -126,13 +180,13 @@ export function platesOf(rows: string) {
           const [file, size, top, r, b, l, ...boxes] = row.trim().split(" ");
           const [width, height] = size.split("x").map(Number);
           const edges = [top === "=" ? l : top, r, b, l].map((hex) => `#${hex}`);
-          return [nameOf(file), makePlate(width, height, edges, boxes.map(Number))];
+          return [nameOf(file), litPlate(width, height, edges, boxes.map(Number))];
         }),
     );
     const found = plates.get(nameOf(src));
     if (found) return found;
     // A picture from another table, or one nobody has measured yet.
     console.error(`[plates] not measured: ${src}`);
-    return makePlate(960, 1280, [INK, INK, INK, INK]);
+    return litPlate(960, 1280, [INK, INK, INK, INK]);
   };
 }

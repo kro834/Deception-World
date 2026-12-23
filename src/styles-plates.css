@@ -51,6 +51,48 @@
   background: linear-gradient(90deg, var(--pl-l) 50%, var(--pl-r) 50%);
 }
 
+/* In its own light: for a picture whose ground is painted. Beside it run the
+   colours along its sides, above it they pass over the middle of its top, and
+   under its foot is the field's own ground, at a hard edge. The page says where
+   the picture stands in the field: --pb-x, --pb-y, --pb-w, --pb-h, in lengths or
+   % of the field (0px, not 0); unset it fills the field. Where a frame cuts the
+   picture inside the field that is the frame's box; where the field's own edge
+   cuts it, the whole picture's. The sides reach a pixel under the picture and
+   the band above runs on behind it: its edges never show a gap. */
+.pk-blend {
+  --pk-bx: var(--pb-x, 0px);
+  --pk-by: var(--pb-y, 0px);
+  --pk-bw: var(--pb-w, 100%);
+  --pk-bh: var(--pb-h, 100%);
+  --pk-blend:
+    linear-gradient(
+        180deg,
+        var(--pl-l1) calc(var(--pk-by) + var(--pk-bh) * 0.125),
+        var(--pl-l2) calc(var(--pk-by) + var(--pk-bh) * 0.375),
+        var(--pl-l3) calc(var(--pk-by) + var(--pk-bh) * 0.625),
+        var(--pl-l4) calc(var(--pk-by) + var(--pk-bh) * 0.875) calc(var(--pk-by) + var(--pk-bh)),
+        transparent 0
+      )
+      0 0 / calc(var(--pk-bx) + 1px) 100% no-repeat,
+    linear-gradient(
+        180deg,
+        var(--pl-r1) calc(var(--pk-by) + var(--pk-bh) * 0.125),
+        var(--pl-r2) calc(var(--pk-by) + var(--pk-bh) * 0.375),
+        var(--pl-r3) calc(var(--pk-by) + var(--pk-bh) * 0.625),
+        var(--pl-r4) calc(var(--pk-by) + var(--pk-bh) * 0.875) calc(var(--pk-by) + var(--pk-bh)),
+        transparent 0
+      )
+      100% 0 / calc(100% - var(--pk-bx) - var(--pk-bw) + 1px) 100% no-repeat,
+    linear-gradient(
+        90deg,
+        var(--pl-l1) var(--pk-bx),
+        var(--pl-tm) calc(var(--pk-bx) + var(--pk-bw) / 2),
+        var(--pl-r1) calc(var(--pk-bx) + var(--pk-bw))
+      )
+      0 0 / 100% calc(var(--pk-by) + var(--pk-bh) - 1px) no-repeat;
+  background: var(--pk-blend, none), var(--pk-ground, var(--pk-ink));
+}
+
 /* A light ground: words, hairlines and focus rings turn dark together. */
 [data-ground="paper"] {
   --pk-text: #0b1220;
@@ -291,7 +333,8 @@ img[data-peak][data-peak-building] {
   }
 
   .pk-field,
-  .pk-field[data-split] {
+  .pk-field[data-split],
+  .pk-blend {
     background: none;
   }
 

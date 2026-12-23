@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+import { build } from "vite";
 import { keepPeak } from "../src/components/peak/peak-life.ts";
 
+const src = fileURLToPath(new URL("../src/", import.meta.url));
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 /* ==========================================================================
@@ -47,15 +52,41 @@ test("the tokens", () => {
 
 test("a field lets the engine's layer lie between its ground and its words", () => {
   // One stacking context between the canvas and the ground, and the canvas lies under or over all of it.
-  for (const selector of [".pk-field", ".pk-field[data-split]"])
+  for (const selector of [".pk-field", ".pk-field[data-split]", ".pk-blend"])
     assert.deepEqual(
-      Object.keys(rule(selector)).filter((name) => name !== "background" && name !== "color"),
+      Object.keys(rule(selector)).filter((name) => !/^(?:background|color|--.+)$/.test(name)),
       [],
       selector,
     );
   assert.equal(rule(".pk-layer")["z-index"], "1");
   assert.equal(rule(".pk-words")["z-index"], "2");
   assert.equal(rule(".pk-words").position, "relative");
+});
+
+test("a painted ground runs on beside its picture and above it, and ends at its foot", () => {
+  const blend = rule(".pk-blend");
+  // A picture without light, or a page's own ground: the field is flat.
+  assert.equal(blend.background, "var(--pk-blend, none), var(--pk-ground, var(--pk-ink))");
+  for (const [name, own, flush] of [["x", "x", "0px"], ["y", "y", "0px"], ["w", "w", "100%"], ["h", "h", "100%"]])
+    assert.equal(blend[`--pk-b${name}`], `var(--pb-${own}, ${flush})`);
+  const [left, right, above, ...more] = blend["--pk-blend"].split(/,\s*(?=linear-gradient)/);
+  assert.equal(more.length, 0);
+  const colours = (gradient) => [...gradient.matchAll(/--pl-(\w+)/g)].map(([, name]) => name);
+  // The engine builds the picture on the first and the last colour named here.
+  assert.deepEqual(colours(left), ["l1", "l2", "l3", "l4"]);
+  assert.deepEqual(colours(right), ["r1", "r2", "r3", "r4"]);
+  assert.deepEqual(colours(above), ["l1", "tm", "r1"]);
+  for (const side of [left, right]) {
+    assert.match(side, /^linear-gradient\(\s*180deg/);
+    // As tall as the field, so that a % of it means the same in a stop as in the page's own rule.
+    assert.match(side, /100% no-repeat$/);
+    assert.deepEqual([...side.matchAll(/var\(--pk-bh\) \* ([\d.]+)/g)].map(([, part]) => part), ["0.125", "0.375", "0.625", "0.875"]);
+    assert.match(side, /transparent 0\s*\)/);
+  }
+  // A pixel of the sides lies under the picture; the band above ends before its foot.
+  assert.match(left, /0 0 \/ calc\(var\(--pk-bx\) \+ 1px\) 100%/);
+  assert.match(right, /100% 0 \/ calc\(100% - var\(--pk-bx\) - var\(--pk-bw\) \+ 1px\) 100%/);
+  assert.match(above, /0 0 \/ 100% calc\(var\(--pk-by\) \+ var\(--pk-bh\) - 1px\) no-repeat$/);
 });
 
 test("a plate cannot move the page, and its hand-over costs Safari no layout", () => {
@@ -103,12 +134,89 @@ test("a page's first script carries neither the engine nor what watches over it"
   assert.doesNotMatch(component, /page-peak"/);
 });
 
+/** What an entry's first script weighs, gzipped, without what every page has already. */
+async function weigh(code) {
+  const { output } = await build({
+    configFile: false,
+    logLevel: "silent",
+    publicDir: false,
+    resolve: { alias: { "@": src.slice(0, -1) } },
+    plugins: [
+      {
+        name: "first-script",
+        resolveId: (id) => (id === "first-script" ? `\0${id}` : null),
+        load: (id) => (id === "\0first-script" ? code : null),
+      },
+    ],
+    build: {
+      write: false,
+      rolldownOptions: {
+        input: "first-script",
+        external: [/^react/],
+        preserveEntrySignatures: "strict",
+      },
+    },
+  });
+  const entry = output.find((item) => item.isEntry);
+  // Vite's own helper for `import()` came with the site's first script.
+  assert.deepEqual(entry.imports.filter((name) => !/^react|\/preload-helper-/.test(name)), [], "all of it is weighed");
+  return gzipSync(entry.code, { level: 9 }).length;
+}
+
+test("a page's first script stays inside its budget: 3.5 KB for the people, 3 KB elsewhere", async (t) => {
+  // Decided 2026-12-24 for all a page adds before its first scroll: the shared part must leave room.
+  const layer = await weigh('export { PagePeak } from "@/components/peak/page-peak.tsx";');
+  const field = 'export { fieldOn } from "@/lib/plate.ts";';
+  for (const [family, limit, code] of [
+    ["people", 3584, 'export { fieldOn, plate, plateStyle } from "@/lib/print-plates.ts";'],
+    ["episodes", 3072, `${field} export { episodePlate, episodePlateStyle } from "@/lib/episode-plates.ts";`],
+    ["final stage, cinema", 3072, `${field} export { filmPlate, filmPlateStyle } from "@/lib/film-plates.ts";`],
+    ["gallery", 3072, `${field} export { galleryPlate, galleryPlateStyle } from "@/lib/gallery-plates.ts";`],
+  ]) {
+    const bytes = (await weigh(code)) + layer;
+    t.diagnostic(`${family}: ${bytes} of ${limit} bytes`);
+    assert.ok(bytes <= limit, `${family}: ${bytes} bytes`);
+  }
+});
+
+/** The files that load together with a module: what it and its own import, but not `import()` and types. */
+function together(file, seen = new Set()) {
+  if (seen.has(file)) return seen;
+  seen.add(file);
+  const code = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  for (const [, names, from] of code.matchAll(/^(?:im|ex)port\s+(?:([^"';]*?)\s*from\s*)?"([^"]+)"/gm)) {
+    const types = /^type\b/.test(names ?? "") || /^\{\s*(?:type\s[^,}]+,?\s*)+\}$/.test(names ?? "");
+    if (types || !/^[@.]\.?\//.test(from)) continue;
+    const path = from.startsWith("@/") ? join(src, from.slice(2)) : join(dirname(file), from);
+    const found = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
+      .map((end) => path + end)
+      .find((name) => /\.tsx?$/.test(name) && statSync(name, { throwIfNoEntry: false })?.isFile());
+    if (found) together(found, seen);
+  }
+  return seen;
+}
+
+test("a page loads one table of pictures, its own", () => {
+  const routes = readdirSync(join(src, "routes"), { recursive: true }).filter((name) => /\.tsx?$/.test(name));
+  assert.ok(routes.length > 30);
+  const reach = new Set();
+  for (const route of routes) {
+    const files = [...together(join(src, "routes", route))].map((file) => file.slice(src.length));
+    for (const file of files) reach.add(file);
+    const tables = files.filter((file) => /^lib\/(?!peak-)\w+-plates\.ts$/.test(file));
+    assert.ok(tables.length <= 1, `${route} loads ${tables.join(" and ")}: hand the plate down from the page that owns it`);
+  }
+  // The walk really goes from the routes into the pages.
+  for (const file of ["components/world/rider-page.tsx", "components/world/episode-page.tsx", "components/final-stage/final-stage.tsx"])
+    assert.ok(reach.has(file), file);
+});
+
 test("on paper and in forced colours the finished picture stands, without the layer", () => {
   assert.equal(rule("img[data-peak][data-peak-building]").opacity, "0 !important");
   const calm = sheet.slice(sheet.indexOf("@media print, (forced-colors: active)"));
   assert.match(calm, /\.pk-layer \{\s*display: none;/);
   assert.match(calm, /img\[data-peak\]\[data-peak-building\] \{\s*opacity: 1 !important;/);
-  assert.match(calm, /\.pk-field\[data-split\] \{\s*background: none;/);
+  assert.match(calm, /\.pk-field,\s*\.pk-field\[data-split\],\s*\.pk-blend \{\s*background: none;/);
   assert.match(sheet, /@media \(scripting: none\) \{\s*\.pk-door-cell \{\s*display: none;/);
 });
 
