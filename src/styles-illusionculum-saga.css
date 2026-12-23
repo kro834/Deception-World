@@ -4862,6 +4862,8 @@ html[data-family="special"]
   -webkit-background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
+  /* The rows' solid black shadow paints over a clipped gradient: the figures read black. */
+  text-shadow: none;
   filter: drop-shadow(0 0 18px rgb(233 184 102 / 44%)) drop-shadow(0 4px 12px rgb(0 0 0 / 88%));
 }
 
