@@ -38,9 +38,7 @@ export function TeloborosTrio() {
             </Fragment>
           ))}
         </p>
-        {/* The page's tilted disk behind the two pictures. Decoration. */}
         <div className="tb-trio__stage">
-          <i className="tb-trio__disk" aria-hidden="true" />
           <ul className="tb-trio__pair">
             {TELOBOROS_TRIO.map((rider) => (
               <li key={rider.id}>
@@ -49,7 +47,7 @@ export function TeloborosTrio() {
                     <img
                       src={rider.portrait}
                       srcSet={rider.srcSet}
-                      sizes="(max-width: 860px) 46vw, 300px"
+                      sizes="(min-width: 1100px) 25vw, (min-width: 540px) and (orientation: landscape) 25vw, 48vw"
                       width={TELOBOROS_TRIO_SIZE.width}
                       height={TELOBOROS_TRIO_SIZE.height}
                       alt={rider.alt}
