@@ -1037,6 +1037,16 @@ export function ExtremeSaga() {
         <GuardedLink to="/riders/saga" assets={[]} className="exo-door">
           <span>人物・能力の詳細を見る</span>
           <i aria-hidden="true">↗</i>
+          <img
+            src="/civilian-yuma-20260826-delivery.webp"
+            srcSet="/civilian-yuma-20260826-delivery-360.webp 360w, /civilian-yuma-20260826-delivery-720.webp 720w, /civilian-yuma-20260826-delivery.webp 960w"
+            sizes="(min-width: 720px) 465px, 100vw"
+            width={960}
+            height={1280}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
         </GuardedLink>
         <GuardedLink to="/form-archive" assets={[]} className="exo-door">
           <span>全形態を比較する</span>
