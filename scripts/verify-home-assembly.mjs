@@ -174,7 +174,9 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
       assert.equal((await state(page)).hiddenInWindow, 0, `${name}: the first screen is whole again on the way back`);
 
       // Back up: it comes apart again, continuously.
-      const first = places[2];
+      // The third picture, or the first one after it that the first screen does
+      // not show: what it shows is never taken apart.
+      const first = places.slice(2).find((place) => place.top >= view[1]);
       await scrollTo(page, first.bottom - view[1] * 0.6);
       await page.waitForTimeout(500);
       await scrollTo(page, first.top + (first.bottom - first.top) * 0.5 - view[1]);

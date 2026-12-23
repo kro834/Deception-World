@@ -2035,6 +2035,10 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     grid-area: 1 / 2 / 2 / 4;
   }
 
+  .command-deck .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    --stage-art-height: min(60vw, clamp(145px, 100svh - 396px, 325px));
+  }
+
   .command-deck[data-scene="world"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
     --stage-art-height: min(150vw - 3 * var(--deck-gutter), max(100svh - 504px, min(100svh - 212px, 234px)));
     --door-out: 44px;
