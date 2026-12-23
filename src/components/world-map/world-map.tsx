@@ -1809,11 +1809,9 @@ export function WorldMap({
             aria-label="選択中の資料"
           >
             {plate && (
-              <a
+              <div
                 className="wm-plate pk-plate"
                 key={`plate-${selected.id}`}
-                href={selected.href}
-                tabIndex={-1}
                 aria-hidden="true"
                 data-wide={plate.wide ? "" : undefined}
                 style={
@@ -1825,7 +1823,7 @@ export function WorldMap({
                 }
               >
                 <img src={plate.file} alt="" decoding="async" draggable={false} />
-              </a>
+              </div>
             )}
             {(isList || isTimeline) && (
               <button

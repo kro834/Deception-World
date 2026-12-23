@@ -368,10 +368,13 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   display: block;
 }
 
-/* ---------- The kinds: the graph's legend, and its filter ---------- */
+/* ---------- The kinds: the graph's legend, and its filter ----------
+   In one line; where that line is short, each name stands over its number. */
 .wm-filters {
   display: flex;
+  flex: 1 1 470px;
   min-width: 0;
+  container: wm-kinds / inline-size;
 }
 
 .wm-filters button {
@@ -418,6 +421,32 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   color: var(--pk-muted);
   font: 500 12px/1 "Oxanium", monospace;
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+@container wm-kinds (max-width: 469px) {
+  .wm-filters button,
+  .wm-filters button[data-kind="all"] {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    gap: 5px 6px;
+    min-height: 50px;
+    margin-inline-end: auto;
+    padding: 0;
+  }
+
+  .wm-filters button[data-kind="all"] {
+    grid-template-columns: auto;
+  }
+
+  .wm-filters button:last-child {
+    margin-inline-end: 0;
+  }
+
+  .wm-filters .wm-filter-count {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
 }
 
 /* Chosen is gold, here and everywhere else on the page. */
@@ -674,7 +703,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0 4px;
-  margin: 6px var(--wm-gutter) 0;
+  margin: 6px 0 0;
 }
 
 .wm-page .wm-neighbor-groups > button {
@@ -707,6 +736,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   position: relative;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0 12px;
@@ -722,6 +752,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   display: flex;
   align-items: center;
   flex: none;
+  margin-inline-start: auto;
 }
 
 .wm-view-controls button {
@@ -777,10 +808,6 @@ html body .wm-page .wm-node[data-press][data-press] {
   width: min(100%, var(--wm-cap, 100vw));
   aspect-ratio: var(--wm-wide, 6 / 7);
   background: 50% 0 / cover no-repeat;
-}
-
-.wm-page .wm-plate:focus-visible {
-  outline-offset: -4px;
 }
 
 .wm-index-return {
@@ -1822,6 +1849,7 @@ html body .wm-page .wm-node[data-press][data-press] {
     margin-inline: -8px;
     padding: 12px 8px 0;
     overflow: hidden auto;
+    scroll-padding-block-start: 12px;
     scrollbar-width: thin;
     scrollbar-color: rgb(243 248 255 / 30%) transparent;
   }
@@ -1939,6 +1967,10 @@ html body .wm-page .wm-node[data-press][data-press] {
     margin-inline: var(--wm-side);
   }
 
+  .wm-workspace[data-view="map"] > .wm-index {
+    margin-inline: calc(var(--wm-side) - 8px);
+  }
+
   /* The picture stands whole at the window's edge; the connections scroll in
      the rest of its height. */
   .wm-workspace[data-view="map"] > .wm-detail {
@@ -2029,41 +2061,16 @@ html body .wm-page .wm-node[data-press][data-press] {
 
   .wm-page .wm-neighbor-groups {
     gap: 0;
-    margin-inline: 0;
   }
 
+  /* Two lines of them at 375px, in the fallback letters too. */
   .wm-page .wm-neighbor-groups > button {
-    padding-inline: 6px;
+    gap: 5px;
+    padding-inline: 5px;
   }
 
   .wm-map-toolbar {
-    flex-wrap: wrap;
     margin: 6px calc(var(--wm-gutter) - 8px) 0;
-  }
-
-  /* Six kinds in one line, each name over its number. */
-  .wm-filters {
-    flex: 1 0 100%;
-    justify-content: space-between;
-  }
-
-  .wm-filters button,
-  .wm-filters button[data-kind="all"] {
-    display: grid;
-    grid-template-columns: auto auto;
-    align-content: center;
-    gap: 5px 6px;
-    min-height: 50px;
-    padding: 0;
-  }
-
-  .wm-filters button[data-kind="all"] {
-    grid-template-columns: auto;
-  }
-
-  .wm-filters .wm-filter-count {
-    grid-column: 1 / -1;
-    justify-self: center;
   }
 
   .wm-detail-jump {
@@ -2073,10 +2080,6 @@ html body .wm-page .wm-node[data-press][data-press] {
     min-height: 44px;
     font-size: 13px;
     font-weight: 600;
-  }
-
-  .wm-view-controls {
-    margin-inline-start: auto;
   }
 
   .wm-chrono-presets {
