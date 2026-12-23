@@ -138,9 +138,9 @@ export function commandDeckArtworkSizes(width: number, height: number) {
   const withReserve = (reserve: number) => `calc(${svh(100)} - ${px(reserve)})`;
   // Phones. World's print takes what the tabs leave of the shortest window, or
   // of a tall one what the title and the links leave.
-  const phone = (column: string, most: number) =>
+  const phone = (column: string, words: number, door: string) =>
     worldPrint
-      ? `min(${column}, max(${withReserve(316)}, min(${withReserve(157)}, ${px(most)})))`
+      ? `min(${column}, max(${withReserve(words)}, ${door}))`
       : `min(${column}, ${+(69 * ratio).toFixed(2)}vw, clamp(${px(145)}, ${withReserve(396)}, ${px(325)}))`;
   // A sharp phone shows no more of a print past two pixels to the point.
   const sharp = (query: string, size: string) => [
@@ -159,8 +159,8 @@ export function commandDeckArtworkSizes(width: number, height: number) {
     `(min-width: 560px) and (orientation: landscape) and (max-height: 500px) min(44vw, clamp(${px(96)}, ${svh(32)}, ${px(150)}))`,
     `(min-width: 1000px) and (orientation: landscape) and (min-height: 660px) ${wide}`,
     `(min-width: 660px) and (orientation: portrait) ${upright}`,
-    ...sharp("(max-width: 359px)", phone("calc(100vw - 24px)", 404)),
-    ...sharp("(max-width: 659px)", phone("92vw", 520)),
+    ...sharp("(max-width: 359px)", phone("calc(100vw - 24px)", 492, `min(${withReserve(200)}, ${px(246)})`)),
+    ...sharp("(max-width: 659px)", phone("92vw", 382, `min(${withReserve(162)}, calc(${px(595)} - ${svh(14)}))`)),
     `min(46vw, clamp(${px(240)}, ${svh(56)}, ${px(570)}))`,
   ].join(", ");
 }

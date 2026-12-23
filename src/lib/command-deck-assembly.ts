@@ -120,7 +120,9 @@ void main() {
   prism = mix(prism, vec3(.95, .84, .6), smoothstep(.72, .98, hue));
   float sheen = pow(clamp(dot(v_normal, normalize(vec3(-.45, .5, .74))), 0., 1.), 10.);
   float held = smoothstep(0., .45, loose);
-  vec3 glass = picture * mix(1., .78 + .3 * face, held);
+  // A white print in flight is tinted glass, not a sheet of paper.
+  float white = smoothstep(.55, 1., min(picture.r, min(picture.g, picture.b)));
+  vec3 glass = picture * mix(1., .78 + .3 * face, held) * mix(vec3(1.), prism * .5 + .16, held * white);
   glass += prism * held * (.09 + .26 * sheen);
   glass += prism * (1. - smoothstep(.7, 2.4, edge)) * open * .5;
   glass += prism * bevel * held * .16;
@@ -158,7 +160,7 @@ void main() {
   float light = dot(picture, vec3(.25, .6, .15));
   float up = clamp((u_front.x - u_rect.y - v_px.y) / u_front.y, 0., 1.);
   vec3 engraved = mix(vec3(light) * (u_tone * .6 + .4), picture, .3 + .6 * up);
-  color = vec4(engraved * (.5 + .42 * up), 1.);
+  color = vec4(engraved * (.5 + .42 * up) * mix(1., .72, light * light * (1. - up)), 1.);
 }`;
 
 // A rule: the drawn stretch with a point of light at its end.

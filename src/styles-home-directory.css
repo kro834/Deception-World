@@ -126,8 +126,8 @@
   position: absolute;
   z-index: -1;
   inset: auto 0 0;
-  height: min(100%, 178px);
-  background: linear-gradient(transparent, rgb(3 6 11 / 58%) 42%, rgb(3 6 11 / 90%) 84%);
+  height: max(178px, 58%);
+  background: linear-gradient(transparent, rgb(3 6 11 / 62%) 44%, rgb(3 6 11 / 92%) 84%);
 }
 
 .command-deck-chrono-steps > li:first-child .command-deck-chrono-card::after {
@@ -519,7 +519,7 @@
   min-width: 0;
   min-height: clamp(58px, 6.8vw, 116px);
   padding-inline: var(--deck-gutter);
-  background: linear-gradient(160deg, rgb(146 186 214 / 17%), rgb(146 186 214 / 7%));
+  background: linear-gradient(160deg, #1b252f, #10171f);
   overflow-wrap: anywhere;
   color: #f1f6fa;
   font-size: clamp(17px, 1.6vw, 25px);
