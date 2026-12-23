@@ -23,6 +23,9 @@ let pending: Promise<boolean> | null = null;
 let controller: AbortController | null = null;
 let pendingPriority: Priority = "low";
 let decoded = false;
+// Given back (after its call, or unplayed in a hidden tab): the next doorway or
+// opened menu makes it again, not every page the reader goes on to.
+let givenBack = false;
 
 const blocked = () => {
   if (typeof window === "undefined" || typeof document === "undefined") return true;
@@ -63,6 +66,7 @@ async function decode(source: string, priority: Priority, signal: AbortSignal) {
 /** Fetches and decodes the nanite kit once (ImageBitmaps), then prepares the
  * call's extras in idle time. Resolves true once every sheet is decoded. */
 export function warmRexonanceNanites(priority: Priority = "low"): Promise<boolean> {
+  givenBack = false;
   if (decoded) {
     prepare(priority);
     return Promise.resolve(true);
@@ -104,13 +108,14 @@ export function pauseRexonanceNanites() {
 
 /** Round 3 (reviews 28/43): once the call that drew them is over, the kit's
  * decoded sheets are closed (about 8.7 MB of bitmaps, held for the session
- * before); the next route's warm decodes them again from the cache. Never
+ * before); the next doorway's warm decodes them again from the cache. Never
  * while a decode is in flight. */
 export function releaseRexonanceNaniteSources() {
   if (pending) return;
   for (const bitmap of sources.values()) bitmap.close?.();
   sources.clear();
   decoded = false;
+  givenBack = true;
 }
 
 /** A decoded sheet of the kit (null until the warm-up has it). */
@@ -119,4 +124,7 @@ export const rexonanceNaniteSource = (source: string) => sources.get(refinedNani
 registerRexonanceNaniteWarm({
   warm: (priority) => void warmRexonanceNanites(priority),
   pause: pauseRexonanceNanites,
+  resume: () => {
+    if (!givenBack) void warmRexonanceNanites("low");
+  },
 });

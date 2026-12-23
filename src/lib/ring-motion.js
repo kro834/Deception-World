@@ -57,6 +57,8 @@
 // there, the sheet has no animation for them) and the progress, and skip the
 // bounce.
 
+import { wasRead } from "./keep-read-content.js";
+
 /** @typedef {{ stiffness: number, damping: number }} RingSpring */
 
 /** The presets. Overshoot = exp(-πζ / √(1 − ζ²)), ζ = damping / (2√stiffness). */
@@ -981,7 +983,8 @@ export function watchRingMotion(doc = document) {
       part.right = rect.right;
       part.start = 0;
       const hidden = part.fam !== null && !part.fam.seen(part.el);
-      part.state = !part.once && rect.height > 0 && (hidden || rect.top > line) ? 1 : 0;
+      const below = rect.top > line && !wasRead(part.el);
+      part.state = !part.once && rect.height > 0 && (hidden || below) ? 1 : 0;
       // An absorbed part the chain does not hold is simply there.
       if (part.state === 0 && part.fam && part.el.getAttribute(ABSORB) === "")
         part.el.setAttribute(ABSORB, "done");

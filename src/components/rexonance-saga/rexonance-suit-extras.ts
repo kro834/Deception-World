@@ -2219,6 +2219,8 @@ export function prepareRexonanceNanites(priority: "low" | "high" = "low") {
           READY = true;
           settle(true);
           primeNanites();
+          // Nobody may ever play it: a hidden tab gives it back (about 41 MB).
+          kitRetention().spare();
         }
       } catch {
         settle(false);
@@ -2329,6 +2331,11 @@ export const rexonanceNaniteLayout = (): Readonly<Layout> | null => LAYOUT;
  * idle slices. Never while a call draws. */
 function disposeRexonanceNanites() {
   if (!READY || !SHEETS || work.drawing > 0) return;
+  // An unplayed kit may still be priming on these sheets: that stops, and the
+  // next kit primes again.
+  preparationEpoch += 1;
+  cancelPriming?.();
+  primed = false;
   for (const canvas of Object.values(SHEETS)) if (canvas) canvas.width = canvas.height = 0;
   SHEETS = null;
   READY = false;
@@ -2337,13 +2344,14 @@ function disposeRexonanceNanites() {
 }
 
 let retention: ReturnType<typeof createRexonanceCallRetention> | null = null;
+const kitRetention = () =>
+  (retention ??= createRexonanceCallRetention(disposeRexonanceNanites, () => work.drawing > 0));
 /** Reuse the prepared kit across visible World/Rexonance visits. Leaving
  * those routes, economy mode or hiding the page releases it within a second.
  * There is still only one kit, and a drawing call always owns its sheets. */
 export function releaseRexonanceNanites() {
   if (!READY || !SHEETS) return;
-  retention ??= createRexonanceCallRetention(disposeRexonanceNanites, () => work.drawing > 0);
-  retention.retain();
+  kitRetention().retain();
 }
 
 /** Whether the call can draw its extras: prepared, and every kit sheet decoded. */

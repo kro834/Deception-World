@@ -761,6 +761,47 @@ for (const reason of ["go", "hidden"]) {
   });
 }
 
+// 2026-12-17: every navigation's end used to warm the nanite kit again, given back or not.
+test("a navigation only resumes the kit; a doorway, or its own page shown again, warms it", async () => {
+  const f = await fixture();
+  try {
+    const calls = [];
+    f.module.registerRexonanceNaniteWarm({
+      warm: (priority) => calls.push(`warm ${priority}`),
+      pause: () => calls.push("pause"),
+      resume: () => calls.push("resume"),
+    });
+    const warm = f.module.warmRexonanceSuit();
+    f.requests.forEach((request) => request.resolve());
+    f.loadImages();
+    await settle();
+    f.loadImages();
+    await settle();
+    assert.equal(await warm, true);
+    f.idles.clear();
+    const doorway = f.module.scheduleRexonanceSuitWarm();
+    f.runIdle();
+    assert.deepEqual(calls.splice(0), ["warm low"]);
+    f.visibility(true);
+    assert.deepEqual(calls.splice(0), []);
+    f.visibility(false);
+    assert.deepEqual(calls.splice(0), ["warm low"], "shown again where the doorway asked for it");
+    const release = f.module.pauseRexonanceSuitWarmup();
+    f.win.location.pathname = "/gallery";
+    release();
+    assert.deepEqual(calls.splice(0), ["pause", "resume"]);
+    f.visibility(true);
+    f.visibility(false);
+    assert.deepEqual(calls.splice(0), [], "another page shown again asks for nothing");
+    doorway();
+    f.win.location.pathname = "/world";
+    f.visibility(false);
+    assert.deepEqual(calls, [], "its listener leaves with the doorway");
+  } finally {
+    f.restore();
+  }
+});
+
 test("Illusionculum-only preparation hold calls registered releases without importing renderers", async () => {
   const f = await fixture();
   try {

@@ -467,6 +467,20 @@ async function extrasRuntime({ touch, prepare = true }) {
     },
     cancelAnimationFrame() {},
   };
+  // The tab the prepared kit is watched in.
+  const watchers = new Map();
+  const listen = {
+    addEventListener: (name, run) => watchers.set(name, run),
+    removeEventListener: (name) => watchers.delete(name),
+  };
+  const tab = {
+    ...listen,
+    location: { pathname: "/gallery" },
+    document: { hidden: false, documentElement: { dataset: {} }, ...listen },
+    matchMedia: () => ({ matches: false }),
+    setTimeout: () => 1,
+    clearTimeout() {},
+  };
   const plan = {};
   runInNewContext(transpile(planSource), {
     ...globals,
@@ -578,7 +592,11 @@ async function extrasRuntime({ touch, prepare = true }) {
               );
           },
         };
-      if (name === "@/lib/rexonance-call-retention") return { createRexonanceCallRetention };
+      if (name === "@/lib/rexonance-call-retention")
+        return {
+          createRexonanceCallRetention: (release, drawing) =>
+            createRexonanceCallRetention(release, drawing, tab),
+        };
       // Round 3 (reviews 8/27/9): the call phases its own read-backs and
       // shares the kit's row formulas (their bytes: rexonance-nanites-unlit).
       if (name === "@/lib/rexonance-unlit.js")
@@ -622,6 +640,10 @@ async function extrasRuntime({ touch, prepare = true }) {
       suspended = false;
     },
     sourceReleases: () => sourceReleases,
+    visibility(hidden) {
+      tab.document.hidden = hidden;
+      watchers.get("visibilitychange")?.();
+    },
   };
   if (!prepare) return controls;
   const preparing = extras.prepareRexonanceNanites("high");
@@ -1833,4 +1855,29 @@ test("Illusionculum frees prepared extras only when no live call draws", async (
   assert.equal(f.extras.isRexonanceNaniteReady(), false);
   assert.ok(prepared.some((canvas) => canvas.width === 0 && canvas.height === 0));
   assert.ok(f.sourceReleases() > 0);
+});
+
+// 2026-12-17: only a played kit was watched; one prepared for an opened menu stayed for the session.
+test("a hidden tab gives back a kit nobody has played, and the next doorway prepares it again", async () => {
+  const f = await extrasRuntime({ touch: false });
+  const prepared = f.canvases.filter((canvas) => canvas.width > 1 && canvas.height > 1);
+  f.visibility(false);
+  assert.equal(f.extras.isRexonanceNaniteReady(), true, "kept on any page while it is seen");
+  // Hidden halfway through its priming, on the sheets it is about to lose.
+  for (let i = 0; i < 2; i += 1) f.queued.shift()?.();
+  f.visibility(true);
+  assert.equal(f.extras.isRexonanceNaniteReady(), false);
+  assert.equal(f.sourceReleases(), 1);
+  assert.ok(prepared.some((canvas) => canvas.width === 0 && canvas.height === 0));
+  for (let i = 0; f.queued.length && i < 400; i += 1) f.queued.shift()();
+  assert.equal(f.queued.length, 0, "the priming instance stops with its kit");
+  f.visibility(false);
+  const again = f.extras.prepareRexonanceNanites("high");
+  for (let i = 0; i < 400 && f.queued.length; i += 1) {
+    f.queued.shift()();
+    await Promise.resolve();
+    await Promise.resolve();
+  }
+  assert.equal(await again, true);
+  assert.equal(f.extras.isRexonanceNaniteReady(), true);
 });

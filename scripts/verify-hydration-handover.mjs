@@ -1,8 +1,6 @@
 // The moment React takes over a page the reader already has (slow line):
-// nothing on screen moves or is rebuilt, a sticky bar stays, and a press made
-// while the app was loading is answered once. (The entrances of the special
-// sites, the tours and the exhibition room start here by design: for those
-// pages the check is of their places, not of their light.)
+// nothing on screen moves, fades or is rebuilt, a sticky bar stays, and a press
+// made while the app was loading is answered once.
 // BASE_URL=http://127.0.0.1:8172 BROWSER=chrome|webkit node scripts/verify-hydration-handover.mjs
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
@@ -130,7 +128,7 @@ const watch = (selectors) => {
   };
 };
 
-async function checkStill(path, device, selectors, { storage, enters = false } = {}) {
+async function checkStill(path, device, selectors, { storage, shifts = [] } = {}) {
   const { page, release, close } = await open(path, device, storage);
   try {
     await page.evaluate(watch, selectors);
@@ -140,9 +138,10 @@ async function checkStill(path, device, selectors, { storage, enters = false } =
     assert.ok(sameMain, `${where}: the server's <main> is kept`);
     for (const { selector, kept, moved, dimmedTo } of items) {
       assert.ok(kept, `${where}: ${selector} is kept`);
-      assert.ok(moved <= 1, `${where}: ${selector} moved ${moved.toFixed(1)}px`);
-      if (!enters || selector === menu)
-        assert.ok(dimmedTo > 0.9, `${where}: ${selector} dimmed to ${dimmedTo.toFixed(2)}`);
+      // The room's stage takes its place above these; they may move, not vanish.
+      if (!shifts.includes(selector))
+        assert.ok(moved <= 1, `${where}: ${selector} moved ${moved.toFixed(1)}px`);
+      assert.ok(dimmedTo > 0.9, `${where}: ${selector} dimmed to ${dimmedTo.toFixed(2)}`);
     }
     console.log(`${where}: ${items.length} parts stayed (${engine})`);
   } finally {
@@ -152,11 +151,15 @@ async function checkStill(path, device, selectors, { storage, enters = false } =
 
 try {
   for (const device of [PHONE, DESKTOP]) {
-    await checkStill("/gallery-tours", device, [menu, "h1", ".gallery-tour-introduction-lead"], {
-      enters: true,
+    await checkStill("/gallery-tours", device, [menu, "h1", ".gallery-tour-introduction-lead"]);
+    await checkStill("/extreme-saga", device, [menu, "h1", ".exf-billing"]);
+    await checkStill("/illusionculum-saga", device, [menu, "h1", ".ics-hero-figure"]);
+    await checkStill("/far-from-saga", device, [menu, "h1", ".rxs-hero-lede"]);
+    await checkStill("/rexonance-saga", device, [menu, "h1 > span"]);
+    const heading = ".exhibition-room-work-heading";
+    await checkStill("/exhibition", device, ["h1", ".exhibition-room-lead", heading], {
+      shifts: [heading],
     });
-    await checkStill("/far-from-saga", device, [menu, "h1", ".rxs-hero-lede"], { enters: true });
-    await checkStill("/exhibition", device, ["h1", ".exhibition-room-lead"], { enters: true });
     await checkStill("/ex-saga-driver", device, [menu, ".exd-topbar", "h1"]);
     await checkStill("/login?returnTo=/gallery", device, [".dw-account-card", "h1"]);
   }

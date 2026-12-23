@@ -178,14 +178,26 @@ test("a cached visit never overrides a native position, a render, navigation or 
   }
 });
 
-test("document rebuilds, detached guards and unrelated routes never schedule a correction", () => {
-  for (const mode of ["fresh", "discard", "other", "no-key", "top", "unmount"]) {
-    const ui = mount(mode === "other" ? "/library#library-browser" : map);
+test("every other page read in Safari keeps its place across another site", () => {
+  for (const path of ["/", "/library#library-browser", "/dream-chapter", "/gallery", "/far-from-saga", "/world/ep/07"]) {
+    const { window, fire, flush, scrolls, stop } = mount(path);
+    window.scrollY = 6000;
+    fire("pagehide");
+    window.scrollY = 0;
+    fire("pageshow");
+    flush();
+    assert.equal(window.scrollY, 6000, path);
+    assert.equal(scrolls.length, 1, path);
+    stop();
+  }
+});
+
+test("document rebuilds and detached guards never schedule a correction", () => {
+  for (const mode of ["fresh", "discard", "no-key", "top", "unmount"]) {
+    const ui = mount(map);
     if (mode === "no-key") delete ui.window.history.state.__TSR_key;
     if (mode === "top") ui.window.scrollY = 0;
     ui.fire("pagehide", mode !== "discard");
-    // The place is filed for a later traversal; showing the page again uses none of it.
-    if (mode === "other") assert.equal(JSON.parse([...ui.stored.values()][0])[0][0], "original");
     ui.window.scrollY = 0;
     ui.fire("pageshow", mode !== "fresh");
     if (mode !== "unmount") ui.flush();
