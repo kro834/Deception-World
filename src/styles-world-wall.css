@@ -379,8 +379,11 @@ img[data-build][data-building] {
     margin-top: clamp(10px, 2.8svh, 30px);
   }
 
+  /* Over the print's frame: Safari paints by the page's order, not by `order`,
+     and would lay the frame on the words. */
   .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-context {
     order: 3;
+    z-index: 1;
     align-self: flex-start;
     width: auto;
     padding-block: 0 clamp(10px, 2.6svh, 26px);
