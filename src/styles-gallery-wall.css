@@ -317,15 +317,15 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
 
       &::before {
         left: 0;
-        background: var(--print-left-ground);
-        box-shadow: -100vmax 0 0 100vmax var(--print-left-ground);
+        background: var(--pl-l);
+        box-shadow: -100vmax 0 0 100vmax var(--pl-l);
         clip-path: inset(0 0 0 -100vmax);
       }
 
       &::after {
         right: 0;
-        background: var(--print-right-ground);
-        box-shadow: 100vmax 0 0 100vmax var(--print-right-ground);
+        background: var(--pl-r);
+        box-shadow: 100vmax 0 0 100vmax var(--pl-r);
         clip-path: inset(0 -100vmax 0 0);
       }
 
@@ -333,8 +333,8 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
         z-index: -2;
         inset: calc(-1 * var(--hang-desktop-row)) 0 0;
         width: auto;
-        background: var(--print-foot-ground);
-        box-shadow: 0 0 0 100vmax var(--print-foot-ground);
+        background: var(--pl-b);
+        box-shadow: 0 0 0 100vmax var(--pl-b);
         clip-path: inset(0 -100vmax);
       }
 
@@ -344,6 +344,24 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
         max-width: none;
         margin-inline: calc((100% - var(--peak-width)) / 2);
         translate: none !important;
+
+        /* Handed to the page's layer and back without a layout (styles-plates.css). */
+        & > img[data-peak] {
+          opacity: 0.999;
+          transform: translateZ(0);
+          will-change: opacity, transform;
+        }
+      }
+
+      /* Its rail stands above that layer. */
+      & figcaption,
+      & .gallery-work-hint,
+      & .discussion-trigger {
+        z-index: 2;
+      }
+
+      & .gallery-work-hint {
+        position: relative;
       }
 
       & .gallery-work-open:focus-visible .gallery-work-frame {
@@ -373,15 +391,15 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
 
       &::before {
         left: 0;
-        background: var(--print-left-ground);
-        box-shadow: -100vmax 0 0 100vmax var(--print-left-ground);
+        background: var(--pl-l);
+        box-shadow: -100vmax 0 0 100vmax var(--pl-l);
         clip-path: inset(0 0 0 -100vmax);
       }
 
       &::after {
         right: 0;
-        background: var(--print-right-ground);
-        box-shadow: 100vmax 0 0 100vmax var(--print-right-ground);
+        background: var(--pl-r);
+        box-shadow: 100vmax 0 0 100vmax var(--pl-r);
         clip-path: inset(0 -100vmax 0 0);
       }
 
@@ -389,8 +407,8 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
         z-index: -2;
         inset: calc(-1 * var(--hang-tablet-row)) 0 0;
         width: auto;
-        background: var(--print-foot-ground);
-        box-shadow: 0 0 0 100vmax var(--print-foot-ground);
+        background: var(--pl-b);
+        box-shadow: 0 0 0 100vmax var(--pl-b);
         clip-path: inset(0 -100vmax);
       }
 
@@ -400,6 +418,24 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
         max-width: none;
         margin-inline: calc((100% - var(--peak-width)) / 2);
         translate: none !important;
+
+        /* Handed to the page's layer and back without a layout (styles-plates.css). */
+        & > img[data-peak] {
+          opacity: 0.999;
+          transform: translateZ(0);
+          will-change: opacity, transform;
+        }
+      }
+
+      /* Its rail stands above that layer. */
+      & figcaption,
+      & .gallery-work-hint,
+      & .discussion-trigger {
+        z-index: 2;
+      }
+
+      & .gallery-work-hint {
+        position: relative;
       }
 
       & .gallery-work-open:focus-visible .gallery-work-frame {
@@ -429,15 +465,15 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
 
       &::before {
         left: 0;
-        background: var(--print-left-ground);
-        box-shadow: -100vmax 0 0 100vmax var(--print-left-ground);
+        background: var(--pl-l);
+        box-shadow: -100vmax 0 0 100vmax var(--pl-l);
         clip-path: inset(0 0 0 -100vmax);
       }
 
       &::after {
         right: 0;
-        background: var(--print-right-ground);
-        box-shadow: 100vmax 0 0 100vmax var(--print-right-ground);
+        background: var(--pl-r);
+        box-shadow: 100vmax 0 0 100vmax var(--pl-r);
         clip-path: inset(0 -100vmax 0 0);
       }
 
@@ -445,8 +481,8 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
         z-index: -2;
         inset: calc(-1 * var(--hang-phone-row)) 0 0;
         width: auto;
-        background: var(--print-foot-ground);
-        box-shadow: 0 0 0 100vmax var(--print-foot-ground);
+        background: var(--pl-b);
+        box-shadow: 0 0 0 100vmax var(--pl-b);
         clip-path: inset(0 -100vmax);
       }
 
@@ -456,6 +492,24 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
         max-width: none;
         margin-inline: calc((100% - var(--peak-width)) / 2);
         translate: none !important;
+
+        /* Handed to the page's layer and back without a layout (styles-plates.css). */
+        & > img[data-peak] {
+          opacity: 0.999;
+          transform: translateZ(0);
+          will-change: opacity, transform;
+        }
+      }
+
+      /* Its rail stands above that layer. */
+      & figcaption,
+      & .gallery-work-hint,
+      & .discussion-trigger {
+        z-index: 2;
+      }
+
+      & .gallery-work-hint {
+        position: relative;
       }
 
       & .gallery-work-open:focus-visible .gallery-work-frame {

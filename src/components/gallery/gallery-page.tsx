@@ -24,8 +24,11 @@ import {
 } from "react";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import type { GalleryDensity } from "./gallery-display-preferences";
+import { PagePeak } from "@/components/peak/page-peak";
+import { galleryPlate, galleryPlateStyle } from "@/lib/gallery-plates";
+import { pageGround } from "@/lib/page-grounds";
+import { wordsOn } from "@/lib/plate";
 import { createGalleryHanger, GALLERY_PEAK, galleryHangAlone, galleryHangGaps } from "./gallery-hang";
-import { galleryGround, galleryInkOn } from "./gallery-grounds";
 import { useGalleryTitleRoom } from "./use-gallery-title-room";
 import { useGallerySelectionMotion } from "./gallery-selection-motion";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
@@ -100,7 +103,7 @@ import {
 import { GALLERY_TITLES_KEY, readGalleryTitles, type GalleryTitles } from "./gallery-titles";
 import { GalleryEntryPrint } from "./gallery-entry-print";
 import { createGalleryEntryPrintOwner } from "./gallery-entry-print-owner";
-import { galleryStageCap, galleryStageSizes, rememberGalleryNativeLoad } from "./gallery-image-delivery";
+import { galleryStageSizes, rememberGalleryNativeLoad } from "./gallery-image-delivery";
 import {
   disposeGalleryFirstRowPriorityController,
   galleryGridImage,
@@ -162,17 +165,10 @@ const subscribeToHydration = () => () => {};
 const isClientSnapshot = () => true;
 const isServerSnapshot = () => false;
 
-/** The grounds a print stands on, and the ink that reads on its foot. */
-function groundStyle(id: string) {
-  const ground = galleryGround(id);
-  return ground
-    ? ({
-        "--print-left-ground": ground.left,
-        "--print-right-ground": ground.right,
-        "--print-foot-ground": ground.foot,
-        "--print-foot-ink": galleryInkOn(ground.foot),
-      } as CSSProperties)
-    : undefined;
+/** Words on the ground a print ends in at its foot. */
+function footStyle(work: { id: string; width: number; height: number }) {
+  const { ground, ink } = wordsOn(galleryPlate(work).edges.b);
+  return { "--foot-ground": ground, "--foot-ink": ink } as CSSProperties;
 }
 
 // A viewer navigation does not change the cards behind it. A single favorite
@@ -250,7 +246,7 @@ const GalleryGridCard = memo(function GalleryGridCard({
       className={`gallery-work${work.width > work.height ? " gallery-work-wide" : ""}`}
       style={{
         ["--gallery-ar" as string]: (work.width / work.height).toFixed(3),
-        ...(alone.length ? groundStyle(work.id) : undefined),
+        ...(alone.length ? galleryPlateStyle(work) : undefined),
         ...hang,
       }}
       data-gallery-artwork={work.id}
@@ -1832,8 +1828,9 @@ export function GalleryPage() {
           // Match the stage to the selected print without cropping it.
           style={{
             ["--gallery-feature-ratio" as string]: (featured.width / featured.height).toFixed(3),
-            ["--gallery-feature-cap" as string]: `${galleryStageCap(featured.width, featured.height)}px`,
-            ...(featureReady ? groundStyle(featured.id) : undefined),
+            ...galleryPlateStyle(featured),
+            // Until a saved choice is known, no other print's ground shows.
+            ...(featureReady ? undefined : { ["--pl-l" as string]: undefined, ["--pl-r" as string]: undefined }),
             ["--gallery-feature-bleed" as string]: featureReady && firstPrintSettled
               ? `url("${featured.preview}")`
               : undefined,
@@ -2258,7 +2255,7 @@ export function GalleryPage() {
           <section
             className="gallery-account"
             aria-labelledby="gallery-account-title"
-            style={lastWork && groundStyle(lastWork.id)}
+            style={lastWork && footStyle(lastWork)}
           >
             <details className="gallery-community-disclosure" ref={communityPanelRef}>
               <summary id="gallery-account">
@@ -2458,8 +2455,12 @@ export function GalleryPage() {
           )}
         </section>
         <PageDiscussion target="page:gallery" title="ギャラリー" />
+        <PagePeak />
       </main>
-      <footer className="gallery-footer">
+      <footer
+        className="gallery-footer"
+        style={{ ["--pk-end" as string]: pageGround("/gallery").end }}
+      >
         <p>
           DECEPTION WORLD<span>GALLERY / VISUAL COLLECTION</span>
         </p>
