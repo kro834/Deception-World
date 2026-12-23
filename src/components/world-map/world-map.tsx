@@ -1797,25 +1797,6 @@ export function WorldMap({
             data-kind={selected.kind}
             aria-label="選択中の資料"
           >
-            {(isList || isTimeline) && (
-              <button
-                type="submit"
-                form="wm-record"
-                formAction={
-                  isTimeline ? "/world-map#wm-timeline-title" : "/world-map#wm-index-title"
-                }
-                name="node"
-                value={selected.id}
-                className="wm-index-return"
-                onClick={(event) => {
-                  event.preventDefault();
-                  returnToWorkspace();
-                }}
-              >
-                <span aria-hidden="true">↑ </span>
-                {isTimeline ? "正史時系列へ戻る" : "資料一覧へ戻る"}
-              </button>
-            )}
             {plate && (
               <a
                 className="wm-plate pk-plate"
@@ -1834,6 +1815,25 @@ export function WorldMap({
               >
                 <img src={plate.file} alt="" decoding="async" draggable={false} />
               </a>
+            )}
+            {(isList || isTimeline) && (
+              <button
+                type="submit"
+                form="wm-record"
+                formAction={
+                  isTimeline ? "/world-map#wm-timeline-title" : "/world-map#wm-index-title"
+                }
+                name="node"
+                value={selected.id}
+                className="wm-index-return"
+                onClick={(event) => {
+                  event.preventDefault();
+                  returnToWorkspace();
+                }}
+              >
+                <span aria-hidden="true">↑ </span>
+                {isTimeline ? "正史時系列へ戻る" : "資料一覧へ戻る"}
+              </button>
             )}
             {/* Keyed by the node (ring system, 2026-11-23): each newly chosen
                 record's heading mounts again, so it unfolds on the bounce. */}
