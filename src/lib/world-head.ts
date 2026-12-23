@@ -16,6 +16,7 @@ import dossierZenithCssUrl from "@/styles-dossier-zenith.css?url";
 import tabletDossierCssUrl from "@/styles-tablet-dossier.css?url";
 import personReadingCssUrl from "@/styles-person-reading.css?url";
 import ringDossierCssUrl from "@/styles-ring-dossier.css?url";
+import peoplePlateCssUrl from "@/styles-people-plate.css?url";
 
 export type RouteStylesheetLink = {
   rel: "stylesheet";
@@ -57,6 +58,12 @@ export const RING_DOSSIER_STYLESHEET_LINK: RouteStylesheetLink = {
   rel: "stylesheet",
   href: ringDossierCssUrl,
 };
+// The people's sheet of the site-wide redesign (2026-12-24), directly after
+// the ring's in both lists: the pinned tail does not move.
+export const PEOPLE_PLATE_STYLESHEET_LINK: RouteStylesheetLink = {
+  rel: "stylesheet",
+  href: peoplePlateCssUrl,
+};
 export const WORLD_STYLESHEET_LINKS: RouteStylesheetLink[] = [
   ...WORLD_CORE_STYLESHEET_LINKS,
   CINEMATIC_STYLESHEET_LINK,
@@ -70,6 +77,7 @@ export const SOVEREIGN_STYLESHEET_LINKS: RouteStylesheetLink[] = [
   CINEMATIC_STYLESHEET_LINK,
   { rel: "stylesheet", href: personReadingCssUrl },
   RING_DOSSIER_STYLESHEET_LINK,
+  PEOPLE_PLATE_STYLESHEET_LINK,
 ];
 
 // The record viewers (form, nightmare, episode and column pickups): linked
@@ -106,6 +114,7 @@ export const DOSSIER_STYLESHEET_LINKS: RouteStylesheetLink[] = [
   PICKUP_CINEMA_STYLESHEET_LINK,
   { rel: "stylesheet", href: personReadingCssUrl },
   RING_DOSSIER_STYLESHEET_LINK,
+  PEOPLE_PLATE_STYLESHEET_LINK,
   { rel: "stylesheet", href: dossierReadingCssUrl },
   STAGE_DOSSIER_STYLESHEET_LINK,
   TABLET_DOSSIER_STYLESHEET_LINK,
@@ -114,7 +123,7 @@ export const DOSSIER_STYLESHEET_LINKS: RouteStylesheetLink[] = [
 
 // Episode feature pages share the dossier header and its chrome. The
 // character-file reading sheets and record popups are separate destinations.
-// The ring, stage, tablet and zenith sheets scope every rule to
+// The ring, people, stage, tablet and zenith sheets scope every rule to
 // [data-family="dossier"], which an episode page (family "utility") never
 // is: they would only delay its first paint. A dossier opened from an
 // episode page links them itself, in the dossier's own order.
@@ -124,6 +133,7 @@ export const EPISODE_STYLESHEET_LINKS = DOSSIER_STYLESHEET_LINKS.filter(
     href !== personReadingCssUrl &&
     href !== dossierReadingCssUrl &&
     href !== ringDossierCssUrl &&
+    href !== peoplePlateCssUrl &&
     href !== stageDossierCssUrl &&
     href !== tabletDossierCssUrl &&
     href !== dossierZenithCssUrl,

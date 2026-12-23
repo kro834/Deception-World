@@ -1,0 +1,285 @@
+/* PLATES, the shared sheet of the site-wide redesign (2026-12-24): one picture
+   a screen, whole and unframed, on the colour of its own edge. It travels with
+   <PlateSheet/> and stands after every route sheet. Route sheets stay in the
+   document after a visit, so order proves nothing: a page changes one of these
+   rules by weight (`.your-page .pk-plate`), and wins over an old family rule on
+   a plate with `html body .pk-plate.pk-plate`. */
+
+:root {
+  --pk-ink: #05080f;
+  --pk-paper-ink: #0b1220;
+  --pk-text: #f3f8ff;
+  --pk-counter: #05080f;
+  --pk-muted: #a5b5c4;
+  --pk-hair: rgb(243 248 255 / 16%);
+  --pk-hair-dark: rgb(11 18 32 / 18%);
+  --pk-gutter: 16px;
+  --pk-t-peak: clamp(32px, 10.5vw, 168px);
+  --pk-t-open: clamp(34px, 8vw, 116px);
+  --pk-t-chapter: clamp(34px, 6.2vw, 112px);
+  --pk-t-head: clamp(28px, 2.5vw, 36px);
+  --pk-t-num: clamp(56px, 8.4vw, 120px);
+  --pk-measure: 34em;
+  --pk-lh: 1.95;
+  --pk-light: #7ae8ff;
+}
+
+@media (min-width: 720px) {
+  :root {
+    --pk-gutter: 24px;
+  }
+}
+
+@media (min-width: 1100px) {
+  :root {
+    --pk-gutter: 58px;
+  }
+}
+
+/* ---------------------------------------------------------------- grounds */
+
+/* The one place a sampled ground is painted. A field, and everything around it
+   up to the layer's parent, forms no stacking context: no z-index, transform,
+   filter, opacity, isolation or paint containment here. */
+.pk-field {
+  background: var(--pk-ground, var(--pk-ink));
+  color: var(--pk-text);
+}
+
+/* A picture with space at both sides: each side takes the edge it touches. */
+.pk-field[data-split] {
+  background: linear-gradient(90deg, var(--pl-l) 50%, var(--pl-r) 50%);
+}
+
+/* A light ground: words, hairlines and focus rings turn dark together. */
+[data-ground="paper"] {
+  --pk-text: #0b1220;
+  --pk-counter: #f3f8ff;
+  --pk-muted: #46546a;
+  --pk-hair: var(--pk-hair-dark);
+  color: var(--pk-text);
+}
+
+/* Words and controls beside or under a plate stand over the engine's layer. */
+.pk-words {
+  position: relative;
+  z-index: 2;
+}
+
+/* ----------------------------------------------------------------- plates */
+
+/* The picture's box. The page gives it a width, and a height or the picture's
+   own proportion (--pl-a). `strict`: nothing inside it can move the page. */
+.pk-plate {
+  position: relative;
+  contain: strict;
+  overflow: hidden;
+  aspect-ratio: var(--pl-a);
+}
+
+/* All three of opacity, transform and will-change: only then does handing the
+   picture over to the engine and back cost Safari no layout. */
+.pk-plate > img,
+.pk-plate > picture > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: var(--pl-fit, cover);
+  object-position: var(--pl-pos, 50% 50%);
+  opacity: 0.999;
+  transform: translateZ(0);
+  will-change: opacity, transform;
+}
+
+/* A whole picture that is a link. */
+.pk-door {
+  position: relative;
+  display: block;
+  color: var(--pk-text);
+}
+
+.pk-door:focus-visible {
+  outline: 3px solid transparent;
+  outline-offset: -6px;
+}
+
+/* The link's own outline lies under its picture, so the ring stands on top. */
+.pk-door:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 3px solid var(--pk-text);
+  box-shadow:
+    0 0 0 1px var(--pk-counter),
+    inset 0 0 0 1px var(--pk-counter);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------- controls */
+
+.pk-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 4px 20px;
+  border: 0;
+  border-radius: 24px;
+  background: linear-gradient(115deg, #fff 0%, #c8faff 58%, #dff6ff 100%);
+  color: #04101a;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pk-primary[data-metal="gold"] {
+  background: linear-gradient(115deg, #fff 0%, #f7e2ae 100%);
+}
+
+.pk-primary > .pk-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  margin-inline-end: -16px;
+  border-radius: 50%;
+  background: #0b1420;
+  color: #c8faff;
+}
+
+.pk-primary > svg.pk-arrow {
+  padding: 11px;
+}
+
+.pk-primary[data-metal="gold"] > .pk-arrow {
+  color: #f7e2ae;
+}
+
+/* In a page's bar. */
+.pk-primary[data-bar] {
+  min-height: 44px;
+}
+
+.pk-primary[data-bar] > .pk-arrow {
+  width: 36px;
+  height: 36px;
+}
+
+.pk-primary[data-bar] > svg.pk-arrow {
+  padding: 9px;
+}
+
+.pk-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pk-text);
+  text-decoration: underline 1px var(--pk-hair);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.45em;
+  cursor: pointer;
+}
+
+.pk-primary:focus-visible,
+.pk-text:focus-visible {
+  outline: 3px solid var(--pk-text);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .pk-primary:hover {
+    translate: 0 -2px;
+  }
+
+  .pk-text:hover {
+    --pk-hair: currentColor;
+  }
+}
+
+/* ------------------------------------------------- the layer that builds */
+
+/* <PagePeak/> puts it directly into a positioned <main> without a stacking
+   context. The engine's canvas shows itself while a picture is being built. */
+.pk-layer {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pk-layer > canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  max-width: none;
+}
+
+/* svh does not follow Safari's collapsing bar; the canvas covers lvh. */
+.pk-ruler {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 100svh;
+}
+
+.pk-ruler > div {
+  height: 100lvh;
+}
+
+img[data-peak][data-peak-building] {
+  opacity: 0 !important;
+}
+
+/* --------------------------------------------------------------- fallbacks */
+
+/* Without script every part of a file is in the page: no door is needed. */
+@media (scripting: none) {
+  .pk-door-cell {
+    display: none;
+  }
+}
+
+@media print, (forced-colors: active) {
+  .pk-layer {
+    display: none;
+  }
+
+  img[data-peak][data-peak-building] {
+    opacity: 1 !important;
+  }
+
+  .pk-field,
+  .pk-field[data-split] {
+    background: none;
+  }
+
+  .pk-primary {
+    border: 1px solid;
+  }
+}
+
+@media print {
+  .pk-field,
+  [data-ground="paper"] {
+    --pk-text: #000 !important;
+    --pk-muted: #333 !important;
+    --pk-hair: #999 !important;
+  }
+}

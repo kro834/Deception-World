@@ -36,11 +36,16 @@ test("new page records participate in bookmarks and history without invalidating
   assert.deepEqual(restored.recent.map(({ id }) => id), [...recovered].reverse());
 });
 
-test("new library/search cards use the existing page artwork instead of anonymous fallback plates", () => {
+function recordArt() {
   const exports = {};
   runInNewContext(ts.transpileModule(readFileSync(new URL("../src/lib/record-art.ts", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText, { exports, require: () => ({ nameWords: (value) => [value] }) });
+  return exports;
+}
+
+test("new library/search cards use the existing page artwork instead of anonymous fallback plates", () => {
+  const exports = recordArt();
   for (const [path, src] of [
     ["/meta-unitas-saga", "/meta-unitas-saga-20261023/middle-640.webp"],
     ["/rexonance-saga-s-quasar", "/teloboros-saga/menu.webp?v=20261205"],
@@ -50,6 +55,17 @@ test("new library/search cards use the existing page artwork instead of anonymou
     // 2026-11-23: owner removed the DOGS archive (「DOGS archiveは消して」)
   ]) {
     assert.equal(exports.pathArt(path).src, src);
+    assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
+  }
+});
+
+test("each Dream case shows its own picture in the search, as it does in the library", () => {
+  const { documentArt, pathArt } = recordArt();
+  for (const no of [0, 1, 2, 3, 4, 5, 6]) {
+    const hash = `dream-case-${no}`;
+    const { src } = documentArt({ id: hash, category: "story", to: "/dream-chapter", hash }, no + 1);
+    assert.ok(src, hash);
+    assert.equal(src, pathArt("/dream-chapter", hash).src);
     assert.ok(existsSync(new URL(`../public${src}`, import.meta.url)), src);
   }
 });

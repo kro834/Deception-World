@@ -358,6 +358,7 @@ function documentPicture(document: ArtDocument, number: number): Picture | undef
   if (id.startsWith("person-") && WORLD_CAST[id.slice("person-".length)])
     return WORLD_CAST[id.slice("person-".length)];
   if (id.startsWith("final-stage-cast-")) return FINAL_CAST[id.slice("final-stage-cast-".length)];
+  if (id.startsWith("dream-case-")) return DREAM_CASE_ART[id.slice("dream-case-".length)];
   if (id.startsWith("dream-dossier-")) return DREAM_PEOPLE[id.slice("dream-dossier-".length)];
   if (id.startsWith("dream-dolminence-")) return DREAM_PEOPLE[id.slice("dream-dolminence-".length)];
   if (/^\/(?:riders|managers|characters)\//.test(to)) {
