@@ -5,6 +5,7 @@ import { FormPickup } from "./manager-stub";
 import { DossierTopbar } from "./world-chrome";
 import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { CharacterChapterTools } from "./character-reading-tools";
+import { plateStyle } from "@/lib/print-plates";
 
 // The close-up is a straight cut between two stacked layers. The layer at
 // rest under opacity 0 is never painted, so it is not decoded: cutting to it
@@ -64,6 +65,7 @@ export function LejasPage() {
       className="manager-page dg-focus-scope"
       id="top"
       style={{
+        ...plateStyle("/manager-lejas.jpeg"),
         ["--manager-accent" as string]: "#78b69b",
         ["--manager-accent-soft" as string]: "#d7ab51",
         ["--future-hud-primary" as string]: "#78b69b",

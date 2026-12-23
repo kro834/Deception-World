@@ -116,26 +116,20 @@ for (const [source, full, width] of [
   };
 }
 
-// Match the D1 ring (styles-ring-dossier.css), not a full-screen portrait.
-// The phone figure is 1.42 × min(158px, 50vw − 46px); allow a little extra
-// for cover crops, rounding, and the stage's inner-edge borders. On split
-// layouts the largest portrait is 1.38 × 290px; the stacked layout is ~196px.
-const portraitSizes = (wide: string, landscape: string) =>
-  `(max-width: 560px) clamp(172px, calc(71vw - 59px), 236px), (min-width: 1100px) and (min-height: 540px) ${wide}, (min-width: 900px) and (min-height: 600px) and (orientation: landscape) ${landscape}, 210px`;
-// Keep the form preview's original allowance for its own crop.
-export const RIDER_PORTRAIT_SIZES = portraitSizes("412px", "412px");
-
-// The seven civilian pictures are narrower than the split frame (1.38/1.68).
-// Its width is 1.38 × min(290px, 33vh, stage/2 - 62px). The reading sheet
-// gives the stage 36vw at 1100px and above. Below 1100px, split landscapes
-// always fit the tablet sheet's 38vw stage (600-1099px tall, aspect < 2).
-// Keep the crop allowance near the 360w cutoff. Just below the split
-// breakpoint the frame is at most 203px wide. A 213px slot covers it at
-// 3x without fetching the 960w file. The wide stage starts at the same slot.
-export const RIDER_CIVILIAN_SIZES = portraitSizes(
-  "min(412px, 51vh, calc(27vw - 84px))",
-  "min(213px, 51vh, calc(28.6vw - 85px))",
-);
+// Match the person in the ring (styles-people-plate.css): the slot is the
+// figure's width at each width of the window. The ring clears the picture on
+// every side, so the figure is the stage less its buttons. The seven civilian
+// pictures stop at 213px (900-1100px) and at 360px (1280-1599px), where a 2x
+// screen still takes a smaller file than the full one; 320px says so for all
+// seven (サイファー's 640w is the limit, the others pick the file that covers
+// 360px). From 1600px the figure grows to the source's own width.
+export const RIDER_CIVILIAN_SIZES =
+  "(max-width: 560px) min(240px, calc(100vw - 140px)), (min-width: 1600px) and (min-height: 540px) min(480px, calc(40vw - 183px)), (min-width: 1280px) and (min-height: 540px) 320px, (min-width: 1101px) and (min-height: 540px) calc(36vw - 163px), (min-width: 1100px) and (min-height: 540px) 213px, (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 213px, 360px";
+// The form in the ring and the same picture at the end of the file (the door
+// to 変身記録) are one file and one string. The door is the taller of the two:
+// up to the stage's width, or the height of the window less its header.
+export const RIDER_PORTRAIT_SIZES =
+  "(max-width: 560px) min(213px, calc(100vw - 140px)), (min-width: 1100px) and (min-height: 540px) max(412px, calc(68vh - 52px)), (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 412px, 384px";
 
 export function riderPortraitImage(source: string): { srcSet?: string; sizes?: string } {
   // James's navigation and cast tile name the WebP, his file the supplied JPG.

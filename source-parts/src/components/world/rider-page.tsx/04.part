@@ -412,7 +412,9 @@ export function RiderPage({ id }: { id: string }) {
       ref={pageRef}
       className="manager-page rider-dossier-page dg-focus-scope"
       data-rider={rider.id}
+      data-plate={plate(rider.civilianImg).light ? "light" : undefined}
       style={{
+        ...plateStyle(rider.civilianImg),
         ["--manager-accent" as string]: rider.tone,
         ["--manager-accent-soft" as string]: rider.tone,
         ["--rider-tone" as string]: rider.tone,
@@ -456,5 +458,3 @@ export function RiderPage({ id }: { id: string }) {
           <header className="dossier-identity">
             {/* The file's numeral, drawn in outline over the name as on the
                 end card (decorative: the name is the heading). */}
-            <span className="dossier-file-numeral" aria-hidden="true">
-              {rider.no}

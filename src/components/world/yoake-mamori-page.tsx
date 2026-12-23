@@ -3,6 +3,7 @@ import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { DossierTopbar } from "./world-chrome";
 import { YOAKE_MAMORI_SECTIONS } from "./yoake-mamori-data";
 import { dossierImage } from "@/lib/dossier-images";
+import { plateStyle } from "@/lib/print-plates";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
 import { WordPortalText } from "@/components/portal/word-portal-text";
 import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
@@ -29,7 +30,13 @@ const sections = YOAKE_MAMORI_SECTIONS;
 export function YoakeMamoriPage() {
   useWorldMode();
   return (
-    <main className="manager-page" style={{ ["--manager-accent" as string]: "#a8c7ff" }}>
+    <main
+      className="manager-page"
+      style={{
+        ...plateStyle("/character-yoake-mamori.jpeg"),
+        ["--manager-accent" as string]: "#a8c7ff",
+      }}
+    >
       <div className="manager-ambient" aria-hidden="true">
         <div className="manager-grid" />
         <div className="manager-glow" />

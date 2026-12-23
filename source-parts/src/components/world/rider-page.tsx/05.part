@@ -1,3 +1,5 @@
+            <span className="dossier-file-numeral" aria-hidden="true">
+              {rider.no}
             </span>
             <h1 id="main" tabIndex={-1} data-skip-native-target="">
               <span

@@ -16,6 +16,7 @@ import { DisplayName } from "@/components/name-text";
 import { nameWords } from "@/lib/name-breaks";
 import { compoundSeams, isPhrase } from "@/lib/compound-seams";
 import { dossierImage, formPickupImage } from "@/lib/dossier-images";
+import { plate, plateStyle } from "@/lib/print-plates";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { FormSignature, settleSignature } from "./form-signature";
 import { FormArrival, FormGate } from "./form-signature-gate";
@@ -754,7 +755,9 @@ function ManagerDossier({ profile }: { profile: Profile }) {
   return (
     <main
       className={`manager-page${profile.sovereign ? " is-sovereign" : ""} dg-focus-scope`}
+      data-plate={plate(profile.image).light ? "light" : undefined}
       style={{
+        ...plateStyle(profile.image),
         ["--manager-accent" as string]: profile.accent,
         ["--manager-accent-soft" as string]: profile.accent,
         ["--future-hud-primary" as string]: profile.accent,

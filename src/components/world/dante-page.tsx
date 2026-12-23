@@ -7,6 +7,7 @@ import { VARG_FACTS, VARG_SECTIONS } from "./varg-data";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
 import { WordPortalText } from "@/components/portal/word-portal-text";
 import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
+import { plateStyle } from "@/lib/print-plates";
 import { wordPortalDossierPart } from "@/lib/word-portal-dossier";
 import {
   DANTE_FACTS,
@@ -21,7 +22,9 @@ export function DantePage() {
   return (
     <main
       className="manager-page related-character-page dante-page dg-focus-scope"
+      data-plate="light"
       style={{
+        ...plateStyle("/character-dante.webp"),
         ["--manager-accent" as string]: "#ed667e",
         ["--manager-accent-soft" as string]: "#ed667e",
         ["--future-hud-primary" as string]: "#ed667e",

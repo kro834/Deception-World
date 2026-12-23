@@ -5,6 +5,7 @@ import { GuardedLink } from "@/components/load-gate";
 import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
 import { useImageRecovery } from "@/lib/image-recovery";
+import { plate, plateStyle } from "@/lib/print-plates";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
   TELOBOROS_TRIO,
@@ -1791,7 +1792,9 @@ export function RiderPage({ id }: { id: string }) {
       ref={pageRef}
       className="manager-page rider-dossier-page dg-focus-scope"
       data-rider={rider.id}
+      data-plate={plate(rider.civilianImg).light ? "light" : undefined}
       style={{
+        ...plateStyle(rider.civilianImg),
         ["--manager-accent" as string]: rider.tone,
         ["--manager-accent-soft" as string]: rider.tone,
         ["--rider-tone" as string]: rider.tone,

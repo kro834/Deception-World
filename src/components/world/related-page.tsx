@@ -4,6 +4,7 @@ import { FormPickup, type RiderForm } from "./manager-stub";
 import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { DossierTopbar } from "./world-chrome";
 import { dossierImage } from "@/lib/dossier-images";
+import { plate, plateStyle } from "@/lib/print-plates";
 import { RELATED_SECTIONS } from "./related-data";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
 
@@ -162,7 +163,9 @@ export function RelatedPage({ id }: { id: "terra" | "luna" }) {
   return (
     <main
       className="manager-page related-character-page dg-focus-scope"
+      data-plate={plate(person.image).light ? "light" : undefined}
       style={{
+        ...plateStyle(person.image),
         ["--manager-accent" as string]: person.accent,
         ["--manager-accent-soft" as string]: person.accent,
         ["--future-hud-primary" as string]: person.accent,

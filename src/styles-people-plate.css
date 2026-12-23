@@ -1,4 +1,494 @@
-/* The people's sheet of the site-wide redesign (2026-12-24): the person in the
-   ring on the picture's own ground, the door under the introduction, the next
-   person. Linked in src/lib/world-head.ts directly after the ring sheet, ahead
-   of the pinned tail (reading, stage, tablet, zenith): its rules win by weight. */
+/* The people's sheet of the site-wide redesign (2026-12-24): the person stands
+   in the ring on the ground of the owner's own picture, that ground fills the
+   stage, and under the introduction the rider rises as large as the window.
+   Linked in src/lib/world-head.ts directly after the ring sheet, ahead of the
+   pinned tail (reading, stage, tablet, zenith), so its rules win by weight: an
+   id eight times over, the most the ring sheet itself uses.
+
+   The ring, its parts, their order, the turning and the pinning belong to the
+   ring sheet (owner 2026-11-23: 「m1 d1で。」). Here are sizes, grounds and the
+   frames that go. A page puts its picture's colours and proportion on <main>
+   (plateStyle(): --pl-t --pl-r --pl-b --pl-l, --pl-a, --pl-cap); the form in
+   the ring and the door carry their own. */
+
+html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
+  /* ========================================================= 1. the ring */
+
+  /* Nothing stands on an original: every length keeps every button clear of
+     the picture, and the picture's corners stay inside the ring's line
+     (--d1-in: the widest upright an ellipse holds is 0.7071 of the sum of its
+     two radii, the upper one times the picture's proportion). The chosen
+     button is drawn 1.308 times as wide as the others (--d1-s 1.2 and scale
+     1.09), hence 0.654 for its half.
+     Without the split stage only 人物紹介 changes; the other parts dock. */
+  &:has(> .dossier-orbit[data-part="dossier-profile"]) {
+    --d1-stage-h: max(62svh, 400px);
+    --d1-node: 60px;
+    --d1-r: calc(50vw - 38px);
+    --d1-ry: calc(var(--d1-stage-h) / 2 - 44px);
+    --d1-room-w: min(240px, 100vw - 144px);
+    --d1-room-h: calc(var(--d1-stage-h) - 176px);
+    --d1-in: calc((var(--d1-r) + var(--d1-ry) * var(--pl-a)) * 0.7071 - 3px);
+    --d1-fig-w: min(var(--d1-room-w), var(--d1-room-h) * var(--pl-a), var(--d1-in));
+    --d1-fig-h: calc(var(--d1-fig-w) / var(--pl-a));
+
+    /* Three parts: the upper two stand at 30 degrees, so the ring is wider. */
+    @media (max-width: 560px) {
+      &:has(> .dossier-orbit[data-count="3"]) {
+        --d1-r: calc((50vw - 38px) / 0.866);
+      }
+    }
+
+    @media (min-width: 561px) {
+      --d1-stage-h: max(56svh, 436px);
+      --d1-node: 72px;
+      --d1-ry: calc(var(--d1-stage-h) / 2 - var(--d1-node) * 0.654 - 8px);
+      --d1-r: min(50vw - 46px, var(--d1-ry) * 1.05);
+      --d1-room-w: 360px;
+      --d1-room-h: calc(var(--d1-stage-h) - var(--d1-node) * 2.616 - 26px);
+    }
+
+    @media (min-width: 561px) and (max-height: 699px) {
+      --d1-node: 60px;
+    }
+  }
+
+  /* The split stage: every part, or the ring would jump when a part opens. */
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 1100px) and (min-height: 540px),
+      (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+      &:has(> .dossier-orbit[data-part]) {
+        --d1-stage-h: var(--sd-stage-h);
+        --d1-node: 64px;
+        --d1-r: calc(var(--sd-stage-w) / 2 - var(--d1-node) * 0.654 + 4px);
+        --d1-ry: calc(var(--sd-stage-h) / 2 - var(--d1-node) * 0.6 - 8px);
+        --d1-room-w: calc(var(--sd-stage-w) - var(--d1-node) * 2.616);
+        --d1-room-h: calc(var(--sd-stage-h) - var(--d1-node) * 2.2 - 24px);
+        --d1-in: calc((var(--d1-r) + var(--d1-ry) * var(--pl-a)) * 0.7071 - 3px);
+        --d1-fig-h: calc(var(--d1-fig-w) / var(--pl-a));
+        --d1-cap: var(--pl-cap);
+        --d1-fig-w: min(
+          var(--d1-room-w),
+          var(--d1-room-h) * var(--pl-a),
+          var(--d1-in),
+          var(--d1-cap)
+        );
+      }
+
+      &:has(> .dossier-orbit[data-count="3"]) {
+        --d1-room-h: calc(var(--d1-ry) * 1.732 - var(--d1-node) - 8px);
+      }
+    }
+
+    @media (min-width: 1280px) and (min-height: 540px) {
+      &:has(> .dossier-orbit[data-part]) {
+        --sd-stage-w: clamp(370px, 40vw, 700px);
+        --d1-node: clamp(72px, 9.6vh, 92px);
+      }
+    }
+
+    /* Seven civilian pictures stop where a smaller file still serves them
+       (verify-rider-portrait-delivery). */
+    @media (min-width: 900px) and (max-width: 1100px) {
+      &.rider-dossier-page:has(> .dossier-orbit[data-part]) {
+        --d1-cap: 213px;
+      }
+    }
+
+    @media (min-width: 1280px) and (max-width: 1599px) {
+      &.rider-dossier-page:has(> .dossier-orbit[data-part]) {
+        --d1-cap: 360px;
+      }
+
+      &[data-rider="cipher"]:has(> .dossier-orbit[data-part]) {
+        --d1-cap: 320px;
+      }
+    }
+  }
+
+  /* ============================================ 2. the ground of the stage */
+
+  /* Ink everywhere in a person's file. The stage of 人物紹介 stands on the
+     picture's own edges: `t` at the top, and from the picture's head on `l` to
+     its left and `r` to its right, the change hidden behind it. Under its foot
+     the floor is ink again, at a hard edge. */
+  &:has(> .dossier-orbit[data-part]) {
+    background: var(--pk-ink, #05080f);
+
+    > #dossier-profile::before {
+      content: none;
+    }
+
+    #dossier-profile .manager-introduction {
+      background: none;
+    }
+
+    #dossier-profile .manager-portrait-column {
+      background: var(--pk-ink, #05080f);
+      box-shadow: none;
+    }
+  }
+
+  &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-portrait-column {
+    --foot: calc(50% + var(--d1-fig-h) / 2);
+    --head: calc(50% - var(--d1-fig-h) / 2);
+    background:
+      linear-gradient(180deg, transparent var(--foot), var(--pk-ink, #05080f) 0),
+      linear-gradient(180deg, var(--pl-t), transparent var(--head)),
+      linear-gradient(
+        90deg,
+        var(--pl-l) calc(50% - var(--d1-fig-w) / 2),
+        var(--pl-r) calc(50% + var(--d1-fig-w) / 2)
+      );
+  }
+
+  /* ============================================== 3. the picture, unframed */
+
+  &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-portrait-frame {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+
+    > img {
+      filter: none;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 1100px) and (min-height: 540px),
+      (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+      &:has(> .dossier-orbit[data-part]) #dossier-profile .manager-portrait-frame {
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+
+        &::before,
+        &::after {
+          content: none;
+        }
+
+        > img {
+          filter: none;
+          -webkit-mask-image: none;
+          mask-image: none;
+        }
+      }
+    }
+  }
+
+  /* The form in the ring: the same rule with its own proportion. */
+  .dossier-orbit-art {
+    width: min(213px, var(--d1-room-w), var(--d1-room-h) * var(--pl-a));
+    height: auto;
+    aspect-ratio: var(--pl-a);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+
+    @media (min-width: 561px) {
+      width: min(var(--d1-room-w), var(--d1-room-h) * var(--pl-a));
+    }
+  }
+
+  /* The comment mark stands on the ground beside the picture's foot. */
+  &:has(> .dossier-orbit[data-part="dossier-profile"]) ~ .discussion-mark-layer > button:first-child {
+    translate: 52px 52px;
+  }
+
+  /* ======================================= 4. the line, the marks beside it */
+
+  &:has(> .dossier-orbit[data-part="dossier-profile"]) .dossier-orbit-track {
+    box-shadow: none;
+  }
+
+  /* On a light ground the line and the numeral are dark; below the floor's
+     edge the line is light again. */
+  &[data-plate="light"]:has(> .dossier-orbit[data-part="dossier-profile"]) {
+    --d1-dark: color-mix(in srgb, var(--ring-key) 45%, #05080f);
+
+    .dossier-orbit-track::before,
+    .dossier-orbit-track::after {
+      content: "";
+      inset: 0;
+      padding: 0;
+      border: 1.5px solid var(--d1-dark);
+      background: none;
+      -webkit-mask: none;
+      mask: none;
+      clip-path: inset(0 0 calc(50% - var(--d1-fig-h) / 2) 0);
+    }
+
+    .dossier-orbit-track::after {
+      border-color: color-mix(in srgb, var(--ring-key) 70%, #fff);
+      clip-path: inset(calc(50% + var(--d1-fig-h) / 2) 0 0 0);
+    }
+  }
+
+  /* レジャス: the other shot stands off his picture, on the floor of the
+     stage. It stays the frame's child (one button, one name), so the frame
+     no longer cuts at its own edge but along both boxes. */
+  &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile button.manager-portrait-frame {
+    --shot: min(88px, 18vw);
+    --shot-x: calc((var(--d1-fig-w) - 100vw) / 2 + 12px);
+    --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 12px);
+    --shot-x2: calc(var(--shot-x) + var(--shot));
+    --shot-y2: calc(var(--shot-y) + var(--shot));
+    overflow: visible;
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 100%,
+      var(--shot-x) var(--shot-y),
+      var(--shot-x2) var(--shot-y),
+      var(--shot-x2) var(--shot-y2),
+      var(--shot-x) var(--shot-y2),
+      var(--shot-x) var(--shot-y),
+      100% 100%,
+      0 100%
+    );
+
+    > .manager-portrait-shade {
+      display: none;
+    }
+
+    > .lejas-shot-inset {
+      top: var(--shot-y);
+      right: auto;
+      left: var(--shot-x);
+      width: var(--shot);
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      pointer-events: auto;
+    }
+
+    &:focus-visible {
+      outline: 0;
+
+      &::after,
+      > .lejas-shot-inset {
+        outline: 3px solid var(--pk-text, #f3f8ff);
+        outline-offset: -3px;
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        z-index: 6;
+        inset: 0;
+      }
+    }
+  }
+
+  /* ==================================================== 5. the introduction */
+
+  /* Name, what they say, what is known: large type on ink, no cards. */
+  &:has(> .dossier-orbit[data-part="dossier-profile"]) {
+    #dossier-profile {
+      .dossier-identity {
+        border: 0;
+      }
+
+      .manager-display-name {
+        color: var(--pk-text, #f3f8ff);
+        -webkit-text-fill-color: currentColor;
+        background: none;
+        filter: none;
+      }
+
+      .manager-quotes {
+        gap: 10px;
+        margin-top: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+
+        &::before,
+        &::after {
+          content: none;
+        }
+
+        q {
+          padding: 0;
+          border: 0;
+          background: none;
+          font-size: 17px;
+          font-weight: 500;
+          line-height: 1.7;
+          letter-spacing: 0.02em;
+          text-shadow: none;
+        }
+
+        q:first-child {
+          margin-bottom: 4px;
+          font-size: 24px;
+          font-weight: 700;
+          line-height: 1.5;
+          letter-spacing: 0.01em;
+        }
+
+        q::before {
+          font-size: 1em;
+          line-height: inherit;
+          text-shadow: none;
+        }
+      }
+
+      .manager-facts {
+        border: 1px solid var(--pk-hair, rgb(243 248 255 / 16%));
+        border-radius: 12px;
+        background: none;
+        box-shadow: none;
+
+        &::before,
+        &::after {
+          content: none;
+        }
+
+        > div {
+          background: none;
+        }
+
+        dt,
+        dd {
+          text-shadow: none;
+        }
+      }
+    }
+
+    /* The bar scrolls away with the introduction: nothing stands on the
+       picture that follows. Here it is words, not a strip. */
+    > .dossier-reader {
+      position: relative;
+      top: auto;
+      border: 0;
+      background: none;
+      box-shadow: none;
+
+      &::before,
+      &::after {
+        content: none;
+      }
+
+      .dossier-reader-links {
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+      }
+
+      .dossier-reader-links > a {
+        justify-content: flex-start;
+        padding-inline: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        text-shadow: none;
+      }
+
+      .dossier-reader-links > a[aria-current] {
+        text-decoration: underline 2px var(--ring-key);
+        text-underline-offset: 12px;
+      }
+    }
+  }
+
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 1100px) and (min-height: 540px),
+      (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+      &:has(> .dossier-orbit[data-part="dossier-profile"]) {
+        --pl-read: min(var(--sd-read, 680px), 100vw - var(--sd-stage-w) - var(--sd-pad) - var(--sd-pad-end));
+
+        /* The column is as tall as the stage: the words stand in its middle,
+           the bar at its foot. */
+        > #dossier-profile > .manager-introduction {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          min-height: calc(var(--sd-head) + var(--sd-stage-h) - 72px);
+          padding-block: calc(var(--sd-head) + 24px) 16px;
+        }
+
+        #dossier-profile {
+          .dossier-identity {
+            padding-bottom: 0;
+          }
+
+          .manager-display-name {
+            font-size: clamp(48px, var(--pl-read) / (var(--name-len, 4) * 1.04), 116px);
+            line-height: 1.08;
+            white-space: normal;
+          }
+
+          .manager-title {
+            margin-top: 10px;
+            font-size: 17px;
+          }
+
+          .manager-quotes {
+            margin-top: 32px;
+
+            q {
+              font-size: 19px;
+            }
+
+            q:first-child {
+              font-size: 32px;
+              line-height: 1.42;
+            }
+          }
+
+          .manager-facts {
+            margin-top: 32px;
+          }
+        }
+
+        > .dossier-reader {
+          height: 72px;
+        }
+
+        #dossier-profile button.manager-portrait-frame {
+          --shot: clamp(64px, 10.6svh, 96px);
+          --shot-x: calc((var(--d1-fig-w) + var(--sd-stage-w)) / 2 - var(--shot) - 16px);
+          --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 16px);
+        }
+      }
+    }
+  }
+
+  @media (min-width: 900px) and (max-width: 1099px) and (orientation: landscape) {
+    &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-facts {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    }
+  }
+
+  /* Under a phone's or an upright tablet's stage: air below the chosen
+     button; the numeral stands on the picture's ground. */
+  @media (max-width: 899px), (max-width: 1099px) and (orientation: portrait) {
+    &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-introduction {
+      padding-top: 32px;
+    }
+
+    &[data-plate="light"]:has(> .dossier-orbit[data-part="dossier-profile"]) .dossier-file-numeral {
+      color: var(--d1-dark);
+    }
+  }
+
+  @media (max-width: 560px) {
+    &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-quotes q:first-child {
+      font-size: 22px;
+    }
+  }
+}
