@@ -1271,6 +1271,20 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
     font-size: 14px;
   }
 }
+/* On a phone the title is one line in its own face. A system face a little
+   wider broke it in two while that face was on its way, and everything below
+   moved by a line (36 px at 390). It keeps its one line in any face: Arial's
+   width is the nearest to its own, and the size follows the screen alone, so
+   enlarged text cannot push it past the edge. */
+@media (min-width: 236px) and (max-width: 659px) and (orientation: portrait),
+  (min-width: 236px) and (max-width: 559px) {
+  .command-deck .command-deck-works .command-deck-title h1 {
+    flex-wrap: nowrap;
+    font-family: "DW Relay", Oxanium, Arial, "Liberation Sans", var(--deck-display), sans-serif;
+    font-size: min(9.2vw, 3.4rem);
+    white-space: nowrap;
+  }
+}
 @media (max-width: 390px) {
   .command-deck .command-deck-brand strong {
     font-family: var(--deck-display);
