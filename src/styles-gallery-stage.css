@@ -495,4 +495,3 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     & [aria-pressed="true"] { outline: 2px solid Highlight; }
   }
 }
-
