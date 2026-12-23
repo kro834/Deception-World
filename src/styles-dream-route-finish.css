@@ -719,3 +719,21 @@ html[data-family="dream"] main#top.dream-page.dream-image-cinema #cases {
     }
   }
 }
+
+/* On a tablet two places stand side by side. The third takes the row below
+   them, its text in the same two columns. (With automatic spacing Safari
+   begins the second column ten pixels lower than the first.) */
+@media screen and (max-width: 1080px) {
+  html[data-family="dream"] body main#top.dream-page.dream-page:not(#r#r#r#r) {
+    & .dream-story-crossings dl > div:nth-child(odd):last-child {
+      grid-column: 1 / -1;
+    }
+
+    & .dream-story-crossings dl > div:nth-child(odd):last-child dd > p {
+      max-inline-size: none;
+      columns: 260px 2;
+      column-gap: clamp(24px, 4vw, 40px);
+      text-autospace: no-autospace;
+    }
+  }
+}
