@@ -242,6 +242,7 @@ function pictureDialog() {
     },
     discussionPageTarget: () => "page:world-ep-06",
     useSitePictures: () => [],
+    PlateSheet: "sheet",
     PictureMarks: "marks",
     DiscussionDialog: "dialog",
     useState: () => [picture, () => {}],

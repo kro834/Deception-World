@@ -1,9 +1,10 @@
 import { MessageCircle } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "@tanstack/react-router";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import type { DiscussionTarget } from "@/lib/discussion/contract";
+import { pageGround } from "@/lib/page-grounds";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock";
 import { clearDiscussionHash, discussionAnchor, retireEpisodePictureReturn } from "./discussion-anchor";
 import { watchDiscussionViewport } from "./discussion-viewport";
@@ -80,10 +81,18 @@ function DeferredThread(props: Omit<ComponentProps<Thread>, "account">) {
   );
 }
 
+// These two set their comments inside their own <main>. Under every other page
+// the site's footer around this block names the ground the page ends on.
+const OWN_GROUND: Partial<Record<DiscussionTarget, string>> = {
+  "page:gallery": "/gallery",
+  "page:world-ep-06": "/world/ep/06",
+};
+
 export function PageDiscussion({ target, title }: { target: DiscussionTarget; title: string }) {
   const [enabled, setEnabled] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const anchor = discussionAnchor(target);
+  const page = OWN_GROUND[target];
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
@@ -120,6 +129,7 @@ export function PageDiscussion({ target, title }: { target: DiscussionTarget; ti
       data-discussion-page={target}
       id={anchor}
       aria-labelledby={`${anchor}-title`}
+      style={page ? ({ "--pk-end": pageGround(page).end } as CSSProperties) : undefined}
     >
       <h2 id={`${anchor}-title`}>{title}のコメント</h2>
       {enabled && <DeferredThread key={target} target={target} />}

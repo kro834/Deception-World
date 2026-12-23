@@ -1,12 +1,14 @@
 import { MessageCircle } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { PlateSheet } from "@/components/peak/plate-sheet";
 import type { DiscussionTarget } from "@/lib/discussion/contract";
 import {
   discussionImageTarget,
   discussionPageTarget,
   isRegisteredDiscussionTarget,
 } from "@/lib/discussion/registry";
+import { pageGround } from "@/lib/page-grounds";
 import { DiscussionDialog, PageDiscussion } from "./discussion-shell";
 import discussionStyles from "@/styles-discussion.css?url";
 import { mountDiscussionMarks } from "./discussion-marks";
@@ -414,13 +416,19 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
     return () => window.removeEventListener("message", onMessage);
   }, [pathname, open]);
 
-  if (!target) return null;
+  // This part follows every page, a moment after its first paint: with it the
+  // shared sheet is in the document before a link leads on to a page that needs it.
+  if (!target) return <PlateSheet />;
   return (
     <>
+      <PlateSheet />
       {!nativePage && <link rel="stylesheet" href={discussionStyles} precedence="discussion" />}
       <PictureMarks pictures={pictures} open={open} />
       {(!nativePage || pictures.length > 0) && (
-        <footer className="site-discussion">
+        <footer
+          className="site-discussion"
+          style={{ "--pk-end": pageGround(pathname).end } as CSSProperties}
+        >
           {/* Keyed: this footer stays mounted from page to page, and the comments
               of the next page must again wait until they are scrolled near. */}
           {!nativePage && <PageDiscussion key={target} target={target} title={pageTitle()} />}

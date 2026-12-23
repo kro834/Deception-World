@@ -1,13 +1,14 @@
-/* Astronomical Obsidian × Champagne Gold — Museum Ledger Discussion & Image Notes */
+/* Comments. Under a page they are its end credits: words and hairlines on the
+   page's own last ground (--pk-end, src/lib/page-grounds.ts), which runs on to
+   the end of the document; no card, no rim. A box is something the reader
+   operates: a button, a field, and the dialog with one picture's comments,
+   which keeps its gold-rimmed sheet. The parts below are drawn for the dialog;
+   "The credits" further down draws them for the page. */
 
-.discussion-page,
-.discussion-dialog,
-.discussion-picture-index {
+.discussion-dialog {
   --disc-ink: #f8f4eb;
   --disc-body: #edf2f8;
   --disc-muted: #c3d0df;
-  --disc-surface: rgb(14 24 40 / 92%);
-  --disc-well: #060c16;
   --disc-line: rgb(164 226 243 / 28%);
   --disc-line-soft: rgb(164 226 243 / 22%);
   --disc-line-gold: rgb(240 207 134 / 40%);
@@ -22,26 +23,6 @@
 .discussion-page {
   position: relative;
   box-sizing: border-box;
-  padding: clamp(1.25rem, 3.6vw, 2rem);
-  border: 1px solid var(--disc-line-gold);
-  border-radius: 1.25rem;
-  background:
-    linear-gradient(
-        90deg,
-        transparent 8%,
-        rgb(164 226 243 / 56%) 26%,
-        #fff9e8 50%,
-        rgb(240 207 134 / 74%) 74%,
-        transparent 92%
-      )
-      50% 0 / 88% 1.5px no-repeat,
-    radial-gradient(ellipse 76% 42% at 50% 0%, rgb(240 207 134 / 10%), transparent 66%),
-    radial-gradient(ellipse 68% 44% at 92% 100%, rgb(164 226 243 / 8%), transparent 70%),
-    linear-gradient(170deg, rgb(17 29 47 / 92%) 0%, rgb(9 16 29 / 95%) 54%, rgb(6 12 22 / 98%) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 252 242 / 22%),
-    inset 0 -1px 0 rgb(240 207 134 / 16%),
-    0 24px 60px -20px rgb(0 0 0 / 78%);
 }
 
 .discussion-page h2,
@@ -53,11 +34,6 @@
   line-height: 1.32;
   color: var(--disc-ink);
   overflow-wrap: anywhere;
-}
-
-.discussion-page > h2 {
-  padding-block-end: 0.9rem;
-  border-block-end: 1px solid rgb(240 207 134 / 28%);
 }
 
 .discussion-dialog {
@@ -137,7 +113,6 @@
 }
 
 .discussion-dialog button,
-.discussion-page button,
 .discussion-content a {
   display: inline-flex;
   align-items: center;
@@ -490,8 +465,7 @@
   border-block-start: 1px solid var(--disc-line-soft);
 }
 
-.discussion-history,
-.discussion-picture-index {
+.discussion-history {
   border: 1px solid var(--disc-line-gold);
   border-radius: 1rem;
   background: linear-gradient(168deg, rgb(14 25 42 / 86%) 0%, rgb(6 12 22 / 96%) 100%);
@@ -542,8 +516,7 @@
   color: var(--disc-ice);
 }
 
-.discussion-history[open] > summary,
-.discussion-picture-index[open] > summary {
+.discussion-history[open] > summary {
   border-block-end: 1px solid rgb(240 207 134 / 28%);
   background: rgb(240 207 134 / 7%);
 }
@@ -571,6 +544,9 @@
 }
 
 .site-discussion {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
   box-sizing: border-box;
   /* A sideways iPhone keeps 59px at each side for the island: the comments
      clear it like the page above them (they began 16px in, under it). */
@@ -580,7 +556,33 @@
   );
   margin-inline: auto;
   padding-block: 1.75rem max(3rem, env(safe-area-inset-bottom));
-  color: #f8f4eb;
+}
+
+/* The page's last ground, over the whole width of the window without a wider
+   box or a sideways scroll. It is opaque: the light trail at the window's
+   edges (styles-saga-streamline.css) ends above it. /gallery and EP.06 set
+   their comments inside <main>; there the block itself lays the ground, over
+   the layer a picture is built in (styles-plates.css) and in place of the line
+   an episode draws over its sections: hence the doubled class. */
+main .discussion-page.discussion-page {
+  z-index: 2;
+  isolation: isolate;
+  border-block-color: transparent;
+}
+
+.site-discussion::before,
+main .discussion-page.discussion-page::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  content: "";
+  background: var(--pk-end, #05080f);
+  box-shadow: 0 0 0 100vmax var(--pk-end, #05080f);
+  clip-path: inset(0 -100vmax);
+  pointer-events: none;
 }
 
 .site-discussion .discussion-page {
@@ -625,19 +627,226 @@
   list-style: none;
 }
 
+/* ------------------------------------------------------------ the credits
+   Each rule here weighs what the dialog's rule above it weighs (:where), so
+   the hover, economy, contrast and forced-colour rules further down go on
+   applying to the page as they do to the dialog. */
+
+.discussion-page,
+.discussion-picture-index {
+  --disc-ink: #f3f8ff;
+  --disc-body: #dde6ef;
+  --disc-muted: #a5b5c4;
+  --disc-hair: rgb(243 248 255 / 16%);
+  --disc-line: rgb(243 248 255 / 40%);
+  --disc-line-gold: var(--disc-hair);
+  --disc-line-soft: var(--disc-hair);
+  --disc-line-strong: rgb(243 248 255 / 62%);
+  --disc-gold: #f3f8ff;
+  --disc-gold-hi: #f3f8ff;
+  --disc-focus: #fff0b5;
+  --disc-ice: var(--disc-muted);
+  /* A panel's inset. Nothing is painted here, so the words stand on the page's
+     own gutter; the vertical room and the heading's measure stay a panel's, and
+     with them the height of every page. */
+  --disc-panel: clamp(1.25rem, 3.6vw, 2rem);
+  --disc-inset: 0px;
+  --disc-edge: 0px;
+  --disc-corner: 0px;
+  /* The clear edge at each side of a line of text that is a button's target. */
+  --disc-bleed: 0.7rem;
+  --disc-between: 0px;
+  --disc-chip: 0px;
+  color: var(--disc-ink);
+}
+
+/* These modes draw plain panels (below): there a panel's room comes back. */
+html[data-world-effects="economy"] :is(.discussion-page, .discussion-picture-index) {
+  --disc-inset: var(--disc-panel);
+  --disc-edge: 1px;
+  --disc-corner: 1.25rem;
+  --disc-bleed: 0px;
+  --disc-between: 0.85rem;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .discussion-page,
+  .discussion-picture-index {
+    --disc-inset: var(--disc-panel);
+    --disc-edge: 1px;
+    --disc-corner: 1.25rem;
+    --disc-bleed: 0px;
+    --disc-between: 0.85rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .discussion-page {
+    --disc-chip: 0.2rem 0.65rem;
+  }
+}
+
+.discussion-page {
+  padding: var(--disc-panel) var(--disc-inset);
+  border: 1px solid transparent;
+  border-inline-width: var(--disc-edge);
+  border-radius: var(--disc-corner);
+}
+
+.discussion-page > h2 {
+  padding-block-end: 0.9rem;
+  border-block-end: 1px solid var(--disc-hair);
+}
+
+.site-discussion .discussion-page > h2 {
+  padding-inline-end: calc(2 * (var(--disc-panel) + 1px - var(--disc-inset) - var(--disc-edge)));
+}
+
+/* /gallery's <main> reaches both edges of the window: its comments bring the
+   gutter with them. An episode's section has its own. */
+.discussion-page[data-discussion-page="page:gallery"] {
+  --disc-inset: max(
+    var(--pk-gutter, 16px),
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  );
+}
+
+/* Two counts are read, not pressed: no pill. */
+:where(.discussion-page) .discussion-actions {
+  gap: 0.5rem 1.5rem;
+}
+
+:where(.discussion-page) .discussion-actions > span {
+  padding: var(--disc-chip);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--disc-muted);
+  font: inherit;
+  letter-spacing: 0.02em;
+}
+
+/* The way in is a line of text on its own hairline, as on the front page; its
+   clear pill is there for the pointer. */
+:where(.discussion-page) .discussion-content a {
+  margin-inline: calc(var(--disc-bleed) * -1);
+  padding-inline: 0.7rem;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--disc-ink);
+  text-decoration: underline 1px var(--disc-line);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.45em;
+}
+
+.discussion-page button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.48rem 1.05rem;
+  border: 1px solid var(--disc-line);
+  border-radius: 9999px;
+  background: none;
+  color: var(--disc-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+:where(.discussion-page) .discussion-status {
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--disc-muted);
+}
+
+/* The form is operated: it keeps its box, without the light on it. */
+:where(.discussion-page) .discussion-form {
+  border-color: var(--disc-hair);
+  background: rgb(243 248 255 / 3%);
+  box-shadow: none;
+}
+
+:where(.discussion-page) .discussion-form textarea {
+  border-color: var(--disc-line);
+  background: rgb(0 0 0 / 28%);
+  box-shadow: none;
+}
+
+/* One comment after the other, a hairline between. */
+:where(.discussion-page) .discussion-comments {
+  gap: var(--disc-between);
+}
+
+:where(.discussion-page) .discussion-comments li {
+  padding-inline: var(--disc-inset);
+  border: 1px solid transparent;
+  border-block-start-color: var(--disc-hair);
+  border-inline-width: var(--disc-edge);
+  border-radius: calc(var(--disc-corner) * 0.8);
+  background: none;
+  box-shadow: none;
+}
+
+:where(.discussion-page) .discussion-comments li > header :is(strong, time) {
+  padding: var(--disc-chip);
+  border: 0;
+  background: none;
+  color: var(--disc-muted);
+  font-family: inherit;
+}
+
+:where(.discussion-page) .discussion-comments li > header strong {
+  color: var(--disc-ink);
+}
+
+:where(.discussion-page) .discussion-history,
+.discussion-picture-index {
+  overflow: visible;
+  border: 1px solid var(--disc-hair);
+  border-inline-width: var(--disc-edge);
+  border-radius: var(--disc-corner);
+  background: none;
+  box-shadow: none;
+}
+
+:where(.discussion-page) .discussion-history summary,
+.discussion-picture-index summary,
+:where(.discussion-page) .discussion-history ul,
+.discussion-picture-index ul {
+  padding-inline: var(--disc-inset);
+}
+
+:where(.discussion-page) .discussion-history[open] > summary,
+.discussion-picture-index[open] > summary {
+  border-block-end: 1px solid var(--disc-hair);
+  background: none;
+}
+
+.discussion-picture-index > summary {
+  border-radius: calc(var(--disc-corner) * 0.95);
+}
+
+/* The pictures by name. The clear edge at each side is the button's own
+   target; the names stand on the gutter with the rest. */
 .discussion-picture-index button {
   display: inline-flex;
-  width: 100%;
+  width: calc(100% + 2 * var(--disc-bleed));
   min-height: 44px;
   align-items: center;
   justify-content: flex-start;
-  padding: 0.55rem 0.9rem;
+  margin-inline: calc(var(--disc-bleed) * -1);
+  padding: 0.55rem 0.7rem;
   text-align: start;
-  border: 1px solid rgb(164 226 243 / 30%);
+  border: 1px solid transparent;
   border-radius: 0.75rem;
-  background: linear-gradient(175deg, rgb(17 29 47 / 88%) 0%, rgb(8 15 26 / 95%) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 252 242 / 10%);
-  color: var(--disc-ink);
+  background: none;
+  color: var(--disc-body);
   font: inherit;
   font-size: 0.875rem;
   line-height: 1.45;
