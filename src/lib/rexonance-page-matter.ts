@@ -1078,6 +1078,7 @@ export function mountRexonancePageMatter(
   const onRunway = (y: number) => y > runwayTop - height * 0.14 && y < runwayEnd - height;
   /** The picture, decoded and brought to its size away from this thread, where
    * the browser has workers: here it would hold a frame up. */
+  let fetching: Worker | null = null;
   const fetchPicture = (now: Making, image: HTMLImageElement) => {
     now.asked = true;
     const have = (source: CanvasImageSource) => {
@@ -1096,6 +1097,10 @@ export function mountRexonancePageMatter(
     } catch {
       return have(image);
     }
+    // One picture at a time: a worker still on its way for a piece given up,
+    // or for a page that has left, holds that page.
+    fetching?.terminate();
+    fetching = worker;
     worker.onmessage = ({ data }: MessageEvent<ImageBitmap | null>) => {
       worker.terminate();
       have(data ?? image);
@@ -1454,6 +1459,9 @@ export function mountRexonancePageMatter(
       if (view.cancelIdleCallback) view.cancelIdleCallback(idle);
       else view.clearTimeout(idle);
     }
+    fetching?.terminate();
+    fetching = null;
+    making = null;
     stand();
     close();
     pieces = [];
