@@ -632,12 +632,11 @@ html:not([data-world-effects="economy"])
   }
 }
 
+/* (The drawings' small figures stand where their own transform puts them, so
+   nothing here may take it away.) */
 @media (prefers-reduced-motion: reduce) {
-  .rxs-page.rxs-page.ics-page :is(.ics-dg-step) {
+  .rxs-page.rxs-page.ics-page .ics-dg-step {
     animation: none !important;
-    transition: none !important;
-    scale: none !important;
-    transform: none !important;
   }
 }
 

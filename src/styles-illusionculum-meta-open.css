@@ -733,6 +733,45 @@
     --mus-dg-link: #46546a;
   }
 
+  /* On the crimson the drawings take the chapter's own light, one hue: what is
+     only seen stays pale and broken, what is real is drawn through. */
+  &.ics-page :is(.im-armour, .im-arsenal, .im-abilities) .im-diagram {
+    --im-line: rgb(240 207 127 / 60%);
+    stroke: var(--im-line);
+
+    & :is(.ics-dg-route, .ics-dg-back, .ics-dg-jump, .ics-dg-orb, .ics-dg-core, .ics-dg-real) {
+      stroke: var(--im-lit);
+    }
+
+    & :is(.ics-dg-echo, .ics-dg-prism, .ics-dg-leg, .ics-dg-reticle) {
+      stroke: var(--im-line);
+    }
+
+    & .ics-dg-ghost,
+    & .ics-dg-ghost .ics-dg-echo {
+      stroke: rgb(243 248 255 / 46%);
+    }
+
+    & :is(.ics-dg-orb, .ics-dg-real) {
+      fill: rgb(240 207 127 / 16%);
+    }
+
+    & .ics-dg-core {
+      fill: rgb(240 207 127 / 34%);
+    }
+
+    & .ics-dg-node {
+      fill: var(--im-ground);
+      stroke: var(--im-lit);
+    }
+  }
+
+  &.ics-page[data-ultra] :is(.im-armour, .im-arsenal, .im-abilities) .im-diagram {
+    & :is(.ics-dg-route, .ics-dg-orb, .ics-dg-core) {
+      stroke: #ff8a90;
+    }
+  }
+
   & .im-prologue .im-diagram {
     margin-top: 28px;
     max-width: none;
@@ -1285,9 +1324,18 @@
     font: 500 15px / 1.6 var(--rxs-font-text);
   }
 
+  /* A name's brackets take half a width each, on every line alike (Chrome trims
+     only the first line's by itself, Safari none). */
+  & .im-chapter .mus-bracket,
+  & .im-article-name .ics-nb > i {
+    font-feature-settings: "halt";
+    text-spacing-trim: space-all;
+  }
+
   & .im-chapter .mus-bracket {
     color: var(--im-lit);
     font-weight: 300;
+    white-space: nowrap;
     opacity: 1;
   }
 
@@ -1312,7 +1360,11 @@
       content: none;
     }
 
-    & > img {
+    & picture {
+      display: contents;
+    }
+
+    & img {
       display: block;
       width: 100%;
       max-width: none;
@@ -1878,9 +1930,46 @@
       font-size: min(clamp(34px, 5vw, 84px), calc(var(--im-col) / 9.4));
     }
 
+    /* The record. A drawn article has the row to itself, its words at the left
+       and its drawing in all the room they leave; the others stand in pairs,
+       and one left over sets its name beside its words. */
     & .im-articles {
+      --im-words: clamp(min(400px, calc(var(--im-col) * 0.48)), calc(var(--im-col) * 0.34), 578px);
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: 58px;
+      margin-right: min(0px, calc(58px - var(--im-side)));
+    }
+
+    & .im-article:is([data-art], [data-row]) {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, var(--im-words)) minmax(0, 1fr);
+      column-gap: 58px;
+    }
+
+    & .im-article:is([data-art], [data-row="drawn"]) {
+      padding-bottom: 72px;
+
+      & > .im-diagram {
+        max-width: none;
+      }
+    }
+
+    & .im-article[data-row="drawn"] h3 {
+      font-size: min(clamp(25px, 2.8vw, 42px), calc(var(--im-words) / 11.7));
+    }
+
+    & .im-article[data-row="drawn"] > .im-diagram {
+      grid-row: 1 / -1;
+      grid-column: 2;
+      align-self: start;
+      margin-top: 14px;
+    }
+
+    & .im-article[data-row="plain"] > .im-lead {
+      grid-column: 2;
+      padding-top: 10px;
     }
 
     & .im-plate {
@@ -1892,10 +1981,9 @@
     }
 
     & .im-article[data-art] {
-      grid-column: 1 / -1;
       grid-template-rows: auto auto 1fr;
-      gap: 0 58px;
-      padding-bottom: 72px;
+      grid-template-columns: auto minmax(0, 1fr);
+      row-gap: 0;
 
       & > .im-plate {
         grid-row: 1 / -1;
@@ -1912,23 +2000,7 @@
 
       & > .im-diagram {
         align-self: end;
-        margin-top: 26px;
-      }
-    }
-
-    /* The last of an odd number has the row to itself: words, then drawing. */
-    & .im-article:not([data-art]):last-child:nth-child(odd),
-    & .im-article[data-art] + .im-article:not([data-art]):last-child {
-      display: grid;
-      grid-column: 1 / -1;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: auto 1fr;
-      column-gap: 58px;
-
-      & > .im-diagram {
-        grid-column: 2;
-        grid-row: 1 / -1;
-        margin-top: 0;
+        margin-top: 36px;
       }
     }
 
@@ -1960,6 +2032,42 @@
     & .im-doors {
       align-self: end;
       margin: 48px var(--im-side) 64px var(--im-script);
+    }
+  }
+
+  /* A wide window, not a phone on its side: the three details stand as squares,
+     nearly half the window wide. They are cut here from the key visuals, whose
+     1280 px hold that size (the small detail files would not): width, left and
+     top are the cut's place in the 1280 x 1920 picture. */
+  @media (min-width: 1100px), (min-width: 1000px) and (orientation: landscape) {
+    & .im-article[data-art] .im-plate {
+      width: min(45vw, 864px);
+      aspect-ratio: 1;
+
+      & img {
+        position: absolute;
+        inset: calc(var(--im-cut-y) / var(--im-cut) * -100%) auto auto
+          calc(var(--im-cut-x) / var(--im-cut) * -100%);
+        width: calc(1280 / var(--im-cut) * 100%);
+      }
+    }
+
+    & [data-art="helm"] .im-plate {
+      --im-cut: 940;
+      --im-cut-x: 170;
+      --im-cut-y: 10;
+    }
+
+    & [data-art="orb"] .im-plate {
+      --im-cut: 1280;
+      --im-cut-x: 0;
+      --im-cut-y: 24;
+    }
+
+    & [data-art="legs"] .im-plate {
+      --im-cut: 880;
+      --im-cut-x: 200;
+      --im-cut-y: 980;
     }
   }
 

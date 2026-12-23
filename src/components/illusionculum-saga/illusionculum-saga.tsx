@@ -13,9 +13,13 @@ import { initRail } from "@/lib/liquid/boot.js";
 import { SagaChapterHeader } from "@/components/special/saga-chapter-header";
 import {
   ILLUSIONCULUM_ARTWORK,
+  ILLUSIONCULUM_ARTWORK_FOLDER,
+  ILLUSIONCULUM_ARTWORK_WIDTHS,
   ILLUSIONCULUM_CUTOUT_SIZE,
   ILLUSIONCULUM_FORM_ORDER,
+  ILLUSIONCULUM_FORM_STEMS,
   ILLUSIONCULUM_HERO,
+  ILLUSIONCULUM_HERO_STEM,
   illusionculumHeroImage,
   illusionculumCutout,
   illusionculumDetail,
@@ -25,7 +29,7 @@ import {
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
 import { ILLUSIONCULUM_FORMS, ILLUSIONCULUM_SAGA, type IcArticle } from "./illusionculum-data";
 import { IllusionculumComparison } from "./illusionculum-comparison";
-import { IcDiagram, IcFinisherCalls, IcLead } from "./illusionculum-parts";
+import { hasIcDiagram, IcDiagram, IcFinisherCalls, IcLead } from "./illusionculum-parts";
 import { IllusionculumRail } from "./illusionculum-rail";
 import { withCallBreaks } from "@/components/far-from-saga/far-from-phrase";
 import { IllusionculumSuitUp } from "./illusionculum-suitup";
@@ -111,9 +115,22 @@ function bracketed(title: string) {
   ));
 }
 
+/** The same three details on a wide window, larger: cut from the key visuals
+ * themselves (the stylesheet holds the cuts), which have the pixels for it. */
+const WIDE_WINDOW = "(min-width: 1100px), (min-width: 1000px) and (orientation: landscape)";
+const WIDE_DETAIL = {
+  helm: { stem: ILLUSIONCULUM_HERO_STEM, sizes: "62vw" },
+  orb: { stem: ILLUSIONCULUM_FORM_STEMS.more, sizes: "45vw" },
+  legs: { stem: ILLUSIONCULUM_HERO_STEM, sizes: "66vw" },
+} as const;
+const wideDetailSet = (stem: string) =>
+  ILLUSIONCULUM_ARTWORK_WIDTHS.map(
+    (width) => `${ILLUSIONCULUM_ARTWORK_FOLDER}/${stem}-${width}.webp ${width}w`,
+  ).join(", ");
+
 /** A record's articles (装甲・外観, 専用武装, 能力): the picture where there is
- * one, whole and from the edge of the window; the number and the name; the
- * owner's paragraphs; the mechanism, drawn. */
+ * one, from the edge of the window; the number and the name; the owner's
+ * paragraphs; the mechanism, drawn. */
 function Articles({
   items,
   label,
@@ -134,17 +151,25 @@ function Articles({
             className="im-article rxs-reveal"
             role="listitem"
             data-art={detail}
+            data-row={!detail && hasIcDiagram(item.title) ? "drawn" : undefined}
           >
-            {art ? (
+            {detail && art ? (
               <figure className="im-plate" aria-hidden="true" data-ring-chain="off">
-                <img
-                  src={art.src}
-                  alt=""
-                  width={art.width}
-                  height={art.height}
-                  loading="lazy"
-                  decoding="async"
-                />
+                <picture>
+                  <source
+                    media={WIDE_WINDOW}
+                    srcSet={wideDetailSet(WIDE_DETAIL[detail].stem)}
+                    sizes={WIDE_DETAIL[detail].sizes}
+                  />
+                  <img
+                    src={art.src}
+                    alt=""
+                    width={art.width}
+                    height={art.height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
               </figure>
             ) : null}
             <div className="im-article-name">

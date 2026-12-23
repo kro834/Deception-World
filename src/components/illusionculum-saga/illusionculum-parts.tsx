@@ -53,14 +53,18 @@ export function IcFinisherCalls({ name, calls }: { name: string; calls: readonly
   );
 }
 
+/** Whether a mechanism has its drawing. */
+export const hasIcDiagram = (name: string) => name in DIAGRAMS;
+
 /** A mechanism, drawn (no words; decorative). */
 export function IcDiagram({ name, className = "" }: { name: string; className?: string }) {
-  const art = DIAGRAMS[name];
-  if (!art) return null;
+  const diagram = DIAGRAMS[name];
+  if (!diagram) return null;
+  const { box, art } = diagram;
   return (
     <svg
       className={`im-diagram ics-diagram ${className}`.trim()}
-      viewBox="0 0 240 96"
+      viewBox={box}
       aria-hidden="true"
       focusable="false"
     >
@@ -294,17 +298,19 @@ const DIAGRAM_GAUGE = (
   </g>
 );
 
-const DIAGRAMS: Record<string, ReactNode> = {
-  ILLUSIONCULUM: DIAGRAM_ILLUSIONCULUM,
-  DREAM: DIAGRAM_DREAM,
-  RECEPTACLE: DIAGRAM_RECEPTACLE,
-  "OVER CRYSTAL": DIAGRAM_RECEPTACLE,
-  MORE: DIAGRAM_MORE,
-  "リアクター・モア": DIAGRAM_MORE,
-  DEUS: DIAGRAM_DEUS,
-  "ASTRA-16 Ultra": DIAGRAM_DEUS,
-  EXTREME: DIAGRAM_EXTREME,
-  "ILLUSIONCULUM NANO ARMOR": DIAGRAM_EXTREME,
-  GAUGE: DIAGRAM_GAUGE,
-  "オーバーレッグ・リアクター": DIAGRAM_GAUGE,
+/** Each drawing with the box its lines fill (they are drawn on one 240 x 96
+ * field): the empty margin of the field is left out. */
+const DIAGRAMS: Record<string, { box: string; art: ReactNode }> = {
+  ILLUSIONCULUM: { box: "22 6 208 98", art: DIAGRAM_ILLUSIONCULUM },
+  DREAM: { box: "6 14 228 80", art: DIAGRAM_DREAM },
+  RECEPTACLE: { box: "16 10 208 80", art: DIAGRAM_RECEPTACLE },
+  "OVER CRYSTAL": { box: "16 10 208 80", art: DIAGRAM_RECEPTACLE },
+  MORE: { box: "22 1 206 98", art: DIAGRAM_MORE },
+  "リアクター・モア": { box: "22 1 206 98", art: DIAGRAM_MORE },
+  DEUS: { box: "14 10 208 76", art: DIAGRAM_DEUS },
+  "ASTRA-16 Ultra": { box: "14 10 208 76", art: DIAGRAM_DEUS },
+  EXTREME: { box: "22 8 204 80", art: DIAGRAM_EXTREME },
+  "ILLUSIONCULUM NANO ARMOR": { box: "22 8 204 80", art: DIAGRAM_EXTREME },
+  GAUGE: { box: "26 6 192 94", art: DIAGRAM_GAUGE },
+  "オーバーレッグ・リアクター": { box: "26 6 192 94", art: DIAGRAM_GAUGE },
 };
