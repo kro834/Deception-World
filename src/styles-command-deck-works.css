@@ -1384,7 +1384,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
       align-content: center;
     }
   }
-  @container deck-feature (width < 192px) {
+  @container deck-feature (width < 184px) {
     .command-deck-works .command-deck-featured-jump strong {
       max-inline-size: 12em;
       min-block-size: 3lh;
@@ -1970,6 +1970,11 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     line-height: 1.25;
   }
 
+  /* It stands over the print's foot, whose height does not follow it. */
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-featured-jump > a > strong {
+    min-block-size: 0;
+  }
+
   .command-deck[data-scene="world"] .command-deck-works .command-deck-select > .command-deck-enter {
     margin-inline-start: 8px;
   }
@@ -1987,6 +1992,19 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   .command-deck[data-scene="dream"] .command-deck-works .command-deck-chapter-links {
     grid-row: 6;
     margin-block-start: 0;
+  }
+}
+
+/* One line each for the names and the episode, down to a 360px phone. */
+@media (max-width: 389px) {
+  .command-deck-works .command-deck-scene-ja {
+    font-size: max(11px, 3.08vw);
+  }
+
+  .command-deck:not(#d)[data-scene="world"] .command-deck-works .command-deck-featured-jump > a {
+    gap: 0;
+    padding-inline-end: 2px;
+    font-size: max(11.5px, 3.2vw);
   }
 }
 
@@ -2016,6 +2034,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 
   .command-deck[data-scene="world"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: min(150vw - 3 * var(--deck-gutter), max(100svh - 492px, min(100svh - 200px, 246px)));
+    --stage-art-height: min(150vw - 3 * var(--deck-gutter), max(100svh - 504px, min(100svh - 212px, 234px)));
+    --door-out: 44px;
   }
 }

@@ -7,7 +7,7 @@
    ================================================================ */
 .command-deck {
   --wall-gap: clamp(2px, 0.25vw, 5px);
-  --wall-section: clamp(36px, 4.4vw, 92px);
+  --wall-section: clamp(36px, 4.2vw, 92px);
 }
 
 /* Section headings share one size; the walls below them do the talking. */
@@ -149,6 +149,7 @@
 .command-deck-chrono-card > small {
   grid-row: 2;
   color: var(--chrono-tone);
+  text-shadow: 0 0 10px #03060b, 0 0 3px #03060b;
   font-size: clamp(13px, 0.95vw, 17px);
   font-weight: 700;
   line-height: 1.5;
@@ -331,14 +332,16 @@
 .command-deck-rider-sheet {
   position: absolute;
   inset: 0 0 27px;
+  container-type: size;
   display: grid;
   grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
   gap: 1px;
 }
 
+/* Sized from the sheet: WebKit resolves a print's 100% against all three rows. */
 .command-deck-rider-sheet > img {
   width: 100%;
-  height: 100%;
+  height: calc((100cqh - 2px) / 3);
   min-height: 0;
   object-fit: cover;
   object-position: 50% 0;
@@ -563,8 +566,8 @@
 }
 
 /* It arrives after the page: its loose glass comes up once, softly. */
-.command-deck-assembly {
-  animation: command-deck-glass 700ms ease-out;
+.command-deck-assembly[data-lit] {
+  animation: command-deck-glass 600ms ease-out;
 }
 
 .command-deck-assembly-ruler {

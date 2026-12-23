@@ -64,12 +64,17 @@ void main() {
     spin = turn(axis, a_seed.w * 6. + u_carry * (a_seed.x - .5));
     float side = step(.5, a_seed.y);
     float wide = clamp(u_view.x / 390., 1., 2.2);
-    float piece = (16. + 20. * a_seed.w) * wide / max(length(size) / 9., 1.);
-    float inward = (fract(a_seed.x * 7.) * 16. - 11.) * wide;
+    float piece = (20. + 24. * a_seed.w) * wide / max(length(size) / 9., 1.);
+    float inward = (fract(a_seed.x * 7.) * 24. - 9.) * wide;
     vec2 place = vec2(mix(inward, u_view.x - inward, side),
-      u_front.x - 14. - a_seed.z * u_front.y * 1.7 + sin(u_carry * .7 + a_seed.w * 6.) * 9.);
+      u_front.x - 14. - a_seed.z * sqrt(a_seed.z) * u_front.y * 2.2 + sin(u_carry * .7 + a_seed.w * 6.) * 9.);
+    // Some lie along the window's lower edge, the others rise at its sides.
+    if (fract(a_seed.x * 13.) < .4) {
+      place = vec2(fract(a_seed.y * 5. + a_seed.x) * u_view.x,
+        u_front.x + 6. - a_seed.z * a_seed.z * 34. * wide + sin(u_carry * .7 + a_seed.w * 6.) * 5.);
+    }
     world = vec3(place, 0.) + spin * local * piece;
-    v_alpha = .9;
+    v_alpha = .66; // words may stand over them
   } else {
     // Its height over the window's edge, in bands; pieces lock in no strict row.
     float up = (u_front.x - u_rect.y - center.y) / u_front.y;
@@ -160,7 +165,8 @@ void main() {
   float light = dot(picture, vec3(.25, .6, .15));
   float up = clamp((u_front.x - u_rect.y - v_px.y) / u_front.y, 0., 1.);
   vec3 engraved = mix(vec3(light) * (u_tone * .6 + .4), picture, .3 + .6 * up);
-  color = vec4(engraved * (.5 + .42 * up) * mix(1., .72, light * light * (1. - up)), 1.);
+  // A white print stands as frosted glass, the others as dark.
+  color = vec4(engraved * mix(.5 + .42 * up, .8 + .16 * up, light * light), 1.);
 }`;
 
 // A rule: the drawn stretch with a point of light at its end.
@@ -201,6 +207,7 @@ type Rule = {
   h: number;
   start: number;
   end: number;
+  top: number; // the height of the picture over it
   progress: number;
   armed: boolean;
   hidden: boolean;
@@ -407,7 +414,7 @@ function startAssembly(root: HTMLElement): Engine {
     from: print.tone,
     tone: print.tone,
     rest: 1,
-    x: 0, y: 0, w: 0, h: 3,
+    x: 0, y: 0, w: 0, h: 3, top: 0,
     start: 0,
     end: 0,
     progress: 1,
@@ -415,12 +422,6 @@ function startAssembly(root: HTMLElement): Engine {
     hidden: false,
     lit: false,
   }));
-  // A piece of clear glass, for the loose ones at the window's sides.
-  const clear = context.createTexture();
-  context.bindTexture(context.TEXTURE_2D, clear);
-  context.texImage2D(context.TEXTURE_2D, 0, context.RGBA, 1, 1, 0, context.RGBA, context.UNSIGNED_BYTE, new Uint8Array([46, 68, 96, 255]));
-  context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MIN_FILTER, context.LINEAR);
-
   let disposed = false;
   let lost = false;
   let paused = false;
@@ -580,6 +581,7 @@ function startAssembly(root: HTMLElement): Engine {
       rule.x = print.x;
       rule.y = print.y + print.h - rule.h;
       rule.w = print.w;
+      rule.top = rule.y - print.y;
       const first = rule.y - windowHeight;
       const across = windowHeight * 0.2;
       rule.start = first + across * (0.2 + (0.8 * print.x) / viewWidth);
@@ -709,16 +711,19 @@ function startAssembly(root: HTMLElement): Engine {
     // pictures stay whole, so a hard flick runs past pictures, not past holes.
     const soon = below + windowHeight * 0.4;
     let busy = false;
-    let ahead = false; // something is still to be built further down
+    // Something is still to be built further down: its glass lies ready, cut
+    // from the first picture of the wall.
+    let ahead = false;
     let next: Print | null = null;
     let nearest = Infinity;
     for (const print of prints) {
       const from = print.y - offset; // place in the window
-      const whole = from + print.h <= below - front;
+      // What the first screen shows belongs to it and is never taken apart.
+      const whole = from + print.h <= below - front || print.y + rootTop < below;
       if (!whole) ahead = true;
       const near = from < windowHeight * 2.6 && from + print.h > -windowHeight * 0.4;
       if (!near) {
-        if (print.texture) drop(print);
+        if (print.texture && print !== prints[0]) drop(print);
       } else if (
         !print.texture &&
         !uploading &&
@@ -750,14 +755,16 @@ function startAssembly(root: HTMLElement): Engine {
     for (const rule of rules) {
       const progress = rule.h > 0 ? clamp((offset - rule.start) / (rule.end - rule.start), 0, 1) : 1;
       rule.progress = progress;
+      const first = rule.y - rule.top + rootTop < below; // its picture stands on the first screen
       if (rule.y - offset >= below || progress === 1) rule.armed = true;
-      const drawn = !rule.armed || progress === 1;
+      const drawn = !rule.armed || progress === 1 || first;
       rule.lit = !drawn && progress > 0;
       if (drawn || rule.y - offset > soon) showRule(rule);
       else hideRule(rule);
       if (rule.lit) busy = true;
     }
-    if (!busy && !ahead) {
+    const glass = ahead && !!prints[0].texture;
+    if (!busy && !glass) {
       if (shown) {
         shown = false;
         context.clear(context.COLOR_BUFFER_BIT);
@@ -773,20 +780,21 @@ function startAssembly(root: HTMLElement): Engine {
     if (!shown) {
       shown = true;
       canvas.style.visibility = "visible";
+      canvas.dataset.lit = "";
     }
     context.clear(context.COLOR_BUFFER_BIT);
     const edge = offset + below - canvasTop;
     context.useProgram(facets);
     context.uniform2f(facetView, viewWidth, viewHeight);
     context.uniform2f(facetFront, edge, front);
-    if (ahead) {
+    if (glass) {
       // They turn with the page, under every picture and word.
       context.bindVertexArray(facetArray);
-      context.bindTexture(context.TEXTURE_2D, clear);
+      context.bindTexture(context.TEXTURE_2D, prints[0].texture);
       context.uniform4f(facetRect, 0, 0, prints[0].w, prints[0].h);
-      context.uniform4f(facetCrop, 0, 0, 1, 1);
+      context.uniform4f(facetCrop, prints[0].crop[0], prints[0].crop[1], prints[0].crop[2], prints[0].crop[3]);
       context.uniform1f(facetCarry, offset * 0.006);
-      context.drawArrays(context.TRIANGLES, prints[0].first, Math.min(viewWidth < 660 ? 48 : 84, prints[0].count));
+      context.drawArrays(context.TRIANGLES, prints[0].first, Math.min(viewWidth < 660 ? 78 : 96, prints[0].count));
     }
     context.useProgram(plates);
     context.bindVertexArray(plateArray);
@@ -902,7 +910,6 @@ function startAssembly(root: HTMLElement): Engine {
       disposed = true;
       released?.();
       for (const print of prints) if (print.texture) context.deleteTexture(print.texture);
-      context.deleteTexture(clear);
       context.deleteBuffer(buffer);
       release();
     },
