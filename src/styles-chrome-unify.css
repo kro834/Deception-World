@@ -382,6 +382,9 @@ html[data-family] {
 /* Login, staff registration and /download had no header at all: this one is the
    left half alone. Their ways out are the page's own links. */
 html[data-family] body .still-bar {
+  /* Above the site's light trails (body::before), which reach it in a low window. */
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   box-sizing: border-box;
