@@ -2135,10 +2135,11 @@
 
     /* The figure at the left, what it measures beside it. */
     .rxc-ratios tbody tr {
-      grid-template-columns: 37vw minmax(0, 1fr);
+      grid-template-columns: 35.5vw minmax(0, 1fr);
       gap: 2px 12px;
       align-items: start;
-      padding: 14px 0 15px;
+      /* Clear of the floating button's column. */
+      padding: 14px 44px 15px 0;
     }
 
     .rxc-ratios tbody :is(th, td) {
@@ -2148,6 +2149,7 @@
     .rxc-ratios tbody th[scope] {
       grid-area: 1 / 2;
       font-size: 14px;
+      word-break: auto-phrase;
     }
 
     .rxc-ratios .rxc-now {
