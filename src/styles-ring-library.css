@@ -4373,7 +4373,7 @@ html[data-family="library"] body
 
 /* A narrow column of evened lines leaves a third of it empty. */
 .search-page:not(#w#w#w#w#w#w) .search-result-snippet {
-  text-wrap: wrap !important;
+  text-wrap: pretty !important;
 }
 
 .search-page:not(#w#w#w#w#w#w)[data-search-mode="find"] .search-result-body > .search-result-title {

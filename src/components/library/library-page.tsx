@@ -458,9 +458,9 @@ export function LibraryPage({
   const otherKinds =
     kind === "all"
       ? []
-      : LIBRARY_KIND_IDS.filter((id) => id !== kind && counts[id] > 0).map(
-          (id) => [id, counts[id]] as const,
-        );
+      : LIBRARY_KIND_IDS
+          .filter((id) => id !== kind && counts[id] > 0)
+          .map((id) => [id, counts[id]] as const);
   const savedKnown = ready && (!error || saved.bookmarks.length > 0);
   const savedUnavailable = scope === "saved" && !savedKnown;
   const filtersActive = Boolean(draft.trim()) || kind !== "all" || scope !== "all";
