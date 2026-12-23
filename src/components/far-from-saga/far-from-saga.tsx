@@ -444,6 +444,28 @@ export function FarFromSaga() {
     stageTabsRef.current?.dispatchEvent(new Event("liquidrelayout"));
   }, [stage]);
 
+  // The movie console belongs to the scene. Once the rail under the runway
+  // stands whole in the window, the panel's own buttons show the change again
+  // and the console steps back (styles-far-from-workbench.css). It rises clear
+  // of the rail and the buttons by itself, but not of the words between them.
+  useEffect(() => {
+    const chapter = pageRef.current?.querySelector("#suitup");
+    const rail = chapter?.querySelector(".ffs-ending-tabs");
+    if (!chapter || !rail || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const last = entries[entries.length - 1];
+        chapter.toggleAttribute(
+          "data-scene-left",
+          last.intersectionRatio >= 0.99 || last.boundingClientRect.top < 0,
+        );
+      },
+      { threshold: [0, 1] },
+    );
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, []);
+
   // The chapter reveals (as on the Extreme site): armed after paint, only
   // where motion is allowed; otherwise everything rests fully drawn. The
   // page grants motion (data-motion-ready) only on the same terms, so the
