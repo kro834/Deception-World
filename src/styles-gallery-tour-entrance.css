@@ -1522,3 +1522,362 @@ html:not([data-world-effects="economy"])
     translate: 0 0;
   }
 }
+
+/* ================================================================
+   Five grounds (2026-12-24, owner: 全体のデザインを大きく改善). The picture
+   leads: it opens the page whole and unframed, the five courses are one dial
+   of their own covers, and each course is a calm band on its picture's edge
+   colour. Boxes, gold rims and glows of the older skins end here; a hairline
+   parts one ground from the next. Round is what can be pressed.
+   ================================================================ */
+.gallery-page.gallery-tours-page.command-support-tours[data-gallery-tours="true"]:not(#t5#t5#t5#t5#t5#t5) {
+  background: #05080f;
+  color: #f3f8ff;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-brand > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tours-main:has(> .gallery-tour-entrance) {
+  width: 100%;
+  padding: 0;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-entrance {
+  --tour-gutter: 16px;
+  --tour-line: rgb(243 248 255 / 16%);
+  --tour-h: calc(100svh - var(--gallery-bar, 76px));
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-entrance :is(h1, h2, h3, h4) {
+  background: none;
+  color: #f3f8ff;
+  -webkit-text-fill-color: currentColor;
+}
+
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) :is(.gallery-tour-introduction, .gallery-tour-course, .gallery-tour-course-visual, .gallery-tour-course-mat, .gallery-tour-course-preview-image, .gallery-tour-course-preview, .gallery-tour-course-previews, .gallery-tour-opening-frame, .gallery-tour-opening-mat, .quote-scene, .quote-leaf-frame, .quote-leaf-mat, img) {
+  border-radius: 0 !important;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) :is(.gallery-tour-catalogue, .gallery-tour-course, .quote-exhibition) {
+  scroll-margin-top: calc(var(--gallery-bar, 76px) + env(safe-area-inset-top, 0px));
+}
+
+/* 1. The opening: a whole picture, then the words. */
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  min-height: 0;
+  padding: 0 0 36px;
+  border: 0;
+  border-radius: 0;
+  background: var(--tour-ground, #05080f);
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction::before,
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction::after,
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) :is(.gallery-tour-introduction-copy, .gallery-tour-opening-frame, .gallery-tour-ring, .gallery-tour-course, .quote-exhibition-header, .quote-scene)::before,
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-opening-artwork > .gallery-tour-ring-halo { display: none; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-opening-artwork { order: -1; align-self: start; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) :is(.gallery-tour-opening-frame, .gallery-tour-opening-mat) {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-opening-mat img {
+  width: min(100%, calc(var(--tour-h) * 0.72 * var(--tour-a, 1.5)));
+  height: auto;
+  max-height: none;
+  margin-inline: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-opening-artwork figcaption {
+  justify-content: flex-start;
+  margin: 0;
+  padding: 10px var(--tour-gutter) 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: rgb(243 248 255 / 76%);
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-opening-artwork figcaption > span:first-child { color: #f3f8ff; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-copy {
+  max-width: none;
+  padding: 26px var(--tour-gutter) 0;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction h1 {
+  margin: 0 0 18px;
+  font-size: clamp(34px, 10vw, 66px);
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-lead {
+  padding: 0;
+  border: 0;
+  color: rgb(243 248 255 / 86%);
+  font-size: 16px;
+  line-height: 1.95;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-recent {
+  max-width: 34em;
+  margin-top: 22px;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--tour-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-actions { gap: 12px; margin-top: 24px; }
+
+/* 2. The dial: five discs, each its course's cover, numbered on the ground. */
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-catalogue {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--tour-line);
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring {
+  --tour-dial: min(760px, 100vw - 32px, max(340px, var(--tour-h) - 110px));
+  --tour-item: calc(var(--tour-dial) * 0.25);
+  --tour-r: calc((var(--tour-dial) - var(--tour-item)) / 2);
+  margin: 0;
+  padding: clamp(28px, 4vw, 48px) var(--tour-gutter) clamp(44px, 6vw, 72px);
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring > .gallery-tour-catalogue-heading > div {
+  max-width: calc(var(--tour-r) * 2 - var(--tour-item) - 30px);
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring h2 {
+  font-size: clamp(16px, calc(var(--tour-dial) * 0.05), 36px) !important;
+  word-break: keep-all;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring > .gallery-tour-catalogue-heading > p {
+  color: rgb(243 248 255 / 86%);
+  font-size: 16px;
+  line-height: 1.95;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-orbit { margin-block: 0 76px; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-orbit > .ring-orbit-track {
+  border-color: rgb(243 248 255 / 30%);
+  outline: 0;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-node {
+  background: #05080f var(--tour-cover) center / cover no-repeat;
+  box-shadow: 0 0 0 1px rgb(243 248 255 / 34%), 0 0 0 9px #05080f;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-node::before { display: none; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-node > :is(span, b) {
+  position: absolute;
+  left: 50%;
+  width: max-content;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #f3f8ff;
+  text-shadow: none;
+  translate: -50% 0;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-node > span {
+  top: calc(100% + 12px);
+  color: var(--gallery-tour-course-accent);
+  font-size: 13px;
+  line-height: 1.2;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-node > b {
+  top: calc(100% + 29px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: clamp(12px, 1.2vw, 16px);
+}
+
+/* 3. The courses: five bands, five grounds. */
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-grid { display: block; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course,
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course:hover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: clip;
+  border: 0;
+  border-top: 1px solid var(--tour-line);
+  border-radius: 0;
+  background: var(--tour-ground);
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) :is(.gallery-tour-course-visual, .gallery-tour-course-mat) {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-cover {
+  width: min(100%, calc(var(--tour-h) * var(--tour-a, 1.5)));
+  height: auto;
+  max-height: none;
+  margin-inline: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-mat figcaption {
+  padding: 10px var(--tour-gutter) 0;
+  border: 0;
+  color: rgb(243 248 255 / 80%);
+  box-sizing: border-box;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-body {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: 16px;
+  padding: 22px var(--tour-gutter) 36px;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-body > * { grid-column: 1 / -1; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-body > .gallery-tour-course-number {
+  position: static;
+  grid-column: 1;
+  border: 1px solid var(--gallery-tour-course-accent);
+  background: none;
+  box-shadow: none;
+  color: #f3f8ff;
+  letter-spacing: 0.04em;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course h3 {
+  grid-column: 2;
+  margin: 0;
+  font-size: clamp(28px, 2.5vw, 36px);
+  line-height: 1.35;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-description {
+  max-width: 34em;
+  margin-top: 16px;
+  color: rgb(243 248 255 / 88%);
+  font-size: 16px;
+  line-height: 1.95;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-previews {
+  margin-top: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-preview-image {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-preview img { border-radius: 0; box-shadow: none; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-preview-caption { color: rgb(243 248 255 / 82%); }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-observation { margin-top: 12px; padding: 0; border: 0; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-observation summary { font-size: 14px; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-observation p {
+  max-width: 34em;
+  color: rgb(243 248 255 / 86%);
+  font-size: 14px;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-bottom { margin: 0; padding-top: 10px; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-position {
+  border-color: var(--tour-line);
+  color: rgb(243 248 255 / 80%);
+}
+
+/* 4. The lines as ruled lines, then every work. */
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition {
+  max-width: none;
+  margin: 0;
+  padding: clamp(44px, 6vw, 88px) var(--tour-gutter) 0;
+  border-top: 1px solid var(--tour-line);
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition-header {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition h2 { font-size: clamp(28px, 2.5vw, 36px); }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition-lead { color: rgb(243 248 255 / 86%); font-size: 16px; line-height: 1.95; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-plaque-list { gap: 0; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition .quote-scene,
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition .quote-scene[data-open="true"] {
+  border: 0;
+  border-top: 1px solid var(--tour-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition .quote-scene h3 button { padding-inline: 0; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition .quote-words { padding: 0; border: 0; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-plaque-index { background: none; box-shadow: none; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition .quote-fold { background: none; box-shadow: none; color: #f3f8ff; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-leaf:not([hidden]) { padding-inline: 0; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) :is(.quote-leaf figure, .quote-leaf-mat) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-leaf-caption { padding: 0; border: 0; font-size: 16px; }
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tours-main:has(> .gallery-tour-entrance) ~ .gallery-tours-colophon {
+  width: auto;
+  margin-inline: 16px;
+  border-color: rgb(243 248 255 / 16%);
+  box-shadow: none;
+}
+
+@media (min-width: 700px) {
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-entrance { --tour-gutter: 24px; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tours-main:has(> .gallery-tour-entrance) ~ .gallery-tours-colophon { margin-inline: 24px; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-node { background-image: var(--tour-cover-large); }
+}
+
+/* A picture and its words stand side by side, sides alternating. */
+@media (min-width: 761px) {
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course { grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course:nth-child(even) { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course:nth-child(even) > .gallery-tour-course-visual { order: 1; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-cover { margin-inline: 0 auto; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course:nth-child(even) .gallery-tour-course-cover { margin-inline: auto 0; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course:nth-child(even) .gallery-tour-course-mat figcaption { text-align: end; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-mat { padding-bottom: 14px; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-body { padding-block: 28px; }
+}
+
+@media (min-width: 1100px), (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-entrance { --tour-gutter: 58px; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tours-main:has(> .gallery-tour-entrance) ~ .gallery-tours-colophon { margin-inline: 58px; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction {
+    grid-template-columns: minmax(0, 1fr) 26rem;
+    column-gap: 48px;
+    min-height: var(--tour-h);
+    padding: 0 58px 0 0;
+  }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-opening-mat img {
+    width: min(100%, 1280px, calc((var(--tour-h) - 44px) * var(--tour-a, 1.5)));
+    margin-inline: 0 auto;
+  }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-copy { align-self: center; padding: 32px 0; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction h1 { margin-bottom: 26px; font-size: min(8vw, 100px); line-height: 1.16; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-lead { font-size: 17px; }
+}
+
+@media (forced-colors: active) {
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-node { border: 1px solid ButtonText; }
+}

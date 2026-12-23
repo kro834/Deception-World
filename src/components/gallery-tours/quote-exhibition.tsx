@@ -91,7 +91,6 @@ export function QuoteExhibition() {
     >
       <header className="quote-exhibition-header">
         <div className="quote-exhibition-heading">
-          <p className="quote-exhibition-eyebrow">VOICE &amp; PORTRAIT ARCHIVE</p>
           <h2 id="quote-exhibition-title">台詞から見る</h2>
         </div>
         <p className="quote-exhibition-lead">

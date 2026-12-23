@@ -211,6 +211,10 @@ export const GALLERY_TOURS: readonly GalleryTour[] = [
   },
 ];
 
+/** The course whose cover opens the page for someone who has not toured yet. */
+export const FIRST_VISIT_TOUR =
+  GALLERY_TOURS.find((tour) => tour.id === "design-lines") ?? GALLERY_TOURS[0];
+
 const toursById = new Map(GALLERY_TOURS.map((tour) => [tour.id, tour]));
 const artworksById = new Map(GALLERY_ARTWORKS.map((artwork) => [artwork.id, artwork]));
 const coverIds = new Set(GALLERY_TOURS.map((tour) => tour.coverId));
@@ -226,33 +230,27 @@ export function tourCoverPrints(id: string) {
     .map((width) => ({ path: `/gallery/tours/${id}-${width}.webp`, width }));
 }
 
-// Include the mats and page gutters. A cover can occur in both frames: give
-// both copies the larger slot from the start, even when a saved visit replaces
-// the default opening. The course and introduction stack at 760/800px.
+// The opening picture takes the whole window's width in one column and what the
+// text column leaves of it beside the words; a course takes six tenths of it.
+// A cover can occur in both places: give both copies the opening's slot from
+// the start, even when a saved visit replaces the first opening, so that they
+// share one transfer. Neither is ever taller than the window below the bar.
+const ONE_COLUMN = "(max-width: 899px) 100vw, (max-width: 1099px) and (orientation: portrait) 100vw";
+
 export function tourFrameSources(work: GalleryArtwork, openingId: string | undefined) {
   const prints = tourCoverPrints(work.id);
-  if (!prints.length) {
-    // A resumed work that is not a cover only appears in the opening mat.
-    const aspect = work.width / work.height;
-    const single = Math.ceil(460 * aspect) + 2;
-    const double = Math.min(478, Math.ceil(540 * aspect) + 2);
-    return {
-      sizes: `(max-width: 360px) calc(100vw - 88px), (max-width: 600px) min(calc(100vw - 96px), ${single}px), (max-width: 800px) min(calc(100vw - 140px), ${single}px), min(38vw, ${double}px)`,
-      srcSet: work.srcSet,
-    };
-  }
-  const shared = work.id === GALLERY_TOURS[0].coverId || work.id === openingId;
-  const wide = Math.min(568, Math.ceil(540 * work.width / work.height) + 2);
+  const byHeight = `calc((100vh - 76px) * ${(work.width / work.height).toFixed(4)})`;
+  const opening = `${ONE_COLUMN}, min(64vw, 1280px, ${byHeight})`;
+  // A resumed work that is not a cover only appears as the opening.
+  if (!prints.length) return { sizes: opening, srcSet: work.srcSet };
+  const first = work.id === FIRST_VISIT_TOUR.coverId;
+  const shared = work.id === GALLERY_TOURS[0].coverId || work.id === openingId || first;
   const choices = work.srcSet.split(", ");
   choices.splice(-1, 0, ...prints.map(({ path, width }) => `${path} ${width}w`));
+  // The first visit's picture stands 918px wide and more: its whole file.
+  if (first) choices.push(`${work.full} ${work.width}w`);
   return {
-    sizes: [
-      "(max-width: 360px) calc(100vw - 74px)",
-      "(max-width: 640px) calc(100vw - 82px)",
-      "(max-width: 760px) calc(92vw - 52px)",
-      ...(shared ? ["(max-width: 800px) calc(92vw - 118px)"] : []),
-      `min(42vw, ${wide}px)`,
-    ].join(", "),
+    sizes: shared ? opening : `(max-width: 760px) 100vw, min(60vw, ${byHeight})`,
     srcSet: choices.join(", "),
   };
 }

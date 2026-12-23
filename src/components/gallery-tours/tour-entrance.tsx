@@ -1,5 +1,11 @@
 import type { CSSProperties } from "react";
-import { GALLERY_TOURS, getTourArtwork, getTourStopIndex, tourFrameSources } from "./tour-data";
+import {
+  FIRST_VISIT_TOUR,
+  GALLERY_TOURS,
+  getTourArtwork,
+  getTourStopIndex,
+  tourFrameSources,
+} from "./tour-data";
 import type { TourProgress } from "./tour-progress";
 import { QuoteExhibition } from "./quote-exhibition";
 
@@ -10,6 +16,16 @@ function restoreGalleryPrint(image: HTMLImageElement | null) {
     image.removeAttribute("srcset");
   }
 }
+
+// Each band stands on its own picture's edge colour (the outer 4% of the cover,
+// measured with sharp), taken down until the words on it read.
+const TOUR_GROUNDS: Record<string, string> = {
+  starlight: "#2a2230",
+  "rain-motion": "#16181d",
+  "quiet-portraits": "#232a25",
+  boundaries: "#27394a",
+  "design-lines": "#021b31",
+};
 
 type GalleryTourEntranceProps = {
   progress: TourProgress;
@@ -34,7 +50,7 @@ export function GalleryTourEntrance({
         : latest,
     undefined,
   );
-  const openingTour = recentTour ?? GALLERY_TOURS[0];
+  const openingTour = recentTour ?? FIRST_VISIT_TOUR;
   const openingWorkId = recentTour ? progress[recentTour.id].workId : openingTour?.coverId;
   const openingArtwork = openingWorkId ? getTourArtwork(openingWorkId) : undefined;
   const openingIndex = openingTour ? getTourStopIndex(openingTour, openingWorkId) : 0;
@@ -51,14 +67,19 @@ export function GalleryTourEntrance({
         className="gallery-tour-introduction dg-reveal"
         style={
           openingTour
-            ? ({ "--gallery-tour-course-accent": openingTour.accent } as CSSProperties)
+            ? ({
+                "--gallery-tour-course-accent": openingTour.accent,
+                "--tour-ground": TOUR_GROUNDS[openingTour.id],
+              } as CSSProperties)
             : undefined
         }
         aria-labelledby="gallery-tour-heading"
       >
         <div className="gallery-tour-introduction-copy">
           <h1 id="gallery-tour-heading" tabIndex={-1}>
-            光景を、旅する。
+            光景を、
+            <wbr />
+            旅する。
           </h1>
           <p className="gallery-tour-introduction-lead">
             ひとつの光、ひとつの横顔から、次の一枚へ。色や構図でつながる作品を、小さな鑑賞ツアーで巡ります。
@@ -103,7 +124,10 @@ export function GalleryTourEntrance({
           </div>
         </div>
         {openingArtwork && (
-          <figure className="gallery-tour-opening-artwork">
+          <figure
+            className="gallery-tour-opening-artwork"
+            style={{ "--tour-a": openingArtwork.width / openingArtwork.height } as CSSProperties}
+          >
             <i className="gallery-tour-ring-halo ring-halo ring-bounce" aria-hidden="true" />
             <div className="gallery-tour-opening-frame">
               <div className="gallery-tour-opening-mat">
@@ -142,7 +166,11 @@ export function GalleryTourEntrance({
         <div className="gallery-tour-ring">
           <div className="gallery-tour-catalogue-heading">
             <div>
-              <h2 id="gallery-tour-catalogue-heading">いま惹かれる景色から。</h2>
+              <h2 id="gallery-tour-catalogue-heading">
+                いま惹かれる
+                <wbr />
+                景色から。
+              </h2>
             </div>
             <p>気になる光や仕草を入口に、全体を眺めながら一枚ずつ。途中の作品からも巡れます。</p>
           </div>
@@ -152,22 +180,31 @@ export function GalleryTourEntrance({
             style={{ "--ring-n": GALLERY_TOURS.length } as CSSProperties}
           >
             <span className="ring-orbit-track" aria-hidden="true" />
-            {GALLERY_TOURS.map((tour, index) => (
-              <span
-                key={tour.id}
-                className="ring-orbit-item"
-                style={{ "--ring-i": index } as CSSProperties}
-              >
-                <a
-                  href={`#gallery-tour-course-${tour.id}`}
-                  className="gallery-tour-ring-node"
-                  style={{ "--gallery-tour-course-accent": tour.accent } as CSSProperties}
+            {GALLERY_TOURS.map((tour, index) => {
+              const cover = getTourArtwork(tour.coverId);
+              return (
+                <span
+                  key={tour.id}
+                  className="ring-orbit-item"
+                  style={{ "--ring-i": index } as CSSProperties}
                 >
-                  <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  <b>{tour.title}</b>
-                </a>
-              </span>
-            ))}
+                  <a
+                    href={`#gallery-tour-course-${tour.id}`}
+                    className="gallery-tour-ring-node"
+                    style={
+                      {
+                        "--gallery-tour-course-accent": tour.accent,
+                        "--tour-cover": cover && `url("${cover.preview}")`,
+                        "--tour-cover-large": cover && `url("${cover.thumb}")`,
+                      } as CSSProperties
+                    }
+                  >
+                    <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                    <b>{tour.title}</b>
+                  </a>
+                </span>
+              );
+            })}
           </nav>
         </div>
         {storageMessage && (
@@ -201,15 +238,20 @@ export function GalleryTourEntrance({
                 data-tour-id={tour.id}
                 data-has-progress={hasSavedPosition || undefined}
                 key={tour.id}
-                style={{ "--gallery-tour-course-accent": tour.accent } as CSSProperties}
+                style={
+                  {
+                    "--gallery-tour-course-accent": tour.accent,
+                    "--tour-ground": TOUR_GROUNDS[tour.id],
+                  } as CSSProperties
+                }
                 aria-labelledby={`gallery-tour-title-${tour.id}`}
               >
                 <div className="gallery-tour-course-visual">
-                  <span className="gallery-tour-course-number" aria-hidden="true">
-                    {String(tourIndex + 1).padStart(2, "0")}
-                  </span>
                   {artwork && (
-                    <figure className="gallery-tour-course-mat">
+                    <figure
+                      className="gallery-tour-course-mat"
+                      style={{ "--tour-a": artwork.width / artwork.height } as CSSProperties}
+                    >
                       <img
                         className="gallery-tour-course-cover"
                         {...tourFrameSources(artwork, openingWorkId)}
@@ -229,7 +271,9 @@ export function GalleryTourEntrance({
                   )}
                 </div>
                 <div className="gallery-tour-course-body">
-                  <p className="gallery-tour-course-kicker">{tour.kicker}</p>
+                  <span className="gallery-tour-course-number" aria-hidden="true">
+                    {String(tourIndex + 1).padStart(2, "0")}
+                  </span>
                   <h3 id={`gallery-tour-title-${tour.id}`} tabIndex={-1}>
                     {tour.title}
                   </h3>
