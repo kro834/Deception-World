@@ -260,7 +260,24 @@ img[data-build][data-building] {
   border: 0;
 }
 
+/* On a phone the headline and the title end short of the right edge, so Ciel's
+   button (60px, 12px from the edge, 6px of air) rests beside them and not on the
+   print's own title or mid-screen. 9.1 is the longer line in ems. */
+@media (max-width: 559px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-front {
+    margin-top: -45px;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-copy h1 {
+    font-size: calc((100vw - 80px - var(--wall-gutter)) / 9.1 * var(--wall-text));
+  }
+}
+
 @media (max-width: 374px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-identity .anime-work-title > b {
+    font-size: calc(21.4px * var(--wall-text));
+  }
+
   .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage__controls {
     padding-inline: 2px;
   }
