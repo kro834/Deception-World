@@ -211,6 +211,9 @@ export function IllusionculumSaga() {
   // The panel's place on screen before a switch (null when off screen): the
   // layout effect keeps it there, so no switch moves the page.
   const panelAnchor = useRef<number | null>(null);
+  // Chosen on #forms' own selector, under the panel: the selector stays under
+  // the finger instead (one form's words are longer than another's).
+  const tabsAnchor = useRef<number | null>(null);
 
   const selectForm = useCallback((next: IllusionculumFormKey) => {
     const previous = latestForm.current;
@@ -230,13 +233,24 @@ export function IllusionculumSaga() {
     setFormState(next);
     if (motionAllowed()) setEntrance((count) => count + 1);
   }, []);
+  const chooseHere = useCallback(
+    (next: IllusionculumFormKey) => {
+      tabsAnchor.current =
+        next === latestForm.current
+          ? null
+          : (formTabsRef.current?.getBoundingClientRect().top ?? null);
+      selectForm(next);
+    },
+    [selectForm],
+  );
 
   useLayoutEffect(() => {
-    const before = panelAnchor.current;
-    panelAnchor.current = null;
-    const panel = formPanelRef.current;
-    if (before === null || !panel) return;
-    const delta = panel.getBoundingClientRect().top - before;
+    const own = tabsAnchor.current;
+    const before = own ?? panelAnchor.current;
+    const held = own === null ? formPanelRef.current : formTabsRef.current;
+    panelAnchor.current = tabsAnchor.current = null;
+    if (before === null || !held) return;
+    const delta = held.getBoundingClientRect().top - before;
     if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, left: 0, behavior: "instant" });
   }, [form]);
 
@@ -282,7 +296,7 @@ export function IllusionculumSaga() {
     const onSelect = (event: Event) => {
       const index = (event as CustomEvent<{ index?: number }>).detail?.index;
       const next = typeof index === "number" ? ILLUSIONCULUM_FORM_ORDER[index] : undefined;
-      if (next) selectForm(next);
+      if (next) chooseHere(next);
     };
     rail.addEventListener("railselect", onSelect);
     const dispose = initRail(rail);
@@ -290,7 +304,7 @@ export function IllusionculumSaga() {
       rail.removeEventListener("railselect", onSelect);
       dispose?.();
     };
-  }, [selectForm]);
+  }, [chooseHere]);
 
   // A choice made by the other selector moves this rail's lens too.
   useEffect(() => {
@@ -487,18 +501,6 @@ export function IllusionculumSaga() {
           <h2 id="ics-forms-title">形態段階</h2>
         </SagaSectionHeading>
         <div className="rxs-stage-switcher ics-form-switcher rxs-reveal">
-          <FormSlider
-            ref={formTabsRef}
-            className="ics-form-tabs"
-            items={FORM_ITEMS}
-            value={form}
-            onSelect={selectForm}
-            idPrefix="ics-form-tab"
-            panelId="ics-form-panel"
-            ariaLabel="イリュージョンクルムサーガの形態"
-            onTabPointerUp={(event) => releaseControlFocus(event.currentTarget)}
-          />
-
           <div
             ref={formPanelRef}
             id="ics-form-panel"
@@ -559,6 +561,20 @@ export function IllusionculumSaga() {
               <IcLead body={active.body} />
             </div>
           </div>
+
+          {/* Under the picture and its words: the suit-up closes on the same
+              four forms, and the two selectors never share a window. */}
+          <FormSlider
+            ref={formTabsRef}
+            className="ics-form-tabs"
+            items={FORM_ITEMS}
+            value={form}
+            onSelect={chooseHere}
+            idPrefix="ics-form-tab"
+            panelId="ics-form-panel"
+            ariaLabel="イリュージョンクルムサーガの形態"
+            onTabPointerUp={(event) => releaseControlFocus(event.currentTarget)}
+          />
         </div>
       </section>
 

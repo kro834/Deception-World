@@ -2120,6 +2120,8 @@ html[data-world-effects="economy"] .mus-ignition {
 
 #top.rxs-page.mus-page .mus-stage-panel {
   position: relative;
+  /* As /illusionculum-saga's: the page keeps its own place on a change. */
+  overflow-anchor: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:

@@ -3563,6 +3563,9 @@ html[data-family="special"] body #top.ics-page[data-command-special] #forms .rxs
 
 #top.rxs-page.ics-page .ics-form-panel {
   position: relative;
+  /* The page keeps its own place when the form changes; the browser's anchor
+     would follow the burning picture and move the selector under the finger. */
+  overflow-anchor: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:

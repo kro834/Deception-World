@@ -165,6 +165,9 @@ export function MetaUnitasSaga() {
   const stagePanelRef = useRef<HTMLDivElement | null>(null);
   const latestStageRef = useRef<MetaUnitasStageKey>(getMetaUnitasStage());
   const panelAnchor = useRef<number | null>(null);
+  // Chosen on #stages' own selector, under the panel: the selector stays
+  // under the finger instead (one form's words are longer than the other's).
+  const tabsAnchor = useRef<number | null>(null);
 
   const selectStage = useCallback((next: MetaUnitasStageKey, animate = true) => {
     if (latestStageRef.current === next) return;
@@ -188,13 +191,24 @@ export function MetaUnitasSaga() {
     (next: MetaUnitasStageKey) => selectStage(next, false),
     [selectStage],
   );
+  const chooseHere = useCallback(
+    (next: MetaUnitasStageKey) => {
+      tabsAnchor.current =
+        next === latestStageRef.current
+          ? null
+          : (stageTabsRef.current?.getBoundingClientRect().top ?? null);
+      selectStage(next);
+    },
+    [selectStage],
+  );
 
   useLayoutEffect(() => {
-    const before = panelAnchor.current;
-    panelAnchor.current = null;
-    const panel = stagePanelRef.current;
-    if (before === null || !panel) return;
-    const delta = panel.getBoundingClientRect().top - before;
+    const own = tabsAnchor.current;
+    const before = own ?? panelAnchor.current;
+    const held = own === null ? stagePanelRef.current : stageTabsRef.current;
+    panelAnchor.current = tabsAnchor.current = null;
+    if (before === null || !held) return;
+    const delta = held.getBoundingClientRect().top - before;
     if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, left: 0, behavior: "instant" });
   }, [stage]);
 
@@ -240,7 +254,7 @@ export function MetaUnitasSaga() {
     const onSelect = (event: Event) => {
       const index = (event as CustomEvent<{ index?: number }>).detail?.index;
       const next = typeof index === "number" ? META_UNITAS_STAGE_ORDER[index] : undefined;
-      if (next) selectStage(next);
+      if (next) chooseHere(next);
     };
     rail.addEventListener("railselect", onSelect);
     const dispose = initRail(rail);
@@ -248,7 +262,7 @@ export function MetaUnitasSaga() {
       rail.removeEventListener("railselect", onSelect);
       dispose?.();
     };
-  }, [selectStage]);
+  }, [chooseHere]);
   useEffect(() => {
     stageTabsRef.current?.dispatchEvent(new Event("liquidrelayout"));
   }, [stage]);
@@ -386,20 +400,6 @@ export function MetaUnitasSaga() {
           className="mus-stage-switcher rxs-reveal"
           style={{ ["--mus-accent" as string]: FORM_ACCENTS[stage] }}
         >
-          <FormSlider
-            ref={stageTabsRef}
-            className="mus-tabs"
-            items={META_UNITAS_STAGE_ORDER.map((key) => ({
-              key,
-              label: FORM_LABELS[key],
-              accent: FORM_ACCENTS[key],
-            }))}
-            value={stage}
-            onSelect={(key) => selectStage(key)}
-            idPrefix="mus-stage-tab"
-            panelId="mus-stage-panel"
-            ariaLabel="メタ・ウニタスサーガの形態段階"
-          />
           <div
             ref={stagePanelRef}
             id="mus-stage-panel"
@@ -456,6 +456,23 @@ export function MetaUnitasSaga() {
               <Lead body={activeStage.body} />
             </div>
           </div>
+          {/* Under the picture and its words, as /illusionculum-saga's: the
+              suit-up closes on the same two forms, and the two selectors
+              never share a window. */}
+          <FormSlider
+            ref={stageTabsRef}
+            className="mus-tabs"
+            items={META_UNITAS_STAGE_ORDER.map((key) => ({
+              key,
+              label: FORM_LABELS[key],
+              accent: FORM_ACCENTS[key],
+            }))}
+            value={stage}
+            onSelect={chooseHere}
+            idPrefix="mus-stage-tab"
+            panelId="mus-stage-panel"
+            ariaLabel="メタ・ウニタスサーガの形態段階"
+          />
         </div>
       </section>
 
