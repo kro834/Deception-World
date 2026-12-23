@@ -362,6 +362,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
 
       & .gallery-work-hint {
         position: relative;
+        inset: auto;
       }
 
       & .gallery-work-open:focus-visible .gallery-work-frame {
@@ -436,6 +437,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
 
       & .gallery-work-hint {
         position: relative;
+        inset: auto;
       }
 
       & .gallery-work-open:focus-visible .gallery-work-frame {
@@ -510,6 +512,7 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
 
       & .gallery-work-hint {
         position: relative;
+        inset: auto;
       }
 
       & .gallery-work-open:focus-visible .gallery-work-frame {

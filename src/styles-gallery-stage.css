@@ -468,6 +468,9 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
   }
   @media (max-width: 700px) {
     --gutter: 16px;
+    /* One line beside the ring. */
+    & .gallery-brand { align-items: center; }
+    & .gallery-brand::before { grid-row: 1; }
     & .gallery-brand span { display: none; }
     --gallery-wall-width: calc(100% - 24px);
     --gallery-window: calc(100% + 25px);
