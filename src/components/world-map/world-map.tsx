@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type MouseEvent,
+  type SyntheticEvent,
 } from "react";
 import { defaultStringifySearch, useRouter } from "@tanstack/react-router";
 import { watchMapHistory, type MapView } from "./world-map-history";
@@ -22,6 +23,7 @@ import {
   sceneOf,
   type MapGroup,
 } from "./world-map-layout";
+import { FACES } from "./world-map-faces";
 import { flyToCentre, landMap, stillMap, turnDial, type MapScene } from "./world-map-motion";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
@@ -205,11 +207,20 @@ function discImage(node: MapNode) {
   return art.startsWith("/archive-media/thumbs/") ? { src: art } : recordImage(art, "row");
 }
 
-/** An SVG image takes one file: the one the lists load for the same record. */
-function discFile(node: MapNode) {
+/** An SVG image takes one file: the one the lists load for the same record, or
+ * the first one at least `width` pixels wide. */
+function discFile(node: MapNode, width = 0) {
   const image = discImage(node);
-  return image && "srcSet" in image ? image.srcSet?.split(/[\s,]/)[0] || image.src : image?.src;
+  if (!image || !("srcSet" in image) || !image.srcSet) return image?.src;
+  const steps = image.srcSet.split(",").map((step) => step.trim().split(" "));
+  return (steps.find(([, w]) => !w || parseInt(w) >= width) ?? steps[steps.length - 1])[0];
 }
+
+const hideImage = (event: SyntheticEvent<SVGImageElement>) => {
+  event.currentTarget.style.display = "none";
+};
+/** The id of the pattern a person's face fills their disc from. */
+const faceId = (id: string) => `wm-face-${id.replace(":", "-")}`;
 
 /** A connection's tone, by its kind of link. */
 const LINK_TONE: Record<string, string> = {
@@ -274,6 +285,12 @@ const KIND_LIGHT: Record<MapKind, string> = {
   event: "#8ec5ff",
   chapter: "#e6cfa4",
 };
+
+/** A ring round the hub, open at its foot where the name stands. */
+function openRing(r: number, foot: number) {
+  const x = Math.sqrt(r ** 2 - foot ** 2).toFixed(2);
+  return `M-${x} ${foot}A${r} ${r} 0 1 1 ${x} ${foot}`;
+}
 
 function hexPoints(radius: number): string {
   return Array.from({ length: 6 }, (_, idx) => {
@@ -899,6 +916,7 @@ export function WorldMap({
       ?.classList.toggle("is-lit", on);
   const light = KIND_LIGHT[selected.kind];
   const hub = layout.points[0];
+  const spokeReach = layout.orbit?.rx ?? size.width * 0.4;
   const isFiltering = Boolean(q.trim()) || kind !== "all";
   const visibleEras = useMemo(
     () => (isTimeline ? filterMapTimelineEras(q, kind, results) : []),
@@ -1408,11 +1426,37 @@ export function WorldMap({
                   <clipPath id="wm-portrait" clipPathUnits="objectBoundingBox">
                     <circle cx=".5" cy=".5" r=".5" />
                   </clipPath>
-                  <radialGradient id="wm-core">
-                    <stop offset="0%" stopColor={light} stopOpacity=".3" />
-                    <stop offset="48%" stopColor={light} stopOpacity=".08" />
-                    <stop offset="100%" stopColor={light} stopOpacity="0" />
-                  </radialGradient>
+                  {/* A person's disc shows the face, not the whole figure. The
+                      hub's larger file lies over the one already on the page. */}
+                  {points.map((p, i) => {
+                    const face = FACES[p.id];
+                    if (!face || (i > 0 && !pictured)) return null;
+                    const [left, top, side, height] = face;
+                    const files = new Set([discFile(p), i ? undefined : discFile(p, 640)]);
+                    return (
+                      <pattern
+                        key={p.id}
+                        id={faceId(p.id)}
+                        width="1"
+                        height="1"
+                        viewBox={`${left} ${top} ${side} ${side}`}
+                      >
+                        {[...files].map(
+                          (file) =>
+                            file && (
+                              <image
+                                key={file}
+                                href={file}
+                                width="100"
+                                height={height}
+                                preserveAspectRatio="none"
+                                onError={hideImage}
+                              />
+                            ),
+                        )}
+                      </pattern>
+                    );
+                  })}
                   {/* Each spoke starts in the hub's light and ends in its kind's. */}
                   {(Object.entries(KIND_LIGHT) as [MapKind, string][]).map(([k, colour]) => (
                     <radialGradient
@@ -1421,19 +1465,17 @@ export function WorldMap({
                       gradientUnits="userSpaceOnUse"
                       cx="0"
                       cy="0"
-                      r={layout.orbit?.rx ?? size.width * 0.4}
+                      r={spokeReach}
                     >
-                      <stop offset="22%" stopColor={light} stopOpacity=".95" />
+                      <stop offset={hub.r / spokeReach} stopColor={light} stopOpacity=".95" />
                       <stop offset="100%" stopColor={colour} stopOpacity=".62" />
                     </radialGradient>
                   ))}
                 </defs>
                 <g ref={plot} transform={viewTransform}>
                   <g className="wm-astrolabe" aria-hidden="true">
-                    <circle r={hub.r * 3.4} fill="url(#wm-core)" />
-                    <circle r={hub.r * 3.1} className="wm-hub-ring is-outer" />
-                    <circle r={hub.r * 2.05} className="wm-hub-ring" />
-                    <circle r={hub.r + 8} className="wm-rangefinder-ring" />
+                    <circle r={hub.r + 5} className="wm-hub-ring" />
+                    <path d={openRing(hub.r + 16, hub.r + 9)} className="wm-rangefinder-ring" />
                     {layout.orbit && (
                       <ellipse {...layout.orbit} className="wm-orbit" />
                     )}
@@ -1493,7 +1535,9 @@ export function WorldMap({
 
                   {points.map((p, i) => {
                     const { label } = p;
-                    const art = i === 0 || pictured ? discFile(p) : undefined;
+                    const shown = i === 0 || pictured;
+                    const face = shown && FACES[p.id];
+                    const art = shown && !face ? discFile(p) : undefined;
                     const row = !compact && i > 0;
                     const reach = p.r + 8 + label.width;
                     return (
@@ -1551,6 +1595,15 @@ export function WorldMap({
                         )}
                         <circle className="wm-node-disc" r={p.r} />
                         {!p.no && renderNodeGlyph(p.kind, p.r)}
+                        {face && (
+                          <circle
+                            className="wm-node-art"
+                            aria-hidden="true"
+                            pointerEvents="none"
+                            r={p.r - 1.5}
+                            fill={`url(#${faceId(p.id)})`}
+                          />
+                        )}
                         {art && (
                           <image
                             key={art}
@@ -1564,9 +1617,7 @@ export function WorldMap({
                             height={p.r * 2 - 3}
                             preserveAspectRatio="xMidYMin slice"
                             clipPath="url(#wm-portrait)"
-                            onError={(event) => {
-                              event.currentTarget.style.display = "none";
-                            }}
+                            onError={hideImage}
                           />
                         )}
                         <text

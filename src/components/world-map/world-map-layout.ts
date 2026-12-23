@@ -251,8 +251,8 @@ function wingLayout(nodes: readonly MapNode[], { width, height }: GraphSize) {
   const font = fixed(Math.max(12.25, Math.min(15, 12.25 + (row - 34) / 10)));
   const leading = fixed(font * 1.42);
   const openings = row < 47 ? 1 : row < 70 ? 2 : 3;
-  const hubR = 36;
-  const hubFont = 17;
+  const hubR = 66;
+  const hubFont = 20;
   const hubLines = balancedLabel(selected.title, 11);
   const hubHalf = Math.max(hubR, (Math.max(...hubLines.map(labelMeasure)) * hubFont) / 2);
 
@@ -291,7 +291,7 @@ function wingLayout(nodes: readonly MapNode[], { width, height }: GraphSize) {
         y: hubR + 9 + hubFont * 0.86,
         anchor: "middle",
         lines: hubLines,
-        leading: 21,
+        leading: 25,
         width: hubHalf * 2,
       },
     },
@@ -338,7 +338,7 @@ function wingLayout(nodes: readonly MapNode[], { width, height }: GraphSize) {
           row: pitch,
           no: scene?.no,
           opacity: 1,
-          edge: spoke(side * x, at, rx * side),
+          edge: spoke(side * x, at, side * rx, (hubR * 0.74 * at) / (height / 2), hubR),
           label: {
             x: side * gap,
             y: fixed(font * 0.36 - ((lines.length - 1) * leading) / 2),
@@ -373,9 +373,10 @@ function wingLayout(nodes: readonly MapNode[], { width, height }: GraphSize) {
   };
 }
 
-/** Leave the hub level, then fan out to the row. */
-const spoke = (x: number, y: number, reach: number) =>
-  `M0 0C${fixed(reach * 0.9)} 0 ${fixed(x - reach * 0.3)} ${fixed(y)} ${fixed(x)} ${fixed(y)}`;
+/** Leave the hub's rim level, each row's spoke at its own height, then fan out
+ * to the row. */
+const spoke = (x: number, y: number, reach: number, from: number, hubR: number) =>
+  `M${fixed(Math.sign(reach) * Math.sqrt(hubR ** 2 - from ** 2))} ${fixed(from)}C${fixed(reach * 0.9)} ${fixed(from)} ${fixed(x - reach * 0.3)} ${fixed(y)} ${fixed(x)} ${fixed(y)}`;
 
 /* ---------- The phone: a dial around the hub ----------
    Seven records (five on a short screen) stand on a horseshoe that is open at
@@ -398,8 +399,10 @@ function dialOf(count: number, size: GraphSize) {
   const { width, height } = size;
   const short = height < SHORT;
   const r = height >= 520 ? 28 : count <= 4 && !short ? 25 : height < 400 ? 20 : 23;
-  const hubR = short ? 25 : height < 400 ? 28 : height < 520 ? 33 : 40;
   const labelWidth = Math.max(92, Math.min(132, width * 0.3));
+  // The names beside the hub end this far from the middle.
+  const clear = width / 2 - labelWidth - 2;
+  const hubR = fixed(Math.min(short ? 36 : height < 400 ? 42 : 66, clear * 0.78));
   // Room for three lines above or below a disc.
   const words = DIAL_LINE * 3 + 14;
   const cx = width / 2 - labelWidth / 2 - 2;

@@ -812,23 +812,18 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   pointer-events: none;
 }
 
-.wm-rangefinder-ring {
-  fill: none;
-  stroke: rgb(240 207 134 / 46%);
-  stroke-width: 1.1;
-  stroke-dasharray: 6 4 1.5 4;
-}
-
-/* The astrolabe's rings stand around the hub, wherever the hub stands. */
+/* The gold ring marks the chosen record. */
 .wm-hub-ring {
   fill: none;
-  stroke: rgb(164 226 243 / 13%);
-  stroke-width: 7;
+  stroke: #f0cf86;
+  stroke-width: 2;
 }
 
-.wm-hub-ring.is-outer {
-  stroke: rgb(240 207 134 / 8%);
-  stroke-width: 11;
+.wm-rangefinder-ring {
+  fill: none;
+  stroke: rgb(243 248 255 / 26%);
+  stroke-width: 1;
+  stroke-dasharray: 1 6;
 }
 
 .wm-orbit {
@@ -953,8 +948,8 @@ html body .wm-page .wm-node[data-press][data-press] {
 }
 
 .wm-node.is-selected circle.wm-node-disc {
-  fill: rgb(14 38 58 / 95%);
-  stroke-width: 3;
+  fill: #0b1626;
+  stroke-width: 1;
 }
 
 @media (hover: hover) and (pointer: fine) {

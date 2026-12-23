@@ -19,7 +19,9 @@ const neighborsOf = (node) => {
 };
 // The canvases of 320, 390 and 430 phones, sideways phones, iPads and desktops.
 const PHONES = [[286, 360], [356, 422], [396, 460], [334, 310], [504, 310], [426, 491], [478, 560]];
-const DESKTOPS = [[660, 540], [760, 560], [912, 558], [1000, 700], [1100, 600]];
+const DESKTOPS = [
+  [660, 540], [760, 560], [772, 600], [788, 588], [912, 558], [984, 668], [1000, 700], [1100, 600],
+];
 
 /** Every centre the graph can take, at every place its dial can rest. */
 function* graphs(sizes) {
