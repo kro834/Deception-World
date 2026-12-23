@@ -1807,6 +1807,7 @@ export function GalleryPage() {
         >
           <header className="gallery-screening-heading">
             <div className="gallery-intro-copy">
+              <p className="gallery-horizon-title" aria-hidden="true">DECEPTION WORLD</p>
               <h1 id="gallery-title" tabIndex={-1} data-skip-native-target="">
                 <span className="gallery-title-opening">光と影の、</span>
                 <span>展示室。</span>
@@ -1964,7 +1965,7 @@ export function GalleryPage() {
                   aria-label={`${numberFor(print)}を拡大して鑑賞`}
                 >
                   {image}
-                  <span className="gallery-print-corners" aria-hidden="true" />
+                  <span className="gallery-print-index" aria-hidden="true">{numberFor(print)} / {allArtworks.length}</span>
                   <span className="gallery-feature-zoom" aria-hidden="true">
                     <UiVectorIcon kind="zoom" size={22} />
                   </span>

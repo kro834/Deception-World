@@ -154,3 +154,58 @@ test("the two supplied full figures keep their painted helmet, neck and hardware
     }
   }
 });
+
+test("MAX and ULTRA preserve dark painted details and transparent ribbon gaps on light stages", async () => {
+  // Coordinates are native registered artwork coordinates, not viewport pixels.
+  // Per-form anchors are on visually inspected interior paint (away from edges).
+  // In particular, they are near-black; a black composite alone cannot detect
+  // erasing these samples. Retain explicit exterior and enclosed-gap checks.
+  const darkPaint = {
+    max: [[536, 384], [431, 715], [596, 734], [296, 412], [724, 411]],
+    ultra: [[497, 394], [474, 702], [552, 700], [292, 400], [734, 402]],
+  };
+  const gapCenters = [[245, 840], [777, 840], [512, 1060]];
+  for (const [form, path] of Object.entries(PRISM_FORMS)) {
+    const { data, info } = await sharp(resource(path)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height, info.channels], [1024, 1475, 4]);
+    const source = fileURLToPath(new URL(`../design/rexonance-portraits-20261221/${form}-standing.webp`, import.meta.url));
+    const original = await sharp(source).extract({ left: 0, top: form === "max" ? 6 : 8, width: 1024, height: 1475 })
+      .ensureAlpha().raw().toBuffer();
+    const index = (x, y) => 4 * (y * info.width + x);
+    const light = (c, alpha) => (c * alpha + 232 * (255 - alpha)) / 255;
+    const check = (rgba) => {
+      for (const [x, y] of darkPaint[form]) {
+        const n = index(x, y);
+        assert.equal(rgba[n + 3], 255, `${form} dark paint lost at ${x},${y}`);
+        for (let c = 0; c < 3; c++) {
+          assert.ok(Math.abs(light(rgba[n + c], rgba[n + 3]) - original[n + c]) <= 10,
+            `${form} dark paint changed on light background at ${x},${y}`);
+        }
+      }
+      for (const [x, y] of gapCenters) {
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const n = index(x + dx, y + dy);
+          assert.equal(rgba[n + 3], 0, `${form} ribbon/leg gap closed at ${x + dx},${y + dy}`);
+        }
+      }
+    };
+    check(data);
+    // Negative controls: these are small, intentional mutations of a copy,
+    // not asset changes. Each mutation is invisible to the old <=10 black
+    // composite threshold at its modified pixel.
+    for (const [x, y] of darkPaint[form]) {
+      const n = index(x, y);
+      assert.ok(Math.max(...original.subarray(n, n + 3)) <= 10);
+      const erased = Buffer.from(data);
+      erased[n + 3] = 0;
+      assert.throws(() => check(erased), /dark paint lost/);
+    }
+    for (const [x, y] of gapCenters) {
+      const n = index(x, y);
+      assert.ok(Math.max(...original.subarray(n, n + 3)) <= 10);
+      const filled = Buffer.from(data);
+      filled.set([0, 0, 0, 255], n);
+      assert.throws(() => check(filled), /gap closed/);
+    }
+  }
+});

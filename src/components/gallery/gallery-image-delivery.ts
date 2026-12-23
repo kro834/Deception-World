@@ -65,11 +65,10 @@ export function galleryStageSizes(width: number, height: number) {
   // Also serialized by gallery-hero-preload.ts. Keep this self-contained so
   // the parser and the adopted image use exactly the same request.
   const ratio = width / height;
-  const heightLimit = `${(76 * ratio).toFixed(3)}svh, ${(820 * ratio).toFixed(3)}px`;
+  const heightLimit = `${(76 * ratio).toFixed(3)}svh, ${(626 * ratio).toFixed(3)}px`;
   return [
-    `(max-width: 700px) min(calc(100vw - 20px), ${heightLimit})`,
-    `(max-width: 1100px) min(calc(78vw - 24.96px), ${heightLimit})`,
-    `min(calc(53vw - 16.96px), ${heightLimit})`,
+    `(max-width: 700px) min(calc(100vw - 40px), ${heightLimit})`,
+    `min(704px, calc(100vw - 56px), ${heightLimit})`,
   ].join(", ");
 }
 
