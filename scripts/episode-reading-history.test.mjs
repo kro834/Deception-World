@@ -30,6 +30,30 @@ test("retention is bounded and revisiting an entry refreshes its place", () => {
   assert.ok(history.read("03", "c"));
 });
 
+test("a gallery that opens past its first still remembers every other choice, the first included", () => {
+  const history = createEpisodeReadingHistory();
+  history.save("01", "a", { ...empty, galleryIndex: 2, galleryStart: 2 });
+  assert.equal(history.read("01", "a"), undefined, "the still it opened on is no choice");
+  // Leaving a restored visit again keeps it: the place it opens on by itself has not moved.
+  for (let visit = 0; visit < 2; visit += 1) {
+    history.save("01", "a", { ...empty, galleryIndex: 0, galleryStart: 2 });
+    assert.equal(history.read("01", "a").galleryIndex, 0);
+  }
+
+  const data = readFileSync(
+    new URL("../src/components/world/episode-pages-data.ts", import.meta.url),
+    "utf8",
+  );
+  const starts = [
+    ...data.matchAll(
+      /\n {4}key: \{\n {6}src: "([^"]+)"[\s\S]*?\n {4}stills: \[\n([\s\S]*?)\n {4}\],\n(?: {4}\/\/[^\n]*\n)* {4}galleryStart: \{ wide: "([^"]+)", upright: "([^"]+)" \},/g,
+    ),
+  ];
+  assert.equal(starts.length, 7);
+  for (const [, key, stills, ...names] of starts)
+    for (const name of names) assert.match(stills, new RegExp(`src: "/episodes/\\d\\d/${name}\\.webp"`), key);
+});
+
 function episodeArrival({
   folded = false,
   focus = false,

@@ -69,6 +69,16 @@ function EpisodeTitle({ page }: { page: EpisodePageData }) {
   return <span lang={page.titleLang}>{page.title}</span>;
 }
 
+/** Where a gallery opens by itself, for a wide window and for an upright one. */
+function galleryStart({ stills = [], galleryStart: names }: EpisodePageData) {
+  const place = (name?: string) =>
+    Math.max(0, stills.findIndex(({ src }) => src.endsWith(`/${name}.webp`)));
+  return { wide: place(names?.wide), upright: place(names?.upright) };
+}
+
+// A discussion link that names one of the gallery's stills brings that still.
+const STILL_HASH = /^#discussion-(?:picture-|ep\d+-still-)/;
+
 /**
  * Switch stills through thumbnail tabs, the arrow keys, or the side buttons.
  * `showLabel={false}` prints no caption text under the picture: the labels stay
@@ -80,16 +90,33 @@ function GlimpseSwitcher({
   fullFrame = false,
   showLabel = true,
   discussionEnabled = false,
-  initialIndex = 0,
+  initialIndex,
+  start,
 }: {
   glimpses: readonly EpisodeGlimpse[];
   label: string;
   fullFrame?: boolean;
   showLabel?: boolean;
   discussionEnabled?: boolean;
+  /** The still a returning reader left here. */
   initialIndex?: number;
+  /** The still a new reader finds, by the window; the first if left out. */
+  start?: { wide: number; upright: number };
 }) {
-  const [index, setIndex] = useState(() => glimpses[initialIndex] ? initialIndex : 0);
+  const [index, setIndex] = useState(() =>
+    initialIndex !== undefined && glimpses[initialIndex] ? initialIndex : (start?.wide ?? 0),
+  );
+  const rootRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!start || !rootRef.current) return;
+    // The server cannot see the window and sends the wide one's still. The
+    // place is kept as it was on arrival (a tablet turns): a leaving reader's
+    // still is compared with it (EpisodePage, episodeReadingHistory.save).
+    const first = window.matchMedia("(max-width: 899px)").matches ? start.upright : start.wide;
+    rootRef.current.dataset.start = String(first);
+    if (initialIndex === undefined && !STILL_HASH.test(window.location.hash)) setIndex(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival: a later run would undo the reader's choice.
+  }, []);
   const baseId = useId();
   const stripRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -197,7 +224,7 @@ function GlimpseSwitcher({
   };
 
   return (
-    <div className="ep-glimpse">
+    <div className="ep-glimpse" ref={rootRef}>
       {showTabs ? (
         <div
           ref={stripRef}
@@ -521,6 +548,7 @@ export function EpisodePage({ no }: { no: string }) {
     episodeReadingHistory.save(no, fromLocation.state.__TSR_key, {
       storyOpen: root.querySelector<HTMLDetailsElement>(".ep-story-more")?.open === true,
       galleryIndex: currentStill("ep-gallery"),
+      galleryStart: Number(root.querySelector<HTMLElement>("#ep-gallery .ep-glimpse")?.dataset.start ?? 0),
       previewIndex: currentStill("ep-next"),
       ...(openReferences.length ? { openReferences } : {}),
       ...(sceneIndexOpen ? { sceneIndexOpen } : {}),
@@ -754,6 +782,7 @@ export function EpisodePage({ no }: { no: string }) {
             key={page.no}
             glimpses={page.stills}
             initialIndex={saved?.galleryIndex}
+            start={galleryStart(page)}
             label={`EP.${page.no}の画像集`}
             fullFrame
             showLabel={false}

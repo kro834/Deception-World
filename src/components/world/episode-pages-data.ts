@@ -36,6 +36,9 @@ export type EpisodePageRecord = {
   tone: string;
   key: EpisodeArt;
   stills?: readonly EpisodeGlimpse[];
+  /** The still the gallery opens on, by file name: the one that fills the
+      window best (wide: 900px and wider), never the key art again. */
+  galleryStart?: { wide: string; upright: string };
   /** The forms and characters the World's pickup shows for this episode. */
   cast: readonly EpisodeGlimpse[];
 };
@@ -88,6 +91,7 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
         height: 1535,
       },
     ],
+    galleryStart: { wide: "still-02", upright: "still-03" },
     cast: [
       {
         label: "リームー/仮面ライダーフリート",
@@ -161,6 +165,7 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
         height: 1086,
       },
     ],
+    galleryStart: { wide: "still-03", upright: "still-02" },
     cast: [
       {
         label: "仮面ライダーレルムレジェンズ",
@@ -235,6 +240,7 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
         height: 1402,
       },
     ],
+    galleryStart: { wide: "still-01", upright: "still-01" },
     cast: [
       {
         label: "仮面ライダールーラー",
@@ -299,6 +305,7 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
         height: 1448,
       },
     ],
+    galleryStart: { wide: "still-01", upright: "still-01" },
     cast: [
       {
         label: "仮面ライダーファルス",
@@ -417,6 +424,7 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
         height: 1536,
       },
     ],
+    galleryStart: { wide: "still-02", upright: "still-04" },
     cast: [
       {
         label: "ヴァルグ",
@@ -499,6 +507,9 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
         height: 1312,
       },
     ],
+    // Upright, still-06 would fill more of a phone; verify-episode-reading holds
+    // this gallery to its first still there.
+    galleryStart: { wide: "still-05", upright: "still-01" },
     cast: [
       {
         label: "仮面ライダーレクソナンスサーガ",
@@ -553,6 +564,7 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
         height: 1024,
       },
     ],
+    galleryStart: { wide: "still-03", upright: "still-01" },
     cast: [
       {
         label: "リュシアン・ヴァレール/仮面ライダーサイファー",
