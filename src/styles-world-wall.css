@@ -1374,9 +1374,11 @@ img[data-build][data-building] {
 }
 
 @media (max-width: 659px) {
-  /* The ring's outer faces reach past its own box. */
+  /* The turn's handle stands 20px clear of the window's edge. Any wider and it
+     lies over the middle of the left faces, where a tap should open them; any
+     narrower and the words in the ring touch the frames. */
   .mirage-edition:is(*, #w#w#w#w#w#w) #manager-archive .manager-archive-panel.is-managers {
-    margin-inline: 14px;
+    margin-inline: 22px;
   }
 
   .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-tabs.liquid-swipe-tabs > button > span {
