@@ -1286,6 +1286,23 @@ const P14Comparator = memo(function P14Comparator({
   );
 });
 
+/** The owner's standing art as a chapter's own ground: the file the suit-up
+ * and the end already use, so no chapter asks for another. */
+function RexonanceArmour({ className }: { className: string }) {
+  return (
+    <img
+      className={className}
+      src={REXONANCE_PRISM_FIGURE}
+      alt=""
+      aria-hidden="true"
+      width={1024}
+      height={1475}
+      loading="lazy"
+      decoding="async"
+    />
+  );
+}
+
 // Keep performance selection updates inside their own chapter.
 const RexonancePerformance = memo(function RexonancePerformance() {
   const [performanceBaseline, setPerformanceBaseline] = useState<PerformanceBaseline>("extreme");
@@ -1305,8 +1322,9 @@ const RexonancePerformance = memo(function RexonancePerformance() {
       : line;
   return (
     <section id="performance" className="rxs-section rxc rxc-power" data-ring-chain="off">
-      {/* CHAPTERS (2026-12-23): the two figures are the story and hold the
-          screen; the catalogue is one table beneath them, the evidence. */}
+      {/* CHAPTERS (2026-12-23): the two figures are the story: they stand on
+          one armour, two screens tall. The catalogue under them is the
+          evidence, on the armour's own lacquer. */}
       <header className="rxc-head">
         <h2>
           これで、
@@ -1326,6 +1344,7 @@ const RexonancePerformance = memo(function RexonancePerformance() {
           </span>
         </p>
       </header>
+      <RexonanceArmour className="rxc-armour" />
 
       <div className="rxc-figures">
         <figure className="rxc-figure is-reaction">
@@ -1475,12 +1494,12 @@ const RexonancePerformance = memo(function RexonancePerformance() {
             <small>{activePerformanceBaseline.processing.verdict}</small>
           </p>
         </section>
+        <p className="rxc-note">
+          <small>
+            主表示は選択した形態を100%としたレクソナンスの性能比です。「+」は100%を超えた増加分を示します。走力は100m所要時間の逆数から速度性能を換算し、所要時間の短縮率を補足表示しています。「est.」は推定値を示し、演算はYOPSとTOPSを別指標として比較しています。各値は最大出力ではなく標準運用値であり、マックス／ウルトラの定量上限を示すものではありません。
+          </small>
+        </p>
       </div>
-      <p className="rxc-note">
-        <small>
-          主表示は選択した形態を100%としたレクソナンスの性能比です。「+」は100%を超えた増加分を示します。走力は100m所要時間の逆数から速度性能を換算し、所要時間の短縮率を補足表示しています。「est.」は推定値を示し、演算はYOPSとTOPSを別指標として比較しています。各値は最大出力ではなく標準運用値であり、マックス／ウルトラの定量上限を示すものではありません。
-        </small>
-      </p>
     </section>
   );
 });
@@ -2359,7 +2378,9 @@ export function RexonanceSaga() {
               </h2>
             </header>
 
-            {/* Three system layers converge on Yuma's self-resonance. */}
+            {/* Three system layers converge on Yuma's self-resonance: the rings
+                close round the armour's own core. */}
+            <RexonanceArmour className="rxc-heart" />
             <div className="rzn-trinity" aria-hidden="true">
               {CORE_SYSTEMS.map((system) => (
                 <span key={system.number} className="rzn-tri">
@@ -2427,16 +2448,7 @@ export function RexonanceSaga() {
           <footer className="rxc-end" data-ring-chain="off" role="contentinfo">
             {/* The suit, finished, stands behind the last line: the owner's
                 standing art, which the suit-up above has already loaded. */}
-            <img
-              className="rxc-end-figure"
-              src={REXONANCE_PRISM_FIGURE}
-              alt=""
-              aria-hidden="true"
-              width={1024}
-              height={1475}
-              loading="lazy"
-              decoding="async"
-            />
+            <RexonanceArmour className="rxc-end-figure" />
             {/* Back to this page's own top (the floating button's top is the
                 World's; sweep 2, F92): first in the end card, so its closing
                 row still ends on the way home. */}

@@ -83,6 +83,8 @@ function harness(config) {
   let memoCalls = 0;
   const context = {
     React,
+    // The chapter's own picture (rexonance-saga.tsx): decorative, no text.
+    RexonanceArmour: () => null,
     memo: (component) => {
       memoCalls++;
       return component;
@@ -189,8 +191,14 @@ for (const config of cases) {
       assert.equal(root.props.id, "performance");
       assert.equal(root.props.className, config.names.chapter);
       assert.deepEqual(
-        React.Children.toArray(root.props.children).map((node) => node.type),
-        ["header", "div", "div", "p"],
+        React.Children.toArray(root.props.children).map((node) =>
+          typeof node.type === "string" ? node.type : "picture",
+        ),
+        // Rexonance: the armour stands behind the chapter, and the figures'
+        // note closes the evidence it explains (2026-12-23).
+        config.file === "rexonance-saga"
+          ? ["header", "picture", "div", "div"]
+          : ["header", "div", "div", "p"],
       );
       assert.equal(selectedBaseline(root, config), value);
       const metrics = byClass(root, config.names.metrics);
