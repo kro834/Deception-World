@@ -1375,6 +1375,23 @@ img[data-build][data-building] {
   }
 }
 
+/* Held sideways, a phone's island lies over the left edge. The pictures run on
+   under it; the name on the leftmost of each row begins beside it. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) .ws-map.ws-map > li:nth-child(3n + 1) .ws-map-label,
+  .mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors.ws-doors.ws-doors > a:nth-child(3n + 1) > span {
+    padding-inline-start: max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card:nth-child(3n + 1) > span {
+    padding-inline-start: max(10px, env(safe-area-inset-left, 0px));
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-scene:first-child > span {
+    padding-inline-start: max(14px, env(safe-area-inset-left, 0px));
+  }
+}
+
 @media (orientation: portrait) {
   .mirage-edition:is(*, #w#w#w#w#w#w) > .finale-section {
     height: auto;
