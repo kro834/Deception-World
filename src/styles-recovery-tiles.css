@@ -1,313 +1,184 @@
-/* Astronomical Obsidian × Champagne Gold — Unified 18px Glass Recovery Tiles */
+/* The ways on from a lost record: three doors (2026-12-24).
 
-.app-not-found.app-not-found:has(> .recovery-tiles) {
-  /* Give the recovery strip its own auto row. Sharing the bottom 1fr
-     spacer would make the top spacer grow to the strip's height too. */
-  grid-template-rows:
-    minmax(24px, 1fr) [plate-start] var(--lr-pad-y) [slot-start] auto [slot-end head-start] auto
-    auto [head-end] auto auto auto auto var(--lr-pad-y) [plate-end] auto [recovery-end]
-    minmax(24px, 1fr);
-}
+   Each is one uncovered upright (3:4) with its name above it, on the page's
+   ground. The page gives them their place and `--door`, the width of one; they
+   stand on the place's lower edge, a picture is never drawn higher than whole,
+   and it gives way when the window is low. Beside a text column they keep its
+   gutter; across a phone or an upright tablet they touch both edges and each
+   other. */
 
-.app-not-found.app-not-found > .recovery-tiles {
-  grid-column: 2 / -2;
-  grid-row: plate-end;
+.recovery-tiles.recovery-tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(10px, 2vw, 18px);
-  width: min(100%, 940px);
-  margin: 28px auto 20px;
+  grid-template-columns: repeat(3, minmax(0, var(--door, 1fr)));
+  grid-template-rows: auto auto minmax(0, calc(var(--door, 33vw) * 4 / 3));
+  align-content: end;
+  gap: 0 3px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
 }
 
 .recovery-tiles.recovery-tiles > a {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  justify-content: stretch;
+  justify-self: stretch;
+  align-items: start;
+  gap: 0;
   min-width: 0;
-  min-height: 140px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: 16px 18px;
-  border: 1px solid rgb(164 226 243 / 36%);
-  border-radius: 18px;
-  color: #fdfaf2;
-  background:
-    radial-gradient(ellipse 86% 64% at 50% 0%, rgb(164 226 243 / 24%), transparent 68%),
-    radial-gradient(ellipse 76% 52% at 50% 100%, rgb(240 207 134 / 16%), transparent 72%),
-    linear-gradient(164deg, #111d2f 0%, #07101d 58%, #0c1728 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 253 246 / 30%),
-    inset 0 -1px 0 rgb(240 207 134 / 24%),
-    0 18px 36px -14px rgb(0 0 0 / 84%);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #f3f8ff;
+  font-family: "Noto Sans JP", sans-serif;
+  letter-spacing: 0;
+  text-align: start;
   text-decoration: none;
 }
 
-.recovery-tiles.recovery-tiles > a[data-recent="true"] {
-  border-color: rgb(240 207 134 / 76%);
-  background:
-    radial-gradient(ellipse 88% 64% at 50% 0%, rgb(240 207 134 / 30%), transparent 68%),
-    radial-gradient(ellipse 74% 52% at 50% 100%, rgb(164 226 243 / 18%), transparent 72%),
-    linear-gradient(164deg, #241e14 0%, #0d1624 58%, #161d29 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 250 232 / 42%),
-    inset 0 -1px 0 rgb(164 226 243 / 26%),
-    0 20px 40px -14px rgb(0 0 0 / 86%),
-    0 0 28px -8px rgb(240 207 134 / 36%);
-}
-
-.recovery-tiles > a > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 22%;
-  opacity: 0.64;
-  z-index: -2;
-}
-
-/* Deep obsidian velvet vignette for crisp typographic legibility over art. */
-.recovery-tiles > a::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background:
-    radial-gradient(ellipse 90% 52% at 50% 14%, rgb(164 226 243 / 14%), transparent 68%),
-    linear-gradient(
-      180deg,
-      rgb(6 12 22 / 14%) 0%,
-      rgb(6 12 22 / 34%) 38%,
-      rgb(6 12 22 / 86%) 70%,
-      rgb(5 10 19 / 96%) 100%
-    );
-  z-index: -1;
-  pointer-events: none;
-}
-
-.recovery-tiles > a[data-recent="true"]::before {
-  background:
-    radial-gradient(ellipse 90% 54% at 50% 16%, rgb(240 207 134 / 22%), transparent 68%),
-    linear-gradient(
-      180deg,
-      rgb(18 15 10 / 12%) 0%,
-      rgb(12 16 24 / 34%) 38%,
-      rgb(10 15 24 / 86%) 70%,
-      rgb(6 11 20 / 96%) 100%
-    );
-}
-
-/* Top optical specular highlight & subtle diagonal crystal sheen (clean on 18px corners). */
-.recovery-tiles > a::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  border-radius: inherit;
-  background:
-    linear-gradient(
-        90deg,
-        transparent 10%,
-        rgb(164 226 243 / 82%) 34%,
-        rgb(255 255 255 / 88%) 50%,
-        rgb(240 207 134 / 78%) 68%,
-        transparent 90%
-      )
-      50% 0 / 88% 1.5px no-repeat,
-    linear-gradient(135deg, rgb(255 255 255 / 14%) 0%, rgb(164 226 243 / 5%) 28%, transparent 54%);
-  z-index: -1;
-  pointer-events: none;
-}
-
-.recovery-tiles > a[data-recent="true"]::after {
-  background:
-    linear-gradient(
-        90deg,
-        transparent 8%,
-        rgb(240 207 134 / 92%) 32%,
-        #fff9e6 50%,
-        rgb(164 226 243 / 72%) 72%,
-        transparent 92%
-      )
-      50% 0 / 90% 1.5px no-repeat,
-    linear-gradient(135deg, rgb(255 250 232 / 18%) 0%, rgb(240 207 134 / 8%) 28%, transparent 54%);
-}
-
-.recovery-tiles > a > small {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: 0.06em;
+.recovery-tiles.recovery-tiles > a > :is(small, b) {
+  position: static;
+  max-width: none;
+  margin: 0;
+  padding: 0 6px 0 10px;
   overflow-wrap: anywhere;
-  color: #b8edfa;
-  text-shadow: 0 1px 8px rgb(0 0 0 / 90%);
 }
 
-.recovery-tiles > a[data-recent="true"] > small {
-  color: #f6dfa2;
+.recovery-tiles.recovery-tiles > a:first-of-type > :is(small, b) {
+  padding-inline-start: max(16px, env(safe-area-inset-left, 0px));
 }
 
-.recovery-tiles > a > b {
-  font-size: 15px;
+.recovery-tiles.recovery-tiles > a > small {
+  color: #a5b5c4;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.recovery-tiles.recovery-tiles > a > b {
+  align-self: end;
+  padding-block: 2px 12px;
+  color: #f3f8ff;
+  font-size: clamp(12px, 3.6vw, 16px);
   font-weight: 600;
   line-height: 1.45;
-  letter-spacing: 0.02em;
-  overflow-wrap: anywhere;
-  color: #fdfaf2;
-  text-shadow: 0 1px 10px rgb(0 0 0 / 94%);
+  text-decoration: underline 1px rgb(243 248 255 / 34%);
+  text-underline-offset: 0.4em;
 }
 
-.recovery-tiles > a:focus-visible {
-  outline: 2px solid #fff0b5;
-  outline-offset: 3px;
+.recovery-tiles.recovery-tiles > a > img {
+  position: static;
+  grid-row: 3;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: 50% 20%;
+  opacity: 1;
+  filter: none;
+  transform: none;
 }
 
-@media (max-width: 560px) {
-  .recovery-tiles.recovery-tiles > a {
-    padding: 12px 12px;
-    min-height: 112px;
+@media (min-width: 720px) and (orientation: portrait) {
+  .recovery-tiles.recovery-tiles > a > :is(small, b) {
+    padding-inline-start: 16px;
   }
 
-  .recovery-tiles > a > b {
+  .recovery-tiles.recovery-tiles > a:first-of-type > :is(small, b) {
+    padding-inline-start: max(24px, env(safe-area-inset-left, 0px));
+  }
+}
+
+@media (min-width: 1100px), (min-width: 560px) and (orientation: landscape) {
+  .recovery-tiles.recovery-tiles {
+    gap: 0 16px;
+    padding-inline: max(24px, env(safe-area-inset-left, 0px)) 24px;
+  }
+
+  .recovery-tiles.recovery-tiles > a > :is(small, b),
+  .recovery-tiles.recovery-tiles > a:first-of-type > :is(small, b) {
+    padding-inline: 0;
+  }
+
+  .recovery-tiles.recovery-tiles > a > b {
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 720px) and (min-height: 600px) {
+  .recovery-tiles.recovery-tiles > a > small {
     font-size: 13px;
   }
-}
 
-@media (max-width: 360px) {
-  .app-not-found.app-not-found > .recovery-tiles {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .recovery-tiles.recovery-tiles > a {
-    min-height: 52px;
-    padding: 10px 16px;
-    border-radius: 16px;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
+  .recovery-tiles.recovery-tiles > a > b {
+    padding-bottom: 14px;
+    font-size: 16px;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .recovery-tiles.recovery-tiles > a {
-    transition:
-      border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+@media (min-width: 1100px) {
+  .recovery-tiles.recovery-tiles {
+    padding-inline: 58px;
   }
+}
 
-  html:not([data-world-effects="economy"]) .recovery-tiles > a > img {
-    transition:
-      transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 220ms ease;
+.recovery-tiles.recovery-tiles > a:focus-visible {
+  z-index: 1;
+  outline: 3px solid #f3f8ff;
+  outline-offset: -3px;
+}
+
+.recovery-tiles.recovery-tiles > a:focus-visible > b {
+  text-decoration-color: currentColor;
+}
+
+/* Beside the text column there is room for the ring around the words. */
+@media (min-width: 1100px), (min-width: 560px) and (orientation: landscape) {
+  .recovery-tiles.recovery-tiles > a:focus-visible {
+    outline-offset: 5px;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .recovery-tiles.recovery-tiles > a:hover {
-    border-color: rgb(240 207 134 / 72%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 253 246 / 44%),
-      inset 0 -1px 0 rgb(240 207 134 / 38%),
-      0 22px 44px -12px rgb(0 0 0 / 88%),
-      0 0 28px -6px rgb(164 226 243 / 36%),
-      0 0 24px -8px rgb(240 207 134 / 28%);
+    background: none;
+    transform: none;
   }
 
-  .recovery-tiles.recovery-tiles > a[data-recent="true"]:hover {
-    border-color: #ffefc2;
-    box-shadow:
-      inset 0 1px 0 rgb(255 252 240 / 52%),
-      inset 0 -1px 0 rgb(164 226 243 / 34%),
-      0 22px 44px -12px rgb(0 0 0 / 90%),
-      0 0 34px -6px rgb(240 207 134 / 46%);
-  }
-
-  .recovery-tiles > a:hover > img {
-    opacity: 0.72;
-  }
-
-  .recovery-tiles.recovery-tiles > a:active {
-    transform: translateY(0);
+  .recovery-tiles.recovery-tiles > a:hover > b {
+    text-decoration-color: currentColor;
   }
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .recovery-tiles.recovery-tiles > a:hover {
-    transform: translateY(-3px);
+@media (prefers-contrast: more) {
+  .recovery-tiles.recovery-tiles > a > small {
+    color: #f3f8ff;
   }
 
-  html:not([data-world-effects="economy"]) .recovery-tiles > a:hover > img {
-    transform: scale(1.04);
-  }
-}
-
-.recovery-tiles.recovery-tiles > a:active {
-  transform: translateY(0);
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .recovery-tiles.recovery-tiles > a,
-  .recovery-tiles.recovery-tiles > a[data-recent="true"] {
-    background: #07101d;
-    border-color: #9ec0d4;
-    box-shadow: none;
-  }
-
-  .recovery-tiles.recovery-tiles > a[data-recent="true"] {
-    border-color: #f0cf86;
-  }
-
-  .recovery-tiles > a > img {
-    opacity: 0.24;
+  .recovery-tiles.recovery-tiles > a > b {
+    text-decoration-color: currentColor;
   }
 }
 
 @media (forced-colors: active) {
-  .recovery-tiles.recovery-tiles > a {
+  .recovery-tiles.recovery-tiles > a > small {
+    color: CanvasText;
+  }
+
+  .recovery-tiles.recovery-tiles > a > b {
     color: LinkText;
-    border-color: LinkText;
-    background: Canvas;
-    box-shadow: none;
-  }
-
-  .recovery-tiles > a > img,
-  .recovery-tiles > a::before,
-  .recovery-tiles > a::after {
-    display: none;
-  }
-
-  .recovery-tiles > a > small,
-  .recovery-tiles > a > b {
-    color: inherit;
-    text-shadow: none;
-  }
-
-  .recovery-tiles > a:focus-visible {
-    outline-color: Highlight;
-  }
-}
-
-/* === Wave-21 (reviewed): Recovery Tiles non-destructive focus & pointer lift === */
-.recovery-tiles > a:focus-visible {
-  outline: 2px solid rgba(244, 214, 146, 0.96);
-  outline-offset: 3px;
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .recovery-tiles > a:hover {
-    translate: 0 -2px;
-  }
-}
-
-@media (forced-colors: active) {
-  .recovery-tiles > a {
-    border: 1px solid LinkText;
-  }
-
-  .recovery-tiles > a[data-recent="true"] {
-    border: 2px solid Highlight;
+    text-decoration-color: currentColor;
   }
 }

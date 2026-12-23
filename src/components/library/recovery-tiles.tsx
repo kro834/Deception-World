@@ -28,6 +28,10 @@ export function RecoveryTiles() {
       art: recent
         ? pathArt(recent.path, recent.hash).src
         : "/rider-saga-rexonance-thumbnail-20260827-400.webp",
+      // An upright iPad draws a door 341px wide.
+      srcSet: recent
+        ? undefined
+        : "/rider-saga-rexonance-thumbnail-20260827-400.webp 400w, /rider-saga-rexonance-thumbnail-20260827.webp 680w",
     },
     {
       key: "search",
@@ -51,7 +55,8 @@ export function RecoveryTiles() {
           {tile.art ? (
             <img
               {...recordImage(tile.art)}
-              sizes="(max-width: 760px) 29vw, 240px"
+              {...(tile.srcSet ? { srcSet: tile.srcSet } : null)}
+              sizes="(orientation: portrait) 34vw, 266px"
               loading="lazy"
               decoding="async"
               alt=""

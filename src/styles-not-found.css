@@ -1,628 +1,187 @@
-/* 404 / LOST RECORD as a STAGE poster card (rx10, 2026-10-10; composed as a
-   case file on the key visual, 2026-10-21).
+/* 404: a poster (2026-12-24, the site-wide redesign).
 
-   Linked by NotFoundComponent itself (src/lib/error-component.tsx) as a
-   hoisted stylesheet, so no other route loads it. React may put it ahead of
-   the root sheets, so every selector doubles the page class and outranks
-   the fallback in styles.css (kept, so a deep link still reads before this
-   sheet arrives). A 404 can render under any page family, so the sheet
-   keys on the page class rather than html[data-family].
+   The rider stands uncovered at the window's edge, the words beside or under
+   him on ink, and three pictures rise from the lower edge as the ways on. No
+   panel, no frame, no motion, nothing on a picture.
 
-   The page keeps its words and their order. The record plate is a
-   case-file card: an empty ID-photo slot (lattice, corner ticks, the DW
-   sigil where the picture should be, the lost record's number outlined at
-   its foot), a HUD header (status left, archive right), the heading, the
-   line, and the three recovery files as the card's own foot. Behind it the
-   World's key visual stands on the right of a wide screen, under the
-   outlined number and the frame's corner marks; on a phone it is the sky
-   above the card. On phones the slot is a band above the words.
+     wide     words and doors left, the rider right, as high as the window
+     upright  words left, the rider right, the doors across the whole width
+     phone    the rider on top, words, doors; one screen from 390x664
 
-   Motion is one finite boot (the card locks on, the prism draws, the
-   heading is wiped in, the files rise), under 1.3 s, with transform,
-   opacity and clip-path only, and only without reduced motion or economy
-   rendering. Nothing flashes: the card is dark and the controls are
-   already lit. */
+   The words and their order belong to src/lib/error-component.tsx
+   (scripts/rising-finale-edition.test.mjs). Every selector names the page's
+   class twice: it outranks the fallback in styles.css, whatever the order. The
+   document does not scroll here; this page does. The doors' own look is
+   styles-recovery-tiles.css. */
 
 .app-not-found.app-not-found {
+  --nf-bar: calc(var(--dw-header-h, 64px) + env(safe-area-inset-top, 0px));
+  --nf-room: calc(100svh - var(--nf-bar));
+  --nf-gutter: 16px;
+  --nf-left: max(var(--nf-gutter), env(safe-area-inset-left, 0px));
+  --nf-right: max(var(--nf-gutter), env(safe-area-inset-right, 0px));
+  /* The title stands on two lines of eight letters at most. */
+  --nf-title: min(52px, (100vw - 2 * var(--nf-gutter)) / 8.3);
+  /* What words and doors (480px) leave of a phone's screen. */
+  --nf-rider: max(var(--nf-least, 30svh), min(42svh, var(--nf-room) - 480px));
+  --door: calc((100vw - 6px) / 3);
+
   position: relative;
-  isolation: isolate;
-  --lr-ink: #03060c;
-  --lr-deck: #08111c;
-  --lr-ice: #7ae8ff;
-  --lr-ice-hi: #c6f5ff;
-  --lr-violet: #ff5fc8;
-  --lr-magenta: #ff5cc8;
-  --lr-pink: #ff4fc3;
-  --lr-blue: #4f7bff;
-  --lr-gold: #f0cf86;
-  --lr-signal: #ff5a7e;
-  --lr-text-2: #bccbd8;
-  --lr-text-3: #8fa3b5;
-  --lr-hud: "Michroma", "Oxanium", "Noto Sans JP", sans-serif;
-  --lr-pad-x: clamp(14px, 4vw, 44px);
-  --lr-pad-y: clamp(22px, 5vw, 40px);
-  --lr-prism: linear-gradient(
-    90deg,
-    var(--lr-ice),
-    var(--lr-blue) 32%,
-    var(--lr-pink) 66%,
-    var(--lr-gold)
-  );
-  /* The card is the grid's middle columns and rows; the words sit inside,
-     and the recovery files take the row under the plate's padding (the
-     recovery sheet declares the same rows). */
   display: grid;
-  grid-template-columns:
-    minmax(10px, 1fr) [plate-start] var(--lr-pad-x) [slot-start copy-start] minmax(0, 560px)
-    [slot-end copy-end] var(--lr-pad-x) [plate-end] minmax(10px, 1fr);
-  grid-template-rows:
-    minmax(24px, 1fr) [plate-start] var(--lr-pad-y) [slot-start] auto [slot-end head-start] auto
-    auto [head-end] auto auto auto auto var(--lr-pad-y) [plate-end] auto [recovery-end]
-    minmax(24px, 1fr);
+  grid-template:
+    "bar" var(--nf-bar)
+    "rider" var(--nf-rider)
+    "label" auto
+    "title" auto
+    "words" auto
+    "ways" minmax(146px, 1fr)
+    / [plate-start] minmax(0, 1fr) [plate-end];
   place-content: stretch;
   gap: 0;
-  height: 100dvh;
-  min-height: 0;
   box-sizing: border-box;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  width: 100%;
+  height: 100svh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  color: #f2f7fb;
-  text-align: left;
-  background:
-    radial-gradient(ellipse 76% 48% at 24% 8%, rgb(48 138 186 / 38%), transparent 70%),
-    radial-gradient(ellipse 64% 44% at 18% 96%, rgb(208 156 74 / 24%), transparent 70%),
-    var(--lr-ink);
+  background: #05080f;
+  color: #f3f8ff;
+  font-family: "Noto Sans JP", sans-serif;
+  text-align: start;
 }
 
-/* The World's key visual behind the recovery card: the sky above it on a
-   phone, falling to a lit sapphire-and-gold museum hall under the card. */
+.app-not-found.app-not-found:focus-visible {
+  outline: 3px solid #f3f8ff;
+  outline-offset: -4px;
+}
+
+/* ---- The bar: the ring and the name, as in every header ---- */
+
 .app-not-found.app-not-found::before {
   content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(ellipse 80% 42% at 50% 0%, rgb(62 162 212 / 26%), transparent 70%),
-    radial-gradient(ellipse 76% 38% at 24% 96%, rgb(212 162 78 / 22%), transparent 72%),
-    linear-gradient(
-      180deg,
-      rgb(5 12 22 / 36%),
-      rgb(7 17 30 / 56%) 34%,
-      rgb(8 19 34 / 88%) 62%,
-      #06101d 86%
-    ),
-    url("/deception-world-poster-delivery-720.webp") center 16% / cover no-repeat;
-  pointer-events: none;
+  grid-area: bar;
+  border-bottom: 1px solid rgb(243 248 255 / 16%);
 }
 
-/* The frame over the key visual: the lost record's number outlined in the
-   corner, a prism hairline along the top, ice marks on the top corners and
-   gold on the bottom (the opening's gate). Silent: the number is the
-   page's own, already read out by the header. */
-.app-not-found.app-not-found::after {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  display: grid;
-  align-content: start;
-  justify-content: end;
-  box-sizing: border-box;
-  padding: max(28px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 0;
-  content: "404" / "";
-  color: transparent;
-  font:
-    700 clamp(72px, 24vw, 120px) / 0.9 "Oxanium",
-    sans-serif;
-  letter-spacing: -0.04em;
-  -webkit-text-stroke: 1px rgb(122 232 255 / 22%);
-  background:
-    var(--lr-prism) 0 0 / 100% 2px no-repeat,
-    linear-gradient(var(--lr-ice) 0 0) 14px 14px / 24px 2px no-repeat,
-    linear-gradient(var(--lr-ice) 0 0) 14px 14px / 2px 24px no-repeat,
-    linear-gradient(var(--lr-ice) 0 0) calc(100% - 14px) 14px / 24px 2px no-repeat,
-    linear-gradient(var(--lr-ice) 0 0) calc(100% - 14px) 14px / 2px 24px no-repeat,
-    linear-gradient(var(--lr-gold) 0 0) 14px calc(100% - 14px) / 24px 2px no-repeat,
-    linear-gradient(var(--lr-gold) 0 0) 14px calc(100% - 14px) / 2px 24px no-repeat,
-    linear-gradient(var(--lr-gold) 0 0) calc(100% - 14px) calc(100% - 14px) / 24px 2px no-repeat,
-    linear-gradient(var(--lr-gold) 0 0) calc(100% - 14px) calc(100% - 14px) / 2px 24px no-repeat;
-  pointer-events: none;
-}
-
-@media (forced-colors: active) {
-  .app-not-found.app-not-found::before,
-  .app-not-found.app-not-found::after {
-    display: none;
-  }
-}
-
-/* The card: Astronomical Obsidian × Champagne Gold glass case, top prism
-   specular beam (::before), and three 18px obsidian recovery tiles at its foot. */
-.app-not-found.app-not-found > .app-not-found-plate {
-  position: relative;
-  z-index: 0;
-  grid-column: plate-start / plate-end;
-  grid-row: plate-start / recovery-end;
-  overflow: hidden;
-  border: 1px solid rgb(240 207 134 / 44%);
-  border-radius: 20px;
-  background:
-    linear-gradient(134deg, rgb(255 253 245 / 12%) 0%, rgb(164 226 243 / 6%) 20%, transparent 46%),
-    radial-gradient(ellipse 76% 54% at 24% 10%, rgb(164 226 243 / 18%), transparent 68%),
-    radial-gradient(ellipse 72% 52% at 84% 88%, rgb(240 207 134 / 16%), transparent 70%),
-    linear-gradient(158deg, #111d2f 0%, #07101d 54%, #0b1627 100%);
-  box-shadow:
-    0 0 0 1px rgb(2 5 11 / 94%),
-    0 0 80px -14px rgb(164 226 243 / 24%),
-    0 0 112px -24px rgb(240 207 134 / 20%),
-    inset 0 1px 0 rgb(255 253 244 / 32%),
-    inset 0 -1px 0 rgb(240 207 134 / 24%),
-    0 48px 116px rgb(0 0 0 / 88%);
-  pointer-events: none;
-}
-
-.app-not-found.app-not-found > .app-not-found-plate::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 3px;
-  content: "";
-  background: var(--lr-prism);
-  box-shadow: 0 2px 20px rgb(122 232 255 / 52%);
-  transform-origin: 0 50%;
-}
-
-/* The lost record's number now stands in the photo slot (below); the
-   card's own watermark is retired. */
-.app-not-found.app-not-found > .app-not-found-plate::after {
-  display: none;
-  position: absolute;
-  right: -0.06em;
-  bottom: -0.2em;
-  content: "404" / "";
-  color: transparent;
-  font:
-    700 clamp(120px, 30vw, 220px) / 1 "Oxanium",
-    sans-serif;
-  letter-spacing: -0.04em;
-  -webkit-text-stroke: 1px rgb(122 232 255 / 20%);
-}
-
-/* :where() keeps this under the per-element margins below. */
-.app-not-found.app-not-found > :where(:not(.app-not-found-plate)) {
-  position: relative;
-  z-index: 1;
-  grid-column: copy-start / copy-end;
-  margin: 0;
-}
-
-/* The ID-photo slot: recessed obsidian specimen vitrine with champagne gold rim. */
 .app-not-found.app-not-found > .app-not-found-sigil {
-  grid-column: slot-start / slot-end;
-  grid-row: slot-start / slot-end;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  box-sizing: border-box;
-  min-height: 124px;
-  margin-bottom: 22px;
-  padding: 18px 22px;
-  overflow: hidden;
-  border: 1px solid rgb(240 207 134 / 42%);
-  border-radius: 16px;
-  background:
-    linear-gradient(
-        90deg,
-        transparent 10%,
-        rgb(164 226 243 / 64%) 34%,
-        #fffaf0 50%,
-        rgb(240 207 134 / 70%) 68%,
-        transparent 90%
-      )
-      50% 0 / 86% 1.5px no-repeat,
-    linear-gradient(128deg, rgb(255 253 242 / 10%) 0%, transparent 46%),
-    radial-gradient(75% 88% at 34% 32%, rgb(164 226 243 / 22%), transparent 70%),
-    radial-gradient(68% 76% at 80% 82%, rgb(240 207 134 / 18%), transparent 72%),
-    linear-gradient(164deg, #0e1b2d 0%, #050b15 64%, #091322 100%);
-  box-shadow:
-    inset 0 4px 18px rgb(0 0 0 / 74%),
-    inset 0 1px 0 rgb(252 255 255 / 26%),
-    inset 0 -1px 0 rgb(240 207 134 / 26%);
-}
-
-/* The sigil: a cut gold-and-crystal diamond with DW, the World's brand mark. */
-.app-not-found.app-not-found > .app-not-found-sigil > i {
-  position: relative;
-  isolation: isolate;
   display: grid;
-  flex: none;
+  grid-area: bar;
   place-items: center;
-  width: 84px;
-  height: 84px;
-  color: #fffdf6;
-  background: linear-gradient(135deg, #fff5d8 0%, var(--lr-gold) 34%, var(--lr-ice) 68%, var(--lr-pink) 100%);
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  filter:
-    drop-shadow(0 10px 22px rgb(0 0 0 / 82%))
-    drop-shadow(0 0 22px rgb(240 207 134 / 44%))
-    drop-shadow(0 0 32px rgb(122 232 255 / 34%));
-  font:
-    700 20px / 1 "Oxanium",
-    sans-serif;
-  font-style: normal;
-  letter-spacing: 0.08em;
-  text-indent: 0.08em;
-  text-shadow: 0 0 14px rgb(240 207 134 / 58%);
-}
-
-.app-not-found.app-not-found > .app-not-found-sigil > i::before {
-  position: absolute;
-  inset: 2px;
-  z-index: -1;
-  content: "";
+  place-self: center start;
+  box-sizing: border-box;
+  width: var(--dw-header-mark, 44px);
+  height: var(--dw-header-mark, 44px);
+  margin: env(safe-area-inset-top, 0px) 0 0 var(--nf-left);
+  border: 1.5px solid transparent;
+  border-radius: 50%;
   background:
-    radial-gradient(circle at 38% 34%, rgb(240 207 134 / 38%), transparent 62%),
-    linear-gradient(135deg, rgb(122 232 255 / 34%), rgb(14 34 54 / 92%) 62%),
-    #0b1b2d;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    linear-gradient(#0b1420, #0b1420) padding-box,
+    var(--ring-metal-edge, linear-gradient(#8fb4c4, #3a5563)) border-box;
+  color: #7ae8ff;
+  letter-spacing: 0;
 }
 
-.app-not-found.app-not-found > .app-not-found-sigil > i::after {
-  position: absolute;
-  inset: 12px;
-  z-index: -1;
-  content: "";
-  background: linear-gradient(135deg, rgb(255 244 206 / 32%), rgb(122 232 255 / 22%));
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
-
-/* The slot's own number, outlined at its foot (wide screens). */
-.app-not-found.app-not-found > .app-not-found-sigil::after {
-  position: absolute;
-  right: 12px;
-  bottom: -0.18em;
-  content: "404" / "";
-  color: transparent;
-  font:
-    700 64px / 1 "Oxanium",
-    sans-serif;
-  letter-spacing: -0.02em;
-  -webkit-text-stroke: 1.5px rgb(240 207 134 / 52%);
-}
-
-/* The header: the record's status on the left, the archive on the right. */
-.app-not-found.app-not-found > span:not(.app-not-found-sigil) {
-  grid-row: head-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  justify-self: start;
-  color: #ffeab8;
-  font: 400 12px / 1.4 var(--lr-hud);
-  letter-spacing: 0.18em;
-  text-shadow: 0 0 14px rgb(240 207 134 / 36%);
-}
-
-/* Signal red marks where the record is missing: a still cell, no blink. */
-.app-not-found.app-not-found > span:not(.app-not-found-sigil)::before {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  content: "";
-  background: var(--lr-signal);
-  box-shadow:
-    0 0 0 1px rgb(255 210 220 / 55%),
-    0 0 12px rgb(255 90 126 / 75%);
+.app-not-found.app-not-found > .app-not-found-sigil > i {
+  font: 400 calc(var(--dw-header-mark, 44px) * 0.25) / 1 var(--dw-font-hud, "Oxanium", sans-serif);
+  letter-spacing: 0.02em;
+  text-indent: 0.02em;
 }
 
 .app-not-found.app-not-found > p:first-of-type {
-  grid-row: 5;
-  margin-top: 8px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgb(240 207 134 / 38%);
-  background:
-    linear-gradient(90deg, var(--lr-gold), var(--lr-ice) 54%, transparent) 0 100% / 100% 1.5px
-      no-repeat,
-    linear-gradient(180deg, transparent, rgb(122 232 255 / 6%));
-  color: #bed3e3;
-  font: 400 12px / 1.4 var(--lr-hud);
-  letter-spacing: 0.18em;
+  grid-area: bar;
+  place-self: center start;
+  margin: env(safe-area-inset-top, 0px) 0 0
+    calc(var(--nf-left) + var(--dw-header-mark, 44px) + 12px);
+  color: #f3f8ff;
+  font: 700 var(--dw-name-size, 15px) / 1.2 var(--dw-name-face, "DW Relay", "Oxanium", sans-serif);
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+}
+
+/* ---- The rider: 1024x1536, whole; on a phone from the horns to the belt ---- */
+
+.app-not-found.app-not-found > .app-not-found-plate {
+  grid-area: rider;
+  min-width: 0;
+  background: #05080f url("/deception-world-poster-delivery-720.webp") 50% 8% / cover no-repeat;
+}
+
+/* ---- The words ---- */
+
+.app-not-found.app-not-found > span:not(.app-not-found-sigil) {
+  grid-area: label;
+  margin: 16px var(--nf-right) 0 var(--nf-left);
+  color: #a5b5c4;
+  font: 400 12px / 1.4 var(--dw-font-hud, "Oxanium", sans-serif);
+  letter-spacing: 0.12em;
 }
 
 .app-not-found.app-not-found > h1 {
-  grid-row: 6;
-  margin: clamp(20px, 4vw, 30px) 0 0;
-  color: #fff9ee;
-  font-family: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
-  font-size: clamp(20px, 6.6vw, 42px);
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0.02em;
-  word-break: keep-all;
-  line-break: strict;
-  overflow-wrap: anywhere;
-  text-shadow:
-    0 2px 0 rgb(4 10 18 / 90%),
-    0 0 24px rgb(240 207 134 / 28%),
-    0 0 40px rgb(122 232 255 / 22%);
+  grid-area: title;
+  box-sizing: content-box;
+  width: 8.2em;
+  margin: 6px 0 0 calc(var(--nf-left) - 0.04em);
+  color: #f3f8ff;
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: var(--nf-title);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.22;
+  text-wrap: wrap;
+  word-break: normal;
+}
+
+/* 記録が / 見つかりません。: the first line has room for three letters. */
+.app-not-found.app-not-found > h1::before {
+  content: "";
+  float: right;
+  width: 4.9em;
+  height: 1em;
 }
 
 .app-not-found.app-not-found > p:last-of-type {
-  grid-row: 7;
+  grid-area: words;
   max-width: 34em;
-  margin: 12px 0 0;
-  color: var(--lr-text-2);
-  font-size: clamp(14px, 3.6vw, 16px);
-  line-height: 1.9;
-  /* Lines break between phrases (Chromium, auto-phrase); elsewhere at the
-     punctuation (keep-all), with anywhere as the last resort. */
-  word-break: keep-all;
-  word-break: auto-phrase;
+  margin: 10px var(--nf-right) 16px var(--nf-left);
+  color: #d3dde8;
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.75;
   overflow-wrap: anywhere;
-  text-wrap: pretty;
 }
 
-/* The way back: the card's one filled ice plate, its arrow first, held in
-   12px brackets like the /download ZIP plate. Square, not cut: a clip-path
-   would clip the focus ring away. */
+.app-not-found.app-not-found > .recovery-tiles {
+  grid-area: ways;
+}
+
+/* A plain way back, should the page ever hold one again. */
 .app-not-found.app-not-found > a {
-  grid-row: 8;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   justify-self: start;
-  gap: 14px;
-  box-sizing: border-box;
-  min-height: 48px;
-  margin: clamp(24px, 4vw, 30px) 6px 6px;
-  padding: 0 24px 0 20px;
-  border: 1px solid #f0fdff;
-  border-radius: 0;
-  color: #03141c;
-  background:
-    linear-gradient(rgb(255 255 255 / 72%) 0 0) 0 0 / 100% 1px no-repeat,
-    linear-gradient(135deg, #ffffff 0%, #c6f6ff 48%, var(--lr-ice) 100%);
-  box-shadow:
-    0 0 0 1px rgb(3 16 24 / 86%),
-    inset 0 -1px 0 rgb(240 207 134 / 42%),
-    0 14px 36px -6px rgb(122 232 255 / 38%);
-  font: 400 13px / 1.2 var(--lr-hud);
-  letter-spacing: 0.12em;
-  text-decoration: none;
-  transform: none;
-}
-
-.app-not-found.app-not-found > a::after {
-  position: absolute;
-  inset: -6px;
-  content: "";
-  background:
-    linear-gradient(#e4fbff 0 0) 0 0 / 14px 2px no-repeat,
-    linear-gradient(#e4fbff 0 0) 0 0 / 2px 14px no-repeat,
-    linear-gradient(var(--lr-gold) 0 0) 100% 0 / 14px 2px no-repeat,
-    linear-gradient(var(--lr-gold) 0 0) 100% 0 / 2px 14px no-repeat,
-    linear-gradient(var(--lr-gold) 0 0) 0 100% / 14px 2px no-repeat,
-    linear-gradient(var(--lr-gold) 0 0) 0 100% / 2px 14px no-repeat,
-    linear-gradient(#e4fbff 0 0) 100% 100% / 14px 2px no-repeat,
-    linear-gradient(#e4fbff 0 0) 100% 100% / 2px 14px no-repeat;
-  pointer-events: none;
-}
-
-/* A drawn chevron, pointing back. */
-.app-not-found.app-not-found > a::before {
-  flex: none;
-  box-sizing: border-box;
-  width: 8px;
-  height: 8px;
-  content: "";
-  border-bottom: 2px solid currentColor;
-  border-left: 2px solid currentColor;
-  rotate: 45deg;
-}
-
-/* The second way: the record index, a sculpted gold-accented glass plaque. */
-.app-not-found.app-not-found > a.app-not-found-search {
-  grid-row: 9;
-  gap: 12px;
-  margin-top: 14px;
-  padding: 0 20px;
-  border: 1px solid rgb(157 234 250 / 52%);
-  border-left: 3px solid var(--lr-gold);
-  color: #ebfbff;
-  background:
-    linear-gradient(128deg, rgb(255 252 240 / 10%) 0%, transparent 48%),
-    linear-gradient(180deg, rgb(20 42 62 / 84%), rgb(7 16 28 / 95%));
-  box-shadow:
-    0 0 0 1px rgb(2 6 12 / 88%),
-    inset 0 1px 0 rgb(248 254 255 / 24%),
-    inset 0 -1px 0 rgb(240 207 134 / 20%),
-    0 12px 26px -14px rgb(0 0 0 / 82%);
+  min-height: 44px;
+  margin: 0 var(--nf-right) 0 var(--nf-left);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #f3f8ff;
   font:
-    600 14px / 1.2 "Noto Sans JP",
+    500 15px / 1.4 "Noto Sans JP",
     sans-serif;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
+  text-decoration: underline 1px rgb(243 248 255 / 34%);
+  text-underline-offset: 0.45em;
 }
 
-.app-not-found.app-not-found > a.app-not-found-search::before,
-.app-not-found.app-not-found > a.app-not-found-search::after {
-  display: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .app-not-found.app-not-found > a:hover {
-    border-color: #ffffff;
-    background:
-      linear-gradient(rgb(255 255 255 / 80%) 0 0) 0 0 / 100% 1px no-repeat,
-      linear-gradient(135deg, #ffffff 0%, #d8f8ff 48%, #98effe 100%);
-    transform: none;
-  }
-
-  .app-not-found.app-not-found > a.app-not-found-search:hover {
-    border-color: #dffaff;
-    background: linear-gradient(180deg, rgb(30 62 88 / 92%), rgb(10 24 40 / 97%));
-    color: #ffffff;
-  }
-}
-
-/* The focus ring sits outside the brackets, in the site's warm family. */
 .app-not-found.app-not-found > a:focus-visible {
-  outline: 2px solid #fff0b5;
-  outline-offset: 9px;
-}
-
-.app-not-found.app-not-found > a.app-not-found-search:focus-visible {
-  outline-offset: 4px;
-}
-
-/* The recovery files: harmonized 18px Astronomical Obsidian × Champagne Gold
-   glass tiles across styles-not-found.css and styles-recovery-tiles.css. */
-.app-not-found.app-not-found > nav.recovery-tiles {
-  grid-column: plate-start / plate-end;
-  grid-row: plate-end / recovery-end;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(10px, 2vw, 16px);
-  width: auto;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 20px var(--lr-pad-x) var(--lr-pad-y);
-  border-top: 1px solid rgb(240 207 134 / 34%);
-  background:
-    linear-gradient(
-        90deg,
-        transparent 6%,
-        rgb(240 207 134 / 64%) 28%,
-        rgb(164 226 243 / 62%) 56%,
-        rgb(240 207 134 / 48%) 84%,
-        transparent 96%
-      )
-      0 0 / 100% 1.5px no-repeat,
-    radial-gradient(ellipse 80% 70% at 50% 0%, rgb(240 207 134 / 12%), transparent 72%),
-    linear-gradient(180deg, rgb(14 25 42 / 72%), rgb(6 12 22 / 86%) 76%);
-  box-shadow: inset 0 1px 0 rgb(255 252 242 / 18%);
-}
-
-.app-not-found.app-not-found > nav.recovery-tiles > a {
-  justify-self: stretch;
-  min-height: 118px;
-  margin: 0;
-  padding: 14px 15px;
-  border: 1px solid rgb(164 226 243 / 36%);
-  border-radius: 18px;
-  background:
-    radial-gradient(ellipse 86% 64% at 50% 0%, rgb(164 226 243 / 24%), transparent 68%),
-    radial-gradient(ellipse 76% 52% at 50% 100%, rgb(240 207 134 / 16%), transparent 72%),
-    linear-gradient(164deg, #111d2f 0%, #07101d 58%, #0c1728 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 253 246 / 30%),
-    inset 0 -1px 0 rgb(240 207 134 / 24%),
-    0 18px 36px -14px rgb(0 0 0 / 84%);
-}
-
-.app-not-found.app-not-found > nav.recovery-tiles > a[data-recent="true"] {
-  border-color: rgb(240 207 134 / 76%);
-  background:
-    radial-gradient(ellipse 88% 64% at 50% 0%, rgb(240 207 134 / 30%), transparent 68%),
-    radial-gradient(ellipse 74% 52% at 50% 100%, rgb(164 226 243 / 18%), transparent 72%),
-    linear-gradient(164deg, #241e14 0%, #0d1624 58%, #161d29 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 250 232 / 42%),
-    inset 0 -1px 0 rgb(164 226 243 / 26%),
-    0 20px 40px -14px rgb(0 0 0 / 86%),
-    0 0 28px -8px rgb(240 207 134 / 36%);
-}
-
-.app-not-found.app-not-found > nav.recovery-tiles > a > img {
-  opacity: 0.64;
-}
-
-.app-not-found.app-not-found > nav.recovery-tiles > a::before {
-  background:
-    radial-gradient(ellipse 90% 52% at 50% 14%, rgb(164 226 243 / 14%), transparent 68%),
-    linear-gradient(
-      180deg,
-      rgb(6 12 22 / 14%) 0%,
-      rgb(6 12 22 / 34%) 38%,
-      rgb(6 12 22 / 86%) 70%,
-      rgb(5 10 19 / 96%) 100%
-    );
-}
-
-.app-not-found.app-not-found > nav.recovery-tiles > a[data-recent="true"]::before {
-  background:
-    radial-gradient(ellipse 90% 54% at 50% 16%, rgb(240 207 134 / 22%), transparent 68%),
-    linear-gradient(
-      180deg,
-      rgb(18 15 10 / 12%) 0%,
-      rgb(12 16 24 / 34%) 38%,
-      rgb(10 15 24 / 86%) 70%,
-      rgb(6 11 20 / 96%) 100%
-    );
-}
-
-.app-not-found.app-not-found > nav.recovery-tiles > a > small {
-  font: 600 12px / 1.55 var(--lr-hud);
-  letter-spacing: 0.14em;
-  color: #b8edfa;
-  text-shadow:
-    0 1px 8px rgb(0 0 0 / 92%),
-    0 0 12px rgb(164 226 243 / 34%);
-}
-
-.app-not-found.app-not-found > nav.recovery-tiles > a[data-recent="true"] > small {
-  color: #f6dfa2;
-  text-shadow:
-    0 1px 8px rgb(0 0 0 / 92%),
-    0 0 14px rgb(240 207 134 / 42%);
-}
-
-.app-not-found.app-not-found > nav.recovery-tiles > a[aria-label] > small {
-  letter-spacing: 0.04em;
-}
-
-/* A name that wraps (資料室・しおり on a phone) stays centred on its tile,
-   as the one-line names are. */
-.app-not-found.app-not-found > nav.recovery-tiles > a > b {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-align: center;
-  color: #fdfaf2;
-  text-shadow: 0 1px 10px rgb(0 0 0 / 94%);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .app-not-found.app-not-found > nav.recovery-tiles > a:hover {
-    border-color: rgb(240 207 134 / 72%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 253 246 / 44%),
-      inset 0 -1px 0 rgb(240 207 134 / 38%),
-      0 22px 44px -12px rgb(0 0 0 / 88%),
-      0 0 28px -6px rgb(164 226 243 / 36%),
-      0 0 24px -8px rgb(240 207 134 / 28%);
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a[data-recent="true"]:hover {
-    border-color: #ffefc2;
-    box-shadow:
-      inset 0 1px 0 rgb(255 252 240 / 52%),
-      inset 0 -1px 0 rgb(164 226 243 / 34%),
-      0 22px 44px -12px rgb(0 0 0 / 90%),
-      0 0 34px -6px rgb(240 207 134 / 46%);
-  }
-}
-
-.app-not-found.app-not-found > nav.recovery-tiles > a:focus-visible {
   outline: 2px solid #fff0b5;
   outline-offset: 3px;
 }
 
-/* Narrow phones: WORLD ARCHIVEへ戻る holds one line. The Michroma label
-   closes up to the allowed tracking, and under 375px the plate takes the
-   record card's whole width (its brackets 6px inside the card's edge),
-   with a tighter side padding. The label stays 13px. */
 @media (max-width: 389px) {
   .app-not-found.app-not-found > a {
     letter-spacing: 0.06em;
@@ -632,725 +191,147 @@
 @media (max-width: 374px) {
   .app-not-found.app-not-found > a {
     grid-column: plate-start / plate-end;
-    justify-self: stretch;
-    gap: 10px;
-    margin-inline: 12px;
-    padding: 0 14px;
   }
+}
 
-  .app-not-found.app-not-found > .app-not-found-sigil {
-    padding-inline: 16px;
-  }
-
+/* A small phone, or one that shows its browser's bars. */
+@media (max-height: 620px) and (orientation: portrait) {
   .app-not-found.app-not-found {
-    --lr-pad-x: 12px;
-    grid-template-columns:
-      minmax(8px, 1fr) [plate-start] var(--lr-pad-x) [slot-start copy-start] minmax(0, 560px)
-      [slot-end copy-end] var(--lr-pad-x) [plate-end] minmax(8px, 1fr);
+    --nf-least: 24svh;
   }
 }
 
-/* Phones and narrow tablets: the card's foot (the recovery files and the
-   gold locks) ends clear of the Zeus button that stands over the lower
-   right corner, at any height. The page keeps the button's reach free at
-   its foot as padding (its centre stands at 82dvh: 18vh, which is never
-   less, plus half its 60px, less the 24px spacer under the card, plus a
-   10px gap), so the card is centred in the screen above that reach, and
-   where the card is taller than that (short phones) the page scrolls until
-   its foot clears the button. Padding, not a taller spacer track: a
-   spacer's minimum also sets the fr unit of an auto-height grid, which
-   grew the top spacer with it and scrolled pages that fit. Above that
-   reach the card sits a little below the middle of the free space (2:1),
-   so it does not ride up under the top frame on tall phones. The same rows
-   as above; only the two outer spacers differ (one class more than the
-   recovery sheet's own rows rule, which would win otherwise). */
-@media (max-width: 759px) {
+/* ---- Wide, and a phone on its side ---- */
+
+@media (min-width: 1100px), (min-width: 560px) and (orientation: landscape) {
   .app-not-found.app-not-found {
-    padding-bottom: max(env(safe-area-inset-bottom), calc(18vh + 16px));
-  }
-
-  .app-not-found.app-not-found.app-not-found:has(> .recovery-tiles) {
-    grid-template-rows:
-      minmax(24px, 1fr) [plate-start] var(--lr-pad-y) [slot-start] auto [slot-end head-start] auto
-      auto [head-end] auto auto auto auto var(--lr-pad-y) [plate-end] auto [recovery-end]
-      minmax(24px, 0.5fr);
-  }
-}
-
-/* Phones: the outlined number sits small over the sky; the files close up. */
-@media (max-width: 559px) {
-  .app-not-found.app-not-found::after {
-    font-size: 64px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles {
-    padding-inline: 14px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a {
-    min-height: 104px;
-    padding: 10px 8px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a > b {
-    font-size: 12px;
-  }
-}
-
-/* Under 430px the tiles are about 100px wide: the HUD code closes up (still
-   12px) so a recent record's CONTINUE stays inside its tile, and the foot's
-   inline padding and gap hand the tiles that width back. */
-@media (max-width: 429px) {
-  .app-not-found.app-not-found > nav.recovery-tiles {
-    gap: 6px;
-    padding-inline: 8px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a {
-    padding-inline: 6px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a > small {
-    letter-spacing: 0.06em;
-  }
-}
-
-/* Under 390px (tiles about 100px): tighter still, so CONTINUE keeps about
-   5px inside its tile at 360px. */
-@media (max-width: 389px) {
-  .app-not-found.app-not-found > nav.recovery-tiles {
-    gap: 5px;
-    padding-inline: 6px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a {
-    padding-inline: 4px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a > small {
-    letter-spacing: 0.02em;
-  }
-}
-
-/* Under 360px (320px phones, tiles under 90px), tiles stack cleanly in a
-   single column so Japanese labels and CONTINUE codes never wrap awkwardly into
-   cramped multi-line fragments. */
-@media (max-width: 360px) {
-  .app-not-found.app-not-found > nav.recovery-tiles {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding-inline: 12px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a {
-    min-height: 52px;
-    padding: 10px 14px;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a > small {
-    font-family: "Oxanium", "Michroma", sans-serif;
-    letter-spacing: 0.12em;
-    font-size: 12px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a > b {
-    font-size: 12px;
-    text-align: right;
-  }
-}
-
-/* Short phones (iPhone SE/8 and shorter, and phones held sideways): the
-   card closes up, so on load its foot already ends above the Zeus button.
-   The photo slot becomes a low band, the plate's padding and the gaps
-   between the words tighten and the files are lower; every label keeps its
-   size. Under 600px tall the empty slot (ornament only) steps aside. */
-@media (max-width: 759px) and (max-height: 720px) {
-  .app-not-found.app-not-found {
-    --lr-pad-y: 16px;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil {
-    min-height: 76px;
-    margin-bottom: 14px;
-    padding-block: 10px;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil > i {
-    width: 56px;
-    height: 56px;
-    font-size: 16px;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil::after {
-    font-size: 48px;
-  }
-
-  .app-not-found.app-not-found > h1 {
-    margin-top: 14px;
-  }
-
-  .app-not-found.app-not-found > p:last-of-type {
-    margin-top: 8px;
-    line-height: 1.8;
-  }
-
-  .app-not-found.app-not-found > a {
-    margin-top: 18px;
-  }
-
-  .app-not-found.app-not-found > a.app-not-found-search {
-    margin-top: 10px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles {
-    padding-top: 12px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a {
-    min-height: 88px;
-  }
-}
-
-@media (max-width: 759px) and (max-height: 600px) {
-  .app-not-found.app-not-found > .app-not-found-sigil {
-    display: none;
-  }
-}
-
-@media (min-width: 560px) {
-  /* The header on one line: status left, archive right. */
-  .app-not-found.app-not-found > p:first-of-type {
-    grid-row: head-start;
-    margin-top: 0;
-    padding-bottom: 0;
-    border-bottom: 0;
-    background: none;
-    justify-self: end;
-    text-align: right;
-  }
-
-  .app-not-found.app-not-found > span:not(.app-not-found-sigil) {
-    padding-bottom: 16px;
-  }
-
-  /* The divider under the header runs the whole width of the words. */
-  .app-not-found.app-not-found > h1 {
-    padding-top: clamp(20px, 4vw, 30px);
-    margin-top: 0;
-    border-top: 1px solid rgb(240 207 134 / 42%);
-    background:
-      linear-gradient(90deg, var(--lr-gold), var(--lr-ice) 54%, transparent) 0 0 / 100% 1.5px
-        no-repeat,
-      linear-gradient(180deg, rgb(240 207 134 / 7%), transparent 18px);
-  }
-}
-
-/* Wide screens: the slot stands beside the words, as tall as they are. */
-@media (min-width: 760px) {
-  .app-not-found.app-not-found {
-    grid-template-columns:
-      minmax(16px, 1fr) [plate-start] var(--lr-pad-x) [slot-start] 212px [slot-end] 36px
-      [copy-start] minmax(0, 500px) [copy-end] var(--lr-pad-x) [plate-end] minmax(16px, 1fr);
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil {
-    grid-row: head-start / 10;
-    flex-direction: column;
-    justify-content: center;
-    min-height: 280px;
-    margin-bottom: 0;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil > i {
-    width: 104px;
-    height: 104px;
-    font-size: 24px;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil::after {
-    right: auto;
-    left: 50%;
-    translate: -50% 0;
-    font-size: 88px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a {
-    min-height: 128px;
-    padding: 14px;
-  }
-
-  /* The heading holds one line in the 460-500px copy column. */
-  .app-not-found.app-not-found > h1 {
-    font-size: clamp(26px, 4.6vw, 40px);
-  }
-}
-
-/* iPad mini portrait and its neighbours (760-859px): a narrower slot, so
-   the header's two labels keep a gap (at 768px they ran into each other). */
-@media (min-width: 760px) and (max-width: 859px) {
-  .app-not-found.app-not-found {
-    grid-template-columns:
-      minmax(16px, 1fr) [plate-start] var(--lr-pad-x) [slot-start] 168px [slot-end] 28px
-      [copy-start] minmax(0, 500px) [copy-end] var(--lr-pad-x) [plate-end] minmax(16px, 1fr);
-  }
-}
-
-/* Desktop: the case file leans left and the key visual stands on the
-   right, the rider in the clear, under the outlined number. It is drawn
-   about as tall as the screen, so it takes the 1024 x 1536 delivery cut
-   (phones keep the 720 one under their ink fall). */
-@media (min-width: 1100px) {
-  .app-not-found.app-not-found {
-    grid-template-columns:
-      minmax(48px, 0.9fr) [plate-start] var(--lr-pad-x) [slot-start] 232px [slot-end] 40px
-      [copy-start] minmax(0, 520px) [copy-end] var(--lr-pad-x) [plate-end] minmax(48px, 1.5fr);
-  }
-
-  /* Round 2 (2026-10-22): the poster (112vh tall, so 74.7vh wide, on the
-     right) ended in a hard vertical edge mid-screen (x 768 at 1440 x 900,
-     1114 at 1920 x 1080); the ink fade conceals that edge cleanly while
-     sapphire & champagne-gold gallery spotlights illuminate the hall. */
-  .app-not-found.app-not-found::before {
-    background:
-      radial-gradient(circle at 18% 12%, transparent 0 210px, rgb(157 234 250 / 12%) 211px 212.5px, transparent 214px),
-      radial-gradient(ellipse 58% 52% at 24% 12%, rgb(54 148 198 / 42%), transparent 70%),
-      radial-gradient(ellipse 52% 48% at 18% 92%, rgb(212 162 76 / 28%), transparent 70%),
-      radial-gradient(ellipse 46% 54% at 38% 52%, rgb(42 108 162 / 34%), transparent 72%),
-      linear-gradient(90deg, #06101d calc(100% - 74.7vh), transparent calc(100% - 50.7vh)),
-      linear-gradient(
-        90deg,
-        #06101d 0 30%,
-        rgb(6 16 29 / 84%) 46%,
-        rgb(5 12 22 / 46%) 64%,
-        rgb(4 9 17 / 26%) 100%
-      ),
-      linear-gradient(180deg, rgb(6 15 28 / 12%), transparent 30%, rgb(5 12 22 / 72%) 100%),
-      url("/deception-world-poster-delivery.webp") right 12% / auto 112% no-repeat;
-  }
-
-  /* The outlined number stood over the poster's own title (仮面ライダーサーガ)
-     at the foot; the slot carries the number, the frame keeps its marks. */
-  .app-not-found.app-not-found::after {
-    align-content: end;
-    padding: 0 max(28px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) 0;
-    font-size: clamp(160px, 22vw, 300px);
-    -webkit-text-stroke-color: transparent;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil::after {
-    font-size: 96px;
-  }
-
-  .app-not-found.app-not-found > h1 {
-    font-size: 42px;
-  }
-}
-
-/* Full HD and up (round 2, 2026-10-22): the case file at the screen's
-   scale (an 880px card with 12-13px labels on a 1920px screen). */
-@media (min-width: 1600px) and (min-height: 1000px) {
-  .app-not-found.app-not-found {
-    grid-template-columns:
-      minmax(48px, 0.9fr) [plate-start] var(--lr-pad-x) [slot-start] 264px [slot-end] 44px
-      [copy-start] minmax(0, 600px) [copy-end] var(--lr-pad-x) [plate-end] minmax(48px, 1.5fr);
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil {
-    min-height: 320px;
-  }
-
-  .app-not-found.app-not-found > :is(span:not(.app-not-found-sigil), p:first-of-type) {
-    font-size: 13px;
-  }
-
-  .app-not-found.app-not-found > h1 {
-    font-size: 48px;
-  }
-
-  .app-not-found.app-not-found > p:last-of-type {
-    font-size: 17px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a {
-    min-height: 150px;
-    padding: 16px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a > small {
-    font-size: 13px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a > b {
-    font-size: 15px;
-  }
-}
-
-/* Phones held sideways, and any screen under 500px tall (round 2,
-   2026-10-22): the whole case file in one screen, its foot clear of the
-   Zeus button. The wide layout's 280px slot (from 760px) scrolled the card
-   at 844 x 390 with the recovery files under the fold, and at 667 x 375 the
-   button stood on the SEARCH file. Now the slot is a slim column beside
-   the words (the sigil at its head, the number at its foot; it steps aside
-   under 640px), the heading and the line close up, the files are low
-   plates, and the page keeps the button's reach (18vh) free at its foot,
-   as on upright phones, so the card is centred above it. Every label keeps
-   its size. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .app-not-found.app-not-found {
-    --lr-pad-x: 20px;
-    --lr-pad-y: 14px;
-    grid-template-columns:
-      minmax(12px, 1fr) [plate-start] var(--lr-pad-x) [slot-start] clamp(104px, 17vw, 148px)
-      [slot-end] 22px [copy-start] minmax(0, 540px) [copy-end] var(--lr-pad-x) [plate-end]
-      minmax(12px, 1fr);
-    padding-bottom: max(env(safe-area-inset-bottom), calc(18vh + 16px));
-  }
-
-  .app-not-found.app-not-found.app-not-found:has(> .recovery-tiles) {
-    grid-template-rows:
-      minmax(12px, 1fr) [plate-start] var(--lr-pad-y) [slot-start] auto [slot-end head-start] auto
-      auto [head-end] auto auto auto auto var(--lr-pad-y) [plate-end] auto [recovery-end]
-      minmax(12px, 1fr);
-  }
-
-  /* The outlined number over the sky would peek above the card's top
-     edge here: the slot carries the number. */
-  .app-not-found.app-not-found::after {
-    -webkit-text-stroke-color: transparent;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil {
-    display: flex;
-    grid-row: head-start / 10;
-    flex-direction: column;
-    justify-content: flex-start;
-    min-height: 0;
-    margin-bottom: 0;
-    padding: 12px 10px;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil > i {
-    width: 56px;
-    height: 56px;
-    font-size: 16px;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil::after {
-    right: auto;
-    left: 50%;
-    translate: -50% 0;
-    font-size: 44px;
-  }
-
-  .app-not-found.app-not-found > span:not(.app-not-found-sigil) {
-    padding-bottom: 10px;
-  }
-
-  .app-not-found.app-not-found > h1 {
-    padding-top: 12px;
-    font-size: clamp(22px, 3.4vw + 4px, 30px);
-  }
-
-  .app-not-found.app-not-found > p:last-of-type {
-    margin-top: 6px;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles {
-    gap: 10px;
-    padding: 10px var(--lr-pad-x) 12px;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a {
-    min-height: 64px;
-    padding: 8px 10px;
-  }
-}
-
-/* Under 640px wide (a 568 x 320 phone) the slot steps aside and the words
-   take its width. */
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 639px) {
-  .app-not-found.app-not-found > .app-not-found-sigil {
-    display: none;
-  }
-
-  .app-not-found.app-not-found > :where(:not(.app-not-found-plate)) {
-    grid-column: slot-start / copy-end;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .app-not-found.app-not-found > .app-not-found-plate {
-    animation: lr-lock 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  html:not([data-world-effects="economy"])
-    .app-not-found.app-not-found
-    > .app-not-found-plate::before {
-    animation: lr-draw 0.9s cubic-bezier(0.77, 0, 0.18, 1) 0.15s both;
-  }
-
-  html:not([data-world-effects="economy"]) .app-not-found.app-not-found > h1 {
-    animation: lr-wipe 0.8s cubic-bezier(0.77, 0, 0.18, 1) 0.3s both;
-  }
-
-  html:not([data-world-effects="economy"]) .app-not-found.app-not-found > .app-not-found-sigil > i {
-    animation: lr-sigil 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s both;
-  }
-
-  /* The files rise onto the foot one after another; the number fades in. */
-  html:not([data-world-effects="economy"]) .app-not-found.app-not-found > nav.recovery-tiles > a {
-    animation: lr-file 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
-  }
-
-  html:not([data-world-effects="economy"])
-    .app-not-found.app-not-found
-    > nav.recovery-tiles
-    > a:nth-child(2) {
-    animation-delay: 0.55s;
-  }
-
-  html:not([data-world-effects="economy"])
-    .app-not-found.app-not-found
-    > nav.recovery-tiles
-    > a:nth-child(3) {
-    animation-delay: 0.65s;
-  }
-
-  html:not([data-world-effects="economy"]) .app-not-found.app-not-found::after {
-    animation: lr-mark 1.2s ease-out 0.2s both;
-  }
-
-  html:not([data-world-effects="economy"]) .app-not-found.app-not-found > a {
-    transition: background-color 160ms ease;
-  }
-
-  html:not([data-world-effects="economy"]) .app-not-found.app-not-found > nav.recovery-tiles > a {
-    transition:
-      border-color 160ms ease,
-      box-shadow 160ms ease,
-      transform 160ms ease;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"])
-    .app-not-found.app-not-found
-    > nav.recovery-tiles
-    > a:hover {
-    transform: translateY(-3px);
-  }
-}
-
-@keyframes lr-lock {
-  from {
-    opacity: 0;
-    scale: 1.03;
-  }
-}
-
-@keyframes lr-draw {
-  from {
-    scale: 0 1;
-  }
-}
-
-@keyframes lr-wipe {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-
-  to {
-    clip-path: inset(0 -12px 0 0);
-  }
-}
-
-@keyframes lr-sigil {
-  from {
-    opacity: 0;
-    scale: 0.86;
-  }
-}
-
-@keyframes lr-file {
-  from {
-    opacity: 0;
-    translate: 0 10px;
-  }
-}
-
-@keyframes lr-mark {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .app-not-found.app-not-found > .app-not-found-plate,
-  .app-not-found.app-not-found > .app-not-found-sigil,
-  .app-not-found.app-not-found > nav.recovery-tiles,
-  .app-not-found.app-not-found > nav.recovery-tiles > a {
-    background-color: #07101d;
-    background-image: none;
-    box-shadow: none;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a > img {
-    opacity: 0.24;
-  }
-}
-
-@media (forced-colors: active) {
-  .app-not-found.app-not-found {
-    background: Canvas;
-    color: CanvasText;
+    --nf-gutter: 24px;
+    --nf-art: min(45vw, 683px, var(--nf-room) * 0.66667);
+    --nf-title: min(112px, 12.6svh, (100vw - var(--nf-art) - 2 * var(--nf-gutter)) / 8.3);
+    --door: min(266px, (100vw - var(--nf-art) - 2 * var(--nf-gutter) - 32px) / 3);
+
+    grid-template:
+      "bar bar" var(--nf-bar)
+      "label rider" auto
+      "title rider" auto
+      "words rider" auto
+      "ways rider" minmax(92px, 1fr)
+      / [plate-start] minmax(0, 1fr) [plate-end] var(--nf-art);
   }
 
   .app-not-found.app-not-found > .app-not-found-plate {
-    border: 1px solid CanvasText;
-    background: Canvas;
+    align-self: end;
+    aspect-ratio: 2 / 3;
+    background-image: url("/deception-world-poster-delivery.webp");
+    background-position: 50% 100%;
   }
 
-  .app-not-found.app-not-found > .app-not-found-plate::after,
-  .app-not-found.app-not-found > .app-not-found-sigil::after,
-  .app-not-found.app-not-found > span:not(.app-not-found-sigil)::before {
-    display: none;
+  .app-not-found.app-not-found > span:not(.app-not-found-sigil) {
+    margin-top: 10px;
+  }
+
+  .app-not-found.app-not-found > h1 {
+    margin-top: 2px;
+    line-height: 1.18;
+  }
+
+  .app-not-found.app-not-found > p:last-of-type {
+    margin-block: 6px 10px;
+    font-size: 0.9375rem;
+  }
+}
+
+/* ---- An upright tablet: the doors take the whole width ---- */
+
+@media (min-width: 720px) and (orientation: portrait) {
+  .app-not-found.app-not-found {
+    --nf-gutter: 24px;
+    /* The doors are 44.4vw high and their names about 72px. */
+    --nf-art: min(52vw, 683px, (var(--nf-room) - 44.4vw - 72px) * 0.66667);
+    --nf-title: min(112px, (100vw - var(--nf-art) - 2 * var(--nf-gutter)) / 4.25);
+
+    grid-template:
+      "bar bar" var(--nf-bar)
+      "label rider" 1fr
+      "title rider" auto
+      "words rider" 1fr
+      "ways ways" auto
+      / [plate-start] minmax(0, 1fr) [plate-end] var(--nf-art);
+  }
+
+  .app-not-found.app-not-found > .app-not-found-plate {
+    align-self: start;
+    aspect-ratio: 2 / 3;
+    background-image: url("/deception-world-poster-delivery.webp");
+    background-position: 50% 100%;
+  }
+
+  .app-not-found.app-not-found > span:not(.app-not-found-sigil) {
+    align-self: end;
+  }
+
+  /* 記録が / 見つかり / ません。 */
+  .app-not-found.app-not-found > h1 {
+    width: 4.2em;
+    line-height: 1.18;
+  }
+
+  .app-not-found.app-not-found > h1::before {
+    width: 1.1em;
+  }
+}
+
+@media (min-width: 720px) and (min-height: 600px) {
+  .app-not-found.app-not-found > span:not(.app-not-found-sigil) {
+    margin-top: clamp(20px, 4.4svh, 48px);
+    font-size: 13px;
+  }
+
+  .app-not-found.app-not-found > h1 {
+    margin-top: 12px;
+  }
+
+  .app-not-found.app-not-found > p:last-of-type {
+    margin-block: 18px 28px;
+    font-size: 1.0625rem;
+    line-height: 1.85;
+  }
+}
+
+@media (min-width: 1100px) {
+  .app-not-found.app-not-found {
+    --nf-gutter: 58px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .app-not-found.app-not-found::before {
+    border-bottom-color: rgb(243 248 255 / 62%);
+  }
+
+  .app-not-found.app-not-found > span:not(.app-not-found-sigil),
+  .app-not-found.app-not-found > p:last-of-type {
+    color: #f3f8ff;
+  }
+}
+
+@media (forced-colors: active) {
+  .app-not-found.app-not-found {
+    background: Canvas;
+    color: CanvasText;
   }
 
   .app-not-found.app-not-found > .app-not-found-sigil {
-    border: 1px dashed CanvasText;
-    background: Canvas;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil > i {
     border: 1px solid CanvasText;
-    color: CanvasText;
     background: Canvas;
-    clip-path: none;
-    filter: none;
-  }
-
-  .app-not-found.app-not-found > .app-not-found-sigil > i::before,
-  .app-not-found.app-not-found > .app-not-found-sigil > i::after {
-    display: none;
-  }
-
-  .app-not-found.app-not-found > :is(span, p, h1) {
     color: CanvasText;
-    background: none;
-    text-shadow: none;
+  }
+
+  .app-not-found.app-not-found > :is(h1, p, span) {
+    color: CanvasText;
   }
 
   .app-not-found.app-not-found > a {
     border: 1px solid LinkText;
-    color: LinkText;
-    background: Canvas;
-    box-shadow: none;
-  }
-
-  .app-not-found.app-not-found > a.app-not-found-search {
-    border: 1px solid LinkText;
-    color: LinkText;
-    background: Canvas;
-    box-shadow: none;
-  }
-
-  .app-not-found.app-not-found > a::after {
-    display: none;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles {
-    border-top: 1px solid CanvasText;
-    background: Canvas;
-    box-shadow: none;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a,
-  .app-not-found.app-not-found > nav.recovery-tiles > a[data-recent="true"] {
-    border: 1px solid LinkText;
-    background: Canvas;
-    box-shadow: none;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a::before {
-    display: none;
-  }
-
-  .app-not-found.app-not-found > nav.recovery-tiles > a > small,
-  .app-not-found.app-not-found > nav.recovery-tiles > a > b {
-    color: LinkText;
-    text-shadow: none;
-  }
-
-  .app-not-found.app-not-found > a:hover,
-  .app-not-found.app-not-found > a.app-not-found-search:hover,
-  .app-not-found.app-not-found > nav.recovery-tiles > a:hover {
-    border-color: Highlight;
-    background: Canvas;
-    box-shadow: none;
-  }
-}
-
-/* Reading edition: a clear recovery page, with room for its complete explanation. */
-.app-not-found.app-not-found > h1 {
-  line-height: 1.6;
-  text-wrap: balance;
-}
-.app-not-found.app-not-found > #not-found-description {
-  color: #d0dce6;
-  font-size: 16px;
-  line-height: 1.95;
-  max-width: 34em;
-}
-@media (max-width: 380px) {
-  .app-not-found.app-not-found > #not-found-description {
-    font-size: 15px;
-  }
-}
-@media (forced-colors: active) {
-  .app-not-found.app-not-found > #not-found-description {
-    color: CanvasText;
-  }
-}
-
-/* Wave-9 Museum Monolith & Unified 18px Obsidian Glass Recovery Optics */
-.app-not-found.app-not-found > .app-not-found-plate {
-  border-radius: 20px;
-}
-
-.app-not-found.app-not-found > .app-not-found-sigil {
-  border-radius: 16px;
-}
-
-.app-not-found.app-not-found > nav.recovery-tiles > a {
-  border-radius: 18px;
-}
-
-.app-not-found.app-not-found > a,
-.app-not-found.app-not-found > a.app-not-found-search {
-  border-radius: 999px;
-}
-
-.app-not-found.app-not-found > a::after {
-  display: none;
-}
-
-.app-not-found.app-not-found > a:focus-visible {
-  outline: 2px solid #fff0b5;
-  outline-offset: 4px;
-}
-
-@media (forced-colors: none) {
-  .app-not-found.app-not-found > a.app-not-found-search {
-    border-left-width: 1px;
-    padding-inline: 22px;
-    background:
-      radial-gradient(ellipse 80% 90% at 22% 0%, rgb(240 207 134 / 20%), transparent 66%),
-      linear-gradient(128deg, rgb(255 252 240 / 12%) 0%, transparent 48%),
-      linear-gradient(180deg, rgb(20 42 62 / 88%), rgb(7 16 28 / 96%));
   }
 }
