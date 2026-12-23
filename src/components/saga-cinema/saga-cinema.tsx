@@ -37,6 +37,9 @@ import { filmPlate, filmPlateStyle } from "@/lib/film-plates";
 import { fieldOn } from "@/lib/print-plates";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 
+/* The first poster's right edge (#8a5f48), a quarter of it in the site's ink. */
+const INTRO_GROUND = "#251d1d";
+
 /* The light each poster is built with: firelight for the first and the third. */
 const POSTER_LIGHT = ["gold", "ice", "gold", "ice"] as const;
 
@@ -644,7 +647,7 @@ export function SagaCinema() {
             <section
               className="intro section pk-field"
               id="introduction"
-              {...fieldOn(filmPlate(SAGA_CINEMA_FILMS[0].image).edges.r)}
+              {...fieldOn(INTRO_GROUND)}
             >
               <SectionLabel number="01">作品について</SectionLabel>
               <div className="intro-layout" data-reveal>
@@ -725,13 +728,13 @@ export function SagaCinema() {
                           alt={cinemaPosterAlt(index)}
                         />
                       </div>
-                      <div className="film-card-top">
+                      <div className="film-card-top pk-words">
                         <span>{film.part}</span>
                         <span className="film-open" aria-hidden="true">
                           ↗
                         </span>
                       </div>
-                      <div className="film-name">
+                      <div className="film-name pk-words">
                         <h4>{film.title}</h4>
                       </div>
                     </button>

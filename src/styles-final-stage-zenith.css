@@ -4086,3 +4086,38 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
     border: 0;
   }
 }
+
+/* The peak's layer hangs from main. */
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) {
+  position: relative;
+}
+
+/* On a phone the way into the record comes right under the name, so that it
+   stands in the same screen as the picture; the lines follow it. */
+@media (max-width: 719.98px) {
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy {
+    padding: calc(var(--fsp-foot) + 16px) var(--fsp-gutter) 36px;
+  }
+
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy > h3 > span {
+    line-height: 20px;
+  }
+
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy > h3 > b {
+    line-height: 36px;
+  }
+
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy > em {
+    font-size: clamp(12px, 3.4vw, 13px);
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy > q {
+    margin: 72px 0 0;
+  }
+
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-visual > .fst-pickup-plus {
+    inset: calc(100vw / (var(--pl-a)) + 104px) auto auto var(--fsp-gutter);
+  }
+}

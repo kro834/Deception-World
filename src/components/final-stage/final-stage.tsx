@@ -285,7 +285,7 @@ function RiderPickup({
         {/* Owner (2026-10-23): no secondary labels — the card is the art,
             the rider's name and the record's quote (the RIDER, PICKUP and
             RIDER RECORD 0N codes went). */}
-        <div className="fst-pickup-copy">
+        <div className="fst-pickup-copy pk-words">
           <h3>
             <span>仮面ライダー</span>
             <b>

@@ -841,6 +841,11 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
   }
 }
 
+/* The peak's layer hangs from main. */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #main {
+  position: relative;
+}
+
 html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #main > .section {
   position: relative;
   width: 100%;
@@ -1006,11 +1011,12 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
 
 html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .intro-numeral {
   position: static;
-  display: block;
-  margin: 32px 0 0;
-  color: var(--pk-text);
-  font-size: clamp(56px, 8.4vw, 120px);
-  line-height: 1.1;
+  display: inline-block;
+  margin: 28px 0 0 28px;
+  color: var(--pk-muted);
+  font-size: 16px;
+  line-height: 48px;
+  letter-spacing: 0.08em;
   opacity: 1;
   text-shadow: none;
   transform: none;
@@ -1199,7 +1205,15 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
 }
 
 html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .information-rows > div {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr);
+  gap: 16px;
   border-color: var(--pk-hair);
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .information-rows > div > span {
+  width: auto;
+  white-space: nowrap;
 }
 
 html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .information-rows :is(span, p) {
