@@ -1702,15 +1702,15 @@
 
     .rxc-evidence {
       margin-top: 8vw;
-      padding-block: calc(var(--rxc-cut) + 16px) calc(var(--rxc-cut) + 40px);
+      padding-block: calc(var(--rxc-cut) + 12px) calc(var(--rxc-cut) + 16px);
     }
 
     .rxc-processing {
-      margin-top: 40px;
+      margin-top: 28px;
     }
 
     .rxc-stability {
-      gap: 44px 6%;
+      gap: 32px 6%;
       margin-top: 20px;
     }
 
@@ -1763,8 +1763,8 @@
 
     .rxc-calibration {
       grid-template-columns: minmax(0, 1fr);
-      gap: 40px;
-      margin-top: 60px;
+      gap: 28px;
+      margin-top: 36px;
     }
 
     .rxc-calibration-lead {
