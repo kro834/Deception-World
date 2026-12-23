@@ -526,6 +526,12 @@
   display: none;
 }
 
+/* The list follows the pictures on show. Closed, it stays out of the layout:
+   each change of a poster would have Safari lay the whole page out again. */
+.discussion-picture-index:not([open]) > ul {
+  display: none;
+}
+
 .discussion-history summary::after,
 .discussion-picture-index summary::after {
   content: "+";

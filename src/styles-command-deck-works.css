@@ -1822,6 +1822,39 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 }
 
+/* A poster change stays inside the print's own box. Without this Safari lays
+   the whole page out, and paints all of it again, five times in each change:
+   the turning picture, its number and the comment button all sat in the page's
+   grid, and the controls' container query had every line beside them styled
+   anew. The box keeps the size it had. */
+@media (min-width: 660px) and (orientation: portrait), (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
+    contain: size layout;
+    min-block-size: var(--stage-art-height);
+  }
+}
+/* Here the controls always have the 316px their container query asks about. */
+@media (min-width: 700px) and (min-height: 900px) and (orientation: portrait), (min-width: 1000px) and (min-height: 740px) and (orientation: landscape) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-frame-tools {
+    container-type: normal;
+    contain: inline-size;
+  }
+}
+/* Safari also lays the page out when a fade or a rise begins and ends, unless
+   the part already rests on a layer of its own. (Only Safari knows the
+   property asked for here.) */
+@supports (hanging-punctuation: first) {
+  @media (min-width: 660px) and (orientation: portrait) and (prefers-reduced-motion: no-preference), (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) and (prefers-reduced-motion: no-preference) {
+    .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage :is(.artwork-stage__information, .artwork-stage__halo) {
+      transform: translateY(0);
+      will-change: opacity, transform;
+    }
+    .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__information {
+      opacity: 0.999;
+    }
+  }
+}
+
 /* One column: the print, the door on its foot, then the words. */
 @media (max-width: 659px) and (orientation: portrait), (max-width: 559px) {
   /* A slim strip of names. A little more room for the longest of them. */
