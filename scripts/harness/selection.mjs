@@ -804,6 +804,7 @@ const crossesReaderRoutes = (path) =>
   path === "scripts/reading-history-browser.mjs" ||
   path === "scripts/verify-document-reading-history.mjs" ||
   path === "src/lib/reading-return-keys.js" ||
+  path === "src/lib/root-scrollbar.js" ||
   path === "src/components/route-scroll-guards.ts" ||
   path === "src/components/load-gate-controller.tsx";
 

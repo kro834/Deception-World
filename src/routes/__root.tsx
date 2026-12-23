@@ -912,7 +912,6 @@ function RootDocument() {
               <KeepReadContent />
               <AppGuards />
               <DialogOpenFlag />
-              <RootScrollbar />
               <PressFeedback />
               <LibrarySession />
               <Outlet />
@@ -924,6 +923,7 @@ function RootDocument() {
               <FxMotion />
               <RingMotion />
               <PhraseFit />
+              <RootScrollbar />
               <ReleaseRemovedPages />
               <PerfHudGate />
               <OptionalPartBoundary resetKey={pathname}>
