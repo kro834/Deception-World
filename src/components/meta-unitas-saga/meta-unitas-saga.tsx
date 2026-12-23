@@ -27,6 +27,7 @@ import { MetaUnitasSuitUp } from "./meta-unitas-suitup";
 import { MetaUnitasIgnition } from "./meta-unitas-ignition";
 import { META_UNITAS_CALL_LINES } from "@/lib/meta-unitas-assembly";
 import { getMetaUnitasStage, setMetaUnitasStage } from "@/lib/saga-form-selection";
+import { useSceneLeft } from "@/components/illusionculum-saga/use-scene-left";
 
 /** The name as jp() sets it, with メタ・ウニタス held as one run, so a title
  * never leaves 「メタ・」 alone on its line. The words are unchanged. */
@@ -211,6 +212,8 @@ export function MetaUnitasSaga() {
     const delta = held.getBoundingClientRect().top - before;
     if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, left: 0, behavior: "instant" });
   }, [stage]);
+
+  useSceneLeft(pageRef);
 
   // #stages-ultra / #stages-middle select the form and open #stages.
   useEffect(() => {

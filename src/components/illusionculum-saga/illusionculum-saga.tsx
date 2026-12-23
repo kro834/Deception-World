@@ -31,6 +31,7 @@ import { IllusionculumEntryTransition } from "./illusionculum-entry-transition";
 import { IllusionculumProjection } from "./illusionculum-figures";
 import { IllusionculumFormIgnition } from "./illusionculum-form-ignition";
 import { getIllusionculumForm, setIllusionculumForm } from "@/lib/saga-form-selection";
+import { useSceneLeft } from "./use-scene-left";
 
 /* ILLUSIONCULUM SAGA special site (owner, 2026-10-23: 「イリュージョンクルム
    サーガを追加。レクソナンスを参考に。」).
@@ -253,6 +254,8 @@ export function IllusionculumSaga() {
     const delta = held.getBoundingClientRect().top - before;
     if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, left: 0, behavior: "instant" });
   }, [form]);
+
+  useSceneLeft(pageRef);
 
   // A deep link to one form selects it and opens #forms.
   useEffect(() => {

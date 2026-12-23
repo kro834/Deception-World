@@ -26,6 +26,17 @@
     --im-lit: #ecd6ff;
   }
 
+  /* The movie's control leaves with its scene: when the selector under the
+     runway stands whole in the window (use-scene-left.ts), and when the runway
+     is out of view. A press leaves the focus in the control, and the shared
+     sheet keeps a control that holds focus; only a focus that shows (the
+     keyboard's) keeps it now. */
+  & #suitup[data-scene-left] .rzn-movie:not(:has(:focus-visible)),
+  & #suitup .rzn-movie:not([data-shown]):not(:has(:focus-visible)) {
+    visibility: hidden;
+    opacity: 0;
+  }
+
   /* ------------------------------------------------------------ the tables
 
      Open ruled rows: no frame, no plate. The bar under a figure is its share
