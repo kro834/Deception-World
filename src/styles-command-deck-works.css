@@ -1960,7 +1960,9 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 
   .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
-    padding-block: calc(var(--door-out) + 2px) 0;
+    /* With the bars showing the first screen ends under the door: the switcher
+       begins below the fold, whole, instead of being cut by it. */
+    padding-block: max(var(--door-out) + 2px, min(28px, var(--stage-art-height) - 100svh + 382px)) 0;
   }
 
   .command-deck:not(#d)[data-scene="world"] .command-deck-works .command-deck-featured-jump > a {

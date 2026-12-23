@@ -68,13 +68,8 @@ void main() {
     float inward = (fract(a_seed.x * 7.) * 24. - 9.) * wide;
     vec2 place = vec2(mix(inward, u_view.x - inward, side),
       u_front.x - 14. - a_seed.z * sqrt(a_seed.z) * u_front.y * 2.2 + sin(u_carry * .7 + a_seed.w * 6.) * 9.);
-    // Some lie along the window's lower edge, the others rise at its sides.
-    if (fract(a_seed.x * 13.) < .4) {
-      place = vec2(fract(a_seed.y * 5. + a_seed.x) * u_view.x,
-        u_front.x + 6. - a_seed.z * a_seed.z * 34. * wide + sin(u_carry * .7 + a_seed.w * 6.) * 5.);
-    }
     world = vec3(place, 0.) + spin * local * piece;
-    v_alpha = .66; // words may stand over them
+    v_alpha = .8;
   } else {
     // Its height over the window's edge, in bands; pieces lock in no strict row.
     float up = (u_front.x - u_rect.y - center.y) / u_front.y;
@@ -232,6 +227,8 @@ type Print = {
   armed: boolean;
   hidden: boolean;
   drawn: boolean;
+  wallTop: number;
+  wallFoot: number;
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -405,8 +402,14 @@ function startAssembly(root: HTMLElement): Engine {
     armed: false,
     hidden: false,
     drawn: false,
+    wallTop: 0,
+    wallFoot: 0,
   }));
 
+  const works = root.querySelector<HTMLElement>(".command-deck-works");
+  const walls = [".command-deck-chrono-rail", ".command-deck-riders", ".home-directory"].map((wall) =>
+    prints.filter((print) => print.image.closest(wall)),
+  );
   // Each phase's stretch of the line of time, on the foot of its picture.
   const phases = prints.filter((print) => print.image.dataset.build);
   const rules: Rule[] = phases.map((print) => ({
@@ -433,6 +436,12 @@ function startAssembly(root: HTMLElement): Engine {
   let viewWidth = 1;
   let viewHeight = 1;
   let margin = 0;
+  // Where the loose glass may lie: the empty margins beside the first screen's
+  // works, from `sideTop` to `sideFoot`. No word stands there.
+  let sideLeft = 0;
+  let sideRight = 0;
+  let sideTop = 0;
+  let sideFoot = 0;
   let rootTop = 0;
   let rootHeight = 0;
   let canvasTop = -1;
@@ -574,6 +583,29 @@ function startAssembly(root: HTMLElement): Engine {
       print.y = (place.top + place.bottom - print.h) / 2 - box.top;
       if (print.texture) fit(print, style);
     }
+    // A picture's glass stays in the wall it belongs to: the headings between
+    // the walls are read in peace.
+    for (const wall of walls) {
+      let top = Infinity;
+      let foot = 0;
+      for (const print of wall) {
+        top = Math.min(top, print.y);
+        foot = Math.max(foot, print.y + print.h);
+      }
+      for (const print of wall) {
+        print.wallTop = top;
+        print.wallFoot = foot;
+      }
+    }
+    const lead = (works ?? root).getBoundingClientRect();
+    const art = works?.querySelector(".artwork-stage__aperture")?.getBoundingClientRect();
+    // On a phone the print stands alone between its margins; on a wider window
+    // the words begin at the works' own edge.
+    const beside = art && viewWidth < 660 ? art : lead;
+    sideLeft = Math.max(0, beside.left - box.left);
+    sideRight = Math.min(viewWidth, beside.right - box.left);
+    sideTop = beside.top - box.top;
+    sideFoot = beside.bottom - box.top;
     // The lines of one row are drawn in turn, from the older phase to the newer,
     // as the feet of the pictures over them rise through the band.
     for (const rule of rules) {
@@ -696,6 +728,18 @@ function startAssembly(root: HTMLElement): Engine {
     context.clear(context.COLOR_BUFFER_BIT);
   };
 
+  /** Draw only between these edges, in the page's own pixels. */
+  const within = (left: number, right: number, top: number, foot: number) => {
+    const scale = canvas.width / viewWidth;
+    context.enable(context.SCISSOR_TEST);
+    context.scissor(
+      Math.round(left * scale),
+      Math.round(canvas.height - (foot - canvasTop) * scale),
+      Math.max(0, Math.round((right - left) * scale)),
+      Math.max(0, Math.round((foot - top) * scale)),
+    );
+  };
+
   /** The band's height: what is lower than this over the window's edge is being
    * built, what is higher is whole. */
   const frontOf = (height: number) => clamp(height * 0.27, 120, 300);
@@ -763,7 +807,8 @@ function startAssembly(root: HTMLElement): Engine {
       else hideRule(rule);
       if (rule.lit) busy = true;
     }
-    const glass = ahead && !!prints[0].texture;
+    const glass =
+      ahead && !!prints[0].texture && sideFoot + rootTop > 0 && offset < sideFoot && sideLeft + viewWidth - sideRight > 8;
     if (!busy && !glass) {
       if (shown) {
         shown = false;
@@ -794,7 +839,12 @@ function startAssembly(root: HTMLElement): Engine {
       context.uniform4f(facetRect, 0, 0, prints[0].w, prints[0].h);
       context.uniform4f(facetCrop, prints[0].crop[0], prints[0].crop[1], prints[0].crop[2], prints[0].crop[3]);
       context.uniform1f(facetCarry, offset * 0.006);
-      context.drawArrays(context.TRIANGLES, prints[0].first, Math.min(viewWidth < 660 ? 78 : 96, prints[0].count));
+      const count = Math.min(120, prints[0].count);
+      within(0, sideLeft, sideTop, sideFoot);
+      context.drawArrays(context.TRIANGLES, prints[0].first, count);
+      within(sideRight, viewWidth, sideTop, sideFoot);
+      context.drawArrays(context.TRIANGLES, prints[0].first, count);
+      context.disable(context.SCISSOR_TEST);
     }
     context.useProgram(plates);
     context.bindVertexArray(plateArray);
@@ -816,8 +866,10 @@ function startAssembly(root: HTMLElement): Engine {
       context.bindTexture(context.TEXTURE_2D, print.texture);
       context.uniform4f(facetRect, print.x, print.y - canvasTop, print.w, print.h);
       context.uniform4f(facetCrop, print.crop[0], print.crop[1], print.crop[2], print.crop[3]);
+      within(0, viewWidth, print.wallTop, print.wallFoot);
       context.drawArrays(context.TRIANGLES, print.first, print.count);
     }
+    context.disable(context.SCISSOR_TEST);
     context.bindVertexArray(plateArray);
     context.useProgram(lines);
     context.uniform2f(lineView, viewWidth, viewHeight);

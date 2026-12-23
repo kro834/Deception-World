@@ -1595,21 +1595,7 @@ export function CommandDeck({
               );
             })}
             <DeckLink href="/riders" className="command-deck-rider-all">
-              {/* The same eight on one sheet: a place for each, the ninth goes on. */}
-              <span className="command-deck-rider-sheet" aria-hidden="true">
-                {RIDERS.map(([id]) => (
-                  <img
-                    key={id}
-                    src={LAUNCHER_TILE_IMAGES[`/riders/${id}`].variants[0].path}
-                    alt=""
-                    width="240"
-                    height="320"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ))}
-                <ArrowUpRight size={18} />
-              </span>
+              <ArrowUpRight size={18} aria-hidden="true" />
               <strong>すべて見る</strong>
             </DeckLink>
           </nav>
