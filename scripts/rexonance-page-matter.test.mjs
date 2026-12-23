@@ -339,3 +339,26 @@ test("the rows rise only with a live layer, on the scroll's own timeline, by tra
       assert.ok(["opacity", "transform"].includes(property), `${name}: ${property}`);
   }
 });
+
+test("the pictures lie under the canvas and the words over it, and print exactly as they are shown", () => {
+  const rule = (selector) => {
+    const from = sheet.indexOf(`\n  ${selector} {`);
+    assert.notEqual(from, -1, selector);
+    return sheet.slice(from, sheet.indexOf("\n  }", from));
+  };
+  for (const picture of [".rxc-armour", ".rxc-chip", ".rxc-heart", ".rxc-end-figure"])
+    assert.match(rule(picture), /z-index: 0;/, picture);
+  assert.match(rule("> .rxc-matter"), /z-index: 1;/);
+  assert.match(engine, /const PICTURES = "\.rxc-armour, \.rxc-chip > img, \.rxc-heart, \.rxc-end-figure";/);
+  // The layer reads the fades from the computed style, where a stop without
+  // its place would be lost: every one of them says where it stands.
+  const fades = [
+    ...sheet.matchAll(/\.rxc-(?:armour|chip > img|heart|end-figure) \{[^}]*?\smask: (linear-gradient\([^;]+);/g),
+    ...rule(".rxc-figure::before").matchAll(/background: (linear-gradient\([^;]+);/g),
+  ].map(([, value]) => value);
+  assert.ok(fades.length >= 4);
+  for (const fade of fades) {
+    const stops = fade.match(/(?:transparent|#[0-9a-f]{3,6}|rgb\([^)]*\))(?:\s+[\d.]+%)?/g);
+    for (const stop of stops) assert.match(stop, /\d%$/, `${stop} in ${fade}`);
+  }
+});

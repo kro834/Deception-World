@@ -965,7 +965,7 @@
 
   /* The first reading is the chapter's own claim: nine times. */
   .rxc-ratios tbody tr:first-child .rxc-now {
-    font-size: clamp(72px, 8.6vw, 168px);
+    font-size: clamp(72px, 7.4vw, 146px);
   }
 
   .rxc-delta > span {
@@ -1875,7 +1875,7 @@
        thighs. */
     .rxc-armour {
       --rxc-armour-w: 205vw;
-      top: 64vw;
+      top: max(64vw, 232px);
       right: -52.5vw;
     }
 
