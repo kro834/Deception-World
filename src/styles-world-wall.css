@@ -7,7 +7,8 @@
 
 html[data-family="world"]:root {
   --wall-bar: var(--film-topbar-height, calc(64px + env(safe-area-inset-top, 0px)));
-  --wall-gutter: clamp(16px, 4.6vw, 72px);
+  /* Clear of the Dynamic Island when the phone is held sideways. */
+  --wall-gutter: max(clamp(16px, 4.6vw, 72px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --wall-ground: #05080f;
   --wall-gap: 2px;
   --wall-text: 1;
