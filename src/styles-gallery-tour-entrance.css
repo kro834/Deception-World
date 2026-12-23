@@ -1897,3 +1897,25 @@ html:not([data-world-effects="economy"])
 @media (forced-colors: active) {
   .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-node { border: 1px solid ButtonText; }
 }
+
+/* The first door on its own line, the two quiet ones side by side under it. */
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-actions {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 12px 10px;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-actions > :first-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-actions > .gallery-tour-action:not(:first-child) {
+  grid-column: auto;
+  width: auto;
+  min-width: 0;
+  padding-inline: 14px;
+}
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-actions > .pk-primary {
+  width: auto;
+  padding-inline: 20px;
+}
