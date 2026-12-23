@@ -112,6 +112,7 @@ function mount(theme = "rexonance", { reducedMotion = false, economy = false, id
       if (name === "./slide-open-control") return { SlideOpenControl: "slide-control" };
       if (name === "./pickup-scroll-reset")
         return {
+          keepOpenerPlace: () => () => {},
           resetPickupScroll() {},
           settlePickupScroll: () => () => {},
         };
