@@ -2760,8 +2760,31 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
     padding-inline: 14px var(--rp-gutter) !important;
   }
 
-  .library-page:not(#w#w#w#w#w#w) .library-facets {
+  .library-page:not(#w#w#w#w#w#w) .library-browser .library-facets {
+    gap: 0 12px !important;
+    padding-right: 18px !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-facets > div {
+    gap: 0 12px !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-facets button {
+    min-height: 56px !important;
+    font-size: 13px !important;
+  }
+}
+
+@media (min-width: 1100px) {
+  .library-page:not(#w#w#w#w#w#w) .library-facets button {
+    font-size: 14px !important;
+  }
+}
+
+@media (min-width: 1360px) {
+  .library-page:not(#w#w#w#w#w#w) .library-browser .library-facets {
     gap: 0 16px !important;
+    padding-right: var(--rp-gutter) !important;
   }
 
   .library-page:not(#w#w#w#w#w#w) .library-facets > div {
@@ -2769,11 +2792,11 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
   }
 
   .library-page:not(#w#w#w#w#w#w) .library-facets button {
-    min-height: 56px !important;
+    font-size: 15px !important;
   }
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 1180px) {
   .library-page {
     --rp-side: calc(var(--rp-gutter) + 24rem + 40px);
   }
@@ -2911,8 +2934,7 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
   align-items: center !important;
   justify-content: flex-end !important;
   align-self: start !important;
-  height: 40px !important;
-  padding-right: 10px !important;
+  padding: 7px 10px 0 0 !important;
   color: var(--rp-muted) !important;
   font-size: 12px !important;
   line-height: 1.4 !important;
@@ -2976,7 +2998,6 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
 .library-page:not(#w#w#w#w#w#w) [data-shelf="list"] > .library-card .library-card-kind {
   grid-area: 2 / 1 / auto / -1 !important;
   justify-content: space-between !important;
-  height: auto !important;
   min-height: 34px !important;
   padding: 6px 10px 0 !important;
 }
@@ -3004,7 +3025,7 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
 /* ---------------------------------------------------------------- shelves */
 
 .library-page:not(#w#w#w#w#w#w) .library-shelf-section {
-  padding-top: 72px !important;
+  padding-top: 60px !important;
 }
 
 .library-page:not(#w#w#w#w#w#w) .library-shelf-title {
@@ -3016,33 +3037,34 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
   scroll-margin-top: calc(var(--sh-bar-h, 74px) + env(safe-area-inset-top, 0px) + 20px) !important;
 }
 
-/* Exhibits lie wide, two between the window's edges; the four films hang
-   whole across the full width. */
+/* Exhibits lie wide, name and しおり in one row; the four films hang whole
+   across the full width. */
 .library-page:not(#w#w#w#w#w#w) .library-grid[data-shelf="page"] {
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 0 24px !important;
+  gap: 0 var(--rp-gap) !important;
 }
 
 .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > .library-card {
   --rp-shape: 16 / 9;
-  padding-bottom: 14px !important;
-  --rp-inset: var(--rp-gutter);
+  --rp-start: var(--rp-gutter);
+  --rp-end: var(--rp-gutter);
+  grid-column: 1 / -1 !important;
   grid-template-columns: minmax(0, 1fr) auto !important;
+  padding-bottom: 16px !important;
 }
 
-.library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > .library-card:has([data-panes="4"]) {
+.library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > [data-cell="row"] {
   --rp-shape: 8 / 3;
 }
 
 .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > .library-card h3 {
   grid-area: 2 / 1 !important;
-  padding: 10px 0 0 var(--rp-inset) !important;
+  padding: 10px 0 0 var(--rp-start) !important;
   font-size: 17px !important;
 }
 
 .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > .library-card .library-card-actions {
   grid-area: 2 / 2 !important;
-  padding: 0 var(--rp-gutter) 0 0 !important;
+  padding: 0 var(--rp-end) 0 0 !important;
 }
 
 .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > .library-card .library-card-actions button {
@@ -3053,11 +3075,12 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
 .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > .library-card .library-card-description {
   grid-area: 3 / 1 / auto / -1 !important;
   max-width: 42em !important;
-  padding: 0 var(--rp-gutter) 26px var(--rp-inset) !important;
+  padding: 0 var(--rp-end) 0 var(--rp-start) !important;
 }
 
 .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > .library-card .library-card-kind {
   grid-area: 3 / 2 !important;
+  padding: 0 !important;
 }
 
 @media (max-width: 719px) {
@@ -3068,6 +3091,40 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
     padding: 0 !important;
     overflow: hidden !important;
     clip-path: inset(50%) !important;
+  }
+
+  /* The episodes stand two by two; the latest, left over, takes the width. */
+  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > [data-library-entry^="world-ep-"] {
+    padding-bottom: 0 !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w)
+    [data-shelf="page"]
+    > [data-library-entry^="world-ep-"]:not([data-cell="alone"]) {
+    --rp-shape: 4 / 3;
+    grid-column: auto !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > [data-library-entry^="world-ep-"] h3 {
+    grid-area: 2 / 1 / auto / -1 !important;
+    padding: 9px 10px 0 !important;
+    font-size: 15px !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w)
+    [data-shelf="page"]
+    > [data-library-entry^="world-ep-"]
+    .library-card-actions {
+    grid-area: 3 / 1 !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w)
+    [data-shelf="page"]
+    > [data-library-entry^="world-ep-"]
+    .library-card-actions
+    button {
+    margin-top: -4px !important;
+    padding: 0 10px !important;
   }
 }
 
@@ -3134,41 +3191,31 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
 
   .library-page:not(#w#w#w#w#w#w) .library-grid[data-shelf="page"] {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0 24px !important;
   }
 
-  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > .library-card {
+  /* Two between the window's edges: the left one's words begin at the page's
+     margin, the right one's where its picture does. */
+  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > :not([data-cell="row"]) {
     --rp-shape: 3 / 2;
+    --rp-end: 0px;
+    grid-column: auto !important;
+    padding-bottom: 32px !important;
   }
 
-  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > .library-card:has([data-panes="4"]) {
+  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > [data-cell="end"] {
+    --rp-start: 0px;
+    --rp-end: var(--rp-gutter);
+  }
+
+  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > [data-cell="row"] {
+    padding-bottom: 32px !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > [data-cell="alone"] {
+    --rp-shape: 16 / 9;
+    --rp-end: var(--rp-gutter);
     grid-column: 1 / -1 !important;
-  }
-
-  /* The right one's words begin where its picture does. */
-  .library-page:not(#w#w#w#w#w#w)
-    [data-shelf="page"]
-    > .library-card:is(
-      :nth-child(even):not(:has([data-panes="4"]) ~ *),
-      :has([data-panes="4"]) ~ :nth-child(odd)
-    ) {
-    --rp-inset: 0px;
-  }
-
-  .library-page:not(#w#w#w#w#w#w)
-    [data-shelf="page"]
-    > .library-card:not(
-      :is(
-        :nth-child(even):not(:has([data-panes="4"]) ~ *),
-        :has([data-panes="4"]) ~ :nth-child(odd)
-      ),
-      :has([data-panes="4"])
-    )
-    .library-card-actions {
-    padding-right: 0 !important;
-  }
-
-  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > .library-card .library-card-description {
-    padding-bottom: 30px !important;
   }
 
   .library-page:not(#w#w#w#w#w#w) [data-shelf="person"] > .library-card {
@@ -3231,29 +3278,18 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
     grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
   }
 
-  /* An exhibit left alone in the last row: words left, picture to the edge, as
-     on the first screen. */
-  .library-page:not(#w#w#w#w#w#w)
-    [data-shelf="page"]
-    > :has([data-panes="4"])
-    ~ .library-card:nth-child(even):last-child {
-    grid-column: 1 / -1 !important;
+  /* An exhibit left alone in its row: words left, picture to the edge, as on
+     the first screen. */
+  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > [data-cell="alone"] {
+    --rp-shape: 3 / 2;
     grid-template: auto auto 1fr / var(--rp-side) minmax(0, 1fr) !important;
   }
 
-  .library-page:not(#w#w#w#w#w#w)
-    [data-shelf="page"]
-    > :has([data-panes="4"])
-    ~ .library-card:nth-child(even):last-child
-    .library-card-picture {
+  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > [data-cell="alone"] .library-card-picture {
     grid-area: 1 / 2 / -1 / auto !important;
   }
 
-  .library-page:not(#w#w#w#w#w#w)
-    [data-shelf="page"]
-    > :has([data-panes="4"])
-    ~ .library-card:nth-child(even):last-child
-    h3 {
+  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > [data-cell="alone"] h3 {
     grid-area: 1 / 1 !important;
     padding: 0 40px 0 var(--rp-gutter) !important;
     font-size: 28px !important;
@@ -3261,27 +3297,21 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
 
   .library-page:not(#w#w#w#w#w#w)
     [data-shelf="page"]
-    > :has([data-panes="4"])
-    ~ .library-card:nth-child(even):last-child
+    > [data-cell="alone"]
     .library-card-description {
     grid-area: 2 / 1 !important;
     padding: 12px 40px 0 var(--rp-gutter) !important;
     font-size: 16px !important;
   }
 
-  .library-page:not(#w#w#w#w#w#w)
-    [data-shelf="page"]
-    > :has([data-panes="4"])
-    ~ .library-card:nth-child(even):last-child
-    .library-card-actions {
+  .library-page:not(#w#w#w#w#w#w) [data-shelf="page"] > [data-cell="alone"] .library-card-actions {
     grid-area: 3 / 1 !important;
     padding: 6px 0 0 var(--rp-gutter) !important;
   }
 
   .library-page:not(#w#w#w#w#w#w)
     [data-shelf="page"]
-    > :has([data-panes="4"])
-    ~ .library-card:nth-child(even):last-child
+    > [data-cell="alone"]
     .library-card-actions
     button {
     padding: 0 !important;
@@ -3332,7 +3362,7 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
 /* ---------------------------------------- what this browser remembers */
 
 .library-page:not(#w#w#w#w#w#w) .library-hub {
-  padding-top: 64px !important;
+  padding-top: 52px !important;
 }
 
 .library-page:not(#w#w#w#w#w#w) .library-hub-heading {
@@ -3597,6 +3627,10 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
   overscroll-behavior: auto !important;
 }
 
+.library-page:not(#w#w#w#w#w#w) .library-history-scroll + .library-hub-note {
+  padding-top: 12px !important;
+}
+
 .library-page:not(#w#w#w#w#w#w) .library-history-day > p {
   padding: 10px 0 6px !important;
   color: var(--rp-muted) !important;
@@ -3723,7 +3757,7 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
 /* --------------------------------------------------------- 問いから辿る */
 
 .library-page:not(#w#w#w#w#w#w) .library-inquiry {
-  padding-top: 72px !important;
+  padding-top: 60px !important;
 }
 
 .library-page:not(#w#w#w#w#w#w) :is(.inquiry-heading, .inquiry-route-heading) {
@@ -3791,7 +3825,7 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
 
 .library-page:not(#w#w#w#w#w#w) .inquiry-choice > span:not(.inquiry-choice-art) {
   display: block !important;
-  padding: 0 var(--rp-gutter) !important;
+  padding-inline: var(--rp-gutter) !important;
 }
 
 .library-page:not(#w#w#w#w#w#w) .inquiry-choice > .inquiry-choice-label {
@@ -3956,7 +3990,7 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
   }
 
   .library-page:not(#w#w#w#w#w#w) .inquiry-choice > span:not(.inquiry-choice-art) {
-    padding-inline: 24px !important;
+    padding-inline: 24px 16px !important;
   }
 
   .library-page:not(#w#w#w#w#w#w) .inquiry-choice:first-child > span:not(.inquiry-choice-art) {
@@ -3967,8 +4001,13 @@ html[data-family="library"] body .search-archive .search-group-head > b:not(#rin
     padding-right: var(--rp-gutter) !important;
   }
 
+  /* A question keeps its mark on its own line (--dxl-run, its length). */
   .library-page:not(#w#w#w#w#w#w) .inquiry-choice > .inquiry-choice-title {
-    font-size: clamp(18px, 1.5vw, 26px) !important;
+    font-size: min(
+      clamp(18px, 1.5vw, 26px),
+      max(16px, calc((100cqi - 48px) / (var(--dxl-run, 1) * 1.04)))
+    ) !important;
+    letter-spacing: 0 !important;
   }
 
   .library-page:not(#w#w#w#w#w#w) .inquiry-stops {

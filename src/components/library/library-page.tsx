@@ -60,10 +60,22 @@ const URL_COMMIT_MS = LIBRARY_QUERY_DELAY;
  * row at four, three and two across. The others lie wide on their shelf. */
 const WALL = 12;
 
+/** Where an exhibit lies on that shelf: two between the window's edges, the
+ * four films in a row of their own, one left over across the whole width. */
+function cellOf(entries: readonly LibraryEntry[], index: number) {
+  const films = entries.findIndex((entry) => entry.id === "saga-cinema");
+  if (index === films) return "row";
+  const start = index > films ? films + 1 : 0;
+  const end = index < films ? films : entries.length;
+  if ((index - start) % 2) return "end";
+  return index + 1 === end ? "alone" : "start";
+}
+
 function EntryCard({
   entry,
   query,
   shape,
+  cell,
   eager,
   bookmarked,
   ready,
@@ -74,6 +86,7 @@ function EntryCard({
   /** The field's words, for the landing reticle's tag. */
   query: string;
   shape: "tile" | "person" | "wide";
+  cell?: ReturnType<typeof cellOf>;
   eager?: boolean;
   bookmarked: boolean;
   ready: boolean;
@@ -88,6 +101,7 @@ function EntryCard({
       className="library-card"
       data-kind={entry.kind}
       data-library-entry={entry.id}
+      data-cell={cell}
       data-record-saved={bookmarked ? "true" : undefined}
       data-cast-card={cast ? "true" : undefined}
       style={cast ? ({ "--cast-tone": cast.tone } as ReturnType<typeof titleRunStyle>) : undefined}
@@ -261,6 +275,7 @@ export function LibraryPage({
   const inputRef = useRef<HTMLInputElement>(null);
   const adoptedInputRef = useRef(false);
   const resultsRef = useRef<HTMLParagraphElement>(null);
+  const facetsRef = useRef<HTMLDivElement>(null);
   const bookmarkFocusRef = useRef<{ id: string; candidates: string[] } | undefined>(undefined);
   const bookmarkScrollCommitRef = useRef(false);
   const onBrowseChangeRef = useRef(onBrowseChange);
@@ -303,6 +318,20 @@ export function LibraryPage({
     if (left < 0 || top < 0 || left > maxX || top > maxY) return;
     window.scrollTo({ left, top, behavior: "instant" });
   });
+
+  // On a phone the filters are one row to swipe: the chosen one is in sight.
+  useEffect(() => {
+    const row = facetsRef.current;
+    if (!row || (kind === "all" && scope === "all")) return;
+    const chosen = row.querySelector(
+      `.library-${scope === "saved" ? "scope" : "filter"}-row [aria-pressed="true"]`,
+    );
+    if (!chosen) return;
+    const from = row.getBoundingClientRect();
+    const at = chosen.getBoundingClientRect();
+    if (at.right > from.right) row.scrollLeft += at.right - from.right + 24;
+    else if (at.left < from.left) row.scrollLeft -= from.left - at.left + 24;
+  }, [kind, scope]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -561,6 +590,7 @@ export function LibraryPage({
         entry={entry}
         query={draft.trim()}
         shape={shape ?? (entry.kind === "person" ? "person" : "tile")}
+        cell={shape && cellOf(entries, index)}
         eager={index < eager}
         bookmarked={saved.bookmarks.includes(entry.id)}
         ready={ready}
@@ -772,7 +802,7 @@ export function LibraryPage({
               data-shelves={showShelves ? "" : undefined}
             >
               <h2 id="library-browser-title">資料を探す</h2>
-              <div className="library-facets">
+              <div className="library-facets" ref={facetsRef}>
                 <div className="library-filter-row" role="group" aria-label="種類から探す">
                   <button
                     type="button"
