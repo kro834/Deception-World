@@ -1792,6 +1792,12 @@ html body .wm-page .wm-node[data-press][data-press] {
     padding-inline-start: var(--wm-gutter);
   }
 
+  /* Named, so that nothing takes the record's column while the page still
+     comes in. */
+  .wm-workspace > :where(:not(.wm-detail)) {
+    grid-column: 1;
+  }
+
   /* The 14px at its left are the gap's: rings and round targets end in them. */
   .wm-detail {
     grid-area: 1 / 2 / span 5;
@@ -2160,7 +2166,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 
   .wm-workspace[data-view="list"] > .wm-index {
-    max-height: clamp(320px, 60svh, 540px);
+    max-height: clamp(320px, 58svh, 540px);
     overflow: hidden auto;
   }
 
