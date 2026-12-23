@@ -455,8 +455,8 @@
     content: "";
     position: absolute;
     z-index: 0;
-    inset: -14% -12vw -12%;
-    background: linear-gradient(180deg, rgb(7 7 24 / 0%) 0%, rgb(7 7 24 / 78%) 30%, rgb(7 7 24 / 78%) 70%, rgb(7 7 24 / 0%) 100%);
+    inset: -14% -12vw -30%;
+    background: linear-gradient(180deg, rgb(7 7 24 / 0%) 0%, rgb(7 7 24 / 80%) 24%, rgb(7 7 24 / 80%) 82%, rgb(7 7 24 / 0%) 100%);
     pointer-events: none;
   }
 
@@ -640,6 +640,7 @@
   }
 
   .rxc-versus .rxc-now {
+    --rxc-count: #ffffff;
     width: 19%;
     color: #ffffff;
     font-size: clamp(20px, 2.5vw, 46px);
@@ -789,7 +790,7 @@
 
   &:not(#rxd) > .rxc-core::before {
     content: "";
-    background: linear-gradient(180deg, #8fd0f2 0, #b4e2f8 26%, #dfe6fc 48%, #f6d8f1 72%, #bfe4f8 100%);
+    background: linear-gradient(180deg, #5da9de 0%, #a3d8f4 12%, #b4e2f8 26%, #dfe6fc 48%, #f6d8f1 72%, #b5dcf6 90%, #6fa9e2 100%);
   }
 
   .rxc-chip {
@@ -1345,6 +1346,7 @@
      ================================================================ */
   .rxc-resonance {
     /* The figure's width; its core is 0.3584 of that down and half across. */
+    --rxc-count: #bfe9ff;
     --rxc-heart: min(104vw, 1900px);
     --rxc-heart-top: 1vw;
     --rxc-heart-x: 66%;
@@ -1680,6 +1682,15 @@
     .rxc-evidence {
       margin-top: 8vw;
       padding-block: calc(var(--rxc-cut) + 16px) calc(var(--rxc-cut) + 40px);
+    }
+
+    .rxc-processing {
+      margin-top: 40px;
+    }
+
+    .rxc-stability {
+      gap: 44px 6%;
+      margin-top: 20px;
     }
 
     .rxc-versus th[scope="row"] {
@@ -2160,6 +2171,12 @@
       justify-self: center;
       width: 100vw;
       margin: 0 calc(50% - 50vw);
+    }
+
+    /* The slab's own slant is the drawer's upper rule. */
+    .rxc-forms > .rxe-form-comparison {
+      margin-top: 4px;
+      border-top: 0;
     }
 
     /* The words on the form's own colour. */

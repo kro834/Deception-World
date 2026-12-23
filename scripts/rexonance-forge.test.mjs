@@ -644,6 +644,8 @@ function performance() {
   let reference;
   const context = {
     React,
+    // The chapter's own picture (rexonance-saga.tsx): decorative, no text.
+    RexonanceArmour: () => null,
     memo: (component) => component,
     useState(initial) {
       if (!present) {

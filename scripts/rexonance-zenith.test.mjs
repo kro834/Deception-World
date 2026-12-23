@@ -462,13 +462,17 @@ test("the scene is decorative and passes the generated shape masks to its plan",
   // The call is the published one, in its order.
   assert.match(page, /const SUIT_UP_LINES = REXONANCE_ENTRY_CALLS\.map/);
   // The new ornaments are hidden from assistive technology.
-  for (const ornament of ["rzn-mesh", "rzn-form-code", "rxc-end-figure"]) {
+  for (const ornament of ["rzn-mesh", "rzn-form-code"]) {
     assert.match(
       page,
       new RegExp(`className="${ornament}"[^>]*aria-hidden="true"|className="${ornament}"\\s+src=`),
       ornament,
     );
   }
+  // The armour behind the chapters is one component, hidden wherever it stands.
+  assert.match(page, /function RexonanceArmour\([\s\S]{0,120}?<img\s+className=\{className\}[^>]*alt=""\s+aria-hidden="true"/);
+  for (const place of ["rxc-armour", "rxc-heart", "rxc-end-figure"])
+    assert.match(page, new RegExp(`<RexonanceArmour className="${place}" />`), place);
   // CHAPTERS (2026-12-23): the portrait no longer stands beside 01 and 02, so
   // its lock-ons (which repeated their figures) went with it.
   assert.doesNotMatch(page, /rzn-callout/);

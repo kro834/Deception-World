@@ -41,6 +41,9 @@ const GHOST = 0.14;
 const PLATE_FROM = 1.06;
 const PLATE_HOME = 0.66;
 const LATE = 0.3;
+/** A rest seats the plates down to here: one whose middle is still under the
+ * fold can reach far up into the screen. */
+const REST_REACH = 1.4;
 /** Where a piece starts to form and where it is seated, as shares of the
  * viewport's height measured from its top. */
 const ENTER = 0.97;
@@ -1271,7 +1274,7 @@ export function mountRexonancePageMatter(
     // Scrolling back undoes a rest: the pieces it finished come apart again.
     if (travelled < 0) {
       railDone = Math.min(railDone, y + height * RUN_FROM);
-      plateDone = Math.min(plateDone, y + height);
+      plateDone = Math.min(plateDone, y + height * REST_REACH);
     }
     let settling = false;
     if (settleFrom) {
@@ -1296,7 +1299,7 @@ export function mountRexonancePageMatter(
         const p = whole < plateDone ? 1 : Math.min(1, Math.max(0, (y - piece.from) / (piece.to - piece.from)));
         // Its plates are all home a little before it stands alone, and for
         // the frame that ends a rest.
-        const home = y > piece.to - height * 0.05 || (settleFrom > 0 && !settling && whole < y + height);
+        const home = y > piece.to - height * 0.05 || (settleFrom > 0 && !settling && whole < y + height * REST_REACH);
         piece.shown = p;
         write(piece, p >= 1 || home ? 1 : GHOST);
         if (p > 0 && p < 1 && near(piece, y, OVERSCAN)) lit += 1;
@@ -1314,7 +1317,7 @@ export function mountRexonancePageMatter(
       settleFrom = 0;
       railSettle = 0;
       railDone = y + height * RUN_FROM;
-      plateDone = Math.max(plateDone, y + height);
+      plateDone = Math.max(plateDone, y + height * REST_REACH);
       once = true;
     }
     if (!lit && !rules) {
@@ -1345,7 +1348,7 @@ export function mountRexonancePageMatter(
         // Each piece lies over the one before it.
         gl.clear(gl.DEPTH_BUFFER_BIT);
         gl.uniform4f(uniforms.uTall, piece.picture ? 1 : 0, y, height, piece.y);
-        gl.uniform4f(uniforms.uDone, plateDone, y + height, eased, 0);
+        gl.uniform4f(uniforms.uDone, plateDone, y + height * REST_REACH, eased, 0);
         gl.uniform1f(uniforms.uOwn, piece.picture || piece.tone ? 1 : 0);
         gl.bindTexture(gl.TEXTURE_2D, piece.texture);
         bindPlates(gl, plateProgram, piece.plates);

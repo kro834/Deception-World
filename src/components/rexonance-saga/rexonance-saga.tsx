@@ -1325,7 +1325,6 @@ const RexonancePerformance = memo(function RexonancePerformance() {
       {/* CHAPTERS (2026-12-23): the two figures are the story: they stand on
           one armour, two screens tall. The catalogue under them is the
           evidence, on the armour's own lacquer. */}
-      <RexonanceArmour className="rxc-armour" />
       <header className="rxc-head">
         <h2>
           これで、
@@ -1345,6 +1344,7 @@ const RexonancePerformance = memo(function RexonancePerformance() {
           </span>
         </p>
       </header>
+      <RexonanceArmour className="rxc-armour" />
 
       <div className="rxc-figures">
         <figure className="rxc-figure is-reaction">
