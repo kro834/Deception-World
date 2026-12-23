@@ -66,8 +66,14 @@ try {
       const place = async () => {
         await rail.evaluate((node) => {
           const headerBottom = document.querySelector(".topbar").getBoundingClientRect().bottom;
+          const rail = node.getBoundingClientRect();
+          const last = [...node.querySelectorAll('button[role="tab"]')].at(-1);
+          const box = last.getBoundingClientRect();
+          // The four-column grid is short: keep the full 260 px of travel
+          // above its last tab, or the browser's own touch slop weighs double.
+          const travel = 352 - headerBottom - (box.y + box.height / 2 - rail.top);
           window.scrollBy({
-            top: node.getBoundingClientRect().top - headerBottom - 24,
+            top: rail.top - headerBottom - Math.max(24, travel),
             behavior: "instant",
           });
         });
