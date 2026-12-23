@@ -71,6 +71,15 @@ function cellOf(entries: readonly LibraryEntry[], index: number) {
   return index + 1 === end ? "alone" : "start";
 }
 
+/** The size a card's picture is fetched at (record-art.tsx). */
+function shapeOf(entry: LibraryEntry, index: number, cell?: ReturnType<typeof cellOf>) {
+  if (cell === "row") return "films";
+  if (cell === "alone") return "lead";
+  if (cell) return entry.id.startsWith("world-ep-") ? "still" : "wide";
+  if (entry.kind === "chapter" && !index) return "poster";
+  return entry.kind === "person" ? "person" : "tile";
+}
+
 function EntryCard({
   entry,
   query,
@@ -85,7 +94,7 @@ function EntryCard({
   entry: LibraryEntry;
   /** The field's words, for the landing reticle's tag. */
   query: string;
-  shape: "tile" | "person" | "wide";
+  shape: ReturnType<typeof shapeOf>;
   cell?: ReturnType<typeof cellOf>;
   eager?: boolean;
   bookmarked: boolean;
@@ -583,21 +592,24 @@ export function LibraryPage({
 
   // Browsing everything reads best shelved by kind; a search or filter is one list.
   const showShelves = kind === "all" && !draft.trim() && scope === "all";
-  const cards = (entries: readonly LibraryEntry[], shape?: "wide", eager = 0) =>
-    entries.map((entry, index) => (
-      <EntryCard
-        key={entry.id}
-        entry={entry}
-        query={draft.trim()}
-        shape={shape ?? (entry.kind === "person" ? "person" : "tile")}
-        cell={shape && cellOf(entries, index)}
-        eager={index < eager}
-        bookmarked={saved.bookmarks.includes(entry.id)}
-        ready={ready}
-        beforeOpen={beforeOpen}
-        onBookmark={onBookmark}
-      />
-    ));
+  const cards = (entries: readonly LibraryEntry[], lying = false, eager = 0) =>
+    entries.map((entry, index) => {
+      const cell = lying ? cellOf(entries, index) : undefined;
+      return (
+        <EntryCard
+          key={entry.id}
+          entry={entry}
+          query={draft.trim()}
+          shape={shapeOf(entry, index, cell)}
+          cell={cell}
+          eager={index < eager}
+          bookmarked={saved.bookmarks.includes(entry.id)}
+          ready={ready}
+          beforeOpen={beforeOpen}
+          onBookmark={onBookmark}
+        />
+      );
+    });
   return (
     <>
       <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
@@ -924,7 +936,7 @@ export function LibraryPage({
                 </div>
               ) : visible.length ? (
                 <div className="library-grid" data-shelf={showShelves ? "wall" : "list"}>
-                  {cards(showShelves ? visible.slice(0, WALL) : visible, undefined, 4)}
+                  {cards(showShelves ? visible.slice(0, WALL) : visible, false, 4)}
                 </div>
               ) : (
                 <div className="library-empty">
@@ -1028,7 +1040,7 @@ export function LibraryPage({
                     {id === "page"
                       ? cards(
                           visible.slice(WALL).filter((entry) => entry.kind === id),
-                          "wide",
+                          true,
                         )
                       : cards(visible.filter((entry) => entry.kind === id))}
                   </div>
@@ -1078,6 +1090,7 @@ export function LibraryPage({
                       {/* Reuse published delivery variants; later rows load lazily. */}
                       <img
                         {...recordImage(src, "cast")}
+                        sizes="(max-width: 719px) 60px, 220px"
                         alt=""
                         loading="lazy"
                         decoding="async"

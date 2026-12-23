@@ -15,8 +15,9 @@ const plateRun = (words: string) =>
     .filter(Boolean)
     .map((word, index) => <span key={index}>{word}</span>);
 
-/** One of the pictures that share a frame. */
-type Pane = { src: string; srcSet?: string; pos?: string };
+/** One of the pictures that share a frame. `fill`: a picture lying wide in an
+ * upright tile fills its height, so it is this many times as wide as the tile. */
+type Pane = { src: string; srcSet?: string; pos?: string; fill?: number };
 
 const steps = (stem: string, widths: number[], pos?: string): Pane => ({
   src: `${stem}-${widths[0]}.webp`,
@@ -31,8 +32,13 @@ const steps = (stem: string, widths: number[], pos?: string): Pane => ({
  * pairs with them; ゼウス has an upright portrait beside his wide card. */
 const UPRIGHT: Record<string, Pane> = {
   "/transformation-lab": steps("/record-art/saga-rexonance-max-20261221", [480, 960], "50% 12%"),
-  "/world-map": { src: "/poster-card-16-delivery.webp", pos: "80% 50%" },
+  "/world-map": { ...steps("/record-art/tile-map", [768, 1200], "80% 50%"), fill: 2.1 },
+  "/ex-saga-driver": { ...steps("/record-art/tile-driver", [768, 1200]), fill: 2.1 },
   "/managers/zeus": steps("/manager-zeus-detail", [240, 720], "50% 0%"),
+  "/dream-chapter": {
+    ...steps("/dream-chapter-poster-thumb-01", [480, 720], "50% 30%"),
+    src: "/record-art/tile-dream-360.webp",
+  },
 };
 
 /** Lying wide. A page that owns only uprights shows several of its own side by
@@ -44,7 +50,7 @@ const WIDE: Record<string, Pane[]> = {
   "/rexonance-saga-s-quasar": ["max", "ultra"].map((form) =>
     steps(`/teloboros-saga/${form}-portrait`, [640], "50% 0%"),
   ),
-  "/saga-cinema": [1, 2, 3, 4].map((part) => ({ src: `/saga-cinema-assets/chapter-${part}.jpg` })),
+  "/saga-cinema": [1, 2, 3, 4].map((part) => steps(`/record-art/tile-cinema-${part}`, [360, 720])),
   "/gallery-tours": [steps("/gallery/g113", [480, 900, 1448], "50% 0%")],
   "/exhibition": [steps("/gallery/g03", [480, 900, 1536])],
   // The records that open the seven groups of /search: the same figure as on
@@ -65,31 +71,76 @@ const WIDE: Record<string, Pane[]> = {
   ),
   "/world/ep/01": [
     { src: "/episode-01-hide-and-seek-delivery-600.webp" },
-    { src: "/episodes/01/still-01.webp" },
+    steps("/record-art/tile-episode-01", [360, 720]),
   ],
   "/world/ep/03": [
     { src: "/episode-03-deception-world-delivery-600.webp" },
-    { src: "/episodes/03/still-02.webp" },
+    steps("/record-art/tile-episode-03", [360, 720]),
   ],
   "/world/ep/04": [
     { src: "/episode-04-kill-delivery-600.webp" },
-    { src: "/episodes/04/still-01.webp" },
+    steps("/record-art/tile-episode-04", [360, 720]),
   ],
 };
 
-/** The width a picture is decoded at. A 3x phone takes the 480px step of the
- * wall; a person's frame is taller than most portraits, so the picture is wider
- * than its frame; `half` and `third` share a wide frame. */
-const PLATE_SIZES = {
-  tile: "(max-width: 719px) 160px, 240px",
-  person: "(max-width: 719px) 60vw, (max-width: 1099px) 40vw, 20vw",
-  wide: "(max-width: 719px) 80vw, 50vw",
-  half: "(max-width: 719px) 48vw, 25vw",
-  third: "(max-width: 719px) 150px, 230px",
-  lead: "(max-width: 719px) 75vw, 72vw",
-  row: "120px",
-  peek: "60px",
+/** The smaller file of a picture, by the file it is asked for: a phone's tile
+ * (scripts/build-library-tiles.mjs), a 120px row (the World launcher's 240px
+ * portraits). A picture of one size only names that here as well. */
+const tile = (name: string) => `/record-art/tile-${name}-360.webp 360w`;
+const SMALLER: Record<string, string> = {
+  "/record-art/saga-rexonance-max-20261221-480.webp": tile("rexonance-max"),
+  "/archive-media/thumbs/saga-rexonance-ultra-20261221.webp": tile("rexonance-ultra"),
+  "/archive-media/thumbs/saga-extreme-ultra.webp": tile("extreme-ultra"),
+  "/archive-media/thumbs/realm-royal.webp": tile("realm-royal"),
+  "/poster-card-03-delivery.webp": `${tile("world")}, /poster-card-03-delivery.webp 1086w`,
+  "/record-art/tile-dream-360.webp": tile("dream"),
+  "/gallery/g01-480.webp": tile("gallery"),
+  "/far-from-saga-20261022/middle-640.webp": `${tile("far-from")}, /far-from-saga-20261022/middle-tile-400.webp 400w`,
+  "/illusionculum-saga-20261023/hero-tile-400.webp": `${tile("illusionculum")}, /illusionculum-saga-20261023/hero-tile-640.webp 640w`,
+  "/rider-far-from-saga-max-delivery-640.webp": tile("final"),
+  "/meta-unitas-saga-20261023/middle-640.webp": tile("meta-middle"),
+  "/meta-unitas-saga-20261023/ultra-640.webp": tile("meta-ultra"),
+  "/teloboros-saga/max-portrait-640.webp": tile("s-quasar-max"),
+  "/teloboros-saga/ultra-portrait-640.webp": tile("s-quasar-ultra"),
+  "/manager-rex-loi-thumb-480.webp": "/manager-rex-loi-240.webp 240w",
+  "/manager-shuza-thumb-480.webp": "/manager-shuza-240.webp 240w",
+  "/manager-lejas-portrait-thumb-480.webp": "/manager-lejas-240.webp 240w",
+  "/manager-opus-thumb-480.webp": "/manager-opus-240.webp 240w",
+  "/manager-reemu-thumb-480.webp": "/manager-reemu-240.webp 240w",
+  "/character-terra-360.webp": "/character-terra-240.webp 240w",
+  "/character-luna-360.webp": "/character-luna-240.webp 240w",
+  "/character-yoake-mamori-delivery-360.webp": "/character-yoake-mamori-delivery-240.webp 240w",
 };
+
+/** A pane's candidates, the smaller file first. */
+function paneImage({ src, srcSet }: Pane) {
+  const image = srcSet ? { src, srcSet } : recordImage(src);
+  const larger = "srcSet" in image ? image.srcSet : undefined;
+  return { ...image, srcSet: [SMALLER[src], larger].filter(Boolean).join(", ") || undefined };
+}
+
+/** The width a frame's picture is decoded at: near two source pixels for each
+ * of a phone's CSS pixels, 1.2 to 1.5 elsewhere. The panes share their frame. */
+const PLATE_SIZES = {
+  tile: ["(max-width: 719px) 27vw", "(min-resolution: 1.5dppx) 240px", "440px"],
+  // A person's frame is taller than most portraits: the picture is wider than it.
+  person: ["(max-width: 719px) 27vw", "(max-width: 1099px) 40vw", "20vw"],
+  poster: ["(max-width: 719px) 60vw", "640px"],
+  wide: ["(max-width: 719px) 60vw", "54vw"],
+  // An episode: two in a phone's row. The films: one frame across the window.
+  still: ["(max-width: 719px) 38vw", "54vw"],
+  films: ["(max-width: 719px) 60vw", "110vw"],
+  lead: ["(max-width: 719px) 75vw", "72vw"],
+  row: ["80px"],
+  peek: ["60px"],
+};
+const sizesOf = (shape: keyof typeof PLATE_SIZES, share: number) =>
+  PLATE_SIZES[shape]
+    .map((size) =>
+      share === 1 ? size : size.replace(/\S+$/, (width) => `calc(${width} * ${share})`),
+    )
+    .join(", ");
+const LYING = new Set<string>(["wide", "still", "films", "lead"]);
 
 /** The window's slot (its decode width) from the frame's variant class. */
 function slotOf(className?: string): RecordArtSlot {
@@ -124,10 +175,9 @@ export function RecordArtFrame({
   sigil?: { src?: string; pos?: string };
   /** The record's address, where a page shows its picture bare. */
   of?: string;
-  shape?: Exclude<keyof typeof PLATE_SIZES, "half" | "third">;
+  shape?: keyof typeof PLATE_SIZES;
 }) {
-  const wide = shape === "wide" || shape === "lead";
-  const own = of && ((wide && WIDE[of]) || (UPRIGHT[of] && [UPRIGHT[of]]));
+  const own = of && ((LYING.has(shape) && WIDE[of]) || (UPRIGHT[of] && [UPRIGHT[of]]));
   const panes: Pane[] = own || (of && art.src ? [{ src: art.src, pos: art.pos }] : []);
   if (panes.length)
     return (
@@ -137,18 +187,18 @@ export function RecordArtFrame({
         data-panes={panes.length}
         aria-hidden="true"
       >
-        {panes.map(({ src, srcSet, pos }, index) => (
+        {panes.map((pane, index) => (
           <img
-            key={src}
-            {...(srcSet ? { src, srcSet } : recordImage(src))}
-            sizes={PLATE_SIZES[panes.length > 2 ? "third" : panes.length > 1 ? "half" : shape]}
+            key={pane.src}
+            {...paneImage(pane)}
+            sizes={sizesOf(shape, (pane.fill ?? 1) / panes.length)}
             alt=""
             // A phone shows the first of two and never asks for the second.
             loading={eager && !index ? "eager" : "lazy"}
             fetchPriority={eager && !index ? "high" : undefined}
             decoding="async"
             draggable={false}
-            style={pos ? { objectPosition: pos } : undefined}
+            style={pane.pos ? { objectPosition: pane.pos } : undefined}
           />
         ))}
         <i>{art.code}</i>

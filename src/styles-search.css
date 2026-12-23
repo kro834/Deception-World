@@ -113,64 +113,6 @@
   .world.search-page,
   html body .world.search-page.search-observatory[data-search-page][data-search-mode]
 )
-  .search-observatory-desk::after {
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: min(460px, 68%);
-  height: 2px;
-  content: "";
-  background: linear-gradient(
-    90deg,
-    var(--search-gold) 0%,
-    var(--search-accent) 44%,
-    #ff6ec7 74%,
-    transparent 100%
-  );
-  box-shadow:
-    0 0 18px rgb(157 234 250 / 52%),
-    0 0 28px rgb(242 207 141 / 32%);
-  pointer-events: none;
-}
-
-.search-page[data-search-mode="browse"] .search-observatory-desk::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 1px;
-  background:
-    radial-gradient(
-      circle at 14% 42%,
-      transparent 0 176px,
-      rgb(157 234 250 / 16%) 177px 178.5px,
-      transparent 180px
-    ),
-    radial-gradient(
-      circle at 14% 42%,
-      transparent 0 288px,
-      rgb(242 207 141 / 14%) 289px 290.5px,
-      transparent 292px
-    ),
-    radial-gradient(
-      circle at 14% 42%,
-      transparent 0 412px,
-      rgb(255 110 199 / 9%) 413px 414.5px,
-      transparent 416px
-    ),
-    radial-gradient(ellipse 46% 68% at 16% 38%, rgb(74 186 255 / 18%), transparent 68%),
-    radial-gradient(ellipse 36% 52% at 8% 72%, rgb(242 207 141 / 14%), transparent 66%),
-    radial-gradient(ellipse 56% 70% at 78% 36%, rgb(122 232 255 / 16%), transparent 70%),
-    linear-gradient(0deg, #050d19 4%, rgb(6 16 28 / 44%) 54%, transparent 86%),
-    linear-gradient(90deg, rgb(4 10 20 / 92%) 0%, rgb(6 16 28 / 76%) 52%, rgb(6 16 28 / 28%) 100%),
-    url("/poster-card-03-delivery.webp") right 24% / max(48%, 360px) auto no-repeat;
-  opacity: 0.96;
-  content: "";
-  pointer-events: none;
-}
-
-:is(
-  .world.search-page,
-  html body .world.search-page.search-observatory[data-search-page][data-search-mode]
-)
   :is(.search-intro, .search-workbench) {
   position: relative;
   min-width: 0;
@@ -2058,10 +2000,6 @@
 }
 
 @media (max-width: 570px) {
-  .search-page[data-search-mode="browse"] .search-observatory-desk::before {
-    opacity: 0.52;
-  }
-
   :root body .world.search-page.search-observatory[data-search-page][data-search-mode="find"] .search-results {
     padding-block-start: 10px;
   }
@@ -2282,8 +2220,6 @@
     background: Canvas;
   }
 
-  .search-page .search-observatory-desk::before,
-  .search-page .search-observatory-desk::after,
   .search-page .search-intro > div::before,
   .search-page .search-workbench::before,
   .search-page .search-result-card > .dxl-art::after {
@@ -2412,12 +2348,6 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) > header.searc
 
 html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-brand {
   font-feature-settings: "palt", "kern";
-}
-
-/* The backdrop melts into the page instead of ending at a hard edge. */
-html body .world.search-page.search-observatory[data-search-mode="browse"]:not(#p5s#p5s#p5s) .search-observatory-desk::before {
-  -webkit-mask-image: radial-gradient(ellipse 62% 74% at 58% 44%, #000 34%, transparent 94%);
-  mask-image: radial-gradient(ellipse 62% 74% at 58% 44%, #000 34%, transparent 94%);
 }
 
 html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-observatory-desk {

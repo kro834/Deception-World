@@ -4703,7 +4703,7 @@ html[data-family="library"] body
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1360px) {
   .search-page {
     --rp-side: calc(24rem + 40px);
   }

@@ -41,6 +41,7 @@ export function LibraryInquiry({
                   <img
                     key={stop.id}
                     {...recordImage(art.src, "strip")}
+                    sizes="(max-width: 719px) 27vw, 240px"
                     alt=""
                     loading="lazy"
                     decoding="async"
