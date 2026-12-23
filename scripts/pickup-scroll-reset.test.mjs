@@ -74,6 +74,13 @@ test("closing a record after the tablet was turned returns its opener to its pla
   back();
   assert.deepEqual(page.moved.splice(0), [472 - 645]);
 
+  top = 645;
+  back = keepOpenerPlace(opener);
+  page.dispatchEvent(new Event("resize"));
+  top = 818;
+  back();
+  assert.deepEqual(page.moved.splice(0), [818 - 645], "a quick turn there and back reports itself once, at the old size");
+
   turn(768, 1024);
   top = 900;
   back = keepOpenerPlace(opener);
