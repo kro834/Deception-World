@@ -98,8 +98,8 @@ export function CastTurnFace({ member }: { member: CastSideManagerKey }) {
   );
 }
 
-// An EP card is 138-170 px wide on phones and up to 180 px on desktops.
-const CAST_FACE_SIZES = "(max-width: 560px) 46vw, 180px";
+// An EP card is two to a row on phones and up to 280 px wide from 720 px on.
+const CAST_FACE_SIZES = "(max-width: 719px) 45vw, 280px";
 
 /** An EP cast card with two sides. `rider` is the card's own picture,
     unchanged; the person's face comes from the file the card opens. */

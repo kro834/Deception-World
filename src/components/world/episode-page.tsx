@@ -30,10 +30,10 @@ import { episodeHeroImage, episodeThumbnail } from "@/lib/thumbnail-images";
 import { dossierImage } from "@/lib/dossier-images";
 import { watchArtworkStage } from "@/lib/artwork-stage-gestures";
 import { useImageRecovery } from "@/lib/image-recovery";
-import { filmPlate, filmPlateStyle } from "@/lib/film-plates";
+import { episodePlate, episodePlateStyle } from "@/lib/episode-plates";
 import { pageGround } from "@/lib/page-grounds";
 import type { PeakTone } from "@/lib/page-peak";
-import { fieldOn } from "@/lib/plate";
+import { contrast, fieldOn } from "@/lib/plate";
 import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import { castTurn, type CastPair } from "@/lib/cast-side-pairs";
 import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
@@ -72,6 +72,35 @@ const PEAK_TONES: Record<string, PeakTone> = {
 
 /** The two first screens: an upright key visual beside its title, a wide one over it. */
 const keyShape = ({ key }: EpisodePageData) => (key.width > key.height ? "wide" : "upright");
+
+/** Beside the story of a wide key visual: one still that is neither the key
+    visual nor the one the gallery opens on. An upright one stays there itself. */
+const STORY_STILLS: Record<string, string> = {
+  "02": "still-02",
+  "05": "still-04",
+  "06": "still-06",
+  "07": "still-01",
+};
+
+/** An edge's colour as a ground for words. One as bright as its picture (a
+    luminance above 0.05) would look like a sheet of paper, so it is mixed with
+    ink, 55 to 45: the picture stays the brightest thing on its field. */
+function quietGround(edge: string) {
+  if (contrast(edge, "#000000") <= 2) return edge;
+  const mixed = [5, 8, 15].map((ink, at) =>
+    Math.round(parseInt(edge.slice(2 * at + 1, 2 * at + 3), 16) * 0.55 + ink * 0.45),
+  );
+  return `#${mixed.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** The field an episode's words stand on: its key visual's left edge. Words
+    under the picture (--ep-under) take its foot's colour where that is quiet. */
+function keyField({ key }: EpisodePageData, plate?: CSSProperties) {
+  const { l, b } = episodePlate(key.src).edges;
+  const ground = quietGround(l);
+  const under = quietGround(b) === b ? b : ground;
+  return fieldOn(ground, { ...plate, "--ep-under": under } as CSSProperties);
+}
 
 // Story stills and cast portraits ship as full JPEGs with a lighter
 // "-delivery.webp" copy beside them. Offer that copy as a single-candidate
@@ -113,14 +142,10 @@ const spokenLine = (text: string) =>
     </Fragment>
   ));
 
-/** The height at which the first wide still of a gallery reaches the largest
-    size it is sharp at: taller, its stage would show bands over and under it. */
-function galleryHeight(stills: readonly EpisodeGlimpse[]) {
-  const sharp = stills
-    .filter(({ width, height }) => width > height)
-    .map(({ src, width, height }) => (filmPlate(src).cap * height) / width);
-  return sharp.length ? `${Math.round(Math.min(...sharp))}px` : undefined;
-}
+/** The height at which the first still of a gallery reaches the largest size it
+    is sharp at: taller, its stage would show bands over and under it. */
+const galleryHeight = (stills: readonly EpisodeGlimpse[]) =>
+  Math.min(...stills.map(({ src, width, height }) => (episodePlate(src).cap * height) / width));
 
 /** Where a gallery opens by itself, for a wide window and for an upright one. */
 function galleryStart({ stills = [], galleryStart: names }: EpisodePageData) {
@@ -159,6 +184,7 @@ function GlimpseSwitcher({
   initialIndex,
   start,
   peak,
+  lit,
 }: {
   glimpses: readonly EpisodeGlimpse[];
   label: string;
@@ -169,8 +195,10 @@ function GlimpseSwitcher({
   initialIndex?: number;
   /** The still a new reader finds, by the window; the first if left out. */
   start?: { wide: number; upright: number };
-  /** The page's one great picture: it stands on its own ground and builds itself. */
+  /** The page's one great picture: it stands in its own light and builds itself. */
   peak?: PeakTone;
+  /** The one picture whose light the place around this switcher has. */
+  lit?: string;
 }) {
   const [index, setIndex] = useState(() =>
     initialIndex !== undefined && glimpses[initialIndex] ? initialIndex : (start?.wide ?? 0),
@@ -336,12 +364,12 @@ function GlimpseSwitcher({
       ) : null}
       <div
         ref={stageRef}
-        className="ep-glimpse-stage"
+        className={`ep-glimpse-stage${peak || current.src === lit ? " pk-blend" : ""}`}
         data-ring-chain="off"
         data-shape={current.width > current.height ? "wide" : "upright"}
         style={
           {
-            ...(peak ? filmPlateStyle(current.src) : undefined),
+            ...(peak ? episodePlateStyle(current.src) : undefined),
             "--ep-ratio": current.width / current.height,
             "--ep-pos": current.pos,
           } as CSSProperties
@@ -531,6 +559,31 @@ function EpisodeStory({
   );
 }
 
+/** Wide windows only (styles-episode-page.css): the gallery shows the same
+    picture with its name, so here it says nothing, and no other window asks
+    for it. */
+function StoryStill({ page }: { page: EpisodePageData }) {
+  const still = page.stills?.find(({ src }) => src.endsWith(`/${STORY_STILLS[page.no]}.webp`));
+  if (!still) return null;
+  return (
+    <picture className="ep-beside" aria-hidden="true">
+      <source
+        media="(min-width: 1101px) and (min-height: 600px) and (orientation: landscape)"
+        srcSet={still.src}
+      />
+      <img
+        src={still.thumbnail}
+        alt=""
+        width={still.width}
+        height={still.height}
+        loading="lazy"
+        decoding="async"
+        style={{ "--ep-ratio": still.width / still.height, "--pl-cap": `${episodePlate(still.src).cap}px` } as CSSProperties}
+      />
+    </picture>
+  );
+}
+
 function NeighbourCard({
   page,
   direction,
@@ -632,7 +685,6 @@ export function EpisodePage({ no }: { no: string }) {
   if (!page) return null;
   const { previous, next, upcomingNo, upcomingTitle } = episodeNeighbours(no);
   const castTurns = page.cast.some((member) => member.to && castTurn(member));
-  const keyPlate = filmPlate(page.key.src);
   const coverDiscussion = no === "06" ? discussionEpisodeImage(page.key.src) : null;
 
   return (
@@ -648,92 +700,97 @@ export function EpisodePage({ no }: { no: string }) {
         returnLabel="エピソード一覧へ戻る"
       />
 
-      <header className="ep-hero pk-field" {...fieldOn(keyPlate.edges.l, filmPlateStyle(page.key.src))}>
-        <figure
-          className="ep-hero-art"
-          data-discussion-image-managed={coverDiscussion ? "true" : undefined}
-        >
-          <div className="pk-plate" data-ring-chain="off">
-            {/* Keyed: the page stays mounted from one episode to the next, and
-                an <img> keeps painting its old picture until the new one loads,
-                so the last episode's cover sat under the new title meanwhile. */}
-            <img
-              key={page.key.src}
-              src={page.key.src}
-              {...episodeHeroImage(page.key.src)}
-              alt={page.key.alt}
-              width={page.key.width}
-              height={page.key.height}
-              style={{ "--pl-pos": page.key.pos } as CSSProperties}
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-            />
-          </div>
-        </figure>
-        <div className="ep-hero-copy pk-words">
-          <h1 id="episode-title" tabIndex={-1} data-skip-native-target="">
-            <span className="ep-hero-no">EP.{page.no}</span>
-            <span className="ep-hero-title">
-              <EpisodeTitle page={page} />
-            </span>
-          </h1>
-          <div className="ep-hero-facts">
-            {page.stage ? (
-              <p className="ep-stage">
-                <span className="ep-stage-label">舞台</span>
-                <span className="ep-stage-names">{withWordBreaks(page.stage)}</span>
-              </p>
-            ) : null}
-            <dl className="ep-hero-specs" aria-label="エピソードの構成情報">
-              <div>
-                <dt>注目</dt>
-                <dd>{page.cast.length}</dd>
-              </div>
-            </dl>
-          </div>
-          <nav className="ep-hero-steps" aria-label="このエピソードの目次">
-            {EPISODE_CHAPTERS.filter(([id]) => id !== "ep-gallery" || page.stills?.length).map(
-              ([id, label]) => (
-                <a key={id} className="ep-step-link pk-text" href={`#${id}`}>
-                  {label}
-                </a>
-              ),
+      {/* The key visual and the story share a box: in a wide window an upright
+          picture stays beside the words until the story ends. */}
+      <div className="ep-opening" style={episodePlateStyle(page.key.src)}>
+        <header className="ep-hero pk-field pk-blend" {...keyField(page)}>
+          <figure
+            className="ep-hero-art"
+            data-discussion-image-managed={coverDiscussion ? "true" : undefined}
+          >
+            <div className="pk-plate" data-ring-chain="off">
+              {/* Keyed: the page stays mounted from one episode to the next, and
+                  an <img> keeps painting its old picture until the new one loads,
+                  so the last episode's cover sat under the new title meanwhile. */}
+              <img
+                key={page.key.src}
+                src={page.key.src}
+                {...episodeHeroImage(page.key.src)}
+                alt={page.key.alt}
+                width={page.key.width}
+                height={page.key.height}
+                style={{ "--pl-pos": page.key.pos } as CSSProperties}
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+              />
+            </div>
+          </figure>
+          <div className="ep-hero-copy pk-words">
+            <h1 id="episode-title" tabIndex={-1} data-skip-native-target="">
+              <span className="ep-hero-no">EP.{page.no}</span>
+              <span className="ep-hero-title">
+                <EpisodeTitle page={page} />
+              </span>
+            </h1>
+            <div className="ep-hero-facts">
+              {page.stage ? (
+                <p className="ep-stage">
+                  <span className="ep-stage-label">舞台</span>
+                  <span className="ep-stage-names">{withWordBreaks(page.stage)}</span>
+                </p>
+              ) : null}
+              <dl className="ep-hero-specs" aria-label="エピソードの構成情報">
+                <div>
+                  <dt>注目</dt>
+                  <dd>{page.cast.length}</dd>
+                </div>
+              </dl>
+            </div>
+            <nav className="ep-hero-steps" aria-label="このエピソードの目次">
+              {EPISODE_CHAPTERS.filter(([id]) => id !== "ep-gallery" || page.stills?.length).map(
+                ([id, label]) => (
+                  <a key={id} className="ep-step-link pk-text" href={`#${id}`}>
+                    {label}
+                  </a>
+                ),
+              )}
+            </nav>
+            {coverDiscussion && (
+              <ImageDiscussion
+                {...coverDiscussion}
+                title={`EP.${page.no}「${page.title}」の表紙`}
+                placement="cover"
+              />
             )}
-          </nav>
-          {coverDiscussion && (
-            <ImageDiscussion
-              {...coverDiscussion}
-              title={`EP.${page.no}「${page.title}」の表紙`}
-              placement="cover"
-            />
-          )}
-        </div>
-      </header>
-
-      <section
-        className="ep-section ep-story"
-        id="ep-story"
-        tabIndex={-1}
-        aria-labelledby="ep-story-title"
-      >
-        <h2 id="ep-story-title">あらすじ</h2>
-        {page.synopsis.length ? (
-          <div className="ep-story-layout">
-            <EpisodeStory
-              key={page.no}
-              no={page.no}
-              paragraphs={page.synopsis}
-              openReferences={saved?.openReferences}
-              sceneIndexOpen={saved?.sceneIndexOpen}
-              initiallyOpen={saved?.storyOpen ?? false}
-              from={wordPortalEpisodeFrom(page.no)}
-            />
           </div>
-        ) : (
-          <p className="ep-pending">あらすじは公開準備中です。</p>
-        )}
-      </section>
+        </header>
+
+        <section
+          className="ep-section ep-story"
+          id="ep-story"
+          tabIndex={-1}
+          aria-labelledby="ep-story-title"
+        >
+          <h2 id="ep-story-title">あらすじ</h2>
+          {page.synopsis.length ? (
+            <div className="ep-story-layout">
+              <EpisodeStory
+                key={page.no}
+                no={page.no}
+                paragraphs={page.synopsis}
+                openReferences={saved?.openReferences}
+                sceneIndexOpen={saved?.sceneIndexOpen}
+                initiallyOpen={saved?.storyOpen ?? false}
+                from={wordPortalEpisodeFrom(page.no)}
+              />
+            </div>
+          ) : (
+            <p className="ep-pending">あらすじは公開準備中です。</p>
+          )}
+          <StoryStill key={page.no} page={page} />
+        </section>
+      </div>
 
       <section
         className="ep-section ep-guide-section"
@@ -805,7 +862,7 @@ export function EpisodePage({ no }: { no: string }) {
             {
               "--ep-tall": galleryTall(page),
               "--ep-wide": Math.max(...page.stills.map(({ width, height }) => width / height)),
-              "--ep-most": galleryHeight(page.stills),
+              "--ep-most": `${Math.round(galleryHeight(page.stills))}px`,
             } as CSSProperties
           }
           aria-labelledby="ep-gallery-title"
@@ -828,13 +885,11 @@ export function EpisodePage({ no }: { no: string }) {
       {/* The last scene stands on the next episode's own ground, its key visual
           as large as on its own page. */}
       <section
-        className="ep-section ep-next pk-field"
+        className="ep-section ep-next pk-field pk-blend"
         id="ep-next"
         tabIndex={-1}
         data-key={next && keyShape(next)}
-        {...(next
-          ? fieldOn(filmPlate(next.key.src).edges.l, filmPlateStyle(next.key.src))
-          : fieldOn("#000000"))}
+        {...(next ? keyField(next, episodePlateStyle(next.key.src)) : fieldOn("#000000"))}
         aria-labelledby="ep-next-title"
       >
         <h2 id="ep-next-title">次回予告</h2>
@@ -869,6 +924,7 @@ export function EpisodePage({ no }: { no: string }) {
               glimpses={episodeGlimpses(next)}
               initialIndex={saved?.previewIndex}
               label={`EP.${next.no}のチラ見せ画像`}
+              lit={next.key.src}
             />
           </div>
         ) : upcomingNo ? (

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { EPISODE_ROUTE_META } from "../src/lib/episode-route-meta.ts";
 import { assetsWarmed, preloadAssets } from "../src/lib/asset-loader.ts";
+import { episodePlateStyle } from "../src/lib/episode-plates.ts";
 import { episodeHeroImage, episodeThumbnail } from "../src/lib/thumbnail-images.ts";
 
 test("the episode hero keeps the published art's width candidates and slot sizes", () => {
@@ -29,6 +30,28 @@ test("the episode hero keeps the published art's width candidates and slot sizes
   }
   assert.equal(episodeHeroImage("/episode-05-farce.jpeg"), undefined);
   assert.equal(episodeHeroImage("/other-image.webp"), undefined);
+});
+
+// A picture that is missing from the page's table is laid out as a 640px upright.
+test("the episode page measures every picture it shows by the episodes' own table", () => {
+  const [page, data] = ["episode-page.tsx", "episode-pages-data.ts"].map((file) =>
+    readFileSync(new URL(`../src/components/world/${file}`, import.meta.url), "utf8"),
+  );
+  assert.match(page, /import \{[^}]*\bepisodePlateStyle\b[^}]*\} from "@\/lib\/episode-plates";/);
+  assert.doesNotMatch(page, /lib\/(?:film|gallery|print)-plates/);
+
+  const pictures = [
+    ...data.matchAll(
+      /src: "(\/episode(?:-0\d-|s\/\d\d\/still-)[^"]+)",[^}]*?\bwidth: (\d+),\n\s+height: (\d+),/g,
+    ),
+  ];
+  assert.ok(pictures.length >= EPISODE_ROUTE_META.length * 3, `${pictures.length} pictures`);
+  for (const [, source, width, height] of pictures) {
+    const plate = episodePlateStyle(source);
+    const cap = +width > +height ? Math.round(width / 1.2) : Math.floor(width / 1.5);
+    assert.equal(plate["--pl-cap"], `${cap}px`, source);
+    assert.equal(plate["--pl-a"], Math.round((width / height) * 1e4) / 1e4, source);
+  }
 });
 
 test("episode link warm-ups give the browser the same candidates as the hero", async (t) => {
