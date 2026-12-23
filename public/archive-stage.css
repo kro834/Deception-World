@@ -238,3 +238,76 @@ html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm
     grid-area: 3 / 2 / 4 / 3 !important;
   }
 }
+
+/* Narrow comparison: a name in a sentence is part of its line again, so that a
+   bracket stays with the name it opens or closes and no line begins with a
+   comma or a full stop. A name wider than its column, or one that leaves no
+   room for its bracket or comma, breaks inside itself. The panels inside a card
+   give their side margins to the words. */
+@media (max-width: 620px) {
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-form-card dw-u {
+    display: inline !important;
+    max-inline-size: none !important;
+    white-space: nowrap !important;
+    word-break: normal !important;
+    line-break: strict !important;
+  }
+
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-form-card :is(dw-u[data-dw-fit], li > dw-u:first-child, li > dw-t > dw-u:first-child, .detail-lead dw-u, .source-note dw-u, [id*="detail-royal"] section:last-child > p dw-u, .realm-finisher-list li dw-u, [id$="detail-extreme"] li dw-u, [id*="detail-illusionculum"] :is(p, li > span) dw-u, [id*="detail-meta-unitas"] p dw-u) {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-form-card :is(p, li, li > span, h3, h4, dd, .spec-value) {
+    line-break: strict !important;
+    text-wrap: wrap !important;
+  }
+
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-form-card .ability-layout > * {
+    padding-inline: 5px !important;
+  }
+
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-form-card :is(.ability-cards, .ability-cards > li) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-form-card :is(.ability-layout, .finisher-list) li {
+    padding-inline: 5px !important;
+  }
+
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-form-card .ability-cards strong {
+    letter-spacing: -0.03em !important;
+  }
+
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-form-card .spec-item {
+    padding-inline: 6px !important;
+  }
+
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) :is(.spec-value, .compare-diff-value) {
+    letter-spacing: -0.03em !important;
+  }
+
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-diff-value {
+    font-size: 13.5px !important;
+  }
+}
+
+@media (max-width: 350px) {
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-form-card .spec-value {
+    font-size: 13px !important;
+  }
+}
+
+/* The tables' first column: a form's name breaks after its middle dot. */
+@media (max-width: 620px) {
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) tbody th[scope="row"] {
+    padding-inline: 8px 2px !important;
+    letter-spacing: -0.02em !important;
+    line-break: strict !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) tbody th[scope="row"] dw-u {
+    white-space: nowrap !important;
+    word-break: normal !important;
+  }
+}
