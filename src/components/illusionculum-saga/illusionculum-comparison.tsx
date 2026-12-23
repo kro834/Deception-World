@@ -71,12 +71,18 @@ function ComparisonTable({
       <h3 id={`${id}-title`}>
         <span className="ics-h3-text">{phrase(table.title)}</span>
       </h3>
-      <div className="ics-table-scroll" tabIndex={0} role="region" aria-labelledby={`${id}-title`}>
-        <table className="ics-table" aria-labelledby={`${id}-title`}>
+      <div
+        className="ics-table-scroll im-scroll"
+        data-columns={table.head.length}
+        tabIndex={0}
+        role="region"
+        aria-labelledby={`${id}-title`}
+      >
+        <table className="im-table" aria-labelledby={`${id}-title`}>
           <thead>
             <tr>
-              {table.head.map((title, column) => (
-                <th key={title} scope="col" data-numeric={numeric[column] || undefined}>
+              {table.head.map((title) => (
+                <th key={title} scope="col">
                   {phrase(title)}
                 </th>
               ))}
@@ -90,20 +96,19 @@ function ComparisonTable({
                   key={name}
                   data-self={SELF.test(name) || undefined}
                   data-ultra={(SELF.test(name) && ULTRA.test(name)) || undefined}
-                  data-current={name === current || undefined}
+                  data-lit={name === current || undefined}
                 >
                   <th scope="row">{phrase(name)}</th>
                   {cells.map((cell, cellIndex) => (
-                    <td key={cellIndex} data-numeric={numeric[cellIndex + 1] || undefined}>
+                    <td
+                      key={cellIndex}
+                      style={
+                        numeric[cellIndex + 1]
+                          ? { ["--im-bar" as string]: scale[cellIndex + 1][index].toFixed(3) }
+                          : undefined
+                      }
+                    >
                       <span lang="en">{cell}</span>
-                      {numeric[cellIndex + 1] ? (
-                        <i
-                          aria-hidden="true"
-                          style={{
-                            ["--ics-bar" as string]: scale[cellIndex + 1][index].toFixed(3),
-                          }}
-                        />
-                      ) : null}
                     </td>
                   ))}
                 </tr>

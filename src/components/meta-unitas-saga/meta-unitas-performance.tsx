@@ -37,20 +37,26 @@ function columnShares(rows: readonly (readonly string[])[], column: number, head
 
 const isMetaUnitas = (name: string) => name.startsWith("メタ・ウニタス");
 
-function ComparisonTable({ chapter }: { chapter: Chapter }) {
+function ComparisonTable({ chapter, stage }: { chapter: Chapter; stage: MetaUnitasStageKey }) {
   const table = chapter.table;
   if (!table) return null;
   const shares = table.head.map((head, column) =>
     column === 0 ? null : columnShares(table.rows, column, head),
   );
   return (
-    <div className="mus-table-wrap rxs-reveal" tabIndex={0} role="region" aria-label={chapter.title}>
-      <table className="mus-table">
+    <div
+      className="mus-table-wrap im-scroll rxs-reveal"
+      data-columns={table.head.length}
+      tabIndex={0}
+      role="region"
+      aria-label={chapter.title}
+    >
+      <table className="im-table">
         <caption className="visually-hidden">{chapter.title}</caption>
         <thead>
           <tr>
-            {table.head.map((head, column) => (
-              <th key={head} scope="col" className={column === 0 ? "is-name" : undefined}>
+            {table.head.map((head) => (
+              <th key={head} scope="col">
                 {jp(head)}
               </th>
             ))}
@@ -61,8 +67,12 @@ function ComparisonTable({ chapter }: { chapter: Chapter }) {
             <tr
               key={row[0]}
               data-self={isMetaUnitas(row[0]) || undefined}
-              // The ウルトラ row (katakana since 2026-11-20, the generator's ULTRA_KANA).
-              data-ultra={row[0].endsWith("ウルトラ") || undefined}
+              // The chosen form's own row (ウルトラ in katakana since 2026-11-20,
+              // the generator's ULTRA_KANA).
+              data-lit={
+                (isMetaUnitas(row[0]) && row[0].endsWith("ウルトラ") === (stage === "ultra")) ||
+                undefined
+              }
             >
               {row.map((cell, column) =>
                 column === 0 ? (
@@ -74,10 +84,9 @@ function ComparisonTable({ chapter }: { chapter: Chapter }) {
                     key={column}
                     style={
                       shares[column]
-                        ? { ["--mus-bar" as string]: shares[column]![rowIndex].toFixed(3) }
+                        ? { ["--im-bar" as string]: shares[column]![rowIndex].toFixed(3) }
                         : undefined
                     }
-                    data-bar={shares[column] ? "true" : undefined}
                   >
                     <span>{jp(cell)}</span>
                   </td>
@@ -148,7 +157,7 @@ export function MetaUnitasPerformance({
                   nowhere to wrap, pushed the column past a 320px screen. */}
               <span>{jp(chapter.title)}</span>
             </h3>
-            <ComparisonTable chapter={chapter} />
+            <ComparisonTable chapter={chapter} stage={stage} />
             {chapter.body.length ? (
               isP16 ? (
                 <div className="mus-copy rxs-reveal">

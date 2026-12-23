@@ -1,0 +1,175 @@
+/* ILLUSIONCULUM SAGA and META UNITAS SAGA, the open page (2026-12-24, the
+   site-wide redesign). The two sites keep one structure (owner, 2026-11-20:
+   「イリュージョンクルムサーガと同等の構成にして。」), so one sheet draws it and
+   each page brings its own colours. It loads last on both routes.
+
+   Route sheets stay in the document after a visit, so order proves nothing:
+   every rule stands inside a scope that outweighs the shared special sheets. */
+
+#top:is(.ics-page, .mus-page):not(#i#m#s#x) {
+  --im-ground: #05080f;
+  --im-gutter: 16px;
+  --im-hair: rgb(243 248 255 / 16%);
+  --im-text: #f3f8ff;
+  --im-muted: #a5b5c4;
+  --im-lit: #f0cf7f;
+
+  &[data-ultra] {
+    --im-lit: #ff8a90;
+  }
+
+  & .mus-performance {
+    --im-lit: #ffb46a;
+  }
+
+  & .mus-performance[data-stage="ultra"] {
+    --im-lit: #ecd6ff;
+  }
+
+  /* ------------------------------------------------------------ the tables
+
+     Open ruled rows: no frame, no plate. The bar under a figure is its share
+     of the column's best. This rider's rows stand out by weight and size, the
+     chosen form's by its colour. */
+  & .im-scroll {
+    --im-name: 27%;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    overflow-x: auto;
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+
+  & .im-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    color: var(--im-muted);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+    text-align: left;
+
+    & :is(th, td) {
+      position: relative;
+      box-sizing: border-box;
+      padding: 15px 14px 15px 0;
+      border: 0;
+      border-bottom: 1px solid var(--im-hair);
+      background: none;
+      box-shadow: none;
+      text-align: left;
+      vertical-align: bottom;
+    }
+
+    & th {
+      color: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+
+    & thead th {
+      padding-block: 0 10px;
+      font-size: 13px;
+    }
+
+    & th:first-child {
+      width: var(--im-name);
+    }
+
+    & td > span {
+      color: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    & td[style]::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: calc((100% - 14px) * var(--im-bar));
+      height: 2px;
+      background: currentColor;
+      opacity: 0.55;
+    }
+
+    & tr[data-self] {
+      color: var(--im-text);
+
+      & th {
+        font-weight: 700;
+      }
+
+      & td > span {
+        font-size: 21px;
+        font-weight: 700;
+      }
+
+      & td[style]::after {
+        height: 4px;
+        opacity: 1;
+      }
+    }
+
+    & tr[data-lit] {
+      color: var(--im-lit);
+    }
+  }
+
+  @media (max-width: 719px) {
+    /* From the page's margin to the edge of the screen. The next column
+       stands there cut in the middle of its figures: the row goes on. */
+    & .im-scroll {
+      --im-name: 154px;
+      --im-columns: 5;
+      --im-peek: 2.4;
+      width: 100vw;
+      max-width: none;
+      margin-inline: calc(50% - 50vw);
+      background: var(--im-ground);
+    }
+
+    & .im-scroll[data-columns="4"] {
+      --im-columns: 4;
+      --im-peek: 1.38;
+    }
+
+    & .im-table {
+      --im-col: calc((100vw - var(--im-name)) / var(--im-peek));
+      width: calc(var(--im-name) + (var(--im-columns) - 1) * var(--im-col));
+      min-width: 0;
+
+      & th:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        padding: 15px 8px 15px var(--im-gutter);
+        background: var(--im-ground);
+        font-size: 13px;
+      }
+
+      & thead th:first-child {
+        padding-block: 0 10px;
+      }
+
+      & td > span {
+        font-size: 15px;
+      }
+
+      & tr[data-self] td > span {
+        font-size: 17px;
+      }
+    }
+  }
+
+  @media (max-width: 359px) {
+    & .im-scroll {
+      --im-peek: 1.4;
+    }
+  }
+}

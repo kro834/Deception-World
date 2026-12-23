@@ -1,4 +1,5 @@
 import sagaReadingCssUrl from "@/styles-saga-reading.css?url";
+import openPageCssUrl from "@/styles-illusionculum-meta-open.css?url";
 import commandSpecialCssUrl from "@/styles-command-special.css?url";
 import visualAstraCssUrl from "@/styles-visual-astra.css?url";
 import { createFileRoute } from "@tanstack/react-router";
@@ -78,6 +79,9 @@ export const Route = createFileRoute("/illusionculum-saga")({
       { rel: "stylesheet", href: ringSpecialCssUrl },
       { rel: "stylesheet", href: sagaReadingCssUrl },
       CINEMATIC_STYLESHEET_LINK,
+      // The open page (2026-12-24): the one structure of the two sites,
+      // /illusionculum-saga and /meta-unitas-saga, after everything else.
+      { rel: "stylesheet", href: openPageCssUrl },
       {
         rel: "preload",
         as: "image",
