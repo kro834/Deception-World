@@ -882,3 +882,96 @@ html[data-family="gallery"]
 @media (forced-colors: active) {
   .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .pk-primary { border: 1px solid ButtonBorder; background: ButtonFace; color: ButtonText; }
 }
+
+/* The shelf hangs like a wall: every picture whole in its own ratio, all of a
+   row at one height, tops and feet on one line, 12px apart. */
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-grid {
+  --xr-h: 172px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 12px;
+}
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-grid::after { content: ""; flex: 1000 1 0; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-grid > li {
+  flex: var(--xr-a) 1 calc(var(--xr-a) * var(--xr-h));
+  min-width: 0;
+  max-width: 100%;
+}
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-work { display: block; width: 100%; height: auto; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-image { display: block; width: 100%; height: auto; aspect-ratio: var(--xr-a); }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-image img { display: block; width: 100%; height: 100%; max-height: none; object-fit: contain; }
+
+/* The work's own lines: one block, ruled. */
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-work-heading {
+  grid-template: none / minmax(0, 1fr);
+  gap: 0;
+  padding: 0 var(--xr-gutter);
+}
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-work-heading > * { grid-area: auto; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-work-title { gap: 16px; padding: 20px 0 10px; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-work-number { --ring-size: 72px; width: 72px !important; height: 72px !important; min-width: 72px; margin: 0; flex: none; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-work-number span { font-size: 21px; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-caption { padding: 0 0 14px; min-block-size: 8.5em; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-caption p { min-block-size: 0; margin: 0; line-height: 1.8; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-choose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+  align-items: end;
+  padding: 14px 0 20px;
+  border-top: 1px solid var(--xr-line);
+}
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-choose > label { min-width: 0; margin: 0; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-choose > a { min-height: 44px; margin: 0; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf { margin-top: 0; padding-top: 28px; }
+
+@media (min-width: 700px) {
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-grid { --xr-h: 250px; gap: 28px 14px; }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-work-heading { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); column-gap: 32px; }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-work-title { grid-area: 1 / 1; }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-caption { grid-area: 2 / 1; padding-left: 88px; min-block-size: 6.5em; }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-choose {
+    grid-area: 1 / 2 / 3 / 3;
+    grid-template-columns: minmax(0, 1fr);
+    align-self: stretch;
+    align-content: center;
+    justify-items: start;
+    padding: 20px 0 20px 32px;
+    border-top: 0;
+    border-left: 1px solid var(--xr-line);
+  }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-choose > label { width: 100%; }
+}
+@media (min-width: 1100px) {
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-grid { --xr-h: 280px; }
+}
+
+/* The wall ends in the page's own black: its foot and, where the room is wide, its
+   sides. The hung picture keeps clear of all three. */
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-studio-stage[data-studio-ready="true"]::after {
+  content: "";
+  display: block;
+  inset: 0;
+  border: 0;
+  background: linear-gradient(0deg, #0b0b0c 0, rgb(11 11 12 / 0%) 12%);
+  box-shadow: none;
+}
+@media (min-width: 1100px) {
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-studio-stage[data-studio-ready="true"]::after {
+    background:
+      linear-gradient(0deg, #0b0b0c 0, rgb(11 11 12 / 0%) 12%),
+      linear-gradient(90deg, #0b0b0c 0, rgb(11 11 12 / 0%) 20%, rgb(11 11 12 / 0%) 80%, #0b0b0c 100%);
+  }
+}
+
+/* Number and title on two lines under every work; the hung one's mark takes the
+   arrow's place, so it never lies on a title. */
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-work-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+}
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-work-caption > span:nth-child(2) { grid-area: 2 / 1 / 3 / 3; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-work-caption > span:last-child { grid-area: 1 / 2; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-work[aria-pressed="true"] .exhibition-shelf-work-caption > span:last-child { visibility: hidden; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-heading { padding-bottom: 14px; box-shadow: none; }

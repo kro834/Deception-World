@@ -190,7 +190,10 @@ export function ExhibitionArtworkBrowser({
       {matches.length > 0 ? (
         <ul className="exhibition-shelf-grid">
           {matches.slice(start, end).map(({ artwork, index }) => (
-            <li key={artwork.id}>
+            <li
+              key={artwork.id}
+              style={{ "--xr-a": (artwork.width / artwork.height).toFixed(4) } as CSSProperties}
+            >
               <button
                 type="button"
                 className="exhibition-shelf-work dg-control"
