@@ -423,60 +423,60 @@ export function TransformationLab() {
             <SideMenuTrigger open={menuOpen} onOpenChange={changeMenuOpen} />
           </div>
           <div className="lab-title">
-            <h1 id="lab-title" tabIndex={-1} data-skip-native-target="">変身・フォーム研究室</h1>
+            <h1 id="lab-title" tabIndex={-1} data-skip-native-target="">変身・<wbr />フォーム<wbr />研究室</h1>
             <p>変身の一瞬を、手元で確かめる。</p>
           </div>
         </header>
-        <details className="lab-setup">
-          <summary>ライダー・フォームの選択と比較</summary>
-          <div className="lab-setup-panels">
-            <div className="lab-selectors">
-              <LabChips
-                label="ライダー"
-                value={state.rider}
-                options={LAB_RIDER_OPTIONS}
-                onChange={(rider) => change({ rider: rider as LabRider, side: "a" })}
-              />
-              <LabChips
-                label="フォーム"
-                value={state.form}
-                options={LAB_FORMS[state.rider]}
-                onChange={(form) => change({ form, side: "a" })}
-              />
-            </div>
-            <div className="lab-selectors lab-compare">
-              <LabChips
-                label="同じ瞬間を比較"
-                value={state.compare}
-                options={LAB_COMPARE_OPTIONS}
-                onChange={(compare) => {
-                  change({ compare: compare as LabState["compare"], side: compare ? "b" : "a" });
-                }}
-              />
-              {state.compare && (
-                <LabChips
-                  label="比較フォーム"
-                  value={state.compareForm}
-                  options={LAB_FORMS[state.compare]}
-                  onChange={(compareForm) => change({ compareForm, side: "b" })}
-                />
-              )}
-            </div>
-          </div>
-        </details>
-        {state.compare && (
-          <div className="lab-mobile-switch" role="group" aria-label="比較するライダーを切り替え">
-            <button aria-pressed={side === "a"} onClick={() => change({ side: "a" })}>
-              {LAB_NAMES[state.rider]}・
-              {LAB_FORMS[state.rider].find(([key]) => key === state.form)?.[1]}
-            </button>
-            <button aria-pressed={side === "b"} onClick={() => change({ side: "b" })}>
-              {LAB_NAMES[state.compare]}・
-              {LAB_FORMS[state.compare].find(([key]) => key === state.compareForm)?.[1]}
-            </button>
-          </div>
-        )}
         <div className="lab-workbench">
+          <details className="lab-setup">
+            <summary>ライダー・フォームの選択と比較</summary>
+            <div className="lab-setup-panels">
+              <div className="lab-selectors">
+                <LabChips
+                  label="ライダー"
+                  value={state.rider}
+                  options={LAB_RIDER_OPTIONS}
+                  onChange={(rider) => change({ rider: rider as LabRider, side: "a" })}
+                />
+                <LabChips
+                  label="フォーム"
+                  value={state.form}
+                  options={LAB_FORMS[state.rider]}
+                  onChange={(form) => change({ form, side: "a" })}
+                />
+              </div>
+              <div className="lab-selectors lab-compare">
+                <LabChips
+                  label="同じ瞬間を比較"
+                  value={state.compare}
+                  options={LAB_COMPARE_OPTIONS}
+                  onChange={(compare) => {
+                    change({ compare: compare as LabState["compare"], side: compare ? "b" : "a" });
+                  }}
+                />
+                {state.compare && (
+                  <LabChips
+                    label="比較フォーム"
+                    value={state.compareForm}
+                    options={LAB_FORMS[state.compare]}
+                    onChange={(compareForm) => change({ compareForm, side: "b" })}
+                  />
+                )}
+              </div>
+            </div>
+          </details>
+          {state.compare && (
+            <div className="lab-mobile-switch" role="group" aria-label="比較するライダーを切り替え">
+              <button aria-pressed={side === "a"} onClick={() => change({ side: "a" })}>
+                {LAB_NAMES[state.rider]}・
+                {LAB_FORMS[state.rider].find(([key]) => key === state.form)?.[1]}
+              </button>
+              <button aria-pressed={side === "b"} onClick={() => change({ side: "b" })}>
+                {LAB_NAMES[state.compare]}・
+                {LAB_FORMS[state.compare].find(([key]) => key === state.compareForm)?.[1]}
+              </button>
+            </div>
+          )}
           <div
             ref={stages}
             className="lab-stages"
