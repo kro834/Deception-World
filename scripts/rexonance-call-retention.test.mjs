@@ -100,3 +100,26 @@ test("pagehide releases even before visibility changes", () => {
   assert.equal(f.timers.size, 0);
   assert.equal(f.events.size, 0);
 });
+
+// 2026-12-17: a kit prepared for an opened menu and never played had no watch at all: it stayed for the
+// rest of the session on every page, in a hidden tab too.
+test("an unplayed kit stays on any page without a timer; hiding the tab gives it back once", () => {
+  const f = fixture();
+  f.environment.location.pathname = "/gallery";
+  f.lease.spare();
+  f.environment.location.pathname = "/dream-chapter";
+  f.events.get("visibilitychange")();
+  assert.equal(f.releases(), 0);
+  assert.equal(f.timers.size, 0, "nothing polls while it waits");
+  f.environment.document.hidden = true;
+  f.events.get("visibilitychange")();
+  assert.equal(f.releases(), 1);
+  assert.equal(f.timers.size, 0);
+  assert.equal(f.events.size, 0);
+  // Once a call has played it, the call's own rule holds: not on an unrelated page.
+  f.environment.document.hidden = false;
+  f.lease.spare();
+  f.lease.acquire();
+  f.lease.retain();
+  assert.equal(f.releases(), 2);
+});

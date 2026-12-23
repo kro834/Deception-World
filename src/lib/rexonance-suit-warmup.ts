@@ -70,7 +70,9 @@ const DRAWN: readonly string[] = [REXONANCE_SUIT_ATLAS.src, REXONANCE_SUIT_GOLD_
 // plan is prepared and registers here, so intent can promote it and an
 // unrelated go() can pause it. The suit's own layers and fetches are its
 // own business, untouched by it.
-type NaniteWarm = { warm: (priority: Priority) => void; pause: () => void };
+// `resume` finishes what a go() or a hidden tab interrupted; it never makes
+// again a kit that was given back.
+type NaniteWarm = { warm: (priority: Priority) => void; pause: () => void; resume: () => void };
 let naniteWarm: NaniteWarm | null = null;
 export function registerRexonanceNaniteWarm(hooks: NaniteWarm) {
   naniteWarm = hooks;
@@ -388,7 +390,7 @@ export function pauseRexonanceSuitWarmup(preserveIntent = false) {
       schedules.forEach((schedule) => schedule.resume());
       warmPlanWhenIdle();
       resumeKit();
-      if (ready) naniteWarm?.warm("low");
+      if (ready) naniteWarm?.resume();
     }
   };
 }
@@ -422,6 +424,7 @@ export function scheduleRexonanceSuitWarm(delayMs = 1000) {
   // /rexonance-saga (where a cold tap's call lands); the next route resumes
   // it, in idle time, under the same skips.
   if (ready) {
+    const page = window.location.pathname;
     let resumeId = 0;
     const resumeWarm = () => {
       resumeId = 0;
@@ -430,10 +433,16 @@ export function scheduleRexonanceSuitWarm(delayMs = 1000) {
       resumeKit();
       naniteWarm?.warm("low");
     };
+    // A hidden tab gives the kit back; shown again on this page, it is made again.
+    const shown = () => {
+      if (!resumeId && !document.hidden && page === window.location.pathname) resumeWarm();
+    };
+    document.addEventListener?.("visibilitychange", shown);
     if (window.requestIdleCallback)
       resumeId = window.requestIdleCallback(resumeWarm, { timeout: 2000 });
     else resumeWarm();
     return () => {
+      document.removeEventListener?.("visibilitychange", shown);
       if (resumeId) window.cancelIdleCallback?.(resumeId);
     };
   }
@@ -475,7 +484,7 @@ export function scheduleRexonanceSuitWarm(delayMs = 1000) {
     if (ready) {
       warmPlanWhenIdle();
       resumeKit();
-      naniteWarm?.warm("low");
+      naniteWarm?.resume();
     }
   };
 
@@ -484,7 +493,12 @@ export function scheduleRexonanceSuitWarm(delayMs = 1000) {
       suspend();
       abortWarmup();
       naniteWarm?.pause();
-    } else resume();
+      return;
+    }
+    resume();
+    // The reader is back where the doorway or the menu asked for the kit.
+    if (ready && pathname === window.location.pathname && !heldBySuitPage())
+      naniteWarm?.warm("low");
   };
   const schedule = { suspend, resume };
   schedules.add(schedule);

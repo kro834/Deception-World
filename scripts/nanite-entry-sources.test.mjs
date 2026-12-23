@@ -10,7 +10,7 @@ import { FAR_FROM_NANITE_CELLS } from "../src/lib/far-from-nanites.ts";
 import { FAR_FROM_ENTRY_KITS, FAR_FROM_ENTRY_KIT_ASSETS } from "../src/lib/far-from-entry-kits.ts";
 import { ILLUSIONCULUM_PRELOAD_URLS } from "../src/lib/illusionculum-preload.ts";
 
-test("Rexonance entry warmup fetches refined cells once and old/new lookups share the same bitmap", async () => {
+function naniteWarmup() {
   const source = readFileSync(
     new URL("../src/lib/rexonance-nanites-warmup.ts", import.meta.url),
     "utf8",
@@ -19,7 +19,9 @@ test("Rexonance entry warmup fetches refined cells once and old/new lookups shar
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const requests = [],
+    prepared = [],
     exports = {};
+  let hooks;
   runInNewContext(code, {
     exports,
     AbortController,
@@ -36,11 +38,18 @@ test("Rexonance entry warmup fetches refined cells once and old/new lookups shar
     require(name) {
       if (name.includes("nanite-surface-assets")) return { refinedNaniteSource };
       if (name.includes("rexonance-nanites.ts")) return { REXONANCE_NANITE_ASSETS };
-      if (name.includes("rexonance-suit-warmup")) return { registerRexonanceNaniteWarm() {} };
-      if (name.includes("rexonance-suit-extras")) return { prepareRexonanceNanites() {} };
+      if (name.includes("rexonance-suit-warmup"))
+        return { registerRexonanceNaniteWarm: (value) => (hooks = value) };
+      if (name.includes("rexonance-suit-extras"))
+        return { prepareRexonanceNanites: (priority) => prepared.push(priority) };
       throw Error(`unexpected import ${name}`);
     },
   });
+  return { exports, requests, prepared, hooks };
+}
+
+test("Rexonance entry warmup fetches refined cells once and old/new lookups share the same bitmap", async () => {
+  const { exports, requests } = naniteWarmup();
   assert.equal(await exports.warmRexonanceNanites("high"), true);
   assert.equal(await exports.warmRexonanceNanites("high"), true);
   assert.deepEqual(requests, REXONANCE_NANITE_ASSETS.map(refinedNaniteSource));
@@ -53,6 +62,29 @@ test("Rexonance entry warmup fetches refined cells once and old/new lookups shar
   exports.releaseRexonanceNaniteSources();
   assert.equal(exports.rexonanceNaniteSource(old), null);
 });
+
+// 2026-12-17: the kit was released on leaving World/Rexonance, and the very next navigation fetched,
+// decoded and prepared it again (34 MB of canvases, 7 MB of bitmaps) for a page with no doorway.
+test("a kit given back is made again by a doorway, not by the pages that follow", async () => {
+  const { exports, requests, prepared, hooks } = naniteWarmup();
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  await exports.warmRexonanceNanites();
+  await settle();
+  hooks.resume();
+  await settle();
+  assert.equal(requests.length, REXONANCE_NANITE_ASSETS.length);
+  assert.equal(prepared.length, 2, "an unfinished preparation goes on on the next page");
+  exports.releaseRexonanceNaniteSources();
+  hooks.resume();
+  await settle();
+  assert.equal(requests.length, REXONANCE_NANITE_ASSETS.length, "nothing is fetched");
+  assert.equal(prepared.length, 2, "nothing is prepared");
+  hooks.warm("low");
+  await settle();
+  assert.equal(requests.length, 2 * REXONANCE_NANITE_ASSETS.length);
+  assert.equal(prepared.length, 3);
+});
+
 test("Far From entry rendering and prefetch share exact UV contracts and the refined sources", () => {
   for (const [i, source] of [REXONANCE_NANITE_CELLS, FAR_FROM_NANITE_CELLS].entries()) {
     const { src, ...layout } = source;
