@@ -591,3 +591,26 @@ html[data-embedded-archive]
     object-fit: cover !important;
   }
 }
+
+/* The same for a weapon's name that ends in a bracket, a finisher's name before
+   a full stop, and the longest Latin name on the narrowest phones. */
+@media (max-width: 620px) {
+  html[data-embedded-archive]
+    :is([id$="saga-form-compare-ios"], [id*="saga-detail-"]):not(#s7#s7#s7)
+    :is([id*="detail-meta-unitas"] li, [id$="detail-far-from"] li, .realm-finisher-list li)
+    dw-u {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    line-break: strict !important;
+  }
+}
+
+@media (max-width: 350px) {
+  html[data-embedded-archive]
+    [id$="saga-form-compare-ios"]:not(#s7#s7#s7)
+    .compare-form-card
+    .ability-cards
+    strong {
+    font-size: 12px !important;
+  }
+}
