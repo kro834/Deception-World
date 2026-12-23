@@ -372,14 +372,18 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
         &::after {
           position: absolute;
           z-index: 2;
-          inset: 3px;
+          inset: 3px !important;
+          width: auto !important;
           border: 3px solid #f3f8ff;
           background: none;
           box-shadow: 0 0 0 1px #05080f, inset 0 0 0 1px #05080f;
           content: "";
-          opacity: 1;
-          transform: none;
-          translate: none;
+          /* The sheen that an older sheet runs across a print stays away. */
+          animation: none !important;
+          opacity: 1 !important;
+          transform: none !important;
+          transition: none !important;
+          translate: none !important;
           pointer-events: none;
         }
       }
@@ -462,14 +466,18 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
         &::after {
           position: absolute;
           z-index: 2;
-          inset: 3px;
+          inset: 3px !important;
+          width: auto !important;
           border: 3px solid #f3f8ff;
           background: none;
           box-shadow: 0 0 0 1px #05080f, inset 0 0 0 1px #05080f;
           content: "";
-          opacity: 1;
-          transform: none;
-          translate: none;
+          /* The sheen that an older sheet runs across a print stays away. */
+          animation: none !important;
+          opacity: 1 !important;
+          transform: none !important;
+          transition: none !important;
+          translate: none !important;
           pointer-events: none;
         }
       }
@@ -552,14 +560,18 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
         &::after {
           position: absolute;
           z-index: 2;
-          inset: 3px;
+          inset: 3px !important;
+          width: auto !important;
           border: 3px solid #f3f8ff;
           background: none;
           box-shadow: 0 0 0 1px #05080f, inset 0 0 0 1px #05080f;
           content: "";
-          opacity: 1;
-          transform: none;
-          translate: none;
+          /* The sheen that an older sheet runs across a print stays away. */
+          animation: none !important;
+          opacity: 1 !important;
+          transform: none !important;
+          transition: none !important;
+          translate: none !important;
           pointer-events: none;
         }
       }

@@ -462,6 +462,10 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     & .gallery-screening-heading h1 span { font-size: clamp(34px, 11.6vw, 116px); }
     & .gallery-intro-description { margin-block: 10px 18px; }
     & .gallery-horizon-title { margin-bottom: 6px; }
+    /* The title's own backing would cover the line above it. */
+    @media (forced-colors: active) {
+      & .gallery-horizon-title { margin-bottom: 20px; }
+    }
     /* A wide print fills the window here; an upright one keeps its rail under it. */
     & [data-format="landscape"] .gallery-print-index { inset-inline-start: var(--gutter); }
     & [data-format="landscape"] .gallery-feature-open .gallery-feature-zoom { inset-inline-start: calc(var(--gutter) + 76px); }
