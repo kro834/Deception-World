@@ -325,93 +325,584 @@ html[data-family]
   height: var(--dw-btn-h);
   border-radius: var(--dw-r-pill);
 }
-/* ==========================================================================
-   Wave-13: Unified Context Return Pill Specular Glass & Prism Rim
-   ========================================================================== */
 
-html[data-family] body :is(
-  .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
-  .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button),
-  .wm-page header.wm-header .wm-header-actions > a,
-  .saga-cinema .site-header > a.world-return-link
-) {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(9, 14, 28, 0.52) 100%),
-    linear-gradient(125deg, rgba(125, 211, 252, 0.18) 0%, rgba(125, 211, 252, 0) 46%, rgba(251, 191, 36, 0.15) 100%),
-    rgba(10, 16, 33, 0.86);
-  border: 1px solid rgba(186, 230, 253, 0.34);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0 rgba(56, 189, 248, 0.22),
-    inset 0 0 0 1px rgba(7, 11, 24, 0.62),
-    0 10px 24px -12px rgba(2, 6, 23, 0.82),
-    0 0 16px -6px rgba(56, 189, 248, 0.24);
+/* The World's own ring keeps its light under a pointer and the keyboard. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family]:not([data-world-effects="economy"]) body .topbar .brand:is(:hover, :focus-visible) > .brand-sigil {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.56), 0 0 20px -2px rgb(122 232 255 / 0.62);
+  }
 }
 
-html[data-family] body :is(
-  .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
-  .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button),
-  .wm-page header.wm-header .wm-header-actions > a,
-  .saga-cinema .site-header > a.world-return-link
-):focus-visible {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.08) 46%, rgba(12, 19, 38, 0.56) 100%),
-    linear-gradient(125deg, rgba(125, 211, 252, 0.28) 0%, rgba(192, 132, 252, 0.12) 52%, rgba(251, 191, 36, 0.24) 100%),
-    rgba(13, 21, 42, 0.92);
-  border-color: rgba(186, 230, 253, 0.68);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.56),
-    inset 0 -1px 0 rgba(251, 191, 36, 0.32),
-    inset 0 0 0 1px rgba(56, 189, 248, 0.28),
-    0 14px 28px -10px rgba(2, 6, 23, 0.88),
-    0 0 22px -5px rgba(56, 189, 248, 0.38);
+/* ================================================================
+   4. One left half (2026-12-24, the site-wide redesign)
+
+   The model is the front page: the ring, then the name in the site's own
+   face, on a quiet dark bar with one thin line under it. "/", "/world" and
+   "/rexonance-saga" keep their headers; every other header reads the same:
+
+     gutter   16px, 24px from 720px, 58px from 1100px, as the pages' text
+     ring     --dw-header-mark across, metal edge, the letters in the page's
+              light (--pk-light; the gallery family's ring is gold, above)
+     name     DW Relay 17px, 15px below 720px. The special pages' Japanese
+              names take the same size in Noto Sans JP.
+     second   where a page keeps one: 13px, quiet. No line of its own light.
+     bar      one opaque ground, one hairline. The reading progress keeps its
+              line, in the page's one light.
+
+   Page sheets paint these bars with up to eight ids; #dw nine times wins
+   once and for all, so a page never restyles its header. Forced colours are
+   left to the rules that were there. Paint and box only.
+   ================================================================ */
+html[data-family] {
+  --dw-name-face: "DW Relay", "Oxanium", "Noto Sans JP", sans-serif;
+  --dw-name-size: 15px;
+  --dw-gutter: 16px;
+  --dw-bar-line: rgb(243 248 255 / 16%);
+}
+
+@media (min-width: 720px) {
+  html[data-family] {
+    --dw-name-size: 17px;
+    --dw-gutter: 24px;
+  }
+}
+
+@media (min-width: 1100px) {
+  html[data-family] {
+    --dw-gutter: 58px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  html[data-family] {
+    --dw-bar-line: rgb(243 248 255 / 62%);
+  }
+}
+
+@media (forced-colors: none) {
+  /* ---- The bar ---- */
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar,
+      .library-page > header.library-topbar,
+      .search-page > header.search-topbar,
+      :is(.gallery-tours-page, .exhibition-page) > header.gallery-topbar,
+      .rxs-page:not(.rxs-rexonance-page) > header.rxs-local-nav,
+      .saga-cinema .site-header,
+      .transformation-lab .lab-topbar,
+      .wm-page header.wm-header,
+      .tb-page .tb-nav-shell,
+      .exd-page > header.exd-topbar
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    --world-atmosphere-base: #0b0b0c;
+    border-color: transparent;
+    background:
+      linear-gradient(var(--dw-bar-line) 0 0) 0 100% / 100% 1px no-repeat border-box,
+      var(--pk-ink, #05080f);
+    box-shadow: none;
+  }
+
+  /* Reading progress: one light. */
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar,
+      .rxs-page:not(.rxs-rexonance-page) > header.rxs-local-nav
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::after {
+    background: var(--pk-light, #7ae8ff);
+    box-shadow: none;
+  }
+
+  /* Lines and perforations that only decorated a bar. */
+  html[data-family]
+    body
+    :is(.library-page > header.library-topbar, .saga-cinema .site-header):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::after {
+    content: none;
+  }
+
+  /* ---- The gutter ---- */
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar,
+      .library-page > header.library-topbar,
+      .search-page > header.search-topbar,
+      .gallery-page > header.gallery-topbar,
+      .rxs-page:not(.rxs-rexonance-page) > header.rxs-local-nav > .rxs-local-nav-inner,
+      .saga-cinema .site-header,
+      .transformation-lab .lab-topbar,
+      .wm-page header.wm-header,
+      .tb-page .tb-nav-bar,
+      .exd-page > header.exd-topbar
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    padding-left: max(var(--dw-gutter), env(safe-area-inset-left, 0px));
+  }
+
+  /* ---- The link: ring, then name, in one row ---- */
+  html[data-family]
+    body
+    :is(
+      .library-page > header.library-topbar > a:first-child,
+      .search-page > header.search-topbar > a.search-brand,
+      .gallery-page > header.gallery-topbar > a.gallery-brand,
+      .transformation-lab .lab-topbar > a:first-child,
+      .wm-page header.wm-header > a.wm-back,
+      .tb-page .tb-world-back,
+      .exd-page .exd-brand-link
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    position: relative;
+    display: inline-grid;
+    grid-template: none;
+    align-content: center;
+    align-items: center;
+    justify-items: start;
+    gap: 3px;
+    min-width: 0;
+    justify-self: start;
+    min-height: var(--dw-header-mark);
+    padding: 0 0 0 calc(var(--dw-header-mark) + 12px);
+    border: 0;
+    border-radius: 4px;
+  }
+
+  html[data-family]
+    body
+    :is(
+      .library-page > header.library-topbar > a:first-child,
+      .search-page > header.search-topbar > a.search-brand,
+      .gallery-page > header.gallery-topbar > a.gallery-brand,
+      .transformation-lab .lab-topbar > a:first-child,
+      .wm-page header.wm-header > a.wm-back,
+      .tb-page .tb-world-back,
+      .exd-page .exd-brand-link
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::before {
+    content: "DW";
+    content: "DW" / "";
+    position: absolute;
+    grid-area: auto;
+    top: 50%;
+    left: 0;
+    display: grid;
+    width: var(--dw-header-mark);
+    height: var(--dw-header-mark);
+    margin: 0;
+    place-items: center;
+    box-sizing: border-box;
+    border: 1.5px solid transparent;
+    border-radius: 50%;
+    translate: 0 -50%;
+  }
+
+  html[data-family] body .gallery-page > header.gallery-topbar > a.gallery-brand > *:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    grid-area: auto;
+  }
+
+  /* The driver's number stands under the name, so the rule between them goes;
+     on S-Quasar the ring takes the place of the drawn arrow. */
+  html[data-family] body :is(.exd-page .exd-brand-sep, .tb-page .tb-world-back > span):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    display: none;
+  }
+
+  html[data-family] body .saga-cinema .site-header .site-brand:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    gap: 12px;
+  }
+
+  /* ---- The ring: metal edge, dark plate, the letters in the page's light ---- */
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar .brand > .brand-sigil,
+      .saga-cinema .site-header .brand-mark
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    box-sizing: border-box;
+    width: var(--dw-header-mark);
+    height: var(--dw-header-mark);
+    border: 1.5px solid transparent;
+    border-radius: 50%;
+    background:
+      linear-gradient(#0b1420, #0b1420) padding-box,
+      var(--ring-metal-edge) border-box;
+    box-shadow: none;
+    clip-path: none;
+    transform: none;
+  }
+
+  html[data-family]
+    body
+    .manager-page
+    > header.manager-topbar
+    .brand
+    > .brand-sigil:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::before,
+  html[data-family]
+    body
+    .manager-page
+    > header.manager-topbar
+    .brand
+    > .brand-sigil:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::after {
+    content: none;
+  }
+
+  html[data-family]
+    body
+    :is(
+      .library-page > header.library-topbar > a:first-child,
+      .search-page > header.search-topbar > a.search-brand,
+      .transformation-lab .lab-topbar > a:first-child,
+      .wm-page header.wm-header > a.wm-back,
+      .tb-page .tb-world-back,
+      .exd-page .exd-brand-link
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::before {
+    background:
+      linear-gradient(#0b1420, #0b1420) padding-box,
+      var(--ring-metal-edge) border-box;
+    box-shadow: none;
+  }
+
+  /* The library's sheets paint this ring and the page's label with !important. */
+  html[data-family="library"]
+    body
+    :is(
+      .library-page > header.library-topbar > a:first-child,
+      .search-page > header.search-topbar > a.search-brand
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::before {
+    border: 1.5px solid transparent !important;
+    background:
+      linear-gradient(#0b1420, #0b1420) padding-box,
+      var(--ring-metal-edge) border-box !important;
+    box-shadow: none !important;
+    color: var(--pk-light, #7ae8ff) !important;
+  }
+
+  html[data-family="library"]
+    body
+    :is(
+      .library-page > header.library-topbar > a:first-child,
+      .search-page > header.search-topbar > a.search-brand
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw):is(:hover, :focus-visible)::before {
+    border-color: var(--pk-light, #7ae8ff) !important;
+  }
+
+  /* A label, not a control: text, no pill. */
+  html[data-family="library"] body .library-topbar-actions > span:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    padding-inline: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--pk-muted, #a5b5c4);
+  }
+
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar .brand > .brand-sigil i,
+      .saga-cinema .site-header .brand-mark
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw),
+  html[data-family]
+    body
+    :is(
+      .library-page > header.library-topbar > a:first-child,
+      .search-page > header.search-topbar > a.search-brand,
+      .transformation-lab .lab-topbar > a:first-child,
+      .wm-page header.wm-header > a.wm-back,
+      .tb-page .tb-world-back,
+      .exd-page .exd-brand-link
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::before {
+    color: var(--pk-light, #7ae8ff);
+    font: 400 calc(var(--dw-header-mark) * 0.25) / 1 var(--dw-font-hud);
+    letter-spacing: 0.02em;
+    text-indent: 0.02em;
+    text-shadow: none;
+    transform: none;
+  }
+
+  /* No box around a name, at rest or under a pointer. */
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar .brand,
+      .library-page > header.library-topbar > a:first-child,
+      .search-page > header.search-topbar > a.search-brand,
+      .gallery-page > header.gallery-topbar > a.gallery-brand,
+      .rxs-page:not(.rxs-rexonance-page) > header.rxs-local-nav .rxs-brand,
+      .saga-cinema .site-header .site-brand,
+      .transformation-lab .lab-topbar > a:first-child,
+      .wm-page header.wm-header > a.wm-back,
+      .tb-page .tb-world-back,
+      .exd-page .exd-brand-link
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    box-shadow: none;
+  }
+
+  /* The keyboard's outline stands around ring and name, never across a letter. */
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar .brand,
+      .library-page > header.library-topbar > a:first-child,
+      .search-page > header.search-topbar > a.search-brand,
+      .gallery-page > header.gallery-topbar > a.gallery-brand,
+      .rxs-page:not(.rxs-rexonance-page) > header.rxs-local-nav .rxs-brand,
+      .saga-cinema .site-header .site-brand,
+      .transformation-lab .lab-topbar > a:first-child,
+      .wm-page header.wm-header > a.wm-back,
+      .tb-page .tb-world-back,
+      .exd-page .exd-brand-link
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw):focus-visible {
+    outline-offset: 4px;
+  }
+
+  /* The ring answers a pointer and the keyboard with the page's light. */
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar .brand:focus-visible > .brand-sigil,
+      .saga-cinema .site-header .site-brand:focus-visible .brand-mark
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw),
+  html[data-family]
+    body
+    :is(
+      .library-page > header.library-topbar > a:first-child,
+      .search-page > header.search-topbar > a.search-brand,
+      .transformation-lab .lab-topbar > a:first-child,
+      .wm-page header.wm-header > a.wm-back,
+      .tb-page .tb-world-back,
+      .exd-page .exd-brand-link
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw):focus-visible::before {
+    border-color: var(--pk-light, #7ae8ff);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html[data-family]
+      body
+      :is(
+        .manager-page > header.manager-topbar .brand:hover > .brand-sigil,
+        .saga-cinema .site-header .site-brand:hover .brand-mark
+      ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw),
+    html[data-family]
+      body
+      :is(
+        .library-page > header.library-topbar > a:first-child,
+        .search-page > header.search-topbar > a.search-brand,
+        .transformation-lab .lab-topbar > a:first-child,
+        .wm-page header.wm-header > a.wm-back,
+        .tb-page .tb-world-back,
+        .exd-page .exd-brand-link
+      ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw):hover::before {
+      border-color: var(--pk-light, #7ae8ff);
+    }
+  }
+
+  /* ---- The name ---- */
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar .brand b,
+      .library-page > header.library-topbar > a:first-child,
+      .search-page > header.search-topbar > a.search-brand,
+      .gallery-page > header.gallery-topbar > a.gallery-brand,
+      .transformation-lab .lab-topbar > a:first-child,
+      .transformation-lab .lab-topbar .lab-home-name,
+      .wm-page header.wm-header > a.wm-back,
+      .saga-cinema .site-header .brand-name,
+      .tb-page .tb-world-back,
+      .exd-page .exd-brand-word
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    color: var(--pk-text, #f3f8ff);
+    font: 700 var(--dw-name-size) / 1.2 var(--dw-name-face);
+    letter-spacing: 0.015em;
+    text-shadow: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* The special pages: their own name, the same size; the Latin word before it
+     is quiet text on every one of them (no plate, no gradient). Their ring
+     keeps its page's light and loses the glow around it. */
+  html[data-family="special"]
+    body
+    .rxs-page:not(.rxs-rexonance-page)
+    > header.rxs-local-nav
+    .rxs-brand:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::before {
+    box-shadow: none !important;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page:not(.rxs-rexonance-page)
+    > header.rxs-local-nav
+    .rxs-brand
+    > b:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    color: var(--pk-text, #f3f8ff);
+    font: 600 var(--dw-name-size) / 1.2 "Noto Sans JP", sans-serif;
+    letter-spacing: 0.02em;
+    text-shadow: none;
+  }
+
+  html[data-family="special"]
+    body
+    .rxs-page:not(.rxs-rexonance-page)
+    > header.rxs-local-nav
+    .rxs-brand
+    > span:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    padding: 0;
+    border: 0;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    box-shadow: none;
+    clip-path: none;
+    color: var(--pk-muted, #a5b5c4);
+    font: 400 12px / 1.2 var(--dw-font-hud);
+    letter-spacing: 0.12em;
+    text-shadow: none;
+  }
+
+  /* The Latin word needs a bar with room: phones never had it on the sister
+     pages, and Illusionculum's long name stays on one line without it. */
+  @media (max-width: 719.98px) {
+    html[data-family="special"]
+      body
+      .rxs-page:not(.rxs-rexonance-page)
+      > header.rxs-local-nav
+      .rxs-brand
+      > span:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1100px) and (max-width: 1199.98px) {
+    html[data-family="special"] body .ics-page > header.rxs-local-nav .rxs-brand > span:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+      display: none;
+    }
+  }
+
+  /* Under 390px a bar with something beside the menu has no room for one line:
+     there the name stands in two, as the library's and the cinema's did. */
+  @media (max-width: 389.98px) {
+    html[data-family]
+      body
+      :is(
+        .library-page > header.library-topbar > a:first-child,
+        .gallery-page > header.gallery-topbar > a.gallery-brand,
+        .wm-page header.wm-header > a.wm-back,
+        .saga-cinema .site-header .brand-name
+      ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+      font-size: clamp(13px, 4.1vw, 15px);
+      white-space: normal;
+      text-wrap: balance;
+    }
+
+    html[data-family]
+      body
+      :is(
+        .library-page > header.library-topbar > a:first-child,
+        .gallery-page > header.gallery-topbar > a.gallery-brand,
+        .wm-page header.wm-header > a.wm-back
+      ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+      max-width: calc(var(--dw-header-mark) + 10px + 6.6em);
+      padding-left: calc(var(--dw-header-mark) + 10px);
+    }
+
+    html[data-family] body .saga-cinema .site-header .brand-name:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+      max-width: 7.2em;
+    }
+
+    /* A second line beside a name on two lines is heard, not drawn. */
+    html[data-family]
+      body
+      :is(.gallery-tours-page, .exhibition-page)
+      > header.gallery-topbar
+      > a.gallery-brand
+      > span:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* Ten Japanese letters keep one line down to 320px, never under 12px. */
+    html[data-family="special"]
+      body
+      .rxs-page:is(.exs-page, .ffs-page, .fst-page)
+      > header.rxs-local-nav
+      .rxs-brand
+      > b:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+      font-size: max(12px, min(15px, calc(4.29vw - 1.7px)));
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+  }
+
+  /* ---- What stays under or beside it ---- */
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar .brand small,
+      .search-page > header.search-topbar > a.search-brand > span,
+      .gallery-page > header.gallery-topbar > a.gallery-brand > span,
+      .exd-page .exd-brand-model
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--pk-muted, #a5b5c4);
+    font: 400 13px / 1.3 "Noto Sans JP", sans-serif;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* ---- The links at the bar's other end: a pill is one line ---- */
+html[data-family]
+  body
+  :is(
+    .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
+    .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button):not(.side-panel-trigger),
+    .wm-page header.wm-header .wm-header-actions > a,
+    .saga-cinema .site-header > a.world-return-link
+  ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+  border: 1px solid rgb(243 248 255 / 34%);
+  background: transparent;
+  box-shadow: none;
+  color: var(--pk-text, #f3f8ff);
+}
+
+html[data-family]
+  body
+  :is(
+    .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
+    .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button):not(.side-panel-trigger),
+    .wm-page header.wm-header .wm-header-actions > a,
+    .saga-cinema .site-header > a.world-return-link
+  ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw):focus-visible {
+  border-color: var(--pk-text, #f3f8ff);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  html[data-family] body :is(
-    .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
-    .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button),
-    .wm-page header.wm-header .wm-header-actions > a,
-    .saga-cinema .site-header > a.world-return-link
-  ):hover {
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.08) 46%, rgba(12, 19, 38, 0.56) 100%),
-      linear-gradient(125deg, rgba(125, 211, 252, 0.28) 0%, rgba(192, 132, 252, 0.12) 52%, rgba(251, 191, 36, 0.24) 100%),
-      rgba(13, 21, 42, 0.92);
-    border-color: rgba(186, 230, 253, 0.68);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.56),
-      inset 0 -1px 0 rgba(251, 191, 36, 0.32),
-      inset 0 0 0 1px rgba(56, 189, 248, 0.28),
-      0 14px 28px -10px rgba(2, 6, 23, 0.88),
-      0 0 22px -5px rgba(56, 189, 248, 0.38);
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
+      .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button):not(.side-panel-trigger),
+      .wm-page header.wm-header .wm-header-actions > a,
+      .saga-cinema .site-header > a.world-return-link
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw):hover {
+    border-color: var(--pk-text, #f3f8ff);
   }
 }
 
 @media (forced-colors: active) {
-  html[data-family] body :is(
-    .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
-    .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button),
-    .wm-page header.wm-header .wm-header-actions > a,
-    .saga-cinema .site-header > a.world-return-link
-  ) {
+  html[data-family]
+    body
+    :is(
+      .manager-page > header.manager-topbar .detail-topbar-actions > a.manager-back,
+      .gallery-page > header.gallery-topbar .gallery-topbar-actions > :is(a, button):not(.side-panel-trigger),
+      .wm-page header.wm-header .wm-header-actions > a,
+      .saga-cinema .site-header > a.world-return-link
+    ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+    border: 1px solid ButtonText;
     background: Canvas;
     color: ButtonText;
-    border: 1px solid ButtonText;
-    box-shadow: none;
-  }
-}
-
-/* ==========================================================================
-   Wave-14B: Prism Chrome Header Optical Rim (Paint & Box Only)
-   ========================================================================== */
-
-@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  html[data-family]:not([data-world-effects="economy"]) body :is(.topbar, .manager-topbar) .brand:is(:hover, :focus-visible) > .brand-sigil {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.56), 0 0 20px -2px rgb(122 232 255 / 0.62);
-  }
-
-  html[data-family="gallery"]:not([data-world-effects="economy"]) body :is(.topbar, .manager-topbar) .brand:is(:hover, :focus-visible) > .brand-sigil {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.56), 0 0 20px -2px rgb(240 207 134 / 0.68);
   }
 }

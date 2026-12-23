@@ -106,15 +106,13 @@ html:not([data-family="dream"]) body::before {
    1. Command Bar & Navigation Brush-Up
    ================================================================ */
 @media (forced-colors: none) {
-  /* Crisp top specular edge and deeper elevation across all site command bars. */
+  /* Crisp top specular edge and deeper elevation. Every other bar takes the one
+     quiet ground of styles-chrome-unify.css, section 4 (2026-12-24). */
   html[data-family]:not([data-family="dream"])
     body
     :is(
       main.site-shell.film-edition > header.topbar,
-      .manager-page > header.manager-topbar,
       .rxs-page.rxs-page.rxs-page > header.rxs-local-nav,
-      .library-page > header.library-topbar,
-      .search-page > header.search-topbar,
       .form-archive-page > header.form-archive-toolbar
     ):not(#saga) {
     box-shadow:
@@ -123,13 +121,11 @@ html:not([data-family="dream"]) body::before {
       0 10px 28px -14px rgb(0 0 0 / 72%);
   }
 
-  /* The bar's lower reading line threads ice -> blue -> pink -> gold. */
+  /* World's lower reading line threads ice -> blue -> pink -> gold. */
   html[data-family]:not([data-family="dream"])
     body
-    :is(
-      main.site-shell.film-edition > header.topbar,
-      .manager-page > header.manager-topbar
-    ):not(#saga)::after {
+    main.site-shell.film-edition
+    > header.topbar:not(#saga)::after {
     background: linear-gradient(
       90deg,
       var(--sh-l1) 0%,
@@ -144,10 +140,9 @@ html:not([data-family="dream"]) body::before {
   /* The DW sigil plate: dual-light bevel (ice cut corner + subtle pink ambient sheen). */
   html[data-family]:not([data-family="dream"])
     body
-    :is(
-      main.site-shell.film-edition > header.topbar .brand-sigil,
-      .manager-page > header.manager-topbar .brand-sigil
-    ):not(#saga) {
+    main.site-shell.film-edition
+    > header.topbar
+    .brand-sigil:not(#saga) {
     border-color: rgb(var(--sh-l1-rgb) / 68%);
     background:
       linear-gradient(225deg, var(--sh-l1) 0 6px, transparent 6px),
@@ -161,10 +156,10 @@ html:not([data-family="dream"]) body::before {
   @media (hover: hover) and (pointer: fine) {
     html[data-family]:not([data-family="dream"])
       body
-      :is(
-        main.site-shell.film-edition > header.topbar .brand:hover .brand-sigil,
-        .manager-page > header.manager-topbar .brand:hover .brand-sigil
-      ):not(#saga) {
+      main.site-shell.film-edition
+      > header.topbar
+      .brand:hover
+      .brand-sigil:not(#saga) {
       border-color: var(--sh-l1);
       box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 24%),
@@ -217,37 +212,6 @@ html:not([data-family="dream"]) body::before {
       a:not([aria-current="location"]):hover:not(#saga)::after {
       background: var(--saga-prism-fade);
       opacity: 0.85;
-    }
-  }
-
-  /* Dossier back control & return links: machined dark plate with specular top edge. */
-  html[data-family="dossier"]
-    body
-    .manager-page
-    > header.manager-topbar
-    .manager-back:not(#saga) {
-    border-color: rgb(var(--sh-l1-rgb) / 52%);
-    background:
-      linear-gradient(180deg, rgb(255 255 255 / 5%), transparent 55%),
-      var(--sh-ink-2);
-    box-shadow:
-      var(--saga-spec-top),
-      0 6px 16px -8px rgb(0 0 0 / 65%);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    html[data-family="dossier"]
-      body
-      .manager-page
-      > header.manager-topbar
-      .manager-back:hover:not(#saga) {
-      border-color: rgb(var(--saga-pink-rgb) / 58%);
-      background:
-        linear-gradient(90deg, rgb(var(--sh-l1-rgb) / 10%), rgb(var(--saga-pink-rgb) / 10%)),
-        var(--sh-ink-2);
-      box-shadow:
-        var(--saga-spec-bright),
-        0 8px 20px -8px rgb(var(--saga-pink-rgb) / 38%);
     }
   }
 
