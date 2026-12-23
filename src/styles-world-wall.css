@@ -502,9 +502,9 @@ img[data-build][data-building] {
 }
 
 .mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-heading h2 em {
-  background: linear-gradient(96deg, #ffe7ad, #f0b45c 90%) text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
+  background: none;
+  color: #ffd488;
+  -webkit-text-fill-color: currentcolor;
 }
 
 @media (orientation: landscape) and (min-width: 700px) {
