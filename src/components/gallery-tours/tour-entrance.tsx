@@ -5,6 +5,7 @@ import {
   getTourArtwork,
   getTourStopIndex,
   tourFrameSources,
+  tourGround,
 } from "./tour-data";
 import type { TourProgress } from "./tour-progress";
 import { QuoteExhibition } from "./quote-exhibition";
@@ -16,16 +17,6 @@ function restoreGalleryPrint(image: HTMLImageElement | null) {
     image.removeAttribute("srcset");
   }
 }
-
-// Each band stands on its own picture's edge colour (the outer 4% of the cover,
-// measured with sharp), taken down until the words on it read.
-const TOUR_GROUNDS: Record<string, string> = {
-  starlight: "#2a2230",
-  "rain-motion": "#16181d",
-  "quiet-portraits": "#232a25",
-  boundaries: "#27394a",
-  "design-lines": "#021b31",
-};
 
 type GalleryTourEntranceProps = {
   progress: TourProgress;
@@ -62,14 +53,14 @@ export function GalleryTourEntrance({
   }
 
   return (
-    <div className="gallery-tour-entrance dg-focus-scope">
+    <div className="gallery-tour-entrance dg-focus-scope" data-ring-chain="off">
       <section
         className="gallery-tour-introduction dg-reveal"
         style={
           openingTour
             ? ({
                 "--gallery-tour-course-accent": openingTour.accent,
-                "--tour-ground": TOUR_GROUNDS[openingTour.id],
+                ...tourGround(openingArtwork, "r"),
               } as CSSProperties)
             : undefined
         }
@@ -94,22 +85,29 @@ export function GalleryTourEntrance({
                 {openingIndex + 1} / {recentTour.stops.length} 点目 · {openingArtwork?.title}
               </p>
               <button
-                className="gallery-tour-action gallery-tour-action-primary"
+                className="pk-primary"
+                data-metal="gold"
                 type="button"
                 onClick={() => onStart(recentTour.id, openingWorkId)}
                 aria-label={`鑑賞を再開：${recentTour.title}`}
               >
                 {recentReachedEnd ? "最後の一枚に戻る" : "鑑賞を再開する"}
-                <span aria-hidden="true">→</span>
+                <span className="pk-arrow" aria-hidden="true">
+                  →
+                </span>
               </button>
             </div>
           )}
           <div className="gallery-tour-introduction-actions">
             <a
-              className={`gallery-tour-action ${recentTour ? "gallery-tour-action-text" : "gallery-tour-action-primary"}`}
+              className={recentTour ? "gallery-tour-action gallery-tour-action-text" : "pk-primary"}
+              data-metal={recentTour ? undefined : "gold"}
               href="#gallery-tour-catalogue"
             >
-              {recentTour ? "別のコースを選ぶ" : "コースを選ぶ"} <span aria-hidden="true">↓</span>
+              {recentTour ? "別のコースを選ぶ" : "コースを選ぶ"}{" "}
+              <span className={recentTour ? undefined : "pk-arrow"} aria-hidden="true">
+                ↓
+              </span>
             </a>
             <button
               className="gallery-tour-action gallery-tour-action-text"
@@ -241,7 +239,7 @@ export function GalleryTourEntrance({
                 style={
                   {
                     "--gallery-tour-course-accent": tour.accent,
-                    "--tour-ground": TOUR_GROUNDS[tour.id],
+                    ...tourGround(artwork, tourIndex % 2 ? "l" : "r"),
                   } as CSSProperties
                 }
                 aria-labelledby={`gallery-tour-title-${tour.id}`}
@@ -354,7 +352,8 @@ export function GalleryTourEntrance({
                     )}
                     <div className="gallery-tour-course-actions">
                       <button
-                        className="gallery-tour-action gallery-tour-action-primary"
+                        className="pk-primary"
+                        data-metal="gold"
                         type="button"
                         onClick={() =>
                           onStart(tour.id, hasSavedPosition ? saved.workId : undefined)
@@ -362,7 +361,9 @@ export function GalleryTourEntrance({
                         aria-label={`${startLabel}：${tour.title}`}
                       >
                         {startLabel}
-                        <span aria-hidden="true">→</span>
+                        <span className="pk-arrow" aria-hidden="true">
+                          →
+                        </span>
                       </button>
                       {hasSavedPosition && stopIndex > 0 && (
                         <button
@@ -381,7 +382,7 @@ export function GalleryTourEntrance({
                           onClick={(event) => {
                             event.currentTarget
                               .closest(".gallery-tour-course-actions")
-                              ?.querySelector<HTMLButtonElement>(".gallery-tour-action-primary")
+                              ?.querySelector<HTMLButtonElement>(".pk-primary")
                               ?.focus({ preventScroll: true });
                             onReset(tour.id);
                           }}

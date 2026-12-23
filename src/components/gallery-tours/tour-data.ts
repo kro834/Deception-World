@@ -1,4 +1,7 @@
+import type { CSSProperties } from "react";
 import { GALLERY_ARTWORKS, type GalleryArtwork } from "../gallery/gallery-data.ts";
+import { galleryPlate } from "../../lib/gallery-plates.ts";
+import { inkOn, wordsOn } from "../../lib/plate.ts";
 export { normalizeTourSearch } from "./tour-route-search.ts";
 
 export type GalleryTourStop = { artworkId: string; note: string };
@@ -235,7 +238,8 @@ export function tourCoverPrints(id: string) {
 // A cover can occur in both places: give both copies the opening's slot from
 // the start, even when a saved visit replaces the first opening, so that they
 // share one transfer. Neither is ever taller than the window below the bar.
-const ONE_COLUMN = "(max-width: 899px) 100vw, (max-width: 1099px) and (orientation: portrait) 100vw";
+const ONE_COLUMN =
+  "(max-width: 899px) 100vw, (max-width: 1099px) and (orientation: portrait) 100vw";
 
 export function tourFrameSources(work: GalleryArtwork, openingId: string | undefined) {
   const prints = tourCoverPrints(work.id);
@@ -253,6 +257,16 @@ export function tourFrameSources(work: GalleryArtwork, openingId: string | undef
     sizes: shared ? opening : `(max-width: 760px) 100vw, min(60vw, ${byHeight})`,
     srcSet: choices.join(", "),
   };
+}
+
+/** The ground and the ink of a band: the picture's own edge on the side where
+ * its words stand, or its upper edge where that one is a middle tone. */
+export function tourGround(work: GalleryArtwork | undefined, side: "l" | "r"): CSSProperties {
+  if (!work) return {};
+  const { edges } = galleryPlate(work);
+  const edge = [edges[side], edges.t].find((colour) => inkOn(colour) === "#f3f8ff");
+  const { ground, ink } = wordsOn(edge ?? edges[side]);
+  return { "--tour-ground": ground, "--tour-ink": ink } as CSSProperties;
 }
 
 export function getGalleryTour(id: unknown): GalleryTour | undefined {

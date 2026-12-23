@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PlateSheet } from "@/components/peak/plate-sheet";
 import { GalleryToursPage } from "@/components/gallery-tours/tours-page";
 import { normalizeTourSearch } from "@/components/gallery-tours/tour-route-search";
 import { createWorldHead, WORLD_CORE_STYLESHEET_LINKS } from "@/lib/world-head";
@@ -36,15 +37,18 @@ function GalleryToursRoute() {
   const { tour, work } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
-    <GalleryToursPage
-      tourId={tour}
-      workId={work}
-      onSelect={(tourId, workId, replace) => {
-        void navigate({ search: { tour: tourId, work: workId }, replace, resetScroll: !replace });
-      }}
-      onExit={() => {
-        void navigate({ search: {}, resetScroll: true });
-      }}
-    />
+    <>
+      <PlateSheet />
+      <GalleryToursPage
+        tourId={tour}
+        workId={work}
+        onSelect={(tourId, workId, replace) => {
+          void navigate({ search: { tour: tourId, work: workId }, replace, resetScroll: !replace });
+        }}
+        onExit={() => {
+          void navigate({ search: {}, resetScroll: true });
+        }}
+      />
+    </>
   );
 }

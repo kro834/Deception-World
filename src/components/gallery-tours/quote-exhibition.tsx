@@ -11,7 +11,6 @@ const route = getRouteApi("/gallery-tours");
 // when the course catalogue or the viewport changes while reading a source.
 let returnToLine: { entry: string; id: QuoteSceneId; top: number; keyboard: boolean } | undefined;
 
-
 export function QuoteExhibition() {
   const { quote } = route.useSearch();
   const navigate = route.useNavigate();
