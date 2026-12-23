@@ -4042,7 +4042,7 @@ html[data-family="special"]
     .ffs-ending-ultra > .ffs-note,
     .ffs-note,
     .rzn-movie-kicker > span,
-    .rzn-movie-speeds > button:not([aria-pressed="true"])
+    .rzn-movie-speeds > button:not([aria-checked="true"])
   ) {
   color: #d2e0ef;
 }
@@ -4113,7 +4113,7 @@ html[data-family="special"]
       .ffs-ending-ultra > .ffs-note,
       .ffs-note,
       .rzn-movie-kicker > span,
-      .rzn-movie-speeds > button:not([aria-pressed="true"]),
+      .rzn-movie-speeds > button:not([aria-checked="true"]),
       .ffs-ending-ultra > p,
       .ffs-arsenal-note,
       .rxs-stage-panel > div > p,
