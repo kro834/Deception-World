@@ -61,15 +61,19 @@ export function galleryFitSizes(width: number, height: number) {
   return `min(calc(100vw - 48px), ${(80 * ratio).toFixed(3)}vh)`;
 }
 
+/** Widest the opening shows a print, in CSS pixels: it is never blown up. */
+export function galleryStageCap(width: number, height: number) {
+  return Math.round(width / (width > height ? 1.2 : 1.5));
+}
+
 export function galleryStageSizes(width: number, height: number) {
   // Also serialized by gallery-hero-preload.ts. Keep this self-contained so
   // the parser and the adopted image use exactly the same request.
+  // The box is .artwork-stage__aperture in styles-gallery-stage.css; the cap
+  // is galleryStageCap.
   const ratio = width / height;
-  const heightLimit = `${(76 * ratio).toFixed(3)}svh, ${(626 * ratio).toFixed(3)}px`;
-  return [
-    `(max-width: 700px) min(calc(100vw - 40px), ${heightLimit})`,
-    `min(704px, calc(100vw - 56px), ${heightLimit})`,
-  ].join(", ");
+  const cap = Math.round(width / (width > height ? 1.2 : 1.5));
+  return `min(100vw, ${(74 * ratio).toFixed(3)}svh, ${cap}px)`;
 }
 
 /** Intersect source pixels with the visible part of an object-fit:contain canvas. */

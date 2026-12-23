@@ -24,7 +24,8 @@ import {
 } from "react";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import type { GalleryDensity } from "./gallery-display-preferences";
-import { createGalleryHanger, galleryHangGaps } from "./gallery-hang";
+import { createGalleryHanger, GALLERY_PEAK, galleryHangAlone, galleryHangGaps } from "./gallery-hang";
+import { galleryGround, galleryInkOn } from "./gallery-grounds";
 import { useGalleryTitleRoom } from "./use-gallery-title-room";
 import { useGallerySelectionMotion } from "./gallery-selection-motion";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
@@ -99,10 +100,11 @@ import {
 import { GALLERY_TITLES_KEY, readGalleryTitles, type GalleryTitles } from "./gallery-titles";
 import { GalleryEntryPrint } from "./gallery-entry-print";
 import { createGalleryEntryPrintOwner } from "./gallery-entry-print-owner";
-import { galleryStageSizes, rememberGalleryNativeLoad } from "./gallery-image-delivery";
+import { galleryStageCap, galleryStageSizes, rememberGalleryNativeLoad } from "./gallery-image-delivery";
 import {
   disposeGalleryFirstRowPriorityController,
   galleryGridImage,
+  galleryPeakImage,
   handoffGalleryFirstRowPriorityBridge,
   prioritizeGalleryFirstRow,
 } from "./gallery-grid-image";
@@ -160,6 +162,19 @@ const subscribeToHydration = () => () => {};
 const isClientSnapshot = () => true;
 const isServerSnapshot = () => false;
 
+/** The grounds a print stands on, and the ink that reads on its foot. */
+function groundStyle(id: string) {
+  const ground = galleryGround(id);
+  return ground
+    ? ({
+        "--print-left-ground": ground.left,
+        "--print-right-ground": ground.right,
+        "--print-foot-ground": ground.foot,
+        "--print-foot-ink": galleryInkOn(ground.foot),
+      } as CSSProperties)
+    : undefined;
+}
+
 // A viewer navigation does not change the cards behind it. A single favorite
 // or title change should still update the affected card immediately.
 const GalleryGridCard = memo(function GalleryGridCard({
@@ -176,9 +191,18 @@ const GalleryGridCard = memo(function GalleryGridCard({
   changeFavorite: (id: string) => void;
 }) {
   const discussionTarget = discussionGalleryTarget(work.id);
+  // The peak breaks out of the wall's measure wherever its row is its own.
+  const alone = work.id === GALLERY_PEAK ? galleryHangAlone(hang) : [];
+  const peak = alone.length === 3;
+  const peakImage = alone.length > 0 && {
+    ...galleryPeakImage(peak),
+    srcSet: work.fullSrcSet,
+    "data-peak": peak ? "ice" : undefined,
+  };
   const artwork = (
     <a
       className="gallery-work-open"
+      data-ring-chain={peak ? "off" : undefined}
       href={work.full}
       onClick={(event) => openWork(event, work)}
       aria-label={`${numberFor(work)}、${work.alt}。拡大して鑑賞`}
@@ -204,6 +228,7 @@ const GalleryGridCard = memo(function GalleryGridCard({
             src={work.thumb}
             srcSet={work.srcSet}
             {...galleryGridImage(density, work.width, work.height)}
+            {...peakImage}
             alt={work.alt}
             width={work.width}
             height={work.height}
@@ -223,8 +248,13 @@ const GalleryGridCard = memo(function GalleryGridCard({
   return (
     <figure
       className={`gallery-work${work.width > work.height ? " gallery-work-wide" : ""}`}
-      style={{ ["--gallery-ar" as string]: (work.width / work.height).toFixed(3), ...hang }}
+      style={{
+        ["--gallery-ar" as string]: (work.width / work.height).toFixed(3),
+        ...(alone.length ? groundStyle(work.id) : undefined),
+        ...hang,
+      }}
       data-gallery-artwork={work.id}
+      data-gallery-alone={alone.length ? alone.join(" ") : undefined}
       data-gallery-post={work.category === "community" ? "" : undefined}
     >
       {discussionTarget ? (
@@ -1694,6 +1724,8 @@ export function GalleryPage() {
     revealGalleryControl(titleInputRef.current);
   };
 
+  // The wall ends on the ground of its last print.
+  const lastWork = works.at(-1);
   const favoriteIds = useMemo(() => new Set(favorites), [favorites]);
   // The wall is planned from the aspect ratios alone; titles only take room.
   const [hangWorks] = useState(createGalleryHanger);
@@ -1800,6 +1832,8 @@ export function GalleryPage() {
           // Match the stage to the selected print without cropping it.
           style={{
             ["--gallery-feature-ratio" as string]: (featured.width / featured.height).toFixed(3),
+            ["--gallery-feature-cap" as string]: `${galleryStageCap(featured.width, featured.height)}px`,
+            ...(featureReady ? groundStyle(featured.id) : undefined),
             ["--gallery-feature-bleed" as string]: featureReady && firstPrintSettled
               ? `url("${featured.preview}")`
               : undefined,
@@ -2221,7 +2255,11 @@ export function GalleryPage() {
               </button>
             </div>
           )}
-          <section className="gallery-account" aria-labelledby="gallery-account-title">
+          <section
+            className="gallery-account"
+            aria-labelledby="gallery-account-title"
+            style={lastWork && groundStyle(lastWork.id)}
+          >
             <details className="gallery-community-disclosure" ref={communityPanelRef}>
               <summary id="gallery-account">
                 <h3 id="gallery-account-title">みんなの展示室</h3>

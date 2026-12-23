@@ -294,6 +294,177 @@ html[data-family="gallery"] body .gallery-page[data-gallery-page]:not(#p2#p2#p2#
   }
 }
 
+/* The wall's peak, 交差する星剣, where the plan gives it a row of its own
+   (gallery-hang.ts): the row stays as wide as the measure, the print alone
+   goes on to the window's edges, or to 1.2 source pixels per CSS pixel. */
+@media (min-width: 1020.02px) {
+  html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+    & .gallery-work[data-gallery-alone~="desktop"] {
+      position: relative;
+
+      /* Its own ground, on to the window's edges: left and right beside the
+         print, the foot's in the gap above it and behind its rail. */
+      & .discussion-gallery-card::before,
+      &::before,
+      &::after {
+        position: absolute;
+        z-index: -1;
+        inset-block: 0 44px;
+        width: 50%;
+        content: "";
+        pointer-events: none;
+      }
+
+      &::before {
+        left: 0;
+        background: var(--print-left-ground);
+        box-shadow: -100vmax 0 0 100vmax var(--print-left-ground);
+        clip-path: inset(0 0 0 -100vmax);
+      }
+
+      &::after {
+        right: 0;
+        background: var(--print-right-ground);
+        box-shadow: 100vmax 0 0 100vmax var(--print-right-ground);
+        clip-path: inset(0 -100vmax 0 0);
+      }
+
+      & .discussion-gallery-card::before {
+        z-index: -2;
+        inset: calc(-1 * var(--hang-desktop-row)) 0 0;
+        width: auto;
+        background: var(--print-foot-ground);
+        box-shadow: 0 0 0 100vmax var(--print-foot-ground);
+        clip-path: inset(0 -100vmax);
+      }
+
+      & .gallery-work-frame {
+        --peak-width: min(var(--gallery-window), 1493px);
+        width: var(--peak-width);
+        max-width: none;
+        margin-inline: calc((100% - var(--peak-width)) / 2);
+        translate: none !important;
+      }
+
+      & .gallery-work-open:focus-visible .gallery-work-frame {
+        outline-offset: -4px;
+      }
+    }
+  }
+}
+
+@media (min-width: 540.02px) and (max-width: 1020px) {
+  html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+    & .gallery-work[data-gallery-alone~="tablet"] {
+      position: relative;
+
+      /* Its own ground, on to the window's edges: left and right beside the
+         print, the foot's in the gap above it and behind its rail. */
+      & .discussion-gallery-card::before,
+      &::before,
+      &::after {
+        position: absolute;
+        z-index: -1;
+        inset-block: 0 44px;
+        width: 50%;
+        content: "";
+        pointer-events: none;
+      }
+
+      &::before {
+        left: 0;
+        background: var(--print-left-ground);
+        box-shadow: -100vmax 0 0 100vmax var(--print-left-ground);
+        clip-path: inset(0 0 0 -100vmax);
+      }
+
+      &::after {
+        right: 0;
+        background: var(--print-right-ground);
+        box-shadow: 100vmax 0 0 100vmax var(--print-right-ground);
+        clip-path: inset(0 -100vmax 0 0);
+      }
+
+      & .discussion-gallery-card::before {
+        z-index: -2;
+        inset: calc(-1 * var(--hang-tablet-row)) 0 0;
+        width: auto;
+        background: var(--print-foot-ground);
+        box-shadow: 0 0 0 100vmax var(--print-foot-ground);
+        clip-path: inset(0 -100vmax);
+      }
+
+      & .gallery-work-frame {
+        --peak-width: min(var(--gallery-window), 1493px);
+        width: var(--peak-width);
+        max-width: none;
+        margin-inline: calc((100% - var(--peak-width)) / 2);
+        translate: none !important;
+      }
+
+      & .gallery-work-open:focus-visible .gallery-work-frame {
+        outline-offset: -4px;
+      }
+    }
+  }
+}
+
+@media (max-width: 540px) {
+  html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+    & .gallery-work[data-gallery-alone~="phone"] {
+      position: relative;
+
+      /* Its own ground, on to the window's edges: left and right beside the
+         print, the foot's in the gap above it and behind its rail. */
+      & .discussion-gallery-card::before,
+      &::before,
+      &::after {
+        position: absolute;
+        z-index: -1;
+        inset-block: 0 44px;
+        width: 50%;
+        content: "";
+        pointer-events: none;
+      }
+
+      &::before {
+        left: 0;
+        background: var(--print-left-ground);
+        box-shadow: -100vmax 0 0 100vmax var(--print-left-ground);
+        clip-path: inset(0 0 0 -100vmax);
+      }
+
+      &::after {
+        right: 0;
+        background: var(--print-right-ground);
+        box-shadow: 100vmax 0 0 100vmax var(--print-right-ground);
+        clip-path: inset(0 -100vmax 0 0);
+      }
+
+      & .discussion-gallery-card::before {
+        z-index: -2;
+        inset: calc(-1 * var(--hang-phone-row)) 0 0;
+        width: auto;
+        background: var(--print-foot-ground);
+        box-shadow: 0 0 0 100vmax var(--print-foot-ground);
+        clip-path: inset(0 -100vmax);
+      }
+
+      & .gallery-work-frame {
+        --peak-width: min(var(--gallery-window), 1493px);
+        width: var(--peak-width);
+        max-width: none;
+        margin-inline: calc((100% - var(--peak-width)) / 2);
+        translate: none !important;
+      }
+
+      & .gallery-work-open:focus-visible .gallery-work-frame {
+        outline-offset: -4px;
+      }
+    }
+  }
+}
+
 /* The narrowest prints, in コンパクト on a small screen: a smaller number and
    magnifier. A post's number is one letter longer. */
 @container hang-caption (max-width: 131px) {

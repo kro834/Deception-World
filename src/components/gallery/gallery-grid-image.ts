@@ -58,6 +58,16 @@ const portrait = presentation(STANDARD_PORTRAIT);
 const landscape = presentation(STANDARD_LANDSCAPE);
 const spacious = presentation(SPACIOUS);
 
+// The wall's peak (gallery-hang.ts) runs to the window's edges where it hangs
+// alone. In コンパクト that is on a phone only.
+const peak = presentation("min(100vw, 1493px)");
+const peakOnPhone = presentation("(max-width: 540px) 100vw, (max-width: 1020px) 60vw, 44vw");
+
+/** For the peak alone, with its `fullSrcSet`: the wall's own candidates end at 900px. */
+export function galleryPeakImage(everywhere: boolean) {
+  return everywhere ? peak : peakOnPhone;
+}
+
 export function galleryGridImage(density: GalleryDensity, width: number, height: number) {
   if (density === "spacious") return spacious;
   return width > height ? landscape : portrait;

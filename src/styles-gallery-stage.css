@@ -7,7 +7,7 @@
    rows. The preview controls and caption belong to the same print. */
 html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
   --paper: #f8fafc;
-  --ground: #111112;
+  --ground: #0b0b0c;
   --well: #242426;
   --control: #303338;
   --rule: #333;
@@ -19,84 +19,98 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
   --gallery-gold: var(--paper);
   --gallery-ivory: var(--paper);
   --gallery-command-metal: var(--control);
-  --gallery-wall-width: min(100% - 128px, 1600px);
+  --gutter: 58px;
+  /* The measure of the wall, and the window's width as a share of it. */
+  --gallery-wall-width: min(92%, 1600px);
+  --gallery-window: calc(100% / 0.92 + 1px);
   background: var(--ground);
   color: var(--paper);
   font-family: var(--type);
 
   & .gallery-topbar {
     --world-atmosphere-base: var(--ground);
-    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
     background: var(--ground) !important;
     border-bottom: 1px solid #282626;
     box-shadow: none;
   }
-  & .gallery-brand {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    padding: 0;
-    color: var(--paper);
-    font: 700 13px/18px var(--type);
-    letter-spacing: 5px;
-  }
-  & .gallery-brand::before,
+  & .gallery-brand { color: var(--paper); }
+  & .gallery-brand span { color: var(--muted); }
   & .gallery-screening-nav a::before,
   & .gallery-screening-heading::after { content: none; }
-  & .gallery-brand span {
-    color: var(--muted);
-    font: 400 12px/1.2 var(--type);
-    letter-spacing: 3px;
-    border-left: 1px solid var(--rule);
-    padding-left: 12px;
-  }
-  & .gallery-artwork-intro { width: 100%; padding-block: 0 16px; }
-  & .gallery-screening-heading {
+
+  /* The opening: the featured original, whole and with nothing on it, on the
+     ground its own edges end in. Its rail, the title and the two entrances
+     follow inside the first screen. ArtworkStage keeps the image swap; its
+     parts are laid out here, under the heading's order. */
+  & .gallery-artwork-intro {
+    --stage-foot: max(158px, clamp(48px, 7vw, 116px) * 1.04 + 40px);
+    --stage-height: max(220px, min(74svh, 100svh - var(--gallery-bar, 76px) - env(safe-area-inset-top, 0px) - 44px - var(--stage-foot)));
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 32px;
-    margin: 0 0 56px;
-    padding: clamp(56px, 9svh, 116px) 28px;
-    background:
-      linear-gradient(90deg, rgb(9 10 8 / 30%), rgb(9 10 8 / 72%) 50%, rgb(9 10 8 / 30%)),
-      #090a08 url("/gallery-horizon.jpg") center 53% / cover no-repeat;
+    width: 100%;
+    padding: 0 0 clamp(48px, 7vw, 96px);
   }
-  & .gallery-screening-heading .gallery-intro-copy {
-    width: min(100%, 680px);
-    text-align: center;
-    text-shadow: 0 2px 10px #000;
+  & .gallery-artwork-intro::before {
+    grid-area: 1 / 1;
+    place-self: stretch;
+    margin-bottom: 44px;
+    border-bottom: 1px solid rgb(243 248 255 / 16%);
+    background: linear-gradient(90deg, var(--print-left-ground, var(--ground)) 50%, var(--print-right-ground, var(--ground)) 50%);
+    content: "";
   }
-  & .gallery-horizon-title {
+  & .gallery-screening-heading {
+    grid-area: 2 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0 32px;
+    width: calc(100% - 2 * var(--gutter));
     margin: 0;
-    font: 700 clamp(18px, 2vw, 30px)/1.4 var(--type);
-    letter-spacing: 12px;
-    text-indent: 12px;
-    color: white;
-    white-space: nowrap;
+    padding: 6px 0 20px;
+    background: none;
+    text-align: start;
+  }
+  & .gallery-screening-heading .gallery-intro-copy { display: contents; }
+  & .gallery-screening-heading h1 {
+    grid-area: 1 / 1 / 4 / 2;
+    margin: 0;
   }
   & .gallery-screening-heading h1,
   & .gallery-screening-heading h1 span {
     background: none;
     -webkit-text-fill-color: currentColor;
     color: var(--paper);
-    font: 700 clamp(22px, 2.4vw, 36px)/1.4 var(--type);
-    letter-spacing: 3px;
+    font: 700 clamp(48px, 7vw, 116px)/1.04 var(--type);
+    font-feature-settings: "palt";
+    letter-spacing: 0;
     text-shadow: none;
+    filter: none;
+    white-space: nowrap;
   }
-  & .gallery-screening-heading h1 { margin: 14px 0 0; }
+  & .gallery-horizon-title {
+    margin: 0;
+    color: var(--muted);
+    font: 700 13px/18px var(--type);
+    letter-spacing: 5px;
+    white-space: nowrap;
+  }
   & .gallery-intro-description {
-    margin: 8px auto 0;
-    color: white;
-    font: 500 16px/1.65 var(--type);
-    letter-spacing: 1px;
+    margin: 2px 0 12px;
+    color: var(--paper);
+    font: 500 15px/1.6 var(--type);
+    letter-spacing: 0;
   }
-  & .gallery-screening-nav { gap: 16px; justify-content: center; }
+  & .gallery-screening-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px 24px;
+    width: auto;
+  }
   & :is(.gallery-topbar-actions > .gallery-refresh, .gallery-topbar-actions > a,
-        .gallery-screening-nav > a, .gallery-feature-save, .gallery-feature-reset,
+        .gallery-feature-save, .gallery-feature-reset,
         .exhibition-room-entry, .gallery-print-arrows button, .gallery-collection-meta > a,
         .gallery-discovery-controls button, .gallery-filters button, .gallery-order select,
         .gallery-shuffle-start, .gallery-display-choice, .gallery-search input,
@@ -111,50 +125,98 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     letter-spacing: 1px;
     text-shadow: none;
   }
-  & :is(.gallery-enter, .gallery-screening-nav a, .gallery-collection-meta a) span {
-    color: inherit;
+  & .gallery-collection-meta a span { color: inherit; }
+  /* One gold entrance; the other is text. */
+  & .gallery-screening-nav > a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid rgb(243 248 255 / 40%);
+    border-radius: 0 !important;
+    background: none;
+    box-shadow: none !important;
+    color: var(--paper);
+    font: 600 15px/1.4 var(--type);
+    letter-spacing: 0;
+    white-space: nowrap;
   }
-  & .gallery-artwork-intro .artwork-stage {
-    --print-span: min(704px, 100% - 56px);
-    --gallery-wall-height: min(76svh, 626px);
-    justify-items: center;
-    grid-template-rows: auto auto auto;
-    gap: 10px;
+  & .gallery-screening-nav > .gallery-enter {
+    gap: 14px;
+    height: 48px;
+    padding: 4px 4px 4px 20px;
+    border: 0;
+    border-radius: 30px !important;
+    background: linear-gradient(115deg, #fff 0%, #f7e2ae 58%, #fdf3d8 100%);
+    color: #04101a;
+    font-weight: 700;
   }
+  & .gallery-screening-nav > a > span { color: inherit; }
+  & .gallery-screening-nav > .gallery-enter > span {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #0b1420;
+    color: #f7e2ae;
+  }
+  & .gallery-artwork-intro .artwork-stage,
   & .artwork-stage__visual { display: contents; }
   & .artwork-stage__visual > :is(.artwork-stage__halo, .artwork-stage__plane, .artwork-stage__frame-bevel) {
     display: none;
   }
+  /* galleryStageSizes() requests the image for this width. */
   & .artwork-stage .artwork-stage__aperture {
-    grid-row: 1;
-    width: min(var(--print-span), calc(var(--gallery-wall-height) * var(--gallery-feature-ratio)));
-    background: var(--well);
+    grid-area: 1 / 1;
+    width: min(100%, var(--stage-height) * var(--gallery-feature-ratio), var(--gallery-feature-cap, 100%));
+    max-height: var(--stage-height);
+    margin-bottom: 44px;
+    overflow: visible;
+    background: none;
     border: 0;
     border-radius: 0 !important;
     box-shadow: none;
   }
   & .artwork-stage__aperture::before { content: none; }
-  & .gallery-print-index {
+  & .gallery-artwork-intro .gallery-feature-open { overflow: visible; }
+  /* The rail under the print, as on the wall: number and magnifier, comment. */
+  & .gallery-print-index,
+  & .gallery-feature-open .gallery-feature-zoom,
+  & .artwork-stage__aperture .discussion-trigger--viewer {
     position: absolute;
     z-index: 2;
-    top: 12px;
-    left: 12px;
-    padding: 4px 8px;
-    background: rgb(41 41 41 / 85%);
+    inset: 100% auto auto 0;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    background: none;
+    box-shadow: none;
+    border: 0;
     color: var(--paper);
-    font: 400 12px/16px var(--type);
-    letter-spacing: 1px;
-    pointer-events: none;
   }
-  & .gallery-feature-open .gallery-feature-zoom {
-    inset: 12px 12px auto auto;
-    border-radius: 50%;
-    background: rgb(20 19 19 / 78%);
-    color: var(--paper);
+  & .gallery-print-index {
+    font: 500 14px/44px var(--type);
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  & .gallery-feature-open .gallery-feature-zoom { inset-inline-start: 76px; width: 30px; }
+  & .artwork-stage__aperture .discussion-trigger--viewer { inset-inline: auto 0; }
+  & .artwork-stage__aperture .discussion-trigger--viewer > span {
+    padding-inline: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
   & .artwork-stage[data-format] .artwork-stage__information {
-    grid-row: 2;
-    width: var(--print-span);
+    grid-area: 4 / 1;
+    width: calc(100% - 2 * var(--gutter));
     min-width: 0;
   }
   & .gallery-artwork-intro .gallery-feature {
@@ -190,10 +252,8 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
   & .gallery-print-arrows button { background: #333; border-radius: 50% !important; display: grid; place-items: center; width: 44px; padding: 0; }
   & .gallery-stage-feedback:empty { display: none; }
   & .artwork-stage__controls {
-    grid-row: 3;
-    width: var(--print-span);
-    max-width: 100%;
-    justify-self: center;
+    grid-area: 3 / 1;
+    width: calc(100% - 2 * var(--gutter));
   }
   & .gallery-artwork-intro .gallery-stage-controls { max-width: none; padding: 0; }
   & .gallery-stage-candidates {
@@ -247,18 +307,16 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     background: none;
     -webkit-text-fill-color: currentColor;
   }
-  & .gallery-count, & .gallery-account, & .discussion-page {
-    background: var(--ground);
+  & .gallery-count, & .discussion-page {
+    background: none;
     box-shadow: none;
     border: 0;
     border-radius: 0;
   }
-  & .gallery-account { padding-inline: 0; }
-  & .gallery-account, & .discussion-page {
+  & .discussion-page {
     --disc-gold: var(--paper);
     --disc-line-gold: var(--rule);
     --disc-surface: var(--well);
-    border-top: 1px solid var(--rule);
   }
   & .gallery-topbar-actions { gap: 10px; }
   & .gallery-refresh-status:empty { display: none; }
@@ -297,87 +355,131 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     color: #111;
   }
   & .gallery-favorites-filter[aria-pressed="true"] { background: var(--paper); color: #111; }
+  /* The prints hang bare: no mat, no frame, no rounded corner. */
   & .gallery-work-open .gallery-work-frame {
-    background: var(--well);
-    border-radius: 8px !important;
+    background: none;
+    border-radius: 0 !important;
     box-shadow: none;
   }
+  & .gallery-work-frame > img { border-radius: 0 !important; background: none; }
   & .gallery-work-number, & .gallery-work > figcaption > h3 {
     color: var(--paper);
     font-family: var(--type);
     font-weight: 500;
   }
   & .gallery-favorite-toggle[aria-pressed="true"] { color: #111; background: var(--paper); border-radius: 50% !important; padding: 0; }
+  /* The wall ends on the ground its last print ends in, across the window. */
+  & .gallery-collection { padding-bottom: 0; }
+  & .gallery-account {
+    position: relative;
+    overflow: visible;
+    margin: clamp(40px, 6vw, 88px) 0 0;
+    padding: clamp(28px, 4vw, 56px) 0;
+    border: 0;
+    border-radius: 0 !important;
+    background: none;
+    box-shadow: none;
+    color: var(--print-foot-ink, var(--paper));
+  }
+  & .gallery-account::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--print-foot-ground, #242426);
+    box-shadow: 0 0 0 100vmax var(--print-foot-ground, #242426);
+    clip-path: inset(0 -100vmax);
+    content: "";
+  }
   & .gallery-account .gallery-community-disclosure {
-    padding: 16px;
-    background: #242426;
+    padding: 0;
+    background: none;
     border: 0;
     box-shadow: none;
+  }
+  & .gallery-community-disclosure > summary,
+  & .gallery-community-disclosure > summary :is(h3, span),
+  & .gallery-account > .gallery-personal-message {
+    color: var(--print-foot-ink, var(--paper));
+  }
+  & .gallery-community-disclosure > summary h3 { border-color: currentColor; }
+  /* Opened, the forms keep the page's own ground, for which they are drawn. */
+  & .gallery-community-disclosure > :not(summary) {
+    margin: 0;
+    padding: 16px;
+    background: var(--ground);
+    color: var(--paper);
   }
   & .gallery-footer {
     width: 100%;
     flex-wrap: wrap;
-    padding: 30px 16px;
-    background: black;
+    padding: 40px var(--gutter) max(40px, env(safe-area-inset-bottom));
+    border: 0;
+    background: var(--pk-end, #05080f);
   }
   & .gallery-footer > p {
-    font: 700 clamp(22px, 7vw, 110px)/1.1 var(--type);
+    font: 700 clamp(34px, 6.2vw, 112px)/1.1 var(--type);
     letter-spacing: -.045em;
     color: var(--paper);
   }
   & .gallery-footer > p > span { display: block; color: #999; }
   @media (hover: hover) {
-    & :is(.gallery-screening-nav a, .gallery-feature-settings button,
+    & :is(.gallery-feature-settings button,
           .gallery-print-arrows button, .gallery-filters button, .gallery-refresh):hover:not([aria-pressed="true"]) {
       background: #555;
       color: #fff;
     }
   }
-  & .gallery-screening-nav > .gallery-enter,
-  & .gallery-feature-save:not([aria-pressed="true"]) {
-    color: #111;
-    background: var(--paper);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    & .gallery-horizon-title {
-      animation: gallery-uncover 700ms cubic-bezier(.22,1,.36,1) backwards;
+  /* Wide: the preview strip and the controls share one row. */
+  @media (min-width: 1100px) {
+    & .artwork-stage__controls {
+      justify-self: start;
+      width: min(704px, 100% - 2 * var(--gutter) - 512px);
+      margin-inline-start: var(--gutter);
+    }
+    & .artwork-stage[data-format] .artwork-stage__information {
+      grid-area: 3 / 1;
+      align-self: center;
+      justify-self: end;
+      width: max(480px, 100% - 704px - 2 * var(--gutter) - 32px);
+      margin-inline-end: var(--gutter);
     }
   }
   @media (max-width: 1100px) {
-    --gallery-wall-width: calc(100% - 56px);
-    & .gallery-brand { letter-spacing: 3px; }
+    --gallery-wall-width: 94%;
+    --gallery-window: calc(100% / 0.94 + 1px);
+  }
+  @media (max-width: 1099px) {
+    --gutter: 24px;
+    & .gallery-artwork-intro { --stage-foot: 230px; row-gap: 0; }
+    & .gallery-screening-heading { grid-template-columns: minmax(0, 1fr); padding: 8px 0 28px; }
+    & .gallery-screening-heading > .gallery-intro-copy > *,
+    & .gallery-screening-heading h1 { grid-area: auto; }
+    & .gallery-screening-heading h1,
+    & .gallery-screening-heading h1 span { font-size: clamp(34px, 11.6vw, 116px); }
+    & .gallery-intro-description { margin-block: 10px 18px; }
+    /* A wide print fills the window here; an upright one keeps its rail under it. */
+    & [data-format="landscape"] .gallery-print-index { inset-inline-start: var(--gutter); }
+    & [data-format="landscape"] .gallery-feature-open .gallery-feature-zoom { inset-inline-start: calc(var(--gutter) + 76px); }
+    & [data-format="landscape"] .artwork-stage__aperture .discussion-trigger--viewer { inset-inline-end: var(--gutter); }
   }
   @media (max-width: 700px) {
-    --gallery-wall-width: calc(100% - 40px);
-    & .gallery-brand { font-size: 12px; letter-spacing: 1.5px; }
-    & .gallery-brand span { display: none; }
-    & .gallery-screening-heading {
-      grid-template-columns: minmax(0, 1fr);
-      padding: 48px 12px;
-      margin-bottom: 40px;
-      gap: 24px;
-    }
-    & .gallery-horizon-title {
-      font-size: 14px;
-      letter-spacing: 6px;
-      text-indent: 6px;
-    }
-    & .gallery-screening-nav { display: flex; flex-wrap: wrap; gap: 10px; }
-    & .gallery-screening-nav > a { width: auto; padding-inline: 14px; letter-spacing: 0; }
-    & .gallery-intro-description { font-size: 14px; letter-spacing: 0; }
-    & .gallery-screening-heading h1, & .gallery-screening-heading h1 span { letter-spacing: 1px; }
+    --gutter: 16px;
+    --gallery-wall-width: calc(100% - 24px);
+    --gallery-window: calc(100% + 25px);
+    /* Two lines, broken where the title breaks. */
+    & .gallery-screening-heading h1,
+    & .gallery-screening-heading h1 span { display: block; font-size: clamp(44px, 16vw, 88px); }
+    & .gallery-artwork-intro { --stage-foot: 280px; }
     & .gallery-stage-candidates > button[aria-pressed="true"] { outline-offset: 1px; }
-    & .gallery-artwork-intro .artwork-stage { --print-span: calc(100% - 40px); }
     & .gallery-stage-candidates { gap: 6px; }
     & .gallery-collection-heading h2 { font-size: 16px; letter-spacing: 3px; padding-left: 10px; }
-    & .gallery-feature-settings { flex-wrap: wrap; justify-content: center; }
-    & .gallery-feature-settings :is(button, a) { padding-inline: 10px; font-size: 14px; letter-spacing: 0; }
+    & .gallery-feature-settings { width: 100%; flex-wrap: wrap; gap: 6px; }
+    /* Room for the number and one line of a title; it never moves the rest. */
+    & .gallery-artwork-intro .gallery-feature > figcaption { height: 56px; min-height: 56px; max-height: 56px; }
+    & .gallery-print-arrows { gap: 4px; }
+    & .gallery-feature-settings.gallery-feature-settings :is(button, a) { padding-inline: 10px; font-size: 13px; letter-spacing: 0; white-space: nowrap; }
+    & .gallery-feature-settings.gallery-feature-settings > .exhibition-room-entry { flex: 0 0 auto; gap: 4px; width: auto; }
     & .gallery-search input { font-size: 16px; }
-  }
-  @media (max-width: 430px) {
-    /* Leave the floating control a resting place beside the preview row. */
-    & .gallery-feature-settings { padding-inline-end: 66px; justify-content: flex-start; }
-    & .gallery-feature-personal { display: flex; flex-wrap: wrap; gap: 6px; }
   }
   & :is(.gallery-filters, .gallery-browse-panel, .gallery-artwork-intro) :is(a, button, input, select, summary):focus-visible {
     outline: 3px dashed #fff;
@@ -394,12 +496,3 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
   }
 }
 
-
-@keyframes gallery-uncover {
-  from { transform: translateY(105%); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-html[data-world-effects="economy"] #gallery-top .gallery-horizon-title {
-  animation: none !important;
-}

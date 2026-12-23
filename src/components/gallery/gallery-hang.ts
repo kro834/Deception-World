@@ -15,7 +15,10 @@ import type { GalleryDensity } from "./gallery-display-preferences.ts";
  * scale. The cards stay direct children of one wrapping flex row: the lower
  * print of a stack is pulled back under the upper one by its own margins.
  */
-export type HangWork = { width: number; height: number };
+export type HangWork = { width: number; height: number; id?: string };
+
+/** The wall's one peak, 交差する星剣: it is given a row of its own where the rhythm allows. */
+export const GALLERY_PEAK = "g68";
 
 type Wall = {
   /** Measure the plan is judged at, and the narrowest one it serves, in CSS pixels. */
@@ -174,6 +177,8 @@ function weigh(works: HangWork[], ratios: number[], start: number, shape: Shape,
   // hang beside a print is better than blank wall, above all inside the wall.
   if (height > wall.tall) cost += ((height - wall.tall) / (wall.tall / 8)) ** 2;
   if (!alone && height < wall.low) cost += ((wall.low - height) / (wall.low / 8)) ** 2;
+  // A welcome, not a rule: forced, it would even out the three densities.
+  if (alone && wall.shared && works[start].id === GALLERY_PEAK) cost -= 2.5;
   let painted = (shape.length - 1) * wall.gap;
   let at = start;
   for (const [index, count] of shape.entries()) {
@@ -243,6 +248,13 @@ export function planGalleryWall(works: HangWork[], name: GalleryWall, density: G
 
 const length = (share: number, shift: number) =>
   `calc(${Number((share * 100).toFixed(3))}% ${shift < 0 ? "-" : "+"} ${Number(Math.abs(shift).toFixed(1))}px)`;
+
+/** The walls on which a print has a row to itself and fills it. */
+export function galleryHangAlone(style: CSSProperties): GalleryWall[] {
+  return NAMES.filter((name) =>
+    String((style as Record<string, unknown>)[`--hang-${name}`]).startsWith("calc(100% "),
+  );
+}
 
 /** Custom properties for every work: its width on each wall, and its offsets when it hangs lower. */
 export function hangGallery(works: HangWork[], density: GalleryDensity): CSSProperties[] {
