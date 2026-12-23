@@ -876,20 +876,6 @@ html[data-family="library"]
     :is(.library-cast-tile, .library-index-meter > button):hover {
     transform: translateY(-3px);
   }
-  html[data-family="library"] .command-records.library-page.library-atelier .library-card:hover,
-  html[data-family="library"]
-    .command-records.search-page.search-observatory
-    :is(.search-result-card, .search-more-option):hover {
-    border-color: #dcf9ff;
-    box-shadow:
-      0 0 0 1px rgb(157 234 250 / 28%),
-      inset 0 1px 0 var(--records-specular),
-      inset 3px 0 #9deafa,
-      inset 0 -1px 0 rgb(242 207 141 / 24%),
-      0 26px 52px -22px #010810eb,
-      0 0 28px -8px rgb(157 234 250 / 34%);
-    transform: translateY(-4px);
-  }
   html[data-family="library"] .command-records :is(button, a):active {
     translate: 0 1px;
   }

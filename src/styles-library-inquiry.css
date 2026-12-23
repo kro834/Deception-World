@@ -85,7 +85,6 @@
       0 22px 46px -20px rgb(0 0 0 / 86%),
       0 0 24px -8px color-mix(in srgb, var(--inquiry-accent) 34%, transparent);
     color: var(--library-ink, #eeeae1);
-    transform: translateY(-3px);
   }
   .library-page .inquiry-source-link:hover {
     border-color: var(--inquiry-accent);

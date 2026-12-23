@@ -558,15 +558,6 @@ export function SearchPage({
             <p role="status" aria-live="polite" aria-atomic="true">
               <strong>{total}</strong> 件{trimmed && <span>「{trimmed}」</span>}
             </p>
-            <GuardedLink
-              className="search-map-link"
-              to="/world-map"
-              search={{ q: draft.trim(), view: "list" }}
-              assets={[]}
-              beforeNavigate={flushQuery}
-            >
-              関係図で探す <span aria-hidden="true">↗</span>
-            </GuardedLink>
           </div>
           {visibleCount < total ? (
             <p className="search-display-summary">
@@ -599,8 +590,9 @@ export function SearchPage({
             aria-label={trimmed ? `「${trimmed}」の検索結果` : "公開資料の索引"}
             className="search-groups"
             hidden={!options.length}
+            data-fx-skip=""
           >
-            {groups.map((group) => (
+            {groups.map((group, order) => (
               <div
                 key={group.category}
                 role="group"
@@ -615,7 +607,7 @@ export function SearchPage({
                   <b>{group.total}</b>
                 </div>
                 <div className="search-result-grid" role="presentation">
-                  {group.items.map((option) =>
+                  {group.items.map((option, index) =>
                     option.kind === "more" ? (
                       <a
                         key={option.id}
@@ -645,8 +637,10 @@ export function SearchPage({
                               key={document.id}
                               art={documentArt(document, RECORD_NUMBER.get(document.id) ?? 0)}
                               title={document.title}
-                              slot="peek"
+                              slot="row"
                               sigil={recordSigil(document.to, RECORD_NUMBER.get(document.id) ?? 0)}
+                              of={document.to}
+                              shape="peek"
                             />
                           ))}
                         </span>
@@ -659,6 +653,8 @@ export function SearchPage({
                         option={option}
                         active={activeOption?.id === option.id}
                         onOpen={open}
+                        lead={!trimmed && !index}
+                        eager={!trimmed && !index && !order}
                       />
                     ),
                   )}
@@ -707,6 +703,18 @@ export function SearchPage({
         <p className="search-scope-note">
           公開資料の見出し・紹介文・本文・用語を検索しています。ギャラリーの公開タイトルは、展示室内の検索から探せます。
         </p>
+        <div className="search-map-door">
+          <RecordArtFrame art={pathArt("/world-map")} title="" of="/world-map" />
+          <GuardedLink
+            className="search-map-link"
+            to="/world-map"
+            search={{ q: draft.trim(), view: "list" }}
+            assets={[]}
+            beforeNavigate={flushQuery}
+          >
+            関係図で探す <span aria-hidden="true">↗</span>
+          </GuardedLink>
+        </div>
       </main>
       <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
     </div>
@@ -717,10 +725,15 @@ const ResultCard = memo(function ResultCard({
   option,
   active,
   onOpen,
+  lead,
+  eager,
 }: {
   option: Extract<Option, { kind: "result" }>;
   active: boolean;
   onOpen: (result: SearchResult, fromKeyboard: boolean) => void;
+  /** Opens its group in the index with one wide picture. */
+  lead: boolean;
+  eager: boolean;
 }) {
   const { result } = option;
   const { document } = result;
@@ -738,7 +751,11 @@ const ResultCard = memo(function ResultCard({
       <RecordArtFrame
         art={documentArt(document, recordNo)}
         title={document.title}
+        slot="continue"
         sigil={recordSigil(document.to, recordNo)}
+        of={document.to}
+        shape={lead ? "lead" : "row"}
+        eager={eager}
       />
       <span className="search-result-body">
         <span className="search-result-meta">

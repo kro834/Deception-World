@@ -1990,12 +1990,6 @@
   @media (hover: hover) and (pointer: fine) {
     html:not([data-world-effects="economy"]):not([data-dialog-open])
       .search-page
-      :is(.search-result-card, .search-more-option):hover:not([inert], [inert] *) {
-      transform: translateY(-4px);
-    }
-
-    html:not([data-world-effects="economy"]):not([data-dialog-open])
-      .search-page
       :is(
         .search-library-door,
         .search-categories button,
@@ -2642,60 +2636,6 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .search-result
   color: #e0f6ff;
 }
 
-/* A record without a picture: a glass ring sigil cut from its page's art. */
-html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] {
-  -webkit-mask-image: none;
-  mask-image: none;
-  background:
-    radial-gradient(circle at 50% 48%, rgb(240 207 134 / 16%) 0%, rgb(164 226 243 / 12%) 38%, transparent 68%),
-    linear-gradient(164deg, #101d2e 0%, #07101c 64%, #050a13 100%);
-}
-
-html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] > b {
-  display: none;
-}
-
-html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] {
-  container-type: size;
-}
-
-html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil]:not(#p5s)::after {
-  display: none;
-}
-
-/* The art is drawn large behind a round window, so each record's crop
-   (its own object-position) shows a different part of the picture. */
-html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] > img.dxl-sigil {
-  inset: 50% auto auto 50%;
-  width: 250cqmin;
-  height: 250cqmin;
-  translate: -50% -50%;
-  object-fit: cover;
-  clip-path: circle(35cqmin at 50% 50%);
-  filter: saturate(1.1) contrast(1.05);
-}
-
-html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil]::before {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  left: 50%;
-  width: 70cqmin;
-  height: 70cqmin;
-  translate: -50% -50%;
-  border-radius: 50%;
-  content: "";
-  background:
-    radial-gradient(circle at 50% 22%, rgb(255 255 255 / 22%), transparent 42%),
-    radial-gradient(circle, transparent 62%, rgb(3 8 14 / 42%) 100%);
-  box-shadow:
-    inset 0 0 0 1px rgb(236 250 255 / 58%),
-    0 0 0 4px rgb(6 14 24 / 70%),
-    0 0 0 5px rgb(242 207 141 / 50%),
-    0 0 28px 6px rgb(var(--card-rim-rgb, 157 234 250) / 26%);
-  pointer-events: none;
-}
-
 @media (min-width: 770px) {
   /* While browsing, the first record is the group's lead and an odd last
      one closes the row. A typed search keeps its answers at one size. */
@@ -2754,14 +2694,6 @@ html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-
   /* Without its gradients the bar must still cover scrolling text. */
   html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) > header.search-topbar {
     background: Canvas;
-  }
-
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] > b {
-    display: block;
-  }
-
-  html body .world.search-page.search-observatory:not(#p5s#p5s#p5s) .dxl-art[data-sigil] > img.dxl-sigil {
-    display: none;
   }
 }
 

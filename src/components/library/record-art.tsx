@@ -24,8 +24,8 @@ const steps = (stem: string, widths: number[], pos?: string): Pane => ({
   pos,
 });
 
-/* /library shows every record's picture whole and unframed (2026-12-24). What
-   its index lacks for that stands here, by the record's address. */
+/* /library and /search show a record's picture bare (2026-12-24). What their
+   index lacks for that stands here, by the record's address. */
 
 /** Upright. The laboratory and the map take the pictures that the front page
  * pairs with them; ゼウス has an upright portrait beside his wide card. */
@@ -47,6 +47,22 @@ const WIDE: Record<string, Pane[]> = {
   "/saga-cinema": [1, 2, 3, 4].map((part) => ({ src: `/saga-cinema-assets/chapter-${part}.jpg` })),
   "/gallery-tours": [steps("/gallery/g113", [480, 900, 1448], "50% 0%")],
   "/exhibition": [steps("/gallery/g03", [480, 900, 1536])],
+  // The records that open the seven groups of /search: the same figure as on
+  // the record's own upright, lying wide.
+  "/managers/zeus": [
+    steps("/manager-zeus-thumb", [960], "42% 16%"),
+    steps("/manager-zeus-detail", [240, 720], "50% 0%"),
+  ],
+  "/riders/saga": [steps("/gallery/g21", [480, 900, 1672], "50% 0%")],
+  "/form-archive": ["abyss", "birth", "wrath"].map((form) =>
+    steps(`/record-art/realm-royal-${form}`, [480, 960], "50% 0%"),
+  ),
+  "/dream-chapter": [steps("/gallery/g18", [480, 900, 1672], "50% 0%")],
+  "/world": [steps("/gallery/g19", [480, 900, 1672], "50% 0%")],
+  "/extreme-saga": [steps("/gallery/g94", [480, 900, 1448], "50% 20%")],
+  "/far-from-saga": ["middle", "max", "ultra"].map((mode) =>
+    steps(`/far-from-saga-20261022/${mode}`, [640, 960], "50% 0%"),
+  ),
   "/world/ep/01": [
     { src: "/episode-01-hide-and-seek-delivery-600.webp" },
     { src: "/episodes/01/still-01.webp" },
@@ -63,12 +79,16 @@ const WIDE: Record<string, Pane[]> = {
 
 /** The width a picture is decoded at. A 3x phone takes the 480px step of the
  * wall; a person's frame is taller than most portraits, so the picture is wider
- * than its frame; `half` is one of several in a wide frame. */
+ * than its frame; `half` and `third` share a wide frame. */
 const PLATE_SIZES = {
   tile: "(max-width: 719px) 160px, 240px",
   person: "(max-width: 719px) 60vw, (max-width: 1099px) 40vw, 20vw",
   wide: "(max-width: 719px) 80vw, 50vw",
   half: "(max-width: 719px) 48vw, 25vw",
+  third: "(max-width: 719px) 150px, 230px",
+  lead: "(max-width: 719px) 75vw, 72vw",
+  row: "120px",
+  peek: "60px",
 };
 
 /** The window's slot (its decode width) from the frame's variant class. */
@@ -102,11 +122,12 @@ export function RecordArtFrame({
   /** A record without a picture of its own: a crop of its page's key art,
    * set as a glass ring sigil over the plate (opt-in, /search). */
   sigil?: { src?: string; pos?: string };
-  /** The record's address, where /library shows its picture bare. */
+  /** The record's address, where a page shows its picture bare. */
   of?: string;
-  shape?: "tile" | "person" | "wide";
+  shape?: Exclude<keyof typeof PLATE_SIZES, "half" | "third">;
 }) {
-  const own = of && ((shape === "wide" && WIDE[of]) || (UPRIGHT[of] && [UPRIGHT[of]]));
+  const wide = shape === "wide" || shape === "lead";
+  const own = of && ((wide && WIDE[of]) || (UPRIGHT[of] && [UPRIGHT[of]]));
   const panes: Pane[] = own || (of && art.src ? [{ src: art.src, pos: art.pos }] : []);
   if (panes.length)
     return (
@@ -116,14 +137,15 @@ export function RecordArtFrame({
         data-panes={panes.length}
         aria-hidden="true"
       >
-        {panes.map(({ src, srcSet, pos }) => (
+        {panes.map(({ src, srcSet, pos }, index) => (
           <img
             key={src}
             {...(srcSet ? { src, srcSet } : recordImage(src))}
-            sizes={PLATE_SIZES[panes.length > 1 ? "half" : shape]}
+            sizes={PLATE_SIZES[panes.length > 2 ? "third" : panes.length > 1 ? "half" : shape]}
             alt=""
-            loading={eager ? "eager" : "lazy"}
-            fetchPriority={eager ? "high" : undefined}
+            // A phone shows the first of two and never asks for the second.
+            loading={eager && !index ? "eager" : "lazy"}
+            fetchPriority={eager && !index ? "high" : undefined}
             decoding="async"
             draggable={false}
             style={pos ? { objectPosition: pos } : undefined}

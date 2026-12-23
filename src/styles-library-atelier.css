@@ -1016,52 +1016,6 @@ html[data-family="library"]
 
   html[data-family="library"]
     .world.command-records.library-page.library-atelier
-    .library-grid
-    > .library-card:hover {
-    border-color: #d6f7ff;
-    background:
-      linear-gradient(126deg, rgb(255 255 255 / 9%) 0%, transparent 40%),
-      radial-gradient(ellipse 75% 55% at 90% 0%, rgb(157 234 250 / 14%), transparent 68%),
-      linear-gradient(138deg, rgb(38 68 90 / 78%), rgb(11 25 40 / 96%) 50%, rgb(19 41 58 / 94%));
-    box-shadow:
-      0 0 0 1px rgb(157 234 250 / 28%),
-      inset 3px 0 0 var(--cast-tone, var(--atelier-ice)),
-      inset 0 1px 0 rgb(245 254 255 / 34%),
-      inset 0 -1px 0 rgb(240 207 142 / 24%),
-      0 26px 52px -22px rgb(1 8 16 / 90%),
-      0 0 28px -8px color-mix(in srgb, var(--cast-tone, #9deafa) 36%, transparent);
-    transform: translateY(-4px);
-  }
-
-  html[data-family="library"]
-    .world.command-records.library-page.library-atelier
-    .library-grid
-    > .library-card:hover
-    > .dxl-art {
-    border-color: #e4fbff;
-    box-shadow:
-      0 0 0 3px rgb(4 11 19 / 96%),
-      0 0 0 4px color-mix(in srgb, var(--cast-tone, #f0cf8e) 68%, #9deafa),
-      inset 0 1px 0 rgb(255 255 255 / 32%),
-      0 18px 34px -12px rgb(0 0 0 / 88%);
-  }
-
-  html[data-family="library"]
-    .world.command-records.library-page.library-atelier
-    .library-grid
-    > .library-card[data-record-saved="true"]:hover {
-    border-color: #ffe7b3;
-    box-shadow:
-      0 0 0 1px rgb(242 207 141 / 32%),
-      inset 3px 0 0 var(--cast-tone, #f2cf8d),
-      inset 0 1px 0 rgb(255 246 220 / 42%),
-      0 0 30px -4px rgb(242 207 141 / 48%),
-      0 26px 52px -22px rgb(1 8 16 / 90%);
-    transform: translateY(-4px);
-  }
-
-  html[data-family="library"]
-    .world.command-records.library-page.library-atelier
     .library-active-filters
     > button:hover {
     border-color: #c8faff;

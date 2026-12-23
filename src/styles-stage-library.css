@@ -3094,10 +3094,7 @@ html[data-family="library"] .library-page .library-search input {
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   html:not([data-world-effects="economy"])[data-family="library"]:not([data-dialog-open])
-    :is(.library-card, .search-result-card, .search-more-option, .library-cast-tile):hover:not(
-      [inert],
-      [inert] *
-    ) {
+    .library-cast-tile:hover:not([inert], [inert] *) {
     transform: translateY(-3px);
   }
 
