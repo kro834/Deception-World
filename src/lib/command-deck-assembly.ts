@@ -445,6 +445,9 @@ function startAssembly(root: HTMLElement): Engine {
   let rootTop = 0;
   let rootHeight = 0;
   let canvasTop = -1;
+  let lastOffset = 0;
+  let lastTime = 0;
+  let wasQuick = false;
   let shown = false;
   let uploading = false;
 
@@ -754,6 +757,14 @@ function startAssembly(root: HTMLElement): Engine {
     // The browser scrolls ahead of this thread. Further down than this the
     // pictures stay whole, so a hard flick runs past pictures, not past holes.
     const soon = below + windowHeight * 0.4;
+    // Two frames in a row at more than half the canvas's margin: a hard flick
+    // outruns this thread. What it brings into the window comes whole.
+    const now = win!.performance.now();
+    const quick = Math.abs(offset - lastOffset) > margin * 0.5 && now - lastTime < 50;
+    const flick = quick && wasQuick;
+    wasQuick = quick;
+    lastOffset = offset;
+    lastTime = now;
     let busy = false;
     // Something is still to be built further down: its glass lies ready, cut
     // from the first picture of the wall.
@@ -783,7 +794,8 @@ function startAssembly(root: HTMLElement): Engine {
       }
       // Only a picture that is whole or still below the window changes hands,
       // so nothing breaks apart in front of the reader when this layer starts.
-      if (print.texture && (from >= below || whole)) print.armed = true;
+      if (from >= below && flick) print.armed = false;
+      else if (print.texture && (from >= below || whole)) print.armed = true;
       const built =
         !print.armed ||
         whole ||
@@ -800,7 +812,8 @@ function startAssembly(root: HTMLElement): Engine {
       const progress = rule.h > 0 ? clamp((offset - rule.start) / (rule.end - rule.start), 0, 1) : 1;
       rule.progress = progress;
       const first = rule.y - rule.top + rootTop < below; // its picture stands on the first screen
-      if (rule.y - offset >= below || progress === 1) rule.armed = true;
+      if (rule.y - offset >= below && flick) rule.armed = false;
+      else if (rule.y - offset >= below || progress === 1) rule.armed = true;
       const drawn = !rule.armed || progress === 1 || first;
       rule.lit = !drawn && progress > 0;
       if (drawn || rule.y - offset > soon) showRule(rule);

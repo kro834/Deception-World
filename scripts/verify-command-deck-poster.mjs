@@ -31,12 +31,13 @@ const cases = [
   // CSS width, height, DPR, expected cold print width.
   [320, 568, 2, 384],
   portraitControl,
-  [375, 667, 3, 384],
-  [390, 844, 2, 384],
-  [390, 844, 3, 720],
-  [430, 932, 3, 720],
+  // The print fills a phone's first screen (2026-12-23).
+  [375, 667, 3, 1024],
+  [390, 844, 2, 640],
+  [390, 844, 3, 1024],
+  [430, 932, 3, 1024],
   [844, 390, 3, 384],
-  [768, 1024, 2, 720],
+  [768, 1024, 2, 1024],
   [1024, 768, 3, 1024],
   // The wide stage stands the print over the full height (2026-12-23).
   [1440, 900, 1, 640],

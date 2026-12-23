@@ -88,9 +88,7 @@ export function observeCommandDeckLead(image: HTMLImageElement) {
   const upgrade = () => {
     if (!slot || !image.complete || !image.naturalWidth || !image.currentSrc) return;
     const current = prints.find(([path]) => image.currentSrc.endsWith(path));
-    // As in the sizes: two pixels to the point are enough on a phone.
-    const density = view.innerWidth < 660 ? Math.min(2, view.devicePixelRatio) : view.devicePixelRatio;
-    const need = Math.min(width, Math.ceil(slot * density));
+    const need = Math.min(width, Math.ceil(slot * view.devicePixelRatio));
     if (!current || current[1] >= need) return;
     const sources = printSources(need);
     if (image.srcset !== sources) image.srcset = sources;
@@ -142,12 +140,6 @@ export function commandDeckArtworkSizes(width: number, height: number) {
     worldPrint
       ? `min(${column}, max(${withReserve(words)}, ${door}))`
       : `min(${column}, ${+(share * ratio).toFixed(2)}vw, clamp(${px(145)}, ${withReserve(396)}, ${px(325)}))`;
-  // A sharp phone shows no more of a print past two pixels to the point; this
-  // keeps an iPhone on the 640 px copy.
-  const sharp = (query: string, size: string) => [
-    `${query} and (min-resolution: 2.6dppx) calc(${size} * 0.62)`,
-    `${query} ${size}`,
-  ];
   // The wide stage and the upright tablet. World's bay is 2:3.
   const bayRatio = Math.min(ratio, 2 / 3);
   const wide = worldPrint
@@ -160,8 +152,8 @@ export function commandDeckArtworkSizes(width: number, height: number) {
     `(min-width: 560px) and (orientation: landscape) and (max-height: 500px) min(44vw, clamp(${px(96)}, ${svh(32)}, ${px(150)}))`,
     `(min-width: 1000px) and (orientation: landscape) and (min-height: 660px) ${wide}`,
     `(min-width: 660px) and (orientation: portrait) ${upright}`,
-    ...sharp("(max-width: 359px)", phone("calc(100vw - 24px)", 504, `min(${withReserve(212)}, ${px(234)})`, 60)),
-    ...sharp("(max-width: 659px)", phone("92vw", 382, `min(${withReserve(162)}, calc(${px(595)} - ${svh(14)}))`)),
+    `(max-width: 359px) ${phone("calc(100vw - 24px)", 504, `min(${withReserve(212)}, ${px(234)})`, 60)}`,
+    `(max-width: 659px) ${phone("92vw", 382, `min(${withReserve(162)}, calc(${px(595)} - ${svh(14)}))`)}`,
     `min(46vw, clamp(${px(240)}, ${svh(56)}, ${px(570)}))`,
   ].join(", ");
 }
