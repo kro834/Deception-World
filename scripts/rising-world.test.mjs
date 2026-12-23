@@ -90,11 +90,10 @@ test("the rising sheet is linked before Mirage, so only hero stage follows it", 
     "worldMirageCssUrl",
     "artworkStageCssUrl",
     "worldArtworkStageCssUrl",
-    "worldWallCssUrl",
   ]);
   assert.equal(
     links.lastIndexOf('rel: "stylesheet"'),
-    links.lastIndexOf('{ rel: "stylesheet", href: worldWallCssUrl }') + 2,
+    links.lastIndexOf('{ rel: "stylesheet", href: worldArtworkStageCssUrl }') + 2,
   );
 });
 

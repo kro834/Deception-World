@@ -22,7 +22,7 @@ const prints = new Map([
   ["/work-posters/world-1-384.webp", [384, 58_000]],
   ["/deception-world-poster-delivery-640.webp", [640, 132_000]],
   ["/deception-world-poster-delivery-720.webp", [720, 152_000]],
-  ["/work-posters/world-1-1024.webp", [1024, 191_000]],
+  ["/deception-world-poster-delivery.webp", [1024, 315_000]],
 ]);
 const poster = /^\/(?:work-posters\/world-1-(?!112\.)\d+|deception-world-poster[^/]*)\.webp$/;
 // A fresh desktop portrait visit is a separate control for the resize below.
@@ -31,13 +31,12 @@ const cases = [
   // CSS width, height, DPR, expected cold print width.
   [320, 568, 2, 384],
   portraitControl,
-  // The print fills a phone's first screen (2026-12-23).
-  [375, 667, 3, 1024],
-  [390, 844, 2, 640],
-  [390, 844, 3, 1024],
-  [430, 932, 3, 1024],
+  [375, 667, 3, 384],
+  [390, 844, 2, 384],
+  [390, 844, 3, 720],
+  [430, 932, 3, 720],
   [844, 390, 3, 384],
-  [768, 1024, 2, 1024],
+  [768, 1024, 2, 720],
   [1024, 768, 3, 1024],
   // The wide stage stands the print over the full height (2026-12-23).
   [1440, 900, 1, 640],

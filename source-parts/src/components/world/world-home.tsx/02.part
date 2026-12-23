@@ -1,3 +1,10 @@
+        assets: [...MANAGER_ASSETS.lejas, "/manager-lejas-rider.jpeg"],
+      },
+      {
+        label: "仮面ライダールーラー・エニグマモード",
+        displayLines: ["仮面ライダールーラー", "エニグマモード"],
+        src: "/rider-ruler-enigma.webp",
+        pos: "50% 0%",
         alt: "仮面ライダールーラー・エニグマモード",
         width: 1023,
         height: 1535,
@@ -556,18 +563,3 @@ export function WorldHome() {
   }, [managerTab]);
   const [columnTab, setColumnTab] = useState(0);
   const [riderTab, setRiderTab] = useState(0);
-  const [previousRiderTab, setPreviousRiderTab] = useState<number | null>(null);
-  const [episode, setEpisode] = useState(0);
-  const [episodePickup, setEpisodePickup] = useState<number | null>(null);
-  const [pickupOpen, setPickupOpen] = useState(false);
-  const [sideMenuOpen, setSideMenuOpen] = useState(false);
-  const [heroVisible, setHeroVisible] = useState(true);
-  // Read by the poster timer at once; the state follows when scrolling settles.
-  const heroInViewRef = useRef(true);
-  const [motionReduced, setMotionReduced] = useState(false);
-  const managerRail = useRef<HTMLDivElement>(null);
-  const columnRail = useRef<HTMLDivElement>(null);
-  const riderRail = useRef<HTMLDivElement>(null);
-  const episodeGridRef = useRef<HTMLDivElement>(null);
-  const episodePickupDialogRef = useRef<HTMLDialogElement>(null);
-  const episodePickupTriggerRef = useRef<HTMLButtonElement | null>(null);

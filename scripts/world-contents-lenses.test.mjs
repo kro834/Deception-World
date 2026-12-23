@@ -49,7 +49,7 @@ test("each pictured chapter keeps the artwork, number and title in its link", ()
   );
   assert.match(
     special,
-    /\{image && <img src=\{image\} alt="" loading="lazy" decoding="async" data-build="ice" \/>\}\s*<span className="ws-map-label">\s*<b aria-hidden="true">\{no\}<\/b>\s*<span>\{title\}<\/span>/,
+    /\{image && <img src=\{image\} alt="" loading="lazy" decoding="async" \/>\}\s*<span className="ws-map-label">\s*<b aria-hidden="true">\{no\}<\/b>\s*<span>\{title\}<\/span>/,
   );
   // The big centred numeral and its label offset are for a lens without art only.
   const annexRules = [...ring.matchAll(/> li\[data-phase="annex"\](\S*)\n\s*\.ws-map-label/g)];

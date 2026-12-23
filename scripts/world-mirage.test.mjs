@@ -91,11 +91,10 @@ test("Mirage precedes only the scoped artwork stage on /world", async () => {
     "worldMirageCssUrl",
     "artworkStageCssUrl",
     "worldArtworkStageCssUrl",
-    "worldWallCssUrl",
   ]);
   assert.equal(
     links.lastIndexOf('rel: "stylesheet"'),
-    links.lastIndexOf('{ rel: "stylesheet", href: worldWallCssUrl }') + 2,
+    links.lastIndexOf('{ rel: "stylesheet", href: worldArtworkStageCssUrl }') + 2,
   );
   for (const path of [
     "src/lib/world-head.ts",

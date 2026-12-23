@@ -40,7 +40,6 @@ import worldSpecialCssUrl from "@/styles-world-special.css?url";
 import tabletWorldCssUrl from "@/styles-tablet-world.css?url";
 import commandDirectoryCssUrl from "@/styles-command-directory.css?url";
 import ringWorldCssUrl from "@/styles-ring-world.css?url";
-import worldWallCssUrl from "@/styles-world-wall.css?url";
 import turnCardCssUrl from "@/styles-turn-card.css?url";
 import { WORLD_ANNEX_EARLY_INPUT_SCRIPT } from "@/components/world/world-annex-early-input";
 import { MIRAGE_BOOT_GATE_SCRIPT } from "@/lib/mirage-boot-gate";
@@ -97,9 +96,6 @@ export const Route = createFileRoute("/world")({
         { rel: "stylesheet", href: worldMirageCssUrl },
         { rel: "stylesheet", href: artworkStageCssUrl },
         { rel: "stylesheet", href: worldArtworkStageCssUrl },
-        // The wall (2026-12-23): the page as pictures edge to edge that build
-        // while the reader scrolls (src/lib/world-assembly.ts). Last.
-        { rel: "stylesheet", href: worldWallCssUrl },
       ],
     });
     return {

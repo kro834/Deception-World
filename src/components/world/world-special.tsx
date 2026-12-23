@@ -40,9 +40,7 @@ const CHAPTERS: readonly Chapter[] = [
     no: "01",
     phase: "story",
     title: "救うべき世界は、現実にある。",
-    // The key art of this chapter stands right above the map, so the map takes
-    // the poster of the same rider.
-    image: "/poster-card-17-delivery.webp",
+    image: "/episode-03-deception-world-delivery-600.webp",
   },
   {
     href: "#riders",
@@ -98,7 +96,7 @@ export const WorldContents = memo(function WorldContents() {
         {CHAPTERS.map(({ href, no, phase, title, image }) => (
           <li key={href} data-phase={phase} data-art={image ? "" : undefined}>
             <a href={href}>
-              {image && <img src={image} alt="" loading="lazy" decoding="async" data-build="ice" />}
+              {image && <img src={image} alt="" loading="lazy" decoding="async" />}
               <span className="ws-map-label">
                 <b aria-hidden="true">{no}</b>
                 <span>{title}</span>
@@ -244,7 +242,6 @@ export function WorldSpecialDoors() {
             decoding="async"
             fetchPriority="low"
             draggable={false}
-            data-build="gold"
           />
           <span>
             <DisplayName value={name} />

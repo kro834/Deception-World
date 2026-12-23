@@ -97,22 +97,11 @@ async function checkArtwork(page, name) {
       const numberBox = rect(number);
       const labelBox = rect(label);
       const numberStyle = getComputedStyle(number);
-      // 2026-12-23: each caption stands on the foot of its own picture, wholly
-      // inside it, and touches no other picture or caption.
-      const own = pictures[index];
-      if (
-        labelBox.left < own.left - 1 ||
-        labelBox.right > own.right + 1 ||
-        labelBox.bottom > own.bottom + 1 ||
-        numberBox.top < own.top + own.height * 0.4
-      ) {
-        failures.push(number.textContent + ": caption leaves the foot of its picture");
+      if (labelBox.top < pictures[index].bottom || pictures.some((picture) => overlaps(labelBox, picture))) {
+        failures.push(number.textContent + ": caption overlaps artwork");
       }
-      if (pictures.some((picture, other) => other !== index && overlaps(labelBox, picture))) {
-        failures.push(number.textContent + ": caption overlaps another picture");
-      }
-      if (numberBox.bottom > title.top + 1 || title.bottom > labelBox.bottom + 1 || title.right > labelBox.right + 1) {
-        failures.push(number.textContent + ": number and title are not set one above the other");
+      if (numberBox.right > title.left + 1 || numberBox.top >= title.bottom || numberBox.bottom <= title.top) {
+        failures.push(number.textContent + ": number and title no longer share a row");
       }
       if (overlaps(labelBox, heading)) failures.push(number.textContent + ": caption covers the heading");
       if (getComputedStyle(link, "::after").content !== "none" || numberStyle.borderTopWidth !== "0px") {

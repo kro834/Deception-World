@@ -84,7 +84,7 @@ test("critical images expose explicit priority and responsive delivery hints", (
     srcSet: "/rider-over-zeztz-thumbnail-20260829-400.webp 400w, /rider-over-zeztz-thumbnail-20260829.webp 720w",
     sizes: "(max-width: 560px) max(380px, 94vw), 100vw",
   });
-  assert.match(worldHome, /className="finale-backdrop" aria-hidden="true">\s*<img\s+\{\.\.\.posterImage\(WORLD_ENTER_ASSETS\[0\], WORLD_FINALE_SIZES\)\}\s+alt=""\s+width=\{1024\}\s+height=\{1536\}\s+loading="lazy"/);
+  assert.match(worldHome, /className="finale-backdrop" aria-hidden="true">\s*<img\s+\{\.\.\.posterImage\(WORLD_ENTER_ASSETS\[0\], WORLD_BACKDROP_SIZES\)\}\s+alt=""\s+width=\{1024\}\s+height=\{1536\}\s+loading="lazy"/);
   assert.match(riderPage, /rider\.id === "over-zeztz"\s*\?\s*"\/character-james-20260829\.webp"/);
 });
 
@@ -144,8 +144,7 @@ test("World preload matches its frame and the transition warmup matches the full
   assert.equal(backdrop.src, frame.src);
   assert.equal(backdrop.srcSet, frame.srcSet);
   assert.equal(backdrop.sizes, WORLD_BACKDROP_SIZES);
-  // The print is the first screen itself: a window wide when upright, a window high when level.
-  assert.match(frame.sizes, /\(orientation: portrait\) 100vw, calc\(min\(67svh, 67vh\) - 42px\)$/);
+  assert.ok(frame.sizes.endsWith(backdrop.sizes), "larger layouts must keep the existing shared selection");
   assert.notEqual(frame.sizes, backdrop.sizes, "a full-screen dive cannot inherit the small phone frame height");
   assert.match(route, /href: poster\.src/);
   assert.match(route, /imageSrcSet: poster\.srcSet/);

@@ -6,14 +6,11 @@ import { chromium, webkit } from "playwright";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
 const views = [
-  [390, 664],
   [390, 844],
   [820, 1180],
   [1180, 820],
   [1440, 900],
 ];
-
-const desk = views.at(-1);
 
 const state = (page) =>
   page.evaluate(() => {
@@ -84,7 +81,7 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
     engine === "webkit" ? await webkit.launch() : await chromium.launch({ channel: "chrome" });
   try {
     // The page without the layer: reduced motion never asks for it.
-    const plain = await open(browser, desk, { reducedMotion: "reduce" });
+    const plain = await open(browser, views[3], { reducedMotion: "reduce" });
     await comments(plain.page);
     await plain.page.waitForTimeout(1500);
     const finished = await state(plain.page);
@@ -92,14 +89,14 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
     assert.equal(finished.hidden, 0);
     await plain.context.close();
 
-    const forced = await open(browser, desk, { forcedColors: "active" });
+    const forced = await open(browser, views[3], { forcedColors: "active" });
     await forced.page.waitForTimeout(1500);
     if (await forced.page.evaluate(() => matchMedia("(forced-colors: active)").matches)) {
       assert.equal((await state(forced.page)).canvas, false, "forced colours keep the finished page");
     }
     await forced.context.close();
 
-    const economy = await open(browser, desk, {}, () => {
+    const economy = await open(browser, views[3], {}, () => {
       new MutationObserver((_, own) => {
         if (!document.documentElement) return;
         document.documentElement.dataset.worldEffects = "economy";
@@ -126,12 +123,7 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
         continue;
       }
       assert.equal(top.hiddenInWindow, 0, `${name}: the first screen is whole`);
-      // The loose glass at the window's edge says that there is more to build. It
-      // lies still, and what the first screen shows is never taken apart.
-      assert.ok(top.drawing, `${name}: glass lies ready on the first screen`);
-      await page.waitForTimeout(700);
-      assert.equal((await state(page)).clears, top.clears, `${name}: nothing is drawn at rest on the first screen`);
-      if (view[0] === desk[0]) {
+      if (view[0] === views[3][0]) {
         assert.equal(top.height, finished.height, `${name}: the layer adds no height`);
       }
       assert.ok(top.width <= view[0], `${name}: no sideways scroll`);
@@ -141,7 +133,7 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
       const places = await page.evaluate(() =>
         [...document.querySelectorAll("img[data-build]")].map((e) => {
           const { top, bottom } = e.getBoundingClientRect();
-          return { top: top + scrollY, bottom: bottom + scrollY };
+          return { top: top + scrollY, bottom: bottom + scrollY, under: +e.dataset.build.split(" ")[1] };
         }),
       );
       let building = 0;
@@ -152,31 +144,21 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
         building = Math.max(building, (await state(page)).hiddenInWindow);
       }
       assert.ok(building > 0, `${name}: pictures build on the way down`);
-      for (const [index, { bottom }] of places.entries()) {
-        const y = Math.min(end, Math.max(0, bottom - view[1] * 0.65));
-        assert.ok(Number.isFinite(y));
+      for (const [index, { bottom, under }] of places.entries()) {
+        const y = Math.min(end, Math.max(0, bottom - view[1] * (1 - Math.max(under, 0.35))));
         await scrollTo(page, y);
         const whole = await page.locator("img[data-build]").nth(index).evaluate((e) => ({
           opacity: getComputedStyle(e).opacity,
           foot: Math.round(e.getBoundingClientRect().bottom),
         }));
-        assert.ok(whole.foot > 0 && whole.foot <= view[1], `${name}: picture ${index + 1} is in the window (foot ${whole.foot})`);
         assert.equal(whole.opacity, "1", `${name}: picture ${index + 1} is whole at the reading position (foot ${whole.foot}, y ${y})`);
       }
       const { clears } = await state(page);
       await page.waitForTimeout(700);
       assert.equal((await state(page)).clears, clears, `${name}: nothing is drawn at rest`);
 
-      await scrollTo(page, end);
-      assert.equal((await state(page)).drawing, false, `${name}: the layer goes when the last picture is whole`);
-      await scrollTo(page, 0);
-      await page.waitForTimeout(500);
-      assert.equal((await state(page)).hiddenInWindow, 0, `${name}: the first screen is whole again on the way back`);
-
       // Back up: it comes apart again, continuously.
-      // The third picture, or the first one after it that the first screen does
-      // not show: what it shows is never taken apart.
-      const first = places.slice(2).find((place) => place.top >= view[1]);
+      const first = places[2];
       await scrollTo(page, first.bottom - view[1] * 0.6);
       await page.waitForTimeout(500);
       await scrollTo(page, first.top + (first.bottom - first.top) * 0.5 - view[1]);

@@ -189,11 +189,12 @@ const CHRONO_NODES = [
     href: "/dream-chapter#dream-case-6",
     tone: "#beb7f7",
     print: {
-      "data-build": "violet",
+      "data-build": "0 0.08",
+      "data-build-tone": "violet",
       src: "/dream-chapter-poster-05-768.webp",
       srcSet:
         "/work-posters/dream-1-384.webp 384w, /dream-chapter-poster-05-768.webp 768w, /dream-chapter-poster-05-1088.webp 1088w",
-      sizes: "(max-width: 659px) 100vw, (max-width: 999px) 67vw, 38.1vw",
+      sizes: "(max-width: 759px) 116px, min(26.8vw, 520px)",
       width: 1448,
       height: 1086,
     },
@@ -205,10 +206,11 @@ const CHRONO_NODES = [
     href: "/world#wa-person-azato",
     tone: "#edcf99",
     print: {
-      "data-build": "gold",
+      "data-build": "0.03 0.15",
+      "data-build-tone": "gold",
       src: "/record-art/saga-vinculum-480.webp",
       srcSet: "/record-art/saga-vinculum-480.webp 480w, /record-art/saga-vinculum-960.webp 960w",
-      sizes: "(max-width: 659px) 100vw, (max-width: 999px) 34vw, 19.1vw",
+      sizes: "(max-width: 759px) 96px, min(16.6vw, 325px)",
       width: 480,
       height: 720,
     },
@@ -220,10 +222,11 @@ const CHRONO_NODES = [
     href: LATEST_PUBLISHED_EPISODE.href,
     tone: "#74d9ec",
     print: {
-      "data-build": "ice",
+      "data-build": "0.07 0.22",
+      "data-build-tone": "ice",
       src: LATEST_PUBLISHED_EPISODE.src,
       ...episodeThumbnail(LATEST_PUBLISHED_EPISODE.src, "hero"),
-      sizes: "(max-width: 999px) 100vw, 42.9vw",
+      sizes: "(max-width: 759px) 76vw, min(44.7vw, 870px)",
       width: 1536,
       height: 1024,
     },
@@ -254,8 +257,11 @@ const SAGA_WALL_PRINT = {
   src: "/rider-saga-portrait-20261223-400.webp",
   srcSet:
     "/rider-saga-portrait-20261223-400.webp 400w, /rider-saga-portrait-20261223.webp 720w, /rider-saga-portrait-20261223-1024.webp 1024w",
-  sizes: "(max-width: 759px) 50vw, 33.4vw",
+  sizes: "(max-width: 759px) 50vw, min(33vw, 620px)",
 };
+
+// The wall closes from サーガ outward: each rider's place in that order.
+const RIDER_ORDER = [0, 1, 2, 3, 4, 1, 2, 3];
 
 // Three rooms in order of size: the lab with the same rider in three forms,
 // then the map and the gallery, each on a print shown whole.
@@ -264,8 +270,8 @@ const LAB_FORMS = ["saga-rexonance", "saga-rexonance-max", "saga-rexonance-ultra
     src: `/record-art/${form}-20261221-480.webp`,
     srcSet: `/archive-media/thumbs/${form}-20261221.webp 240w, /record-art/${form}-20261221-480.webp 480w, /record-art/${form}-20261221-960.webp 960w`,
     sizes: index
-      ? "(max-width: 759px) 34vw, 19.4vw"
-      : "(max-width: 759px) 67vw, 38.7vw",
+      ? "(max-width: 759px) 31vw, min(18vw, 350px)"
+      : "(max-width: 759px) 61vw, min(36vw, 700px)",
   }),
 );
 const DECK_DESTINATIONS = [
@@ -273,13 +279,13 @@ const DECK_DESTINATIONS = [
     to: "/transformation-lab",
     label: "変身・フォーム研究室",
     prints: LAB_FORMS,
+    build: ["0 0.08", "0.08 0.3", "0.04 0.14"],
   },
   {
     to: "/world-map",
     label: "世界関係図",
-    prints: [
-      { ...posterImage("/poster-card-16.jpeg"), sizes: "(max-width: 759px) 55vw, 42vw" },
-    ],
+    prints: [{ ...posterImage("/poster-card-16.jpeg") }],
+    build: ["0.1 0.3"],
   },
   {
     to: "/gallery",
@@ -288,9 +294,10 @@ const DECK_DESTINATIONS = [
       {
         src: "/gallery/g03-480.webp",
         srcSet: "/gallery/g03-288.webp 288w, /gallery/g03-480.webp 480w, /gallery/g03-900.webp 900w",
-        sizes: "(max-width: 759px) 46vw, 42vw",
+        sizes: "(max-width: 759px) 44vw, min(39vw, 760px)",
       },
     ],
+    build: ["0.06 0.16"],
   },
 ] as const;
 
@@ -404,12 +411,7 @@ function CommittedImage({
   // A server-rendered lead is already in the document. Let the browser paint
   // the preloaded print even while JS is in flight. Client-only renders still
   // attach sources in the ref, so abandoned React trees never own a request.
-  // It asks at the priority of the document's preload: React would otherwise
-  // hoist a second one above the stylesheets.
-  const initial =
-    documentLead && typeof document === "undefined"
-      ? { sizes, srcSet, src, fetchPriority: "low" as const }
-      : {};
+  const initial = documentLead && typeof document === "undefined" ? { sizes, srcSet, src } : {};
   return <img {...props} {...initial} suppressHydrationWarning={documentLead} ref={attach} />;
 }
 
@@ -1529,8 +1531,12 @@ export function CommandDeck({
             <strong>正史時系列で辿る</strong>
           </h2>
           <ol className="command-deck-chrono-steps">
-            {CHRONO_NODES.map((node) => (
+            {CHRONO_NODES.map((node, index) => (
               <li key={node.href} style={{ "--chrono-tone": node.tone } as CSSProperties}>
+                {/* One line joins the first screen to the line of time. */}
+                {index === 0 && (
+                  <i className="command-deck-chrono-thread" data-build-thread="" aria-hidden="true" />
+                )}
                 <DeckLink href={node.href} className="command-deck-chrono-card">
                   <small>{node.phase}</small>
                   {/* Two units: WebKit breaks inside the word, or after 「（」. */}
@@ -1555,7 +1561,7 @@ export function CommandDeck({
             aria-label="ライダーショートカット"
             className="command-deck-rider-wall"
           >
-            {RIDERS.map(([id, name]) => {
+            {RIDERS.map(([id, name], index) => {
               const { source, variants } = LAUNCHER_TILE_IMAGES[`/riders/${id}`];
               return (
                 <DeckLink
@@ -1570,9 +1576,9 @@ export function CommandDeck({
                       : {
                           src: variants[1].path,
                           srcSet: `${variants[0].path} 240w, ${variants[1].path} 400w, ${source} 720w`,
-                          sizes: "(max-width: 759px) 25vw, 16.7vw",
+                          sizes: "(max-width: 759px) 24vw, min(16vw, 300px)",
                         })}
-                    data-build=""
+                    data-build={`${RIDER_ORDER[index] * 0.025} ${0.08 + RIDER_ORDER[index] * 0.02}`}
                     alt=""
                     width="240"
                     height="320"
@@ -1600,8 +1606,8 @@ export function CommandDeck({
               );
             })}
             <DeckLink href="/riders" className="command-deck-rider-all">
+              <span>すべて見る</span>
               <ArrowUpRight size={18} aria-hidden="true" />
-              <strong>すべて見る</strong>
             </DeckLink>
           </nav>
         </RiderWall>
@@ -1610,7 +1616,7 @@ export function CommandDeck({
           <section className="command-deck-discover" aria-labelledby="command-deck-discover-title">
             <h2 id="command-deck-discover-title">展示・資料</h2>
             <div className="command-deck-destinations">
-              {DECK_DESTINATIONS.map(({ to, label, prints }) => (
+              {DECK_DESTINATIONS.map(({ to, label, prints, build }) => (
                 <DeckLink
                   key={to}
                   href={to}
@@ -1622,11 +1628,11 @@ export function CommandDeck({
                         : undefined
                   }
                 >
-                  {prints.map((print) => (
+                  {prints.map((print, index) => (
                     <img
                       key={print.src}
                       {...print}
-                      data-build=""
+                      data-build={build[index]}
                       alt=""
                       loading="lazy"
                       decoding="async"

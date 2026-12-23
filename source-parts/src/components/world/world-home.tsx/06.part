@@ -1,3 +1,11 @@
+                    id={`world-column-${item.no}`}
+                    className={`world-column-stack-item${index === columnTab ? " is-active" : ""}`}
+                    aria-hidden={index !== columnTab}
+                  >
+                    {item.title}
+                  </h3>
+                ))}
+              </div>
               <div className="world-column-summary-stack">
                 {COLUMNS.map((item, index) => (
                   <div
@@ -59,7 +67,6 @@
                     onError={i === riderTab ? (event) => recoverRiderArt(event.currentTarget) : undefined}
                     alt={i === riderTab ? `仮面ライダー${r.ja}のビジュアル` : ""}
                     className={i === riderTab ? "is-on" : ""}
-                    data-build={i === riderTab ? "ice" : undefined}
                     style={{ objectPosition: r.pos }}
                     decoding="async"
                     loading={i === riderTab && previousRiderTab !== null ? "eager" : "lazy"}
@@ -308,14 +315,13 @@
         <div className="finale-sticky">
           <div className="finale-backdrop" aria-hidden="true">
             <img
-              {...posterImage(WORLD_ENTER_ASSETS[0], WORLD_FINALE_SIZES)}
+              {...posterImage(WORLD_ENTER_ASSETS[0], WORLD_BACKDROP_SIZES)}
               alt=""
               width={1024}
               height={1536}
               loading="lazy"
               decoding="async"
               fetchPriority="low"
-              data-build="gold"
             />
           </div>
           <div className="finale-content">
@@ -564,7 +570,7 @@ import { CastTurnEdges } from "@/components/turn-card/turn-edges";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { RingCopy } from "@/components/turn-card/ring-copy";
 import {
-  WORLD_FINALE_SIZES,
+  WORLD_BACKDROP_SIZES,
   episodeThumbnail,
   managerThumbnail,
   posterImage,

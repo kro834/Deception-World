@@ -1,12 +1,11 @@
 // The dashboard and its document preload must ask for the same poster candidate.
-// The 1024 px copy is the deck's own (webp q60 of the same print, 191 KB for
-// 314): it is fetched beside the stylesheets, and the first paint waits for them. This module has no catalogue
+// Its source remains the existing delivery asset. This module has no catalogue
 // imports, so the route head can use it without pulling all the poster data in.
 const prints = [
   ["/work-posters/world-1-384.webp", 384],
   ["/deception-world-poster-delivery-640.webp", 640],
   ["/deception-world-poster-delivery-720.webp", 720],
-  ["/work-posters/world-1-1024.webp", 1024],
+  ["/deception-world-poster-delivery.webp", 1024],
 ] as const;
 
 const printSources = (minimum: number) =>
@@ -117,13 +116,13 @@ export function observeCommandDeckLead(image: HTMLImageElement) {
   };
 }
 
-// World's three prints, by their pixel size: that scene has a bay of its own.
+// World's three prints, by their pixel size: only that scene has the taller
+// bay on upright phones.
 const WORLD_PRINTS = ["1024x1536", "1672x941", "960x1280"];
 
-// The aperture is bounded by the column and by the height of the bay, branch
-// for branch with the last blocks of styles-command-deck-works.css
-// (--stage-art-height). Account for both, so a portrait on a phone does not
-// request the same width as a landscape print.
+// The aperture is bounded by both the column width and the height of the
+// projection bay in styles-command-deck-works.css. Account for both so a
+// portrait on a phone does not request the same width as a landscape print.
 export function commandDeckArtworkSizes(width: number, height: number) {
   const ratio = width / height;
   const worldPrint = WORLD_PRINTS.includes(`${width}x${height}`);
@@ -135,26 +134,42 @@ export function commandDeckArtworkSizes(width: number, height: number) {
     return `min(${scaled}svh, ${scaled}vh)`;
   };
   const withReserve = (reserve: number) => `calc(${svh(100)} - ${px(reserve)})`;
-  // Phones. World's print takes what the tabs leave of the shortest window, or
-  // of a tall one what the title and the links leave.
-  const phone = (column: string, words: number, door: string, share = 69) =>
-    worldPrint
-      ? `min(${column}, max(${withReserve(words)}, ${door}))`
-      : `min(${column}, ${+(share * ratio).toFixed(2)}vw, clamp(${px(145)}, ${withReserve(396)}, ${px(325)}))`;
-  // The wide stage and the upright tablet. World's bay is 2:3.
-  const bayRatio = Math.min(ratio, 2 / 3);
+  const bay = (reserve: number, most: number) => `clamp(${px(145)}, ${withReserve(reserve)}, ${px(most)})`;
+  // World's taller bay, branch for branch with the stylesheet: the old height,
+  // or the new one up to a cap that only sharp, tall screens lift. The column
+  // is named exactly, since the landscape print can fill it: 12px gutters up
+  // to 374px, then 4vw.
+  const taller = !worldPrint
+    ? []
+    : ([
+        [359, "calc(100vw - 24px)", 583, 570],
+        [374, "calc(100vw - 24px)", 556, 477],
+        [479, "92vw", 556, 477],
+      ] as const).flatMap(([narrow, column, before, after]) =>
+        [
+          [" and (min-resolution: 2.6dppx)", `max(${px(192)}, calc(${svh(3900)} - ${px(30264)}))`],
+          ["", px(192)],
+        ].map(
+          ([sharp, cap]) =>
+            `(max-width: ${narrow}px) and (orientation: portrait)${sharp} min(${column}, max(${bay(before, 325)}, min(${cap}, ${bay(after, 360)})))`,
+        ),
+      );
+  // The wide stage and the upright tablet, as in the last two blocks of the
+  // stylesheet. World's print fills the height; its bay is 3:4 at the widest.
+  const bayRatio = Math.min(ratio, 0.75);
   const wide = worldPrint
-    ? `min(44vw, calc(${+(100 * bayRatio).toFixed(2)}svh - ${Math.floor(77 * bayRatio)}px))`
+    ? `min(35vw, 717px, calc(${+(100 * bayRatio).toFixed(2)}svh - ${Math.ceil(196 * bayRatio)}px))`
     : `min(52.8vw, 1028px, calc(${+(100 * ratio).toFixed(2)}svh - ${px(336)}))`;
   const upright = worldPrint
-    ? `min(54vw, calc(${+(100 * bayRatio).toFixed(2)}svh - ${Math.floor(330 * bayRatio)}px))`
+    ? `min(42vw, clamp(${px(240)}, ${svh(56)}, ${px(570)}))`
     : `min(92vw, ${+(69 * ratio).toFixed(2)}vw, clamp(${px(240)}, ${withReserve(562)}, ${px(700)}))`;
   return [
     `(min-width: 560px) and (orientation: landscape) and (max-height: 500px) min(44vw, clamp(${px(96)}, ${svh(32)}, ${px(150)}))`,
     `(min-width: 1000px) and (orientation: landscape) and (min-height: 660px) ${wide}`,
     `(min-width: 660px) and (orientation: portrait) ${upright}`,
-    `(max-width: 359px) ${phone("calc(100vw - 24px)", 504, `min(${withReserve(212)}, ${px(234)})`, 60)}`,
-    `(max-width: 659px) ${phone("92vw", 382, `min(${withReserve(162)}, calc(${px(595)} - ${svh(14)}))`)}`,
+    ...taller,
+    `(max-width: 359px) and (orientation: portrait) min(90vw, ${bay(583, 325)})`,
+    `(max-width: 659px) min(90vw, ${bay(556, 325)})`,
     `min(46vw, clamp(${px(240)}, ${svh(56)}, ${px(570)}))`,
   ].join(", ");
 }

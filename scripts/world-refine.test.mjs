@@ -104,11 +104,10 @@ test("the refine sheet sits after the pickup cinema sheet and before the Mirage 
     "worldMirageCssUrl",
     "artworkStageCssUrl",
     "worldArtworkStageCssUrl",
-    "worldWallCssUrl",
   ]);
   assert.equal(
     links.lastIndexOf('rel: "stylesheet"'),
-    links.lastIndexOf('{ rel: "stylesheet", href: worldWallCssUrl }') + 2,
+    links.lastIndexOf('{ rel: "stylesheet", href: worldArtworkStageCssUrl }') + 2,
   );
   // Never shared: the dossiers, Dream and the special sites do not get it.
   assert.doesNotMatch(read("src/lib/world-head.ts"), /refine/i);

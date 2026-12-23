@@ -111,25 +111,25 @@ try {
 
   for (const reducedMotion of ["no-preference", "reduce"]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion });
-    // This result is not the next poster, any warmup preview or the opening's still (16).
-    await page.addInitScript(() => Object.defineProperty(window.crypto, "getRandomValues", { value: (values) => values.fill(14) }));
+    // This result is not the next poster or any warmup preview.
+    await page.addInitScript(() => Object.defineProperty(window.crypto, "getRandomValues", { value: (values) => values.fill(12) }));
     let releaseImage;
     const imageGate = new Promise((resolve) => { releaseImage = resolve; });
-    await page.route("**/poster-card-18*", async (route) => {
+    await page.route("**/poster-card-16*", async (route) => {
       await imageGate;
       await route.continue().catch(() => undefined);
     });
     const shuffle = await readyShuffle(page);
-    const coldRequest = page.waitForRequest("**/poster-card-18*", { timeout: 6000 });
+    const coldRequest = page.waitForRequest("**/poster-card-16*", { timeout: 6000 });
     await shuffle.click();
     await coldRequest;
     assert.equal(await shuffle.getAttribute("aria-busy"), "true");
     await page.waitForTimeout(1800);
     assert.equal(await shuffle.getAttribute("aria-busy"), "true", "a cold final result must remain pending beyond the old shuffle deadline");
-    assert.notEqual(await currentPoster(page), "/poster-card-18-delivery.webp");
+    assert.notEqual(await currentPoster(page), "/poster-card-16-delivery.webp");
     releaseImage();
     await page.waitForFunction(() => document.querySelector(".poster-shuffle")?.getAttribute("aria-busy") === "false");
-    assert.equal(await currentPoster(page), "/poster-card-18-delivery.webp");
+    assert.equal(await currentPoster(page), "/poster-card-16-delivery.webp");
     assert.equal(await page.locator(".world-stage-image-current").evaluate((image) => image.complete && image.naturalWidth > 0), true);
     console.log(`PASS ${engine} ${reducedMotion}: cold final selection waits, then displays decoded pixels`);
     await page.close();

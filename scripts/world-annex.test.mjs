@@ -18,24 +18,7 @@ import {
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const home = read("src/components/world/world-home.tsx");
 // The columns render from their own data module (rx6); the contract reads both.
-// 2026-12-23: the World as a wall of pictures (styles-world-wall.css) adds only
-// these: the front that holds the title and the first actions together, 01's
-// own picture (no text), the OP's still, and the mark on pictures that build.
-// Exactly those are taken out here, so every pin below still reads the page.
-const stageFront = / {10}<div className="world-stage-front">\n([\s\S]*?)\n {10}<\/div>\n(?= {10}<div className="world-stage-context">)/;
-const storyArt = / {10}<div className="story-art" aria-hidden="true">\n {12}<img\n[^<>]*alt=""[^<>]*\/>\n {10}<\/div>\n/;
-const opStill = '        still={{ ...posterImage("/poster-card-16.jpeg"), width: 1672, height: 941 }}\n';
-const buildMark = /\n +data-build=(?:"gold"|\{i === riderTab \? "ice" : undefined\})(?=\n)/g;
-assert.equal(home.split(storyArt).length, 2, "01's picture, once");
-assert.equal(home.split(opStill).length, 2, "the OP's still, once");
-const wall = home.match(stageFront);
-assert.ok(wall, "one front");
-const homeBeforeWall = home
-  .replace(stageFront, `${wall[1].replace(/^ {2}/gm, "")}\n`)
-  .replace(storyArt, "")
-  .replace(opStill, "");
-assert.equal(homeBeforeWall.match(buildMark)?.length, 2, "the shown rider and the finale");
-const homeView = `${homeBeforeWall.replace(buildMark, "")}\n${read("src/components/world/world-columns-data.ts")}`;
+const homeView = `${home}\n${read("src/components/world/world-columns-data.ts")}`;
 const annex = read("src/components/world/world-annex.tsx") + read("src/components/world/world-annex-sections.tsx");
 const data = read("src/components/world/world-annex-data.ts");
 const route = read("src/routes/world.tsx");
@@ -197,7 +180,7 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   // The finale retains the old wide image slot even where the first
   // framed poster is smaller. Pin exactly this delivery-only argument,
   // then compare the markup and copy against both unchanged fingerprints.
-  const finaleDelivery = "{...posterImage(WORLD_ENTER_ASSETS[0], WORLD_FINALE_SIZES)}";
+  const finaleDelivery = "{...posterImage(WORLD_ENTER_ASSETS[0], WORLD_BACKDROP_SIZES)}";
   assert.equal(homeView.split(finaleDelivery).length, 2, "one finale slot");
   assert.ok(homeView.includes('className="finale-backdrop" aria-hidden="true">\n            <img\n              ' + finaleDelivery));
   // The redesigned World adds direct cast links after the story heading and
@@ -335,7 +318,7 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   assert.match(home, /<\/section>\s*<\/section>\s*<section className="riders-section"/);
   assert.match(home, /<\/section>\s*<WorldAnnexRiders \/>\s*<section className="records-section"/);
   assert.match(
-    homeView.replace(endingTheme, ""),
+    home.replace(endingTheme, ""),
     /<\/section>\s*<\/section>\s*<WorldAnnexRecords \/>\s*<section className="finale-section"/,
   );
 });

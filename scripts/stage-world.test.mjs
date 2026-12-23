@@ -48,11 +48,10 @@ test("the stage sheet loads on /world only, before Mirage", async () => {
     "worldMirageCssUrl",
     "artworkStageCssUrl",
     "worldArtworkStageCssUrl",
-    "worldWallCssUrl",
   ]);
   assert.equal(
     links.lastIndexOf('rel: "stylesheet"'),
-    links.lastIndexOf('{ rel: "stylesheet", href: worldWallCssUrl }') + 2,
+    links.lastIndexOf('{ rel: "stylesheet", href: worldArtworkStageCssUrl }') + 2,
   );
   for (const path of ["src/lib/world-head.ts", "src/routes/__root.tsx"]) {
     assert.doesNotMatch(await read(path), /styles-stage-world/, path);

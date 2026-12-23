@@ -24,7 +24,6 @@ import { revealLabel } from "./reveal-label";
 import { DOG_ARTWORK, OtherArtworkCard, OTHER_ARTWORK } from "./other-artwork-card";
 import { MirageTicker } from "./mirage-ticker";
 import { useMirageBoot } from "./use-mirage-boot";
-import { useWorldAssembly } from "./use-world-assembly";
 import { RisingWorld } from "./rising-world";
 import { WorldAnnexRecords, WorldAnnexRiders } from "./world-annex-sections";
 import { createViewportResizeFilter } from "@/lib/viewport-resize";
@@ -1185,10 +1184,6 @@ export function WorldHome() {
 
   useEffect(() => mountFilmMotion(shellRef.current), []);
   useMirageBoot(shellRef);
-  const building = useWorldAssembly(shellRef, motionReduced);
-  useEffect(() => {
-    building.current?.setPaused(sideMenuOpen || pickupOpen || episodePickup !== null);
-  }, [building, sideMenuOpen, pickupOpen, episodePickup]);
   // A first rider or archive-tab choice paints its picture at once
   // (world-swap-warmups.ts). The return layout effect has set the shown rider.
   useEffect(
@@ -2296,49 +2291,47 @@ export function WorldHome() {
             </div>
           }
         >
-          <div className="world-stage-front">
-            <div className="world-stage-identity" data-film-reveal>
+          <div className="world-stage-identity" data-film-reveal>
+            <FilmTextScan />
+            <p className="anime-work-title">
+              <span>仮面ライダーサーガ 劇場版第二作</span>
+              <b>
+                <i className="mr-word" data-text="DECEPTION">
+                  DECEPTION
+                </i>{" "}
+                <i className="mr-word" data-text="WORLD">
+                  WORLD
+                </i>
+              </b>
+            </p>
+          </div>
+          <div className="world-stage-copy">
+            <p className="eyebrow">
+              <span>THE SECOND SAGA</span>
+              <i />
+            </p>
+            <h1
+              ref={openingFocusRef}
+              tabIndex={-1}
+              data-opening-handoff-focus-target
+              data-film-reveal
+            >
               <FilmTextScan />
-              <p className="anime-work-title">
-                <span>仮面ライダーサーガ 劇場版第二作</span>
-                <b>
-                  <i className="mr-word" data-text="DECEPTION">
-                    DECEPTION
-                  </i>{" "}
-                  <i className="mr-word" data-text="WORLD">
-                    WORLD
-                  </i>
-                </b>
-              </p>
-            </div>
-            <div className="world-stage-copy">
-              <p className="eyebrow">
-                <span>THE SECOND SAGA</span>
-                <i />
-              </p>
-              <h1
-                ref={openingFocusRef}
-                tabIndex={-1}
-                data-opening-handoff-focus-target
-                data-film-reveal
-              >
-                <FilmTextScan />
-                <span>世界は、</span>
-                <strong>
-                  <i className="mr-redact">欺瞞</i>でできている。
-                </strong>
-              </h1>
-              <div className="world-stage-actions">
-                <a className="primary-action dw-control-surface" href="#story">
-                  <span>ENTER THE WORLD</span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 12h13M13 6l6 6-6 6" />
-                  </svg>
-                </a>
-                <a className="text-action" href="#poster-stage">
-                  POSTER
-                </a>
-              </div>
+              <span>世界は、</span>
+              <strong>
+                <i className="mr-redact">欺瞞</i>でできている。
+              </strong>
+            </h1>
+            <div className="world-stage-actions">
+              <a className="primary-action dw-control-surface" href="#story">
+                <span>ENTER THE WORLD</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h13M13 6l6 6-6 6" />
+                </svg>
+              </a>
+              <a className="text-action" href="#poster-stage">
+                POSTER
+              </a>
             </div>
           </div>
           <div className="world-stage-context">
@@ -2358,7 +2351,6 @@ export function WorldHome() {
         theme="op"
         title="なとり「SPEED」"
         videoId="4Qh2xfLqa0g"
-        still={{ ...posterImage("/poster-card-16.jpeg"), width: 1672, height: 941 }}
       />
 
       <section className="story-section" id="story">
@@ -2367,19 +2359,6 @@ export function WorldHome() {
           <i className="film-boundary-line" aria-hidden="true" />
         </div>
         <div className="story-layout">
-          <div className="story-art" aria-hidden="true">
-            <img
-              src="/episode-03-deception-world.jpeg"
-              {...episodeThumbnail("/episode-03-deception-world.jpeg")}
-              sizes="(max-width: 559px) 76vw, (max-width: 899px) 100vw, 50vw"
-              alt=""
-              width={1086}
-              height={1448}
-              loading="lazy"
-              decoding="async"
-              data-build="violet"
-            />
-          </div>
           <div className="story-heading">
             <h2 data-film-reveal data-text-reveal="heading" aria-label={revealLabel(STORY_TITLE)}>
               <FilmTextScan />
@@ -2924,7 +2903,6 @@ export function WorldHome() {
                     onError={i === riderTab ? (event) => recoverRiderArt(event.currentTarget) : undefined}
                     alt={i === riderTab ? `仮面ライダー${r.ja}のビジュアル` : ""}
                     className={i === riderTab ? "is-on" : ""}
-                    data-build={i === riderTab ? "ice" : undefined}
                     style={{ objectPosition: r.pos }}
                     decoding="async"
                     loading={i === riderTab && previousRiderTab !== null ? "eager" : "lazy"}
@@ -3173,14 +3151,13 @@ export function WorldHome() {
         <div className="finale-sticky">
           <div className="finale-backdrop" aria-hidden="true">
             <img
-              {...posterImage(WORLD_ENTER_ASSETS[0], WORLD_FINALE_SIZES)}
+              {...posterImage(WORLD_ENTER_ASSETS[0], WORLD_BACKDROP_SIZES)}
               alt=""
               width={1024}
               height={1536}
               loading="lazy"
               decoding="async"
               fetchPriority="low"
-              data-build="gold"
             />
           </div>
           <div className="finale-content">
@@ -3429,7 +3406,7 @@ import { CastTurnEdges } from "@/components/turn-card/turn-edges";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { RingCopy } from "@/components/turn-card/ring-copy";
 import {
-  WORLD_FINALE_SIZES,
+  WORLD_BACKDROP_SIZES,
   episodeThumbnail,
   managerThumbnail,
   posterImage,

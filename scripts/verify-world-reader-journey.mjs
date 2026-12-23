@@ -109,12 +109,8 @@ try {
       const opening = await page.locator("#op h2").boundingBox();
       const player = await page.locator("#op .theme-video-play").boundingBox();
       assert.ok(
-        // 2026-12-23: the poster now fills the first screen down to its controls,
-        // so the opening follows it within the next half screen.
-        opening &&
-          opening.y >= geometry.controlsBottom &&
-          opening.y + opening.height <= height * 1.5,
-        "the opening theme title follows the poster controls within half a screen",
+        opening && opening.y >= geometry.controlsBottom && opening.y + opening.height <= height,
+        "the opening theme title is fully visible below the poster controls",
       );
       assert.ok(
         player &&
