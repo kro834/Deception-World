@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { keepReadContent } from "../src/lib/keep-read-content.js";
+import { keepReadContent, wasRead } from "../src/lib/keep-read-content.js";
 
 const CLOCK = { name: "document clock" };
 
@@ -17,6 +17,7 @@ function page({ paintedMs = 3000, reveals = true } = {}) {
       classList: { add: (name) => classes.add(name) },
       matches: (selector) => selector.split(", ").some((name) => classes.has(name.slice(1))),
       textContent: "",
+      children: [],
       querySelector: () => null,
       setAttribute: (name, value) => attributes.set(name, value),
       getBoundingClientRect: () => ({ width: height ? 300 : 0, top, bottom: top + height }),
@@ -47,6 +48,7 @@ function page({ paintedMs = 3000, reveals = true } = {}) {
   const observers = [];
   let timer;
   const main = {
+    children: Object.values(blocks),
     querySelectorAll: () => (reveals ? Object.values(blocks) : []),
     getAnimations: () => (assert.ok(reveals, "never listed on a page without reveals"), running),
   };
@@ -104,14 +106,30 @@ test("what a reader already has on screen is revealed before the page arms its a
   assert.ok(!p.blocks.closed.attributes.has("data-dg-seen"), "a closed part has no box");
 });
 
+test("what stood in the window is remembered, down to its parts, for the ring's chains", () => {
+  const p = page();
+  const caption = p.element("caption", 730);
+  const later = p.element("caption", 900);
+  p.blocks.tail.children = [caption, later];
+  p.blocks.below.children = [p.element("caption", 100)];
+  keepReadContent(p.doc);
+  assert.ok([p.blocks.title, p.blocks.tail, caption].every(wasRead));
+  assert.ok(![later, p.blocks.below, p.blocks.below.children[0], p.blocks.closed].some(wasRead));
+  const quick = page({ paintedMs: 100 });
+  keepReadContent(quick.doc);
+  assert.ok(!wasRead(quick.blocks.title), "a quick load keeps its chains");
+  const ring = readFileSync(new URL("../src/lib/ring-motion.js", import.meta.url), "utf8");
+  assert.match(ring, /const below = rect\.top > line && !wasRead\(part\.el\);/);
+});
+
 test("an entrance that arming starts on it is over before that frame", () => {
   const p = page();
   keepReadContent(p.doc);
   assert.deepEqual(
     p.observers[0].targets,
     [
-      [p.doc.documentElement, "data-dg-ready,data-motion-ready"],
-      [p.main, "data-dg-ready,data-motion-ready"],
+      [p.doc.documentElement, "data-dg-ready,data-motion-ready,data-rsn-arrive"],
+      [p.main, "data-dg-ready,data-motion-ready,data-rsn-arrive"],
     ],
   );
   const title = p.animation(p.blocks.title);

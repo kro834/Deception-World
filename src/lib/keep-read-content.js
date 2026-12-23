@@ -1,7 +1,7 @@
 // What the reader is already looking at does not arrive again.
 //
 // The server's page is complete and still. Its arrivals are armed at hydration
-// (html[data-dg-ready], a page's data-motion-ready), and each starts from
+// (html[data-dg-ready], a page's data-motion-ready or data-rsn-arrive), and each starts from
 // nothing. Right after the first paint that is the page's entrance. On a slow
 // line the page has been read for seconds by then, and its title, its first
 // lines and its picture vanished for 0.3-0.9 s and came back: the guided
@@ -17,8 +17,17 @@
 const LATE_MS = 400;
 const WATCH_MS = 4000;
 const REVEALS = ".dg-reveal, .rxs-reveal";
-const ARMED = ["data-dg-ready", "data-motion-ready"];
+const ARMED = ["data-dg-ready", "data-motion-ready", "data-rsn-arrive"];
 const PICTURE = "img, picture, video";
+
+/** @type {WeakSet<Element>} */
+const read = new WeakSet();
+
+/** Did this stand in the window when React took over a page already read? The
+ * ring's chains ask: a part the hand-over pushes below the fold for a moment
+ * is not one that has yet to arrive.
+ * @param {Element} element */
+export const wasRead = (element) => read.has(element);
 
 /** Would it take away what is on screen? A reveal block, or text or a picture
  * that starts fainter than it rests.
@@ -63,6 +72,15 @@ export function keepReadContent(doc = document) {
   // Here and below, read everything before writing: a write between two reads
   // would lay the whole page out again.
   const shown = [...reveals].filter(inWindow);
+  /** @param {Element} parent */
+  const remember = (parent) => {
+    for (const child of parent.children) {
+      if (!inWindow(child)) continue;
+      read.add(child);
+      remember(child);
+    }
+  };
+  remember(page);
   // Motion that already runs on the server's page is not an arrival.
   const before = new Set(page.getAnimations({ subtree: true }));
   for (const element of shown) {
