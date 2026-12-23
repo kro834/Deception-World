@@ -2405,6 +2405,11 @@ html[data-family="library"] body
     position: sticky !important;
     top: calc(var(--sh-bar-h, 76px) + env(safe-area-inset-top, 0px)) !important;
   }
+
+  /* A link to the field shows the first screen, not the end of its column. */
+  .library-page:not(#w#w#w#w#w#w) #library-search {
+    scroll-margin-top: 100vh !important;
+  }
 }
 
 /* ---------------------------------------------------- pictures and names */
@@ -3708,147 +3713,6 @@ html[data-family="library"] body
   }
 }
 
-/* ------------------------------------------------ hover, focus, fallbacks */
-
-@media (hover: hover) {
-  .library-page:not(#w#w#w#w#w#w)
-    :is(
-      .library-archive-links a,
-      .library-result-links a,
-      .library-shelf-overview a,
-      .library-fulltext-inline,
-      .library-active-filters button,
-      .library-start-reading a,
-      .library-continue-actions a:not(.library-primary-link),
-      .library-shelf-tools button,
-      .library-text-button,
-      .library-search-chips a,
-      .library-rows button,
-      .library-data-controls button,
-      .library-clear-confirmation button,
-      .library-empty button,
-      .inquiry-guide-jump,
-      .inquiry-source-link,
-      .library-footer > a
-    ):hover,
-  .search-page:not(#w#w#w#w#w#w)
-    :is(
-      .search-library-door,
-      .search-suggestions > button,
-      .search-recent-term > button:first-child,
-      .search-active-filter button,
-      .search-section-nav a,
-      .search-empty button
-    ):hover {
-    text-decoration-color: currentcolor !important;
-  }
-
-  .search-page:not(#w#w#w#w#w#w) .search-ring button:not([aria-pressed="true"]):hover {
-    color: var(--rp-text) !important;
-  }
-
-  /* The picture grows a little inside its frame; the record stays in its row. */
-  :is(.library-page, .search-page):not(#w#w#w#w#w#w)
-    :is(.library-card, .inquiry-choice, .search-result-card):hover {
-    transform: none !important;
-    translate: none !important;
-  }
-
-  .search-page:not(#w#w#w#w#w#w)
-    :is(
-      .search-result-card:hover .search-result-title :is(span, .name-word),
-      .search-more-option:hover > .search-more-peek + span,
-      .search-map-door:hover > a
-    ) {
-    text-decoration: underline 1px !important;
-    text-underline-offset: 0.3em !important;
-  }
-
-  .library-page:not(#w#w#w#w#w#w)
-    :is(.library-facets, .library-card-actions)
-    button:not([aria-pressed="true"]):hover {
-    color: var(--rp-text) !important;
-  }
-
-  .library-page:not(#w#w#w#w#w#w) .library-card:has(> :is(.library-card-picture, h3):hover) h3 a,
-  .library-page:not(#w#w#w#w#w#w) .library-rows a:hover > span:last-child,
-  .library-page:not(#w#w#w#w#w#w) .inquiry-choice:hover > .inquiry-choice-title {
-    text-decoration: underline 1px !important;
-    text-underline-offset: 0.3em !important;
-  }
-}
-
-:is(.library-page, .search-page):not(#w#w#w#w#w#w)
-  :is(main, footer)
-  :is(a, button):not(.ring-cast-node):focus-visible {
-  outline: 3px solid var(--rp-text) !important;
-  outline-offset: -1px !important;
-}
-
-.library-page:not(#w#w#w#w#w#w) .library-browse-submit:focus-visible,
-.search-page:not(#w#w#w#w#w#w) .search-submit:focus-visible {
-  outline-color: var(--rp-ink) !important;
-  outline-offset: -5px !important;
-}
-
-.library-page:not(#w#w#w#w#w#w) .library-card:focus-visible {
-  outline: 3px solid var(--rp-text) !important;
-  outline-offset: 2px !important;
-}
-
-/* The ring stands on the picture, inside its edge. */
-.library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible {
-  outline-color: transparent !important;
-}
-
-.library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible::after {
-  content: "" !important;
-  position: absolute !important;
-  inset: 3px !important;
-  border: 3px solid var(--rp-text) !important;
-  box-shadow:
-    0 0 0 1px var(--rp-ink),
-    inset 0 0 0 1px var(--rp-ink) !important;
-  pointer-events: none !important;
-}
-
-:is(.library-page, .search-page):not(#w#w#w#w#w#w) :is(button, a):disabled {
-  cursor: default !important;
-}
-
-@media (forced-colors: active) {
-  .search-page:not(#w#w#w#w#w#w) .search-ring button[aria-pressed="true"],
-  .library-page:not(#w#w#w#w#w#w)
-    :is(.library-facets, .library-card-actions)
-    button[aria-pressed="true"],
-  .search-page:not(#w#w#w#w#w#w) mark {
-    forced-color-adjust: none !important;
-    background: Highlight !important;
-    color: HighlightText !important;
-    box-shadow: none !important;
-  }
-
-  .search-page:not(#w#w#w#w#w#w) .search-ring button[aria-pressed="true"],
-  .library-page:not(#w#w#w#w#w#w) .library-facets button[aria-pressed="true"] {
-    border: 2px solid Highlight !important;
-    padding-inline: 6px !important;
-  }
-
-  .library-page:not(#w#w#w#w#w#w) .inquiry-choice[aria-pressed="true"] {
-    outline: 2px solid Highlight !important;
-    outline-offset: -2px !important;
-  }
-
-  .library-page:not(#w#w#w#w#w#w) .library-query-row,
-  .search-page:not(#w#w#w#w#w#w) .search-input-row {
-    background: Field !important;
-  }
-
-  .library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible::after {
-    border-color: Highlight !important;
-  }
-}
-
 /* ------------------------------------------------------------- /search */
 
 /* The desk: the question, the field, the kinds. It has no frame. */
@@ -4811,5 +4675,150 @@ html[data-family="library"] body
 
   .search-page:not(#w#w#w#w#w#w) #search-title {
     font-size: 64px !important;
+  }
+}
+
+/* ------------------------------------------------ hover, focus, fallbacks */
+
+@media (hover: hover) {
+  .library-page:not(#w#w#w#w#w#w)
+    :is(
+      .library-archive-links a,
+      .library-result-links a,
+      .library-shelf-overview a,
+      .library-fulltext-inline,
+      .library-active-filters button,
+      .library-start-reading a,
+      .library-continue-actions a:not(.library-primary-link),
+      .library-shelf-tools button,
+      .library-text-button,
+      .library-search-chips a,
+      .library-rows button,
+      .library-data-controls button,
+      .library-clear-confirmation button,
+      .library-empty button,
+      .inquiry-guide-jump,
+      .inquiry-source-link,
+      .library-footer > a
+    ):hover,
+  .search-page:not(#w#w#w#w#w#w)
+    :is(
+      .search-library-door,
+      .search-suggestions > button,
+      .search-recent-term > button:first-child,
+      .search-active-filter button,
+      .search-section-nav a,
+      .search-empty button
+    ):hover {
+    text-decoration-color: currentcolor !important;
+  }
+
+  .search-page:not(#w#w#w#w#w#w) .search-ring button:not([aria-pressed="true"]):hover {
+    color: var(--rp-text) !important;
+  }
+
+  /* The picture grows a little inside its frame; the record stays in its row. */
+  :is(.library-page, .search-page):not(#w#w#w#w#w#w)
+    :is(.library-card, .inquiry-choice, .search-result-card):hover {
+    transform: none !important;
+    translate: none !important;
+  }
+
+  .search-page:not(#w#w#w#w#w#w)
+    :is(
+      .search-result-card:hover .search-result-title :is(span, .name-word),
+      .search-more-option:hover > .search-more-peek + span,
+      .search-map-door:hover > a
+    ) {
+    text-decoration: underline 1px !important;
+    text-underline-offset: 0.3em !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w)
+    :is(.library-facets, .library-card-actions)
+    button:not([aria-pressed="true"]):hover {
+    color: var(--rp-text) !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-card:has(> :is(.library-card-picture, h3):hover) h3 a,
+  .library-page:not(#w#w#w#w#w#w) .library-rows a:hover > span:last-child,
+  .library-page:not(#w#w#w#w#w#w) .inquiry-choice:hover > .inquiry-choice-title {
+    text-decoration: underline 1px !important;
+    text-underline-offset: 0.3em !important;
+  }
+}
+
+:is(.library-page, .search-page):not(#w#w#w#w#w#w)
+  :is(main, footer)
+  :is(a, button):not(.ring-cast-node):focus-visible {
+  outline: 3px solid var(--rp-text) !important;
+  outline-offset: -1px !important;
+}
+
+.library-page:not(#w#w#w#w#w#w) .library-browse-submit:focus-visible,
+.search-page:not(#w#w#w#w#w#w) .search-submit:focus-visible {
+  outline-color: var(--rp-ink) !important;
+  outline-offset: -5px !important;
+}
+
+.library-page:not(#w#w#w#w#w#w) .library-card:focus-visible {
+  outline: 3px solid var(--rp-text) !important;
+  outline-offset: 2px !important;
+}
+
+/* The ring stands on the picture, inside its edge. */
+.library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible {
+  outline-color: transparent !important;
+}
+
+.library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 3px !important;
+  border: 3px solid var(--rp-text) !important;
+  box-shadow:
+    0 0 0 1px var(--rp-ink),
+    inset 0 0 0 1px var(--rp-ink) !important;
+  pointer-events: none !important;
+}
+
+:is(.library-page, .search-page):not(#w#w#w#w#w#w) :is(button, a):disabled {
+  cursor: default !important;
+}
+
+@media (forced-colors: active) {
+  .search-page:not(#w#w#w#w#w#w) .search-ring button[aria-pressed="true"],
+  .library-page:not(#w#w#w#w#w#w)
+    :is(.library-facets, .library-card-actions)
+    button[aria-pressed="true"],
+  .search-page:not(#w#w#w#w#w#w) mark {
+    forced-color-adjust: none !important;
+    background: Highlight !important;
+    color: HighlightText !important;
+    box-shadow: none !important;
+  }
+
+  .search-page:not(#w#w#w#w#w#w) .search-ring button[aria-pressed="true"],
+  .library-page:not(#w#w#w#w#w#w) .library-facets button[aria-pressed="true"] {
+    border: 2px solid Highlight !important;
+    padding-inline: 6px !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-card-actions button {
+    margin-top: 0 !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .inquiry-choice[aria-pressed="true"] {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-query-row,
+  .search-page:not(#w#w#w#w#w#w) .search-input-row {
+    background: Field !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible::after {
+    border-color: Highlight !important;
   }
 }
