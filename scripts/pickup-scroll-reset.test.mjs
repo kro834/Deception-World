@@ -82,12 +82,21 @@ test("closing a record after the tablet was turned returns its opener to its pla
   back();
   assert.deepEqual(page.moved, [2000 - 716], "a shorter window shows the whole control");
   assert.doesNotThrow(keepOpenerPlace(null));
+
+  top = 645;
+  back = keepOpenerPlace(opener);
+  turn(768, 1024);
+  top = 472;
+  page.moved.length = 0;
+  back(false);
+  assert.deepEqual(page.moved, [], "Back and Forward keep the place they lead to");
 });
 
 test("the pickups that open from a control keep its place", () => {
   const stage = read("../src/components/final-stage/final-stage.tsx");
   for (const source of [forms, stage]) {
     assert.match(source, /returnToPlace\.current \?\?= keepOpenerPlace\(opener\.current\);\s*try \{\s*dialog\.showModal\(\)/);
+    assert.match(source, /useDialogHistoryDismiss\(dlg, \(\) => \{\s*pointerOpened\.current = true;\s*returnToPlace\.current\?\.\(false\);/);
     assert.match(source, /const resetScroll = \(\) => \{\s*returnToPlace\.current\?\.\(\);/);
   }
 });

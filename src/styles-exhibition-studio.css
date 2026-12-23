@@ -477,6 +477,32 @@ html[data-family="gallery"]
   animation: exhibition-studio-note 200ms 400ms both;
 }
 
+.exhibition-studio-tools:has(> .is-unavailable) {
+  position: relative;
+
+  > :not(.is-unavailable) {
+    visibility: hidden;
+  }
+}
+
+.exhibition-studio-tools > .exhibition-studio-notice.is-unavailable,
+html[data-family="gallery"]
+  .exhibition-room.exhibition-room-curated
+  .exhibition-studio-notice.is-unavailable {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+
+  button {
+    flex: none;
+    margin: 0;
+  }
+}
+
 @keyframes exhibition-studio-note {
   from {
     opacity: 0;

@@ -186,7 +186,7 @@ function RiderPickup({
   const opener = useRef<HTMLButtonElement>(null);
   const pointerOpened = useRef(false);
   const cancelScrollReset = useRef<(() => void) | null>(null);
-  const returnToPlace = useRef<(() => void) | null>(null);
+  const returnToPlace = useRef<ReturnType<typeof keepOpenerPlace> | null>(null);
   const dialogId = `${id}-pickup`;
   const resetScroll = () => {
     returnToPlace.current?.();
@@ -231,6 +231,8 @@ function RiderPickup({
   useEffect(() => () => cancelScrollReset.current?.(), []);
   useDialogHistoryDismiss(dlg, () => {
     pointerOpened.current = true;
+    returnToPlace.current?.(false);
+    returnToPlace.current = null;
     close();
   });
   return (

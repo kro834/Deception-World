@@ -139,7 +139,7 @@ export function FormPickup({
   const opener = useRef<HTMLButtonElement>(null);
   const pointerOpened = useRef(false);
   const cancelScrollReset = useRef<(() => void) | null>(null);
-  const returnToPlace = useRef<(() => void) | null>(null);
+  const returnToPlace = useRef<ReturnType<typeof keepOpenerPlace> | null>(null);
   const gateTimer = useRef<number | null>(null);
   const gatePending = useRef(false);
   const gateSource = useRef<"keyboard" | "pointer">("pointer");
@@ -286,6 +286,8 @@ export function FormPickup({
   const stats = rider.stats ?? [];
   useDialogHistoryDismiss(dlg, () => {
     pointerOpened.current = true;
+    returnToPlace.current?.(false);
+    returnToPlace.current = null;
     close();
   });
   const abilities = rider.abilities ?? [];
