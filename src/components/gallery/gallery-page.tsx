@@ -25,9 +25,8 @@ import {
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import type { GalleryDensity } from "./gallery-display-preferences";
 import { PagePeak } from "@/components/peak/page-peak";
-import { galleryPlate, galleryPlateStyle } from "@/lib/gallery-plates";
+import { galleryPlateStyle } from "@/lib/gallery-plates";
 import { pageGround } from "@/lib/page-grounds";
-import { wordsOn } from "@/lib/plate";
 import { createGalleryHanger, GALLERY_PEAK, galleryHangAlone, galleryHangGaps } from "./gallery-hang";
 import { useGalleryTitleRoom } from "./use-gallery-title-room";
 import { useGallerySelectionMotion } from "./gallery-selection-motion";
@@ -164,12 +163,6 @@ const galleryLoginHref = `/login?${new URLSearchParams({ returnTo: "/gallery#gal
 const subscribeToHydration = () => () => {};
 const isClientSnapshot = () => true;
 const isServerSnapshot = () => false;
-
-/** Words on the ground a print ends in at its foot. */
-function footStyle(work: { id: string; width: number; height: number }) {
-  const { ground, ink } = wordsOn(galleryPlate(work).edges.b);
-  return { "--foot-ground": ground, "--foot-ink": ink } as CSSProperties;
-}
 
 // A viewer navigation does not change the cards behind it. A single favorite
 // or title change should still update the affected card immediately.
@@ -2255,7 +2248,7 @@ export function GalleryPage() {
           <section
             className="gallery-account"
             aria-labelledby="gallery-account-title"
-            style={lastWork && footStyle(lastWork)}
+            style={lastWork && galleryPlateStyle(lastWork)}
           >
             <details className="gallery-community-disclosure" ref={communityPanelRef}>
               <summary id="gallery-account">

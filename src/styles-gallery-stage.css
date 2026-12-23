@@ -19,7 +19,9 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
   --gallery-gold: var(--paper);
   --gallery-ivory: var(--paper);
   --gallery-command-metal: var(--control);
-  --gutter: 58px;
+  /* The page's one left edge is the wall's. */
+  --edge: calc((100% - var(--gallery-wall-width)) / 2);
+  --gutter: var(--edge);
   /* The measure of the wall, and the window's width as a share of it. */
   --gallery-wall-width: min(92%, 1600px);
   --gallery-window: calc(100% / 0.92 + 1px);
@@ -315,6 +317,7 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     border-radius: 0;
   }
   & .discussion-page {
+    padding-inline: var(--edge);
     --disc-gold: var(--paper);
     --disc-line-gold: var(--rule);
     --disc-surface: var(--well);
@@ -369,7 +372,6 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     font-weight: 500;
   }
   & .gallery-favorite-toggle[aria-pressed="true"] { color: #111; background: var(--paper); border-radius: 50% !important; padding: 0; }
-  /* The wall ends on the ground its last print ends in, across the window. */
   & .gallery-collection { padding-bottom: 0; }
   & .gallery-account {
     position: relative;
@@ -380,15 +382,15 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     border-radius: 0 !important;
     background: none;
     box-shadow: none;
-    color: var(--foot-ink, var(--paper));
+    color: var(--paper);
   }
+  /* The after-light of the wall: the ground its last print ends in, a quarter
+     strong, going out into the page's own. (The page clips it at the window.) */
   & .gallery-account::before {
     position: absolute;
     z-index: -1;
-    inset: 0;
-    background: var(--foot-ground, #242426);
-    box-shadow: 0 0 0 100vmax var(--foot-ground, #242426);
-    clip-path: inset(0 -100vmax);
+    inset: 0 -100vmax;
+    background: linear-gradient(color-mix(in srgb, var(--pl-b, var(--ground)) 26%, var(--ground)), var(--ground));
     content: "";
   }
   & .gallery-account .gallery-community-disclosure {
@@ -400,7 +402,7 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
   & .gallery-community-disclosure > summary,
   & .gallery-community-disclosure > summary :is(h3, span),
   & .gallery-account > .gallery-personal-message {
-    color: var(--foot-ink, var(--paper));
+    color: var(--paper);
   }
   & .gallery-community-disclosure > summary h3 { border-color: currentColor; }
   /* Opened, the forms keep the page's own ground, for which they are drawn. */
@@ -413,7 +415,7 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
   & .gallery-footer {
     width: 100%;
     flex-wrap: wrap;
-    padding: 40px var(--gutter) max(40px, env(safe-area-inset-bottom));
+    padding: 40px var(--edge) max(40px, env(safe-area-inset-bottom));
     border: 0;
     background: var(--pk-end, #05080f);
   }
@@ -466,6 +468,7 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
   }
   @media (max-width: 700px) {
     --gutter: 16px;
+    & .gallery-brand span { display: none; }
     --gallery-wall-width: calc(100% - 24px);
     --gallery-window: calc(100% + 25px);
     /* Two lines, broken where the title breaks. */
