@@ -48,7 +48,7 @@ function downloadExport(saved: LibrarySaved) {
 
 const PLACES_KEY = "dw-library-places";
 type Place = { top: number; height: number };
-/** Where this shelf stood in the window when the page was left, by history entry. */
+/** Where this shelf stood in the window at the last press, by history entry. */
 function readPlaces(): Partial<Record<string, Place>> {
   try {
     return JSON.parse(window.sessionStorage.getItem(PLACES_KEY) || "{}") ?? {};
@@ -57,38 +57,44 @@ function readPlaces(): Partial<Record<string, Place>> {
   }
 }
 
-/** The record just read makes this shelf taller, and Back puts back an offset
+/** The record just opened makes this shelf taller, and Back puts back an offset
  * from before that: whoever read below the shelf finds the cards where they
- * were. Once, before the page is painted, and only if the offset did return. */
+ * were. Once, in the frame in which the offset returns. */
 function useKeptPlace(shelf: RefObject<HTMLElement | null>) {
-  const entry = useRef<string | undefined>(undefined);
-  useLayoutEffect(() => {
-    // A filter writes a new entry while the page stays; on leaving, the address is the next page's.
-    if (typeof window !== "undefined" && window.location.pathname === "/library")
-      entry.current = window.history.state?.__TSR_key;
-  });
   useLayoutEffect(() => {
     const element = shelf.current;
     if (!element || typeof window === "undefined") return;
-    const left = readPlaces()[entry.current ?? ""];
-    const below = left && left.height > 0 && left.top + left.height <= 0;
-    const frame = window.requestAnimationFrame(() => {
+    const entry = () => String(window.history.state?.__TSR_key ?? "");
+    // Before the press does anything: opening a record scrolls and records at once.
+    const keep = () => {
       const { top, height } = element.getBoundingClientRect();
-      if (below && Math.abs(top - left.top) < 2)
-        window.scrollBy({ top: height - left.height, behavior: "instant" });
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      const { top, height } = element.getBoundingClientRect();
-      if (!entry.current) return;
       try {
         window.sessionStorage.setItem(
           PLACES_KEY,
-          JSON.stringify({ ...readPlaces(), [entry.current]: { top, height } }),
+          JSON.stringify({ ...readPlaces(), [entry()]: { top, height } }),
         );
       } catch {
         // Without storage Back keeps the plain offset.
       }
+    };
+    const left = readPlaces()[entry()];
+    const settle = () => {
+      const { top, height } = element.getBoundingClientRect();
+      if (!left || Math.abs(top - left.top) >= 2) return;
+      stop();
+      window.scrollBy({ top: height - left.height, behavior: "instant" });
+    };
+    const stop = () => window.removeEventListener("scroll", settle);
+    document.addEventListener("click", keep, true);
+    let waited = 0;
+    if (left && left.height > 0 && left.top + left.height <= 0) {
+      window.addEventListener("scroll", settle, { passive: true });
+      waited = window.setTimeout(stop, 2000);
+    }
+    return () => {
+      document.removeEventListener("click", keep, true);
+      window.clearTimeout(waited);
+      stop();
     };
   }, [shelf]);
 }
