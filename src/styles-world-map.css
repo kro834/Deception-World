@@ -139,11 +139,9 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   outline-offset: 2px;
 }
 
-/* Inside a pane that scrolls or clips, the ring stands inside its row. */
-.wm-page
-  :is(.wm-chrono-presets, .wm-filters, .wm-detail li, .wm-index-grid, .wm-timeline, .wm-view-controls, .wm-door)
-  :is(a, button):focus-visible,
-.wm-page .wm-door:focus-visible {
+/* The door is as wide as the window and a number's square starts left of its
+   column: their ring stands inside. */
+.wm-page :is(.wm-door, .wm-links[data-scenes] li > button):focus-visible {
   outline-offset: -3px;
 }
 
@@ -1970,6 +1968,8 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 
   .wm-workspace[data-view="map"] .wm-connections {
+    margin-inline: -8px;
+    padding-inline: 8px;
     overflow: hidden auto;
     scrollbar-width: thin;
     scrollbar-color: rgb(243 248 255 / 30%) transparent;
@@ -2374,7 +2374,8 @@ html body .wm-page .wm-node[data-press][data-press] {
 }
 
 @media (forced-colors: active) {
-  .wm-node-art {
+  /* The centre keeps its picture; the small discs keep their kind's mark. */
+  .wm-node:not(.is-selected) > .wm-node-art {
     display: none;
   }
 
@@ -2385,6 +2386,16 @@ html body .wm-page .wm-node[data-press][data-press] {
   .wm-page :is(.wm-display-mode, .wm-filters, .wm-chrono-presets, .wm-neighbor-pages, .wm-view-controls) > button,
   .wm-page .wm-source {
     border: 1px solid ButtonBorder;
+  }
+
+  .wm-page .wm-source.pk-text {
+    padding-inline: 12px;
+  }
+
+  @media (min-width: 651px) {
+    .wm-page :is(.wm-display-mode, .wm-filters, .wm-chrono-presets, .wm-view-controls) > button {
+      padding-inline: 8px;
+    }
   }
 
   :is(.wm-filters > button, .wm-links-relation, .wm-eyebrow, .wm-index-group-head)::before,
