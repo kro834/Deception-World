@@ -76,19 +76,118 @@
   }
 }
 
-/* The five links stand in their own row and the picture begins under it, so
-   nothing stands on it. The saga's begins at its top: the heads are whole. */
+/* One header: the archive's name and links are the second line of the page's own
+   bar, with nothing between them, and the picture begins right under it and runs
+   to the edges of the window. Nothing stands on it. */
+html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) {
+  --as-g: clamp(12px, 1.7vw, 24px);
+  padding-top: 0 !important;
+  padding-inline: var(--as-g) !important;
+}
+
+html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-hero {
+  margin-inline: calc(-1 * var(--as-g)) !important;
+}
+
 @media (min-width: 901px) {
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .hero-topline {
+    height: 64px !important;
+    padding-block: 8px !important;
+    box-sizing: border-box !important;
+  }
+
   html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .hero-grid > .cover-gallery-solo-v14 {
-    top: 85px !important;
-    height: calc(100% - 85px) !important;
+    top: 64px !important;
+    right: 0 !important;
+    height: calc(100% - 64px) !important;
   }
 
   html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .cover-gallery-solo-v14 .solo-cover-v14 {
     height: 100% !important;
   }
 
+  /* The saga's five begin at the picture's top: their heads are whole. */
   html[data-embedded-archive][data-archive-kind="saga"] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .cover-gallery-solo-v14 .solo-cover-v14 img {
     object-position: 50% 0 !important;
+  }
+}
+
+@media (min-width: 901px) and (min-height: 620px) {
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-hero {
+    min-height: 74vh !important;
+    min-height: 74svh !important;
+  }
+}
+
+/* One column: the opening picture from edge to edge, its title under it, then the
+   selected form's picture, and only then the list with the selected form's three
+   small lines (on phones the list also opens as a sheet from the dock). */
+@media (max-width: 900px) {
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-workspace > .section:not([id$="form-selector"]) {
+    order: -1;
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-hero {
+    gap: 0 !important;
+    padding: 0 var(--as-g) 10px !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .hero-topline {
+    gap: 0 !important;
+    padding: 0 !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-hero > .hero-grid {
+    margin-top: 0 !important;
+    padding: 0 !important;
+    row-gap: 0 !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .hero-grid > .cover-gallery-solo-v14 {
+    grid-row: 1 !important;
+    width: min(100% + 2 * var(--as-g), (100vh - 64px) * 0.8) !important;
+    max-width: none !important;
+    margin-inline: calc(-1 * var(--as-g)) !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .cover-gallery-solo-v14 .solo-cover-v14 {
+    width: 100% !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .cover-gallery-solo-v14 .solo-cover-frame-v14 {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .cover-gallery-solo-v14 :is(.solo-cover-vignette-v14, .solo-cover-corners-v14) {
+    display: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .hero-grid :is(.hero-eyebrow, [id$="archive-title"]) {
+    justify-self: start !important;
+    padding: 16px 4px 0 !important;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .hero-grid .hero-lead {
+    margin-top: 10px !important;
+  }
+}
+
+@media (max-width: 620px) and (orientation: portrait) {
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .cover-gallery-solo-v14 :is(.solo-cover-v14, .solo-cover-frame-v14) {
+    height: auto !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .hero-grid > .cover-gallery-solo-v14 {
+    height: auto !important;
+    width: calc(100% + 2 * var(--as-g)) !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .cover-gallery-solo-v14 .solo-cover-frame-v14 {
+    aspect-ratio: 1 !important;
   }
 }
