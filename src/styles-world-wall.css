@@ -396,9 +396,11 @@ img[data-build][data-building] {
   object-fit: contain;
 }
 
-.mirage-edition:is(*, #w#w#w#w#w#w) > #op .theme-video-play > span {
+.mirage-edition:is(*, #w#w#w#w#w#w) > #op .theme-video-play > :is(span, b) {
   position: relative;
   z-index: 2;
+  font-weight: inherit;
+  text-shadow: 0 1px 6px #000;
 }
 
 @media (min-width: 1000px) {

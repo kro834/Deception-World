@@ -146,7 +146,7 @@ export function ThemeVideo({ theme, title, videoId, still }: ThemeVideoProps) {
           >
             {still && <img {...still} alt="" loading="lazy" decoding="async" data-build="ice" />}
             <span aria-hidden="true">▶</span>
-            OPを再生
+            {still ? <b>OPを再生</b> : "OPを再生"}
           </summary>
         </details>
       ) : playOpening || nearby ? (
