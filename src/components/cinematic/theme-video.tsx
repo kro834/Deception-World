@@ -4,6 +4,8 @@ type ThemeVideoProps = {
   theme: "op" | "ed";
   title: string;
   videoId: string;
+  /** The owner's picture under the opening's play button. */
+  still?: { src?: string; srcSet?: string; sizes?: string; width: number; height: number };
 };
 
 // A route restored through history can have the right fragment without a
@@ -16,7 +18,7 @@ function isVideoDestination(target: HTMLElement) {
   }
 }
 
-export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
+export function ThemeVideo({ theme, title, videoId, still }: ThemeVideoProps) {
   const label = theme === "op" ? "オープニング" : "エンディング";
   const youtubeHost = theme === "ed" ? "www.youtube.com" : "www.youtube-nocookie.com";
   const section = useRef<HTMLElement>(null);
@@ -142,6 +144,7 @@ export function ThemeVideo({ theme, title, videoId }: ThemeVideoProps) {
               setPlaying(videoId);
             }}
           >
+            {still && <img {...still} alt="" loading="lazy" decoding="async" data-build="ice" />}
             <span aria-hidden="true">▶</span>
             OPを再生
           </summary>

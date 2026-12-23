@@ -1,0 +1,890 @@
+/* THE WALL (owner, 2026-12-23): /world as pictures edge to edge that build
+   while the reader scrolls. The last sheet of the route. The page's light
+   layer (src/lib/world-assembly.ts) lies at z 1 of the shell: a section that
+   builds forms no stacking context, and its words and controls stand at z 2.
+   #w names nothing: it only outranks the older sheets, whose own rules carry
+   up to five such ids. */
+
+html[data-family="world"]:root {
+  --wall-bar: var(--film-topbar-height, calc(64px + env(safe-area-inset-top, 0px)));
+  --wall-gutter: clamp(16px, 4.6vw, 72px);
+  --wall-ground: #05080f;
+  --wall-gap: 2px;
+}
+
+@media (min-width: 761px) {
+  html[data-family="world"]:root {
+    --wall-bar: var(--film-topbar-height, 76px);
+  }
+}
+
+/* ------------------------------------------------- the layer that builds */
+
+.world-assembly,
+.world-assembly-ruler {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.world-assembly-ruler {
+  width: 0;
+  height: 100svh;
+}
+
+.world-assembly-ruler > div {
+  height: 100lvh;
+}
+
+img[data-build][data-building] {
+  opacity: 0 !important;
+}
+
+@media print, (forced-colors: active) {
+  .world-assembly {
+    display: none;
+  }
+
+  img[data-build][data-building] {
+    opacity: 1 !important;
+  }
+}
+
+/* ------------------------------------------------------------ first screen */
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
+  padding: var(--wall-bar) 0 0;
+  overflow: clip;
+  background: var(--wall-ground);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage.world-poster-stage {
+  --wall-controls: 52px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w)
+  > #top
+  :is(.artwork-stage__information, .artwork-stage__visual) {
+  display: contents;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage__aperture {
+  order: 1;
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: 150vw;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top :is(.world-poster-media, .world-stage-media) {
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w)
+  > #top
+  :is(.world-poster-media, .world-stage-media, .artwork-stage__aperture)::before,
+.mirage-edition:is(*, #w#w#w#w#w#w)
+  > #top
+  :is(.world-poster-media, .world-stage-media, .artwork-stage__aperture)::after {
+  content: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-image {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  object-fit: contain;
+  object-position: 50% 0;
+}
+
+/* A level print stands whole over the headline on an upright window. */
+@media (orientation: portrait) {
+  .mirage-edition:is(*, #w#w#w#w#w#w)
+    > #top
+    .artwork-stage[data-format="landscape"]
+    .world-stage-image {
+    object-position: 50% 19%;
+  }
+}
+
+/* The headline, the title and the way in lie on the print's foot. They are held
+   at the window's foot and come to rest under the print as the page moves. */
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-controls {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-front {
+  order: 2;
+  position: sticky;
+  z-index: 3;
+  bottom: var(--wall-controls);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  margin: -60px 0 0;
+  padding: 10px var(--wall-gutter) 12px;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-front::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -96px 0 0;
+  pointer-events: none;
+  background: linear-gradient(
+    transparent,
+    rgb(5 8 15 / 58%) 84px,
+    rgb(5 8 15 / 90%) 40%,
+    var(--wall-ground) 72%
+  );
+}
+
+/* POSTER: the print stands clear, the words wait under it. */
+.mirage-edition:is(*, #w#w#w#w#w#w)
+  > #top
+  .artwork-stage:has(#poster-stage:target)
+  :is(.world-stage-front, .artwork-stage__controls) {
+  position: relative;
+  bottom: auto;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w)
+  > #top
+  .artwork-stage:has(#poster-stage:target)
+  .world-stage-front {
+  margin-top: 0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-copy {
+  display: contents;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-copy h1 {
+  order: 1;
+  margin: 0;
+  font-size: clamp(27px, 9.6vw, 88px);
+  line-height: 1.24;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-identity {
+  order: 2;
+  margin: 10px 0 12px;
+  padding: 0;
+  background: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-identity .anime-work-title > b {
+  margin-top: 1px;
+  font-size: clamp(22px, 6vw, 52px);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-actions {
+  order: 3;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: auto;
+  margin: 0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage__controls {
+  order: 3;
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: var(--wall-controls);
+  margin: 0;
+  padding: 0 calc(var(--wall-gutter) - 8px);
+  border: 0;
+  border-radius: 0;
+  background: var(--wall-ground);
+  box-shadow: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-context {
+  order: 4;
+  align-self: flex-start;
+  margin: 0;
+  padding: 18px var(--wall-gutter) 30px;
+  border: 0;
+}
+
+@media (max-width: 374px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage__controls {
+    padding-inline: 2px;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-controls {
+    flex-wrap: nowrap;
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-actions > :is(a, button) {
+    padding-inline: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-control-cluster {
+    flex: none;
+    gap: 0;
+    width: auto;
+  }
+}
+
+/* Level windows: the print stands at the right at full height, the words and
+   the controls at the left, on one foot line. */
+@media (orientation: landscape) and (min-width: 700px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage.world-poster-stage {
+    --wall-stage: max(300px, calc(100svh - var(--wall-bar)));
+    justify-content: flex-end;
+    min-height: var(--wall-stage);
+    padding-block: 28px clamp(14px, 3.4svh, 34px);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage__aperture {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 62%;
+    height: var(--wall-stage);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-image {
+    object-position: 100% 0;
+  }
+
+  /* A wide print runs in under the headline: it fades there. An upright one
+     begins further right. */
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage__aperture::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0 68% 0 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, #0d101d 24%, rgb(13 16 29 / 72%) 64%, transparent);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-front {
+    position: relative;
+    bottom: auto;
+    width: 100%;
+    margin: 0;
+    padding-block: 0 18px;
+    pointer-events: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-front > * {
+    pointer-events: auto;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-front::before {
+    content: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-copy h1 {
+    order: 2;
+    font-size: clamp(30px, calc((93vw - (100svh - 76px) * 0.667) / 9.5), 108px);
+    text-shadow: 0 2px 22px rgb(5 8 15 / 80%);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-identity {
+    order: 1;
+    margin: 0 0 clamp(8px, 2.4svh, 26px);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-identity .anime-work-title > b {
+    font-size: clamp(20px, 3.1vw, 50px);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-actions {
+    margin-top: clamp(10px, 2.8svh, 30px);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-context {
+    order: 3;
+    align-self: flex-start;
+    width: auto;
+    padding-block: 0 clamp(10px, 2.6svh, 26px);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage__controls {
+    order: 4;
+    align-self: flex-start;
+    position: relative;
+    width: min(520px, 100% - 2 * var(--wall-gutter));
+    margin-inline: var(--wall-gutter);
+    padding: 0;
+    background: none;
+  }
+}
+
+/* ----------------------------------------------------------------- opening */
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #op.theme-video {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  background: #000;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #op.theme-video > header {
+  padding: 10px var(--wall-gutter);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #op :is(iframe, .theme-video-placeholder) {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #op .theme-video-play {
+  position: relative;
+  align-content: end;
+  justify-items: center;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  padding: 0 0 clamp(10px, 2.4vw, 40px);
+  box-sizing: border-box;
+  background: #000;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #op .theme-video-play > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #op .theme-video-play > span {
+  position: relative;
+  z-index: 2;
+}
+
+@media (min-width: 1000px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #op :is(iframe, .theme-video-placeholder) {
+    aspect-ratio: auto;
+    height: min(56.25vw, calc(100svh - var(--wall-bar) - 64px));
+  }
+}
+
+/* ------------------------------------------------------------------- story */
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story.story-section {
+  z-index: auto;
+  isolation: auto;
+  padding: 0;
+  background: linear-gradient(#05070f, #0b0a1d 1200px, #0a1024 60%, #070b18);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .story-layout {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  translate: none;
+  scale: none;
+  animation: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .story-layout::before,
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .story-layout::after {
+  content: none;
+}
+
+.story-art {
+  aspect-ratio: 1086 / 1448;
+}
+
+.story-art > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .story-layout > .story-heading {
+  position: relative;
+  inset: auto;
+  z-index: 2;
+  margin: -136px 0 0;
+  padding: 0 var(--wall-gutter);
+  background: linear-gradient(transparent, rgb(7 7 18 / 74%) 44%, #07091a 104px);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-heading h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(33px, 9.4vw, 76px);
+  line-height: 1.3;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-heading .world-story-paths {
+  margin: 14px 0 0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-heading .world-story-paths a {
+  color: #f2dfb0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .story-layout > .story-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 46em;
+  padding: 26px var(--wall-gutter) 64px;
+  color: #dde5f3;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-copy > p {
+  color: inherit;
+  font-size: clamp(15.5px, 1.9vw, 18px);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-copy > p:not(.story-lead) {
+  padding-inline-start: 16px;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-copy > .story-lead {
+  margin: 0;
+  padding: 0;
+  color: #f2dfb0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-copy > .story-lead > span {
+  color: inherit;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-heading h2 em {
+  background: linear-gradient(96deg, #ffe7ad, #f0b45c 90%) text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (orientation: landscape) and (min-width: 700px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #story > .story-layout {
+    display: grid;
+    grid-template: auto auto / min(50vw, calc((100svh - var(--wall-bar)) * 0.75)) minmax(0, 1fr);
+    align-content: center;
+  }
+
+  .story-art {
+    grid-row: 1 / 3;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #story > .story-layout > .story-heading {
+    align-self: end;
+    margin: 0;
+    padding: 48px clamp(24px, 5vw, 110px) 0;
+    background: none;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-heading h2 {
+    font-size: clamp(34px, 4.3vw, 84px);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #story > .story-layout > .story-copy {
+    align-self: start;
+    padding: 26px clamp(24px, 5vw, 110px) 48px;
+  }
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .section-index {
+  position: absolute;
+  z-index: 2;
+  inset: 12px auto auto var(--wall-gutter);
+  display: block;
+  width: auto;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .section-index > span {
+  color: #fff;
+  font-size: clamp(40px, 11vw, 96px);
+  line-height: 1;
+  opacity: 0.86;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) > #story > .section-index > i {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- contents */
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-story-navigation {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-contents {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-contents > h2 {
+  box-sizing: border-box;
+  width: 100%;
+  translate: none;
+  position: relative;
+  z-index: 2;
+  inset: auto;
+  margin: 0;
+  padding: 0 var(--wall-gutter) 14px;
+  transform: none;
+  color: #fff;
+  font-size: clamp(27px, 7vw, 52px);
+  line-height: 1.3;
+  text-align: start;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-contents > .ws-map {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wall-gap);
+  width: 100%;
+  height: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: none;
+  opacity: 1;
+  animation: none;
+  transition: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-contents > .ws-map::before,
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-contents > .ws-map::after,
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map > li::before,
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map > li::after,
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map > li > a::before,
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map > li > a::after {
+  content: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map > li {
+  grid-column: auto;
+  position: static;
+  z-index: auto;
+  inset: auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  background: none;
+  transform: none;
+  animation: none;
+  opacity: 1;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map > li > a {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 4 / 5;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  isolation: auto;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map > li > a > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: 50% 0;
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map .ws-map-label {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 54px 12px 12px;
+  transform: none;
+  translate: none;
+  background: linear-gradient(transparent, rgb(4 6 14 / 72%) 52%, rgb(4 6 14 / 92%));
+  color: #fff;
+  text-align: start;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map .ws-map-label > b {
+  position: static;
+  display: block;
+  margin: 0;
+  color: #bfe9ff;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map .ws-map-label > span {
+  display: block;
+  margin: 3px 0 0;
+  font-size: clamp(15px, 4.1vw, 19px);
+  font-weight: 700;
+  line-height: 1.42;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map .ws-map-label > i {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) .ws-contents > .ws-map {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) .ws-contents > .ws-map {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) .ws-map > li > a {
+    aspect-ratio: 5 / 8;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) .ws-map .ws-map-label {
+    padding-inline: 16px;
+  }
+}
+
+/* ------------------------------------------- the suits and the three doors */
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: clamp(44px, 9vw, 96px) 0 0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-feature {
+  position: relative;
+  display: block;
+  height: auto;
+  width: 100%;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-heading {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px clamp(16px, 3vw, 44px);
+  padding: 0 var(--wall-gutter) 6px;
+  border: 0;
+  background: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-heading h2 {
+  font-size: clamp(24px, 6.6vw, 52px);
+  font-weight: 700;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-scenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  height: auto;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-scene {
+  position: relative;
+  isolation: auto;
+  display: block;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 9 / 17;
+  overflow: visible;
+  border: 0;
+  background: radial-gradient(ellipse 70% 46% at 50% 44%, rgb(150 88 210 / 46%), transparent 100%);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-scene + .world-assembly-scene {
+  background: radial-gradient(ellipse 70% 46% at 50% 44%, rgb(44 118 214 / 46%), transparent 100%);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-scene > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  object-fit: contain;
+  object-position: 50% 50%;
+  transform: none;
+  filter: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-scene > span {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  padding: 44px 14px 12px;
+  background: linear-gradient(transparent, rgb(8 10 26 / 82%) 70%);
+  font-size: clamp(18px, 4.8vw, 34px);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-index {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--wall-gap);
+  margin: 0;
+  padding: 0;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card {
+  position: relative;
+  isolation: auto;
+  display: block;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 3 / 5;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  animation: none;
+  opacity: 1;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card::before,
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card::after {
+  content: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card > img {
+  z-index: auto;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 0;
+  opacity: 1;
+  filter: none;
+  mask-image: none;
+  transform: none;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card > span {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  width: auto;
+  max-width: none;
+  padding: 60px 10px 12px;
+  background: linear-gradient(transparent, rgb(4 6 14 / 80%) 46%, rgb(4 6 14 / 94%));
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card strong {
+  font-size: clamp(16px, 4.3vw, 28px);
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card small {
+  font-size: clamp(12px, 3.1vw, 15px);
+  line-height: 1.45;
+}
+
+.mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card > b {
+  position: absolute;
+  z-index: 2;
+  inset: 8px 8px auto auto;
+}
+
+@media (orientation: landscape) and (min-width: 1000px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-scenes {
+    height: min(100svh, 62vw);
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) .world-assembly-scene {
+    aspect-ratio: auto;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) .world-exploration-card {
+    aspect-ratio: 4 / 5;
+  }
+}

@@ -1,14 +1,3 @@
-                    id={`world-column-${item.no}`}
-                    className={`world-column-stack-item${index === columnTab ? " is-active" : ""}`}
-                    aria-hidden={index !== columnTab}
-                  >
-                    {item.title}
-                  </h3>
-                ))}
-              </div>
-              <div className="world-column-summary-stack">
-                {COLUMNS.map((item, index) => (
-                  <div
                     key={item.no}
                     className={`world-column-summary-pane world-column-stack-item${index === columnTab ? " is-active" : ""}`}
                     aria-hidden={index !== columnTab}
@@ -64,7 +53,9 @@
                     key={r.id}
                     src={r.img}
                     {...riderArtCandidates(r.img)}
-                    onError={i === riderTab ? (event) => recoverRiderArt(event.currentTarget) : undefined}
+                    onError={
+                      i === riderTab ? (event) => recoverRiderArt(event.currentTarget) : undefined
+                    }
                     alt={i === riderTab ? `仮面ライダー${r.ja}のビジュアル` : ""}
                     className={i === riderTab ? "is-on" : ""}
                     style={{ objectPosition: r.pos }}
@@ -223,16 +214,24 @@
               if (event.key !== "Home" && event.key !== "End") return;
               if (
                 event.defaultPrevented ||
-                event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
-              ) return;
+                event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey
+              )
+                return;
               event.preventDefault();
               goEpisode(event.key === "Home" ? 0 : EPISODES.length - 1);
             }}
             onKeyDown={(event) => {
               if (
                 event.defaultPrevented ||
-                event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
-              ) return;
+                event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey
+              )
+                return;
               if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
               event.preventDefault();
               if (event.target !== event.currentTarget) return;
@@ -305,11 +304,7 @@
 
       <WorldAnnexRecords />
 
-      <ThemeVideo
-        theme="ed"
-        title="なとり「ヘルプミーテイクミー」"
-        videoId="fglwAtunAj4"
-      />
+      <ThemeVideo theme="ed" title="なとり「ヘルプミーテイクミー」" videoId="fglwAtunAj4" />
 
       <section className="finale-section" data-performance-region>
         <div className="finale-sticky">

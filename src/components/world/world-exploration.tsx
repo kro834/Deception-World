@@ -78,6 +78,7 @@ export function WorldExploration() {
                 loading="lazy"
                 decoding="async"
                 fetchPriority="low"
+                data-build="violet"
               />
               <span>
                 {name} <i aria-hidden="true">↘</i>
@@ -103,6 +104,7 @@ export function WorldExploration() {
               decoding="async"
               width="320"
               height="400"
+              data-build="gold"
             />
             <span>
               <strong>{entry.name}</strong>

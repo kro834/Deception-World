@@ -579,15 +579,15 @@ export function dreamScreeningTab(index: number, aspect: number) {
 export const WORLD_BACKDROP_SIZES =
   "(max-width: 699px) min(78vw, 440px), (max-width: 900px) and (orientation: portrait) min(40vw, 390px), (max-width: 900px) min(78vw, 440px), (max-width: 1100px) and (orientation: portrait) min(40vw, 430px), (max-width: 1440px) and (orientation: landscape) min(36vw, 440px), (min-width: 1800px) min(24vw, 512px), min(31vw, 430px)";
 
-// The phone aperture is 39svh - 42px (portrait) or 54svh (landscape),
-// clamped in styles-world-artwork-stage.css. Allow for the 5px mat on
-// each side, then round the visible width up so DPR selection never undershoots.
+// The World's first print is the first screen (styles-world-wall.css): as wide
+// as an upright window, as high as a level one. A phone's three pixels per point
+// are asked for as two, which keeps the 720px file (152 KB) for the first paint.
 // As on the command deck, cap svh by vh. The mobile preload scanner can
 // otherwise pick a larger file before the small viewport has settled.
 const WORLD_FRAME_SIZES = [
-  "(max-width: 719px) and (orientation: portrait) clamp(144px, calc(min(26svh, 26vh) - 34px), 233px)",
-  "(max-height: 540px) and (orientation: landscape) clamp(114px, calc(min(36svh, 36vh) - 6px), 186px)",
-  WORLD_BACKDROP_SIZES,
+  "(max-width: 559px) and (orientation: portrait) 61vw",
+  "(orientation: portrait) 100vw",
+  "calc(min(67svh, 67vh) - 42px)",
 ].join(", ");
 
 export function posterImage(source: string, slots?: PosterSizes) {
