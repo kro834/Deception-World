@@ -46,8 +46,17 @@ test("the tokens", () => {
   assert.equal(tokens["--pk-lh"], "1.95");
   // The page's own --ring-key cannot be read here: :root would take the root's.
   assert.equal(tokens["--pk-light"], "#7ae8ff");
-  assert.match(sheet, /min-width: 720px\) \{\s*:root \{\s*--pk-gutter: 24px;/);
-  assert.match(sheet, /min-width: 1100px\) \{\s*:root \{\s*--pk-gutter: 58px;/);
+});
+
+test("the gutter has three steps, and each clears the notch of a phone held sideways", () => {
+  const steps = [...sheet.matchAll(/(?:min-width: (\d+)px\) \{\s*)?:root \{[^}]*?--pk-gutter: ([^;]+);/g)];
+  assert.deepEqual(
+    steps.map(([, from, value]) => [from, value.replace(/\s+/g, " ")]),
+    [[undefined, "16px"], ["720", "24px"], ["1100", "58px"]].map(([from, step]) => [
+      from,
+      `max(${step}, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))`,
+    ]),
+  );
 });
 
 test("a field lets the engine's layer lie between its ground and its words", () => {

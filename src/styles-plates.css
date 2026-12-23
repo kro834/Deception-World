@@ -13,7 +13,8 @@
   --pk-muted: #a5b5c4;
   --pk-hair: rgb(243 248 255 / 16%);
   --pk-hair-dark: rgb(11 18 32 / 18%);
-  --pk-gutter: 16px;
+  /* Both sides clear the notch of a phone held sideways. */
+  --pk-gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --pk-t-peak: clamp(32px, 10.5vw, 168px);
   --pk-t-open: clamp(34px, 8vw, 116px);
   --pk-t-chapter: clamp(34px, 6.2vw, 112px);
@@ -26,13 +27,13 @@
 
 @media (min-width: 720px) {
   :root {
-    --pk-gutter: 24px;
+    --pk-gutter: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   }
 }
 
 @media (min-width: 1100px) {
   :root {
-    --pk-gutter: 58px;
+    --pk-gutter: max(58px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   }
 }
 
