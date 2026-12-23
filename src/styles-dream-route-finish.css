@@ -675,3 +675,43 @@ html[data-family="dream"] main#top.dream-page.dream-image-cinema #cases {
     }
   }
 }
+
+/* The three places stand under the seven cases, side by side: next to them
+   their one long column left two thirds of its height empty. This scene is
+   always laid out, so no estimate depends on its height. */
+@media screen and (forced-colors: none) {
+  html[data-family="dream"]
+    body
+    main#top.dream-page.dream-page:not(#r#r#r#r)
+    .dream-story-crossings {
+    padding-block-start: 0;
+    padding-inline: 0;
+    border-color: transparent;
+    background: none;
+  }
+}
+
+@media screen and (min-width: 1081px) {
+  html[data-family="dream"] body main#top.dream-page.dream-page:not(#r#r#r#r) {
+    & .dream-story-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    & .dream-story-crossings dl {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: clamp(28px, 3.4vw, 48px);
+    }
+
+    /* An opened chapter is still read in one column: its picture as wide as
+       the text, its list as wide as the way on below it. */
+    & .dream-story-case-body > :is(.dream-scene-material, .dream-chapter-companion) {
+      max-inline-size: 646px;
+      margin-inline: auto;
+    }
+
+    & .dream-story-case-body > .dream-chapter-companion {
+      max-inline-size: 704px;
+    }
+  }
+}
