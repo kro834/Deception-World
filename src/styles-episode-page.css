@@ -63,12 +63,12 @@ html body main.manager-page.episode-page {
 /* ---------- The key visual's size ---------- */
 /* One rule for the page's own first screen and for the next episode's scene:
    a picture is as large there as on its own page. --pl-a is its width divided
-   by its height, --pl-cap the widest it may be drawn (film-plates.ts). */
+   by its height, --pl-cap the widest it may be drawn (film-plates.ts).
+   Phones: an upright picture whole, a wide one in 4:3. */
 .episode-page {
   --art-w: 100vw;
 }
 
-/* Phones: an upright picture whole, a wide one in 4:3. */
 .episode-page :is(.ep-hero, .ep-next) {
   --art-h: calc(var(--art-w) / var(--pl-a));
 }
@@ -94,8 +94,8 @@ html body main.manager-page.episode-page {
 }
 
 /* Wide windows: an upright picture fills the height beside its words; a wide
-   one leaves its words a row in the same screen, and at least 72% of it shows. */
-@media (min-width: 1100px),
+   one leaves its words a row in the same screen and shows 72% of its height. */
+@media (min-width: 1100px) and (min-height: 600px),
   (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
   .episode-page[data-key="upright"] .ep-hero,
   .episode-page .ep-next[data-key="upright"] {
@@ -104,7 +104,7 @@ html body main.manager-page.episode-page {
 
   .episode-page[data-key="wide"] .ep-hero,
   .episode-page .ep-next[data-key="wide"] {
-    --art-tall: min(74svh, 100svh - var(--ep-bar) - 8.6rem);
+    --art-tall: min(74svh, 100svh - var(--ep-bar) - 9.6rem);
     --art-w: min(100vw, var(--pl-cap), var(--art-tall) * var(--pl-a) / 0.72);
     --art-h: min(var(--art-tall), var(--art-w) / var(--pl-a));
   }
@@ -154,13 +154,13 @@ html body main.manager-page.episode-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 14px;
-  padding: 18px var(--ep-gutter) 26px;
+  gap: 12px;
+  padding: 14px var(--ep-gutter) 26px;
 }
 
 .episode-page .ep-hero h1 {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
 }
 
@@ -174,11 +174,9 @@ html body main.manager-page.episode-page {
   line-height: 1.2;
 }
 
-/* Two lines at most, broken between words. */
 .episode-page :is(.ep-hero-title, .ep-next-copy h3) {
   margin: 0;
   font-family: var(--dossier-font-jp);
-  font-size: clamp(34px, 9.4cqi, 74px);
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.06;
@@ -187,13 +185,13 @@ html body main.manager-page.episode-page {
   overflow-wrap: anywhere;
 }
 
-.episode-page :is(.ep-hero-title, .ep-next-copy h3) [lang="en"] {
-  font-family: var(--dossier-font-display);
+/* One line, as wide as the column allows (--ep-ems: episode-page.tsx). */
+.episode-page :is(.ep-hero-title, .ep-next-copy h3) > span {
+  font-size: clamp(34px, 100cqi / var(--ep-ems, 8), 74px);
 }
 
-.episode-page[data-key="wide"] .ep-hero-title,
-.episode-page .ep-next[data-key="wide"] h3 {
-  font-size: clamp(34px, 15.4cqi, 74px);
+.episode-page :is(.ep-hero-title, .ep-next-copy h3) > [lang="en"] {
+  font-family: var(--dossier-font-display);
 }
 
 .episode-page .ep-hero-facts {
@@ -249,10 +247,25 @@ html body main.manager-page.episode-page {
   white-space: nowrap;
 }
 
+.episode-page .ep-hero-copy > .discussion-trigger {
+  justify-self: start;
+}
+
+@media (min-width: 600px) {
+  /* The picture stands at the right edge: its ground is the left one's. */
+  .episode-page[data-key="upright"] .ep-hero {
+    background: var(--pk-ground, #05080f);
+  }
+}
+
 @media (min-width: 720px) {
   .episode-page .ep-hero-copy {
     gap: 18px;
     padding-block: 26px 40px;
+  }
+
+  .episode-page :is(.ep-hero-title, .ep-next-copy h3) > span {
+    font-size: min(var(--ep-open), 100cqi / var(--ep-ems, 8));
   }
 
   .episode-page .ep-hero-facts,
@@ -261,25 +274,47 @@ html body main.manager-page.episode-page {
   }
 }
 
-@media (min-width: 1100px),
+/* Words and picture side by side. */
+@media (min-width: 1100px) and (min-height: 600px),
   (orientation: landscape) and (min-width: 900px) and (min-height: 600px),
   (orientation: landscape) and (min-width: 540px) and (max-height: 599.98px) {
   .episode-page .ep-hero {
+    grid-template-columns: minmax(0, 1fr) auto;
     background: var(--pk-ground, #05080f);
   }
 
-  /* Upright: the title's last line stands at 62% of the picture's height. */
-  .episode-page[data-key="upright"] .ep-hero {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .episode-page[data-key="upright"] .ep-hero-art {
+  .episode-page .ep-hero-art {
     grid-area: 1 / 2;
     width: var(--art-w);
   }
 
-  .episode-page[data-key="upright"] .ep-hero-copy {
+  .episode-page .ep-hero-copy {
     grid-area: 1 / 1;
+  }
+
+  /* Two lines at most, broken between words: nine letters or five signs. */
+  .episode-page :is(.ep-hero-title, .ep-next-copy h3) > span {
+    font-size: min(var(--ep-open), 19cqi);
+    line-height: 1;
+  }
+
+  .episode-page :is(.ep-hero-title, .ep-next-copy h3) > [lang="en"] {
+    font-size: min(var(--ep-open), 15.6cqi);
+  }
+}
+
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 599.98px) {
+  .episode-page .ep-hero-copy {
+    align-content: center;
+    gap: 10px;
+    padding-block: 12px;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 600px),
+  (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
+  /* Upright: the title's last line stands at 62% of the picture's height. */
+  .episode-page[data-key="upright"] .ep-hero-copy {
     grid-template-rows: minmax(calc(var(--art-h) * 0.62), auto);
     padding-block: 0 28px;
   }
@@ -288,27 +323,23 @@ html body main.manager-page.episode-page {
     align-self: end;
   }
 
-  .episode-page[data-key="upright"] .ep-hero-title,
-  .episode-page .ep-next[data-key="upright"] h3 {
-    font-size: min(var(--ep-open), 19cqi);
-    line-height: 1;
+  /* Wide: the picture against the right edge, the words in the row under it.
+     A helmet or a horn may touch the picture's top: the crop takes the foot. */
+  .episode-page[data-key="wide"] .ep-hero {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .episode-page[data-key="upright"] .ep-hero-title:has([lang="en"]),
-  .episode-page .ep-next[data-key="upright"] h3:has([lang="en"]) {
-    font-size: min(var(--ep-open), 15.6cqi);
+  .episode-page[data-key="wide"] .ep-hero-art {
+    grid-area: 1 / 1;
   }
-}
 
-@media (min-width: 1100px),
-  (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
-  /* Wide: the picture against the right edge, the words in the row under it. */
   .episode-page[data-key="wide"] .ep-hero-art img {
     object-position: 50% 0;
   }
 
   .episode-page[data-key="wide"] .ep-hero-copy {
-    grid-template-columns: auto minmax(0, 36em);
+    grid-area: 2 / 1;
+    grid-template-columns: auto fit-content(36em);
     grid-template-rows: 1fr auto;
     align-items: end;
     justify-content: space-between;
@@ -321,20 +352,15 @@ html body main.manager-page.episode-page {
     grid-area: 1 / 1 / 4 / 2;
   }
 
-  .episode-page[data-key="wide"] .ep-hero-title,
-  .episode-page .ep-next[data-key="wide"] h3 {
+  .episode-page[data-key="wide"] .ep-hero-title > span,
+  .episode-page .ep-next[data-key="wide"] h3 > span {
     font-size: min(var(--ep-open), 11svh);
-    line-height: 1;
+    white-space: nowrap;
   }
 
-  .episode-page[data-key="wide"] .ep-hero-facts {
+  .episode-page[data-key="wide"] :is(.ep-hero-facts, .ep-hero-steps, .ep-hero-copy > .discussion-trigger) {
     grid-column: 2;
-    justify-self: end;
-  }
-
-  .episode-page[data-key="wide"] .ep-hero-steps {
-    grid-column: 2;
-    justify-self: end;
+    justify-self: start;
   }
 }
 
@@ -576,12 +602,17 @@ html body main.manager-page.episode-page {
   border-top: 1px solid var(--pk-hair);
 }
 
+/* The opening bracket hangs, so that the words start at the column's edge. */
 .episode-page .ep-lines q {
+  display: block;
   max-width: 30em;
   font-family: var(--dossier-font-jp);
   font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.6;
+  text-indent: -0.5em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   quotes: "「" "」";
 }
 
@@ -592,7 +623,7 @@ html body main.manager-page.episode-page {
 
 @media (min-width: 900px) {
   .episode-page .ep-lines li {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 13em;
     align-items: baseline;
     padding-block: 28px 30px;
   }
@@ -600,6 +631,12 @@ html body main.manager-page.episode-page {
   .episode-page .ep-lines q {
     font-size: 2rem;
     line-height: 1.5;
+  }
+}
+
+@media (min-width: 1100px) {
+  .episode-page .ep-lines li {
+    grid-template-columns: minmax(0, 1fr) 18em;
   }
 }
 
@@ -617,8 +654,6 @@ html body main.manager-page.episode-page {
 }
 
 .episode-page .ep-cast li {
-  --ep-name: 3.25rem;
-  --turn-radius: 0px;
   position: relative;
   flex: none;
   width: min(280px, (100% - (var(--ep-row) - 1) * var(--ep-gap)) / var(--ep-row));
@@ -641,8 +676,13 @@ html body main.manager-page.episode-page {
   }
 }
 
+/* Picture and name. A turning card's layers (styles-turn-card.css, linked
+   after this sheet) lie in the picture's row, and its edge is as tall as the
+   picture, however many lines the name takes. */
 .episode-page .ep-cast a {
-  display: block;
+  position: relative;
+  display: grid;
+  grid-template: auto auto / minmax(0, 1fr);
   color: inherit;
   text-decoration: none;
 }
@@ -650,6 +690,7 @@ html body main.manager-page.episode-page {
 .episode-page .ep-cast-art {
   position: relative;
   display: block;
+  grid-row: 1;
   aspect-ratio: var(--ep-ratio);
   overflow: hidden;
 }
@@ -664,28 +705,33 @@ html body main.manager-page.episode-page {
 .episode-page .ep-cast-name {
   position: relative;
   display: block;
-  min-height: var(--ep-name);
+  grid-row: 2;
   padding-top: 10px;
   font-size: 0.875rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-/* The cast turn's faces and its lit edge (styles-turn-card.css, linked after
-   this sheet) belong to the picture, not to the name under it. */
 html body .episode-page .ep-cast li > a > :is(.turn-3d, .turn-lit) {
   --turn-radius: 0px;
-  inset: 0 0 var(--ep-name);
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
   border-radius: 0;
 }
 
+/* A percentage of padding is one of the card's width. */
 html body .episode-page .ep-cast li > .turn-edge {
-  bottom: var(--ep-name);
+  bottom: auto;
+  height: 0;
+  padding-bottom: calc(100% / var(--ep-ratio));
 }
 
 /* ---------- One picture at a time: the gallery and the next episode ---------- */
-.episode-page .ep-glimpse {
+.episode-page :is(.ep-gallery, .ep-next) {
   --ep-foot: 3.25rem;
+}
+
+.episode-page .ep-glimpse {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -709,22 +755,30 @@ html body .episode-page .ep-cast li > .turn-edge {
   --ep-foot: 0rem;
 }
 
-/* The picture's box has the picture's own shape, so no still is cropped. */
+/* The picture's box has the picture's own shape: a still stands whole (a
+   window short by a hair takes 2% at most). It reaches both edges of its
+   stage or, where it cannot, leaves at least --ep-keep free beside it. */
 .episode-page .ep-glimpse-stage > img,
 .episode-page .ep-glimpse-stage[data-preview]::before {
+  --ep-full: min(var(--pl-cap, 200vw), var(--ep-view) * var(--ep-ratio) * 1.02);
   grid-area: 1 / 1;
   align-self: center;
   justify-self: var(--ep-side, center);
-  width: min(100%, var(--ep-most, 100%), var(--ep-view) * var(--ep-ratio));
+  width: min(var(--ep-full), 100% - clamp(0px, (100% - var(--ep-full)) * 999, var(--ep-keep, 0px)));
   max-width: none;
   height: auto;
+  max-height: 100%;
   aspect-ratio: var(--ep-ratio);
+}
+
+.episode-page .ep-glimpse-stage > img {
   object-fit: cover;
+  object-position: var(--ep-pos);
 }
 
 .episode-page .ep-glimpse-stage[data-preview]::before {
   content: "";
-  background: var(--ep-preview) var(--ep-preview-position, center) / cover no-repeat;
+  background: var(--ep-preview) var(--ep-pos) / cover no-repeat;
   pointer-events: none;
 }
 
@@ -814,8 +868,35 @@ html body .episode-page .ep-cast li > .turn-edge {
   object-fit: cover;
 }
 
+/* A phone on its side: the thumbnails beside the picture, both in one screen. */
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 599.98px) {
+  .episode-page .ep-gallery .ep-glimpse:has(> .ep-glimpse-strip) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .episode-page .ep-gallery .ep-glimpse-strip {
+    --ep-thumb: clamp(
+      44px,
+      (var(--ep-view) + var(--ep-foot) - 8px * var(--ep-rows)) / var(--ep-rows),
+      92px
+    );
+    grid-area: 1 / 2;
+    display: grid;
+    grid-template-columns: repeat(2, var(--ep-thumb));
+    align-content: center;
+    max-height: calc(var(--ep-view) + var(--ep-foot));
+    padding-block: 4px;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+}
+
 /* ---------- Gallery: the page's great picture ---------- */
+/* --ep-tall is its tallest still's height by width, --ep-wide its widest one's
+   width by height, --ep-most the height at which a wide one is as large as it
+   is sharp (episode-page.tsx). On a phone the tallest still fills the width. */
 .episode-page .ep-gallery {
+  --ep-view: min(100vw * var(--ep-tall), max(100svh - var(--ep-bar), 576px));
   padding-inline: 0;
 }
 
@@ -823,63 +904,121 @@ html body .episode-page .ep-cast li > .turn-edge {
   padding-inline: var(--ep-gutter);
 }
 
-.episode-page .ep-gallery .ep-glimpse {
-  --ep-view: min(150vw, 100svh - var(--ep-bar) - var(--ep-foot));
-  --ep-most: var(--pl-cap);
-}
-
-/* It stands on its own edges: above and below a wide still, at both sides of
-   an upright one. The row under it is the page's ink. */
-.episode-page .ep-gallery .ep-glimpse-stage {
-  --ep-ground: linear-gradient(90deg, var(--pl-l) 50%, var(--pl-r) 50%);
-  background: var(--ep-ground) 0 0 / 100% var(--ep-view) no-repeat;
-}
-
-.episode-page .ep-gallery .ep-glimpse-stage[data-shape="wide"] {
-  --ep-ground: linear-gradient(180deg, var(--pl-t) 50%, var(--pl-b) 50%);
-}
-
 /* On its own layer from the start: handing it to the light that builds it
    (src/lib/page-peak.ts) and back costs no layout. */
 .episode-page .ep-gallery .ep-glimpse-stage > img {
-  --ep-most: var(--pl-cap);
   transform: translateZ(0);
   will-change: opacity, transform;
 }
 
-.episode-page .ep-gallery .ep-glimpse-stage::before {
-  --ep-most: var(--pl-cap);
-}
-
+/* On a phone a still reaches both edges of the window. Where it does not, it
+   stands on the colour of its own edges. */
 @media (min-width: 600px) {
-  .episode-page .ep-gallery .ep-glimpse {
-    --ep-view: min(150vw, 69svh);
+  .episode-page .ep-gallery {
+    --ep-view: min(100vw * var(--ep-tall), 69svh);
+  }
+
+  .episode-page .ep-gallery .ep-glimpse-stage[data-shape="upright"] {
+    background:
+      linear-gradient(var(--pl-ls, var(--pl-l), var(--pl-l))) 0 0 / 50% var(--ep-view) no-repeat,
+      linear-gradient(var(--pl-rs, var(--pl-r), var(--pl-r))) 100% 0 / 50% var(--ep-view) no-repeat;
   }
 }
 
-@media (min-width: 1100px),
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 599.98px) {
+  .episode-page .ep-gallery {
+    --ep-foot: 2.75rem;
+    --ep-view: max(
+      150px,
+      100svh - var(--ep-bar) - var(--ep-foot) - 36px - env(safe-area-inset-top) -
+        env(safe-area-inset-bottom)
+    );
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 600px),
   (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
-  .episode-page .ep-gallery .ep-glimpse {
-    --ep-view: max(300px, 100svh - var(--ep-bar) - var(--ep-foot));
+  .episode-page .ep-gallery {
     --ep-side: end;
+    --ep-keep: var(--ep-gutter);
+    --ep-view: min(
+      100vw / var(--ep-wide),
+      100svh - var(--ep-bar) - var(--ep-foot),
+      var(--ep-most, 200svh)
+    );
   }
 
   .episode-page .ep-gallery .ep-glimpse-stage,
-  .episode-page .ep-gallery .ep-glimpse-stage[data-shape="wide"] {
-    --ep-ground: linear-gradient(var(--pl-l), var(--pl-l));
+  .episode-page .ep-gallery .ep-glimpse-stage[data-shape="upright"] {
+    background: linear-gradient(var(--pl-ls, var(--pl-l), var(--pl-l))) 0 0 / 100% var(--ep-view)
+      no-repeat;
   }
 
-  .episode-page .ep-gallery[data-flush="start"] .ep-glimpse {
+  /* Upright stills only: the picture against the left edge, over the window's
+     whole height, and everything that belongs to it on the ground beside it. */
+  .episode-page .ep-gallery[data-flush="start"] {
     --ep-side: start;
+    --ep-view: calc(100svh - var(--ep-bar));
+    --ep-beside: calc(var(--ep-view) * var(--ep-wide) + var(--ep-gutter));
+    --ep-under: 40px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    scroll-margin-top: var(--ep-bar);
+  }
+
+  .episode-page .ep-gallery[data-flush="start"] > :is(h2, .ep-glimpse) {
+    grid-area: 1 / 1;
+  }
+
+  .episode-page .ep-gallery[data-flush="start"] > h2 {
+    position: relative;
+    z-index: 2;
+    align-self: start;
+    margin-block: var(--ep-under) 0;
+    padding-inline-start: var(--ep-beside);
   }
 
   .episode-page .ep-gallery[data-flush="start"] .ep-glimpse-stage {
-    --ep-ground: linear-gradient(var(--pl-r), var(--pl-r));
+    grid-template-rows: minmax(0, 1fr);
+    height: var(--ep-view);
+    background: linear-gradient(var(--pl-rs, var(--pl-r), var(--pl-r)));
+  }
+
+  .episode-page .ep-gallery[data-flush="start"] .ep-glimpse-strip {
+    --ep-thumb: clamp(44px, (100% - (var(--ep-count) - 1) * 12px) / var(--ep-count), 112px);
+    grid-area: 1 / 1;
+    position: relative;
+    z-index: 2;
+    align-self: end;
+    justify-self: start;
+    gap: 12px;
+    margin-inline-start: var(--ep-beside);
+    padding: 0 var(--ep-gutter) var(--ep-under) 0;
+  }
+
+  .episode-page .ep-gallery[data-flush="start"] :is(.ep-glimpse-caption, .ep-glimpse-step) {
+    grid-area: 1 / 1;
+    align-self: end;
+    margin-bottom: calc(var(--ep-under) + 112px + 20px);
+  }
+
+  .episode-page .ep-gallery[data-flush="start"] .ep-glimpse-caption {
+    height: 44px;
+    padding-inline-start: calc(var(--ep-beside) + 54px);
+  }
+
+  .episode-page .ep-gallery[data-flush="start"] .ep-glimpse-step {
+    margin-inline-start: var(--ep-beside);
+  }
+
+  .episode-page .ep-gallery[data-flush="start"] .ep-glimpse-step.is-next {
+    margin-inline-start: calc(var(--ep-beside) + 54px + 3.9rem);
   }
 }
 
 /* ---------- The next episode, on its own ground ---------- */
 .episode-page .ep-next {
+  --ep-view: var(--art-h);
   padding: 48px 0 0;
   background: var(--pk-ground, #05080f);
 }
@@ -893,24 +1032,20 @@ html body .episode-page .ep-cast li > .turn-edge {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
-  gap: 6px;
+  gap: 4px;
   padding: 0 var(--ep-gutter) 36px;
 }
 
 .episode-page .ep-next-copy > :is(.ep-next-teaser, .ep-pending) {
   max-width: 34em;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .episode-page .ep-next-link {
   margin-top: 18px;
 }
 
-.episode-page .ep-next .ep-glimpse {
-  --ep-view: var(--art-h);
-}
-
-/* The next key visual fills its hero's box; the people beside it follow in the
+/* The next key visual fills its hero's box; the people after it follow in the
    same box, so nothing jumps while a reader looks through them. */
 .episode-page .ep-next .ep-glimpse-stage > img,
 .episode-page .ep-next .ep-glimpse-stage[data-preview]::before {
@@ -920,60 +1055,90 @@ html body .episode-page .ep-cast li > .turn-edge {
   aspect-ratio: auto;
 }
 
-@media (min-width: 1100px),
-  (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
-  .episode-page .ep-next[data-key="wide"] .ep-next-copy {
-    grid-template-columns: auto minmax(0, 34em);
-    grid-template-rows: auto auto 1fr;
-    justify-content: space-between;
-    gap: 0 64px;
+/* Words beside the picture, on its foot. */
+@media (min-width: 1100px) and (min-height: 600px),
+  (orientation: landscape) and (min-width: 900px) and (min-height: 600px),
+  (orientation: landscape) and (min-width: 540px) and (max-height: 599.98px) {
+  .episode-page .ep-next[data-key] {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--art-w);
+    padding-top: 0;
+  }
+
+  .episode-page .ep-next[data-key] > h2 {
+    margin-top: 48px;
+  }
+
+  .episode-page .ep-next[data-key] .ep-next-body {
+    display: contents;
+  }
+
+  .episode-page .ep-next[data-key] .ep-next-copy {
+    grid-area: 2 / 1;
+    align-content: end;
     padding-bottom: 48px;
   }
 
-  .episode-page .ep-next[data-key="wide"] .ep-next-copy > :is(.ep-next-teaser, .ep-pending) {
+  .episode-page .ep-next[data-key] .ep-glimpse {
     grid-area: 1 / 2 / 3 / 3;
+  }
+}
+
+/* A wide picture: heading and title left, the words right, the picture under
+   both. The title stands on the picture as it stands under it on its page. */
+@media (min-width: 1100px) and (min-height: 600px),
+  (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
+  .episode-page .ep-next[data-key="wide"] {
+    grid-template: auto auto 1fr auto auto / minmax(max-content, 1fr) minmax(0, 1fr);
+    column-gap: 48px;
+    padding: 48px var(--ep-gutter) 0;
+  }
+
+  .episode-page .ep-next[data-key="wide"] > h2 {
     margin-top: 0;
+    padding: 0;
+  }
+
+  .episode-page .ep-next[data-key="wide"] .ep-next-copy {
+    display: contents;
+  }
+
+  .episode-page .ep-next[data-key="wide"] .ep-next-no {
+    grid-area: 2 / 1;
+  }
+
+  .episode-page .ep-next[data-key="wide"] h3 {
+    grid-area: 3 / 1 / 5 / 2;
+    align-self: end;
+  }
+
+  .episode-page .ep-next[data-key="wide"] :is(.ep-next-teaser, .ep-pending) {
+    grid-area: 1 / 2 / 4 / 3;
+    margin-top: 0.35rem;
   }
 
   .episode-page .ep-next[data-key="wide"] .ep-next-link {
-    grid-area: 3 / 2;
+    grid-area: 4 / 2;
+    justify-self: start;
+  }
+
+  .episode-page .ep-next[data-key="wide"] .ep-glimpse {
+    grid-area: 5 / 1 / 6 / 3;
+    contain: inline-size;
+    margin: 36px calc(-1 * var(--ep-gutter)) 0;
   }
 
   .episode-page .ep-next[data-key="wide"] .ep-glimpse-stage > img {
     object-position: 50% 0;
   }
 
+  .episode-page .ep-next[data-key="wide"] .ep-glimpse-stage[data-preview]::before {
+    background-position: 50% 0;
+  }
+
   .episode-page .ep-next[data-key="wide"] .ep-glimpse-stage[data-shape="upright"] > img,
   .episode-page .ep-next[data-key="wide"] .ep-glimpse-stage[data-shape="upright"][data-preview]::before {
     width: calc(var(--art-h) * var(--ep-ratio));
-  }
-}
-
-@media (min-width: 1100px),
-  (orientation: landscape) and (min-width: 900px) and (min-height: 600px),
-  (orientation: landscape) and (min-width: 540px) and (max-height: 599.98px) {
-  .episode-page .ep-next[data-key="upright"] {
-    display: grid;
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--art-w);
-    padding-top: 0;
-  }
-
-  .episode-page .ep-next[data-key="upright"] > h2 {
-    margin-top: 48px;
-  }
-
-  .episode-page .ep-next[data-key="upright"] .ep-next-body {
-    display: contents;
-  }
-
-  .episode-page .ep-next[data-key="upright"] .ep-next-copy {
-    grid-area: 2 / 1;
-    align-content: end;
-    padding-bottom: 48px;
-  }
-
-  .episode-page .ep-next[data-key="upright"] .ep-glimpse {
-    grid-area: 1 / 2 / 3 / 3;
   }
 }
 
@@ -1024,9 +1189,12 @@ html body .episode-page .ep-cast li > .turn-edge {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
+  .episode-page .ep-next:not([data-key]) .ep-next-copy {
+    align-content: start;
+  }
+
   .episode-page .ep-glimpse.is-placeholder {
-    width: calc(45svh * 16 / 9 + 2 * var(--ep-gutter));
-    max-width: 58vw;
+    width: min(58vw, 45svh * 16 / 9 + 2 * var(--ep-gutter));
   }
 }
 

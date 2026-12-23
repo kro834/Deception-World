@@ -82,8 +82,28 @@ function lightStill(source: string): { srcSet?: string } {
   return image.sizes ? {} : { srcSet: image.srcSet };
 }
 
+/** --ep-ems is the title's length in its own ems, on one line: with it the
+    sheet sizes a title to its column. Oxanium's capitals are up to .68em wide,
+    its I, hyphen and space about half of that. */
 function EpisodeTitle({ page }: { page: EpisodePageData }) {
-  return <span lang={page.titleLang}>{page.title}</span>;
+  const ems = [...page.title].reduce(
+    (sum, sign) => sum + (page.titleLang !== "en" ? 1.02 : "I- ".includes(sign) ? 0.36 : 0.68),
+    0,
+  );
+  return (
+    <span lang={page.titleLang} style={{ "--ep-ems": ems.toFixed(2) } as CSSProperties}>
+      {page.title}
+    </span>
+  );
+}
+
+/** The height at which the first wide still of a gallery reaches the largest
+    size it is sharp at: taller, its stage would show bands over and under it. */
+function galleryHeight(stills: readonly EpisodeGlimpse[]) {
+  const sharp = stills
+    .filter(({ width, height }) => width > height)
+    .map(({ src, width, height }) => (filmPlate(src).cap * height) / width);
+  return sharp.length ? `${Math.round(Math.min(...sharp))}px` : undefined;
 }
 
 /** Where a gallery opens by itself, for a wide window and for an upright one. */
@@ -177,12 +197,10 @@ function GlimpseSwitcher({
     const preview = () => {
       if (!thumb.naturalWidth || picture.naturalWidth) return;
       stage.style.setProperty("--ep-preview", 'url("' + thumb.currentSrc + '")');
-      stage.style.setProperty("--ep-preview-position", picture.style.objectPosition);
       stage.dataset.preview = "";
     };
     const clear = () => {
       stage.style.removeProperty("--ep-preview");
-      stage.style.removeProperty("--ep-preview-position");
       delete stage.dataset.preview;
     };
     preview();
@@ -255,7 +273,7 @@ function GlimpseSwitcher({
           className="ep-glimpse-strip"
           role="tablist"
           aria-label={label}
-          style={{ "--ep-count": count } as CSSProperties}
+          style={{ "--ep-count": count, "--ep-rows": Math.ceil(count / 2) } as CSSProperties}
           onKeyDown={onKeyDown}
         >
           {glimpses.map((glimpse, i) => (
@@ -300,6 +318,7 @@ function GlimpseSwitcher({
           {
             ...(peak ? filmPlateStyle(current.src) : undefined),
             "--ep-ratio": current.width / current.height,
+            "--ep-pos": current.pos,
           } as CSSProperties
         }
         data-discussion-image-managed={imageDiscussion ? "true" : undefined}
@@ -316,7 +335,6 @@ function GlimpseSwitcher({
           alt={current.alt}
           width={current.width}
           height={current.height}
-          style={{ objectPosition: current.pos }}
           loading="lazy"
           decoding="async"
         />
@@ -758,6 +776,13 @@ export function EpisodePage({ no }: { no: string }) {
           id="ep-gallery"
           tabIndex={-1}
           data-flush={page.stills.some(({ width, height }) => width > height) ? "end" : "start"}
+          style={
+            {
+              "--ep-tall": Math.max(...page.stills.map(({ width, height }) => height / width)),
+              "--ep-wide": Math.max(...page.stills.map(({ width, height }) => width / height)),
+              "--ep-most": galleryHeight(page.stills),
+            } as CSSProperties
+          }
           aria-labelledby="ep-gallery-title"
         >
           <h2 id="ep-gallery-title">画像集</h2>
