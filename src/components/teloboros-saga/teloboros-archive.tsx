@@ -111,12 +111,11 @@ export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
     <section id="performance" className="teloboros-specs" data-form={form} aria-labelledby="teloboros-specs-title">
       <header className="teloboros-specs__header">
         <h2 id="teloboros-specs-title">{SPECS_TITLE}</h2>
-        {/* The instrument's face: the chosen form's 走力, the record's own
-            label and value at display scale over a face-on 光輪. A second
-            showing of the table's cell, so it is kept from assistive tech. */}
+        {/* The chosen form's 走力, the record's own label and value, as the
+            section's one large figure. A second showing of the table's cell,
+            so it is kept from assistive tech. */}
         {SPEED_ROW ? (
           <p className="teloboros-specs__dial" aria-hidden="true">
-            <i />
             <span>{SPEED_ROW.label}</span>
             <strong key={form}>{form === "ultra" ? SPEED_ROW.ultra : SPEED_ROW.normal}</strong>
           </p>
@@ -138,7 +137,7 @@ export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
             </thead>
             <tbody>
               {TELOBOROS_SPEC_ROWS.map((row) => (
-                <tr key={row.label}>
+                <tr key={row.label} data-wide={row.ultra !== null && row.normal.length > 9 ? "" : undefined}>
                   <th scope="row">{row.label}</th>
                   {row.ultra === null ? (
                     <td colSpan={2}>{row.normal}</td>

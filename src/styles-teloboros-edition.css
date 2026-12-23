@@ -765,77 +765,6 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 }
 .tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) h2::before,
 .tb-page.tb-page :is(.teloboros-specs__header, .teloboros-archive__header) h2::after { content: none; }
-.tb-page.tb-page .teloboros-specs__figure { min-width: 0; }
-.tb-page.tb-page .teloboros-specs__table-scroll {
-  border: 0;
-  border-radius: 4px 22px 4px 4px;
-  background: #101a2a;
-  box-shadow: none;
-  scrollbar-color: #4d6c86 transparent;
-}
-.tb-page.tb-page .teloboros-specs__table-scroll:focus-visible { outline: 2px solid var(--tbt-ice); }
-.tb-page.tb-page .teloboros-specs table { table-layout: fixed; min-width: 0; }
-.tb-page.tb-page .teloboros-specs :is(th, td) {
-  padding: clamp(10px, 1.5vw, 20px) clamp(5px, 1.6vw, 23px);
-  border-bottom: 1px solid rgb(169 228 248 / 26%);
-  vertical-align: middle;
-}
-.tb-page.tb-page .teloboros-specs tr > :first-child { padding-inline-start: clamp(8px, 1.65vw, 24px); }
-.tb-page.tb-page .teloboros-specs thead th {
-  background: #17263a;
-  box-shadow: none;
-  color: #c2edff;
-  font: 700 clamp(12px, 1.05vw, 17px)/1.45 var(--tbt-gothic);
-  overflow-wrap: anywhere;
-}
-.tb-page.tb-page .teloboros-specs thead th:first-child { width: 25%; }
-.tb-page.tb-page .teloboros-specs thead th:last-child { color: #e0d2ff; }
-.tb-page.tb-page .teloboros-specs thead th[aria-current] { box-shadow: inset 0 -2px currentColor; }
-.tb-page.tb-page .teloboros-specs[data-form="max"] tr > :nth-child(2):not([colspan]) {
-  background-color: #172b41;
-}
-.tb-page.tb-page .teloboros-specs[data-form="ultra"] tr > :nth-child(3) {
-  background-color: #262542;
-}
-.tb-page.tb-page .teloboros-specs tbody th {
-  color: #bacdda;
-  font: 700 clamp(11px, 1vw, 15px)/1.45 var(--tbt-gothic);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.tb-page.tb-page .teloboros-specs tbody td:not(:empty) {
-  color: #e3f6ff;
-  background-image: none;
-  font: 600 clamp(12px, 1.1vw + 4px, 19px)/1.55 var(--tbt-forge);
-  letter-spacing: 0;
-  -webkit-text-fill-color: currentColor;
-}
-.tb-page.tb-page .teloboros-specs tbody td:nth-child(3) { color: #e8e0ff; }
-.tb-page.tb-page .teloboros-specs tbody td[colspan] {
-  color: #cbdbe6;
-  font-family: var(--tbt-sans);
-  font-size: clamp(12px, 1vw + 3px, 16px);
-  font-weight: 500;
-  word-break: normal;
-}
-.tb-page.tb-page .teloboros-specs tbody tr:last-child > :is(th, td) { border-bottom: 0; }
-.tb-page.tb-page .teloboros-specs__notes {
-  max-width: 68ch;
-  margin-top: clamp(14px, 2vw, 24px);
-  color: var(--tbt-text-3);
-}
-.tb-page.tb-page .teloboros-specs__notes p { font: 400 14px/1.8 var(--tbt-sans); }
-/* Phones: the figures stay in the page's own face (they fell back to the
-   system's monospace), with tabular numerals. */
-@media (max-width: 460px) {
-  .tb-page.tb-page .teloboros-specs tbody td:not([colspan]) {
-    font-family: var(--tbt-forge);
-    font-size: clamp(10.5px, 3.3vw, 13px);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums lining-nums;
-    letter-spacing: -.02em;
-  }
-}
 
 /* ---------- Reference reading ---------- */
 .tb-page.tb-page .teloboros-archive__header h2 { color: var(--tb-reading-ink); }
@@ -902,7 +831,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   font-weight: 600;
 }
 @media (min-width: 1100px) {
-  .tb-page.tb-page :is(.teloboros-specs, .teloboros-archive) {
+  .tb-page.tb-page .teloboros-archive {
     display: grid;
     grid-template-columns: minmax(0, .29fr) minmax(0, 1fr);
     gap: clamp(28px, 4.8vw, 70px);
@@ -1176,6 +1105,8 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
    ===================================================================== */
 .tb-page.tb-page {
   --tb-night: #070c16;
+  /* The hairline that reading matter and numbers stand on. */
+  --tb-rule: rgb(243 248 255 / 16%);
   --tb-sag: clamp(30px, 5.4vw, 86px);
   --tb-stream: linear-gradient(90deg, #6fcff2, #eafaff 30%, #a58bff 58%, #e03a66);
   --tb-stream-ink: linear-gradient(90deg, #1688c4, #5b55d6 55%, #c9204e);
@@ -1744,39 +1675,6 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   }
 }
 
-/* ---------- Performance: the table as an instrument of velocity ---------- */
-.tb-page.tb-page .tb-instrument-band { padding-top: calc(var(--tb-sag) * .5); }
-.tb-page.tb-page .teloboros-specs__table-scroll {
-  border-radius: clamp(18px, 2.2vw, 30px);
-  background:
-    radial-gradient(80% 60% at 100% 0%, rgb(96 84 214 / 16%), transparent 70%),
-    radial-gradient(70% 50% at 0% 100%, rgb(44 110 190 / 16%), transparent 72%),
-    #0c1524;
-  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 30%);
-}
-.tb-page.tb-page .teloboros-specs thead th { background: rgb(169 228 248 / 6%); }
-.tb-page.tb-page .teloboros-specs tbody td[data-gauge]:not(:empty) {
-  --px: clamp(5px, 1.6vw, 23px);
-  padding-bottom: calc(clamp(10px, 1.5vw, 20px) + 5px);
-  -webkit-background-clip: border-box;
-  background-clip: border-box;
-  background-image: linear-gradient(90deg, #6fcff2, #eafaff), linear-gradient(rgb(255 255 255 / 11%), rgb(255 255 255 / 11%));
-  background-repeat: no-repeat;
-  background-position: var(--px) calc(100% - 9px), var(--px) calc(100% - 9.5px);
-  background-size: calc((100% - 2 * var(--px)) * var(--tb-gauge, 1)) 2px, calc(100% - 2 * var(--px)) 1px;
-}
-.tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge]:not(:empty) {
-  background-image: linear-gradient(90deg, #a58bff, #ef5a80), linear-gradient(rgb(255 255 255 / 11%), rgb(255 255 255 / 11%));
-}
-/* Beyond the scale: the streak runs off the cell. */
-.tb-page.tb-page .teloboros-specs tbody td[data-gauge="open"]:not(:empty) {
-  background-image: linear-gradient(90deg, #6fcff2, rgb(165 139 255 / 70%) 55%, transparent), none;
-  background-size: calc(100% - var(--px)) 2px, 0 0;
-}
-.tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge="open"]:not(:empty) {
-  background-image: linear-gradient(90deg, #a58bff, rgb(239 90 128 / 70%) 55%, transparent), none;
-}
-
 /* ---------- ファイナルスピード: the ring line, lit in one sweep, and the double helix beyond ---------- */
 .tb-page.tb-page .tb-finishers {
   position: relative;
@@ -2050,7 +1948,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 }
 .tb-page.tb-page .tb-forms__arm + .tb-forms__arm i { left: calc(50cqi + clamp(16px, 2.6vw, 34px)); }
 @keyframes tb-forms-lap { from { transform: rotate(var(--tb-at)); } to { transform: rotate(calc(var(--tb-at) + 360deg)); } }
-.tb-page.tb-page .tb-forms__copy { grid-area: copy; align-self: center; min-width: 0; }
+.tb-page.tb-page .tb-forms__copy { grid-area: copy; align-self: center; min-width: 0; container-type: inline-size; }
 .tb-page.tb-page .tb-forms__tabs {
   display: inline-flex;
   gap: 2px;
@@ -2105,38 +2003,34 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   letter-spacing: .025em;
   line-break: strict;
 }
-.tb-page.tb-page .tb-forms__figures {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(12px, 1.6vw, 22px) clamp(18px, 2.6vw, 40px);
-  margin: clamp(22px, 2.8vw, 40px) 0 0;
-}
+/* The values, one to a line, each on the rule that its streak runs along. */
 .tb-page.tb-page .tb-forms__figures > div {
   position: relative;
   display: grid;
-  gap: 5px;
-  min-width: 0;
-  padding-bottom: 11px;
-  background: linear-gradient(rgb(255 255 255 / 12%), rgb(255 255 255 / 12%)) left bottom / 100% 1px no-repeat;
+  grid-template-columns: 24% minmax(0, 1fr);
+  align-items: baseline;
+  padding-block: clamp(8px, .8vw, 11px);
+  background: linear-gradient(var(--tb-rule), var(--tb-rule)) left bottom / 100% 1px no-repeat;
 }
 .tb-page.tb-page .tb-forms__figures > div::after {
   position: absolute;
-  inset: auto 0 -.5px;
+  inset: auto 0 0;
   height: 2px;
-  border-radius: 2px;
   background: linear-gradient(90deg, #6fcff2, #eafaff);
   transform: scaleX(var(--tb-gauge));
   transform-origin: left;
   content: "";
 }
 .tb-page.tb-page .tb-forms[data-form="ultra"] .tb-forms__panel .tb-forms__figures > div::after { background: linear-gradient(90deg, #a58bff, #ef5a80); }
-.tb-page.tb-page .tb-forms__figures dt { color: var(--tbt-text-3); font: 700 clamp(11px, .4vw + 9px, 14px)/1.4 var(--tbt-gothic); letter-spacing: .06em; }
+.tb-page.tb-page .tb-forms__figures dt { color: var(--tbt-text-3); font: 700 clamp(12px, .3vw + 11.4px, 15px)/1.4 var(--tbt-gothic); letter-spacing: .06em; }
 .tb-page.tb-page .tb-forms__figures dd {
   margin: 0;
   color: #e3f6ff;
-  font: 600 clamp(15px, 1vw + 9px, 23px)/1.3 var(--tbt-forge);
+  /* 9.5em is the widest (0.00008s／100m); a value keeps its unit. */
+  font: 600 min(7.8cqi, 42px)/1.2 var(--tbt-forge);
   font-variant-numeric: tabular-nums lining-nums;
-  overflow-wrap: anywhere;
+  letter-spacing: -.01em;
+  white-space: nowrap;
 }
 .tb-page.tb-page .tb-forms[data-form="ultra"] .tb-forms__panel dd { color: #e8e0ff; }
 /* The drawer. */
@@ -2144,19 +2038,13 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   grid-area: compare;
   min-width: 0;
   margin-top: clamp(10px, 1.6vw, 24px);
-  border-radius: clamp(18px, 2.2vw, 30px);
-  background:
-    radial-gradient(80% 120% at 100% 0%, rgb(96 84 214 / 14%), transparent 70%),
-    #0c1524;
-  box-shadow: inset 0 0 0 1px rgb(169 228 248 / 30%);
+  border-block: 1px solid var(--tb-rule);
 }
 .tb-page.tb-page .tb-forms__compare summary {
   display: flex;
   align-items: center;
   gap: 14px;
   min-height: clamp(58px, 5.4vw, 76px);
-  padding-inline: clamp(16px, 2.2vw, 30px);
-  border-radius: inherit;
   list-style: none;
 }
 .tb-page.tb-page .tb-forms__compare summary::-webkit-details-marker { display: none; }
@@ -2195,7 +2083,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(16px, 2.4vw, 34px) clamp(10px, 3vw, 48px);
-  padding: clamp(10px, 1.6vw, 22px) clamp(12px, 2.6vw, 40px) clamp(18px, 2.6vw, 36px);
+  padding: clamp(10px, 1.6vw, 22px) 0 clamp(18px, 2.6vw, 36px);
   isolation: isolate;
 }
 .tb-page.tb-page .tb-forms__pair::before {
@@ -2262,23 +2150,23 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   align-items: baseline;
   gap: 4px clamp(10px, 3vw, 48px);
 }
-.tb-page.tb-page .tb-forms__versus dt { color: var(--tbt-text-3); font: 700 clamp(11px, .4vw + 9px, 14px)/1.4 var(--tbt-gothic); letter-spacing: .06em; }
+.tb-page.tb-page .tb-forms__versus dt { color: var(--tbt-text-3); font: 700 clamp(12px, .3vw + 11.4px, 15px)/1.4 var(--tbt-gothic); letter-spacing: .06em; }
 .tb-page.tb-page .tb-forms__versus dd {
   position: relative;
   margin: 0;
   padding-bottom: 9px;
   color: #e3f6ff;
-  background: linear-gradient(rgb(255 255 255 / 12%), rgb(255 255 255 / 12%)) left bottom / 100% 1px no-repeat;
-  font: 600 clamp(12px, 1vw + 8px, 20px)/1.3 var(--tbt-forge);
+  background: linear-gradient(var(--tb-rule), var(--tb-rule)) left bottom / 100% 1px no-repeat;
+  font: 600 min(2.9vw, 38px)/1.2 var(--tbt-forge);
   font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -.01em;
   white-space: nowrap;
 }
 .tb-page.tb-page .tb-forms__versus dd[data-key="ultra"] { color: #e8e0ff; }
 .tb-page.tb-page .tb-forms__versus dd::after {
   position: absolute;
-  inset: auto 0 -.5px;
+  inset: auto 0 0;
   height: 2px;
-  border-radius: 2px;
   background: linear-gradient(90deg, #6fcff2, #eafaff);
   transform: scaleX(var(--tb-gauge));
   transform-origin: left;
@@ -2286,12 +2174,10 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 }
 .tb-page.tb-page .tb-forms__versus dd[data-key="ultra"]::after { background: linear-gradient(90deg, #a58bff, #ef5a80); }
 .tb-page.tb-page .tb-forms__layout:has(.tb-forms__compare[open]) .tb-forms__panel .tb-forms__figures { display: none; }
-/* A value keeps its unit (0.00003s／100m never parts at the ／). */
-.tb-page.tb-page .tb-forms__figures dd { white-space: nowrap; overflow-wrap: normal; }
 @media (hover: hover) and (pointer: fine) {
   .tb-page.tb-page .tb-forms__tabs button[aria-selected="false"]:hover,
   .tb-page.tb-page .tb-forms__pair button[aria-pressed="false"]:hover { color: #fff; background: rgb(206 228 255 / 9%); }
-  .tb-page.tb-page .tb-forms__compare summary:hover { background: rgb(169 228 248 / 5%); }
+  .tb-page.tb-page .tb-forms__compare summary:hover strong { color: var(--tbt-ice); }
 }
 @keyframes tb-forms-word { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -2324,102 +2210,123 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   .tb-page.tb-page .tb-forms__stage::after { display: none; }
   .tb-page.tb-page .tb-forms__tabs button[aria-selected="true"],
   .tb-page.tb-page .tb-forms__pair button[aria-pressed="true"] { outline: 2px solid Highlight; }
-  .tb-page.tb-page .tb-forms__compare { border: 1px solid CanvasText; }
+  .tb-page.tb-page .tb-forms__compare { border-color: CanvasText; }
 }
 
-/* ---------- 性能比較, the instrument's face (2026-12-04) ----------
-   The left column holds the heading and the chosen form's 走力 at display
-   scale over a face-on 光輪; every value in the table is one family; the
-   single-value rows take the gauge's rule. */
-.tb-page.tb-page .teloboros-specs__dial {
-  position: relative;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: clamp(4px, .6vw, 10px);
-  width: min(100%, 320px);
-  aspect-ratio: 1;
-  margin: clamp(18px, 2.4vw, 36px) 0 0;
-  isolation: isolate;
-  container-type: inline-size;
-  text-align: center;
-}
-/* The 光輪, face-on: a rim of the stream's colours and two far orbits. */
-.tb-page.tb-page .teloboros-specs__dial::before {
-  position: absolute;
-  inset: 7%;
-  z-index: -1;
-  border-radius: 50%;
-  background:
-    radial-gradient(closest-side, #0a1322 calc(100% - 2.5px), transparent calc(100% - 1.5px)),
-    conic-gradient(from 200deg, #6fcff2, #eafaff 22%, #a58bff 48%, #e03a66 66%, #a58bff 80%, #6fcff2);
-  box-shadow: 0 0 36px -6px rgb(72 150 236 / 44%);
-  content: "";
-}
-.tb-page.tb-page .teloboros-specs[data-form="ultra"] .teloboros-specs__dial::before {
-  background:
-    radial-gradient(closest-side, #100f24 calc(100% - 2.5px), transparent calc(100% - 1.5px)),
-    conic-gradient(from 200deg, #a58bff, #eafaff 22%, #6fcff2 44%, #a58bff 62%, #e03a66 80%, #a58bff);
-  box-shadow: 0 0 40px -4px rgb(126 104 240 / 50%);
-}
-.tb-page.tb-page .teloboros-specs__dial::after {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border: 1px solid rgb(169 228 248 / 34%);
-  border-radius: 50%;
-  outline: 1px solid rgb(165 139 255 / 26%);
-  outline-offset: clamp(10px, 1.6vw, 22px);
-  content: "";
-}
-/* The page's tilted disk crosses the face. */
-.tb-page.tb-page .teloboros-specs__dial i {
-  position: absolute;
-  left: -12%;
-  top: 50%;
-  z-index: -1;
-  width: 124%;
-  aspect-ratio: 3.628;
-  border: 1.5px solid;
-  border-color: transparent transparent #ef5a80 #6fcff2;
-  border-radius: 50%;
-  transform: translateY(-50%) rotate(-14deg);
-}
+/* ---------- 性能比較 (2026-12-04; numbers on ruled lines, 2026-12-24) ----------
+   No frame, no tint, no ring round a value: the heading, the chosen form's
+   走力 beside it as the section's one large figure, and the table across the
+   whole measure. Every row stands on a hairline, and a value's streak runs
+   along that line to its length. The chosen form's column is at full
+   strength, the other one quieter. */
+.tb-page.tb-page .tb-instrument-band { padding-top: calc(var(--tb-sag) * .5); }
+.tb-page.tb-page .teloboros-specs__dial { display: grid; gap: 2px; margin: 0; }
 .tb-page.tb-page .teloboros-specs__dial span {
   color: var(--tbt-text-3);
-  font: 700 clamp(12px, 5cqi, 16px)/1.3 var(--tbt-gothic);
-  letter-spacing: .12em;
+  font: 700 clamp(13px, .4vw + 11.4px, 17px)/1.4 var(--tbt-gothic);
+  letter-spacing: .1em;
 }
 .tb-page.tb-page .teloboros-specs__dial strong {
   color: #e3f6ff;
-  font: 700 clamp(15px, 8cqi, 27px)/1.1 var(--tbt-forge);
+  /* 9.5em wide: a phone's whole measure. */
+  font: 700 min(9vw, 15svh, 60px)/1.1 var(--tbt-forge);
   letter-spacing: -.01em;
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
 .tb-page.tb-page .teloboros-specs[data-form="ultra"] .teloboros-specs__dial strong { color: #e8e0ff; }
-.tb-page.tb-page .teloboros-specs tbody td[colspan] {
-  --px: clamp(5px, 1.6vw, 23px);
-  padding-bottom: calc(clamp(10px, 1.5vw, 20px) + 5px);
+@media (min-width: 1100px) {
+  .tb-page.tb-page .teloboros-specs__header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; }
+  .tb-page.tb-page .teloboros-specs__dial { justify-self: end; }
+  .tb-page.tb-page .teloboros-specs__dial strong { font-size: min(5vw, 15svh, 72px); }
+}
+.tb-page.tb-page .teloboros-specs__figure { min-width: 0; }
+.tb-page.tb-page .teloboros-specs__table-scroll {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  scrollbar-color: #4d6c86 transparent;
+}
+.tb-page.tb-page .teloboros-specs__table-scroll:focus-visible { outline: 2px solid var(--tbt-ice); outline-offset: 4px; }
+.tb-page.tb-page .teloboros-specs table {
+  --tb-gap: clamp(10px, 2.6vw, 40px);
+  /* 走力 is 9.5em wide and stays on one line; the others are under 5.8em. */
+  --tb-value: 5.4vw;
+  --tb-value-wide: 3.3vw;
+  table-layout: fixed;
+  min-width: 0;
+}
+.tb-page.tb-page .teloboros-specs :is(th, td) {
+  padding: clamp(9px, 1.1vw, 15px) var(--tb-gap) clamp(9px, 1.1vw, 15px) 0;
+  border: 0;
+  background: linear-gradient(var(--tb-rule), var(--tb-rule)) left bottom / 100% 1px no-repeat;
+  box-shadow: none;
+  vertical-align: baseline;
+}
+.tb-page.tb-page .teloboros-specs thead th {
+  color: var(--tbt-text-3);
+  font: 700 clamp(13px, 1.05vw, 17px)/1.45 var(--tbt-gothic);
+  overflow-wrap: anywhere;
+}
+.tb-page.tb-page .teloboros-specs thead th:first-child { width: 24%; }
+.tb-page.tb-page .teloboros-specs thead th[aria-current] {
+  color: var(--tbt-text-1);
+  background-image: linear-gradient(#eafaff, #eafaff), linear-gradient(var(--tb-rule), var(--tb-rule));
+  background-size: calc(100% - var(--tb-gap)) 2px, 100% 1px;
+}
+.tb-page.tb-page .teloboros-specs tbody th {
+  padding-right: 2px;
+  color: var(--tbt-text-3);
+  font: 700 clamp(12px, 1vw, 15px)/1.45 var(--tbt-gothic);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tb-page.tb-page .teloboros-specs tbody td:not(:empty) {
+  color: #e3f6ff;
   -webkit-background-clip: border-box;
   background-clip: border-box;
-  background: linear-gradient(90deg, rgb(111 207 242 / 62%), rgb(165 139 255 / 44%) 58%, transparent) var(--px) calc(100% - 9px) / calc(100% - var(--px)) 1px no-repeat;
-  font-family: var(--tbt-forge);
-  font-weight: 600;
+  font: 600 var(--tb-value)/1.2 var(--tbt-forge);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  -webkit-text-fill-color: currentColor;
 }
-@media (max-width: 1099.98px) {
-  .tb-page.tb-page .teloboros-specs__header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .tb-page.tb-page .teloboros-specs__dial { flex: none; width: clamp(150px, 34vw, 250px); margin: 0; }
+.tb-page.tb-page .teloboros-specs tr[data-wide] td:not(:empty) { font-size: var(--tb-value-wide); }
+.tb-page.tb-page .teloboros-specs tbody td[data-gauge] {
+  --tb-streak: linear-gradient(90deg, #6fcff2, #eafaff);
+  background-image: var(--tb-streak), linear-gradient(var(--tb-rule), var(--tb-rule));
+  background-size: calc((100% - var(--tb-gap)) * var(--tb-gauge, 1)) 2px, 100% 1px;
 }
+.tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge] {
+  --tb-streak: linear-gradient(90deg, #a58bff, #ef5a80);
+  color: #e8e0ff;
+}
+/* Beyond the scale: the streak runs out. */
+.tb-page.tb-page .teloboros-specs tbody td[data-gauge="open"] { --tb-streak: linear-gradient(90deg, #6fcff2, rgb(165 139 255 / 70%) 55%, transparent); }
+.tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge="open"] { --tb-streak: linear-gradient(90deg, #a58bff, rgb(239 90 128 / 70%) 55%, transparent); }
+.tb-page.tb-page .teloboros-specs[data-form="ultra"] tbody td:nth-child(2)[data-gauge] { color: rgb(227 246 255 / 60%); }
+.tb-page.tb-page .teloboros-specs[data-form="max"] tbody td:nth-child(3)[data-gauge] { color: rgb(232 224 255 / 60%); }
+.tb-page.tb-page .teloboros-specs tbody td[colspan] {
+  color: var(--tbt-text-2);
+  font-size: clamp(14px, .7vw + 10px, 20px);
+  line-height: 1.5;
+  white-space: normal;
+}
+@media (min-width: 600px) {
+  .tb-page.tb-page .teloboros-specs table { --tb-value: min(4.2vw, 44px); --tb-value-wide: min(3.3vw, 44px); }
+  .tb-page.tb-page .teloboros-specs thead th:first-child { width: 18%; }
+}
+.tb-page.tb-page .teloboros-specs__notes {
+  max-width: 68ch;
+  margin-top: clamp(14px, 2vw, 24px);
+  color: var(--tbt-text-3);
+}
+.tb-page.tb-page .teloboros-specs__notes p { font: 400 14px/1.8 var(--tbt-sans); }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .teloboros-specs__dial strong {
     animation: tb-forms-word 460ms cubic-bezier(.2, .8, .2, 1) backwards;
   }
-}
-@media (forced-colors: active) {
-  .tb-page.tb-page .teloboros-specs__dial::before,
-  .tb-page.tb-page .teloboros-specs__dial::after,
-  .tb-page.tb-page .teloboros-specs__dial i { display: none; }
 }
 
 /* ---------- The cover's name (2026-12-04) ----------
@@ -2469,13 +2376,10 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   }
 }
 
-@media (max-width: 420px) {
-  .tb-page.tb-page .tb-forms__pair { padding-inline: 10px; }
-  .tb-page.tb-page .tb-forms__pair h3 { font-size: 11.5px; }
+@media (max-width: 600px) {
   .tb-page.tb-page .tb-forms__versus > div { grid-template: "label label" auto "max ultra" auto / minmax(0, 1fr) minmax(0, 1fr); gap: 2px 14px; }
   .tb-page.tb-page .tb-forms__versus dt { grid-area: label; }
-  .tb-page.tb-page .tb-forms__versus dd { font-size: 12px; }
-  .tb-page.tb-page .tb-forms__figures dd { font-size: 14px; }
+  .tb-page.tb-page .tb-forms__versus dd { font-size: 4.2vw; }
 }
 
 /* ---------- One heading system (2026-12-04) ----------
@@ -2702,17 +2606,6 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 .tb-page.tb-page .tb-forms__panel .tb-forms__figures { margin: clamp(16px, 2vw, 28px) 0 clamp(6px, 1vw, 14px); }
 .tb-page.tb-page .tb-finishers { padding-bottom: clamp(26px, 3.4vw, 52px); }
 .tb-page.tb-page .tb-instrument-band > .teloboros-specs { padding-bottom: clamp(34px, 4.4vw, 64px); }
-
-/* Phones: the dial takes its own row under the heading, and a figure keeps
-   its unit on one line (0.00008s／100m). */
-@media (max-width: 560px) {
-  .tb-page.tb-page .teloboros-specs__header { display: block; }
-  .tb-page.tb-page .teloboros-specs__dial { width: min(68vw, 250px); margin: 0 auto clamp(14px, 4vw, 22px); }
-}
-@media (max-width: 460px) {
-  .tb-page.tb-page .teloboros-specs tbody td:not([colspan]) { font-size: clamp(9.5px, 3.05vw, 13px); white-space: nowrap; }
-  .tb-page.tb-page .teloboros-specs tbody td[data-gauge]:not(:empty) { --px: 6px; padding-inline: 6px; }
-}
 
 /* ---------- The form is not one rider's alone (owner, 2026-12-04; the page's peak, 2026-12-24) ----------
    After the chapter of the form's stages: the owner's sentence, large, and
