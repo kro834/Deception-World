@@ -1883,6 +1883,15 @@
       padding: 12px 2px 14px 13px;
     }
 
+    /* The strip runs past both edges of the screen; its words do not. */
+    .rxc-map a:first-child {
+      padding-left: calc(3vw + 4px);
+    }
+
+    .rxc-map a:last-child {
+      padding-left: 7px;
+    }
+
     --rxc-fine: 500 13px / 1.6 var(--rxf-forge-text);
     --rxc-plain: 500 15px / 1.6 var(--rxf-forge-text);
 
@@ -2068,7 +2077,7 @@
     }
 
     .rxc-core > .rxc-head > h2 {
-      font-size: 21vw;
+      font-size: 20.4vw;
     }
 
     .rxc-core > .rxc-head > h2::first-line {
@@ -2325,7 +2334,7 @@
     }
 
     .rxc-engines > div + div strong {
-      font-size: 30vw;
+      font-size: 24.8vw;
     }
 
     .rxc-engines strong > span,
@@ -2403,6 +2412,19 @@
       color: CanvasText;
       -webkit-text-fill-color: CanvasText;
       background: none;
+    }
+
+    /* Tight large digits: their backplate would cut the line over them. */
+    :is(.rxc-now strong, .rxc-ratio > b, .rxc-readings dd, .rxc-engines strong, .rxc-systems > li > header),
+    :is(.rxc-now strong, .rxc-ratio > b, .rxc-readings dd, .rxc-engines strong) span {
+      color: CanvasText !important;
+      -webkit-text-fill-color: CanvasText !important;
+      background: none !important;
+      forced-color-adjust: none;
+    }
+
+    .rxc-heart {
+      display: none;
     }
 
     /* The rings are not drawn here: no room is kept for them. */
