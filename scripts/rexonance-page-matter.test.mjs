@@ -333,7 +333,7 @@ test("the rows rise only with a live layer, on the scroll's own timeline, by tra
   assert.match(rules, /animation-range:\s*entry 0px entry 56px,\s*entry 0% cover 16%;/);
   const outside = sheet.replace(/@keyframes[\s\S]*?\n\}\n/g, "").replace(block, "");
   assert.doesNotMatch(outside, /opacity: 0;/, "nothing rests hidden without the layer");
-  for (const name of ["rxc-light", "rxc-seat", "rxc-stand"]) {
+  for (const name of ["rxc-light", "rxc-seat"]) {
     const keyframes = sheet.slice(sheet.indexOf(`@keyframes ${name}`)).split("\n}\n")[0];
     for (const [, property] of keyframes.matchAll(/^\s+([\w-]+):/gm))
       assert.ok(["opacity", "transform"].includes(property), `${name}: ${property}`);

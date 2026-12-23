@@ -42,15 +42,19 @@
   --rxc-face-ja: var(--rxt-mincho-text);
   --rxc-fine: 500 clamp(14px, 1.15vw, 18px) / 1.6 var(--rxf-forge-text);
   --rxc-plain: var(--rxc-fine);
-  --rxc-ice-metal: linear-gradient(180deg, #ffffff 14%, #dcf6ff 44%, #8fdcf5 74%, #4aa3c8 96%);
-  --rxc-gold-metal: linear-gradient(180deg, #fffdf6 14%, #f9e6b6 44%, #dfb061 76%, #9a6a2a 98%);
+  /* The armour's own run of colour, across a figure: ice, blue, violet,
+     magenta, gold. (The assembly layer reads these stops.) */
+  --rxc-armour-metal: linear-gradient(90deg, #a6f6ff 0%, #62b4ff 24%, #a184ff 48%, #ff6fd6 76%, #ffd69a 100%);
+  --rxc-gold-metal: linear-gradient(90deg, #ffe7b0 0%, #ffbd6b 26%, #ff7cc4 58%, #c07bff 100%);
+  /* The slant of every ground's edge. */
+  --rxc-cut: 9vw;
   display: block;
 
   /* The assembly layer's canvas (src/lib/rexonance-page-matter.ts): in the
      document, behind every chapter's words. */
   > .rxc-matter {
     position: relative;
-    z-index: 0;
+    z-index: 1;
     height: 0;
     pointer-events: none;
   }
@@ -150,6 +154,8 @@
     position: relative;
     display: block;
     width: fit-content;
+    /* The tight setting must not cut the last glyph's ground. */
+    padding-right: 0.07em;
   }
 
   .rxc [data-rsn-count]:is([data-rsn-state="armed"], [data-rsn-state="count"], [data-rsn-state="lock"]) {
@@ -158,9 +164,15 @@
     background: none;
   }
 
+  /* Only a figure that is counting shows its counter: one that waits is
+     blank, never a false nought, and one that is done is the page's own. */
+  .rxc [data-rsn-count]:not([data-rsn-state="count"], [data-rsn-state="lock"]) > .rsn-count {
+    visibility: hidden;
+  }
+
   .rxc .rsn-count {
     padding: 0;
-    color: var(--rxc-gold);
+    color: var(--rxc-count, var(--rxc-gold));
     -webkit-text-fill-color: currentcolor;
     background: none;
     text-shadow: none;
@@ -315,32 +327,59 @@
   }
 
   /* ================================================================
-     The map: one line of doors
+     The map: five blades in the armour's colours
      ================================================================ */
   .rxc-map {
     position: relative;
     z-index: 3;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    margin: 0 var(--rxc-side);
-    border-top: 1px solid var(--rxc-hair);
+    gap: 0.6vw;
+    margin: 0 -2vw;
+    overflow: clip;
   }
 
   .rxc-map a {
+    --rxc-blade: #b0189a;
+    position: relative;
     display: flex;
     flex-direction: column;
+    justify-content: end;
     gap: 6px;
-    min-height: 96px;
-    padding: 20px 8px 20px 0;
-    color: var(--rxc-ink);
+    min-height: clamp(104px, 11vw, 190px);
+    padding: 16px 6px 16px 26%;
+    color: #ffffff;
     text-decoration: none;
-    transition: opacity 200ms ease;
+  }
+
+  .rxc-map a::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(200deg, var(--rxc-blade), rgb(10 8 34) 92%);
+    clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%);
+  }
+
+  .rxc-map a:nth-child(2) {
+    --rxc-blade: #6f2be0;
+  }
+
+  .rxc-map a:nth-child(3) {
+    --rxc-blade: #2b4df0;
+  }
+
+  .rxc-map a:nth-child(4) {
+    --rxc-blade: #0c93c8;
+  }
+
+  .rxc-map a:nth-child(5) {
+    --rxc-blade: #b9772a;
   }
 
   .rxc-map a > b {
-    color: var(--rxc-gold);
-    font: 700 13px / 1 var(--rxc-forge);
-    letter-spacing: 0.08em;
+    font: 700 clamp(26px, 3.4vw, 60px) / 0.9 var(--rxc-forge);
+    letter-spacing: -0.03em;
   }
 
   .rxc-map a > span {
@@ -348,20 +387,40 @@
     font-size: clamp(12px, 1.3vw, 22px);
     font-weight: 800;
     line-height: 1.4;
+    white-space: nowrap;
   }
 
   /* ================================================================
-     01: the two figures, then the evidence
+     01: one armour, two screens tall, and the two figures on it; then
+     the evidence on its lacquer
      ================================================================ */
-  /* The first chapter follows the map at once. */
+  .rxc-power {
+    overflow: clip;
+  }
+
   &:not(#rxd) > .rxc-power {
     padding-top: clamp(56px, 5.6vw, 96px);
   }
 
+  .rxc-armour {
+    --rxc-armour-w: min(74vw, 1420px);
+    position: absolute;
+    z-index: 0;
+    top: clamp(24px, 3vw, 56px);
+    right: max(-9vw, calc(50% - 900px));
+    width: var(--rxc-armour-w);
+    max-width: none;
+    height: auto;
+    aspect-ratio: 1024 / 1475;
+  }
+
   .rxc-power > .rxc-head {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 40px;
+    justify-items: start;
+    gap: 28px;
+  }
+
+  .rxc-power .rxc-lede {
+    text-shadow: 0 0 6px rgb(7 7 24 / 90%), 0 1px 14px rgb(7 7 24 / 90%);
   }
 
   .rxc-power .rxc-lede > span {
@@ -373,9 +432,10 @@
   }
 
   .rxc-figures {
+    position: relative;
     display: grid;
-    gap: clamp(24px, 3vw, 56px);
-    margin-top: clamp(56px, 7vw, 120px);
+    gap: clamp(24px, 4vw, 72px);
+    margin-top: clamp(40px, 6vw, 112px);
   }
 
   .rxc-figure {
@@ -389,6 +449,17 @@
     justify-self: end;
   }
 
+  /* The armour goes quiet behind its figure. (Every stop carries its place:
+     the assembly layer prints the same veil.) */
+  .rxc-figure::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: -14% -12vw -12%;
+    background: linear-gradient(180deg, rgb(7 7 24 / 0%) 0%, rgb(7 7 24 / 78%) 30%, rgb(7 7 24 / 78%) 70%, rgb(7 7 24 / 0%) 100%);
+    pointer-events: none;
+  }
+
   .rxc-figure > strong {
     display: block;
     width: fit-content;
@@ -399,8 +470,7 @@
     white-space: nowrap;
   }
 
-  .rxc-figure > strong > span,
-  .rxc-figure > strong > .rsn-count > span {
+  .rxc-figure > strong > span {
     margin-left: 0.12em;
     font-size: 0.34em;
     letter-spacing: 0;
@@ -411,35 +481,93 @@
   }
 
   .rxc-figure > figcaption {
-    margin-top: clamp(18px, 1.8vw, 32px);
-    padding-top: 16px;
-    border-top: 1px solid var(--rxc-hair);
-    color: var(--rxc-ink);
+    width: fit-content;
+    margin-top: clamp(14px, 1.4vw, 28px);
+    padding: 2px 0 2px 14px;
+    border-left: 4px solid #ff6fd6;
+    color: #ffffff;
     font-family: var(--rxc-face-ja);
-    font-size: clamp(14px, 1.25vw, 22px);
+    font-size: clamp(15px, 1.35vw, 24px);
+    text-shadow: 0 0 6px rgb(7 7 24 / 90%), 0 1px 14px rgb(7 7 24 / 90%);
     font-weight: 700;
-    line-height: 1.7;
+    line-height: 1.6;
     letter-spacing: 0.04em;
   }
 
+  .rxc-figure.is-mobility > figcaption {
+    border-color: #ffbd6b;
+  }
+
   @supports ((background-clip: text) or (-webkit-background-clip: text)) {
-    .rxc-figure > strong:not([data-rsn-state="armed"], [data-rsn-state="count"], [data-rsn-state="lock"]),
-    .rxc-figure > strong > .rsn-count {
+    .rxc-figure > strong,
+    .rxc-ratio > b:not([data-rsn-state="armed"], [data-rsn-state="count"], [data-rsn-state="lock"]),
+    .rxc-ratio > b > .rsn-count {
       color: transparent;
       -webkit-text-fill-color: transparent;
-      background: var(--rxc-ice-metal);
+      background: var(--rxc-armour-metal);
       -webkit-background-clip: text;
       background-clip: text;
     }
 
-    .rxc-figure.is-mobility > strong:not([data-rsn-state="armed"], [data-rsn-state="count"], [data-rsn-state="lock"]),
-    .rxc-figure.is-mobility > strong > .rsn-count {
+    .rxc-figure.is-mobility > strong {
       background-image: var(--rxc-gold-metal);
     }
   }
 
+  /* The ladder: grounds and pictures (0), the assembly layer's canvas (1),
+     the words (2). So these chapters are no layers of their own. */
+  .rxc-power,
+  .rxc-core,
+  .rxc-resonance,
+  .rxc-end {
+    isolation: auto;
+  }
+
+  .rxc-power > .rxc-head,
+  .rxc-figure > :is(strong, figcaption),
+  .rxc-evidence > *,
+  .rxc-core > :is(.rxc-head, .rxc-stability, .rxc-calibration),
+  .rxc-resonance > .rxc-head,
+  .rxc-systems > li > *,
+  .rxc-engines,
+  .rxc-end > :is(.rxc-end-line, a) {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* A ground runs from edge to edge, cut on the slant at both ends. It lies
+     behind the assembly layer's canvas. */
+  .rxc-evidence::before,
+  .rxc-core::before,
+  .rxc-systems > li::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0 calc(50% - 50vw);
+    display: block;
+    width: auto;
+    height: auto;
+    border: 0;
+    clip-path: polygon(0 0, 100% var(--rxc-cut), 100% 100%, 0 calc(100% - var(--rxc-cut)));
+    pointer-events: none;
+  }
+
   .rxc-evidence {
-    margin-top: clamp(96px, 11vw, 184px);
+    --rxc-hair: rgb(214 200 255 / 34%);
+    --rxc-hair-soft: rgb(214 200 255 / 20%);
+    --rxc-text: #e9e6ff;
+    --rxc-quiet: #c9c4f0;
+    --rxc-count: #c3a8ff;
+    position: relative;
+    margin-top: clamp(72px, 9vw, 168px);
+    padding: calc(var(--rxc-cut) + clamp(24px, 3vw, 64px)) 0 calc(var(--rxc-cut) + clamp(64px, 6vw, 120px));
+  }
+
+  .rxc-evidence::before {
+    background:
+      radial-gradient(90vw 70vw at 100% 4%, rgb(224 38 170 / 74%), transparent 70%),
+      radial-gradient(110vw 80vw at 0% 46%, rgb(24 104 240 / 62%), transparent 72%),
+      linear-gradient(180deg, #45118a, #2a1488 40%, #141a6c 74%, #0e4a94);
   }
 
   .rxc-evidence-bar {
@@ -490,19 +618,20 @@
   .rxc-versus thead th.is-extreme::before {
     content: "";
     display: inline-block;
-    width: 22px;
-    height: 3px;
+    width: 26px;
+    height: 10px;
     margin-right: 10px;
     vertical-align: middle;
-    background: linear-gradient(90deg, #ffffff, var(--rxc-ice));
+    background: var(--rxc-armour-metal);
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
   }
 
   .rxc-versus thead th.is-extreme::before {
-    background: rgb(162 177 192 / 70%);
+    background: rgb(226 222 255 / 58%);
   }
 
   .rxc-versus tbody :is(th, td) {
-    padding-block: clamp(24px, 2.1vw, 36px);
+    padding-block: clamp(26px, 2.4vw, 44px);
   }
 
   .rxc-versus th[scope="row"] {
@@ -511,15 +640,15 @@
   }
 
   .rxc-versus .rxc-now {
-    width: 22%;
-    color: var(--rxc-ink);
-    font-size: clamp(20px, 2.9vw, 54px);
+    width: 19%;
+    color: #ffffff;
+    font-size: clamp(20px, 2.5vw, 46px);
     line-height: 1;
     white-space: nowrap;
   }
 
   .rxc-versus .rxc-ratio {
-    width: 27%;
+    width: 38%;
     padding-right: 28px;
   }
 
@@ -527,9 +656,9 @@
     display: block;
     width: fit-content;
     color: var(--rxc-gold);
-    font-size: clamp(38px, 4.5vw, 82px);
+    font-size: clamp(44px, 6.2vw, 112px);
     font-weight: 700;
-    line-height: 0.9;
+    line-height: 0.94;
     letter-spacing: -0.03em;
     white-space: nowrap;
   }
@@ -545,49 +674,52 @@
   .rxc-was > small {
     display: block;
     margin-top: 14px;
+    color: var(--rxc-text);
     font: var(--rxc-fine);
     font-variant-numeric: inherit;
   }
 
   .rxc-bars {
     display: grid;
-    gap: 5px;
+    gap: 6px;
   }
 
   .rxc-bars > i {
     display: block;
-    height: 5px;
-    background: linear-gradient(90deg, #ffffff, var(--rxc-ice));
+    height: 16px;
+    background: var(--rxc-armour-metal);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   }
 
   .rxc-bars > i.is-extreme {
     min-width: 2px;
-    background: rgb(162 177 192 / 70%);
+    background: rgb(226 222 255 / 58%);
+    clip-path: none;
   }
 
   .rxc-processing {
     display: grid;
     grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr);
     column-gap: 6%;
-    margin-top: clamp(80px, 9vw, 152px);
+    margin-top: clamp(64px, 7vw, 128px);
   }
 
   .rxc-processing > header > h3 {
-    font-size: clamp(28px, 3vw, 54px);
-    line-height: 1.3;
+    font-size: clamp(28px, 3.6vw, 66px);
+    line-height: 1.25;
     text-wrap: balance;
   }
 
   .rxc-processing > div {
     grid-area: 1 / 2 / 3 / 3;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
     gap: 0 7%;
   }
 
   .rxc-processing h4 {
     padding-bottom: 14px;
-    border-bottom: 1px solid var(--rxc-hair);
+    border-bottom: 2px solid var(--rxc-hair);
     color: var(--rxc-quiet);
     font-family: var(--rxc-face-ja);
     font-size: 16px;
@@ -595,7 +727,7 @@
   }
 
   .rxc-processing section + section h4 {
-    border-color: var(--rxc-gold);
+    border-color: #ff8fd8;
     color: var(--rxc-ink);
   }
 
@@ -609,14 +741,16 @@
   .rxc-processing li {
     display: block;
     margin: 0;
-    padding: 16px 0;
+    padding: 14px 0;
     border-bottom: 1px solid var(--rxc-hair-soft);
     color: var(--rxc-quiet);
     font: var(--rxc-plain);
   }
 
   .rxc-processing section + section li {
-    color: var(--rxc-ink);
+    color: #ffffff;
+    font: 700 clamp(19px, 2.1vw, 38px) / 1.35 var(--rxc-forge);
+    letter-spacing: -0.01em;
   }
 
   .rxc-processing > p {
@@ -628,26 +762,42 @@
     font-size: 14px;
   }
 
-  .rxc-power > .rxc-note {
-    margin-top: clamp(56px, 6vw, 96px);
+  .rxc-evidence > .rxc-note {
+    margin-top: clamp(40px, 5vw, 88px);
     max-width: 1040px;
     column-gap: 56px;
     columns: 2 380px;
   }
 
   /* ================================================================
-     02: the picture runs off the page
+     02: the light chapter. The picture's own sky and rose are the ground,
+     and the words are cut in its deep blue.
      ================================================================ */
   .rxc-core {
-    margin-top: clamp(96px, 11vw, 192px);
+    --rxc-ink: #0a1746;
+    --rxc-text: #1c2b5c;
+    --rxc-quiet: #3b4a7c;
+    --rxc-gold: #a3127f;
+    --rxc-hair: rgb(16 34 104 / 34%);
+    --rxc-hair-soft: rgb(16 34 104 / 18%);
+    --rxc-count: #5a2bd6;
+    --rxc-deep-metal: linear-gradient(90deg, #0b4fc4 0%, #5a2bd6 46%, #b3148c 100%);
+    margin-top: calc(var(--rxc-cut) * -1 - 1px);
     padding-top: 0;
+    padding-bottom: calc(var(--rxc-cut) + clamp(56px, 6vw, 120px));
+  }
+
+  &:not(#rxd) > .rxc-core::before {
+    content: "";
+    background: linear-gradient(180deg, #8fd0f2 0, #b4e2f8 26%, #dfe6fc 48%, #f6d8f1 72%, #bfe4f8 100%);
   }
 
   .rxc-chip {
     position: absolute;
+    z-index: 0;
     top: 0;
     right: 0;
-    width: min(56vw, 1000px);
+    width: min(64vw, 1240px);
     margin: 0;
   }
 
@@ -657,22 +807,23 @@
     height: auto;
     aspect-ratio: 1;
     object-fit: cover;
-    -webkit-mask: linear-gradient(90deg, transparent 2%, #000 58%), linear-gradient(180deg, transparent, #000 16%, #000 62%, transparent 98%);
+    clip-path: polygon(0 0, 100% var(--rxc-cut), 100% 100%, 0 100%);
+    -webkit-mask: linear-gradient(90deg, transparent 0%, #000 44%), linear-gradient(180deg, #000 70%, transparent 99%);
     -webkit-mask-composite: source-in;
-    mask: linear-gradient(90deg, transparent 2%, #000 58%), linear-gradient(180deg, transparent, #000 16%, #000 62%, transparent 98%);
+    mask: linear-gradient(90deg, transparent 0%, #000 44%), linear-gradient(180deg, #000 70%, transparent 99%);
     mask-composite: intersect;
   }
 
   .rxc-core > .rxc-head {
     align-content: end;
-    min-height: min(56vw, 1000px);
-    padding-bottom: clamp(24px, 4vw, 72px);
+    min-height: min(60vw, 1160px);
+    padding-bottom: clamp(24px, 3vw, 56px);
   }
 
   .rxc-core > .rxc-head > h2 {
-    font-size: clamp(80px, 12vw, 232px);
-    line-height: 1.02;
-    letter-spacing: -0.01em;
+    font-size: clamp(80px, 14.4vw, 280px);
+    line-height: 1;
+    letter-spacing: -0.02em;
   }
 
   .rxc-core > .rxc-head > h2::first-line {
@@ -682,34 +833,37 @@
   }
 
   .rxc-core > .rxc-head > .rxc-lede {
-    margin-top: clamp(24px, 2.6vw, 48px);
+    margin-top: clamp(20px, 2.2vw, 44px);
     max-width: 34em;
   }
 
   .rxc-stability {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(64px, 6vw, 104px) 6%;
-    margin-top: clamp(72px, 8vw, 136px);
+    gap: clamp(56px, 5vw, 96px) 6%;
+    margin-top: clamp(40px, 4vw, 80px);
   }
 
   .rxc-readings {
     grid-area: 1 / 1 / 2 / -1;
     display: grid;
-    grid-template-columns: 1fr 1.5fr 1fr;
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
+    align-items: end;
+    gap: 0 3%;
     margin: 0;
-    border-top: 1px solid var(--rxc-hair);
   }
 
   .rxc-readings > div {
     display: grid;
-    gap: 18px;
-    padding-top: 20px;
+    gap: 12px;
   }
 
   .rxc-readings dt {
-    color: var(--rxc-quiet);
-    font-size: 14px;
+    color: var(--rxc-ink);
+    font-size: clamp(14px, 1.15vw, 18px);
+    font-weight: 700;
     line-height: 1.5;
     letter-spacing: 0.04em;
   }
@@ -717,15 +871,26 @@
   .rxc-readings dd {
     width: fit-content;
     margin: 0;
-    color: var(--rxc-ink);
-    font: 700 clamp(48px, 6.4vw, 118px) / 1 var(--rxc-forge);
-    letter-spacing: -0.035em;
+    color: #3a2ab8;
+    font: 700 clamp(48px, 8.6vw, 168px) / 0.96 var(--rxc-forge);
+    letter-spacing: -0.045em;
     white-space: nowrap;
   }
 
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    :is(.rxc-readings dd, .rxc-ratios .rxc-now strong):not([data-rsn-state="armed"], [data-rsn-state="count"], [data-rsn-state="lock"]),
+    :is(.rxc-readings dd, .rxc-ratios .rxc-now strong) > .rsn-count {
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      background: var(--rxc-deep-metal);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+
   .rxc-stability > h3 {
-    font-size: clamp(28px, 3vw, 54px);
-    line-height: 1.35;
+    font-size: clamp(28px, 3.6vw, 66px);
+    line-height: 1.3;
     text-wrap: balance;
   }
 
@@ -743,11 +908,12 @@
   }
 
   .rxc-calibration {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 17fr);
     column-gap: 5%;
     align-items: start;
-    margin-top: clamp(96px, 10vw, 168px);
+    margin-top: clamp(80px, 8vw, 152px);
   }
 
   .rxc-calibration-lead {
@@ -769,10 +935,11 @@
 
   .rxc-ratios tbody :is(th, td) {
     padding-block: clamp(18px, 1.6vw, 28px);
+    vertical-align: middle;
   }
 
   .rxc-ratios tbody th {
-    width: 37%;
+    width: 34%;
     padding-right: 20px;
     font-size: clamp(15px, 1.25vw, 21px);
     text-wrap: balance;
@@ -785,14 +952,19 @@
   }
 
   .rxc-ratios .rxc-now {
-    width: 28%;
+    width: 31%;
     padding-right: 24px;
     color: var(--rxc-ink);
-    font-size: clamp(32px, 3.6vw, 66px);
+    font-size: clamp(36px, 4.4vw, 82px);
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.03em;
     white-space: nowrap;
+  }
+
+  /* The first reading is the chapter's own claim: nine times. */
+  .rxc-ratios tbody tr:first-child .rxc-now {
+    font-size: clamp(72px, 8.6vw, 168px);
   }
 
   .rxc-delta > span {
@@ -994,11 +1166,16 @@
     grid-area: auto;
   }
 
-  .rxs-stage-panel > div > .rzn-form-code {
+  /* The form's name, large, in its own light. */
+  &:not(#rxd) .rxs-stage-panel > div > .rzn-form-code {
     order: 1;
     position: relative;
     inset: auto;
     margin: clamp(28px, 3vw, 56px) 0 0;
+    color: color-mix(in srgb, var(--rxs-stage-accent) 62%, #ffffff);
+    -webkit-text-fill-color: currentcolor;
+    -webkit-text-stroke: 0;
+    opacity: 1;
   }
 
   /* The three forms side by side: a line that opens, not a plate. */
@@ -1163,107 +1340,142 @@
   }
 
   /* ================================================================
-     05: three rings, three rows, two engines
+     05: the three rings close round the armour's core; three systems,
+     each on its ring's colour; two engines
      ================================================================ */
   .rxc-resonance {
+    /* The figure's width; its core is 0.3584 of that down and half across. */
+    --rxc-heart: min(104vw, 1900px);
+    --rxc-heart-top: 1vw;
+    --rxc-heart-x: 66%;
     overflow: clip;
   }
 
+  .rxc-heart {
+    position: absolute;
+    z-index: 0;
+    top: var(--rxc-heart-top);
+    left: calc(var(--rxc-heart-x) - var(--rxc-heart) / 2);
+    width: var(--rxc-heart);
+    max-width: none;
+    height: auto;
+    aspect-ratio: 1024 / 1475;
+    -webkit-mask: linear-gradient(180deg, #000 34%, transparent 52%);
+    mask: linear-gradient(180deg, #000 34%, transparent 52%);
+  }
+
   .rxc-resonance > .rxc-head {
-    align-content: center;
-    min-height: min(52vw, 860px);
+    align-content: end;
+    min-height: min(58vw, 1080px);
+  }
+
+  .rxc-resonance > .rxc-head > h2 {
+    text-shadow: 0 2px 28px rgb(5 6 20 / 90%), 0 0 4px rgb(5 6 20 / 70%);
   }
 
   &:not(#rxd) > #system > .rzn-trinity {
-    --rzn-s: min(60vw, 1020px);
+    --rzn-s: calc(var(--rxc-heart) * 0.62);
     position: absolute;
-    z-index: 0;
-    top: clamp(56px, 8vw, 128px);
-    right: max(-7vw, calc(50% - 1100px));
+    z-index: 1;
+    top: calc(var(--rxc-heart-top) + var(--rxc-heart) * 0.3584 - var(--rzn-s) / 2);
+    right: auto;
+    left: calc(var(--rxc-heart-x) - var(--rzn-s) / 2);
     margin: 0;
   }
 
   .rxc-systems {
     position: relative;
-    z-index: 1;
     display: grid;
-    margin: 0;
+    margin: clamp(40px, 5vw, 96px) 0 0;
     padding: 0;
     list-style: none;
   }
 
   .rxc-systems > li {
+    --rxc-lacquer: linear-gradient(100deg, #0a6fb4, #0b3f94 52%, #111a5c);
+    --rxc-hue: #a6f6ff;
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 4fr) minmax(0, 6fr);
-    gap: 0 3%;
-    align-items: baseline;
+    grid-template-columns: auto minmax(0, 4fr) minmax(0, 6fr);
+    gap: 0 4%;
+    align-items: center;
     margin: 0;
-    padding: clamp(36px, 3.6vw, 64px) 0 clamp(44px, 4.4vw, 76px);
-    border-top: 1px solid var(--rxc-hair);
+    padding: calc(var(--rxc-cut) + clamp(12px, 1.4vw, 28px)) 0 calc(var(--rxc-cut) + clamp(12px, 1.4vw, 28px));
+  }
+
+  .rxc-systems > li + li {
+    margin-top: calc(var(--rxc-cut) * -1 - 1px);
+  }
+
+  .rxc-systems > li:nth-child(2) {
+    --rxc-lacquer: linear-gradient(100deg, #6a2bd8, #4a1a9e 52%, #21105a);
+    --rxc-hue: #d6c6ff;
+  }
+
+  .rxc-systems > li:nth-child(3) {
+    --rxc-lacquer: linear-gradient(100deg, #c01c92, #8a1a68 50%, #6b3a1c);
+    --rxc-hue: #ffe2ac;
+  }
+
+  .rxc-systems > li::before {
+    background: var(--rxc-lacquer);
   }
 
   .rxc-systems > li > header {
-    color: var(--rxc-ice);
-    font: 300 clamp(56px, 6.6vw, 124px) / 0.8 var(--rxc-forge);
-    letter-spacing: -0.03em;
-  }
-
-  .rxc-systems > li:nth-child(2) > header {
-    color: #b6a3ff;
-  }
-
-  .rxc-systems > li:nth-child(3) > header {
-    color: var(--rxc-gold);
+    color: var(--rxc-hue);
+    /* One width for the three, so their texts stand on one line. */
+    width: 1.5em;
+    font: 700 clamp(112px, 15vw, 300px) / 0.8 var(--rxc-forge);
+    letter-spacing: -0.06em;
+    white-space: nowrap;
   }
 
   .rxc-systems h3 {
-    font-size: clamp(24px, 2.3vw, 40px);
-    line-height: 1.45;
+    font-size: clamp(26px, 2.9vw, 54px);
+    line-height: 1.35;
     word-break: keep-all;
   }
 
   .rxc-systems p {
     margin: 0;
     max-width: 38em;
-    color: var(--rxc-text);
+    color: #f0f2ff;
     font-size: 16px;
-    line-height: 2.05;
+    line-height: 2;
   }
 
   .rxc-engines {
     position: relative;
-    z-index: 1;
     display: grid;
     grid-template-columns: minmax(0, 13fr) minmax(0, 10fr);
     gap: 0 4%;
     margin: 0;
-    padding: clamp(40px, 5vw, 88px) 0 clamp(96px, 11vw, 184px);
-    border-top: 1px solid var(--rxc-hair);
+    padding: clamp(24px, 3vw, 56px) 0 clamp(72px, 7vw, 128px);
   }
 
   .rxc-engines > div {
     display: grid;
     align-content: start;
-    gap: 14px;
+    gap: 10px;
   }
 
   .rxc-engines dt {
-    color: var(--rxc-quiet);
-    font: 400 14px / 1.4 var(--rxt-etch);
+    color: var(--rxc-text);
+    font: 400 clamp(14px, 1.15vw, 18px) / 1.4 var(--rxt-etch);
     letter-spacing: 0.12em;
   }
 
   .rxc-engines dd {
     margin: 0;
-    color: var(--rxc-quiet);
+    color: var(--rxc-text);
     font: var(--rxc-plain);
   }
 
   .rxc-engines strong {
     display: block;
     width: fit-content;
-    color: var(--rxc-ink);
-    font: 700 clamp(60px, 7.7vw, 142px) / 1.05 var(--rxc-forge);
+    color: #bfe9ff;
+    font: 700 clamp(60px, 9vw, 172px) / 1.05 var(--rxc-forge);
     letter-spacing: -0.045em;
     white-space: nowrap;
   }
@@ -1394,48 +1606,121 @@
      Upright screens: tablets and phones
      ================================================================ */
   @media (max-width: 1099.98px) and (orientation: portrait), (max-width: 567.98px) {
+    /* One screen, bars and all: the armour fills it, the title crosses its
+       thighs, and both doors stand at the foot. */
     > .rxs-hero {
-      grid-template: auto auto auto / minmax(0, 1fr);
-      min-height: 0;
-      padding-bottom: 8px;
+      min-height: calc(100svh - var(--rxs-local-nav-reserve, 77px));
+      padding-bottom: 14px;
     }
 
     > .rxs-hero > .rxs-hero-visual {
-      --rxc-portrait: min(100vw, 52svh);
-      position: relative;
-      grid-area: 1 / 1;
-      justify-self: center;
-      inset: auto;
-      -webkit-mask: linear-gradient(180deg, #000 66%, transparent 97%);
-      mask: linear-gradient(180deg, #000 66%, transparent 97%);
+      inset: 0 0 auto;
+      width: 100%;
+      height: min(100svh - var(--rxs-local-nav-reserve, 77px), 144vw);
+      aspect-ratio: auto;
+      -webkit-mask: linear-gradient(180deg, #000 52%, rgb(0 0 0 / 34%) 78%, transparent 99%);
+      mask: linear-gradient(180deg, #000 52%, rgb(0 0 0 / 34%) 78%, transparent 99%);
     }
 
-    > .rxs-hero > .rxs-hero-copy {
-      grid-area: 2 / 1;
-      margin-top: calc(min(100vw, 52svh) * -0.34);
+    > .rxs-hero > .rxs-hero-visual > .rx-hero-portrait {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      object-fit: cover;
+      object-position: 50% 0;
     }
 
-    > .rxs-hero > .rxs-hero-copy > .rxf-mark {
-      inset: 4px auto auto var(--rxc-side);
+    > .rxs-hero > .rxs-hero-visual > .rxs-aperture,
+    > .rxs-hero > .rxs-hero-copy > .rxf-mark,
+    > .rxs-hero > .rxs-scroll-cue {
+      display: none;
     }
 
     > .rxs-hero h1 {
-      font-size: min(23.4vw, 15.5svh);
-      line-height: 1.08;
+      font-size: min(23.6vw, 15.6svh);
+      line-height: 1.06;
     }
 
     > .rxs-hero h1#rxs-title > span {
-      margin-bottom: 0.5em;
+      margin-bottom: 0.4em;
       font-size: clamp(18px, 5vw, 40px);
     }
 
-    > .rxs-hero > .rxs-scroll-cue {
-      grid-area: 3 / 1;
+    > .rxs-hero .rxs-hero-lede {
+      margin-top: 10px;
+    }
+
+    > .rxs-hero .rxe-hero-rail {
+      margin-top: 14px;
+    }
+
+    .rxc-map {
+      margin: 0 -3vw;
+    }
+
+    .rxc-armour {
+      --rxc-armour-w: 100vw;
+      top: 19vw;
+      right: -14vw;
+    }
+
+    .rxc-power > .rxc-head {
+      max-width: 44%;
+    }
+
+    .rxc-figures {
+      gap: 18vw;
+      margin-top: 26vw;
+    }
+
+    .rxc-figure > strong {
+      font-size: 34vw;
+    }
+
+    .rxc-evidence {
+      margin-top: 8vw;
+      padding-block: calc(var(--rxc-cut) + 16px) calc(var(--rxc-cut) + 40px);
+    }
+
+    .rxc-versus th[scope="row"] {
+      width: 15%;
+    }
+
+    .rxc-versus .rxc-now {
+      width: 19%;
+    }
+
+    .rxc-versus .rxc-ratio {
+      width: 34%;
+    }
+
+    .rxc-chip {
+      width: 100%;
+    }
+
+    .rxc-chip > img {
+      aspect-ratio: 1.12;
+      -webkit-mask: linear-gradient(180deg, #000 62%, transparent 99%);
+      mask: linear-gradient(180deg, #000 62%, transparent 99%);
+    }
+
+    .rxc-core > .rxc-head {
+      min-height: 0;
+      padding-top: 58vw;
+    }
+
+    .rxc-core > .rxc-head > h2 {
+      font-size: 20.6vw;
+    }
+
+    .rxc-readings dd {
+      font-size: 8.4vw;
     }
 
     .rxc-calibration {
       grid-template-columns: minmax(0, 1fr);
-      gap: 48px;
+      gap: 40px;
+      margin-top: 60px;
     }
 
     .rxc-calibration-lead {
@@ -1446,12 +1731,27 @@
       max-width: 520px;
     }
 
-    /* The end: the figure whole, the line on its own ground under it, the
+    .rxc-resonance {
+      --rxc-heart: 188vw;
+      --rxc-heart-top: 2vw;
+      --rxc-heart-x: 50%;
+    }
+
+    .rxc-resonance > .rxc-head {
+      min-height: 0;
+      padding-top: 104vw;
+    }
+
+    &:not(#rxd) > #system > .rzn-trinity {
+      --rzn-s: 100vw;
+    }
+
+    /* The end, one screen: the figure whole, the line across its shins, the
        ways out as rows. */
     .rxc-end {
       gap: 0;
       min-height: 0;
-      padding-top: 72px;
+      padding-top: 20px;
     }
 
     .rxc-end-figure {
@@ -1459,12 +1759,19 @@
       inset: auto;
       flex: 0 0 100%;
       width: 100%;
-      height: min(136vw, 74svh);
-      margin-bottom: 28px;
+      height: min(150vw, 100svh - var(--rxs-local-nav-reserve, 77px) - 20px);
+      margin: 0;
+      -webkit-mask: linear-gradient(180deg, #000 62%, rgb(0 0 0 / 30%) 88%, transparent 100%);
+      mask: linear-gradient(180deg, #000 62%, rgb(0 0 0 / 30%) 88%, transparent 100%);
+    }
+
+    .rxc-end-line {
+      margin: -33vw 0 20px;
     }
 
     .rxc-end-line > h2 {
-      font-size: 11vw;
+      font-size: 13.2vw;
+      text-shadow: 0 2px 24px rgb(5 6 20 / 88%), 0 0 4px rgb(5 6 20 / 70%);
     }
 
     .rxc-end > a,
@@ -1525,22 +1832,23 @@
       padding-top: 72px;
     }
 
+    --rxc-cut: 11vw;
+
     .rxc-map a {
-      gap: 8px;
-      min-height: 72px;
-      padding: 16px 4px 16px 0;
+      min-height: 104px;
+      padding: 12px 2px 14px 13px;
     }
 
     --rxc-fine: 500 13px / 1.6 var(--rxf-forge-text);
     --rxc-plain: 500 15px / 1.6 var(--rxf-forge-text);
 
     .rxc-map a > b {
-      font-size: 3.5vw;
+      font-size: 7.4vw;
     }
 
     .rxc-map a > span {
       font-size: 12px;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.04em;
     }
 
     .rxc-head > h2 {
@@ -1548,32 +1856,48 @@
     }
 
     .rxc-power > .rxc-head {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
+      gap: 20px;
+      max-width: none;
     }
 
-    /* The figures run the whole measure. */
+    /* The armour runs down two screens: 650 on its chest, 900 on its
+       thighs. */
+    .rxc-armour {
+      --rxc-armour-w: 205vw;
+      top: 64vw;
+      right: -52.5vw;
+    }
+
     .rxc-figures {
-      gap: 36px;
-      margin-top: 40px;
+      gap: 74vw;
+      margin-top: 82vw;
+    }
+
+    .rxc-figure,
+    .rxc-figure > strong {
+      width: 100%;
     }
 
     .rxc-figure > strong {
-      font-size: 33.4vw;
+      display: grid;
+      font-size: 42vw;
     }
 
-    .rxc-figure > strong > span,
-    .rxc-figure > strong > .rsn-count > span {
-      font-size: 11.5vw;
+    .rxc-figure > strong > span {
+      justify-self: end;
+      margin: 0.14em 0 0;
+      font-size: 17vw;
+      line-height: 0.8;
     }
 
     .rxc-figure > figcaption {
-      margin-top: 16px;
-      padding-top: 12px;
+      max-width: 62%;
+      margin-top: -14vw;
     }
 
     .rxc-evidence {
-      margin-top: 64px;
+      margin-top: 38vw;
+      padding-block: calc(var(--rxc-cut) + 20px) calc(var(--rxc-cut) + 56px);
     }
 
     .rxc-evidence-bar {
@@ -1611,6 +1935,9 @@
     }
 
     .rxc-versus tbody tr {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 14px;
+      align-items: baseline;
       padding: 20px 0 22px;
     }
 
@@ -1619,16 +1946,20 @@
     }
 
     .rxc-versus thead tr {
-      grid-template-columns: auto auto auto;
       display: flex;
       flex-wrap: wrap;
       gap: 0 20px;
     }
 
+    .rxc-versus tbody th[scope] {
+      grid-column: 1;
+      font-size: 16px;
+    }
+
     .rxc-versus .rxc-now {
-      grid-area: 2 / 1;
-      font-size: clamp(19px, 5.9vw, 26px);
-      line-height: 1.2;
+      grid-column: 2;
+      font-size: 20px;
+      line-height: 1.3;
     }
 
     .rxc-versus .rxc-ratio {
@@ -1636,21 +1967,25 @@
     }
 
     .rxc-ratio > b {
-      grid-area: 2 / 2;
-      margin-top: 8px;
+      grid-area: 2 / 1 / 3 / 3;
+      margin-top: 12px;
       /* The longest ratio is 285,714.3%. */
-      font-size: clamp(22px, 7.6vw, 36px);
+      font-size: 14.6vw;
     }
 
     .rxc-ratio > em {
-      grid-area: 3 / 2;
-      margin-top: 8px;
+      grid-area: 3 / 1 / 4 / 3;
+      margin-top: 10px;
     }
 
     .rxc-versus .rxc-was {
       grid-area: 4 / 1 / 5 / 3;
       width: auto;
-      margin-top: 16px;
+      margin-top: 12px;
+    }
+
+    .rxc-was > small {
+      margin-top: 10px;
     }
 
     .rxc-processing {
@@ -1663,8 +1998,8 @@
       margin-top: 32px;
     }
 
-    .rxc-power > .rxc-note {
-      margin-top: 40px;
+    .rxc-evidence > .rxc-note {
+      margin-top: 32px;
       columns: auto;
     }
 
@@ -1679,31 +2014,21 @@
     }
 
     /* 02 */
-    .rxc-core {
-      margin-top: 80px;
-    }
-
-    .rxc-chip {
-      width: 100%;
-    }
-
     .rxc-chip > img {
-      -webkit-mask: linear-gradient(180deg, transparent, #000 14%, #000 52%, transparent 98%);
-      mask: linear-gradient(180deg, transparent, #000 14%, #000 52%, transparent 98%);
+      aspect-ratio: 1;
     }
 
     .rxc-core > .rxc-head {
-      display: block;
-      min-height: 0;
-      padding: 74vw 0 0;
+      padding-top: 78vw;
     }
 
     .rxc-core > .rxc-head > h2 {
-      font-size: 17.4vw;
+      font-size: 21vw;
     }
 
     .rxc-core > .rxc-head > h2::first-line {
-      font-size: 10.2vw;
+      font-size: 10.4vw;
+      line-height: 1.4;
     }
 
     .rxc-stability {
@@ -1712,19 +2037,22 @@
     }
 
     .rxc-readings {
+      order: -1;
       grid-area: auto;
       grid-template-columns: minmax(0, 1fr);
-      border-top: 0;
+      gap: 26px;
     }
 
     .rxc-readings > div {
-      gap: 8px;
-      padding: 16px 0 22px;
-      border-top: 1px solid var(--rxc-hair);
+      gap: 6px;
     }
 
     .rxc-readings dd {
-      font-size: 14.6vw;
+      font-size: 31vw;
+    }
+
+    .rxc-readings > div:nth-child(2) dd {
+      font-size: 17.6vw;
     }
 
     .rxc-stability > h3 + .rxc-prose {
@@ -1745,25 +2073,51 @@
       gap: 20px;
     }
 
+    /* The figure at the left, what it measures beside it. */
     .rxc-ratios tbody tr {
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 0 16px;
-      align-items: baseline;
-      padding: 18px 0 20px;
+      grid-template-columns: 37vw minmax(0, 1fr);
+      gap: 2px 12px;
+      align-items: start;
+      padding: 14px 0 15px;
     }
 
     .rxc-ratios tbody :is(th, td) {
-      padding-block: 0;
+      padding: 0;
+    }
+
+    .rxc-ratios tbody th[scope] {
+      grid-area: 1 / 2;
+      font-size: 14px;
     }
 
     .rxc-ratios .rxc-now {
-      margin-top: 8px;
-      font-size: 36px;
+      grid-area: 1 / 1 / 3 / 2;
+      align-self: center;
+      font-size: 8.2vw;
+    }
+
+    .rxc-ratios .rxc-base {
+      grid-area: 3 / 1;
+      font: var(--rxc-fine);
     }
 
     .rxc-ratios .rxc-delta {
-      grid-area: 3 / 1 / 4 / 3;
-      margin-top: 8px;
+      grid-area: 2 / 2 / 4 / 3;
+    }
+
+    .rxc-ratios tbody tr:first-child {
+      grid-template-columns: minmax(0, 1fr);
+      padding-bottom: 22px;
+    }
+
+    .rxc-ratios tbody tr:first-child > :is(th[scope], td) {
+      grid-area: auto;
+    }
+
+    .rxc-ratios tbody tr:first-child .rxc-now {
+      margin-block: 8px 4px;
+      font-size: 30vw;
+      line-height: 0.9;
     }
 
     .rxc-delta > span {
@@ -1808,14 +2162,27 @@
       margin: 0 calc(50% - 50vw);
     }
 
+    /* The words on the form's own colour. */
     .rxs-stage-panel > div {
       grid-area: 2 / 1;
-      margin-top: 20px;
-      padding: 0;
+      margin-top: -13vw;
+      padding: 0 0 calc(var(--rxc-cut) + 28px);
     }
 
-    .rxs-stage-panel > div > .rzn-form-code {
-      margin-top: 36px;
+    .rxs-stage-panel > div::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 9vw calc(50% - 50vw) 0;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--rxs-stage-accent) 52%, #1a1470), #17104e 78%, #0c0b2c);
+      clip-path: polygon(0 0, 100% var(--rxc-cut), 100% 100%, 0 calc(100% - var(--rxc-cut)));
+    }
+
+    &:not(#rxd) .rxs-stage-panel > div > .rzn-form-code {
+      --rxc-code: calc((100vw - 11.2vw) / var(--rzn-code-em));
+      order: -1;
+      margin: 0 0 18px;
+      font-size: var(--rxc-code);
     }
 
     .rxs-stage-panel > div > h3 {
@@ -1854,53 +2221,61 @@
     }
 
     /* 05 */
+    .rxc-resonance {
+      --rxc-heart: 215vw;
+      --rxc-heart-top: 5vw;
+    }
+
     .rxc-resonance > .rxc-head {
-      min-height: 0;
-      padding-top: 70vw;
+      padding-top: 106vw;
     }
 
     .rxc-resonance > .rxc-head > h2 {
-      font-size: 11.5vw;
-    }
-
-    &:not(#rxd) > #system > .rzn-trinity {
-      --rzn-s: 112vw;
-      top: 40px;
-      right: -26vw;
+      font-size: 12vw;
     }
 
     .rxc-systems {
-      margin-top: 48px;
+      margin-top: 28px;
     }
 
     .rxc-systems > li {
       grid-template-columns: minmax(0, 1fr);
-      gap: 18px;
-      padding: 28px 0 40px;
+      gap: 14px;
+      padding-block: calc(var(--rxc-cut) + 6px) calc(var(--rxc-cut) + 14px);
+    }
+
+    .rxc-systems > li > header {
+      font-size: 44vw;
+    }
+
+    .rxc-systems h3 {
+      font-size: 27px;
     }
 
     .rxc-systems p {
-      font-size: 15px;
-      line-height: 2;
+      line-height: 1.9;
     }
 
     .rxc-engines {
       grid-template-columns: minmax(0, 1fr);
-      gap: 48px;
+      gap: 40px;
     }
 
     .rxc-engines strong {
-      font-size: 14.6vw;
+      font-size: 19vw;
     }
 
-    .rxc-engines strong span {
-      font-size: clamp(18px, 5vw, 40px);
-      font-weight: 800;
+    .rxc-engines > div + div strong {
+      font-size: 25vw;
     }
 
-    /* The end */
-    .rxc-end-line > h2 {
-      font-size: 13.2vw;
+    .rxc-engines strong > span,
+    .rxc-engines strong > .rsn-count > span {
+      display: block;
+      margin: 0;
+      font-size: 8vw;
+      font-weight: 700;
+      line-height: 1.1;
     }
   }
 }
@@ -1935,12 +2310,6 @@
           entry 0px entry 56px,
           entry 0% cover 16%;
       }
-
-      .rxc-end-figure {
-        animation: rxc-stand linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 62%;
-      }
     }
   }
 }
@@ -1961,18 +2330,6 @@
   }
 
   to {
-    transform: none;
-  }
-}
-
-@keyframes rxc-stand {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 9%, 0) scale(0.9);
-  }
-
-  to {
-    opacity: 1;
     transform: none;
   }
 }
