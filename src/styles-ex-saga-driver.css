@@ -1892,6 +1892,11 @@
   text-wrap: wrap;
 }
 
+/* デュアルエクス｜コア are two name units; a core's name turns at its × only. */
+.exd-core-heading h4 dw-u {
+  word-break: keep-all;
+}
+
 /* ==========================================================================
    9. The way on
    ========================================================================== */
@@ -1988,10 +1993,6 @@
 
   .exd-tool-btn {
     padding-inline: 13px;
-  }
-
-  .exd-core-row {
-    grid-template-columns: 34px minmax(0, 1fr);
   }
 
   .exd-core-heading h4 {
