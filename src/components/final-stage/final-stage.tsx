@@ -897,6 +897,7 @@ export function FinalStage() {
           >
             <figure
               key={`${activeCast.id}-visual`}
+              className={activeCast.image ? "pk-blend" : undefined}
               style={activeCast.image ? filmPlateStyle(activeCast.image) : undefined}
             >
               <CastVisual person={activeCast} />

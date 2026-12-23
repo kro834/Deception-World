@@ -3638,7 +3638,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: var(--pl-l, var(--pk-ink));
+  background: var(--pk-blend, none), var(--pl-l, var(--pk-ink));
   box-shadow: none;
 }
 
@@ -3697,6 +3697,9 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
 
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-detail > figure {
     justify-content: flex-end;
+    /* Wider than its picture: the ground beside it follows its left edge. */
+    --pb-w: min(100%, 568px);
+    --pb-x: calc(100% - min(100%, 568px));
   }
 
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-copy {
