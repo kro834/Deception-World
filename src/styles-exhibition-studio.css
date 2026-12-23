@@ -477,25 +477,28 @@ html[data-family="gallery"]
   animation: exhibition-studio-note 200ms 400ms both;
 }
 
-.exhibition-studio-tools:has(> .is-unavailable) {
-  position: relative;
+/* The room's controls and this note share one row, so the note's coming moves nothing below. */
+.exhibition-studio:has(> .is-unavailable) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 
-  > :not(.is-unavailable) {
+  > .exhibition-studio-tools {
+    grid-area: 2 / 1;
+    width: 100%;
     visibility: hidden;
   }
 }
 
-.exhibition-studio-tools > .exhibition-studio-notice.is-unavailable,
+.exhibition-studio > .exhibition-studio-notice.is-unavailable,
 html[data-family="gallery"]
   .exhibition-room.exhibition-room-curated
   .exhibition-studio-notice.is-unavailable {
-  position: absolute;
-  inset: 0;
   display: flex;
+  grid-area: 2 / 1;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin: 0;
+  margin: 14px 0 0;
 
   button {
     flex: none;

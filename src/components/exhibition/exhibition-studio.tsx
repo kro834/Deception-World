@@ -374,16 +374,16 @@ function StudioView({
         <button type="button" aria-pressed={original} onClick={toggleOriginal}>
           {original ? "展示空間に戻す" : "原画表示"}
         </button>
-        {/* In the place of the tools, which need the room: nothing below moves. */}
-        {unavailable && (
-          <p className="exhibition-studio-notice is-unavailable" role="status">
-            3D表示を利用できないため、原画を表示しています。
-            <button type="button" onClick={(event) => retry(event?.currentTarget)}>
-              3D表示を再試行
-            </button>
-          </p>
-        )}
       </div>
+      {/* In the place of the tools, which need the room: nothing below moves. */}
+      {unavailable && (
+        <p className="exhibition-studio-notice is-unavailable" role="status">
+          3D表示を利用できないため、原画を表示しています。
+          <button type="button" onClick={(event) => retry(event?.currentTarget)}>
+            3D表示を再試行
+          </button>
+        </p>
+      )}
     </div>
   );
 }
