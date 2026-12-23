@@ -40,6 +40,9 @@ import {
 } from "./final-stage-data";
 import { RoyalExhibitLoader } from "./royal-exhibit-loader";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
+import { PagePeak } from "@/components/peak/page-peak";
+import { filmPlate, filmPlateStyle } from "@/lib/film-plates";
+import { plateStyle } from "@/lib/print-plates";
 import { SagaChapterToggle } from "@/components/special/saga-chapter-header";
 
 const LOGO = "/final-stage-logo.webp";
@@ -249,15 +252,15 @@ function RiderPickup({
         ["--fst-accent" as string]: accent,
         ["--manager-accent" as string]: accent,
         ["--pk-ground" as string]: ground,
-        ["--fst-art" as string]: `${imageWidth} / ${imageHeight}`,
         ["--fst-art-foot" as string]: `${((imageHeight / imageWidth) * 100).toFixed(3)}%`,
+        ...filmPlateStyle(image),
       }}
     >
       <article className="fst-pickup-card">
         <div className="fst-pickup-visual">
           {/* The page's peak: nothing stands on this plate, and the amber
               thread leaves it alone. */}
-          <div className="fst-peak-plate" data-ring-chain="off">
+          <div className="pk-plate fst-peak-plate" data-ring-chain="off">
             <img
               data-peak={peak}
               src={image}
@@ -386,27 +389,6 @@ const royalVisualImage = (source: string, width: number) => {
     // two thirds of the file's 1200px.
     sizes: "(max-width: 719.98px) 100vw, min(50vw, 800px)",
   };
-};
-
-/* The grounds the pictures stand on: the mean of the outer 4% of the file at
-   the edge that touches the ground (far from: its left; Royal: its right). */
-const FAR_FROM_GROUND = "#252956";
-const ROYAL_GROUNDS: Record<RrFormKey, string> = {
-  royal: "#3b3943",
-  wrath: "#41232a",
-  abyss: "#22314f",
-  birth: "#2b3e31",
-  nehan: "#38344b",
-};
-const CAST_GROUNDS: Record<string, string> = {
-  yuma: "#f2f2f2",
-  bell: "#f2edf2",
-  lore: "#a50302",
-  nagi: "#6c6386",
-  "rex-loi": "#463a3b",
-  zeus: "#e6e3e1",
-  machiavel: "#150a1f",
-  archive: "#9cb7e0",
 };
 
 function CastVisual({ person }: { person: CastEntry }) {
@@ -916,7 +898,7 @@ export function FinalStage() {
           >
             <figure
               key={`${activeCast.id}-visual`}
-              style={{ ["--pk-ground" as string]: CAST_GROUNDS[activeCast.id] }}
+              style={activeCast.image ? plateStyle(activeCast.image) : undefined}
             >
               <CastVisual person={activeCast} />
             </figure>
@@ -959,7 +941,7 @@ export function FinalStage() {
           id="far-from-saga"
           accent="#7fe6ff"
           peak="ice"
-          ground={FAR_FROM_GROUND}
+          ground={filmPlate(FAR_FROM_SAGA.stages.middle.image).edges.l}
           image={FAR_FROM_SAGA.stages.middle.image}
           imageWidth={FAR_FROM_SAGA.stages.middle.width}
           imageHeight={FAR_FROM_SAGA.stages.middle.height}
@@ -1101,7 +1083,7 @@ export function FinalStage() {
           onOpenChange={setRoyalOpen}
           accent="#ff6f8d"
           peak="gold"
-          ground={ROYAL_GROUNDS[form]}
+          ground={filmPlate(activeVisual.image).edges.r}
           image={activeVisual.image}
           imageWidth={activeVisual.width}
           imageHeight={activeVisual.height}
@@ -1298,6 +1280,7 @@ export function FinalStage() {
           <i aria-hidden="true">←</i>
         </GuardedLink>
       </footer>
+      <PagePeak />
     </main>
   );
 }

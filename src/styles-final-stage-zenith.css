@@ -3177,6 +3177,7 @@ html[data-family="special"]
    The elevation's last cut carries four ids and ring-special, which loads
    later, two: the page's class is weighted with six (:not(#g2)) here.
    ================================================================ */
+/* The shared sheet carries these too, but may land after the first paint. */
 html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) {
   --pk-ink: #05080f;
   --pk-text: #f3f8ff;
@@ -3637,7 +3638,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: var(--pk-ground);
+  background: var(--pl-l, var(--pk-ink));
   box-shadow: none;
 }
 
@@ -3794,7 +3795,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
 html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-peak-plate {
   position: relative;
   width: 100%;
-  aspect-ratio: var(--fst-art);
+  aspect-ratio: var(--pl-a);
   overflow: hidden;
 }
 
@@ -3821,7 +3822,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
   inset: 0 0 auto;
   z-index: -1;
   height: auto;
-  aspect-ratio: var(--fst-art);
+  aspect-ratio: var(--pl-a);
   background: none;
   opacity: 0;
 }
@@ -3925,7 +3926,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
   }
 
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-peak-plate {
-    width: min(100%, var(--fsp-cap));
+    width: min(100%, var(--pl-cap));
     height: var(--fsp-pic);
     aspect-ratio: auto;
   }
@@ -3941,16 +3942,8 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
 
   /* They meet in the middle; past its cap a picture stops and its ground
      goes on outward. */
-  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders > #far-from-saga {
-    --fsp-cap: 713px;
-  }
-
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders > #far-from-saga .fst-peak-plate {
     margin-left: auto;
-  }
-
-  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders > #realm-royal {
-    --fsp-cap: 800px;
   }
 
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy {
@@ -3970,6 +3963,10 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
 
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy > h3 {
     max-width: calc(100% - 220px);
+  }
+
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy > em {
+    margin-top: 10px;
   }
 }
 
