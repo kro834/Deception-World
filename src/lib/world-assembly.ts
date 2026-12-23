@@ -560,7 +560,8 @@ function startAssembly(root: HTMLElement): Engine {
       const drawn = Math.max(print.w, print.h * natural) * scale;
       const width = Math.max(8, Math.round(drawn));
       let picture: Blob | HTMLImageElement = image;
-      if ("userAgentData" in win.navigator) {
+      const chromium = "userAgentData" in win.navigator;
+      if (chromium) {
         // Chromium decodes a blob off the main thread, an <img> on it (60ms on
         // a slow phone). The file is cached. WebKit takes the <img> in under a
         // millisecond, and reports an error for a blob cut off by a departure.
@@ -572,10 +573,16 @@ function startAssembly(root: HTMLElement): Engine {
         await image.decode();
         if (disposed || lost) return;
       }
+      // Chromium resizes on the main thread, a long frame on a tablet. Its file
+      // was chosen for this very size: the graphics card scales the rest.
       bitmap = await win.createImageBitmap(picture, {
-        resizeWidth: width,
-        resizeHeight: Math.max(8, Math.round(width / natural)),
-        resizeQuality: "high",
+        ...(chromium
+          ? {}
+          : {
+              resizeWidth: width,
+              resizeHeight: Math.max(8, Math.round(width / natural)),
+              resizeQuality: "high",
+            }),
         premultiplyAlpha: "premultiply",
       });
       while (held && !disposed && !lost) await new Promise<void>((done) => (released = done));
@@ -598,9 +605,11 @@ function startAssembly(root: HTMLElement): Engine {
       );
       context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_S, context.CLAMP_TO_EDGE);
       context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_T, context.CLAMP_TO_EDGE);
-      if (!holdsPicture(texture, bitmap.width, bitmap.height)) {
+      if (!chromium && !holdsPicture(texture, bitmap.width, bitmap.height)) {
         // Seen once in Safari on an iPhone: the facets were cut from an empty
         // texture and flew in black. Ask once more, then let the picture stand.
+        // Reading back waits for the graphics process, which costs Chromium,
+        // whose bitmap comes from the decoded file, a long frame per picture.
         context.deleteTexture(texture);
         if (blank.has(source)) print.source = source;
         blank.add(source);
