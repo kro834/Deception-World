@@ -424,7 +424,7 @@ for (const engine of engines) {
         const prints = [];
         page.on("request", (request) => {
           const path = new URL(request.url()).pathname;
-          if (/^\/(?:deception-world-poster-delivery(?:-\d+)?|work-posters\/world-1-384)\.webp$/.test(path)) {
+          if (/^\/(?:deception-world-poster-delivery(?:-\d+)?|work-posters\/world-1-(?:384|1024))\.webp$/.test(path)) {
             prints.push(path);
           }
         });
