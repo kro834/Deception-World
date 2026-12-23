@@ -1885,6 +1885,7 @@ html[data-family="library"] body
     .search-empty button
   ) {
   display: inline-block !important;
+  min-width: 44px !important;
   min-height: 44px !important;
   padding: 11px 0 !important;
   color: var(--rp-text) !important;
@@ -2196,7 +2197,7 @@ html[data-family="library"] body
   font-size: inherit !important;
 }
 
-@media (max-width: 719px) {
+@media (max-width: 719px), (max-height: 480px) {
   /* The wall is due; the note on spelling shows while the field is in use,
      over the row below it, and lets a tap through. */
   .library-page:not(#w#w#w#w#w#w) .library-search-note {
@@ -2252,6 +2253,43 @@ html[data-family="library"] body
 
   .library-page:not(#w#w#w#w#w#w) .library-archive-intro > .library-archive-links {
     grid-area: 2 / 2 !important;
+  }
+}
+
+/* A phone lying down: the search beside the heading, then the wall at once. */
+@media (min-width: 560px) and (max-width: 1099px) and (max-height: 480px) {
+  .library-page:not(#w#w#w#w#w#w) .library-front {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-front > .library-archive-intro {
+    display: contents !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-archive-intro h1 {
+    padding: 14px 0 6px var(--rp-gutter) !important;
+    font-size: 32px !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-archive-intro > .library-browse-controls {
+    padding: 14px var(--rp-gutter) 6px 32px !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-front > .library-browser,
+  .library-page:not(#w#w#w#w#w#w)
+    .library-archive-intro
+    > :is(.library-hero-lede, .library-archive-links) {
+    grid-area: auto / 1 / auto / -1 !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w)
+    .library-archive-intro
+    > :is(.library-hero-lede, .library-archive-links) {
+    padding-inline: var(--rp-gutter) !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-archive-intro > .library-hero-lede {
+    padding-top: 26px !important;
   }
 }
 
@@ -2451,12 +2489,23 @@ html[data-family="library"] body
 }
 
 .library-page:not(#w#w#w#w#w#w) .library-card h3 a {
+  position: relative !important;
   display: block !important;
   color: inherit !important;
   font-size: inherit !important;
   font-weight: inherit !important;
   line-height: inherit !important;
   text-decoration: none !important;
+}
+
+/* 44px to press at a one-line name as well; what laps over the picture leads
+   to the same page. */
+.library-page:not(#w#w#w#w#w#w) .library-card h3 a::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: auto 0 0 !important;
+  height: 100% !important;
+  min-height: 44px !important;
 }
 
 .library-page:not(#w#w#w#w#w#w) .library-card-actions {
@@ -3623,15 +3672,21 @@ html[data-family="library"] body
   line-height: 1.9 !important;
 }
 
+@media (max-width: 719px) {
+  .library-page:not(#w#w#w#w#w#w) .ring-cast-name {
+    font-size: 12px !important;
+  }
+}
+
 @media (min-width: 720px) {
   .library-page:not(#w#w#w#w#w#w) .ring-cast {
     margin-top: 112px !important;
   }
 
-  /* The orbit opens to the width of the window. */
+  /* The orbit opens to the width of the window; 140px is its longest line. */
   .library-page:not(#w#w#w#w#w#w) .ring-cast-orbit {
     --ring-item: clamp(112px, 10.5vw, 176px);
-    --ring-r: calc(50vw - var(--ring-item) / 2 - var(--rp-gutter));
+    --ring-r: calc(50vw - max(var(--ring-item), 140px) / 2 - var(--rp-gutter));
     --ring-ry: clamp(190px, 17vw, 300px);
     width: 100% !important;
     height: calc(var(--ring-ry) * 2 + var(--ring-item)) !important;
