@@ -3926,7 +3926,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
   }
 
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-peak-plate {
-    width: min(100%, var(--pl-cap));
+    width: min(100%, max(var(--pl-cap), 720px));
     height: var(--fsp-pic);
     aspect-ratio: auto;
   }
