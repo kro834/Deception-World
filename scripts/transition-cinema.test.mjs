@@ -270,7 +270,8 @@ test("the covered page keeps its scrollbar gutter and the Zeus button waits for 
     css,
     /html\[data-loading\]\[data-route-cover\]:not\(\[data-root-scrollbar\]\) \{\s*scrollbar-gutter: auto;/,
   );
-  assert.match(gate, /window\.innerWidth - root\.clientWidth >= 1\) root\.dataset\.rootScrollbar = "";/);
+  assert.match(root, /useEffect\(\(\) => watchRootScrollbar\(\), \[\]\);/);
+  assert.match(read("src/lib/root-scrollbar.js"), /window\.innerWidth - root\.clientWidth >= 1\) root\.dataset\.rootScrollbar = "";/);
   assert.match(
     css,
     /html\[data-route-cover\] \.zeus-button:not\(\[data-navigating="true"\]\) \{\s*visibility: hidden;\s*opacity: 0;\s*pointer-events: none;/,

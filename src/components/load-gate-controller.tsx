@@ -1516,20 +1516,6 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // html[data-root-scrollbar] says the page's scrollbar takes room of its own.
-  // Its gutter then stays open for good; where the bar takes none, no cover
-  // opens one. Either way the page keeps its width while a cover is up.
-  // A root resize is where the bar's room shows, and layout is clean there.
-  useEffect(() => {
-    if (typeof ResizeObserver === "undefined") return;
-    const root = document.documentElement;
-    const observer = new ResizeObserver(() => {
-      if (window.innerWidth - root.clientWidth >= 1) root.dataset.rootScrollbar = "";
-    });
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, []);
-
   // html[data-route-cover] marks a covered route change from the press until
   // the page has settled after the shutter: the scroll lock keeps its
   // scrollbar gutter, and the Zeus button waits for the page's entrance.
