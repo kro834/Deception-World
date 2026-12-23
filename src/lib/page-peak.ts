@@ -115,7 +115,9 @@ void main() {
   float face = abs(v_normal.z);
   // Thick glass bends the picture near its bevel while the facet is turned.
   float bevel = 1. - smoothstep(0., 11., edge);
-  vec4 seen = texture(u_image, v_uv + v_normal.xy * (.012 + .03 * bevel) * loose);
+  // The closer to its place, the sharper: a whole picture is as crisp here as
+  // in its <img> (Chromium's file is larger than the box, WebKit's is not).
+  vec4 seen = texture(u_image, v_uv + v_normal.xy * (.012 + .03 * bevel) * loose, -.7 * (1. - loose));
   if (seen.a < .004) discard;
   vec3 picture = seen.rgb / seen.a;                 // the texture is premultiplied
   // Prism light by the way the facet faces: ice, violet, pink, gold.
@@ -349,6 +351,7 @@ export function mountPagePeak(root: HTMLElement, host: HTMLElement): PagePeak | 
   let uploading = false;
   let warmed = false;
   let frame = 0;
+  let halt = 0;
   let frames = 0;
   let seen = win.scrollY;
   // The window: its height now, its smallest (Safari's bar shown), its width.
@@ -845,9 +848,13 @@ export function mountPagePeak(root: HTMLElement, host: HTMLElement): PagePeak | 
   function draw() {
     frame = 0;
     if (ended || paused || doc.hidden) return;
+    win!.clearTimeout(halt);
     if (!measured) measure();
     const scroll = win!.scrollY;
     const last = seen;
+    // The canvas is ready this far ahead of its picture. At rest only where
+    // the next pixel of scrolling would show it.
+    const ahead = small * (scroll === last ? 0.1 : 0.4);
     const jumps = Math.abs(scroll - last) > small / 2;
     seen = scroll;
     let next: Print | null = null;
@@ -862,7 +869,7 @@ export function mountPagePeak(root: HTMLElement, host: HTMLElement): PagePeak | 
         print.p = peakProgress(scroll, print.span);
         // The browser scrolls ahead of this thread. Further down than this the
         // picture stands, so a hard flick runs past pictures, not past holes.
-        if (under > small * 0.4) {
+        if (under > ahead) {
           print.state = STANDS;
           print.image.removeAttribute("data-peak-building");
         } else if (print.p >= 1 || held || (jumps && under < 0)) land(print);
@@ -873,8 +880,7 @@ export function mountPagePeak(root: HTMLElement, host: HTMLElement): PagePeak | 
       // (a quick first step may carry its edge into the window in one frame).
       if (held || Math.max(under, was) < -4 || Math.max(under, over) > small * 2.5) free(print);
       else if (print.texture) {
-        // At rest only where the next pixel of scrolling would show it.
-        if (under > small * (scroll === last ? 0.1 : 0.4)) continue;
+        if (under > ahead) continue;
         print.state = BUILDS;
         print.p = peakProgress(scroll, print.span);
         print.image.setAttribute("data-peak-building", "");
@@ -897,6 +903,8 @@ export function mountPagePeak(root: HTMLElement, host: HTMLElement): PagePeak | 
       return;
     }
     open(box);
+    // A reader who stops above the picture gets the canvas's memory back.
+    if (scroll !== last && !busy.some((print) => print.p)) halt = win!.setTimeout(request, 400);
     const list = busy.filter((print) => print.place === box || stand(print));
     const now = list.map((print) => print.p).join();
     if (now === drawn) return;
@@ -944,6 +952,7 @@ export function mountPagePeak(root: HTMLElement, host: HTMLElement): PagePeak | 
     if (ended) return;
     ended = true;
     win!.cancelAnimationFrame(frame);
+    win!.clearTimeout(halt);
     for (const print of prints) stand(print);
     for (const observer of [boxes, modes, swaps]) observer.disconnect();
     win!.removeEventListener("scroll", request);

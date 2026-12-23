@@ -135,8 +135,14 @@ test("one ring in the ground's own ink, and no shadow, whatever an old family ru
   const over = ":not(#r):not(#r)";
   const body = (selector) => sheet.slice(sheet.indexOf(`${selector} {`)).split("}")[0];
   assert.match(body(`:is(.pk-door, .pk-primary, .pk-text)${over}`), /\{\s*box-shadow: none;\s*$/);
-  assert.match(body(`:is(.pk-primary, .pk-text)${over}:focus-visible`), /animation: none;\s*outline: 3px solid var\(--pk-text\);/);
-  assert.match(body(`.pk-door${over}:focus-visible`), /animation: none;\s*outline: 3px solid transparent;/);
+  assert.match(
+    body(`:is(.pk-primary, .pk-text)${over}:focus-visible`),
+    /animation: none;\s*outline: 3px solid var\(--pk-text\);/,
+  );
+  assert.match(
+    body(`.pk-door${over}:focus-visible`),
+    /animation: none;\s*outline: 3px solid transparent;/,
+  );
   assert.match(body(".pk-door:focus-visible::after"), /border: 3px solid var\(--pk-text\);/);
 });
 
@@ -440,6 +446,7 @@ function screen(pictures, options = {}) {
   const { wide = 1440, high = 900, dense = 1, coarse = false, long = 6000, scroll = 0 } = options;
   const log = { reads: 0, lost: 0, textures: 0, uploads: [], progress: [], bitmaps: [], draws: 0 };
   const queue = [];
+  const timers = new Map();
   const observers = new Set();
   const saved = {
     MutationObserver: globalThis.MutationObserver,
@@ -493,6 +500,8 @@ function screen(pictures, options = {}) {
     navigator: {},
     requestAnimationFrame: (run) => queue.push(run),
     cancelAnimationFrame: (id) => (queue[id - 1] = null),
+    setTimeout: (run) => (timers.set(timers.size + 1, run), timers.size),
+    clearTimeout: (id) => timers.delete(id),
     matchMedia: () => ({ matches: coarse }),
     getComputedStyle: (element) => (log.reads++, { ...plain, ...styles.get(element) }),
     createImageBitmap: async (source, how) => {
@@ -589,6 +598,7 @@ function screen(pictures, options = {}) {
     win,
     main,
     observers,
+    timers,
     on: () => canvas.style.visibility === "visible",
     /** Run every frame that is asked for, and what it waits for. */
     async frames(most = 20) {
@@ -605,6 +615,14 @@ function screen(pictures, options = {}) {
         win.fire("scroll");
         await page.frames();
       }
+    },
+    /** The reader's hand is still: every timer runs out. */
+    async still() {
+      for (const [id, run] of [...timers]) {
+        timers.delete(id);
+        run();
+      }
+      await page.frames();
     },
     change(target) {
       for (const observer of observers)
@@ -751,6 +769,29 @@ test("a quick first step that carries its edge into the window still builds it",
   await jumped.to(600, 600);
   assert.equal(jumped.prints[0].building, false);
   jumped.close();
+});
+
+test("a reader who stops above the picture gets the canvas's memory back", async () => {
+  const page = screen([{ top: 2400 }]);
+  await page.frames();
+  await page.to(1200); // its top edge is a third of a window away
+  assert.deepEqual([page.on(), page.prints[0].building], [true, true]);
+  const { frames } = page.peak.stats();
+  await page.still();
+  assert.deepEqual([page.on(), page.canvas.width, page.prints[0].building], [false, 1, false]);
+  assert.deepEqual([page.peak.stats().frames, page.timers.size], [frames, 0]);
+  assert.ok(page.peak.stats().textureBytes > 0, "the picture itself stays ready");
+  await page.to(1260);
+  assert.equal(page.on(), true, "the next scroll finds it ready");
+  await page.to(1450); // where the next pixels of scrolling show it
+  await page.still();
+  assert.deepEqual([page.on(), page.timers.size], [true, 0]);
+  await page.to(1800); // half built: it waits as it is, and nothing runs
+  assert.deepEqual([page.on(), page.timers.size], [true, 0]);
+  await page.to(1260);
+  page.peak.dispose();
+  assert.equal(page.timers.size, 0);
+  page.close();
 });
 
 test("another picture in the same plate stands finished", async () => {
