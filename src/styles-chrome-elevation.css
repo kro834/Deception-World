@@ -1588,78 +1588,41 @@ html body .load-gate.is-sovereign-gate .load-gate-kicker {
 }
 
 /* ================================================================
-   The Zeus button: the sovereign control keeps its gold and its light,
-   with ice where the teal was. Its ring is an outline: the button
-   contains its paint, which clips anything drawn outside its box.
+   The Ciel button: its picture on a dark plate, with one thin line of
+   light around it (2026-12-24: no second ring, no glow). One object on
+   every page, so its paint outweighs what a page's family (Dream) and
+   the Android sheet once gave it. The button contains its paint.
    ================================================================ */
-html body .zeus-button {
-  border-color: rgb(240 207 134 / 82%);
-  background:
-    linear-gradient(
-      145deg,
-      rgb(255 255 255 / 72%),
-      rgb(122 232 255 / 22%) 52%,
-      rgb(240 207 134 / 34%)
-    ),
-    rgb(4 8 15 / 92%);
-  box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 88%),
-    inset 0 -1.5px 2px rgb(4 8 15 / 62%),
-    0 0 0 3px rgb(4 8 15 / 84%),
-    0 14px 36px rgb(0 0 0 / 54%),
-    0 0 26px rgb(122 232 255 / 20%),
-    0 0 36px rgb(240 207 134 / 18%);
-  outline: 1px solid rgb(122 232 255 / 46%);
-  outline-offset: 6px;
+html body .zeus-button.ciel-button.ciel-button.ciel-button[data-navigation-character="ciel"] {
+  border-color: var(--pk-light, #7ae8ff);
+  outline: 0;
+  background: #0b1420;
+  box-shadow: none;
 }
 
-/* Ciel keeps the proven floating-control geometry and gesture selectors. */
-html body .zeus-button.ciel-button[data-navigation-character="ciel"] {
-  border-color: rgb(134 236 168 / 86%);
-  background:
-    linear-gradient(
-      145deg,
-      rgb(236 255 243 / 82%),
-      rgb(55 130 84 / 26%) 52%,
-      rgb(84 212 140 / 40%)
-    ),
-    #071a11;
-  outline-color: rgb(118 244 166 / 52%);
-  box-shadow:
-    inset 0 1.5px 0 rgb(244 255 248 / 90%),
-    inset 0 -1.5px 2px rgb(4 16 10 / 64%),
-    0 0 0 3px rgb(5 22 14 / 84%),
-    0 14px 36px rgb(0 0 0 / 54%),
-    0 0 30px rgb(94 228 142 / 26%);
+/* Off the page while it is held, and bright at the edge that will take it. */
+html
+  body
+  .zeus-button.ciel-button.ciel-button.ciel-button[data-navigation-character="ciel"][data-dragging="true"] {
+  box-shadow: 0 6px 12px rgb(0 0 0 / 40%);
+}
+
+html
+  body
+  .zeus-button.ciel-button.ciel-button.ciel-button[data-navigation-character="ciel"][data-dragging="true"][data-edge-snap="true"] {
+  border-color: #f3f8ff;
+}
+
+html
+  body
+  .zeus-button.ciel-button.ciel-button.ciel-button[data-navigation-character="ciel"]:focus-visible {
+  outline: 2px solid var(--dwc-focus);
+  outline-offset: 4px;
 }
 
 html body .zeus-button.ciel-button[data-navigation-character="ciel"] .zeus-button-aura {
-  border-color: rgb(180 246 196 / 80%);
-  box-shadow:
-    inset 0 1px 0 rgb(242 255 246 / 40%),
-    inset 0 -12px 22px rgb(82 207 129 / 15%);
-}
-
-html body .zeus-button.ciel-button[data-navigation-character="ciel"] .zeus-button-aura::before {
-  border-color: #a4f5bd;
-  background: linear-gradient(
-    0deg,
-    rgb(94 228 142 / 34%),
-    rgb(142 246 178 / 12%) 46%,
-    transparent 76%
-  );
-}
-
-html body .zeus-button.ciel-button[data-navigation-character="ciel"] .zeus-button-move {
-  border-color: rgb(128 228 162 / 75%);
-}
-
-html body .zeus-button.ciel-button[data-navigation-character="ciel"][data-dragging="true"] {
-  outline-color: #9aefb4;
-}
-
-html body .zeus-button.ciel-button[data-navigation-character="ciel"]:focus-visible {
-  outline: 2px solid #c0ffda;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 /* A second quick tap still lands on the control while its normal return is
@@ -1690,23 +1653,16 @@ html body .zeus-button::before {
   display: none;
 }
 
-html body .zeus-button-aura {
-  border-color: color-mix(in srgb, #f0cf86 58%, #fff);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 38%),
-    inset 0 -12px 22px rgb(122 232 255 / 14%);
-}
-
 /* MOVE: an ink tag inside the button at 12px. */
 html body .zeus-button-move {
   right: 5px;
   bottom: 6px;
   left: 5px;
   padding: 3px 0;
-  border-color: rgb(240 207 134 / 74%);
+  border-color: rgb(122 232 255 / 60%);
   border-radius: 2px;
   background: var(--dwc-ink);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%);
+  box-shadow: none;
   color: var(--dwc-text);
   font-family: var(--dwc-mono);
   font-size: 12px;
@@ -1717,54 +1673,8 @@ html body .zeus-button-move {
   text-align: center;
 }
 
-html body .zeus-button[data-dragging="true"] {
-  outline: 2px solid var(--dwc-gold);
-  outline-offset: 8px;
-  box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 92%),
-    0 0 0 4px rgb(4 8 15 / 84%),
-    0 18px 42px rgb(0 0 0 / 56%),
-    0 0 34px rgb(122 232 255 / 36%),
-    0 0 46px rgb(240 207 134 / 26%);
-}
-
-html body .zeus-button[data-dragging="true"][data-edge-snap="true"] {
-  outline-color: var(--dwc-ice-hi);
-  outline-offset: 5px;
-  box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 95%),
-    0 0 0 4px rgb(4 8 15 / 88%),
-    0 18px 42px rgb(0 0 0 / 58%),
-    0 0 38px rgb(122 232 255 / 54%),
-    0 0 52px rgb(240 207 134 / 30%);
-}
-
-html body .zeus-button.ciel-button[data-navigation-character="ciel"][data-dragging="true"][data-edge-snap="true"] {
-  outline-color: #dcffe9;
-  box-shadow:
-    inset 0 1.5px 0 rgb(244 255 248 / 96%),
-    0 0 0 4px rgb(5 22 14 / 88%),
-    0 18px 42px rgb(0 0 0 / 58%),
-    0 0 38px rgb(110 239 159 / 54%);
-}
-
-html body .zeus-button[data-return-loading="true"] {
-  border-color: rgb(240 207 134 / 92%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 92%),
-    0 0 0 3px rgb(4 8 15 / 80%),
-    0 12px 34px rgb(0 0 0 / 50%),
-    0 0 28px rgb(122 232 255 / 34%),
-    0 0 42px rgb(240 207 134 / 24%);
-}
-
-html body .zeus-button:focus-visible {
-  outline: 2px solid var(--dwc-focus);
-  outline-offset: 6px;
-}
-
 /* The hold fills in. At pointerdown an initial rim spark cues contact; from
-   160ms a gold ring is drawn up from the base and closes as the drag takes
+   160ms a ring of the same light is drawn up from the base and closes as the drag takes
    over at 420ms, so a long press reads as one while it waits. Let go before
    it closes and it drains back. The ring stays full while dragging. The
    button's scale is left alone: the drag measures its box when the hold
@@ -1773,14 +1683,9 @@ html body .zeus-button-aura::before {
   content: "";
   position: absolute;
   inset: -2px;
-  border: 2px solid var(--dwc-gold);
+  border: 2px solid var(--pk-light, #7ae8ff);
   border-radius: inherit;
-  background: linear-gradient(
-    0deg,
-    rgb(240 207 134 / 32%),
-    rgb(122 232 255 / 12%) 46%,
-    transparent 76%
-  );
+  background: linear-gradient(0deg, rgb(122 232 255 / 32%), rgb(122 232 255 / 10%) 46%, transparent 76%);
   clip-path: inset(100% 0 0 0);
   opacity: 0;
   pointer-events: none;
@@ -1913,10 +1818,12 @@ html
 }
 
 /* A mouse can drag it straight away, so the grab cursor now tells the
-   truth; hover lights the ring. */
+   truth; hover lights the line. */
 @media (hover: hover) and (pointer: fine) {
-  html body .zeus-button:not([data-dragging="true"]):hover:not(:focus-visible) {
-    outline-color: rgb(240 207 134 / 86%);
+  html
+    body
+    .zeus-button.ciel-button.ciel-button.ciel-button[data-navigation-character="ciel"]:hover {
+    border-color: #f3f8ff;
   }
 }
 
