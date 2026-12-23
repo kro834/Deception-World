@@ -1,3 +1,4 @@
+          <div className="form-pickup-heading">
             <small>
               {rider.system?.includes("エクスサーガドライバー") ? (
                 <GuardedLink to="/ex-saga-driver" assets={[]}>

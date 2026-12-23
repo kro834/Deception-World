@@ -463,6 +463,59 @@ html[data-family="gallery"]
   cursor: pointer;
 }
 
+/* The loading note lies over the stage's foot, and only once the wait is felt. */
+html[data-family="gallery"]
+  main.exhibition-room.exhibition-room-curated
+  .exhibition-studio-stage
+  .exhibition-studio-notice.is-loading {
+  position: absolute;
+  inset: auto 14px 14px;
+  z-index: 3;
+  margin: 0;
+  background: rgb(9 16 27 / 0.94);
+  pointer-events: none;
+  animation: exhibition-studio-note 200ms 400ms both;
+}
+
+@keyframes exhibition-studio-note {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The room stays closed to these readers: until the hydrated page drops the
+   server's stage and tools, the original is laid out as if it stood alone. */
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more), (forced-colors: active) {
+  .exhibition-room .exhibition-studio,
+  .exhibition-room .exhibition-studio > .exhibition-studio-stage,
+  .exhibition-room .exhibition-studio .exhibition-studio-original {
+    display: contents;
+  }
+
+  .exhibition-room .exhibition-studio-stage::before,
+  .exhibition-room .exhibition-studio-stage::after,
+  .exhibition-room .exhibition-studio > .exhibition-studio-tools {
+    display: none !important;
+  }
+
+  .exhibition-studio .exhibition-studio-original img.exhibition-room-source {
+    height: clamp(380px, 57svh, 730px);
+  }
+
+  @media (max-width: 620px) {
+    .exhibition-studio .exhibition-studio-original img.exhibition-room-source {
+      height: clamp(280px, 52svh, 480px);
+    }
+  }
+
+  @media (max-height: 500px) and (orientation: landscape) {
+    .exhibition-studio .exhibition-studio-original img.exhibition-room-source {
+      height: clamp(190px, calc(100svh - 106px), 350px);
+    }
+  }
+}
+
 .exhibition-studio-notice button:focus-visible {
   outline: 2px solid #f2d59b;
   outline-offset: 3px;

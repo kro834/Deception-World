@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { useRouter } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { RailIndicator } from "@/components/world/liquid-rail";
-import { resetPickupScroll, settlePickupScroll } from "@/components/world/pickup-scroll-reset";
+import { keepOpenerPlace, resetPickupScroll, settlePickupScroll } from "@/components/world/pickup-scroll-reset";
 import { scrollDossierPickup } from "@/components/world/dossier-pickup-keyboard";
 import { SlideOpenControl } from "@/components/world/slide-open-control";
 import { UiVectorIcon } from "@/components/world/ui-vector-icon";
@@ -186,8 +186,11 @@ function RiderPickup({
   const opener = useRef<HTMLButtonElement>(null);
   const pointerOpened = useRef(false);
   const cancelScrollReset = useRef<(() => void) | null>(null);
+  const returnToPlace = useRef<(() => void) | null>(null);
   const dialogId = `${id}-pickup`;
   const resetScroll = () => {
+    returnToPlace.current?.();
+    returnToPlace.current = null;
     const dialog = dlg.current;
     if (!dialog) return;
     resetPickupScroll(dialog, [".fst-pickup-panel"]);
@@ -205,6 +208,7 @@ function RiderPickup({
     pointerOpened.current = source === "pointer";
     clearPointerFocus();
     cancelScrollReset.current?.();
+    returnToPlace.current ??= keepOpenerPlace(opener.current);
     try {
       dialog.showModal();
       onOpenChange?.(true);

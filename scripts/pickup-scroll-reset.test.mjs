@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { keepOpenerPlace } from "../src/components/world/pickup-scroll-reset.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const helper = read("../src/components/world/pickup-scroll-reset.ts");
@@ -47,4 +48,46 @@ test("the column pickup suppresses WebKit's transient first-tab focus before set
     home,
     /dlg\.showModal\(\);[\s\S]*?dlg\.focus\(\{ preventScroll: true \}\);[\s\S]*?setPickupOpen\(true\);[\s\S]*?syncRail\(pickupRail\.current, columnTab\)/,
   );
+});
+
+test("closing a record after the tablet was turned returns its opener to its place", (t) => {
+  const page = Object.assign(new EventTarget(), {
+    innerWidth: 1024, innerHeight: 768, moved: [],
+    scrollBy({ top, behavior }) { assert.equal(behavior, "instant"); this.moved.push(top); },
+  });
+  globalThis.window = page;
+  t.after(() => delete globalThis.window);
+  let top = 645;
+  const opener = { isConnected: true, getBoundingClientRect: () => ({ top, height: 52 }) };
+  const turn = (width, height) => { Object.assign(page, { innerWidth: width, innerHeight: height }); page.dispatchEvent(new Event("resize")); };
+
+  let back = keepOpenerPlace(opener);
+  top = 700;
+  back();
+  assert.deepEqual(page.moved, [], "without a turn the page is the browser's");
+
+  top = 645;
+  back = keepOpenerPlace(opener);
+  turn(768, 1024);
+  turn(1024, 768);
+  top = 472;
+  back();
+  assert.deepEqual(page.moved.splice(0), [472 - 645]);
+
+  turn(768, 1024);
+  top = 900;
+  back = keepOpenerPlace(opener);
+  turn(1024, 768);
+  top = 2000;
+  back();
+  assert.deepEqual(page.moved, [2000 - 716], "a shorter window shows the whole control");
+  assert.doesNotThrow(keepOpenerPlace(null));
+});
+
+test("the pickups that open from a control keep its place", () => {
+  const stage = read("../src/components/final-stage/final-stage.tsx");
+  for (const source of [forms, stage]) {
+    assert.match(source, /returnToPlace\.current \?\?= keepOpenerPlace\(opener\.current\);\s*try \{\s*dialog\.showModal\(\)/);
+    assert.match(source, /const resetScroll = \(\) => \{\s*returnToPlace\.current\?\.\(\);/);
+  }
 });
