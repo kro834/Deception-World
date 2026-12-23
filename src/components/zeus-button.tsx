@@ -189,6 +189,9 @@ const ZEUS_AVOID_SELECTOR = [
   ".exd-stage .exd-canvas-16x9",
   ".exd-mini-pill",
   ".exd-range-bar input",
+  // 2026-12-24: the rebuilt driver page's two rows of controls.
+  ".exd-hero-actions",
+  ".exd-stage-toolbar",
   ".rxs-comparison-selector select",
   ".rxs-p14-range-labels button",
   "#rxs-p14-baseline",
@@ -440,6 +443,10 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // The map's colour key (人物 / 組織 / 形態 …), which the button rested on
   // at the foot of the map on a sideways phone.
   ".wm-legend > span",
+  // 2026-12-24: the rebuilt driver page's lead, prose and ledger, line by line.
+  ".exd-hero-lede",
+  ".exd-prose",
+  ".exd-meta-ledger",
 ].join(",");
 
 // Both long selector lists run on every settled placement. Keep the original
@@ -482,13 +489,14 @@ function narrowAvoidance(index: ReturnType<typeof avoidanceIndex>, classes: Set<
 }
 
 /* Where no spot is clear of words on a saga page (the .rxs-page family: Rexonance,
-   Extreme, Illusionculum, Meta Unitas, Far From), the Form Archive or the world map
+   Extreme, Illusionculum, Meta Unitas, Far From), the Form Archive, the world map
+   or the transformation lab (2026-12-24)
    (a full-width instrument table or accordion, the chapter map's rows, the index's
    rows, hero lead on 375; 2026-11-23 audit extended it from Rexonance alone),
    the button steps aside in place (fades out) instead of resting on them, and
    comes back at the next settle that finds a clear spot (2026-10-21 sweep F05).
    Elsewhere it keeps the least-covering spot, as before. */
-const ZEUS_PARK_PAGE_SELECTOR = ".rxs-page, .tb-page, .form-archive-page, .wm-page";
+const ZEUS_PARK_PAGE_SELECTOR = ".rxs-page, .tb-page, .form-archive-page, .wm-page, .transformation-lab";
 /* Art the button keeps off as it keeps off words (2026-10-21 sweep F05): the
    key visual pinned beside Rexonance's chapters. Its drawn box, cut to the
    screen, counts as covered words, so a step (the far side's above all) does
@@ -501,8 +509,9 @@ const ZEUS_AVOID_ART_SELECTOR = ".rxs-hero-visual img";
    grid fills the screen's foot, and as controls they would block every spot
    and pin the button home on a tile; as art the least-covering spot wins. */
 // Include the form portrait itself, including while its fire layer is visible.
+// 2026-12-24: and the driver that opens its own page (taller than a control may be).
 const ZEUS_AVOID_TILE_SELECTOR =
-  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .lab-engine";
+  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .lab-engine, .exd-hero-plate";
 const ZEUS_DISPLAY_TEXT_SELECTOR = "strong, b";
 const ZEUS_DISPLAY_TEXT_MIN_PX = 24;
 // At the end of the page nothing more scrolls out from under the button, so
