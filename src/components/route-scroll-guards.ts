@@ -436,7 +436,8 @@ function watchCachedReading(router: RegisteredRouter, pathname: string) {
       document.querySelector("dialog[open]")
     )
       return false;
-    if (pathname === "/world") return true;
+    // Only the atlas hands its reading to a pane of its own on a wide screen.
+    if (pathname !== "/world-map") return true;
     const panel = document.querySelector('.wm-workspace[data-view="timeline"] > .wm-timeline');
     return panel && window.getComputedStyle(panel).overflowY === "visible";
   };
@@ -541,10 +542,7 @@ export function AppGuards() {
   const historyTraversal = useRef(false);
   const [sameSectionVisit, setSameSectionVisit] = useState(0);
 
-  useEffect(() => {
-    if (pathname === "/world" || pathname === "/world-map")
-      return watchCachedReading(router, pathname);
-  }, [router, pathname]);
+  useEffect(() => watchCachedReading(router, pathname), [router, pathname]);
 
   // A deep link opened from outside the site (/world#manager-archive in a new
   // tab) lands like one followed inside it: in one jump, flush under the
