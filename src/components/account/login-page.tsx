@@ -133,159 +133,161 @@ export function Login() {
   }
 
   return (
-    <main className="dw-account" id="main-content" tabIndex={-1} data-skip-native-target="">
-      <div className="dw-account-card">
-        <div className="dw-account-head">
-          <a className="dw-account-back" href={returnTo}>
-            <ArrowLeft size={16} aria-hidden="true" /> 元のページに戻る
-          </a>
-          <span className="dw-account-kicker" lang="en">
-            {signedIn ? "MEMBER ACCOUNT" : registering ? "REGISTRATION" : "CREDENTIAL"}
-          </span>
-        </div>
-        <h1>{signedIn ? "アカウント" : registering ? "会員登録" : "ログイン"}</h1>
-        {error && (
-          <p className="dw-account-error" role="alert">
-            {error}
-          </p>
-        )}
-        {loginMode === "unavailable" ? (
-          <p className="dw-account-status" role="status">
-            この環境ではログインを利用できません。
-          </p>
-        ) : isPending ? (
-          // As tall as the choices that nearly always follow: the card is
-          // centred, so it would otherwise grow and move when they arrive.
-          <div
-            className="dw-account-checking"
-            style={
-              loginMode === "broker"
-                ? ({ "--dw-acc-choices": GROK_PROVIDERS.length } as CSSProperties)
-                : undefined
-            }
-          >
-            <p className="dw-account-status" role="status">
-              ログイン状態を確認しています。
-            </p>
-          </div>
-        ) : sessionError ? (
-          <div className="dw-account-actions">
-            <p className="dw-account-error" role="alert">
-              ログイン状態を確認できませんでした。
-            </p>
-            <button type="button" onClick={() => void retrySession?.()}>
-              <span>もう一度確認する</span>
-              <ArrowRight size={17} aria-hidden="true" />
-            </button>
-          </div>
-        ) : signedIn ? (
-          <div className="dw-account-actions">
-            <p className="dw-account-status">ログイン済み</p>
-            <a className="dw-account-action-link is-primary" href={returnTo}>
-              <span>元のページへ進む</span>
-              <ArrowRight size={17} aria-hidden="true" />
+    <>
+      <header className="still-bar">
+        <a href="/world">DECEPTION WORLD</a>
+      </header>
+      <main className="dw-account" id="main-content" tabIndex={-1} data-skip-native-target="">
+        <div className="dw-account-card">
+          <div className="dw-account-head">
+            <a className="dw-account-back" href={returnTo}>
+              <ArrowLeft size={16} aria-hidden="true" /> 元のページに戻る
             </a>
-            <button type="button" disabled={pending} onClick={() => void leave()}>
-              <span>ログアウト</span>
-              <LogOut size={17} aria-hidden="true" />
-            </button>
           </div>
-        ) : loginMode === "local" ? (
-          <form
-            className="dw-account-actions dw-account-form"
-            aria-busy={pending}
-            onSubmit={submitCredentials}
-          >
-            {registering && (
+          <h1>{signedIn ? "アカウント" : registering ? "会員登録" : "ログイン"}</h1>
+          {error && (
+            <p className="dw-account-error" role="alert">
+              {error}
+            </p>
+          )}
+          {loginMode === "unavailable" ? (
+            <p className="dw-account-status" role="status">
+              この環境ではログインを利用できません。
+            </p>
+          ) : isPending ? (
+            // As tall as the choices that nearly always follow: the card is
+            // centred, so it would otherwise grow and move when they arrive.
+            <div
+              className="dw-account-checking"
+              style={
+                loginMode === "broker"
+                  ? ({ "--dw-acc-choices": GROK_PROVIDERS.length } as CSSProperties)
+                  : undefined
+              }
+            >
+              <p className="dw-account-status" role="status">
+                ログイン状態を確認しています。
+              </p>
+            </div>
+          ) : sessionError ? (
+            <div className="dw-account-actions">
+              <p className="dw-account-error" role="alert">
+                ログイン状態を確認できませんでした。
+              </p>
+              <button type="button" onClick={() => void retrySession?.()}>
+                <span>もう一度確認する</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </div>
+          ) : signedIn ? (
+            <div className="dw-account-actions">
+              <p className="dw-account-status">ログイン済み</p>
+              <a className="dw-account-action-link is-primary" href={returnTo}>
+                <span>元のページへ進む</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </a>
+              <button type="button" disabled={pending} onClick={() => void leave()}>
+                <span>ログアウト</span>
+                <LogOut size={17} aria-hidden="true" />
+              </button>
+            </div>
+          ) : loginMode === "local" ? (
+            <form
+              className="dw-account-actions dw-account-form"
+              aria-busy={pending}
+              onSubmit={submitCredentials}
+            >
+              {registering && (
+                <label>
+                  表示名
+                  <input
+                    name="displayName"
+                    autoComplete="nickname"
+                    required
+                    // Sent trimmed: spaces alone (full-width included) would register an empty name.
+                    pattern=".*\S.*"
+                    maxLength={80}
+                    disabled={pending}
+                  />
+                </label>
+              )}
               <label>
-                表示名
+                メールアドレス
                 <input
-                  name="displayName"
-                  autoComplete="nickname"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
                   required
-                  // Sent trimmed: spaces alone (full-width included) would register an empty name.
-                  pattern=".*\S.*"
-                  maxLength={80}
+                  maxLength={254}
                   disabled={pending}
                 />
               </label>
-            )}
-            <label>
-              メールアドレス
-              <input
-                name="email"
-                type="email"
-                autoComplete="username"
-                required
-                maxLength={254}
-                disabled={pending}
-              />
-            </label>
-            <label>
-              パスワード{registering && `（${SITE_PASSWORD_MIN}文字以上）`}
-              <input
-                name="password"
-                type="password"
-                autoComplete={registering ? "new-password" : "current-password"}
-                minLength={registering ? SITE_PASSWORD_MIN : undefined}
-                maxLength={SITE_PASSWORD_MAX}
-                required
-                disabled={pending}
-              />
-            </label>
-            <button type="submit" className="is-primary" disabled={pending}>
-              <span>{registering ? "登録してログイン" : "ログイン"}</span>
-              <ArrowRight size={17} aria-hidden="true" />
-            </button>
-            <button
-              className="dw-account-mode"
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                setError(null);
-                setRegistering(!registering);
-              }}
-            >
-              {registering ? "ログインに戻る" : "会員登録へ"}
-            </button>
-            {pending && (
-              <p className="dw-account-status" role="status">
-                {registering ? "会員登録を処理しています。" : "ログインしています。"}
-              </p>
-            )}
-          </form>
-        ) : (
-          <div className="dw-account-actions" aria-busy={pending}>
-            {GROK_PROVIDERS.map(({ providerId, label }) => (
-              <button
-                type="button"
-                className="is-primary"
-                key={providerId}
-                disabled={pending}
-                onClick={() => void submit(providerId)}
-              >
-                <span>{label}でログイン</span>
+              <label>
+                パスワード{registering && `（${SITE_PASSWORD_MIN}文字以上）`}
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete={registering ? "new-password" : "current-password"}
+                  minLength={registering ? SITE_PASSWORD_MIN : undefined}
+                  maxLength={SITE_PASSWORD_MAX}
+                  required
+                  disabled={pending}
+                />
+              </label>
+              <button type="submit" className="is-primary" disabled={pending}>
+                <span>{registering ? "登録してログイン" : "ログイン"}</span>
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
-            ))}
-            {pending && (
-              <p className="dw-account-status" role="status">
-                ログインを待っています。
-              </p>
-            )}
-          </div>
-        )}
-        <nav className="dw-account-destinations" aria-label="サイト内の移動">
-          <a className="dw-account-action-link" href="/">
-            <span>ホームへ戻る</span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </a>
-          <a className="dw-account-action-link" href="/world">
-            <span>Deception World 本編へ</span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </a>
-        </nav>
-      </div>
-    </main>
+              <button
+                className="dw-account-mode"
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setError(null);
+                  setRegistering(!registering);
+                }}
+              >
+                {registering ? "ログインに戻る" : "会員登録へ"}
+              </button>
+              {pending && (
+                <p className="dw-account-status" role="status">
+                  {registering ? "会員登録を処理しています。" : "ログインしています。"}
+                </p>
+              )}
+            </form>
+          ) : (
+            <div className="dw-account-actions" aria-busy={pending}>
+              {GROK_PROVIDERS.map(({ providerId, label }) => (
+                <button
+                  type="button"
+                  className="is-primary"
+                  key={providerId}
+                  disabled={pending}
+                  onClick={() => void submit(providerId)}
+                >
+                  <span>{label}でログイン</span>
+                  <ArrowRight size={17} aria-hidden="true" />
+                </button>
+              ))}
+              {pending && (
+                <p className="dw-account-status" role="status">
+                  ログインを待っています。
+                </p>
+              )}
+            </div>
+          )}
+          <nav className="dw-account-destinations" aria-label="サイト内の移動">
+            <a className="dw-account-action-link" href="/">
+              <span>ホームへ戻る</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </a>
+            <a className="dw-account-action-link" href="/world">
+              <span>Deception World 本編へ</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          </nav>
+        </div>
+      </main>
+    </>
   );
 }

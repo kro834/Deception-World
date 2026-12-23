@@ -379,6 +379,18 @@ html[data-family] {
   }
 }
 
+/* Login, staff registration and /download had no header at all: this one is the
+   left half alone. Their ways out are the page's own links. */
+html[data-family] body .still-bar {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: calc(var(--dw-header-h, 64px) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) max(var(--dw-gutter), env(safe-area-inset-right, 0px)) 0
+    max(var(--dw-gutter), env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid transparent;
+}
+
 @media (forced-colors: none) {
   /* ---- The bar ---- */
   html[data-family]
@@ -393,6 +405,7 @@ html[data-family] {
       .transformation-lab .lab-topbar,
       .wm-page header.wm-header,
       .tb-page .tb-nav-shell,
+      .still-bar,
       .exd-page > header.exd-topbar
     ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
     --world-atmosphere-base: #0b0b0c;
@@ -434,6 +447,7 @@ html[data-family] {
       .transformation-lab .lab-topbar,
       .wm-page header.wm-header,
       .tb-page .tb-nav-bar,
+      .still-bar,
       .exd-page > header.exd-topbar
     ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
     padding-left: max(var(--dw-gutter), env(safe-area-inset-left, 0px));
@@ -449,6 +463,7 @@ html[data-family] {
       .transformation-lab .lab-topbar > a:first-child,
       .wm-page header.wm-header > a.wm-back,
       .tb-page .tb-world-back,
+      .still-bar > a,
       .exd-page .exd-brand-link
     ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
     position: relative;
@@ -475,6 +490,7 @@ html[data-family] {
       .transformation-lab .lab-topbar > a:first-child,
       .wm-page header.wm-header > a.wm-back,
       .tb-page .tb-world-back,
+      .still-bar > a,
       .exd-page .exd-brand-link
     ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::before {
     content: "DW";
@@ -551,6 +567,7 @@ html[data-family] {
       .transformation-lab .lab-topbar > a:first-child,
       .wm-page header.wm-header > a.wm-back,
       .tb-page .tb-world-back,
+      .still-bar > a,
       .exd-page .exd-brand-link
     ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::before {
     background:
@@ -606,6 +623,7 @@ html[data-family] {
       .transformation-lab .lab-topbar > a:first-child,
       .wm-page header.wm-header > a.wm-back,
       .tb-page .tb-world-back,
+      .still-bar > a,
       .exd-page .exd-brand-link
     ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)::before {
     color: var(--pk-light, #7ae8ff);
@@ -629,6 +647,7 @@ html[data-family] {
       .transformation-lab .lab-topbar > a:first-child,
       .wm-page header.wm-header > a.wm-back,
       .tb-page .tb-world-back,
+      .still-bar > a,
       .exd-page .exd-brand-link
     ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
     box-shadow: none;
@@ -647,6 +666,7 @@ html[data-family] {
       .transformation-lab .lab-topbar > a:first-child,
       .wm-page header.wm-header > a.wm-back,
       .tb-page .tb-world-back,
+      .still-bar > a,
       .exd-page .exd-brand-link
     ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw):focus-visible {
     outline-offset: 4px;
@@ -667,6 +687,7 @@ html[data-family] {
       .transformation-lab .lab-topbar > a:first-child,
       .wm-page header.wm-header > a.wm-back,
       .tb-page .tb-world-back,
+      .still-bar > a,
       .exd-page .exd-brand-link
     ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw):focus-visible::before {
     border-color: var(--pk-light, #7ae8ff);
@@ -687,6 +708,7 @@ html[data-family] {
         .transformation-lab .lab-topbar > a:first-child,
         .wm-page header.wm-header > a.wm-back,
         .tb-page .tb-world-back,
+        .still-bar > a,
         .exd-page .exd-brand-link
       ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw):hover::before {
       border-color: var(--pk-light, #7ae8ff);
@@ -706,6 +728,7 @@ html[data-family] {
       .wm-page header.wm-header > a.wm-back,
       .saga-cinema .site-header .brand-name,
       .tb-page .tb-world-back,
+      .still-bar > a,
       .exd-page .exd-brand-word
     ):not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
     color: var(--pk-text, #f3f8ff);

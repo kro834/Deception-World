@@ -85,96 +85,98 @@ function StaffRegistration() {
   const isSignedIn = initialState.status === "signed-in" || isRegistered;
 
   return (
-    <main className="dw-account">
-      <section className="dw-account-card" aria-labelledby="staff-registration-title">
-        <div className="dw-account-head">
-          <a className="dw-account-back" href="/">
-            <ArrowLeft size={16} aria-hidden="true" /> ホームに戻る
-          </a>
-          <span className="dw-account-kicker" lang="en">
-            STAFF REGISTRY
-          </span>
-        </div>
-        <h1 id="staff-registration-title" tabIndex={-1} data-skip-native-target="">スタッフ登録</h1>
-        {initialState.status === "unavailable" && (
-          <p className="dw-account-status">現在、スタッフ登録は利用できません。</p>
-        )}
-        {initialState.status === "signed-out" && (
-          <div className="dw-account-actions">
-            <p className="dw-account-status">
-              スタッフ登録には会員アカウントでのログインが必要です。
-            </p>
-            <a
-              className="dw-account-action-link is-primary"
-              href="/login?returnTo=%2Fstaff-registration"
-            >
-              <span>ログインする</span>
-              <ArrowRight size={17} aria-hidden="true" />
+    <>
+      <header className="still-bar">
+        <a href="/world">DECEPTION WORLD</a>
+      </header>
+      <main className="dw-account dw-account--staff">
+        <section className="dw-account-card" aria-labelledby="staff-registration-title">
+          <div className="dw-account-head">
+            <a className="dw-account-back" href="/">
+              <ArrowLeft size={16} aria-hidden="true" /> ホームに戻る
             </a>
           </div>
-        )}
-        {initialState.status === "signed-in" && !registered && (
-          <form
-            className="dw-account-actions dw-account-form"
-            action={endpoint}
-            method="post"
-            autoComplete="off"
-            aria-busy={pending}
-            onSubmit={submit}
-          >
-            <p className="dw-account-status" id="staff-enrollment-account">
-              登録するアカウント {initialState.email}
-            </p>
-            <label htmlFor="staff-enrollment-code">
-              登録コード
-              <input
-                id="staff-enrollment-code"
-                type="password"
-                aria-describedby="staff-enrollment-account"
-                required
-                minLength={48}
-                maxLength={256}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                ref={codeInput}
-                disabled={pending}
-              />
-            </label>
-            <button type="submit" className="is-primary" disabled={pending}>
-              <span>{pending ? "登録中…" : "登録する"}</span>
-              <ArrowRight size={17} aria-hidden="true" />
-            </button>
-          </form>
-        )}
-        <p className="dw-account-status" role="status">
-          {isRegistered ? "スタッフとして登録済みです。" : ""}
-        </p>
-        {message && (
-          <p className="dw-account-error" role="alert">
-            {message}
+          <h1 id="staff-registration-title" tabIndex={-1} data-skip-native-target="">スタッフ登録</h1>
+          {initialState.status === "unavailable" && (
+            <p className="dw-account-status">現在、スタッフ登録は利用できません。</p>
+          )}
+          {initialState.status === "signed-out" && (
+            <div className="dw-account-actions">
+              <p className="dw-account-status">
+                スタッフ登録には会員アカウントでのログインが必要です。
+              </p>
+              <a
+                className="dw-account-action-link is-primary"
+                href="/login?returnTo=%2Fstaff-registration"
+              >
+                <span>ログインする</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </a>
+            </div>
+          )}
+          {initialState.status === "signed-in" && !registered && (
+            <form
+              className="dw-account-actions dw-account-form"
+              action={endpoint}
+              method="post"
+              autoComplete="off"
+              aria-busy={pending}
+              onSubmit={submit}
+            >
+              <p className="dw-account-status" id="staff-enrollment-account">
+                登録するアカウント {initialState.email}
+              </p>
+              <label htmlFor="staff-enrollment-code">
+                登録コード
+                <input
+                  id="staff-enrollment-code"
+                  type="password"
+                  aria-describedby="staff-enrollment-account"
+                  required
+                  minLength={48}
+                  maxLength={256}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  ref={codeInput}
+                  disabled={pending}
+                />
+              </label>
+              <button type="submit" className="is-primary" disabled={pending}>
+                <span>{pending ? "登録中…" : "登録する"}</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </form>
+          )}
+          <p className="dw-account-status" role="status">
+            {isRegistered ? "スタッフとして登録済みです。" : ""}
           </p>
-        )}
-        <nav className="dw-account-destinations" aria-label="サイト内の移動">
-          <a
-            className={`dw-account-action-link${isRegistered ? " is-primary" : ""}`}
-            href="/"
-          >
-            <span>ホームへ戻る</span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </a>
-          <a className="dw-account-action-link" href="/world">
-            <span>Deception World 本編へ</span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </a>
-          {isSignedIn && (
-            <a className="dw-account-action-link" href="/login?returnTo=%2Fstaff-registration">
-              <span>アカウントを確認</span>
+          {message && (
+            <p className="dw-account-error" role="alert">
+              {message}
+            </p>
+          )}
+          <nav className="dw-account-destinations" aria-label="サイト内の移動">
+            <a
+              className={`dw-account-action-link${isRegistered ? " is-primary" : ""}`}
+              href="/"
+            >
+              <span>ホームへ戻る</span>
               <ArrowRight size={16} aria-hidden="true" />
             </a>
-          )}
-        </nav>
-      </section>
-    </main>
+            <a className="dw-account-action-link" href="/world">
+              <span>Deception World 本編へ</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </a>
+            {isSignedIn && (
+              <a className="dw-account-action-link" href="/login?returnTo=%2Fstaff-registration">
+                <span>アカウントを確認</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            )}
+          </nav>
+        </section>
+      </main>
+    </>
   );
 }
