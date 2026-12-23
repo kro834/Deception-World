@@ -22,7 +22,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
 } from "react";
-import { Heart } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import type { GalleryDensity } from "./gallery-display-preferences";
 import { createGalleryHanger, galleryHangGaps } from "./gallery-hang";
 import { useGalleryTitleRoom } from "./use-gallery-title-room";
@@ -523,6 +523,11 @@ export function GalleryPage() {
     featuredId,
     GALLERY_DEFAULT_ARTWORK,
   );
+  const previewStep = (step: number) => {
+    const index = allArtworks.findIndex((work) => work.id === featured.id);
+    const item = allArtworks[(index + step + allArtworks.length) % allArtworks.length];
+    if (item) previewArtwork(item.id);
+  };
   const waitingForFeaturedPost =
     !allArtworks.some((work) => work.id === previewId) &&
     isCommunityGalleryId(featuredId ?? "") &&
@@ -1959,6 +1964,7 @@ export function GalleryPage() {
                   aria-label={`${numberFor(print)}を拡大して鑑賞`}
                 >
                   {image}
+                  <span className="gallery-print-corners" aria-hidden="true" />
                   <span className="gallery-feature-zoom" aria-hidden="true">
                     <UiVectorIcon kind="zoom" size={22} />
                   </span>
@@ -1999,6 +2005,14 @@ export function GalleryPage() {
                 {titles[featured.id] && <span>{titles[featured.id]}</span>}
               </figcaption>
               <div className="gallery-feature-settings">
+                <div className="gallery-print-arrows">
+                  <button type="button" aria-label="前のトップ作品をプレビュー" onClick={() => previewStep(-1)}>
+                    <ChevronLeft size={18} aria-hidden="true" />
+                  </button>
+                  <button type="button" aria-label="次のトップ作品をプレビュー" onClick={() => previewStep(1)}>
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                </div>
                 <div className="gallery-feature-personal">
                   <p>自分のブラウザーにトップ作品を保存</p>
                   <button

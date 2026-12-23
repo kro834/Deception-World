@@ -8,24 +8,14 @@ import {
   resolveGalleryStageArtwork,
 } from "../src/components/gallery/gallery-stage-state.ts";
 
-test("rail sizing covers horizontal and vertical crops and only offers grid candidates after the first print", () => {
-  // The thumbnail layout sets the source-width demand for a cropped image.
-  const wide = galleryCandidateSizes(1536, 1024);
-  const tall = galleryCandidateSizes(1024, 1536);
-  assert.match(wide, /\(max-width: 900px\) max\(72px, \(min\(600px, 100vw - clamp\(24px, 6vw, 112px\)\) - 34px\) \/ 5 \* 1\.2000\)/);
-  assert.match(tall, /\(max-width: 900px\) max\(32px, .* \/ 5 \* 1\.0000\)/);
-  // On the narrow end of the vertical rail a 2.5x portrait can use 288w,
-  // while an extreme landscape needs a wider source for the crop.
-  const vertical = /, max\(([\d.]+)px, \(clamp\(102px, 10vw, 144px\) - 6px\) \* ([\d.]+)\)$/;
-  const demand = (sizes, w) => {
-    const [, minimum, scale] = sizes.match(vertical);
-    return 2.5 * Math.max(Number(minimum), (Math.max(102, w * 0.1) - 6) * Number(scale));
-  };
-  assert.ok(demand(tall, 1020) <= 288);
-  // At 901px, the new 96 × 48 slot is an exact 2:1 match. It needs
-  // 240 physical pixels at this density, with no extra crop.
-  assert.equal(demand(galleryCandidateSizes(2, 1), 901), 240);
-  assert.ok(demand(galleryCandidateSizes(3, 1), 901) > 288);
+test("thumbnail slots account for cover crops and only load candidates after the first print", () => {
+  assert.equal(galleryCandidateSizes(1536, 1024), "(max-width: 700px) 78px, 90px");
+  assert.equal(galleryCandidateSizes(1024, 1536), "(max-width: 700px) 44px, 46px");
+  assert.equal(galleryCandidateSizes(2, 1), "(max-width: 700px) 104px, 120px");
+  assert.equal(galleryCandidateSizes(3, 1), "(max-width: 700px) 156px, 180px");
+  const sheet = readFileSync(new URL("../src/styles-gallery-stage.css", import.meta.url), "utf8");
+  assert.match(sheet, /\.gallery-stage-candidates > button \{\s*width: 46px;\s*height: 60px;/);
+  assert.match(sheet, /@media \(max-width: 700px\)[\s\S]*\.gallery-stage-candidates > button \{ width: 44px; height: 52px;/);
   const page = readFileSync(
     new URL("../src/components/gallery/gallery-page.tsx", import.meta.url),
     "utf8",

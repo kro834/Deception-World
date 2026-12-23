@@ -20,14 +20,10 @@ export function resolveGalleryStageArtwork<T extends { id: string }>(
   );
 }
 
-/** Account for cover crops in the horizontal strip and the wide-screen column. */
+/** Match the two fixed thumbnail slots, including the width needed to cover their height. */
 export function galleryCandidateSizes(width: number, height: number) {
   const ratio = width / height;
-  const horizontal = Math.max(1, ratio / 1.25).toFixed(4);
-  const vertical = Math.max(1, ratio / 2).toFixed(4);
-  const minimumCrop = Math.ceil(48 * ratio);
-  return [
-    `(max-width: 900px) max(${minimumCrop}px, (min(600px, 100vw - clamp(24px, 6vw, 112px)) - 34px) / 5 * ${horizontal})`,
-    `max(${minimumCrop}px, (clamp(102px, 10vw, 144px) - 6px) * ${vertical})`,
-  ].join(", ");
+  const mobile = Math.max(44, Math.ceil(52 * ratio));
+  const desktop = Math.max(46, Math.ceil(60 * ratio));
+  return `(max-width: 700px) ${mobile}px, ${desktop}px`;
 }
