@@ -31,9 +31,12 @@ export type Plate = {
   light: boolean;
 };
 
-/** A plate with the light along its left and its right side: four colours each,
- * from top to foot, or one colour four times where the edge is flat. */
-export type LitPlate = Plate & { sides: { l: readonly string[]; r: readonly string[] } };
+/** Four colours, from top to foot. */
+type Side = readonly [string, string, string, string];
+
+/** A plate with the light along its left and its right side, or one colour four
+ * times where the edge is flat. */
+export type LitPlate = Plate & { sides: { l: Side; r: Side } };
 
 const channels = (colour: string) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
 
@@ -145,11 +148,11 @@ const nameOf = (src: string) =>
 /** The samples behind an edge's colour: a digit (0 to z) a channel, in steps
  * that are finer in the dark, for each quarter of the height. */
 const sideOf = (edge: string) =>
-  edge
+  (edge
     .slice(7)
     .match(/.../g)
     ?.map((stop) => hex([...stop].map((digit) => 255 * (parseInt(digit, 36) / 35) ** 1.4))) ??
-  Array<string>(4).fill(edge);
+    Array<string>(4).fill(edge)) as unknown as Side;
 
 const litPlate = (
   width: number,
