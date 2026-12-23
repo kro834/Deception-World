@@ -897,7 +897,7 @@ export function FinalStage() {
           >
             <figure
               key={`${activeCast.id}-visual`}
-              style={{ ["--pl-l" as string]: activeCast.ground }}
+              style={activeCast.image ? filmPlateStyle(activeCast.image) : undefined}
             >
               <CastVisual person={activeCast} />
             </figure>

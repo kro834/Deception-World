@@ -49,8 +49,6 @@ export type CastEntry = {
   to?: string;
   assets?: readonly string[];
   accent: string;
-  /** The portrait's left edge, as measured for print-plates.ts. */
-  ground: string;
 };
 
 export const STORY = {
@@ -85,7 +83,6 @@ export const CAST: readonly CastEntry[] = [
     to: "/riders/saga",
     assets: ["/civilian-yuma-20260826.jpeg"],
     accent: "#7fe6ff",
-    ground: "#f2f2f2",
   },
   {
     id: "bell",
@@ -105,7 +102,6 @@ export const CAST: readonly CastEntry[] = [
     to: "/riders/realm",
     assets: ["/civilian-bell-20260826.jpeg"],
     accent: "#ff6f8d",
-    ground: "#f3edf3",
   },
   {
     id: "lore",
@@ -125,7 +121,6 @@ export const CAST: readonly CastEntry[] = [
     to: "/riders/lore",
     assets: ["/civilian-lore.jpeg"],
     accent: "#67d8ff",
-    ground: "#a50202",
   },
   {
     id: "nagi",
@@ -143,7 +138,6 @@ export const CAST: readonly CastEntry[] = [
     width: 1086,
     height: 1448,
     accent: "#b59bff",
-    ground: "#6c6386",
   },
   {
     id: "rex-loi",
@@ -163,7 +157,6 @@ export const CAST: readonly CastEntry[] = [
     to: "/managers/rex-loi",
     assets: ["/manager-rex-loi.jpeg"],
     accent: "#67d8ff",
-    ground: "#463a3b",
   },
   {
     id: "zeus",
@@ -184,7 +177,6 @@ export const CAST: readonly CastEntry[] = [
     to: "/managers/zeus",
     assets: ["/manager-zeus-detail.jpeg?v=20260823-2"],
     accent: "#e6c58b",
-    ground: "#e6e4e1",
   },
   {
     id: "machiavel",
@@ -205,7 +197,6 @@ export const CAST: readonly CastEntry[] = [
     to: "/riders/saga",
     assets: ["/civilian-yuma-20260826.jpeg"],
     accent: "#ff73d8",
-    ground: "#15091f",
   },
   {
     id: "archive",
@@ -223,7 +214,6 @@ export const CAST: readonly CastEntry[] = [
     width: 1086,
     height: 1448,
     accent: "#8fb8ff",
-    ground: "#9cb7e0",
   },
 ] as const;
 

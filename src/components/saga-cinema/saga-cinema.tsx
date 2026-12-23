@@ -34,7 +34,7 @@ import {
 import { useCinemaMotion, useCinemaPreferences } from "./use-cinema-motion";
 import { PagePeak } from "@/components/peak/page-peak";
 import { filmPlate, filmPlateStyle } from "@/lib/film-plates";
-import { fieldOn } from "@/lib/print-plates";
+import { fieldOn } from "@/lib/plate";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 
 /* The first poster's right edge (#8a5f48), a quarter of it in the site's ink. */
