@@ -86,8 +86,8 @@ const ASTRA_EMBLEM_PARTICLES: readonly SpiralParticle[] = (() => {
 
     const fade = Math.pow(1 - t, 1.3);
     const armBoost = 0.54 + 0.46 * ((spiralArm + 1) * 0.5);
-    const opacity = Math.max(0.06, Math.min(0.92, fade * armBoost * 0.94 + 0.04));
-    const dotR = 0.46 + (1 - t) * 0.86 + (spiralArm > 0.55 ? 0.2 : 0);
+    const opacity = Math.min(1, 0.34 + fade * armBoost * 0.8);
+    const dotR = 0.8 + (1 - t) * 1.15 + (spiralArm > 0.55 ? 0.35 : 0);
 
     items.push({
       cx: x.toFixed(2),
@@ -1181,7 +1181,9 @@ export function ExSagaDriverPage() {
                         <span>{item.code}</span>
                         <span>{item.badge}</span>
                       </div>
-                      <h4>{item.title}</h4>
+                      <h4>
+                        <HeadingPhrases phrases={item.title.split(/(?<=からの|での|・)|(?=（)|(?<=）)/u)} />
+                      </h4>
                       <p className="exd-muted-copy">条件：{item.condition}</p>
                       <p>{item.result}</p>
                     </article>

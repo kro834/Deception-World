@@ -39,10 +39,11 @@
   --exd-kosmos: #4aa8ff;
 
   --exd-gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  --exd-col: min(100% - 2 * var(--exd-gutter), 1324px);
+  --exd-col: min(100% - 2 * var(--exd-gutter), 1393px);
   --exd-plate-w: min(100%, 1393px);
   --exd-gap: clamp(40px, 6vw, 88px);
   --exd-section: clamp(72px, 9vw, 132px);
+  --exd-stage-gap: clamp(32px, 4vw, 52px);
 
   --exd-font-serif: "Iowan Old Style", "Palatino Linotype", "Times New Roman",
     "YuMincho", "Hiragino Mincho ProN", Georgia, serif;
@@ -115,6 +116,7 @@
 @media (min-width: 1100px),
   (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
   .exd-page {
+    --exd-h2: clamp(33px, 3.3vw, 52px);
     --exd-plate-w: min(
       100% - 2 * var(--exd-gutter),
       1393px,
@@ -250,13 +252,17 @@
 
 /* The title hangs into the empty band above the belt (the belt starts 11.4% of
    the width down); the distance to the belt is the same at every size, also
-   with one more line or larger text. */
+   with one more line or larger text. On a narrow screen the empty strips left
+   and right of the belt run off the edges, so the belt itself fills it. */
 .exd-hero-plate {
+  --exd-hero-w: min(108%, 1393px);
   position: relative;
   z-index: 0;
-  width: var(--exd-plate-w);
-  margin: calc(var(--exd-plate-w) * -0.107 + 10px) auto 0;
+  left: 50%;
+  width: var(--exd-hero-w);
+  margin-top: calc(var(--exd-hero-w) * -0.107 + 10px);
   aspect-ratio: 1672 / 846;
+  translate: -50% 0;
 }
 
 .exd-hero-plate > svg {
@@ -310,7 +316,7 @@
         #000d20 86%,
         #000916 100%
       )
-      50% 0 / var(--exd-plate-w) 100% no-repeat,
+      50% 0 / var(--exd-hero-w) 100% no-repeat,
     #000918;
 }
 
@@ -332,9 +338,10 @@
 }
 
 .exd-hero-lede {
-  max-width: min(100% - 2 * var(--exd-gutter), 38em);
+  max-width: min(100% - 2 * var(--exd-gutter), 34em);
   margin-top: 14px;
   margin-bottom: 0;
+  text-align: start;
 }
 
 .exd-hero-actions {
@@ -404,6 +411,13 @@
 
 .exd-section {
   padding-block: var(--exd-section);
+}
+
+/* A jump to a chapter that changes the ground starts with that ground, right
+   under the bar (the root keeps 96px free, the bar is 69px high). */
+.exd-night,
+.exd-night + .exd-paper {
+  scroll-margin-top: -27px;
 }
 
 /* Paper runs on from one chapter to the next. */
@@ -494,8 +508,8 @@
 
 .exd-meta-row {
   display: grid;
-  grid-template-columns: 8.4em minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 14px;
   align-items: baseline;
   padding-block: 12px;
   border-bottom: 1px solid var(--exd-hairline);
@@ -637,7 +651,7 @@
    ========================================================================== */
 
 .exd-stage {
-  margin-top: clamp(32px, 4vw, 52px);
+  margin-top: var(--exd-stage-gap);
 }
 
 .exd-stage-toolbar,
@@ -757,7 +771,7 @@
 }
 
 .exd-plate-caption > span:first-child {
-  max-width: 44em;
+  flex: 0 1 60em;
 }
 
 .exd-plate-call {
@@ -1068,8 +1082,8 @@
 
 .exd-spec-strip > div {
   display: grid;
-  grid-template-columns: 8.4em minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 14px;
   align-items: baseline;
   padding-block: 12px;
   border-bottom: 1px solid var(--exd-hairline);
@@ -1277,8 +1291,6 @@
   line-height: 1.6;
   color: var(--exd-ink-muted);
   overflow-wrap: anywhere;
-  line-break: strict;
-  text-wrap: pretty;
 }
 
 .exd-chart-track {
@@ -1345,7 +1357,6 @@
   font-size: clamp(21px, 5.6vw, 28px);
   line-height: 1.72;
   color: var(--exd-ink-primary);
-  text-wrap: pretty;
 }
 
 .exd-pullquote-cite {
@@ -1701,7 +1712,7 @@
   font-weight: 600;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 719px) {
   .exd-table,
   .exd-table :is(thead, tbody) {
     display: block;
@@ -1728,7 +1739,13 @@
   }
 
   .exd-table-summary tr {
-    grid-template-columns: 26px repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr);
+    grid-template-columns: 30px repeat(3, minmax(0, 1fr)) minmax(0, 1.2fr);
+    column-gap: 8px;
+  }
+
+  .exd-table-summary tbody td {
+    font-size: 14px;
+    white-space: nowrap;
   }
 
   .exd-table-summary thead th:last-child {
@@ -1799,7 +1816,7 @@
   display: grid;
   gap: 10px;
   margin: 0;
-  padding-inline-start: 22px;
+  padding: 0;
 }
 
 .exd-footnotes li {
@@ -1808,16 +1825,44 @@
   color: var(--exd-ink-muted);
 }
 
-/* Japanese labels keep their words, with a stricter punctuation boundary on
-   browsers without phrase-aware wrapping. */
-.exd-main :where(p, dd, .exd-update-text, .exd-th-main, .exd-th-sub, td.is-prose, .exd-footnotes li, .exd-leakage-head > span) {
+/* Line ends. Running text fills its lines in order, with strict punctuation.
+   Where the browser knows phrases, short copy keeps them whole and protects
+   its last line; the other engine's "pretty" would stop every line short. */
+.exd-main :is(p, dd, li, th, td, figcaption, .exd-update-text, .exd-chart-label span) {
   line-break: strict;
-  word-break: auto-phrase;
-  text-wrap: pretty;
+  word-break: normal;
+  text-wrap: wrap;
 }
 
-.exd-main :where(.exd-prose p, .exd-prose-p, .exd-core-desc) {
-  word-break: normal;
+@supports (word-break: auto-phrase) {
+  .exd-main
+    :is(
+      dd,
+      .exd-stat-note,
+      .exd-chart-label span,
+      .exd-eval-desc,
+      .exd-effort-domain,
+      .exd-effort-summary,
+      .exd-leakage-caption,
+      .exd-leakage-head span,
+      .exd-ledger-item p,
+      .exd-pullquote-text,
+      .exd-section-lead,
+      .exd-table :is(th, td, span)
+    ) {
+    word-break: auto-phrase;
+    text-wrap: pretty;
+  }
+
+  .exd-hero-lede {
+    word-break: auto-phrase;
+  }
+}
+
+.exd-core-heading h4 {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: wrap;
 }
 
 /* ==========================================================================
@@ -1885,6 +1930,26 @@
    10. Phones: what the narrow column needs
    ========================================================================== */
 
+@media (max-width: 719px) {
+  .exd-eval-tabs-bar .exd-pill-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .exd-eval-tabs-bar .exd-pill {
+    padding-inline: 10px;
+  }
+
+  .exd-effort-pills {
+    gap: 6px;
+  }
+
+  .exd-effort-pill {
+    padding-inline: 12px;
+  }
+}
+
 @media (max-width: 440px) {
   .exd-release-divider {
     display: none;
@@ -1926,20 +1991,19 @@
     grid-column: auto;
   }
 
-  .exd-chart-row {
-    grid-template-columns: minmax(0, 15em) minmax(0, 1fr) 5.2em;
-    align-items: center;
-    gap: 8px 28px;
-  }
-
   .exd-chart-track {
-    grid-column: auto;
-    order: 0;
     height: 16px;
   }
 
-  .exd-chart-val {
-    text-align: end;
+  .exd-hero-lede {
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .exd-spec-strip,
+  .exd-governance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 36px;
   }
 
   .exd-effort-specs {
@@ -1951,18 +2015,26 @@
   }
 
   .exd-core-row {
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    column-gap: 0;
   }
 
-  .exd-core-desc,
-  .exd-core-specs,
-  .exd-core-action {
-    grid-column: 2;
+  .exd-core-heading,
+  .exd-core-desc {
+    grid-column: 2 / -1;
   }
 
   .exd-core-specs {
+    grid-column: 2;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 28px;
+    gap: 8px 24px;
+  }
+
+  .exd-core-action {
+    grid-column: 3;
+    align-self: end;
+    margin-bottom: -10px;
+    padding-inline-start: 24px;
   }
 
   .exd-annotation-drawer {
@@ -2006,10 +2078,21 @@
     grid-row: 2;
   }
 
+  /* The facts stay beside the essay while it is read. */
   .exd-meta-ledger {
+    position: sticky;
+    top: 104px;
     grid-column: 1;
     grid-row: 2;
     margin-top: 0;
+  }
+
+  .exd-meta-row {
+    grid-template-columns: 143px minmax(0, 1fr);
+  }
+
+  .exd-hero-plate {
+    --exd-hero-w: var(--exd-plate-w);
   }
 
   .exd-update-ledger {
@@ -2033,7 +2116,16 @@
   }
 
   .exd-h2 {
-    font-size: clamp(33px, 3.3vw, 52px);
+    font-size: var(--exd-h2);
+  }
+
+  /* "See the three states" lands on the stage itself: the tabs right under
+     the bar and the whole plate below them (kicker 33px, two lines of
+     heading, the stage's own margin). */
+  .exd-night {
+    scroll-margin-top: calc(
+      -14px - (var(--exd-section) + 33px + 2.52 * var(--exd-h2) + var(--exd-stage-gap))
+    );
   }
 
   .exd-h3,
@@ -2045,6 +2137,10 @@
 
   .exd-state-h3 {
     font-size: clamp(32px, 3vw, 44px);
+  }
+
+  .exd-state-prose {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
   }
 
   .exd-state-prose > :is(.exd-state-badge, .exd-state-h3, .exd-state-en) {
@@ -2060,6 +2156,23 @@
     margin-top: 0;
   }
 
+  /* Heading, method, unit: the same two axes as every chapter's opening. */
+  .exd-eval-header > div {
+    display: contents;
+  }
+
+  .exd-eval-h3 {
+    grid-row: 1 / span 2;
+  }
+
+  .exd-eval-header :is(.exd-eval-desc, .exd-eval-unit) {
+    grid-column: 2;
+  }
+
+  .exd-chart-rows {
+    margin-top: 40px;
+  }
+
   .exd-stat-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     column-gap: 36px;
@@ -2069,18 +2182,30 @@
     font-size: clamp(44px, 4.4vw, 64px);
   }
 
-  .exd-spec-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 36px;
-  }
-
   .exd-quotes,
   .exd-governance-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--exd-gap);
+  }
+
+  .exd-chart-row {
+    grid-template-columns: minmax(0, 17em) minmax(0, 1fr) 122px;
+    align-items: center;
+    gap: 8px 28px;
+  }
+
+  .exd-chart-track {
+    grid-column: auto;
+    order: 0;
+  }
+
+  .exd-chart-val {
+    text-align: end;
   }
 
   .exd-core-row {
     grid-template-columns: 64px minmax(0, 1fr) minmax(0, 0.94fr);
+    grid-template-rows: auto minmax(0, 1fr);
     column-gap: 0;
   }
 
@@ -2105,17 +2230,24 @@
   .exd-core-action {
     grid-column: 3;
     grid-row: 2;
+    align-self: start;
+    margin-bottom: 0;
+    padding-inline-start: 0;
   }
 }
 
 /* Tables with their columns side by side */
-@media (min-width: 900px) {
+@media (min-width: 720px) {
   .exd-table {
     table-layout: fixed;
   }
 
   .exd-table :is(th, td) {
-    padding: 18px 24px 18px 0;
+    padding: 18px 16px 18px 0;
+  }
+
+  .exd-table tbody td:not(.is-prose) {
+    font-size: 14px;
   }
 
   .exd-table :is(th, td):last-child {
@@ -2134,8 +2266,20 @@
     width: 25%;
   }
 
+  .exd-table-safeguards thead th:nth-child(2) {
+    width: 15%;
+  }
+
+  .exd-table-safeguards thead th:nth-child(3) {
+    width: 13%;
+  }
+
   .exd-table-safeguards thead th:last-child {
     width: 33%;
+  }
+
+  .exd-table-safeguards tbody td:not(.is-prose) {
+    word-break: keep-all;
   }
 
   .exd-table-summary th:first-child {
@@ -2251,6 +2395,22 @@
   .exd-hero-plate::before,
   .exd-hero-plate::after {
     display: none;
+  }
+
+  /* The browser lays a plain box under every line of text there: the title
+     stands above the picture, and large figures keep their neighbours. */
+  .exd-hero-plate {
+    margin-top: 20px;
+  }
+
+  .exd-hero-title,
+  .exd-h2,
+  .exd-lockup-word,
+  .exd-stat-num,
+  .exd-chart-val,
+  .exd-leakage-head strong {
+    forced-color-adjust: none;
+    color: CanvasText;
   }
 
   .exd-pill,
