@@ -279,7 +279,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // 2026-12-15: EP7 RAGNAROK uses the supplied jacket and Cipher pickup.
     // 2026-12-20: the owner supplied a new portrait for Saga in Eight Riders.
     // 2026-12-21: new Rexonance High portrait in the episode pickup and its warmup.
-    records: "7281905e3ea874f7f92de9e23a83f6ddb02f9758c5107637a5b2f26827eaa1dc",
+    // 2026-12-23: the owner supplied another portrait for Saga.
+    records: "81d718f9ad56e9120c22331dcdfed08a0b625db5b13cede596573e78c7b7b015",
     // rx14 F3/F29: responsive poster and WebP related-image attributes only.
     // The owner's records and exact copy above remain unchanged.
     // Each pickup may now land on its matching form's hash via GuardedLink.

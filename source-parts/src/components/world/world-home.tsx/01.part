@@ -314,7 +314,7 @@ const RIDERS = [
     ja: "サーガ",
     person: "シエル ／ 月城悠真",
     tone: "#248cff",
-    img: "/rider-saga-world-portrait-20261220.jpeg",
+    img: "/rider-saga-portrait-20261223.jpeg",
     pos: "50% 0%",
     desc: "最も弱い地点から、それでも世界の結末へ踏み込む第一のライダー。",
   },

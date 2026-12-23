@@ -95,7 +95,7 @@ test("02 RIDERS: only a failed visible 400w file falls back once, keeping the JP
   assert.match(active, /#rider-active-panel \.rider-visual img\.is-on/);
   assert.match(active, /if \(image\?\.complete && image\.naturalWidth === 0\) recoverRiderArt\(image\)/);
   assert.doesNotMatch(warm, /recoverRiderArt/);
-  const source = "/rider-saga-world-portrait-20261220.jpeg";
+  const source = "/rider-saga-portrait-20261223.jpeg";
   const full = source.replace(".jpeg", ".webp");
   const small = source.replace(".jpeg", "-400.webp");
   const baseURI = "http://127.0.0.1/world";

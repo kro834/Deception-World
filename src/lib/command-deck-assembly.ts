@@ -601,6 +601,22 @@ function startAssembly(root: HTMLElement): Engine {
     show(print);
   };
 
+  const blank = new Set<string>();
+  const probe = context.createFramebuffer();
+  const pixel = new Uint8Array(4);
+  /** The smallest mip is the mean of the picture: pure black means that
+   * nothing arrived (the darkest print on the wall averages 7 of 255). */
+  const holdsPicture = (texture: WebGLTexture | null, width: number, height: number) => {
+    if (!texture) return false;
+    const level = Math.floor(Math.log2(Math.max(width, height)));
+    context.bindFramebuffer(context.FRAMEBUFFER, probe);
+    context.framebufferTexture2D(context.FRAMEBUFFER, context.COLOR_ATTACHMENT0, context.TEXTURE_2D, texture, level);
+    pixel.fill(0);
+    context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel);
+    context.bindFramebuffer(context.FRAMEBUFFER, null);
+    return pixel[0] + pixel[1] + pixel[2] > 0;
+  };
+
   /** One picture at a time, decoded and sized off the main thread. */
   const upload = async (print: Print) => {
     const { image } = print;
@@ -622,6 +638,9 @@ function startAssembly(root: HTMLElement): Engine {
         if (!file.ok) throw new Error(source);
         picture = await file.blob();
         if (disposed || lost) return;
+      } else {
+        await image.decode();
+        if (disposed || lost) return;
       }
       bitmap = await win.createImageBitmap(picture, {
         resizeWidth: width,
@@ -637,6 +656,14 @@ function startAssembly(root: HTMLElement): Engine {
       context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MIN_FILTER, context.LINEAR_MIPMAP_LINEAR);
       context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_S, context.CLAMP_TO_EDGE);
       context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_T, context.CLAMP_TO_EDGE);
+      if (!holdsPicture(texture, bitmap.width, bitmap.height)) {
+        // Seen once in Safari on an iPhone: the facets were cut from an empty
+        // texture and flew in black. Ask once more, then let the picture stand.
+        context.deleteTexture(texture);
+        if (blank.has(source)) print.source = source;
+        blank.add(source);
+        return;
+      }
       if (print.texture) context.deleteTexture(print.texture);
       print.texture = texture;
       print.source = source;

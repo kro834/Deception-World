@@ -251,9 +251,14 @@ const RIDERS = [
   ["cipher", "サイファー"],
 ] as const;
 
-// サーガ's launcher art stands on white, the brightest ground on a dark wall.
-// At four places the wall takes the World programme's dark print of him.
-const SAGA_WALL_PRINT = posterImage("/poster-card-18.jpeg");
+// サーガ stands at four places of the wall, so his print needs a larger copy
+// than the launcher's (owner's portrait of 2026-12-23).
+const SAGA_WALL_PRINT = {
+  src: "/rider-saga-portrait-20261223-400.webp",
+  srcSet:
+    "/rider-saga-portrait-20261223-400.webp 400w, /rider-saga-portrait-20261223.webp 720w, /rider-saga-portrait-20261223-1024.webp 1024w",
+  sizes: "(max-width: 759px) 50vw, min(33vw, 620px)",
+};
 
 // The wall closes from サーガ outward: each rider's place in that order.
 const RIDER_ORDER = [0, 1, 2, 3, 4, 1, 2, 3];

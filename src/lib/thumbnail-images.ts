@@ -22,7 +22,8 @@ const launcher = (stem: string, source = `${stem}.webp`): ImageSet => ({
   variants: [240, 400].map((width) => ({ path: `${stem}-${width}.webp`, width, build: true })),
 });
 export const LAUNCHER_TILE_IMAGES: Record<string, ImageSet> = {
-  "/riders/saga": launcher("/rider-saga-rexonance-thumbnail-20260827"),
+  // The owner's portrait of 2026-12-23 stands for サーガ wherever a rider is picked.
+  "/riders/saga": launcher("/rider-saga-portrait-20261223"),
   "/riders/realm": launcher("/rider-realm"),
   "/riders/lore": launcher("/rider-loa"),
   "/riders/vandal": launcher("/rider-vandal-thumbnail-20260827"),
@@ -66,16 +67,10 @@ for (const id of ["saga", "vandal", "leddic", "argenome", "over-zeztz", "cipher"
   if (small) {
     riderPanelSets.set(source, {
       small: small.path,
-      srcSet: `${small.path} 400w, ${source} ${id === "saga" ? 680 : 720}w`,
+      srcSet: `${small.path} 400w, ${source} 720w`,
     });
   }
 }
-
-// Saga's portrait in the Eight Riders panel is separate from launcher art.
-riderPanelSets.set("/rider-saga-world-portrait-20261220.webp", {
-  small: "/rider-saga-world-portrait-20261220-400.webp",
-  srcSet: "/rider-saga-world-portrait-20261220-400.webp 400w, /rider-saga-world-portrait-20261220.webp 680w",
-});
 
 const riderWebp = (source: string) => source.replace(/\.jpe?g$/i, ".webp");
 

@@ -10,7 +10,7 @@ import { ATLAS_IMAGE_SETS, atlasSceneImage } from "../src/lib/atlas-scene-image.
 // its own crop and grade (the Extreme archive plate), which keeps its single
 // file.
 const scenes = [
-  "/rider-saga-world-portrait-20261220-240.webp",
+  "/rider-saga-portrait-20261223-240.webp",
   "/deception-world-poster-delivery.webp",
   "/rider-saga-rexonance-thumbnail-20260827.jpeg",
   "/record-art/saga-rexonance-20261221-960.webp",

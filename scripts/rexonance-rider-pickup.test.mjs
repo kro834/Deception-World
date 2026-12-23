@@ -133,10 +133,10 @@ test("Eight Riders uses the supplied Rexonance portrait for Saga", () => {
   for (const source of [worldHome, reconstructedHome]) {
     assert.match(
       source,
-      /id: "saga"[\s\S]*?img: "\/rider-saga-world-portrait-20261220\.jpeg"/,
+      /id: "saga"[\s\S]*?img: "\/rider-saga-portrait-20261223\.jpeg"/,
     );
   }
-  const asset = new URL("../public/rider-saga-world-portrait-20261220.jpeg", import.meta.url);
+  const asset = new URL("../public/rider-saga-portrait-20261223.jpeg", import.meta.url);
   const bytes = readFileSync(asset);
   assert.equal(bytes[0], 0xff);
   assert.equal(bytes[1], 0xd8);

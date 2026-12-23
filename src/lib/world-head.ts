@@ -201,7 +201,7 @@ export function createWorldHead({
 }
 
 export const RIDER_ROUTE_META = {
-  saga: { name: "サーガ", image: "/rider-saga-rexonance-thumbnail-20260827.jpeg" },
+  saga: { name: "サーガ", image: "/rider-saga-portrait-20261223.jpeg" },
   realm: { name: "レルム", image: "/rider-realm.jpeg" },
   lore: { name: "ローア", image: "/rider-loa.jpeg" },
   vandal: { name: "ヴァンダール", image: "/rider-vandal-thumbnail-20260827.jpeg" },

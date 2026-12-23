@@ -229,10 +229,6 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
   "final-stage": { title: "FINAL STAGE", image: "/final-stage-logo-delivery-640.webp" },
 };
 
-function sideMenuTile(path: string) {
-  return path === "/riders/saga" ? "/rider-saga-world-portrait-20261220-240.webp" : launcherTile(path);
-}
-
 // The mobile cover and the circular badge use the same published artwork.
 function AtlasSceneBadge({ src }: { src: string }) {
   return <img {...atlasSceneImage(src)} alt="" decoding="async" />;
@@ -856,7 +852,7 @@ export function SideMenuLayer({
     YOAKE_MAMORI_LINK,
   ].find((file) => file.href === pathname);
   const atlasScene = atlasFile
-    ? { title: atlasFile.name, image: sideMenuTile(pathname) ?? COMMAND_ATLAS_SCENES.world.image }
+    ? { title: atlasFile.name, image: launcherTile(pathname) ?? COMMAND_ATLAS_SCENES.world.image }
     : pathname === "/characters/dante"
       ? { title: "ダンテ／ヴァルグ", image: "/character-dante-thumb.webp" }
       : (menuPage ?? COMMAND_ATLAS_SCENES[context]);
@@ -2657,7 +2653,7 @@ export function SideMenuLayer({
                     beforeNavigate={close}
                     aria-current={pathname === r.href ? "page" : undefined}
                   >
-                    {showPersonArt && <MenuPortrait src={sideMenuTile(r.href)} />}
+                    {showPersonArt && <MenuPortrait src={launcherTile(r.href)} />}
                     <span>
                       <DisplayName value={r.name} />
                     </span>

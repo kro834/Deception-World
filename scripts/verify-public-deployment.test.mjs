@@ -416,10 +416,11 @@ test("rain-city release verification accepts exactly seven material paths and ch
 });
 
 const SAGA_RIDER_PORTRAIT_PATHS = [
-  "/rider-saga-world-portrait-20261220.jpeg",
-  "/rider-saga-world-portrait-20261220.webp",
-  "/rider-saga-world-portrait-20261220-400.webp",
-  "/rider-saga-world-portrait-20261220-240.webp",
+  "/rider-saga-portrait-20261223.jpeg",
+  "/rider-saga-portrait-20261223-1024.webp",
+  "/rider-saga-portrait-20261223.webp",
+  "/rider-saga-portrait-20261223-400.webp",
+  "/rider-saga-portrait-20261223-240.webp",
 ];
 
 test("public verification hashes displayed art and rejects changed bytes or unknown paths", async () => {
@@ -499,7 +500,7 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
   for (const unknown of [
     "/rider-rexonance-max-20261221-delivery-800.webp",
     "/rider-rexonance-ultra-20261221.webp?draft",
-    "/rider-saga-world-portrait-20261220-800.webp",
+    "/rider-saga-portrait-20261223-800.webp",
     ...SAGA_RIDER_PORTRAIT_PATHS.flatMap((path) =>
       ["/extra", "?x=1", "#extra", "\n"].map((suffix) => path + suffix),
     ),

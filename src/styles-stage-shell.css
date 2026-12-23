@@ -2157,7 +2157,7 @@ html[data-family]:not([data-world-effects="economy"])
   > .side-panel-riders
   > .side-panel-links
   > a[href="/riders/saga"] {
-  --sh-art: url("/rider-saga-world-portrait-20261220-400.webp");
+  --sh-art: url("/rider-saga-portrait-20261223-400.webp");
 }
 
 html[data-family]:not([data-world-effects="economy"])
@@ -2235,8 +2235,8 @@ html[data-family]:not([data-world-effects="economy"])
       > .side-panel-links
       > a[href="/riders/saga"] {
       --sh-art: image-set(
-        url("/rider-saga-world-portrait-20261220-240.webp") 1x,
-        url("/rider-saga-world-portrait-20261220-400.webp") 2x
+        url("/rider-saga-portrait-20261223-240.webp") 1x,
+        url("/rider-saga-portrait-20261223-400.webp") 2x
       );
     }
 
@@ -3461,7 +3461,7 @@ html[data-family] body #site-side-panel.side-panel > .side-panel-files a:focus-v
     > .side-panel-riders
     > .side-panel-links
     > a[href="/riders/saga"] {
-    --sh-art: url("/rider-saga-world-portrait-20261220-240.webp");
+    --sh-art: url("/rider-saga-portrait-20261223-240.webp");
   }
   html[data-family]:not([data-world-effects="economy"])
     body

@@ -645,7 +645,7 @@ main.site-shell.film-edition.mirage-edition #episode-pickup-dialog .episode-pick
   html:not([data-world-effects="economy"])
     main.site-shell.film-edition.mirage-edition
     .rider-visual
-    img[src$="/rider-saga-rexonance-thumbnail-20260827.jpeg"] {
+    img[src$="/rider-saga-portrait-20261223.jpeg"] {
     filter: saturate(0.92) brightness(0.9) contrast(1.05);
   }
 }
