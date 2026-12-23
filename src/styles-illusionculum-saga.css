@@ -1389,13 +1389,6 @@
     --ics-plate-size: 300%;
   }
 
-  .rxs-page.rxs-page.ics-page .ics-heading-plate[data-plate="orb"] {
-    background-image: url("/illusionculum-saga-20261023/orb-left-standard-256.webp"),
-      radial-gradient(80% 90% at 50% 40%, rgb(47 79 216 / 30%), transparent 70%);
-    --ics-plate-pos: 50% 50%;
-    --ics-plate-size: auto 120%;
-  }
-
   .rxs-page.rxs-page.ics-page .ics-heading-plate[data-plate="reactor"] {
     --ics-plate-pos: 50% 29%;
     --ics-plate-size: 340%;
@@ -1426,13 +1419,6 @@
   .rxs-page.rxs-page.ics-page .ics-heading-plate[data-plate="helm"] {
     --ics-plate-pos: 50% 8%;
     --ics-plate-size: 300%;
-  }
-
-  .rxs-page.rxs-page.ics-page .ics-heading-plate[data-plate="orb"] {
-    background-image: url("/illusionculum-saga-20261023/orb-left-standard-256.webp"),
-      radial-gradient(80% 90% at 50% 40%, rgb(47 79 216 / 30%), transparent 70%);
-    --ics-plate-pos: 50% 50%;
-    --ics-plate-size: auto 120%;
   }
 
   .rxs-page.rxs-page.ics-page .ics-heading-plate[data-plate="reactor"] {
@@ -3060,6 +3046,15 @@ html[data-world-effects="economy"] .rxs-page.rxs-page.ics-page .ics-form-panel >
   box-shadow: none;
   -webkit-mask: radial-gradient(closest-side, #000 52%, transparent 100%);
   mask: radial-gradient(closest-side, #000 52%, transparent 100%);
+}
+
+/* 05: the reactor whole. (It was asked for at "auto 120%" inside a shorthand
+   that adds its own "auto", which no browser accepts: the sprite then fell
+   back to its natural size from the plate's corner, a shard of it on phones.) */
+:root body .rxs-page.rxs-page.ics-page .ics-heading-plate[data-plate="orb"] {
+  background: url("/illusionculum-saga-20261023/orb-left-standard-256.webp") 50% 50% / contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
 }
 
 :root body .rxs-page.rxs-page.ics-page .ics-heading-plate::before,
