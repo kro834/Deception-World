@@ -181,6 +181,32 @@ export function ExSagaDriverPage() {
   const activeState = EX_SAGA_DRIVER_STATES[activeStateId];
   const stageRef = useRef<HTMLDivElement>(null);
   useEffect(() => watchRemovedImages(stageRef.current), []);
+  // The opening and the third state are one file, and the opening asks for it.
+  // The stage's copy is lazy until the answer is known, then comes from
+  // memory. After a failure it begins at the retry address, so one visit never
+  // asks twice for an address that has just failed.
+  const openingRef = useRef<SVGImageElement & { decode?(): Promise<void> }>(null);
+  useEffect(() => {
+    let live = true;
+    const settle = (failed: boolean) => {
+      const plate = live
+        ? stageRef.current?.querySelector<HTMLImageElement>(
+            `.exd-stage-img[src="${EX_SAGA_DRIVER_HERO_IMAGE}"]`,
+          )
+        : null;
+      if (!plate) return;
+      if (failed && !plate.naturalWidth)
+        plate.setAttribute("src", imageRetrySource(EX_SAGA_DRIVER_HERO_IMAGE, 1));
+      plate.loading = "eager";
+    };
+    // decode() also answers for a picture that ended before hydration.
+    const answer = openingRef.current?.decode?.();
+    if (answer) answer.then(() => settle(false), () => settle(true));
+    else settle(false);
+    return () => {
+      live = false;
+    };
+  }, []);
   // Keep previously inspected images for the crossfade. Only the selected
   // original and the two live comparison plates are eligible for retry.
   useImageRecovery(
@@ -360,7 +386,7 @@ export function ExSagaDriverPage() {
                   box ends just under the belt, only empty floor is cut. */}
               <div className="exd-hero-plate" aria-hidden="true">
                 <svg viewBox="0 0 1672 846" focusable="false">
-                  <image href={heroImage} width={1672} height={941} />
+                  <image ref={openingRef} href={heroImage} width={1672} height={941} />
                 </svg>
               </div>
               <p className="exd-hero-subtitle">
@@ -546,7 +572,7 @@ export function ExSagaDriverPage() {
                                 src={item.imageSrc}
                                 alt={isCurrent ? item.imageAlt : ""}
                                 aria-hidden={!isCurrent}
-                                loading={isCurrent ? "eager" : "lazy"}
+                                loading={isCurrent && stateId !== "rexonance" ? "eager" : "lazy"}
                                 className="exd-stage-img"
                                 data-visible={isCurrent}
                               />
