@@ -65,6 +65,14 @@ export function getRouter() {
     defaultGcTime: 10 * 60_000,
   });
   if (typeof window !== "undefined")
-    holdDepartingPage(window, () => retryRoutes(router.routesById, router.state.matches));
+    holdDepartingPage(window, () => {
+      const { matches } = router.state;
+      // An unknown address shows a page of its own: its code can be the one missing.
+      const unknown = matches.some((match) => match._notFound || match.status === "notFound");
+      return Promise.all([
+        retryRoutes(router.routesById, matches),
+        unknown ? NotFoundComponent.preload?.() : undefined,
+      ]);
+    });
   return router;
 }

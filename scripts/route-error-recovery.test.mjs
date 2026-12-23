@@ -211,3 +211,48 @@ for (const type of ["pageshow", "visibilitychange", "focus"]) {
     assert.equal(button.props.disabled, false);
   });
 }
+
+test("a page held on the way out is loaded again, the 404 page only when it is the one shown", async () => {
+  const { outputText } = ts.transpileModule(
+    readFileSync(new URL("../src/router.tsx", import.meta.url), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
+  );
+  const exports = {};
+  const window = {};
+  const routesById = {};
+  const state = { matches: [] };
+  const retried = [];
+  let retry;
+  let loads = 0;
+  runInNewContext(outputText, {
+    exports,
+    window,
+    require(name) {
+      if (name === "@tanstack/react-router")
+        return { createRouter: (o) => ({ ...o, routesById, state }), lazyRouteComponent };
+      if (name === "./routeTree.gen") return {};
+      if (name === "@/lib/route-initial-hash-scroll.js") return { preserveInitialHashScroll: () => false };
+      if (name === "@/lib/load-error-boundary") return { AppErrorComponent: () => null };
+      if (name === "@/lib/offline-chunk-failure")
+        return {
+          nameOfflineChunkFailures: (view) => assert.equal(view, window),
+          holdDepartingPage: (view, again) => { assert.equal(view, window); retry = again; },
+          retryRoutes: async (routes, matches) => { retried.push([routes, matches]); },
+        };
+      assert.equal(name, "@/lib/error-component");
+      loads++;
+      return Promise.reject(new Error("Failed to fetch dynamically imported module: private URL"));
+    },
+  });
+  exports.getRouter();
+  state.matches = [{ routeId: "__root__", status: "success" }];
+  await retry();
+  assert.equal(loads, 0, "a known page never fetches the 404 graph");
+  for (const match of [{ _notFound: true }, { status: "notFound" }]) {
+    state.matches = [match];
+    await retry();
+  }
+  assert.equal(loads, 2);
+  assert.ok(retried.every(([routes]) => routes === routesById));
+  assert.equal(retried.at(-1)[1], state.matches, "the matches of the moment, not of the start");
+});

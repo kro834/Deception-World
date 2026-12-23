@@ -90,6 +90,14 @@ test("closing a record after the tablet was turned returns its opener to its pla
   page.moved.length = 0;
   back(false);
   assert.deepEqual(page.moved, [], "Back and Forward keep the place they lead to");
+
+  back = keepOpenerPlace(opener);
+  Object.assign(page, { visualViewport: { scale: 2 }, innerWidth: 384, innerHeight: 512 });
+  back();
+  back = keepOpenerPlace(opener);
+  Object.assign(page, { visualViewport: { scale: 1 }, innerWidth: 768, innerHeight: 1024 });
+  back();
+  assert.deepEqual(page.moved, [], "a pinch zoom, on closing or on opening, is no turn");
 });
 
 test("the pickups that open from a control keep its place", () => {

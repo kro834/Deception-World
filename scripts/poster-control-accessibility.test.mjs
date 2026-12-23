@@ -55,3 +55,18 @@ test("shuffle keeps keyboard focus while suppressing intermediate announcements"
   assert.match(home, /if \(ambientPaused \|\| shuffleActive\.current\) return/);
   assert.match(home, /<output[\s\S]*?aria-busy=\{shuffling \|\| posterResetting\}/);
 });
+
+test("only the icon of a poster button turns; the button's words stay upright", () => {
+  // The words of 「SHUFFLE POSTER」 and 「SHUFFLING...」 are spans too, inside the
+  // state label. A descendant selector stood them on their head on keyboard focus
+  // and spun them while the posters were being shuffled.
+  assert.match(home, /<b className="world-stage-state-label" aria-hidden="true">\s*<span/);
+  const css = readFileSync(new URL("../src/styles-world/03.css", import.meta.url), "utf8");
+  const moving = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(
+    ([, selector, body]) =>
+      /\.poster-(?:shuffle|reset|lock)[^,]*(?::focus-visible|\[aria-busy)[^,]*\sspan/.test(selector) &&
+      /(?:^|[\s;])(?:transform|rotate|animation)\s*:\s*(?!none)/.test(body),
+  );
+  assert.ok(moving.length >= 3, "the icon still turns on focus and while busy");
+  for (const [, selector] of moving) assert.match(selector, /> span\s*$/);
+});

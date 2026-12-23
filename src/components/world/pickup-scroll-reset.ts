@@ -24,18 +24,20 @@ export function resetPickupScroll(dialog: HTMLDialogElement, selectors: readonly
    opener back at its height in the window, if the window changed meanwhile;
    `leave(false)` only stops watching: Back and Forward have their own place. */
 export function keepOpenerPlace(opener: HTMLElement | null) {
-  if (!opener) return (_stay?: boolean) => undefined;
+  // iOS measures the window through a pinch zoom, which is no turn.
+  const zoomed = () => Math.abs((window.visualViewport?.scale ?? 1) - 1) > 0.01;
+  if (!opener || zoomed()) return (_stay?: boolean) => undefined;
   const { top } = opener.getBoundingClientRect();
   const { innerWidth: width, innerHeight: height } = window;
   let resized = false;
   const note = () => {
-    resized ||= window.innerWidth !== width || window.innerHeight !== height;
+    resized ||= !zoomed() && (window.innerWidth !== width || window.innerHeight !== height);
   };
   window.addEventListener("resize", note);
   return (stay = true) => {
     note();
     window.removeEventListener("resize", note);
-    if (!stay || !resized || !opener.isConnected) return;
+    if (!stay || !resized || zoomed() || !opener.isConnected) return;
     const now = opener.getBoundingClientRect();
     // A shorter window still shows the whole control.
     const place = Math.max(0, Math.min(top, window.innerHeight - now.height));

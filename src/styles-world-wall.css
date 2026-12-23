@@ -414,6 +414,30 @@ img[data-build][data-building] {
   }
 }
 
+/* A narrow row of controls: the keys, the shuffle button first, grow into the
+   room that is left and never ask for it, so a wider fallback font does not
+   break the row in two. */
+@container world-poster-controls (max-width: 490px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-control-cluster {
+    flex-grow: 1;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-control-cluster > button {
+    flex-grow: 1;
+    min-width: max-content;
+    max-width: 62px;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-control-cluster > .poster-lock {
+    max-width: 75px;
+  }
+
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-control-cluster > .poster-shuffle {
+    flex-grow: 2;
+    max-width: 139px;
+  }
+}
+
 /* ----------------------------------------------------------------- opening */
 
 .mirage-edition:is(*, #w#w#w#w#w#w) > #op.theme-video {

@@ -284,11 +284,13 @@
   color: #fff;
 }
 
-.poster-shuffle:focus-visible span {
+/* The icon turns; the button's words, spans of their own since the state
+   label, stay upright. */
+.poster-shuffle:focus-visible > span {
   transform: rotate(180deg);
 }
 
-.poster-reset:focus-visible span {
+.poster-reset:focus-visible > span {
   transform: translateX(-3px);
 }
 
@@ -324,7 +326,7 @@
   color: rgba(244, 246, 251, 0.82);
 }
 
-.poster-shuffle[aria-busy="true"] span {
+.poster-shuffle[aria-busy="true"] > span {
   color: var(--cyan);
   animation: posterShuffleControlSpin 0.52s cubic-bezier(0.55, 0, 0.45, 1) infinite;
 }
