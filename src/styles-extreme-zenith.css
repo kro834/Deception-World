@@ -6109,6 +6109,16 @@ html[data-family="special"]
   > .exi-shards {
   z-index: 0;
 }
+/* No glow: at three pixels a point its blur outgrew WebKit's largest filter
+   and the figure was not drawn at all. */
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+  > .exs-hero
+  .rxs-hero-visual
+  > img {
+  filter: none;
+}
 html[data-family="special"]
   body
   .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
@@ -6136,11 +6146,14 @@ html[data-family="special"]
   > p:first-child::before {
   content: none;
 }
+/* Above the headline's own shadow, which greyed the first line. */
 html[data-family="special"]
   body
   .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
   > .exs-hero
   .rxs-hero-lede {
+  position: relative;
+  z-index: 1;
   padding: 0;
 }
 html[data-family="special"]
@@ -6150,6 +6163,7 @@ html[data-family="special"]
   .rxs-hero-lede
   span {
   color: var(--xc-ivory);
+  text-shadow: 0 1px 3px rgb(12 10 5 / 80%);
 }
 html[data-family="special"]
   body
@@ -6173,8 +6187,9 @@ html[data-family="special"]
   > .exs-hero
   > .rxs-scroll-cue
   > i {
-  inset: auto 0 6px;
-  width: auto;
+  position: absolute;
+  inset: auto 0 5px;
+  width: 100%;
   height: 1px;
   clip-path: none;
 }
@@ -7266,8 +7281,11 @@ html[data-family="special"]
   > #stages
   > .rxs-stage-switcher
   > .exs-stage-status {
+  z-index: 1;
   grid-area: 2 / 1;
-  justify-self: end;
+  align-self: start;
+  justify-self: start;
+  margin: 8px var(--xc-gutter) 0;
 }
 html[data-family="special"]
   body
@@ -7465,10 +7483,12 @@ html[data-family="special"]
   .exo-number {
   grid-area: 1 / 1;
   justify-self: start;
+  min-width: 0;
   margin: 0;
   padding: 0;
   color: var(--xc-gold);
   font-size: 34px;
+  text-align: left;
   text-shadow: none;
   filter: none;
   -webkit-text-fill-color: currentcolor;
@@ -7652,6 +7672,7 @@ html[data-family="special"]
   > div
   > h2 {
   margin: 0;
+  background: none;
   font-size: clamp(38px, 11.4vw, 104px);
   line-height: 1.2;
   text-align: left;
@@ -8506,7 +8527,7 @@ html[data-family="special"]
     > #stages
     > .rxs-stage-switcher
     > .exs-stage-status {
-    grid-area: 1 / 1;
+    margin: 6px 0 0;
   }
   html[data-family="special"]
     body
@@ -8663,10 +8684,40 @@ html[data-family="special"]
   html[data-family="special"]
     body
     .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > .exs-hero
+    > .rxs-scroll-cue:hover,
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > .exs-chapter-index
+    > a:hover {
+    translate: none;
+    scale: none;
+  }
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > .exs-chapter-index
+    > a:hover
+    > span {
+    color: var(--xc-gold);
+  }
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > .exs-chapter-index
+    > a:is(:hover, :focus-visible)
+    > i {
+    translate: 4px -4px;
+  }
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
     > .rxs-footer
     > a:hover {
     translate: none;
     scale: none;
+    transform: none;
   }
   html[data-family="special"]
     body
