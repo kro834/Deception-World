@@ -78,6 +78,19 @@ html body main.manager-page.episode-page {
   --art-h: 75vw;
 }
 
+/* On a phone whose own bars leave less height, the first screen keeps the
+   title: the picture gives up its foot, a quarter at most. */
+@media (max-width: 599.98px) {
+  .episode-page[data-key="upright"] .ep-hero {
+    --art-full: calc(100vw / var(--pl-a));
+    --art-h: min(var(--art-full), max(100svh - var(--ep-bar) - 6.25rem, var(--art-full) * 0.76));
+  }
+
+  .episode-page[data-key="upright"] .ep-hero-art img {
+    object-position: 50% 0;
+  }
+}
+
 @media (min-width: 600px) {
   .episode-page[data-key="upright"] .ep-hero,
   .episode-page .ep-next[data-key="upright"] {
@@ -754,8 +767,10 @@ html body .episode-page .ep-cast li > .turn-edge {
 
 .episode-page .ep-glimpse {
   --ep-digits: 3.9rem;
+  --ep-lift: clamp(0px, (var(--ep-foot) - 44px) / 2, 4px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   min-width: 0;
 }
 
@@ -808,13 +823,17 @@ html body .episode-page .ep-cast li > .turn-edge {
   opacity: 0;
 }
 
+/* One line; where the label finds no room beside the steps (large text, the
+   narrow column of a phone on its side) it takes the line under them. */
 .episode-page .ep-glimpse-caption {
   grid-area: 2 / 1;
   display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
   min-width: 0;
   margin: 0;
-  padding: 0 var(--ep-gutter) 0 calc(var(--ep-gutter) + 54px);
+  padding: var(--ep-lift) var(--ep-gutter) 0 calc(var(--ep-gutter) + 54px);
   font-size: 0.8125rem;
   line-height: 1.4;
 }
@@ -823,6 +842,7 @@ html body .episode-page .ep-cast li > .turn-edge {
   flex: 0 0 calc(var(--ep-digits) + 60px);
   font-family: var(--dossier-font-interface);
   font-variant-numeric: tabular-nums;
+  line-height: 44px;
 }
 
 /* The two steps stand at the counter's sides, under the picture. */
@@ -836,7 +856,7 @@ html body .episode-page .ep-cast li > .turn-edge {
   width: 44px;
   height: 44px;
   place-items: center;
-  margin: 0 0 calc((var(--ep-foot) - 44px) / 2) var(--ep-gutter);
+  margin: 0 0 calc(var(--ep-foot) - 44px - var(--ep-lift)) var(--ep-gutter);
   padding: 0;
   border: 1px solid var(--pk-hair);
   border-radius: 50%;
@@ -892,6 +912,10 @@ html body .episode-page .ep-cast li > .turn-edge {
 
 /* A phone on its side: the thumbnails beside the picture, both in one screen. */
 @media (orientation: landscape) and (min-width: 540px) and (max-height: 599.98px) {
+  .episode-page .ep-next[data-key="upright"] {
+    --ep-foot: 5.6rem;
+  }
+
   .episode-page .ep-gallery .ep-glimpse:has(> .ep-glimpse-strip) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -1031,6 +1055,7 @@ html body .episode-page .ep-cast li > .turn-edge {
 
   .episode-page .ep-gallery[data-flush="start"] .ep-glimpse-caption {
     height: 44px;
+    padding-top: 0;
     font-size: 1.25rem;
     font-weight: 700;
     padding-inline-start: calc(var(--ep-beside) + 54px);
