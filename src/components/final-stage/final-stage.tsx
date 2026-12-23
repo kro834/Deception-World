@@ -162,6 +162,8 @@ function RiderPickup({
   imageHeight,
   imagePos,
   imageSet,
+  peak,
+  ground,
   onOpenChange,
   name,
   sub,
@@ -176,6 +178,9 @@ function RiderPickup({
   imagePos: string;
   /* The picture's candidates when they are not the Rexonance cuts. */
   imageSet?: { srcSet?: string; sizes?: string };
+  /* The light the picture is built with, and the ground of the half it stands on. */
+  peak: "ice" | "gold";
+  ground: string;
   onOpenChange?: (open: boolean) => void;
   name: string;
   sub: string;
@@ -240,20 +245,31 @@ function RiderPickup({
       id={id}
       className="fst-pickup"
       aria-label={`仮面ライダー${name}の記録`}
-      style={{ ["--fst-accent" as string]: accent, ["--manager-accent" as string]: accent }}
+      style={{
+        ["--fst-accent" as string]: accent,
+        ["--manager-accent" as string]: accent,
+        ["--pk-ground" as string]: ground,
+        ["--fst-art" as string]: `${imageWidth} / ${imageHeight}`,
+        ["--fst-art-foot" as string]: `${((imageHeight / imageWidth) * 100).toFixed(3)}%`,
+      }}
     >
       <article className="fst-pickup-card">
         <div className="fst-pickup-visual">
-          <img
-            src={image}
-            {...(imageSet ?? rexonanceImage(image))}
-            alt={`仮面ライダー${name}のフォームビジュアル`}
-            style={{ objectPosition: imagePos }}
-            width={imageWidth}
-            height={imageHeight}
-            loading="lazy"
-            decoding="async"
-          />
+          {/* The page's peak: nothing stands on this plate, and the amber
+              thread leaves it alone. */}
+          <div className="fst-peak-plate" data-ring-chain="off">
+            <img
+              data-peak={peak}
+              src={image}
+              {...(imageSet ?? rexonanceImage(image))}
+              alt={`仮面ライダー${name}のフォームビジュアル`}
+              style={{ objectPosition: imagePos }}
+              width={imageWidth}
+              height={imageHeight}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
           <SlideOpenControl
             buttonRef={opener}
             className="form-pickup-plus fst-pickup-plus"
@@ -354,9 +370,8 @@ const CAST_FACE_SIZES = "(max-width: 1099.98px) 25vw, 150px";
 
 /* The Realm Royal form visuals' candidates: the record-art cuts (480, 960)
    of the same 1200px files (scripts/build-record-art.mjs), then the file
-   itself. The card and the record's figure list the same set and both stay
-   under ~640px (a phone's column, a fixed column beyond), so the figure
-   paints the candidate the card already fetched. */
+   itself. The card, the closing pair and the record's figure list the same
+   set and sizes, so the figure paints the candidate the card already fetched. */
 const ROYAL_ART = new Map(Object.values(FORM_RECORD_IMAGES).map((art) => [art.source, art]));
 const royalVisualImage = (source: string, width: number) => {
   const art = ROYAL_ART.get(source);
@@ -367,8 +382,31 @@ const royalVisualImage = (source: string, width: number) => {
       .map((variant) => `${variant.path} ${variant.width}w`)
       .concat(`${source} ${width}w`)
       .join(", "),
-    sizes: "(max-width: 680px) calc(100vw - 48px), 640px",
+    // Stacked at full width on phones, half the window beyond, never past
+    // two thirds of the file's 1200px.
+    sizes: "(max-width: 719.98px) 100vw, min(50vw, 800px)",
   };
+};
+
+/* The grounds the pictures stand on: the mean of the outer 4% of the file at
+   the edge that touches the ground (far from: its left; Royal: its right). */
+const FAR_FROM_GROUND = "#252956";
+const ROYAL_GROUNDS: Record<RrFormKey, string> = {
+  royal: "#3b3943",
+  wrath: "#41232a",
+  abyss: "#22314f",
+  birth: "#2b3e31",
+  nehan: "#38344b",
+};
+const CAST_GROUNDS: Record<string, string> = {
+  yuma: "#f2f2f2",
+  bell: "#f2edf2",
+  lore: "#a50302",
+  nagi: "#6c6386",
+  "rex-loi": "#463a3b",
+  zeus: "#e6e3e1",
+  machiavel: "#150a1f",
+  archive: "#9cb7e0",
 };
 
 function CastVisual({ person }: { person: CastEntry }) {
@@ -876,7 +914,10 @@ export function FinalStage() {
             aria-live="polite"
             style={{ ["--fst-accent" as string]: activeCast.accent }}
           >
-            <figure key={`${activeCast.id}-visual`}>
+            <figure
+              key={`${activeCast.id}-visual`}
+              style={{ ["--pk-ground" as string]: CAST_GROUNDS[activeCast.id] }}
+            >
               <CastVisual person={activeCast} />
             </figure>
             {/* The pass's tear line and its punched ends, between the photo
@@ -917,6 +958,8 @@ export function FinalStage() {
         <RiderPickup
           id="far-from-saga"
           accent="#7fe6ff"
+          peak="ice"
+          ground={FAR_FROM_GROUND}
           image={FAR_FROM_SAGA.stages.middle.image}
           imageWidth={FAR_FROM_SAGA.stages.middle.width}
           imageHeight={FAR_FROM_SAGA.stages.middle.height}
@@ -1057,6 +1100,8 @@ export function FinalStage() {
           id="realm-royal"
           onOpenChange={setRoyalOpen}
           accent="#ff6f8d"
+          peak="gold"
+          ground={ROYAL_GROUNDS[form]}
           image={activeVisual.image}
           imageWidth={activeVisual.width}
           imageHeight={activeVisual.height}
