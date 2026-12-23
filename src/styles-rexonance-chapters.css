@@ -1361,9 +1361,12 @@
     width: var(--rxc-heart);
     max-width: none;
     height: auto;
-    aspect-ratio: 1024 / 1475;
-    -webkit-mask: linear-gradient(180deg, #000 36%, rgb(0 0 0 / 46%) 43%, transparent 52%);
-    mask: linear-gradient(180deg, #000 36%, rgb(0 0 0 / 46%) 43%, transparent 52%);
+    /* The box ends where the fade does: what is not seen is not drawn. */
+    aspect-ratio: 1024 / 767;
+    object-fit: cover;
+    object-position: 50% 0;
+    -webkit-mask: linear-gradient(180deg, #000 69.2%, rgb(0 0 0 / 46%) 82.7%, transparent 100%);
+    mask: linear-gradient(180deg, #000 69.2%, rgb(0 0 0 / 46%) 82.7%, transparent 100%);
   }
 
   .rxc-resonance > .rxc-head {
