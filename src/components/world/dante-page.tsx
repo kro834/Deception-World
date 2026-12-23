@@ -7,6 +7,7 @@ import { VARG_FACTS, VARG_SECTIONS } from "./varg-data";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
 import { WordPortalText } from "@/components/portal/word-portal-text";
 import { wordPortalDossierFrom } from "@/components/portal/word-portal-from";
+import { PagePeak } from "@/components/peak/page-peak";
 import { plateStyle } from "@/lib/print-plates";
 import { wordPortalDossierPart } from "@/lib/word-portal-dossier";
 import {
@@ -226,7 +227,14 @@ export function DantePage() {
         items={UNMANAGED_NAV}
         currentHref="/characters/dante"
         returnHash="manager-archive-dogs"
+        door={{
+          src: "/character-varg-20261021.webp",
+          srcSet:
+            "/character-varg-20261021-360.webp 360w, /character-varg-20261021-720.webp 720w, /character-varg-20261021.webp 1088w",
+          sizes: "(max-width: 899px) 100vw, min(40vw, 725px)",
+        }}
       />
+      <PagePeak />
     </main>
   );
 }

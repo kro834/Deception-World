@@ -5,6 +5,7 @@ import { GuardedLink } from "@/components/load-gate";
 import { FINAL_STAGE_ENTER_ASSETS, TELOBOROS_SAGA_ENTER_ASSETS } from "@/lib/asset-loader";
 import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
 import { useImageRecovery } from "@/lib/image-recovery";
+import { PagePeak } from "@/components/peak/page-peak";
 import { plate, plateStyle } from "@/lib/print-plates";
 import { REXONANCE_CALLS } from "@/lib/rexonance-calls";
 import {
@@ -2205,7 +2206,15 @@ export function RiderPage({ id }: { id: string }) {
           </div>
         </section>
       ) : null}
-      <DossierNav items={RIDER_NAV} currentHref={`/riders/${rider.id}`} />
+      <DossierNav
+        items={RIDER_NAV}
+        currentHref={`/riders/${rider.id}`}
+        // ヴァンダール's record is レックス・ロワ's: the door stands in that file.
+        door={
+          rider.id !== "vandal" && pickupForms[0]?.img ? { src: pickupForms[0].img } : undefined
+        }
+      />
+      <PagePeak />
       {rider.nightmare ? (
         <dialog
           ref={nightmareRef}

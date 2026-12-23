@@ -5,6 +5,7 @@ import { FormPickup } from "./manager-stub";
 import { DossierTopbar } from "./world-chrome";
 import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { CharacterChapterTools } from "./character-reading-tools";
+import { PagePeak } from "@/components/peak/page-peak";
 import { plateStyle } from "@/lib/print-plates";
 
 // The close-up is a straight cut between two stacked layers. The layer at
@@ -363,7 +364,12 @@ export function LejasPage() {
           }}
         />
       </div>
-      <DossierNav items={RIKUEI_NAV} currentHref="/managers/lejas" />
+      <DossierNav
+        items={RIKUEI_NAV}
+        currentHref="/managers/lejas"
+        door={{ src: "/manager-lejas-rider.jpeg" }}
+      />
+      <PagePeak />
     </main>
   );
 }

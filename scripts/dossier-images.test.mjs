@@ -129,7 +129,7 @@ test("D1 sizes follow the person in the ring and the form at the end of the file
   );
   assert.equal(
     RIDER_CIVILIAN_SIZES,
-    `${phone(240)}, ${from(1600)} min(480px, calc(40vw - 183px)), ${from(1280)} 320px, ${from(1101)} calc(36vw - 163px), ${wide} 213px, ${tablet} 213px, 360px`,
+    `${phone(240)}, ${from(1600)} min(544px, calc(40vw - 156px)), ${from(1280)} 320px, ${from(1101)} calc(40vw - 156px), ${wide} 213px, ${tablet} 213px, 360px`,
   );
 
   // The person's box in the ring (styles-people-plate.css): the stage less its
@@ -139,20 +139,22 @@ test("D1 sizes follow the person in the ring and the form at the end of the file
       return Math.min(240, width - 144, (Math.max(height * 0.62, 400) - 176) * aspect);
     }
     if (width < 900) return 360;
-    const node = width < 1280 ? 64 : Math.min(92, Math.max(72, height * 0.096));
-    const stage =
-      width < 1100
-        ? Math.min(520, Math.max(300, width * 0.38))
-        : Math.min(700, Math.max(370, width * (width < 1280 ? 0.36 : 0.4)));
-    const cap = width <= 1100 ? 213 : width < 1280 || width >= 1600 ? 480 : cipher ? 320 : 360;
-    return Math.min(cap, stage - 2.616 * node, (height - 76 - 2.2 * node - 24) * aspect);
+    const node = width < 1280 ? 60 : Math.min(84, Math.max(60, height * 0.084));
+    const stage = Math.min(700, Math.max(340, width * 0.4));
+    const [cipherCap, cap] =
+      width <= 1100 ? [213, 240] : width < 1280 || width >= 1600 ? [640, 640] : [320, 360];
+    return Math.min(
+      cipher ? cipherCap : cap,
+      stage - 2.616 * node,
+      (height - 76 - 2.2 * node - 24) * aspect,
+    );
   };
   const slot = (width) => {
     if (width <= 560) return Math.min(240, width - 140);
     if (width < 900) return 360;
     if (width <= 1100) return 213;
-    if (width < 1280) return width * 0.36 - 163;
-    return width < 1600 ? 320 : Math.min(480, width * 0.4 - 183);
+    if (width < 1280) return width * 0.4 - 156;
+    return width < 1600 ? 320 : Math.min(544, width * 0.4 - 156);
   };
   const views = [
     [320, 568],
@@ -179,8 +181,9 @@ test("D1 sizes follow the person in the ring and the form at the end of the file
     for (const [width, height] of views) {
       // 0.7723 is the widest of the seven (アルゲノム).
       const frame = box(width, height, 0.7723, cipher);
-      const middle = width >= 1280 && width < 1600;
-      if (!middle) assert.ok(slot(width) >= frame, `${width}x${height}: ${slot(width)} < ${frame}`);
+      // There the slot is サイファー's cap; the picks below cover the others'.
+      const capped = (width >= 900 && width <= 1100) || (width >= 1280 && width < 1600);
+      if (!capped) assert.ok(slot(width) >= frame, `${width}x${height}: ${slot(width)} < ${frame}`);
       for (const density of [1, 2, 3]) {
         const picked = variants.find((image) => image.width >= slot(width) * density) ?? full;
         assert.ok(
@@ -206,7 +209,7 @@ test("D1 sizes follow the person in the ring and the form at the end of the file
   }
 
   const sheet = readFileSync(new URL("../src/styles-people-plate.css", import.meta.url), "utf8");
-  for (const cap of [213, 360, 320]) assert.match(sheet, new RegExp(`--d1-cap: ${cap}px;`));
+  for (const cap of [240, 213, 360, 320]) assert.match(sheet, new RegExp(`--d1-cap: ${cap}px;`));
 });
 
 test("the little hero and orbit share responsive warmups while the identity and records stay full", () => {

@@ -16,6 +16,7 @@ import { DisplayName } from "@/components/name-text";
 import { nameWords } from "@/lib/name-breaks";
 import { compoundSeams, isPhrase } from "@/lib/compound-seams";
 import { dossierImage, formPickupImage } from "@/lib/dossier-images";
+import { PagePeak } from "@/components/peak/page-peak";
 import { plate, plateStyle } from "@/lib/print-plates";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
 import { FormSignature, settleSignature } from "./form-signature";
@@ -941,7 +942,12 @@ function ManagerDossier({ profile }: { profile: Profile }) {
           <FormPickup rider={profile.rider} />
         </div>
       ) : null}
-      <DossierNav items={RIKUEI_NAV} currentHref={`/managers/${profile.id}`} />
+      <DossierNav
+        items={RIKUEI_NAV}
+        currentHref={`/managers/${profile.id}`}
+        door={profile.rider ? { src: profile.rider.img } : undefined}
+      />
+      <PagePeak />
     </main>
   );
 }

@@ -53,18 +53,21 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
-  /* The split stage: every part, or the ring would jump when a part opens. */
+  /* The split stage: every part, or the ring would jump when a part opens.
+     The buttons left and right of the picture decide its width, so they are
+     smaller than they were and the stage is two fifths of the window. */
   @supports (grid-template-rows: subgrid) {
     @media (min-width: 1100px) and (min-height: 540px),
       (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
       &:has(> .dossier-orbit[data-part]) {
+        --sd-stage-w: clamp(340px, 40vw, 700px);
         --d1-stage-h: var(--sd-stage-h);
-        --d1-node: 64px;
+        --d1-node: 60px;
         --d1-r: calc(var(--sd-stage-w) / 2 - var(--d1-node) * 0.654 + 4px);
         --d1-ry: calc(var(--sd-stage-h) / 2 - var(--d1-node) * 0.6 - 8px);
         --d1-room-w: calc(var(--sd-stage-w) - var(--d1-node) * 2.616);
         --d1-room-h: calc(var(--sd-stage-h) - var(--d1-node) * 2.2 - 24px);
-        --d1-in: calc((var(--d1-r) + var(--d1-ry) * var(--pl-a)) * 0.7071 - 3px);
+        --d1-in: calc((var(--d1-r) + var(--d1-ry) * var(--pl-a)) * 0.7071);
         --d1-fig-h: calc(var(--d1-fig-w) / var(--pl-a));
         --d1-cap: var(--pl-cap);
         --d1-fig-w: min(
@@ -75,22 +78,28 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         );
       }
 
+      /* Three parts leave the top and the bottom of the ring free. */
       &:has(> .dossier-orbit[data-count="3"]) {
+        --d1-ry: calc((var(--sd-stage-h) - var(--d1-node)) / 2 - 4px);
         --d1-room-h: calc(var(--d1-ry) * 1.732 - var(--d1-node) - 8px);
       }
     }
 
     @media (min-width: 1280px) and (min-height: 540px) {
       &:has(> .dossier-orbit[data-part]) {
-        --sd-stage-w: clamp(370px, 40vw, 700px);
-        --d1-node: clamp(72px, 9.6vh, 92px);
+        --d1-node: clamp(60px, 8.4vh, 84px);
       }
     }
 
     /* Seven civilian pictures stop where a smaller file still serves them
-       (verify-rider-portrait-delivery). */
+       (verify-rider-portrait-delivery). サイファー's smaller file is 640 wide,
+       the others' 720. */
     @media (min-width: 900px) and (max-width: 1100px) {
       &.rider-dossier-page:has(> .dossier-orbit[data-part]) {
+        --d1-cap: 240px;
+      }
+
+      &[data-rider="cipher"]:has(> .dossier-orbit[data-part]) {
         --d1-cap: 213px;
       }
     }
@@ -200,7 +209,9 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
   }
 
   /* The comment mark stands on the ground beside the picture's foot. */
-  &:has(> .dossier-orbit[data-part="dossier-profile"]) ~ .discussion-mark-layer > button:first-child {
+  &:has(> .dossier-orbit[data-part="dossier-profile"])
+    ~ .discussion-mark-layer
+    > button:first-child {
     translate: 52px 52px;
   }
 
@@ -236,7 +247,9 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
   /* レジャス: the other shot stands off his picture, on the floor of the
      stage. It stays the frame's child (one button, one name), so the frame
      no longer cuts at its own edge but along both boxes. */
-  &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile button.manager-portrait-frame {
+  &:has(> .dossier-orbit[data-part="dossier-profile"])
+    #dossier-profile
+    button.manager-portrait-frame {
     --shot: min(88px, 18vw);
     --shot-x: calc((var(--d1-fig-w) - 100vw) / 2 + 12px);
     --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 12px);
@@ -392,6 +405,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       .dossier-reader-links > a {
         justify-content: flex-start;
         padding-inline: 0;
+        border: 0;
         border-radius: 0;
         background: none;
         box-shadow: none;
@@ -409,7 +423,10 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     @media (min-width: 1100px) and (min-height: 540px),
       (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
       &:has(> .dossier-orbit[data-part="dossier-profile"]) {
-        --pl-read: min(var(--sd-read, 680px), 100vw - var(--sd-stage-w) - var(--sd-pad) - var(--sd-pad-end));
+        --pl-read: min(
+          var(--sd-read, 680px),
+          100vw - var(--sd-stage-w) - var(--sd-pad) - var(--sd-pad-end)
+        );
 
         /* The column is as tall as the stage: the words stand in its middle,
            the bar at its foot. */
@@ -487,8 +504,397 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
   }
 
   @media (max-width: 560px) {
-    &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-quotes q:first-child {
+    &:has(> .dossier-orbit[data-part="dossier-profile"])
+      #dossier-profile
+      .manager-quotes
+      q:first-child {
       font-size: 22px;
+    }
+  }
+
+  /* =================================================== 6. the end of a file */
+
+  /* Person above, power below: under the introduction the form stands whole
+     on its own ground, as large as the window, and beside it the way back and
+     the list. Then the next person, on the ground of their own file. The nav
+     and the field form no stacking context (src/components/peak/page-peak.tsx):
+     what builds the picture stands between the grounds and the words. */
+  > .manager-pagination {
+    --pl-under: var(--pk-ink, #05080f);
+    z-index: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border: 0;
+    background: none;
+    box-shadow: none;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+
+    > .manager-pagination-spacer {
+      display: none;
+    }
+
+    > a {
+      background: none;
+      box-shadow: none;
+      color: var(--pk-text, #f3f8ff);
+
+      > :is(b, span:last-child) {
+        color: inherit;
+        text-shadow: none;
+      }
+
+      > span:last-child {
+        border: 0;
+        background: none;
+        box-shadow: none;
+      }
+    }
+
+    /* The previous file: one line. Its portrait's width is its `sizes`. */
+    > a:first-child:first-child {
+      grid-row: 1;
+      grid-column: 1 / -1;
+      grid-template-columns: 24px 60px minmax(0, 1fr);
+      grid-template-rows: 64px;
+      align-content: center;
+      align-items: center;
+      gap: 16px;
+      min-height: 64px;
+      padding: 0 var(--sd-pad);
+      border-top: 1px solid var(--pk-hair, rgb(243 248 255 / 16%));
+
+      > span:last-child {
+        grid-area: 1 / 1;
+        width: 24px;
+      }
+
+      > .dossier-nav-portrait {
+        grid-area: 1 / 2;
+        width: 60px;
+        height: 64px;
+        border-radius: 0;
+      }
+
+      > b {
+        grid-area: 1 / 3;
+        font-size: 17px;
+      }
+    }
+
+    /* The door: a phone shows it from edge to edge, an upright tablet between
+       the two grounds of its sides. */
+    > .pk-door-cell {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      display: grid;
+      justify-items: center;
+      background: linear-gradient(90deg, var(--pl-l) 50%, var(--pl-r) 50%);
+
+      > .pk-plate {
+        width: min(100%, 72svh * var(--pl-a));
+      }
+
+      @media (min-width: 561px) {
+        > .pk-plate {
+          width: min(100%, 60svh * var(--pl-a), var(--pl-cap));
+        }
+      }
+    }
+
+    /* The way back, the map, the list: one centred column. */
+    > .manager-pagination-index.manager-pagination-index {
+      position: relative;
+      z-index: 2;
+      grid-row: 3;
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto;
+      align-items: center;
+      align-content: center;
+      gap: 20px 32px;
+      padding: 32px 16px 56px;
+      border: 0;
+      background: var(--pl-under);
+      color: var(--pk-text, #f3f8ff);
+    }
+
+    .dossier-index-return.dossier-index-return {
+      display: grid;
+      grid-row: 1;
+      grid-column: 1;
+      grid-template-columns: auto auto auto;
+      grid-template-rows: auto;
+      align-content: center;
+      align-self: center;
+      justify-self: end;
+      gap: 10px;
+      min-height: 48px;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      color: inherit;
+
+      &::before,
+      &::after {
+        content: none;
+      }
+
+      > :is(b, .dossier-index-arrow, .dossier-index-meter) {
+        grid-row: 1;
+        align-self: center;
+        margin: 0;
+        color: inherit;
+      }
+
+      > b {
+        grid-column: 2;
+        font-size: 16px;
+        text-shadow: none;
+      }
+
+      > .dossier-index-arrow {
+        grid-column: 1;
+        width: 20px;
+        height: 20px;
+        border: 0;
+        background: none;
+        box-shadow: none;
+      }
+
+      > .dossier-index-meter {
+        display: none;
+      }
+
+      &.is-world-map {
+        grid-column: 2;
+        justify-self: start;
+
+        > b {
+          grid-column: 1;
+        }
+
+        > .dossier-index-arrow {
+          grid-column: 2;
+        }
+      }
+    }
+
+    .dossier-roster.dossier-roster {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      justify-self: center;
+      margin: 0;
+      background: none;
+
+      &:is(:has(> li:nth-child(6):last-child), :has(> li:nth-child(8):last-child)) {
+        width: min(520px, 100vw - 40px);
+        margin-bottom: 28px;
+      }
+
+      &::after {
+        content: none;
+      }
+
+      > li,
+      > li > :is(a, span) {
+        box-shadow: none;
+      }
+
+      /* The ring's line runs behind the names, not through them. */
+      > li > :is(a, span) > b {
+        padding-inline: 5px;
+        background: var(--pl-under);
+        color: var(--pk-text, #f3f8ff);
+        text-shadow: none;
+      }
+    }
+
+    /* The next person. */
+    > a:last-child:not(:first-child) {
+      grid-row: 4;
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: minmax(0, 1fr) 88px;
+      align-content: stretch;
+      align-items: center;
+      gap: 0 12px;
+      min-height: max(44svh, 320px);
+      padding: 0 20px;
+      background: var(--pk-ground, #05080f);
+
+      > .dossier-nav-portrait {
+        inset: 0 0 88px;
+        width: auto;
+        border-radius: 0;
+        background: none;
+        -webkit-mask-image: none;
+        mask-image: none;
+
+        &::after {
+          content: none;
+        }
+
+        > img {
+          object-position: 50% var(--pl-y, 0%);
+          opacity: 1;
+        }
+      }
+
+      > .dossier-nav-numeral {
+        opacity: 1;
+        background: none;
+        -webkit-text-stroke: 1.5px color-mix(in srgb, var(--pk-text, #f3f8ff) 44%, transparent);
+
+        &::after {
+          content: none;
+        }
+      }
+
+      > b {
+        grid-area: 2 / 1;
+        padding: 0;
+        font-size: clamp(28px, 11.4vw - 4.6px, 40px);
+        line-height: 1.2;
+        letter-spacing: 0;
+      }
+
+      > span:last-child {
+        grid-area: 2 / 2;
+        justify-self: end;
+        width: 48px;
+        height: 48px;
+        margin: 0;
+        border: 1.5px solid currentColor;
+        border-radius: 50%;
+      }
+
+      @media (min-width: 561px) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+        gap: 0 40px;
+        padding: 0 32px 0 0;
+
+        > .dossier-nav-portrait {
+          inset: 0 auto 0 0;
+          width: 50%;
+        }
+
+        > .dossier-nav-numeral {
+          grid-area: 2 / 2;
+          justify-self: start;
+          margin: 0 0 18px;
+          font-size: clamp(72px, min(12vw, 13svh), 120px);
+          line-height: 0.86;
+        }
+
+        > b {
+          grid-area: 3 / 2;
+          font-size: clamp(40px, 5.6vw, 48px);
+        }
+
+        > span:last-child {
+          grid-area: 4 / 2;
+          justify-self: start;
+          margin-top: 20px;
+        }
+      }
+    }
+  }
+
+  /* Beside its picture the index stands on the picture's ground and takes that
+     ground's ink. Only 人物紹介 shows the door: 変身記録 is where it leads. */
+  &:has(> .dossier-orbit[data-part="dossier-profile"]) > .manager-pagination > .pk-door-cell {
+    + .manager-pagination-index {
+      --pl-under: var(--pk-ground, #05080f);
+    }
+
+    &[data-ground="paper"] + .manager-pagination-index {
+      --pk-text: #0b1220;
+      --pk-counter: #f3f8ff;
+      --pk-hair: rgb(11 18 32 / 18%);
+
+      .dossier-roster::before {
+        padding: 0;
+        border: 1.5px solid color-mix(in srgb, var(--ring-key) 45%, #05080f);
+        background: none;
+        -webkit-mask: none;
+        mask: none;
+      }
+    }
+  }
+
+  &:has(> .dossier-orbit:not([data-part="dossier-profile"])) > .manager-pagination > .pk-door-cell {
+    display: none;
+  }
+
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 1100px) and (min-height: 540px),
+      (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+      > .manager-pagination {
+        --pl-view: calc(100svh - var(--sd-head));
+        --pl-door: min(var(--pl-view) * var(--pl-a), 48vw, var(--pl-cap));
+        grid-template-columns: max(var(--sd-stage-w), var(--pl-door)) minmax(0, 1fr);
+
+        > .pk-door-cell {
+          align-items: end;
+          justify-items: start;
+          min-height: var(--pl-view);
+          background: var(--pk-ground, #05080f);
+
+          > .pk-plate {
+            width: var(--pl-door);
+          }
+        }
+
+        > .manager-pagination-index.manager-pagination-index {
+          grid-row: 2;
+          padding: 24px var(--sd-pad-end) 32px var(--sd-pad);
+        }
+
+        .dossier-roster:is(:has(> li:nth-child(6):last-child), :has(> li:nth-child(8):last-child)) {
+          width: clamp(260px, var(--pl-view) - 200px, min(520px, 100%));
+        }
+
+        > a:last-child:not(:first-child) {
+          grid-row: 3;
+          grid-template-columns: minmax(0, var(--sd-stage-w)) minmax(0, max-content) auto;
+          grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+          justify-content: start;
+          gap: 0 32px;
+          padding: 0 var(--sd-pad-end) 0 0;
+
+          > .dossier-nav-portrait {
+            width: var(--sd-stage-w);
+          }
+
+          > .dossier-nav-numeral {
+            grid-area: 2 / 2;
+          }
+
+          > b {
+            grid-area: 3 / 2;
+            font-size: clamp(40px, 4.5vw, 64px);
+          }
+
+          > span:last-child {
+            grid-area: 3 / 3;
+            margin: 0;
+          }
+        }
+      }
+
+      &:has(> .dossier-orbit[data-part="dossier-profile"]) > .manager-pagination > .pk-door-cell {
+        + .manager-pagination-index.manager-pagination-index {
+          grid-column: 2;
+          background: none;
+        }
+      }
     }
   }
 }

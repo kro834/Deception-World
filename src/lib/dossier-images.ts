@@ -119,15 +119,16 @@ for (const [source, full, width] of [
 // Match the person in the ring (styles-people-plate.css): the slot is the
 // figure's width at each width of the window. The ring clears the picture on
 // every side, so the figure is the stage less its buttons. The seven civilian
-// pictures stop at 213px (900-1100px) and at 360px (1280-1599px), where a 2x
-// screen still takes a smaller file than the full one; 320px says so for all
-// seven (サイファー's 640w is the limit, the others pick the file that covers
-// 360px). From 1600px the figure grows to the source's own width.
+// pictures stop at 240px (900-1100px, 3x screens) and at 360px (1280-1599px,
+// 2x screens), where a smaller file than the full one still covers them;
+// サイファー's, 640 wide, at 213px and 320px. These two stand here for all
+// seven: from them the others pick their 720. From 1600px the figure grows to
+// the source's own width.
 export const RIDER_CIVILIAN_SIZES =
-  "(max-width: 560px) min(240px, calc(100vw - 140px)), (min-width: 1600px) and (min-height: 540px) min(480px, calc(40vw - 183px)), (min-width: 1280px) and (min-height: 540px) 320px, (min-width: 1101px) and (min-height: 540px) calc(36vw - 163px), (min-width: 1100px) and (min-height: 540px) 213px, (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 213px, 360px";
+  "(max-width: 560px) min(240px, calc(100vw - 140px)), (min-width: 1600px) and (min-height: 540px) min(544px, calc(40vw - 156px)), (min-width: 1280px) and (min-height: 540px) 320px, (min-width: 1101px) and (min-height: 540px) calc(40vw - 156px), (min-width: 1100px) and (min-height: 540px) 213px, (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 213px, 360px";
 // The form in the ring and the same picture at the end of the file (the door
-// to 変身記録) are one file and one string. The door is the taller of the two:
-// up to the stage's width, or the height of the window less its header.
+// to 変身記録) are one file and one string. The door is the larger of the two:
+// as high as the window less its header.
 export const RIDER_PORTRAIT_SIZES =
   "(max-width: 560px) min(213px, calc(100vw - 140px)), (min-width: 1100px) and (min-height: 540px) max(412px, calc(68vh - 52px)), (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 412px, 384px";
 

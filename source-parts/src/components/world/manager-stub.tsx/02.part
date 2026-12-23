@@ -1,4 +1,3 @@
-          ) : null}
           <div className="form-pickup-heading">
             <small>
               {rider.system?.includes("エクスサーガドライバー") ? (
@@ -440,7 +439,12 @@ function ManagerDossier({ profile }: { profile: Profile }) {
           <FormPickup rider={profile.rider} />
         </div>
       ) : null}
-      <DossierNav items={RIKUEI_NAV} currentHref={`/managers/${profile.id}`} />
+      <DossierNav
+        items={RIKUEI_NAV}
+        currentHref={`/managers/${profile.id}`}
+        door={profile.rider ? { src: profile.rider.img } : undefined}
+      />
+      <PagePeak />
     </main>
   );
 }
@@ -497,5 +501,3 @@ export const REX_LOI: Profile = {
         "予測を外す存在は重要な観測対象とするが、脅威か救済の可能性かを見極めるまでは排除しない。提案の拒絶も当然の自衛として尊重し、不利益を与えることはなく、過去に協力を断った者からの救援にも真摯に応じる。",
       ],
     },
-    {
-      no: "03",

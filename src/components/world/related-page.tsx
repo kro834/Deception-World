@@ -4,6 +4,7 @@ import { FormPickup, type RiderForm } from "./manager-stub";
 import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { DossierTopbar } from "./world-chrome";
 import { dossierImage } from "@/lib/dossier-images";
+import { PagePeak } from "@/components/peak/page-peak";
 import { plate, plateStyle } from "@/lib/print-plates";
 import { RELATED_SECTIONS } from "./related-data";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
@@ -284,7 +285,12 @@ export function RelatedPage({ id }: { id: "terra" | "luna" }) {
       <div id="form-records">
         <FormPickup rider={person.rider} />
       </div>
-      <DossierNav items={RELATED_NAV} currentHref={`/characters/${person.id}`} />
+      <DossierNav
+        items={RELATED_NAV}
+        currentHref={`/characters/${person.id}`}
+        door={{ src: person.rider.img }}
+      />
+      <PagePeak />
     </main>
   );
 }
