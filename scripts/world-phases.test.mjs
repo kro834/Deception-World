@@ -124,10 +124,11 @@ test("the phases sheet loads on /world only, after the exhibition sheet and befo
     "worldMirageCssUrl",
     "artworkStageCssUrl",
     "worldArtworkStageCssUrl",
+    "worldWallCssUrl",
   ]);
   assert.equal(
     links.lastIndexOf('rel: "stylesheet"'),
-    links.lastIndexOf('{ rel: "stylesheet", href: worldArtworkStageCssUrl }') + 2,
+    links.lastIndexOf('{ rel: "stylesheet", href: worldWallCssUrl }') + 2,
   );
   assert.doesNotMatch(head, /mirage|phases/i);
   assert.doesNotMatch(root, /styles-world-phases/);

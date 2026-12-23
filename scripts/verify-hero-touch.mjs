@@ -13,7 +13,9 @@ const surfaces = [
   // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明） — the metadata strip and
   // the KEY VISUAL caption are gone from the title stage.
   ".world-poster-media", ".poster-shuffle",
-  ".poster-lock", ".world-stage-copy", ".topbar .brand",
+  // 2026-12-23: the copy is grouped without a box of its own; its title and
+  // actions are listed above, and the work's name stands for the group here.
+  ".poster-lock", ".world-stage-identity", ".topbar .brand",
   ".side-panel-trigger", ".zeus-button",
 ];
 

@@ -39,14 +39,19 @@ try {
       else await page.mouse.up();
     };
 
-    // The phone rail is a two-column grid; landscape iPad intentionally keeps
-    // its existing one-column dossier layout. Exercise both without changing it.
+    // The phone rail is a grid (four columns since 2026-12-23, two before);
+    // landscape iPad intentionally keeps its existing one-column dossier
+    // layout. Exercise both, with the paths read from the rows that are drawn.
     const grid = viewport.width < 768;
+    const columns = await tabs.evaluateAll((nodes) => {
+      const top = nodes[0].getBoundingClientRect().y;
+      return nodes.filter((node) => Math.abs(node.getBoundingClientRect().y - top) < 2).length;
+    });
     const paths = grid
       ? [
-          ["right-then-down", [0, 1, 3]],
-          ["down-then-right", [0, 2, 3]],
-          ["diagonal", [0, 3]],
+          ["right-then-down", [0, 1, columns + 1]],
+          ["down-then-right", [0, columns, columns + 1]],
+          ["diagonal", [0, columns + 1]],
           ["across-all-rows", [0, 7]],
         ]
       : [
@@ -61,8 +66,14 @@ try {
       const place = async () => {
         await rail.evaluate((node) => {
           const headerBottom = document.querySelector(".topbar").getBoundingClientRect().bottom;
+          const rail = node.getBoundingClientRect();
+          const last = [...node.querySelectorAll('button[role="tab"]')].at(-1);
+          const box = last.getBoundingClientRect();
+          // The four-column grid is short: keep the full 260 px of travel
+          // above its last tab, or the browser's own touch slop weighs double.
+          const travel = 352 - headerBottom - (box.y + box.height / 2 - rail.top);
           window.scrollBy({
-            top: node.getBoundingClientRect().top - headerBottom - 24,
+            top: rail.top - headerBottom - Math.max(24, travel),
             behavior: "instant",
           });
         });
@@ -173,7 +184,7 @@ try {
         );
       }
       assert.ok(
-        Math.abs(boxes[0].y - boxes[2].y) > 40,
+        Math.abs(boxes[0].y - boxes[columns].y) > 40,
         `${viewport.width}: multiple rows required`,
       );
       const points = indices.map((index) => center(boxes[index]));
