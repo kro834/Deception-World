@@ -107,6 +107,7 @@ import { RETIRED_ULTRA_MODE_SCRIPT } from "@/lib/retired-ultra-mode";
 import { REXONANCE_LAYOUT_BOOT_SCRIPT } from "@/lib/rexonance-layout-gate.js";
 import { watchOpenDialogs } from "@/lib/dialog-open-flag.js";
 import { watchPresses } from "@/lib/press-feedback.js";
+import { keepReadContent } from "@/lib/keep-read-content.js";
 import { watchDynamicGui } from "@/lib/dynamic-gui.js";
 import { watchFxMotion } from "@/lib/fx-motion.js";
 import { watchRingMotion } from "@/lib/ring-motion.js";
@@ -226,6 +227,13 @@ const DialogOpenFlag = droppable(function DialogOpenFlag() {
    (src/lib/press-feedback.js, src/styles-press-feedback.css). */
 const PressFeedback = droppable(function PressFeedback() {
   useEffect(() => watchPresses(), []);
+  return null;
+});
+
+/* A page that was read before React took it over keeps what is on screen
+   (src/lib/keep-read-content.js). Ahead of every part that arms an arrival. */
+const KeepReadContent = droppable(function KeepReadContent() {
+  useEffect(() => keepReadContent(), []);
   return null;
 });
 
@@ -892,6 +900,7 @@ function RootDocument() {
           <LoadGateProvider>
             <ReleaseLeavingPage />
             <ZeusButtonProvider>
+              <KeepReadContent />
               <AppGuards />
               <DialogOpenFlag />
               <PressFeedback />
