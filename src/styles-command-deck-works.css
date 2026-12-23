@@ -1844,6 +1844,10 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   .command-deck .command-deck-works .command-deck-scene-ja {
     max-inline-size: none;
     margin-top: 0;
+    /* Until the Japanese face arrives a device's own can be wider: room past
+       the tab's edge keeps the name on its one line, so nothing below moves.
+       Enlarged text takes the room back and wraps inside its tab. */
+    margin-inline-end: min(0px, 3em - 56px);
     line-height: 1.3;
     letter-spacing: -0.02em;
   }
@@ -2021,9 +2025,19 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     font-size: 14px;
   }
 
+  /* The tab's whole width: beside the number "ディセプション" fitted in the
+     Japanese face only, and broke in a wider one until that arrived. */
   .command-deck .command-deck-works .command-deck-scene-ja {
-    grid-area: 3 / 1 / 4 / 3;
-    max-inline-size: 7.1em;
+    grid-area: 3 / 1 / 4 / -1;
+    max-inline-size: 7.4em;
+    margin-inline-end: 0;
+  }
+
+  /* Holds the number's place, wrapping to a new line if it has to. */
+  .command-deck-works .command-deck-scene-ja::after {
+    content: "";
+    display: inline-block;
+    width: 2em;
   }
 
   .command-deck .command-deck-works .command-deck-scene-buttons > a .command-deck-work-index {
