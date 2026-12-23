@@ -2086,9 +2086,7 @@ export function WorldHome() {
       <section
         ref={openingHeroRef}
         className="hero world-artwork-hero"
-        id="top"
-        tabIndex={-1}
-        data-skip-native-target=""
+        id="top" tabIndex={-1} data-skip-native-target=""
         data-performance-region
       >
         <div ref={openingBackdropRef} className="world-artwork-light" aria-hidden="true" />
@@ -2923,9 +2921,7 @@ export function WorldHome() {
                     key={r.id}
                     src={r.img}
                     {...riderArtCandidates(r.img)}
-                    onError={
-                      i === riderTab ? (event) => recoverRiderArt(event.currentTarget) : undefined
-                    }
+                    onError={i === riderTab ? (event) => recoverRiderArt(event.currentTarget) : undefined}
                     alt={i === riderTab ? `仮面ライダー${r.ja}のビジュアル` : ""}
                     className={i === riderTab ? "is-on" : ""}
                     data-build={i === riderTab ? "ice" : undefined}
@@ -3085,24 +3081,16 @@ export function WorldHome() {
               if (event.key !== "Home" && event.key !== "End") return;
               if (
                 event.defaultPrevented ||
-                event.altKey ||
-                event.ctrlKey ||
-                event.metaKey ||
-                event.shiftKey
-              )
-                return;
+                event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+              ) return;
               event.preventDefault();
               goEpisode(event.key === "Home" ? 0 : EPISODES.length - 1);
             }}
             onKeyDown={(event) => {
               if (
                 event.defaultPrevented ||
-                event.altKey ||
-                event.ctrlKey ||
-                event.metaKey ||
-                event.shiftKey
-              )
-                return;
+                event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+              ) return;
               if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
               event.preventDefault();
               if (event.target !== event.currentTarget) return;
@@ -3175,20 +3163,24 @@ export function WorldHome() {
 
       <WorldAnnexRecords />
 
-      <ThemeVideo theme="ed" title="なとり「ヘルプミーテイクミー」" videoId="fglwAtunAj4" />
+      <ThemeVideo
+        theme="ed"
+        title="なとり「ヘルプミーテイクミー」"
+        videoId="fglwAtunAj4"
+      />
 
       <section className="finale-section" data-performance-region>
         <div className="finale-sticky">
           <div className="finale-backdrop" aria-hidden="true">
             <img
-              {...posterImage(WORLD_ENTER_ASSETS[0], WORLD_BACKDROP_SIZES)}
+              {...posterImage(WORLD_ENTER_ASSETS[0], WORLD_FINALE_SIZES)}
               alt=""
-              data-build="gold"
               width={1024}
               height={1536}
               loading="lazy"
               decoding="async"
               fetchPriority="low"
+              data-build="gold"
             />
           </div>
           <div className="finale-content">
@@ -3437,7 +3429,7 @@ import { CastTurnEdges } from "@/components/turn-card/turn-edges";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { RingCopy } from "@/components/turn-card/ring-copy";
 import {
-  WORLD_BACKDROP_SIZES,
+  WORLD_FINALE_SIZES,
   episodeThumbnail,
   managerThumbnail,
   posterImage,

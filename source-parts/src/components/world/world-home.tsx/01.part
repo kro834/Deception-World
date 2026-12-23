@@ -571,4 +571,3 @@ const EPISODES: EpisodeRecord[] = [
         displayLines: ["仮面ライダールーラー", "エニグマモード"],
         src: "/rider-ruler-enigma.webp",
         pos: "50% 0%",
-        alt: "仮面ライダールーラー・エニグマモード",

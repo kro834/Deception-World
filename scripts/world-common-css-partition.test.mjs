@@ -136,6 +136,7 @@ test("World bundles only its contiguous programme and scene sheets around the sh
     url("world-mirage"),
     url("artwork-stage"),
     url("world-artwork-stage"),
+    url("world-wall"),
   ]);
   const bundle = (name) => imports(read(`src/styles-${name}.css`));
   assert.deepEqual(bundle("world-programme-route"), [

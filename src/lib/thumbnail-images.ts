@@ -579,6 +579,10 @@ export function dreamScreeningTab(index: number, aspect: number) {
 export const WORLD_BACKDROP_SIZES =
   "(max-width: 699px) min(78vw, 440px), (max-width: 900px) and (orientation: portrait) min(40vw, 390px), (max-width: 900px) min(78vw, 440px), (max-width: 1100px) and (orientation: portrait) min(40vw, 430px), (max-width: 1440px) and (orientation: landscape) min(36vw, 440px), (min-width: 1800px) min(24vw, 512px), min(31vw, 430px)";
 
+// The World's ending (styles-world-wall.css) sets the print whole: as wide as
+// an upright window, beside its words in a level one.
+export const WORLD_FINALE_SIZES = "(orientation: portrait) 100vw, min(50vw, 72vh)";
+
 // The World's first print is the first screen (styles-world-wall.css): as wide
 // as an upright window, as high as a level one. A phone's three pixels per point
 // are asked for as two, which keeps the 720px file (152 KB) for the first paint.

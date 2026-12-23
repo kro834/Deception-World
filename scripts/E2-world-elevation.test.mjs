@@ -45,10 +45,11 @@ test("the Mirage overrides outrank Mirage from the earlier sheet, followed only 
   );
   const order = [...links.matchAll(/href: (\w+)/g)].map((match) => match[1]);
   assert.ok(order.indexOf("worldProgrammeSectionsCssUrl") < order.indexOf("worldMirageCssUrl"));
-  assert.deepEqual(order.slice(-3), [
+  assert.deepEqual(order.slice(-4), [
     "worldMirageCssUrl",
     "artworkStageCssUrl",
     "worldArtworkStageCssUrl",
+    "worldWallCssUrl",
   ]);
   // Every rule that restyles a Mirage surface carries the leading `main`.
   assert.doesNotMatch(css, /(^|\n)\s*\.site-shell\.film-edition\.mirage-edition/);

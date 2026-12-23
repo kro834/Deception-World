@@ -1,3 +1,7 @@
+    grid.addEventListener("touchstart", startTouch, { passive: true });
+    grid.addEventListener("touchend", endTouch, { passive: true });
+    grid.addEventListener("touchcancel", endTouch, { passive: true });
+    grid.addEventListener("pointerdown", releaseProgrammaticScroll, { passive: true });
     grid.addEventListener("wheel", releaseProgrammaticScroll, { passive: true });
     grid.addEventListener("scroll", onScroll, { passive: true });
     grid.addEventListener("scrollend", settleScroll);
@@ -363,9 +367,7 @@
       <section
         ref={openingHeroRef}
         className="hero world-artwork-hero"
-        id="top"
-        tabIndex={-1}
-        data-skip-native-target=""
+        id="top" tabIndex={-1} data-skip-native-target=""
         data-performance-region
       >
         <div ref={openingBackdropRef} className="world-artwork-light" aria-hidden="true" />
@@ -569,7 +571,3 @@
                     }}
                   >
                     {posterResetting ? "読み込み中" : "再試行"}
-                  </button>
-                </div>
-              )}
-            </div>

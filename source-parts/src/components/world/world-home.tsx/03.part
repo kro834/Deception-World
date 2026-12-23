@@ -1,3 +1,6 @@
+  const episodePickupOpenedByKeyboard = useRef(false);
+  const episodePointerFocusTimer = useRef<number | null>(null);
+  const episodeScrollTimer = useRef<number | null>(null);
   const cancelEpisodePickupScrollReset = useRef<(() => void) | null>(null);
   const pickupBtnRef = useRef<HTMLButtonElement>(null);
   const pickupDialogRef = useRef<HTMLDialogElement>(null);
@@ -568,7 +571,3 @@
       if (frame) return;
       frame = requestAnimationFrame(syncFromScroll);
     };
-    grid.addEventListener("touchstart", startTouch, { passive: true });
-    grid.addEventListener("touchend", endTouch, { passive: true });
-    grid.addEventListener("touchcancel", endTouch, { passive: true });
-    grid.addEventListener("pointerdown", releaseProgrammaticScroll, { passive: true });
