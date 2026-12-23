@@ -271,7 +271,13 @@ test("the covered page keeps its scrollbar gutter and the Zeus button waits for 
     /html\[data-loading\]\[data-route-cover\]:not\(\[data-root-scrollbar\]\) \{\s*scrollbar-gutter: auto;/,
   );
   assert.match(root, /useEffect\(\(\) => watchRootScrollbar\(\), \[\]\);/);
-  assert.match(read("src/lib/root-scrollbar.js"), /window\.innerWidth - root\.clientWidth >= 1\) root\.dataset\.rootScrollbar = "";/);
+  const watcher = read("src/lib/root-scrollbar.js");
+  assert.match(watcher, /if \(window\.innerWidth - root\.clientWidth < 1\) return;/);
+  // The flag moves layout, so it never lands inside the resize callback.
+  assert.match(
+    watcher,
+    /observer\.disconnect\(\);\s*frame = requestAnimationFrame\(\(\) => \{\s*root\.dataset\.rootScrollbar = "";/,
+  );
   assert.match(
     css,
     /html\[data-route-cover\] \.zeus-button:not\(\[data-navigating="true"\]\) \{\s*visibility: hidden;\s*opacity: 0;\s*pointer-events: none;/,
