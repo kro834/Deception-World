@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent,
   type SyntheticEvent,
 } from "react";
@@ -23,11 +24,12 @@ import {
   sceneOf,
   type MapGroup,
 } from "./world-map-layout";
-import { FACES } from "./world-map-faces";
+import { ARCHIVE_FILES, FACES, WIDE } from "./world-map-art";
 import { flyToCentre, landMap, stillMap, turnDial, type MapScene } from "./world-map-motion";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { GuardedLink } from "@/components/load-gate";
+import { PlateSheet } from "@/components/peak/plate-sheet";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { documentArt, pathArt } from "@/lib/record-art";
 import { recordImage } from "@/lib/record-images";
@@ -60,8 +62,8 @@ const DISPLAY_MODES = [
 // in the search field separate from them and quote JSON-like strings as the
 // router does. The script contains no interpolated query or record data.
 const EARLY_MAP_CONTROLS = `{
-  const tools = document.currentScript?.closest(".wm-tools");
-  const field = tools?.querySelector(".wm-search input");
+  const page = document.currentScript?.closest(".wm-page");
+  const field = page?.querySelector(".wm-search input");
   if (field) {
     const early = new AbortController();
     const options = { signal: early.signal };
@@ -72,7 +74,7 @@ const EARLY_MAP_CONTROLS = `{
       event.detail.beforeComposition = beforeComposition;
       early.abort();
     }, { once: true });
-    tools.addEventListener("formdata", ({ formData }) => {
+    page.addEventListener("formdata", ({ formData }) => {
       if (!formData.has("q") || field.value === field.defaultValue) return;
       let value = field.value;
       try {
@@ -81,7 +83,7 @@ const EARLY_MAP_CONTROLS = `{
       } catch {}
       formData.set("q", value);
     }, { ...options, capture: true });
-    tools.addEventListener("submit", (event) => {
+    page.addEventListener("submit", (event) => {
       if (event.target.id !== "wm-record" || event.submitter?.getAttribute("aria-pressed") !== "true") return;
       const record = document.getElementById("wm-selected-record");
       if (!record) return;
@@ -90,7 +92,7 @@ const EARLY_MAP_CONTROLS = `{
       record.focus({ preventScroll: true });
       record.scrollIntoView({ block: record.clientHeight > innerHeight ? "start" : "nearest" });
     }, options);
-    tools.addEventListener("click", (event) => {
+    page.addEventListener("click", (event) => {
       const button = event.target.closest("button");
       if (button?.matches(".wm-search-clear")) {
         beforeComposition = null;
@@ -110,7 +112,7 @@ const EARLY_MAP_CONTROLS = `{
 
 const CENTER: MapView = { x: 0, y: 0, zoom: 1 };
 // The canvas of a 1440px window, so the first render there is already in place.
-const FIRST_SIZE = { width: 912, height: 558 };
+const FIRST_SIZE = { width: 984, height: 644 };
 // A finger moves the dial by one record every so many pixels.
 const DIAL_DRAG = 54;
 
@@ -199,7 +201,7 @@ function rowPortrait(node: MapNode) {
 
 type LinkGroup = MapGroup & { links: { edge: MapEdge; other: MapNode }[] };
 
-/** The picture a 26-64px disc needs. The forms have the archive's own 240px
+/** The picture a small disc needs. The forms have the archive's own 240px
  * chips; a 480px card file would weigh five times as much here. */
 function discImage(node: MapNode) {
   const art = rowPortrait(node)?.src;
@@ -207,13 +209,48 @@ function discImage(node: MapNode) {
   return art.startsWith("/archive-media/thumbs/") ? { src: art } : recordImage(art, "row");
 }
 
-/** An SVG image takes one file: the one the lists load for the same record, or
- * the first one at least `width` pixels wide. */
-function discFile(node: MapNode, width = 0) {
-  const image = discImage(node);
-  if (!image || !("srcSet" in image) || !image.srcSet) return image?.src;
-  const steps = image.srcSet.split(",").map((step) => step.trim().split(" "));
-  return (steps.find(([, w]) => !w || parseInt(w) >= width) ?? steps[steps.length - 1])[0];
+/** The first of a picture's files at least `width` pixels wide, or its widest. */
+function fileOf(image: ReturnType<typeof discImage>, width = 0) {
+  if (!image || !("srcSet" in image) || !image.srcSet) return { file: image?.src, width: Infinity };
+  const steps = image.srcSet.split(",").map((step) => {
+    const [file, w] = step.trim().split(" ");
+    return { file, width: parseInt(w) || Infinity };
+  });
+  return steps.find((step) => step.width >= width) ?? steps[steps.length - 1];
+}
+
+/** An SVG image takes one file: the one the lists load for the same record. */
+const discFile = (node: MapNode) => fileOf(discImage(node)).file;
+
+/** The picture over the chosen record: its own, or the poster of the chapter an
+ * event belongs to. Never drawn past 2/3 of the file's own pixels. */
+function recordPlate(node: MapNode) {
+  const work = node.kind === "event" && sceneOf(node)?.work;
+  const owner = work ? WORLD_MAP_NODES.find((n) => n.id === `chapter:${work}`) : node;
+  const art = owner && rowPortrait(owner)?.src;
+  if (!art) return undefined;
+  const own = ARCHIVE_FILES[owner.id];
+  const { file, width } = own ? { file: own, width: 960 } : fileOf(recordImage(art), 540);
+  return {
+    file,
+    under: discFile(owner),
+    wide: WIDE[owner.id],
+    cap: width < Infinity ? `${Math.round(width / 1.5)}px` : undefined,
+  };
+}
+
+/** An era's name on two lines: 神話・/イサク, EP5/『来訪』, 本編/EP1–4. */
+function eraName(label: string) {
+  const [, first, rest] =
+    label.match(/^(.+)(『.+)$/u) ?? label.match(/^(.+・)(.+)$/u) ?? label.match(/^(\S+ )(.+)$/u) ?? [];
+  return rest ? (
+    <>
+      {first}
+      <span>{rest}</span>
+    </>
+  ) : (
+    label
+  );
 }
 
 const hideImage = (event: SyntheticEvent<SVGImageElement>) => {
@@ -221,20 +258,6 @@ const hideImage = (event: SyntheticEvent<SVGImageElement>) => {
 };
 /** The id of the pattern a person's face fills their disc from. */
 const faceId = (id: string) => `wm-face-${id.replace(":", "-")}`;
-
-/** A connection's tone, by its kind of link. */
-const LINK_TONE: Record<string, string> = {
-  変身者: "form",
-  所属: "belong",
-  陣営: "belong",
-  旧所属: "belong",
-  六詠: "rikuei",
-  章に登場: "appear",
-  記録に登場: "appear",
-  本文で言及: "appear",
-  記録に収録: "record",
-  時代横断: "bridge",
-};
 
 /** A title whose work already stands over its group: 来訪 · 05 shows 05 and
  * keeps the rest for assistive technology. */
@@ -249,10 +272,18 @@ function GroupedTitle({ node }: { node: MapNode }) {
   );
 }
 
-/** Events stand work by work; every other shelf is one untitled run. */
+/** Events stand work by work, people first with their faces and then by name;
+ * every other shelf is one untitled run. */
 type IndexRun = { key: string; title?: string; nodes: MapNode[] };
 const worksOf = (kind: string, nodes: MapNode[]): IndexRun[] =>
-  kind === "event" ? groupRecords(nodes) : [{ key: "all", nodes }];
+  kind === "event"
+    ? groupRecords(nodes)
+    : kind === "person"
+      ? [
+          { key: "faces", nodes: nodes.filter((n) => FACES[n.id]) },
+          { key: "names", nodes: nodes.filter((n) => !FACES[n.id]) },
+        ].filter((run) => run.nodes.length)
+      : [{ key: "all", nodes }];
 
 /** The picture of the work an event belongs to. */
 function WorkSigil({ node }: { node: MapNode }) {
@@ -261,13 +292,27 @@ function WorkSigil({ node }: { node: MapNode }) {
   return chapter ? <IndexSigil node={chapter} /> : null;
 }
 
-function IndexSigil({ node }: { node: MapNode }) {
+/** A record's small round picture, `size` pixels across: a person's face, or the
+ * upper part of any other picture. */
+function IndexSigil({ node, size = 40 }: { node: MapNode; size?: number }) {
   const art = discImage(node);
+  const [left, top, side] = FACES[node.id] ?? [0, 0, 0];
+  const face = side && {
+    sizes: `${Math.round((size * 90) / side)}px`,
+    style: { width: `${1e4 / side}%`, left: `${(-100 * left) / side}%`, top: `${(-100 * top) / side}%` },
+  };
   return (
-    <i className="wm-index-sigil" data-kind={node.kind} aria-hidden="true">
+    <i
+      className="wm-index-sigil"
+      data-kind={node.kind}
+      data-bare={art ? undefined : ""}
+      aria-hidden="true"
+    >
       {art ? (
         <img
           {...art}
+          {...face}
+          data-face={side ? "" : undefined}
           alt=""
           loading="lazy"
           decoding="async"
@@ -916,8 +961,11 @@ export function WorldMap({
       ?.classList.toggle("is-lit", on);
   const light = KIND_LIGHT[selected.kind];
   const hub = layout.points[0];
+  const plate = recordPlate(selected);
   const spokeReach = layout.orbit?.rx ?? size.width * 0.4;
   const isFiltering = Boolean(q.trim()) || kind !== "all";
+  // A search shows what it found over the graph.
+  const found = isMap && Boolean(q.trim());
   const visibleEras = useMemo(
     () => (isTimeline ? filterMapTimelineEras(q, kind, results) : []),
     [isTimeline, q, kind, results],
@@ -942,7 +990,7 @@ export function WorldMap({
           資料から選ぶ
         </h2>
         <span role="status">{results.length} 件</span>
-        {(isFiltering || isList) && (
+        {(found || isList) && (
           <a href="#wm-selected-record" onClick={prepareRecordJump}>
             選択中の資料へ ↓
           </a>
@@ -959,7 +1007,7 @@ export function WorldMap({
           {/* A work's events stand under its own name and picture: each is a
               key with its number. */}
           {worksOf(shelf.kind, shelf.nodes).map((group) => (
-            <div className="wm-index-work" key={group.key}>
+            <div className="wm-index-work" data-run={group.key} key={group.key}>
               {group.title && (
                 <h4 className="wm-index-work-head">
                   <WorkSigil node={group.nodes[0]} />
@@ -976,7 +1024,9 @@ export function WorldMap({
                     data-scene={group.title ? "" : undefined}
                     aria-pressed={n.id === selected.id}
                   >
-                    {!group.title && <IndexSigil node={n} />}
+                    {!group.title && (
+                      <IndexSigil node={n} size={group.key === "faces" ? 96 : undefined} />
+                    )}
                     <small>{MAP_KINDS[n.kind]}</small>
                     {/* Names break at their own seams (仮面ライダー／サイファー), not
                         wherever the column ends. Zero-width seams only: the title's
@@ -1144,11 +1194,73 @@ export function WorldMap({
 
   const episodeDirectHref = worldMapEpisodeHref(selected.id);
   const formQuery = new URLSearchParams(defaultStringifySearch({ q })).get("q") ?? "";
+  // The kinds are the graph's own legend: they stand at its foot, and over the
+  // two lists.
+  const filters = (
+    <form
+      className="wm-filters"
+      role="group"
+      aria-label="種類で絞り込み"
+      action="/world-map"
+      method="get"
+    >
+      <input type="hidden" name="q" value={formQuery} />
+      <input type="hidden" name="node" value={node} />
+      {!isMap && <input type="hidden" name="view" value={mode} />}
+      {([["all", "すべて"], ...Object.entries(MAP_KINDS)] as [string, string][]).map(
+        ([key, label]) => (
+          <button
+            key={key}
+            type={kind === key ? "button" : "submit"}
+            name="kind"
+            value={key}
+            data-kind={key}
+            aria-pressed={kind === key}
+            onClick={(event) => {
+              event.preventDefault();
+              commitQuery();
+              onChange({ kind: key as State["kind"] });
+            }}
+          >
+            <span>{label}</span>
+            <em className="wm-filter-count" aria-hidden="true">
+              {kindCounts[key] ?? 0}
+            </em>
+          </button>
+        ),
+      )}
+    </form>
+  );
+  const eras = (
+    <nav className="wm-chrono-presets" aria-label="正史時代クイックバー">
+      {WORLD_MAP_CHRONO_PRESETS.map((preset) => (
+        <button
+          key={preset.id}
+          type="submit"
+          form="wm-preset"
+          formAction={`/world-map#${preset.eraId}`}
+          name="node"
+          value={preset.node}
+          data-current-era={inPreset(preset) ? preset.eraId : undefined}
+          data-accent={preset.accent}
+          aria-pressed={isTimeline && selected.id === preset.node}
+          onClick={(event) => {
+            event.preventDefault();
+            activatePreset(preset);
+          }}
+        >
+          <small>{preset.order}</small>
+          <span>{eraName(preset.label)}</span>
+        </button>
+      ))}
+    </nav>
+  );
 
   return (
     <>
       <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
       <main id="world-map-main" className="world wm-page">
+        <PlateSheet />
         <header className="wm-header">
           <GuardedLink to="/world" assets={[]} className="wm-back">
             ← WORLD
@@ -1160,21 +1272,14 @@ export function WorldMap({
             <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
           </div>
         </header>
-        <div className="wm-intro">
-          {/* The title's light runs over both; only the h1 names the page. */}
+        <div className="wm-tools">
+          {/* Only the h1 names the page. */}
           <div className="wm-title">
             <h1 id="world-map-title" tabIndex={-1} data-skip-native-target="">
               世界関係図
             </h1>
             <span>記録の、その先へ。</span>
           </div>
-          <p>
-            人物から形態へ。出来事から正史の流れへ。
-            <br />
-            ひとつの接続を選び、世界を辿る。
-          </p>
-        </div>
-        <div className="wm-tools">
           <div className="wm-search-shell">
             <label className="wm-search">
               <span className="wm-search-label">検索</span>
@@ -1247,64 +1352,13 @@ export function WorldMap({
               );
             })}
           </form>
-          <form
-            className="wm-filters"
-            role="group"
-            aria-label="種類で絞り込み"
-            action="/world-map"
-            method="get"
-          >
-            <input type="hidden" name="q" value={formQuery} />
-            <input type="hidden" name="node" value={node} />
-            {!isMap && <input type="hidden" name="view" value={mode} />}
-            {([["all", "すべて"], ...Object.entries(MAP_KINDS)] as [string, string][]).map(
-              ([key, label]) => (
-                <button
-                  key={key}
-                  type={kind === key ? "button" : "submit"}
-                  name="kind"
-                  value={key}
-                  data-kind={key}
-                  aria-pressed={kind === key}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    commitQuery();
-                    onChange({ kind: key as State["kind"] });
-                  }}
-                >
-                  <span>{label}</span>
-                  <em className="wm-filter-count" aria-hidden="true">
-                    {kindCounts[key] ?? 0}
-                  </em>
-                </button>
-              ),
-            )}
-          </form>
-          <nav className="wm-chrono-presets" aria-label="正史時代クイックバー">
-            {WORLD_MAP_CHRONO_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="submit"
-                form="wm-preset"
-                formAction={`/world-map#${preset.eraId}`}
-                name="node"
-                value={preset.node}
-                data-current-era={inPreset(preset) ? preset.eraId : undefined}
-                data-accent={preset.accent}
-                aria-pressed={isTimeline && selected.id === preset.node}
-                onClick={(event) => {
-                  event.preventDefault();
-                  activatePreset(preset);
-                }}
-              >
-                <small>{preset.order}</small>
-                <span>{preset.label}</span>
-              </button>
-            ))}
-          </nav>
         </div>
-        {isFiltering && isMap && directory}
         <div className="wm-workspace" data-view={mode}>
+          {/* The eras stay mounted from view to view: Back returns to the button
+              that was pressed. */}
+          {eras}
+          {!isMap && filters}
+          {found && directory}
           {isList ? (
             directory
           ) : isTimeline ? (
@@ -1432,7 +1486,7 @@ export function WorldMap({
                     const face = FACES[p.id];
                     if (!face || (i > 0 && !pictured)) return null;
                     const [left, top, side, height] = face;
-                    const files = new Set([discFile(p), i ? undefined : discFile(p, 640)]);
+                    const files = new Set([discFile(p), i ? undefined : plate?.file]);
                     return (
                       <pattern
                         key={p.id}
@@ -1703,17 +1757,10 @@ export function WorldMap({
                 </>
               )}
               <div className="wm-map-toolbar">
-                {/* On the dial the groups' own buttons name the colours. */}
-                {!(compact && lastPage > 0 && groups.length > 1) && (
-                  <div className="wm-legend" aria-hidden="true">
-                    {(Object.entries(MAP_KINDS) as [MapKind, string][]).map(([k, label]) => (
-                      <span key={k} data-kind={k}>
-                        <i />
-                        {label}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                {filters}
+                <a className="wm-detail-jump" href="#wm-selected-record" onClick={prepareRecordJump}>
+                  選択中の資料と接続へ <span aria-hidden="true">↓</span>
+                </a>
                 <div className="wm-view-controls">
                   <button
                     type="button"
@@ -1740,9 +1787,6 @@ export function WorldMap({
                   </button>
                 </div>
               </div>
-              <a className="wm-detail-jump" href="#wm-selected-record" onClick={prepareRecordJump}>
-                選択中の資料と接続へ <span aria-hidden="true">↓</span>
-              </a>
             </section>
           )}
           <aside
@@ -1772,6 +1816,25 @@ export function WorldMap({
                 {isTimeline ? "正史時系列へ戻る" : "資料一覧へ戻る"}
               </button>
             )}
+            {plate && (
+              <a
+                className="wm-plate pk-plate"
+                key={`plate-${selected.id}`}
+                href={selected.href}
+                tabIndex={-1}
+                aria-hidden="true"
+                data-wide={plate.wide ? "" : undefined}
+                style={
+                  {
+                    "--wm-wide": plate.wide,
+                    "--wm-cap": plate.cap,
+                    backgroundImage: `url("${plate.under}")`,
+                  } as CSSProperties
+                }
+              >
+                <img src={plate.file} alt="" decoding="async" draggable={false} />
+              </a>
+            )}
             {/* Keyed by the node (ring system, 2026-11-23): each newly chosen
                 record's heading mounts again, so it unfolds on the bounce. */}
             <div className="wm-detail-head" key={selected.id}>
@@ -1783,82 +1846,88 @@ export function WorldMap({
             </div>
             {selected.excerpt && <p className="wm-event-excerpt">{selected.excerpt}</p>}
             <div className="wm-detail-actions">
-              <a className="wm-source" href={selected.href}>
+              <a className="wm-source pk-primary" href={selected.href}>
                 <span>元の資料を読む</span>
                 <b aria-hidden="true">↗</b>
               </a>
               {episodeDirectHref && (
-                <a className="wm-source is-episode" href={episodeDirectHref}>
+                <a className="wm-source pk-text is-episode" href={episodeDirectHref}>
                   <span>この章の特設ページを開く</span>
                   <b aria-hidden="true">↗</b>
                 </a>
               )}
               {worldMapLabHref(selected.id) && (
-                <a className="wm-source is-lab" href={worldMapLabHref(selected.id)}>
+                <a className="wm-source pk-text is-lab" href={worldMapLabHref(selected.id)}>
                   <span>この形態を変身ラボで開く</span>
                   <b aria-hidden="true">↗</b>
                 </a>
               )}
             </div>
-            <h3>
-              直接の接続 <span>{connections.length}</span>
-            </h3>
-            {linkRuns.map(({ relation, kind: runKind, groups: runGroups }) => (
-              <div
-                className="wm-links"
-                key={runGroups[0].key}
-                data-link={relation && LINK_TONE[relation]}
-                data-scenes={runKind === "event" ? "" : undefined}
-              >
-                {relation && (
-                  <h4 className="wm-links-relation">
-                    {relation} / {MAP_KINDS[runKind]}
-                  </h4>
-                )}
-                {runGroups.map((group) => (
-                  <div className="wm-link-group" key={group.key}>
-                    {runKind === "event" && group.title !== selected.title && (
-                      <h5>{group.title}</h5>
-                    )}
-                    <ul>
-                      {group.links.map(({ edge, other }) => (
-                        <li
-                          key={`${edge.from}-${edge.to}`}
-                          data-kind={other.kind}
-                          data-link={LINK_TONE[edge.label]}
-                        >
-                          <button {...recordButton} value={other.id}>
-                            {runKind !== "event" && <IndexSigil node={other} />}
-                            {/* Said once over the run when it holds for all of it. */}
-                            <small className={relation ? "wm-unseen" : undefined}>
-                              {edge.label} / {MAP_KINDS[other.kind]}
-                            </small>
-                            <span>
+            <div className="wm-connections">
+              <h3>
+                直接の接続 <span>{connections.length}</span>
+              </h3>
+              {linkRuns.map(({ relation, kind: runKind, groups: runGroups }) => (
+                <div
+                  className="wm-links"
+                  key={runGroups[0].key}
+                  data-kind={runKind}
+                  data-scenes={runKind === "event" ? "" : undefined}
+                >
+                  {relation && (
+                    <h4 className="wm-links-relation">
+                      {relation} / {MAP_KINDS[runKind]}
+                    </h4>
+                  )}
+                  {runGroups.map((group) => (
+                    <div className="wm-link-group" key={group.key}>
+                      {runKind === "event" && group.title !== selected.title && (
+                        <h5>{group.title}</h5>
+                      )}
+                      <ul>
+                        {group.links.map(({ edge, other }) => (
+                          <li
+                            key={`${edge.from}-${edge.to}`}
+                            data-kind={other.kind}
+                          >
+                            <button {...recordButton} value={other.id}>
+                              {runKind !== "event" && <IndexSigil node={other} />}
+                              {/* Said once over the run when it holds for all of it. */}
+                              <small className={relation ? "wm-unseen" : undefined}>
+                                {edge.label} / {MAP_KINDS[other.kind]}
+                              </small>
                               <span>
-                                <GroupedTitle node={other} />
-                              </span>{" "}
-                              <b aria-hidden="true">→</b>
-                            </span>
-                          </button>
-                          <a href={edge.evidence} aria-label={`${other.title}との接続の出典`}>
-                            出典 ↗
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            ))}
-            {!connections.length && <p>公開記録から確定できる接続はありません。</p>}
+                                <span>
+                                  <GroupedTitle node={other} />
+                                </span>{" "}
+                                <b aria-hidden="true">→</b>
+                              </span>
+                            </button>
+                            <a href={edge.evidence} aria-label={`${other.title}との接続の出典`}>
+                              出典 ↗
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              ))}
+              {!connections.length && <p>公開記録から確定できる接続はありません。</p>}
+            </div>
           </aside>
         </div>
-        {!isFiltering && isMap && directory}
+        <p className="wm-lead">
+          人物から形態へ。出来事から正史の流れへ。
+          <br />
+          ひとつの接続を選び、世界を辿る。
+        </p>
+        {isMap && !found && directory}
         <footer className="wm-footer">
           <p>
             接続は公開資料で確認できるもののみを掲載。登場記録は所属・敵対・因果関係を意味しません。
           </p>
-          <GuardedLink to="/library" assets={[]}>
+          <GuardedLink to="/library" assets={[]} className="wm-door">
             資料室 ↗
           </GuardedLink>
         </footer>

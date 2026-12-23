@@ -18,28 +18,28 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   touch-action: pan-y pinch-zoom;
 }
 
-/* Graph and catalogue share a reading surface; category colors stay inside the diagram. */
+/* THE RELATION MAP (2026-12-24): the first screen is the graph itself, with the
+   chosen record in the middle and that record's picture and connections in the
+   column beside it. Nothing here has a card: reading matter stands on the
+   ground between hairlines, colour means a kind, and gold means chosen.
+   Four frames: from 1001px the graph and the column, 651-1000px one column,
+   up to 650px the dial, and a phone on its side. */
 .wm-page {
-  --wm-ink: #f5f9fc;
-  --wm-muted: #d2e4ec;
-  --wm-accent: #b2ebe3;
-  --wm-gold: #ebd09e;
-  --wm-seam: rgb(176 212 224 / 34%);
+  --wm-gold: #f0cf86;
   --wm-kind-person: #7ae8ff;
   --wm-kind-organization: #f0c488;
   --wm-kind-form: #c6b2ff;
   --wm-kind-event: #8ec5ff;
   --wm-kind-chapter: #e6cfa4;
+  /* A phone on its side keeps clear of its camera at both ends. */
+  --wm-gutter: max(var(--pk-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  /* What a part keeps free at its own sides: nothing beside the record. */
+  --wm-side: var(--wm-gutter);
   box-sizing: border-box;
-  overflow-x: clip;
-  color: var(--wm-ink);
-  background:
-    radial-gradient(ellipse 72% 46% at 76% 0%, rgb(54 166 218 / 42%), transparent 66%),
-    radial-gradient(ellipse 56% 42% at 14% 20%, rgb(152 124 242 / 26%), transparent 66%),
-    radial-gradient(ellipse 62% 38% at 54% 100%, rgb(238 200 139 / 20%), transparent 68%),
-    linear-gradient(180deg, #030811 0%, #06101d 50%, #02060c 100%);
   min-height: 100svh;
-  padding: 24px max(clamp(16px, 4vw, 68px), calc((100% - 1440px) / 2)) 44px;
+  overflow-x: clip;
+  background: var(--pk-ink);
+  color: var(--pk-text);
   font-family: var(--font-body, sans-serif);
 }
 
@@ -49,29 +49,106 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   box-sizing: border-box;
 }
 
-.wm-page a {
+.wm-page a:not(.pk-primary) {
   color: inherit;
+}
+
+.wm-page a:not(.pk-text) {
   text-decoration: none;
 }
 
+.wm-page button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.wm-page :is(.wm-kind-person, [data-kind="person"]) { --wm-kind: var(--wm-kind-person); }
+.wm-page :is(.wm-kind-organization, [data-kind="organization"]) { --wm-kind: var(--wm-kind-organization); }
+.wm-page :is(.wm-kind-form, [data-kind="form"]) { --wm-kind: var(--wm-kind-form); }
+.wm-page :is(.wm-kind-event, [data-kind="event"]) { --wm-kind: var(--wm-kind-event); }
+.wm-page :is(.wm-kind-chapter, [data-kind="chapter"]) { --wm-kind: var(--wm-kind-chapter); }
+
+/* The page runs from edge to edge and every part keeps its own gutter, so the
+   record's picture can touch the window. Three older sheets pad the page and
+   round its parts by an id's weight. */
+#world-map-main {
+  padding: env(safe-area-inset-top, 0px) 0 0;
+}
+
+#world-map-main > .wm-header {
+  margin-inline: 0;
+}
+
+#world-map-main:not(#ring-x#ring-x)
+  :is(
+    .wm-tools,
+    .wm-search-shell,
+    .wm-search,
+    .wm-search-clear,
+    .wm-display-mode,
+    .wm-chrono-presets,
+    .wm-chrono-presets > button,
+    .wm-filters > button,
+    .wm-workspace,
+    .wm-view-controls,
+    .wm-view-controls > button,
+    .wm-source.pk-text,
+    .wm-detail li > :is(a, button),
+    .wm-index,
+    .wm-timeline-era,
+    .wm-timeline-nav > a,
+    .wm-timeline-era-links > a,
+    .wm-timeline-front-links > a,
+    .wm-door
+  ) {
+  border-radius: 0 !important;
+}
+
+#world-map-main:not(#ring-x#ring-x) .wm-workspace {
+  overflow: visible;
+}
+
+/* Rows and words answer a mouse by their colour alone: only what is round
+   moves. A press still answers everywhere. */
+@media (hover: hover) and (pointer: fine) {
+  #world-map-main
+    :is(
+      .wm-chrono-presets > button,
+      .wm-filters > button,
+      .wm-source.pk-text,
+      .wm-detail li > a,
+      .wm-timeline-nav > a,
+      .wm-timeline-era-links > a,
+      .wm-timeline-front-links > a,
+      .wm-door
+    ):hover:not(:active) {
+    translate: none;
+    scale: none;
+  }
+}
+
+.wm-page :is(a, button):focus-visible {
+  outline: 3px solid var(--pk-text);
+  outline-offset: 2px;
+}
+
+/* Inside a pane that scrolls or clips, the ring stands inside its row. */
+.wm-page
+  :is(.wm-chrono-presets, .wm-filters, .wm-detail li, .wm-index-grid, .wm-timeline, .wm-view-controls, .wm-door)
+  :is(a, button):focus-visible,
+.wm-page .wm-door:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---------- The bar ---------- */
 .wm-header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  border-bottom: 1px solid var(--wm-seam);
-  background:
-    linear-gradient(
-        90deg,
-        var(--wm-accent) 0%,
-        #eef9ff 24%,
-        #a78eff 50%,
-        var(--wm-gold) 74%,
-        transparent 96%
-      )
-      0 100% / 100% 2px no-repeat;
-  padding-bottom: 18px;
+  border-bottom: 1px solid var(--pk-hair);
   font-size: 12px;
   letter-spacing: 0.12em;
 }
@@ -83,241 +160,129 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   gap: 12px;
 }
 
-.wm-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 18px;
-  border: 1px solid rgb(122 232 255 / 48%);
-  border-radius: 999px;
-  background:
-    linear-gradient(90deg, transparent 14%, rgb(212 248 255 / 72%) 50%, transparent 86%) 0 0 / 100%
-      1.5px no-repeat,
-    radial-gradient(ellipse 74% 64% at 18% 0%, rgb(122 232 255 / 24%), transparent 70%),
-    linear-gradient(155deg, rgb(20 42 62 / 92%), rgb(8 18 30 / 96%));
-  box-shadow:
-    inset 0 1px 0 rgb(238 250 255 / 38%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 74%),
-    0 10px 22px -10px rgb(0 0 0 / 74%),
-    0 0 20px -8px rgb(122 232 255 / 36%);
-  font-family: "Oxanium", monospace;
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  white-space: nowrap;
-  color: #ebfcff;
-}
-
+.wm-back,
 .wm-lab-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 8px 18px;
-  border: 1px solid rgb(198 178 255 / 52%);
-  border-radius: 999px;
-  background:
-    linear-gradient(90deg, transparent 14%, rgb(236 226 255 / 72%) 50%, transparent 86%) 0 0 / 100%
-      1.5px no-repeat,
-    radial-gradient(ellipse 74% 64% at 18% 0%, rgb(198 178 255 / 26%), transparent 70%),
-    linear-gradient(155deg, rgb(26 32 60 / 92%), rgb(12 18 34 / 96%));
-  box-shadow:
-    inset 0 1px 0 rgb(244 236 255 / 36%),
-    inset 0 -1.5px 0 rgb(0 0 0 / 74%),
-    0 10px 22px -10px rgb(0 0 0 / 74%),
-    0 0 20px -8px rgb(198 178 255 / 38%);
-  color: #f4eeff;
   font-size: 12px;
-  letter-spacing: 0.08em;
   white-space: nowrap;
 }
 
-.wm-intro {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: clamp(20px, 2.4vw, 34px) 0 18px;
-  gap: 10px;
-}
-
-.wm-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font:
-    500 12px/1.5 "Oxanium",
-    monospace;
+.wm-back {
+  font-family: "Oxanium", monospace;
   letter-spacing: 0.16em;
-  color: var(--wm-accent);
 }
 
-.wm-eyebrow[data-kind="organization"] {
-  color: var(--wm-kind-organization);
-}
-
-.wm-eyebrow[data-kind="form"] {
-  color: var(--wm-kind-form);
-}
-
-.wm-eyebrow[data-kind="event"] {
-  color: var(--wm-kind-event);
-}
-
-.wm-eyebrow[data-kind="chapter"] {
-  color: var(--wm-kind-chapter);
-}
-
-.wm-title {
-  font-size: clamp(32px, 4vw, 58px);
-  font-weight: 600;
+.wm-lab-link {
+  padding: 8px 18px;
   letter-spacing: 0.08em;
-  line-height: 1.18;
-  margin: 0;
-  color: #f6fdff;
-  background: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    #f0fcff 36%,
-    #8cebff 78%,
-    var(--wm-gold) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter:
-    drop-shadow(0 2px 16px rgb(0 0 0 / 84%))
-    drop-shadow(0 0 28px rgb(122 232 255 / 34%));
 }
 
-/* The light runs over the name and the line under it, so it belongs to both. */
+/* At 320 the back pill, 変身ラボ and the menu ran 2.5px past one row: the
+   two actions dropped under the back pill (the menu onto the hairline) and
+   jumped there again when the menu mounted. Tighter gaps keep one row. */
+@media (max-width: 359px) {
+  .wm-header,
+  .wm-header-actions {
+    column-gap: 8px;
+  }
+
+  .wm-lab-link {
+    padding-inline: 10px;
+  }
+}
+
+/* ---------- Title, search and views ---------- */
+.wm-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 8px var(--wm-gutter) 0;
+}
+
 .wm-title {
-  word-break: auto-phrase;
-  text-wrap-style: balance;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
 }
 
 .wm-title > h1 {
   margin: 0;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  -webkit-text-fill-color: inherit;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  word-break: auto-phrase;
 }
 
-/* The skip link lands on the name: its ring clears the line under or beside it. */
+/* The skip link lands on the name. */
 .wm-page .wm-title > h1:focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--pk-text);
   outline-offset: 1px;
 }
 
 .wm-page .wm-title > h1[data-skip-mark="true"] {
-  outline: 2px solid rgb(255 240 181 / 80%);
+  outline: 2px solid rgb(243 248 255 / 80%);
   outline-offset: 1px;
 }
 
 .wm-title > span {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  margin-top: 6px;
-  color: var(--wm-gold);
-  -webkit-text-fill-color: var(--wm-gold);
-  text-shadow: 0 1px 10px rgb(0 0 0 / 80%);
-}
-
-.wm-intro p {
-  font-size: 13px;
-  line-height: 1.7;
-  color: #d2e4ec;
-  margin: 0;
-  text-wrap: balance;
-}
-
-.wm-tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: center;
-  padding: 13px 16px;
-  margin-bottom: 12px;
-  border: 1px solid rgb(198 222 240 / 22%);
-  border-radius: 26px;
-  background:
-    linear-gradient(
-        90deg,
-        transparent 6%,
-        rgb(240 207 134 / 64%) 26%,
-        rgb(255 248 228 / 74%) 50%,
-        rgb(164 226 243 / 54%) 76%,
-        transparent 94%
-      )
-      0 0 / 100% 1.5px no-repeat,
-    radial-gradient(ellipse 56% 78% at 12% 0%, rgb(240 207 134 / 10%), transparent 66%),
-    radial-gradient(ellipse 50% 72% at 90% 100%, rgb(164 226 243 / 9%), transparent 68%),
-    linear-gradient(166deg, #101c2d 0%, #08111e 62%, #050a13 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 18%),
-    inset 0 -1px 0 rgb(240 207 134 / 12%),
-    0 20px 44px -20px rgb(2 6 16 / 90%);
+  color: var(--pk-muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
 }
 
 .wm-search-shell {
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: 100%;
   min-width: 0;
-  padding: 0 4px 0 14px;
-  border: 1px solid rgb(186 218 238 / 28%);
-  border-radius: 24px;
-  background:
-    linear-gradient(90deg, transparent 14%, rgb(240 207 134 / 32%) 50%, transparent 86%) 0 0 / 100%
-      1px no-repeat,
-    linear-gradient(180deg, rgb(0 0 0 / 48%), transparent 52%),
-    rgb(4 10 18 / 94%);
-  box-shadow:
-    inset 0 2px 7px rgb(0 0 0 / 64%),
-    inset 0 1px 0 rgb(244 252 255 / 10%);
-}
-
-.wm-search-shell:focus-within {
-  border-color: rgb(240 207 134 / 78%);
-  box-shadow:
-    inset 0 0 0 1px rgb(240 207 134 / 28%),
-    0 0 0 3px rgb(164 226 243 / 22%),
-    0 0 22px -6px rgb(240 207 134 / 36%);
+  border-bottom: 1px solid var(--wm-field, rgb(243 248 255 / 42%));
 }
 
 .wm-search {
   display: flex;
   flex: 1;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
   min-width: 0;
-  font-size: 12px;
 }
 
 .wm-search-label {
   flex: none;
-  color: var(--wm-accent);
+  color: var(--pk-muted);
   font-size: 12px;
   letter-spacing: 0.12em;
 }
 
 .wm-search input {
-  background: none;
-  border: 0;
-  color: var(--wm-ink);
-  padding: 11px 0;
-  min-width: 0;
   width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
   font-size: 16px;
 }
 
 .wm-search input::placeholder {
-  color: rgb(198 220 234 / 86%);
+  color: var(--pk-muted);
+  opacity: 1;
 }
 
 .wm-search input::-webkit-search-cancel-button {
   display: none;
+}
+
+.wm-search-shell:has(input:focus-visible) {
+  outline: 2px solid var(--pk-text);
+  outline-offset: 2px;
+}
+
+#world-map-main .wm-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 /* Follow the live field even while the initial bundle is loading. */
@@ -331,273 +296,142 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   flex: none;
   width: 44px;
   height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  border: 1px solid rgb(122 232 255 / 28%);
-  border-radius: 2px;
-  background: rgb(18 34 48 / 80%);
-  color: var(--wm-ink);
-  font-size: 15px;
+  border: 0;
+  background: none;
+  font-size: 18px;
   line-height: 1;
 }
 
-.wm-filters {
+.wm-display-mode {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-column: 1 / -1;
-  grid-row: 2;
-  gap: 2px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.wm-page button {
-  font: inherit;
-  cursor: pointer;
-  color: inherit;
+.wm-display-mode button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--pk-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- The eight eras ---------- */
+.wm-chrono-presets {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  border-block: 1px solid var(--pk-hair);
+}
+
+.wm-chrono-presets > button {
+  --wm-tone: #a4e2f3;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 0 0 10px;
+  border: 0;
+  border-inline-start: 1px solid var(--pk-hair);
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  font-feature-settings: "palt", "kern";
+  text-align: start;
+  white-space: nowrap;
+}
+
+.wm-chrono-presets > button:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.wm-chrono-presets > button[data-accent="myth"] { --wm-tone: #e6cfa4; }
+.wm-chrono-presets > button[data-accent="war"] { --wm-tone: #f0c488; }
+.wm-chrono-presets > button[data-accent="dream"] { --wm-tone: #c6b2ff; }
+.wm-chrono-presets > button[data-accent="interlude"] { --wm-tone: #8ec5ff; }
+.wm-chrono-presets > button[data-accent="arrival"] { --wm-tone: #ff8ca8; }
+
+.wm-chrono-presets > button > small {
+  margin-inline-end: 6px;
+  color: var(--wm-tone);
+  font: 700 12px/1 "Oxanium", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.wm-chrono-presets > button > span > span {
+  display: block;
+}
+
+/* ---------- The kinds: the graph's legend, and its filter ---------- */
+.wm-filters {
+  display: flex;
+  min-width: 0;
 }
 
 .wm-filters button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 7px;
   min-width: 44px;
-  min-height: 48px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  padding: 6px 4px;
-  font-size: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #dbe6ef;
+  font-size: 12.5px;
   font-weight: 600;
-  color: #e8f3fa;
+  white-space: nowrap;
 }
 
-.wm-filters button[data-kind]::before {
+.wm-filters button[data-kind="all"] {
+  padding-inline-start: 0;
+}
+
+.wm-filters button:not([data-kind="all"])::before,
+.wm-neighbor-groups > button > i {
   content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
   flex: none;
-  background: #9eb4c2;
-  box-shadow: 0 0 6px rgb(158 180 194 / 40%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wm-kind);
 }
 
-.wm-filters button[data-kind="person"]::before {
-  background: var(--wm-kind-person);
-  box-shadow: 0 0 8px rgb(122 232 255 / 55%);
+:is(.wm-filters, .wm-neighbor-groups) > button:is([data-kind="organization"], [data-kind="form"], [data-kind="chapter"])::before,
+.wm-neighbor-groups > button:is([data-kind="organization"], [data-kind="form"], [data-kind="chapter"]) > i {
+  border-radius: 1px;
 }
 
-.wm-filters button[data-kind="organization"]::before {
-  background: var(--wm-kind-organization);
-  box-shadow: 0 0 8px rgb(240 196 136 / 55%);
-}
-
-.wm-filters button[data-kind="form"]::before {
-  background: var(--wm-kind-form);
-  box-shadow: 0 0 8px rgb(198 178 255 / 55%);
-}
-
-.wm-filters button[data-kind="event"]::before {
-  background: var(--wm-kind-event);
-  box-shadow: 0 0 8px rgb(142 197 255 / 55%);
-}
-
-.wm-filters button[data-kind="chapter"]::before {
-  background: var(--wm-kind-chapter);
-  box-shadow: 0 0 8px rgb(230 207 164 / 55%);
+.wm-filters > button[data-kind="form"]::before,
+.wm-neighbor-groups > button[data-kind="form"] > i {
+  rotate: 45deg;
 }
 
 .wm-filter-count {
-  font-style: normal;
-  font-family: "Oxanium", monospace;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  color: #bfcedf;
+  color: var(--pk-muted);
+  font: 500 12px/1 "Oxanium", monospace;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-.wm-filters button[aria-pressed="true"] {
-  background:
-    linear-gradient(
-        90deg,
-        transparent 10%,
-        rgb(255 248 228 / 68%) 48%,
-        rgb(164 226 243 / 46%) 82%,
-        transparent 94%
-      )
-      0 0 / 100% 1px no-repeat,
-    radial-gradient(110% 130% at 18% 0%, rgb(240 207 134 / 26%), transparent 62%),
-    linear-gradient(156deg, #1a293c 0%, #0d1726 68%, #07101c 100%);
-  border-color: rgb(240 207 134 / 86%);
-  color: #fff8e6;
-  font-weight: 700;
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 36%),
-    inset 0 -1px 0 rgb(164 226 243 / 18%),
-    0 0 0 1px rgb(240 207 134 / 22%),
-    0 10px 22px -12px rgb(0 0 0 / 86%),
-    0 0 20px -6px rgb(240 207 134 / 36%);
+/* Chosen is gold, here and everywhere else on the page. */
+:is(.wm-display-mode, .wm-filters, .wm-chrono-presets) > button[aria-pressed="true"] {
+  color: var(--wm-gold);
+  box-shadow: inset 0 -2px 0 var(--wm-gold);
 }
 
-.wm-filters button[aria-pressed="true"] .wm-filter-count {
-  color: #fff2cc;
-}
-
-.wm-filters button[aria-pressed="true"]::before {
-  box-shadow: 0 0 10px currentColor;
-}
-
+/* ---------- The graph ---------- */
 .wm-workspace {
   display: grid;
-  /* Keep a 660px graph at the narrowest full desktop layout. */
-  grid-template-columns: minmax(0, 1fr) clamp(270px, 100% - 660px, 31%);
-  --wm-graph: clamp(540px, 62svh, 700px);
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  border: 1px solid rgb(198 222 240 / 24%);
-  border-top: 2px solid rgb(240 207 134 / 76%);
-  border-radius: 26px;
-  overflow: hidden;
-  background: #040912;
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 26%),
-    0 32px 72px -22px rgb(0 0 0 / 92%);
 }
 
-.wm-display-mode {
-  display: inline-flex;
-  align-self: center;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid rgb(198 222 240 / 36%);
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgb(3 8 15 / 94%), rgb(8 16 27 / 92%));
-  box-shadow:
-    inset 0 2px 8px rgb(0 0 0 / 56%),
-    inset 0 1px 0 rgb(255 255 255 / 12%);
-}
-
-.wm-display-mode button {
-  min-block-size: 44px;
-  padding-inline: 15px;
-  border: 1px solid transparent;
-  border-radius: inherit;
-  background: transparent;
-  color: #deedf8;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.wm-display-mode button[aria-pressed="true"] {
-  border-color: rgb(240 207 134 / 78%);
-  background:
-    linear-gradient(180deg, rgb(255 248 228 / 14%) 0%, transparent 50%),
-    radial-gradient(100% 120% at 50% 0%, rgb(164 226 243 / 22%), transparent 68%),
-    linear-gradient(158deg, #1b2e43 0%, #0c1929 86%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 36%),
-    0 6px 16px -8px rgb(0 0 0 / 82%),
-    0 0 16px -6px rgb(164 226 243 / 36%);
-  color: #fff8e6;
-  font-weight: 700;
-}
-
-.wm-workspace[data-view="list"] {
-  align-items: start;
-}
-
-.wm-workspace[data-view="list"] > .wm-index {
-  min-inline-size: 0;
-  max-block-size: min(920px, 84svh);
-  margin: 0;
-  padding: clamp(16px, 2vw, 24px);
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  overflow: auto;
-  scroll-padding-block: 12px;
-}
-
-.wm-workspace[data-view="list"] > .wm-detail {
-  position: sticky;
-  inset-block-start: 16px;
-  max-block-size: calc(100svh - 32px);
-}
-
-.wm-detail-jump {
-  display: none;
-}
-
-@media (max-width: 650px) {
-  .wm-workspace[data-view="list"] > .wm-index {
-    max-block-size: clamp(320px, 64svh, 580px);
-    padding: 14px 12px;
-  }
-
-  .wm-workspace[data-view="list"] > .wm-detail {
-    position: static;
-    max-block-size: none;
-  }
-
-  .wm-detail-jump {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-    padding-inline: 14px;
-    border-top: 1px solid var(--wm-seam);
-    color: inherit;
-    font-size: 0.875rem;
-  }
-}
-
-@media (forced-colors: active) {
-  .wm-display-mode button[aria-pressed="true"] {
-    color: HighlightText;
-    background: Highlight;
-    forced-color-adjust: none;
-  }
-}
-
-.wm-stage,
 .wm-canvas {
   position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto;
   min-width: 0;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 48%, rgb(164 226 243 / 14%) 0%, rgb(24 58 92 / 18%) 30%, rgb(9 20 36 / 36%) 58%, #030710 86%),
-    radial-gradient(ellipse 52% 42% at 14% 16%, rgb(240 207 134 / 9%), transparent 68%),
-    radial-gradient(ellipse 48% 42% at 86% 84%, rgb(164 226 243 / 9%), transparent 68%),
-    linear-gradient(170deg, #060d18 0%, #030710 56%, #02050b 100%);
-}
-
-/* Midnight celestial mat: whisper orbital arcs + precision optical corner reticles */
-.wm-stage::before,
-.wm-canvas::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(rgb(240 207 134 / 58%) 0 0) 14px 14px / 18px 1px no-repeat,
-    linear-gradient(rgb(240 207 134 / 58%) 0 0) 14px 14px / 1px 18px no-repeat,
-    linear-gradient(rgb(164 226 243 / 52%) 0 0) calc(100% - 14px) 14px / 18px 1px no-repeat,
-    linear-gradient(rgb(164 226 243 / 52%) 0 0) calc(100% - 14px) 14px / 1px 18px no-repeat,
-    linear-gradient(rgb(164 226 243 / 46%) 0 0) 14px calc(100% - 78px) / 18px 1px no-repeat,
-    linear-gradient(rgb(164 226 243 / 46%) 0 0) 14px calc(100% - 78px) / 1px 18px no-repeat,
-    linear-gradient(rgb(240 207 134 / 52%) 0 0) calc(100% - 14px) calc(100% - 78px) / 18px 1px no-repeat,
-    linear-gradient(rgb(240 207 134 / 52%) 0 0) calc(100% - 14px) calc(100% - 78px) / 1px 18px no-repeat;
-}
-
-.wm-stage::after,
-.wm-canvas::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgb(164 226 243 / 8%);
 }
 
 .wm-canvas svg {
@@ -617,194 +451,6 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
   touch-action: pan-y pinch-zoom;
 }
 
-.wm-canvas[data-compact="true"]::before,
-.wm-canvas[data-compact="true"]::after {
-  display: none;
-}
-
-/* The dial's buttons stand in the open foot of its horseshoe. */
-.wm-neighbor-pages {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 44px 44px;
-  gap: 2px 8px;
-  justify-self: center;
-  justify-content: center;
-  margin-top: -72px;
-  color: var(--wm-ink);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.wm-neighbor-pages > span {
-  grid-area: 1 / 1 / 2 / 3;
-  justify-self: center;
-  line-height: 18px;
-}
-
-.wm-neighbor-pages button,
-.wm-index-return {
-  min-block-size: 44px;
-  padding-inline: 10px;
-  background: transparent;
-  border: 0;
-  color: var(--wm-accent);
-  cursor: pointer;
-}
-
-.wm-neighbor-pages button {
-  min-inline-size: 44px;
-  padding: 0 0 3px;
-  border: 1px solid rgb(166 196 212 / 20%);
-  border-radius: 8px;
-  background: #0e1925;
-  color: #f0fbff;
-  font-size: 24px;
-  line-height: 1;
-}
-
-.wm-neighbor-pages button[aria-disabled="true"] {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.wm-neighbor-pages:not(.wm-neighbor-groups) > button {
-  block-size: 44px;
-}
-
-/* The dial's groups: each turns it to that group's first record. */
-.wm-page .wm-neighbor-groups {
-  display: flex;
-  flex-wrap: wrap;
-  justify-self: stretch;
-  gap: 6px;
-  margin: 10px 12px 12px;
-}
-
-.wm-page .wm-neighbor-groups > button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  flex: 1 1 auto;
-  padding: 4px 12px;
-  color: #e8f3fa;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.wm-page .wm-neighbor-groups > button[aria-pressed="true"] {
-  border-color: var(--wm-kind);
-  background: #20313d;
-  color: #fff4dd;
-}
-
-.wm-neighbor-groups > button > i {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--wm-kind);
-}
-
-.wm-neighbor-groups > button:is([data-kind="organization"], [data-kind="form"], [data-kind="chapter"]) > i {
-  border-radius: 1px;
-}
-
-.wm-neighbor-groups > button[data-kind="form"] > i {
-  rotate: 45deg;
-}
-
-.wm-index-return {
-  justify-self: start;
-  padding-inline-start: 0;
-  font-size: 13px;
-}
-
-@media print {
-  .wm-neighbor-pages,
-  .wm-index-return {
-    display: none;
-  }
-}
-
-.wm-map-toolbar {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap-reverse;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 10px;
-  min-width: 0;
-  padding: 5px 14px;
-  border-top: 1px solid rgb(198 222 240 / 18%);
-  background:
-    linear-gradient(
-        90deg,
-        transparent 8%,
-        rgb(240 207 134 / 42%) 34%,
-        rgb(164 226 243 / 36%) 70%,
-        transparent 92%
-      )
-      0 0 / 100% 1px no-repeat,
-    linear-gradient(180deg, #0b1523 0%, #060c16 100%);
-  box-shadow: inset 0 1px 0 rgb(255 248 228 / 10%);
-}
-
-.wm-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 12px;
-  color: #dcecf6;
-}
-
-.wm-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.wm-legend i {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--wm-kind-person);
-}
-
-.wm-legend span[data-kind="organization"] i {
-  background: var(--wm-kind-organization);
-  border-radius: 1px;
-}
-
-.wm-legend span[data-kind="form"] i {
-  background: var(--wm-kind-form);
-  transform: rotate(45deg);
-  border-radius: 1px;
-}
-
-.wm-legend span[data-kind="event"] i {
-  background: var(--wm-kind-event);
-}
-
-.wm-legend span[data-kind="chapter"] i {
-  background: var(--wm-kind-chapter);
-  border-radius: 1px;
-}
-
-/* The graph. Spokes live between the hub and the orbit, names outside it. */
-.wm-page :is(.wm-kind-person, .wm-neighbor-groups > [data-kind="person"]) { --wm-kind: var(--wm-kind-person); }
-.wm-page :is(.wm-kind-organization, .wm-neighbor-groups > [data-kind="organization"]) { --wm-kind: var(--wm-kind-organization); }
-.wm-page :is(.wm-kind-form, .wm-neighbor-groups > [data-kind="form"]) { --wm-kind: var(--wm-kind-form); }
-.wm-page :is(.wm-kind-event, .wm-neighbor-groups > [data-kind="event"]) { --wm-kind: var(--wm-kind-event); }
-.wm-page :is(.wm-kind-chapter, .wm-neighbor-groups > [data-kind="chapter"]) { --wm-kind: var(--wm-kind-chapter); }
-
 .wm-astrolabe,
 .wm-constellation,
 .wm-edges,
@@ -815,34 +461,34 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
 /* The gold ring marks the chosen record. */
 .wm-hub-ring {
   fill: none;
-  stroke: #f0cf86;
+  stroke: var(--wm-gold);
   stroke-width: 2;
 }
 
 .wm-rangefinder-ring {
   fill: none;
-  stroke: rgb(243 248 255 / 26%);
+  stroke: rgb(243 248 255 / 30%);
   stroke-width: 1;
   stroke-dasharray: 1 6;
 }
 
 .wm-orbit {
   fill: none;
-  stroke: rgb(164 226 243 / 15%);
+  stroke: rgb(243 248 255 / 13%);
   stroke-width: 1;
   stroke-dasharray: 2 7;
 }
 
 .wm-line.is-secondary-edge {
   fill: none;
-  stroke: rgb(214 236 246 / 30%);
+  stroke: rgb(214 236 246 / 26%);
   stroke-width: 1;
   stroke-dasharray: 2 4;
 }
 
 .wm-edge {
   fill: none;
-  stroke-width: 1.5;
+  stroke-width: 1.25;
   stroke-linecap: round;
   transform-origin: 0 0;
 }
@@ -883,10 +529,18 @@ html body .wm-page .wm-node[data-press][data-press] {
   transition-property: scale, filter;
 }
 
+.wm-page .wm-node :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
+  transform-origin: 0 0;
+}
+
 .wm-node circle.wm-node-disc {
-  fill: #07111e;
+  fill: #0a1422;
   stroke: currentColor;
   stroke-width: 1.5;
+}
+
+.wm-node.is-selected circle.wm-node-disc {
+  stroke-width: 1;
 }
 
 .wm-node .wm-node-hit {
@@ -902,7 +556,7 @@ html body .wm-page .wm-node[data-press][data-press] {
 }
 
 .wm-node-glyph .wm-node-plate {
-  fill: color-mix(in srgb, var(--wm-kind) 24%, #07111e);
+  fill: color-mix(in srgb, var(--wm-kind) 24%, #0a1422);
   stroke: currentColor;
   stroke-width: 1.3;
 }
@@ -942,144 +596,13 @@ html body .wm-page .wm-node[data-press][data-press] {
   font-weight: 800;
   letter-spacing: 0.02em;
   paint-order: stroke fill;
-  stroke: rgb(4 8 15 / 94%);
+  stroke: var(--pk-ink);
   stroke-width: 5px;
   stroke-linejoin: round;
 }
 
-.wm-node.is-selected circle.wm-node-disc {
-  fill: #0b1626;
-  stroke-width: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wm-back:hover {
-    border-color: var(--wm-accent);
-    background:
-      radial-gradient(ellipse 70% 60% at 14% 0%, rgb(122 232 255 / 26%), transparent 68%),
-      linear-gradient(155deg, rgb(22 50 74 / 94%), rgb(10 24 38 / 96%));
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 50%),
-      0 0 22px -6px rgb(122 232 255 / 44%);
-  }
-
-  .wm-lab-link:hover {
-    border-color: var(--wm-kind-form);
-    background:
-      radial-gradient(ellipse 70% 60% at 14% 0%, rgb(198 178 255 / 30%), transparent 68%),
-      linear-gradient(155deg, rgb(32 38 72 / 94%), rgb(16 24 44 / 96%));
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 46%),
-      0 0 22px -6px rgb(198 178 255 / 44%);
-  }
-
-  .wm-filters button:not([aria-pressed="true"]):hover {
-    border-color: rgb(122 232 255 / 62%);
-    color: #f4fbff;
-    background: linear-gradient(180deg, rgb(122 232 255 / 18%), rgb(12 28 44 / 94%));
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 34%),
-      0 8px 18px -8px rgb(0 0 0 / 74%),
-      0 0 18px -6px rgb(122 232 255 / 32%);
-  }
-
-  .wm-search-clear:hover {
-    border-color: var(--wm-accent);
-    background: rgb(122 232 255 / 22%);
-  }
-
-  .wm-node:hover circle.wm-node-disc {
-    fill: currentColor;
-    stroke-width: 3.2;
-  }
-
-  .wm-node:hover .wm-node-glyph .wm-node-plate {
-    fill: currentColor;
-    stroke: #050b14;
-  }
-
-  .wm-node:hover .wm-node-glyph .wm-node-pip {
-    fill: #050b14;
-  }
-
-  .wm-node:hover .wm-node-glyph .wm-node-tick {
-    stroke: #050b14;
-  }
-
-  .wm-page .wm-node:hover text.wm-node-no {
-    fill: #050b14;
-  }
-
-  .wm-view-controls button:not([aria-disabled="true"]):hover {
-    background: rgb(122 232 255 / 18%);
-    color: #ffffff;
-  }
-
-  /* The 関係図 / 接続一覧 / 正史時系列 switch answers a fine pointer with
-     the same obsidian-gold hover tint as the filter pills beside it. */
-  .wm-display-mode button:not([aria-pressed="true"]):hover {
-    border-color: rgb(240 207 134 / 52%);
-    background: rgb(240 207 134 / 12%);
-    color: #fff6e2;
-  }
-
-  .wm-source:hover {
-    border-color: var(--wm-accent);
-    background:
-      radial-gradient(ellipse 68% 60% at 10% 0%, rgb(122 232 255 / 26%), transparent 68%),
-      linear-gradient(110deg, rgb(122 232 255 / 24%), rgb(157 134 255 / 10%) 66%, rgb(12 28 44 / 92%));
-    box-shadow:
-      inset 3px 0 0 var(--wm-accent),
-      inset 0 1px 0 rgb(255 255 255 / 44%),
-      0 10px 24px -10px rgb(0 0 0 / 72%),
-      0 0 24px -4px rgb(122 232 255 / 44%);
-    color: #ffffff;
-  }
-
-  .wm-source[href*="/transformation-lab"]:hover {
-    border-color: var(--wm-kind-form);
-    background:
-      radial-gradient(ellipse 68% 60% at 10% 0%, rgb(198 178 255 / 28%), transparent 68%),
-      linear-gradient(110deg, rgb(198 178 255 / 28%), rgb(122 232 255 / 10%) 66%, rgb(18 24 44 / 92%));
-    box-shadow:
-      inset 3px 0 0 var(--wm-kind-form),
-      inset 0 1px 0 rgb(255 255 255 / 44%),
-      0 10px 24px -10px rgb(0 0 0 / 72%),
-      0 0 24px -4px rgb(198 178 255 / 48%);
-    color: #ffffff;
-  }
-
-  .wm-detail li:hover {
-    background: linear-gradient(90deg, rgb(122 232 255 / 10%), transparent 88%);
-    box-shadow: inset 2px 0 0 rgb(122 232 255 / 72%);
-  }
-
-  .wm-detail li button:hover span {
-    color: #ffffff;
-  }
-
-  .wm-detail li button:hover b {
-    color: var(--wm-accent);
-  }
-
-  .wm-detail li > a:hover {
-    border-color: rgb(122 232 255 / 68%);
-    color: #ffffff;
-    background: rgb(122 232 255 / 18%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 28%),
-      0 0 14px -4px rgb(122 232 255 / 42%);
-  }
-
-  .wm-index-grid button:not([aria-pressed="true"]):hover {
-    border-bottom-color: rgb(162 219 211 / 46%);
-    border-left-color: var(--wm-accent);
-    background: linear-gradient(90deg, rgb(162 219 211 / 12%), transparent 88%);
-    box-shadow: inset 0 1px 0 rgb(238 250 255 / 12%);
-  }
-}
-
-.wm-node:focus-visible circle.wm-node-disc {
+/* The focused disc fills with its kind and takes a light rim. */
+.wm-page .wm-node:focus-visible circle.wm-node-disc {
   fill: currentColor;
   stroke: #fff0b5;
   stroke-width: 3.5;
@@ -1087,64 +610,118 @@ html body .wm-page .wm-node[data-press][data-press] {
 
 .wm-node:focus-visible .wm-node-glyph .wm-node-plate {
   fill: currentColor;
-  stroke: #050b14;
+  stroke: var(--pk-ink);
 }
 
-.wm-node:focus-visible .wm-node-glyph .wm-node-pip {
-  fill: #050b14;
+.wm-node:focus-visible .wm-node-glyph .wm-node-pip,
+.wm-page .wm-node:focus-visible text.wm-node-no {
+  fill: var(--pk-ink);
 }
 
 .wm-node:focus-visible .wm-node-glyph .wm-node-tick {
-  stroke: #050b14;
+  stroke: var(--pk-ink);
 }
 
-.wm-page .wm-node:focus-visible text.wm-node-no {
-  fill: #050b14;
+/* The dial's buttons stand in the open foot of its horseshoe. */
+.wm-neighbor-pages {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 44px 44px;
+  gap: 2px 8px;
+  justify-content: center;
+  margin-top: -72px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.wm-neighbor-pages > span {
+  grid-area: 1 / 1 / 2 / 3;
+  justify-self: center;
+  line-height: 18px;
+}
+
+.wm-neighbor-pages > button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0 3px;
+  border: 0;
+  background: none;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.wm-neighbor-pages:not(.wm-neighbor-groups) > button {
+  block-size: 44px;
+  border: 1px solid var(--wm-field, rgb(243 248 255 / 42%));
+  border-radius: 50%;
+}
+
+.wm-neighbor-pages > button[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The dial's groups: each turns it to that group's first record. */
+.wm-page .wm-neighbor-groups {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 4px;
+  margin: 6px var(--wm-gutter) 0;
+}
+
+.wm-page .wm-neighbor-groups > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  color: var(--pk-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.wm-page .wm-neighbor-groups > button[aria-pressed="true"] {
+  color: var(--pk-text);
+}
+
+/* The kinds and the view of the graph share the line at its foot. */
+.wm-map-toolbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-width: 0;
+  border-top: 1px solid var(--pk-hair);
+}
+
+.wm-detail-jump {
+  display: none;
 }
 
 .wm-view-controls {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid rgb(122 232 255 / 44%);
-  border-radius: 999px;
-  overflow: hidden;
-  background:
-    linear-gradient(90deg, transparent 14%, rgb(122 232 255 / 48%) 50%, transparent 86%) 0 0 / 100%
-      1px no-repeat,
-    linear-gradient(180deg, rgb(12 26 42 / 96%), rgb(5 12 22 / 98%));
-  box-shadow:
-    inset 0 1px 0 rgb(238 250 255 / 24%),
-    0 14px 30px -6px rgb(0 0 0 / 68%),
-    0 0 22px -8px rgb(122 232 255 / 30%);
+  flex: none;
 }
 
 .wm-view-controls button {
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid rgb(122 232 255 / 26%);
-  border-radius: 999px;
-  background:
-    radial-gradient(circle at 30% 24%, rgb(122 232 255 / 18%), transparent 66%),
-    linear-gradient(180deg, rgb(18 38 58 / 88%), rgb(8 18 30 / 94%));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 22%),
-    inset 0 -1px 0 rgb(0 0 0 / 72%),
-    0 4px 10px -2px rgb(0 0 0 / 54%);
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #eaf7fc;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font-size: 16px;
 }
 
 .wm-view-controls button:last-child {
-  border: 1px solid rgb(215 186 136 / 38%);
-  background:
-    radial-gradient(circle at 30% 24%, rgb(215 186 136 / 20%), transparent 66%),
-    linear-gradient(180deg, rgb(24 38 56 / 90%), rgb(10 18 30 / 95%));
-  font-size: 12px;
-  letter-spacing: 0.06em;
+  padding-inline-end: 0;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .wm-view-controls button[aria-disabled="true"] {
@@ -1157,1714 +734,255 @@ html body .wm-page .wm-node[data-press][data-press] {
 }
 
 .wm-view-controls output {
-  font:
-    500 12px/1 "Oxanium",
-    monospace;
+  min-width: 44px;
+  color: var(--pk-muted);
+  font: 500 12px/1 "Oxanium", monospace;
   font-variant-numeric: tabular-nums;
-  min-width: 52px;
-  padding: 0 6px;
   text-align: center;
-  color: var(--wm-accent);
 }
 
-/* Dossier detail panel / mobile bottom dock */
+/* ---------- The chosen record ---------- */
 .wm-detail {
-  border-left: 1px solid rgb(198 222 240 / 20%);
-  padding: clamp(20px, 2.2vw, 30px);
-  background:
-    linear-gradient(
-        90deg,
-        transparent 8%,
-        rgb(240 207 134 / 58%) 34%,
-        rgb(255 248 228 / 70%) 50%,
-        rgb(164 226 243 / 48%) 78%,
-        transparent 94%
-      )
-      0 0 / 100% 1px no-repeat,
-    radial-gradient(ellipse 84% 34% at 50% 0%, rgb(164 226 243 / 10%), transparent 68%),
-    linear-gradient(166deg, #0e1928 0%, #070e19 58%, #040912 100%);
-  box-shadow: inset 1px 0 0 rgb(255 248 228 / 12%);
-  max-height: calc(var(--wm-graph) + 66px);
-  overflow: auto;
+  position: relative;
+  min-width: 0;
+  padding: 0 0 32px;
   scroll-margin-top: 12px;
 }
 
-.wm-detail:focus-visible {
-  outline: 2px solid #fff0b5;
+.wm-page .wm-detail:focus-visible {
+  outline: 2px solid var(--pk-text);
   outline-offset: -3px;
 }
 
+/* Its picture touches the window and has no frame. The small file already on
+   the page lies under the large one, so a new choice is never blank. */
+.wm-page .wm-plate {
+  --pl-pos: 50% 0;
+  display: block;
+  width: min(100%, var(--wm-cap, 100%));
+  aspect-ratio: var(--wm-wide, 6 / 7);
+  background: 50% 0 / cover no-repeat;
+}
+
+.wm-page .wm-plate:focus-visible {
+  outline-offset: -4px;
+}
+
+.wm-index-return {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pk-muted);
+  font-size: 13px;
+}
+
 .wm-detail-head {
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgb(198 222 240 / 16%);
-  background:
-    linear-gradient(
-        90deg,
-        rgb(240 207 134 / 78%) 0%,
-        rgb(255 248 228 / 68%) 34%,
-        rgb(164 226 243 / 54%) 68%,
-        transparent 100%
-      )
-      0 100% / 100% 1.5px no-repeat;
+  padding-top: 18px;
+}
+
+.wm-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--wm-kind);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .wm-detail h2 {
-  font-size: 23px;
+  margin: 4px 0 6px;
+  font-size: 28px;
   font-weight: 700;
-  line-height: 1.48;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  font-feature-settings: "palt", "kern";
   overflow-wrap: anywhere;
-  margin: 10px 0 8px;
-  color: #f9fdff;
-  text-shadow: 0 2px 12px rgb(0 0 0 / 74%);
+  word-break: auto-phrase;
+  text-wrap: pretty;
 }
 
-.wm-detail > p,
+.wm-connections > p,
 .wm-detail-subtitle {
-  font-size: 13.5px;
-  color: #e0eef7;
-  line-height: 1.85;
   margin: 0;
+  color: var(--pk-muted);
+  font-size: 14px;
+  line-height: 1.7;
 }
 
 .wm-detail > .wm-event-excerpt {
-  margin-block-start: 16px;
-  padding: 12px 14px;
-  border: 1px solid rgb(240 207 134 / 36%);
-  border-inline-start: 2.5px solid #f0cf86;
-  border-radius: 14px;
-  background: linear-gradient(145deg, rgb(17 30 46 / 84%), rgb(7 14 24 / 95%));
-  color: #f0f7fc;
-  font-size: 14px;
-  line-height: 1.85;
+  margin-top: 14px;
+  color: var(--pk-text);
+  font-size: 16px;
+  line-height: var(--pk-lh);
   overflow-wrap: anywhere;
 }
 
 .wm-detail-actions {
   display: grid;
-  gap: 10px;
+  justify-items: start;
+  gap: 4px;
   margin-top: 18px;
 }
 
-.wm-source {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 48px;
-  border: 1px solid rgb(122 232 255 / 68%);
-  border-radius: 6px;
-  padding: 11px 16px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #f4fdff;
-  background:
-    linear-gradient(90deg, transparent 14%, rgb(255 255 255 / 54%) 50%, transparent 86%) 0 0 / 100%
-      1px no-repeat,
-    radial-gradient(ellipse 68% 60% at 10% 0%, rgb(122 232 255 / 34%), transparent 68%),
-    linear-gradient(110deg, rgb(122 232 255 / 30%), rgb(164 140 255 / 16%) 64%, rgb(7 18 31 / 96%));
-  box-shadow:
-    inset 3px 0 0 var(--wm-accent),
-    inset 0 1px 0 rgb(255 255 255 / 52%),
-    0 12px 26px -10px rgb(0 0 0 / 82%),
-    0 0 26px -6px rgb(122 232 255 / 44%);
-  letter-spacing: 0.05em;
-}
-
-.wm-source b {
-  font-weight: 700;
-  color: var(--wm-accent);
-}
-
-.wm-source[href*="/transformation-lab"] {
-  border-color: rgb(198 178 255 / 72%);
-  color: #f8f4ff;
-  background:
-    linear-gradient(90deg, transparent 14%, rgb(255 255 255 / 54%) 50%, transparent 86%) 0 0 / 100%
-      1px no-repeat,
-    radial-gradient(ellipse 68% 60% at 10% 0%, rgb(198 178 255 / 36%), transparent 68%),
-    linear-gradient(110deg, rgb(198 178 255 / 32%), rgb(122 232 255 / 16%) 64%, rgb(14 19 38 / 96%));
-  box-shadow:
-    inset 3px 0 0 var(--wm-kind-form),
-    inset 0 1px 0 rgb(255 255 255 / 52%),
-    0 12px 26px -10px rgb(0 0 0 / 82%),
-    0 0 26px -6px rgb(198 178 255 / 48%);
-}
-
-.wm-source[href*="/transformation-lab"] b {
-  color: var(--wm-kind-form);
+.wm-source.pk-text {
+  font-size: 15px;
 }
 
 .wm-detail h3 {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  margin: 26px 0 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #edf7fc;
-}
-
-.wm-detail h3 span {
-  font-family: "Oxanium", monospace;
-  font-variant-numeric: tabular-nums;
-  padding: 2px 10px;
-  border: 1px solid rgb(122 232 255 / 48%);
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgb(122 232 255 / 16%), rgb(5 12 22 / 94%));
-  box-shadow:
-    inset 0 1px 0 rgb(238 250 255 / 24%),
-    0 0 14px -4px rgb(122 232 255 / 36%);
-  color: #d6f9ff;
-}
-
-.wm-detail ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.wm-detail li {
-  border: 1px solid rgb(122 232 255 / 26%);
-  border-left: 2.5px solid var(--wm-kind-person);
-  border-radius: 16px;
-  padding: 10px 12px;
-  margin: 0;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  background:
-    linear-gradient(90deg, rgb(122 232 255 / 12%) 0%, rgb(10 22 36 / 86%) 56%, rgb(5 11 20 / 95%) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(244 252 255 / 16%),
-    0 10px 22px -12px rgb(0 0 0 / 78%);
-}
-
-.wm-detail li[data-kind="organization"] {
-  border-left-color: var(--wm-kind-organization);
-}
-
-.wm-detail li[data-kind="form"] {
-  border-left-color: var(--wm-kind-form);
-}
-
-.wm-detail li[data-kind="event"] {
-  border-left-color: var(--wm-kind-event);
-}
-
-.wm-detail li[data-kind="chapter"] {
-  border-left-color: var(--wm-kind-chapter);
-}
-
-.wm-detail li button {
-  border: 0;
-  background: none;
-  flex: 1;
-  text-align: left;
-  min-width: 0;
-  min-height: 44px;
-  padding: 2px 0;
-}
-
-.wm-detail li small {
-  display: block;
-  font-size: 12px;
-  color: var(--wm-muted);
-  margin-bottom: 4px;
-}
-
-.wm-detail li[data-kind="person"] small {
-  color: var(--wm-kind-person);
-}
-
-.wm-detail li[data-kind="organization"] small {
-  color: var(--wm-kind-organization);
-}
-
-.wm-detail li[data-kind="form"] small {
-  color: var(--wm-kind-form);
-}
-
-.wm-detail li[data-kind="event"] small {
-  color: var(--wm-kind-event);
-}
-
-.wm-detail li[data-kind="chapter"] small {
-  color: var(--wm-kind-chapter);
-}
-
-.wm-detail li span {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #eaf5fa;
-}
-
-.wm-detail li b {
-  font-weight: 400;
-  margin-left: 10px;
-  color: var(--wm-muted);
-}
-
-.wm-detail li > a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 52px;
-  min-height: 44px;
-  padding-inline: 11px;
-  border: 1px solid rgb(176 212 232 / 46%);
-  border-radius: 4px;
-  background:
-    linear-gradient(180deg, rgb(238 250 255 / 10%), transparent 56%),
-    rgb(6 15 26 / 88%);
-  box-shadow: inset 0 1px 0 rgb(238 250 255 / 18%);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: #eaf5fc;
-}
-
-/* Index rows echo the connection list, with the result shelf next to the query. */
-.wm-index {
-  margin-top: 38px;
-}
-
-.wm-index[data-filtered="true"] {
-  margin: 16px 0 26px;
-}
-
-.wm-index-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  min-height: 44px;
-  border-bottom: 1px solid var(--wm-gold);
-}
-
-.wm-index h2 {
-  font-size: 18px;
-  font-weight: 500;
-  margin: 0;
-}
-
-.wm-index-heading > span {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--wm-muted);
-}
-
-.wm-index-heading > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-inline-start: auto;
-  font-size: 12px;
-  color: var(--wm-accent);
-}
-
-.wm-index-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  column-gap: clamp(14px, 2vw, 32px);
-}
-
-.wm-index[data-filtered="true"] .wm-index-grid {
-  max-height: clamp(24rem, 52svh, 38rem);
-  overflow-y: auto;
-  padding: 6px 4px;
-  scrollbar-gutter: stable;
-}
-
-.wm-index-grid button {
-  position: relative;
-  display: grid;
-  align-content: center;
-  gap: 2px;
-  min-height: 60px;
-  min-width: 0;
-  padding: 9px 14px;
-  border: 0;
-  border-bottom: 1px solid var(--wm-seam);
-  border-left: 2.5px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  text-align: left;
-}
-
-.wm-index-grid small {
-  color: var(--wm-muted);
-  font-size: 12px;
-}
-
-.wm-index-grid span {
+  margin: 28px 0 0;
+  padding-bottom: 10px;
   font-size: 14px;
-  line-height: 1.55;
-  color: var(--wm-ink);
-  overflow-wrap: anywhere;
-}
-
-.wm-index-grid button[aria-pressed="true"] {
-  border-left-color: var(--wm-gold);
-  border-bottom-color: rgb(122 232 255 / 44%);
-  background:
-    linear-gradient(90deg, var(--wm-gold), var(--wm-accent) 48%, transparent 95%) 0 0 / 100% 1.5px
-      no-repeat,
-    radial-gradient(ellipse 80% 70% at 15% 50%, rgb(122 232 255 / 22%), transparent 70%),
-    linear-gradient(135deg, rgb(20 50 66 / 92%), rgb(10 26 38 / 95%));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 24%),
-    0 10px 24px -8px rgb(0 0 0 / 68%),
-    0 0 20px -6px rgb(122 232 255 / 32%);
-}
-
-.wm-page button:focus-visible,
-.wm-page a:focus-visible,
-.wm-page input:focus-visible {
-  outline: 2px solid #fff0b5;
-  outline-offset: 3px;
-}
-
-.wm-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  margin-top: 36px;
-  padding-top: 24px;
-  border-top: 1px solid var(--wm-seam);
-  color: var(--wm-muted);
-  font-size: 12px;
-  line-height: 1.85;
-}
-
-.wm-footer p {
-  margin: 0;
-}
-
-.wm-footer a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid rgb(122 232 255 / 28%);
-  background: rgb(8 18 30 / 76%);
-  color: #daf8ff;
-  white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .wm-filters button,
-  html:not([data-world-effects="economy"]) .wm-source,
-  html:not([data-world-effects="economy"]) .wm-back,
-  html:not([data-world-effects="economy"]) .wm-lab-link,
-  html:not([data-world-effects="economy"]) .wm-index-grid button,
-  html:not([data-world-effects="economy"]) .wm-detail li > a {
-    transition:
-      border-color 180ms ease,
-      background-color 180ms ease,
-      color 180ms ease,
-      box-shadow 180ms ease;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wm-page *,
-  .wm-page *::before,
-  .wm-page *::after {
-    transition: none !important;
-  }
-}
-
-/* A finger needs taller rows than a mouse: the fullest wing (22 events under
-   four titles) gets 28px a row here, and the page still scrolls past the graph. */
-@media (min-width: 1001px) and (pointer: coarse) {
-  .wm-workspace {
-    --wm-graph: clamp(830px, 84svh, 900px);
-  }
-}
-
-/* A canvas under 660px wears the dial, with its groups under it. */
-@media (max-width: 1000px) {
-  .wm-workspace {
-    --wm-graph: clamp(460px, 48svh, 560px);
-  }
-
-  .wm-detail {
-    max-height: calc(var(--wm-graph) + 220px);
-  }
-}
-
-@media (max-width: 900px) {
-  .wm-workspace {
-    grid-template-columns: minmax(0, 1fr) 276px;
-  }
-
-  .wm-detail {
-    padding: 22px 16px;
-  }
-
-  .wm-intro p {
-    font-size: 12px;
-  }
-}
-
-@media (max-width: 650px) {
-  .wm-page {
-    padding-top: 16px;
-  }
-
-  .wm-header {
-    padding-bottom: 14px;
-  }
-
-  .wm-back,
-  .wm-lab-link {
-    padding-inline: 10px;
-  }
-
-  .wm-intro {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 7px;
-    padding: 16px 0 14px;
-  }
-
-  .wm-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 12px;
-    font-size: clamp(25px, 7.2vw, 32px);
-    letter-spacing: 0.04em;
-  }
-
-  .wm-title > span {
-    margin: 0;
-    font-size: 12px;
-    letter-spacing: 0.075em;
-  }
-
-  .wm-tools {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 9px;
-    gap: 6px;
-  }
-
-  /* At 320px the content box is 268px, enough for six 44px targets. */
-  .wm-filters {
-    gap: 0;
-  }
-
-  .wm-filters button {
-    flex-direction: column;
-    gap: 3px;
-    padding: 4px 0;
-    letter-spacing: 0;
-    line-height: 1.3;
-  }
-
-  .wm-filters button[data-kind]::before {
-    display: none;
-  }
-
-  .wm-workspace {
-    --wm-graph: clamp(360px, 50svh, 460px);
-    display: block;
-  }
-
-  .wm-map-toolbar {
-    padding: 6px 10px;
-  }
-
-  .wm-detail {
-    max-height: none;
-    overflow: visible;
-    border-left: 0;
-    border-top: 1px solid var(--wm-seam);
-    padding: 20px 14px;
-  }
-
-  .wm-detail h2 {
-    font-size: 22px;
-  }
-
-  .wm-index-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wm-footer {
-    display: block;
-  }
-
-  .wm-footer > a {
-    margin-top: 14px;
-  }
-}
-
-@media (max-height: 500px) and (orientation: landscape) {
-  .wm-workspace {
-    --wm-graph: 310px;
-  }
-}
-
-@media (min-width: 651px) and (max-height: 500px) and (orientation: landscape) {
-  .wm-intro { padding-block: 12px; }
-  .wm-title { font-size: 26px; }
-  .wm-tools { padding: 8px 10px; gap: 5px 8px; }
-
-}
-
-/* At 320 the back pill, 変身ラボ and the menu ran 2.5px past one row: the
-   two actions dropped under the back pill (the menu onto the hairline) and
-   jumped there again when the menu mounted. Tighter gaps keep one row. */
-@media (max-width: 359px) {
-  .wm-header,
-  .wm-header-actions {
-    column-gap: 8px;
-  }
-}
-
-@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-  .wm-title {
-    filter: none;
-  }
-
-  .wm-tools,
-  .wm-detail,
-  .wm-view-controls,
-  .wm-map-toolbar {
-    background: #07101a;
-    box-shadow: none;
-  }
-
-  .wm-filters button {
-    border-color: #96bac9;
-    color: var(--wm-ink);
-  }
-
-  .wm-filters button[aria-pressed="true"] {
-    border-color: var(--wm-accent);
-    background: #143646;
-  }
-
-  .wm-detail,
-  .wm-workspace {
-    border-color: #96bac9;
-  }
-
-  .wm-page .wm-node.is-selected text.wm-node-label {
-    stroke-width: 6px;
-  }
-}
-
-@media (forced-colors: active) {
-  .wm-node-art { display: none; }
-
-  .wm-title,
-  .wm-title > span {
-    background: none;
-    color: CanvasText;
-    -webkit-text-fill-color: CanvasText;
-    filter: none;
-    text-shadow: none;
-  }
-
-  .wm-canvas::before,
-  .wm-canvas::after {
-    display: none;
-  }
-
-  .wm-edge {
-    stroke: Highlight;
-  }
-
-  .wm-header,
-  .wm-tools,
-  .wm-search-shell,
-  .wm-workspace,
-  .wm-source,
-  .wm-detail li,
-  .wm-detail li > a {
-    border-color: ButtonBorder;
-    background: Canvas;
-    box-shadow: none;
-  }
-
-  .wm-search input {
-    color: CanvasText;
-  }
-
-  .wm-filters button,
-  .wm-view-controls button,
-  .wm-detail li button {
-    border-color: ButtonBorder;
-    background: Canvas;
-    color: ButtonText;
-    box-shadow: none;
-  }
-
-  .wm-filters button[data-kind]::before {
-    background: ButtonText;
-  }
-
-  .wm-filters button[aria-pressed="true"],
-  .wm-page .wm-neighbor-groups > button[aria-pressed="true"],
-  .wm-index-grid button[aria-pressed="true"] {
-    background: Highlight;
-    color: HighlightText;
-    border-color: Highlight;
-    box-shadow: none;
-  }
-
-  /* Without this the text's own backplate hides HighlightText. */
-  .wm-neighbor-groups > button[aria-pressed="true"] {
-    forced-color-adjust: none;
-  }
-
-  .wm-filters button[aria-pressed="true"] .wm-filter-count {
-    background: Highlight;
-    color: HighlightText;
-    border-color: HighlightText;
-  }
-
-  .wm-filters button[aria-pressed="true"]::before {
-    background: HighlightText;
-    box-shadow: none;
-  }
-
-  .wm-view-controls,
-  .wm-detail {
-    border-color: ButtonBorder;
-    background: Canvas;
-    box-shadow: none;
-  }
-
-  .wm-source,
-  .wm-source[href*="/transformation-lab"] {
-    border: 1px solid LinkText;
-    color: LinkText;
-    background: Canvas;
-  }
-
-  .wm-index-grid button {
-    background: Canvas;
-    color: ButtonText;
-    border-color: ButtonBorder;
-    box-shadow: none;
-  }
-
-  .wm-node circle.wm-node-disc,
-  .wm-node-glyph .wm-node-plate {
-    stroke: ButtonBorder;
-    fill: Canvas;
-  }
-
-  .wm-node.is-selected circle.wm-node-disc {
-    stroke: Highlight;
-    fill: Highlight;
-    filter: none;
-  }
-
-  /* Over every state's own fill above, the chosen record's included. */
-  .wm-page.wm-page .wm-canvas.wm-canvas :is(.wm-node, .wm-group-title) text {
-    fill: CanvasText;
-    stroke: Canvas;
-    paint-order: stroke fill;
-  }
-
-  .wm-arc {
-    stroke: CanvasText;
-  }
-
-  .wm-page button:focus-visible,
-  .wm-page a:focus-visible,
-  .wm-page input:focus-visible {
-    outline: 2px solid Highlight;
-  }
-}
-
-@media print {
-  .wm-page {
-    background: #ffffff;
-    color: #000000;
-    min-height: auto;
-    padding: 16px;
-  }
-
-  .wm-header,
-  .wm-tools,
-  .wm-map-toolbar,
-  .wm-footer {
-    display: none !important;
-  }
-
-  .wm-intro {
-    padding: 12px 0;
-    color: #000000;
-  }
-
-  .wm-title,
-  .wm-title > span {
-    font-size: 24px;
-    background: none;
-    color: #000000;
-    -webkit-text-fill-color: #000000;
-    filter: none;
-    text-shadow: none;
-  }
-
-  .wm-intro p {
-    font-size: 12px;
-    color: #333333;
-  }
-
-  .wm-workspace {
-    border: 1px solid #999999;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    page-break-inside: avoid;
-    box-shadow: none;
-  }
-
-  .wm-canvas {
-    background: #ffffff;
-    min-height: 400px;
-  }
-
-  .wm-canvas::before,
-  .wm-canvas::after {
-    display: none !important;
-  }
-
-  .wm-page.wm-page .wm-canvas.wm-canvas svg text {
-    fill: #000000;
-    stroke: #ffffff;
-    paint-order: stroke fill;
-  }
-
-  .wm-canvas svg circle.wm-node-disc,
-  .wm-node-glyph .wm-node-plate {
-    fill: #f0f0f0;
-    stroke: #333333;
-    filter: none;
-  }
-
-  .wm-detail {
-    background: #fafafa;
-    border-left: 1px solid #999999;
-    color: #000000;
-    box-shadow: none;
-  }
-
-  .wm-detail h2 {
-    font-size: 18px;
-    color: #000000;
-  }
-
-  .wm-detail p,
-  .wm-detail span,
-  .wm-detail small,
-  .wm-detail h3 {
-    font-size: 12px;
-    color: #333333;
-  }
-
-  .wm-source {
-    border: 1px solid #666666;
-    color: #000000;
-    font-size: 12px;
-  }
-
-  .wm-index-grid button {
-    background: #ffffff;
-    border: 1px solid #cccccc;
-    color: #000000;
-  }
-
-  .wm-index-grid span,
-  .wm-index-grid small {
-    font-size: 12px;
-    color: #000000;
-  }
-}
-
-/* ---------- Brush-up (2026-11-26): the shelf grouped by kind ----------
-   Without a query the 121 records stand under five heads (人物 / 組織 /
-   形態 / 出来事 / 章) with their counts; the head stays in view while its
-   group scrolls. Each row keeps its kind word for assistive technology but
-   no longer repeats it on screen above every name. */
-.wm-index-group + .wm-index-group {
-  margin-top: 18px;
-}
-
-.wm-index-group-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  margin: 0;
-  padding: 8px 4px;
-  border-bottom: 1px solid rgb(240 207 134 / 26%);
-  background: rgb(5 10 18 / 94%);
-  color: #f1dfbb;
-  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
 }
 
-.wm-index-group-head > span {
-  min-width: 2.4em;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: rgb(240 207 134 / 14%);
-  color: #f6e6c6;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.wm-index-group[data-kind]:not([data-kind=""]) .wm-index-grid button {
-  min-height: 48px;
-}
-
-.wm-index-group[data-kind]:not([data-kind=""]) .wm-index-grid small {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-@media (forced-colors: active) {
-  .wm-index-group-head {
-    background: Canvas;
-    color: CanvasText;
-    border-color: CanvasText;
-  }
-
-  .wm-index-group-head > span {
-    background: Canvas;
-    color: CanvasText;
-    outline: 1px solid CanvasText;
-  }
-}
-
-@media print {
-  .wm-index-group-head {
-    position: static;
-    background: none;
-    color: #000000;
-  }
-}
-
-/* ==========================================================================
-   Wave-10 World Map Astrolabe Console & Detail Plate Polish (/world-map)
-   ========================================================================== */
-
-.wm-page :is(.wm-filter-count, .wm-index-group-head) {
+.wm-detail h3 > span {
+  color: var(--pk-muted);
+  font: 500 14px/1 "Oxanium", monospace;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-@media (forced-colors: none) {
-  .wm-page :is(.wm-tools, .wm-detail, .wm-index-group) {
-    box-shadow:
-      inset 0 1px 0 rgba(240, 207, 134, 0.24),
-      inset 0 -1px 0 rgba(122, 232, 255, 0.16),
-      0 16px 38px -16px rgba(2, 6, 16, 0.84);
-  }
-
-  .wm-page .wm-detail-jump:focus-visible,
-  .wm-page .wm-back:focus-visible,
-  .wm-page .wm-lab-link:focus-visible {
-    outline: 2px solid var(--ring-key, #7ae8ff);
-    outline-offset: 2px;
-  }
-}
-
-@media (forced-colors: active) {
-  .wm-page :is(.wm-tools, .wm-detail, .wm-index-group) {
-    forced-color-adjust: auto;
-    background: Canvas;
-    color: CanvasText;
-    border: 1px solid CanvasText;
-    box-shadow: none;
-  }
-}
-
-/* === Wave-11 Tactical Astrolabe Bezel, Active Filter Pill Luminescence & Telemetry Tactile Polish === */
-
-.wm-page
-  :is(
-    .wm-filter-count,
-    .wm-index-group-head,
-    .wm-index-group-head > span,
-    .wm-view-controls output,
-    .wm-detail h3 span,
-    .wm-index-heading > span
-  ) {
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-@media (forced-colors: none) {
-  .wm-page :is(.wm-tools, .wm-detail) {
-    box-shadow:
-      inset 0 1.5px 0 rgba(248, 254, 255, 0.36),
-      inset 0 -1.5px 0 rgba(240, 207, 134, 0.22),
-      inset 0 0 0 1px rgba(122, 232, 255, 0.16),
-      0 26px 56px -14px rgba(2, 6, 16, 0.92),
-      0 0 38px -12px rgba(122, 232, 255, 0.36);
-  }
-
-  .wm-page .wm-index-group {
-    padding: 12px 16px 14px;
-    border: 1px solid rgba(122, 232, 255, 0.28);
-    border-radius: 22px;
-    background:
-      linear-gradient(
-          90deg,
-          transparent 6%,
-          rgba(162, 219, 211, 0.72) 28%,
-          #ffffff 50%,
-          rgba(215, 186, 136, 0.74) 72%,
-          transparent 94%
-        )
-        0 0 / 100% 1.5px no-repeat,
-      linear-gradient(168deg, rgba(11, 23, 38, 0.94), rgba(4, 10, 18, 0.98));
-    box-shadow:
-      inset 0 1px 0 rgba(248, 254, 255, 0.26),
-      inset 0 -1px 0 rgba(240, 207, 134, 0.18),
-      0 20px 44px -16px rgba(2, 6, 16, 0.88);
-  }
-
-  .wm-page .wm-index-group-head {
-    border-bottom-color: rgba(240, 207, 134, 0.38);
-    background:
-      linear-gradient(90deg, rgba(240, 207, 134, 0.14), transparent 72%),
-      rgba(5, 11, 20, 0.96);
-  }
-
-  .wm-page :is(.wm-index-group-head > span, .wm-detail h3 span) {
-    border: 1px solid rgba(122, 232, 255, 0.44);
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 55%),
-      rgba(4, 11, 20, 0.9);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.24),
-      0 4px 10px -4px rgba(0, 0, 0, 0.72);
-  }
-
-  .wm-page .wm-filters button[aria-pressed="true"] {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 248, 228, 0.42),
-      inset 0 -1px 0 rgba(164, 226, 243, 0.22),
-      0 0 0 1px rgba(240, 207, 134, 0.28),
-      0 12px 24px -10px rgba(0, 0, 0, 0.88),
-      0 0 22px -6px rgba(240, 207, 134, 0.4);
-  }
-}
-
-.wm-page :is(button, a, input, .wm-detail):focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
-  box-shadow:
-    0 0 0 4px rgba(122, 232, 255, 0.68),
-    0 0 18px 2px rgba(215, 186, 136, 0.5);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"])
-    .wm-page
-    :is(
-      .wm-back,
-      .wm-lab-link,
-      .wm-search-clear,
-      .wm-filters button,
-      .wm-view-controls button,
-      .wm-source,
-      .wm-detail li,
-      .wm-detail li > a,
-      .wm-index-grid button,
-      .wm-footer a
-    ) {
-    transition:
-      scale 150ms cubic-bezier(0.22, 1, 0.36, 1),
-      translate 150ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  html:not([data-world-effects="economy"])
-    .wm-page
-    :is(
-      .wm-back,
-      .wm-lab-link,
-      .wm-search-clear,
-      .wm-filters button,
-      .wm-view-controls button:not([aria-disabled="true"]),
-      .wm-source,
-      .wm-detail li > a,
-      .wm-index-grid button,
-      .wm-footer a
-    ):active {
-    scale: 0.985;
-    translate: 0 1px;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"])
-    .wm-page
-    :is(
-      .wm-back,
-      .wm-lab-link,
-      .wm-filters button:not([aria-pressed="true"]),
-      .wm-view-controls button:not([aria-disabled="true"]),
-      .wm-source,
-      .wm-detail li,
-      .wm-detail li > a,
-      .wm-index-grid button:not([aria-pressed="true"]),
-      .wm-footer a
-    ):hover {
-    translate: 0 -1.5px;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .wm-page :is(.wm-tools, .wm-detail, .wm-index-group, .wm-index-group-head) {
-    background: #07101a;
-    box-shadow: none;
-    border-color: #96bac9;
-  }
-}
-
-@media (forced-colors: active) {
-  .wm-page :is(.wm-filter-count, .wm-index-group-head > span, .wm-detail h3 span) {
-    background: Canvas;
-    color: CanvasText;
-    border: 1px solid CanvasText;
-    box-shadow: none;
-  }
-
-  .wm-page :is(button, a, input, .wm-detail):focus-visible {
-    outline: 2px solid Highlight;
-    box-shadow: none;
-  }
-}
-/* ==========================================================================
-   Wave-13: World Map Tactical Hologram & Sector Index Illumination
-   ========================================================================== */
-
-.wm-page .wm-header {
-  border-color: rgba(84, 224, 255, 0.4);
-  box-shadow:
-    inset 0 1px 0 rgba(214, 248, 255, 0.34),
-    inset 0 -1px 0 rgba(58, 230, 190, 0.24),
-    0 16px 36px -14px rgba(2, 6, 16, 0.88);
-}
-
-.wm-page .wm-map-toolbar {
-  border-color: rgb(198 222 240 / 18%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 12%),
-    0 12px 28px -16px rgb(2 6 16 / 84%);
-}
-
-.wm-page .wm-index-group {
-  border-color: rgba(84, 214, 248, 0.34);
-  box-shadow:
-    inset 3px 0 0 rgba(68, 228, 255, 0.78),
-    inset 0 1px 0 rgba(220, 248, 255, 0.26),
-    0 14px 32px -14px rgba(2, 6, 16, 0.86);
-}
-
-.wm-page .wm-index-group:focus-within {
-  border-color: rgba(132, 242, 255, 0.88);
-  box-shadow:
-    inset 4px 0 0 rgba(255, 196, 92, 0.72),
-    inset 0 1px 0 rgba(242, 253, 255, 0.44),
-    0 18px 36px -12px rgba(2, 8, 20, 0.92),
-    0 0 26px -6px rgba(68, 228, 255, 0.38);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wm-page .wm-index-group:hover {
-    border-color: rgba(132, 242, 255, 0.88);
-    box-shadow:
-      inset 4px 0 0 rgba(255, 196, 92, 0.72),
-      inset 0 1px 0 rgba(242, 253, 255, 0.44),
-      0 18px 36px -12px rgba(2, 8, 20, 0.92),
-      0 0 26px -6px rgba(68, 228, 255, 0.38);
-  }
-}
-
-.wm-page .wm-detail {
-  border-color: rgba(68, 228, 255, 0.52);
-  box-shadow:
-    inset 0 2px 0 rgba(120, 238, 255, 0.76),
-    inset 0 0 22px rgba(68, 228, 255, 0.12),
-    0 18px 38px -14px rgba(2, 6, 16, 0.9),
-    0 0 28px -8px rgba(68, 228, 255, 0.34);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .wm-page :is(.wm-search-shell, .wm-index-group, .wm-detail) {
-    transition:
-      translate 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 200ms ease,
-      box-shadow 220ms ease;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"]) .wm-page .wm-index-group:hover {
-    translate: 0 -2px;
-  }
-}
-
-@media (forced-colors: active) {
-  .wm-page :is(.wm-header, .wm-map-toolbar, .wm-index-group, .wm-detail) {
-    box-shadow: none;
-    border-color: ButtonBorder;
-  }
-}
-
-/* P5 (2026-12-03): the map index as glass cards. Each kind is one card on
-   the reading surface with its count, a head lit by the filter chips' dot,
-   rows that glow from inside instead of underlines, small portraits for
-   people and forms (the art the index pages already publish) and the
-   graph's own glyph for the other kinds. Events run by work. */
-.wm-page .wm-index {
-  --wm-glass: linear-gradient(162deg, rgb(26 48 66 / 72%), rgb(9 19 31 / 88%) 46%, rgb(5 11 20 / 94%));
-  --wm-sheen: linear-gradient(100deg, transparent 18%, rgb(214 246 255 / 7%) 34%, transparent 52%);
-}
-
-.wm-page .wm-index-heading h2 {
-  font-size: clamp(20px, 1.6vw, 24px);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  font-feature-settings: "palt", "kern";
-  line-break: strict;
-  text-wrap: balance;
-}
-
-.wm-page .wm-index-heading {
-  border-bottom: 0;
-  background: linear-gradient(90deg, var(--wm-gold), rgb(122 232 255 / 55%) 40%, transparent 82%) 0 100% / 100% 1px no-repeat;
-  padding-bottom: 6px;
-}
-
-.wm-page .wm-index-group,
-.wm-page .wm-index-group:focus-within {
-  --wm-row-kind: var(--wm-kind-person);
-  position: relative;
-  border: 1px solid rgb(198 222 240 / 20%);
-  border-radius: 24px;
-  padding: 0 clamp(12px, 1.5vw, 20px) clamp(14px, 1.6vw, 20px);
-  background:
-    linear-gradient(
-        90deg,
-        transparent 8%,
-        color-mix(in srgb, var(--wm-row-kind) 56%, transparent) 30%,
-        rgb(240 207 134 / 46%) 68%,
-        transparent 94%
-      )
-      0 0 / 100% 1px no-repeat,
-    linear-gradient(164deg, #101c2d 0%, #08101c 56%, #050a13 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 16%),
-    inset 0 -1px 0 rgb(240 207 134 / 10%),
-    0 20px 44px -24px rgb(2 6 16 / 90%);
-}
-
-.wm-page .wm-index-group:focus-within {
-  border-color: rgb(240 207 134 / 42%);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wm-page .wm-index-group:hover {
-    border-color: rgb(240 207 134 / 36%);
-    background:
-      linear-gradient(
-          90deg,
-          transparent 8%,
-          color-mix(in srgb, var(--wm-row-kind) 62%, transparent) 30%,
-          rgb(240 207 134 / 54%) 68%,
-          transparent 94%
-        )
-        0 0 / 100% 1px no-repeat,
-      linear-gradient(164deg, #111f32 0%, #09111e 56%, #050a13 100%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 248 228 / 20%),
-      0 22px 46px -22px rgb(2 6 16 / 92%);
-  }
-}
-
-.wm-page .wm-index-group + .wm-index-group {
-  margin-top: 22px;
-}
-
-.wm-page .wm-index-group[data-kind="organization"] { --wm-row-kind: var(--wm-kind-organization); }
-.wm-page .wm-index-group[data-kind="form"] { --wm-row-kind: var(--wm-kind-form); }
-.wm-page .wm-index-group[data-kind="event"] { --wm-row-kind: var(--wm-kind-event); }
-.wm-page .wm-index-group[data-kind="chapter"] { --wm-row-kind: var(--wm-kind-chapter); }
-
-.wm-page .wm-index-group-head {
-  top: 0;
-  gap: 12px;
-  min-height: 56px;
-  margin: 0 calc(-1 * clamp(10px, 1.4vw, 18px)) 8px;
-  padding: 12px clamp(14px, 1.6vw, 22px);
-  border-bottom: 0;
-  border-radius: 23px 23px 0 0;
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--wm-row-kind) 70%, transparent), transparent 62%) 0 100% / 100% 1px no-repeat,
-    radial-gradient(ellipse 46% 120% at 0% 0%, color-mix(in srgb, var(--wm-row-kind) 16%, transparent), transparent 70%),
-    rgb(9 20 32 / 96%);
-  color: #f3f8fa;
-  font-size: 13px;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  font-feature-settings: "palt", "kern";
-}
-
-.wm-page .wm-index-group-head::before {
-  content: "";
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--wm-row-kind);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wm-row-kind) 18%, transparent), 0 0 14px var(--wm-row-kind);
-}
-
-.wm-page .wm-index-group-head > span {
-  min-width: 2.6em;
-  padding: 3px 10px;
-  border: 1px solid color-mix(in srgb, var(--wm-row-kind) 42%, transparent);
-  background: color-mix(in srgb, var(--wm-row-kind) 12%, rgb(6 14 24 / 80%));
-  color: #f4fbff;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.wm-page .wm-index-grid {
-  row-gap: 8px;
-  column-gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
-}
-
-.wm-page .wm-index-grid > button {
-  grid-template-columns: 38px minmax(0, 1fr);
-  grid-template-areas: "sigil kind" "sigil name";
-  align-items: center;
-  column-gap: 12px;
-  row-gap: 0;
-  min-height: 60px;
-  padding: 10px 14px 10px 10px;
-  border: 0;
-  border-radius: 16px;
-  background:
-    linear-gradient(160deg, rgb(18 32 48 / 76%), rgb(8 16 26 / 90%));
-  box-shadow:
-    inset 0 0 0 1px rgb(198 222 240 / 13%),
-    inset 0 1px 0 rgb(255 248 228 / 9%),
-    0 10px 22px -16px rgb(0 0 0 / 78%);
-}
-
-.wm-page .wm-index-group[data-kind]:not([data-kind=""]) .wm-index-grid > button {
-  grid-template-areas: "sigil name";
-  min-height: 50px;
-  padding-block: 6px;
-}
-
-.wm-page .wm-index-grid > button > small {
-  grid-area: kind;
-  align-self: end;
-}
-
-.wm-page .wm-index-grid > button > span {
-  grid-area: name;
-  font-size: 14px;
-  line-height: 1.5;
-  font-feature-settings: "palt", "kern";
-  letter-spacing: 0.02em;
-  line-break: strict;
-}
-
-.wm-page .wm-index-grid > button > .wm-index-sigil {
-  grid-area: sigil;
-}
-
-.wm-index-sigil {
-  --sigil: var(--wm-kind-person);
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--sigil) 26%, transparent), transparent 70%),
-    rgb(6 14 24 / 92%);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--sigil) 55%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 30%),
-    0 0 12px -4px var(--sigil);
-}
-
-.wm-index-sigil[data-kind="organization"] { --sigil: var(--wm-kind-organization); }
-.wm-index-sigil[data-kind="form"] { --sigil: var(--wm-kind-form); }
-.wm-index-sigil[data-kind="event"] { --sigil: var(--wm-kind-event); }
-.wm-index-sigil[data-kind="chapter"] { --sigil: var(--wm-kind-chapter); }
-
-.wm-index-sigil > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 14%;
-  border-radius: 50%;
-}
-
-.wm-index-sigil::after {
-  content: "";
-  width: 10px;
-  height: 10px;
-  background: var(--sigil);
-  opacity: 0.92;
-}
-
-.wm-index-sigil:has(> img)::after {
-  position: absolute;
-  inset: 0;
-  width: auto;
-  height: auto;
-  border-radius: 50%;
-  background: none;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sigil) 60%, transparent), inset 0 -10px 14px -8px rgb(3 8 14 / 70%);
-}
-
-.wm-index-sigil[data-kind="person"]::after { border-radius: 50%; width: 8px; height: 8px; }
-.wm-index-sigil[data-kind="organization"]::after { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); width: 13px; height: 12px; }
-.wm-index-sigil[data-kind="form"]::after { rotate: 45deg; width: 9px; height: 9px; border-radius: 1px; }
-.wm-index-sigil[data-kind="chapter"]::after { width: 9px; height: 11px; border-radius: 2px; }
-.wm-index-sigil[data-kind="event"]::after {
-  width: 12px;
-  height: 12px;
-  background:
-    linear-gradient(var(--sigil), var(--sigil)) 50% 50% / 1.5px 100% no-repeat,
-    linear-gradient(var(--sigil), var(--sigil)) 50% 50% / 100% 1.5px no-repeat;
-}
-
-.wm-unseen {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* Events (2026-12-17): each work is one run of number keys under its own
-   picture and name, as many works to a line as fit. */
-.wm-page .wm-index-group[data-kind="event"] {
+/* Connections stand in the graph's groups (2026-12-17), as ruled rows. What
+   holds for a whole group is said once over it; an event is its number beside
+   its source. */
+.wm-links {
   display: flex;
   flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 18px 32px;
+  gap: 0 28px;
+  padding: 14px 0 18px;
+  border-top: 1px solid var(--pk-hair);
 }
 
-.wm-page .wm-index-group[data-kind="event"] > .wm-index-group-head {
+.wm-links-relation {
+  display: flex;
   flex: 1 1 100%;
-  margin-bottom: -6px;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: var(--pk-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
-.wm-index-work {
+.wm-links-relation::before,
+.wm-eyebrow::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wm-kind);
+}
+
+:is(.wm-links, .wm-detail):is([data-kind="organization"], [data-kind="form"], [data-kind="chapter"]) > .wm-links-relation::before,
+.wm-eyebrow:is([data-kind="organization"], [data-kind="form"], [data-kind="chapter"])::before {
+  border-radius: 1px;
+}
+
+.wm-links[data-kind="form"] > .wm-links-relation::before,
+.wm-eyebrow[data-kind="form"]::before {
+  rotate: 45deg;
+}
+
+.wm-link-group {
+  flex: 1 1 100%;
   min-width: 0;
 }
 
-/* Filtered over the graph, the works scroll together in one shelf. */
-.wm-page > .wm-index[data-filtered="true"] .wm-index-group[data-kind="event"] {
-  max-height: clamp(28rem, 60svh, 44rem);
-  overflow-y: auto;
+.wm-link-group > h5 {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
 }
 
-.wm-page .wm-index[data-filtered="true"] .wm-index-group[data-kind="event"] .wm-index-grid {
-  max-height: none;
+.wm-detail ul {
+  display: grid;
+  margin: 0;
   padding: 0;
-  overflow: visible;
+  list-style: none;
 }
 
-.wm-index-work-head {
+.wm-detail li {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 6px;
-  color: #f3f8fa;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0.04em;
-  font-feature-settings: "palt", "kern";
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
 }
 
-.wm-index-work-head > .wm-index-sigil {
-  flex: none;
-  width: 32px;
-  height: 32px;
+.wm-links:not([data-scenes]) li + li {
+  border-top: 1px solid rgb(243 248 255 / 8%);
 }
 
-.wm-page .wm-index-work-head + .wm-index-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.wm-page .wm-index-group[data-kind]:not([data-kind=""]) .wm-index-grid > button[data-scene] {
-  display: grid;
-  grid-template-areas: none;
-  grid-template-columns: 1fr;
-  justify-items: center;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: 8px;
-}
-
-/* The era keys' flat face and hairline. */
-.wm-page .wm-index-grid > button[data-scene]:not([aria-pressed="true"]) {
-  background: #0e1925;
-  box-shadow: inset 0 0 0 1px rgb(166 196 212 / 20%);
-}
-
-.wm-page .wm-index-grid > button[data-scene] > span {
-  grid-area: auto;
-  font-family: "Oxanium", monospace;
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #cfe5ff;
-}
-
-@media (max-width: 650px) {
-  .wm-page .wm-index-group,
-  .wm-page .wm-index-group:focus-within {
-    padding-inline: 8px;
-  }
-
-  .wm-page .wm-index-group-head {
-    min-height: 46px;
-    margin-inline: -6px;
-    padding: 7px 14px;
-  }
-
-  .wm-page .wm-index-group + .wm-index-group {
-    margin-top: 14px;
-  }
-
-  .wm-index-work-head > .wm-index-sigil {
-    width: 28px;
-    height: 28px;
-  }
-
-  .wm-page .wm-index-work-head + .wm-index-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, 44px);
-    justify-content: space-between;
-    gap: 4px;
-  }
-
-  .wm-page .wm-index-work:not(:has(button:nth-child(4))) > .wm-index-grid {
-    grid-template-columns: repeat(3, 44px);
-    justify-content: start;
-  }
-
-  /* Names fill each line like bricks: whole names, no empty cells. Forms, all
-     long, stand two to a line. */
-  .wm-page .wm-index-group:not([data-kind=""], [data-kind="event"]) .wm-index-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .wm-page .wm-index-group:not([data-kind=""], [data-kind="event"]) .wm-index-grid::after {
-    content: "";
-    flex: 1000 0 0;
-  }
-
-  .wm-page .wm-index-group[data-kind]:not([data-kind=""], [data-kind="event"]) .wm-index-grid > button {
-    flex: 1 1 auto;
-    max-width: 100%;
-    grid-template-columns: 28px minmax(0, auto);
-    justify-content: start;
-    column-gap: 6px;
-    min-height: 44px;
-    padding: 4px 11px 4px 7px;
-    border-radius: 8px;
-  }
-
-  .wm-page .wm-index-group:not([data-kind=""]) .wm-index-grid > button:not([data-scene]) > span {
-    font-size: 13.5px;
-    letter-spacing: 0;
-  }
-
-  .wm-page .wm-index-group:not([data-kind=""]) .wm-index-grid > button > .wm-index-sigil {
-    width: 28px;
-    height: 28px;
-  }
-
-  .wm-page .wm-index-group[data-kind]:not([data-kind="event"])[data-kind="form"] .wm-index-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .wm-page .wm-index-group[data-kind]:not([data-kind="event"])[data-kind="form"] .wm-index-grid::after {
-    content: none;
-  }
-
-  .wm-page .wm-index-group[data-kind]:not([data-kind=""])[data-kind="form"] .wm-index-grid > button {
-    padding-right: 6px;
-  }
-
-  .wm-page .wm-index-group[data-kind]:not([data-kind=""])[data-kind="form"] .wm-index-grid > button > span {
-    font-size: 13px;
-    line-height: 1.3;
-    word-break: keep-all;
-  }
-
-  .wm-page .wm-index-group[data-kind="event"] {
-    gap: 12px 16px;
-  }
-
-  .wm-page .wm-index-group[data-kind="event"] > .wm-index-work {
-    flex: 1 1 auto;
-  }
-
-  /* A work of a line's length or more takes the whole line. */
-  .wm-page .wm-index-group[data-kind="event"] > .wm-index-work:has(button:nth-child(4)) {
-    flex-basis: 100%;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wm-page .wm-index-grid > button:not([aria-pressed="true"]):hover {
-    background:
-      radial-gradient(ellipse 70% 120% at 0% 50%, color-mix(in srgb, var(--wm-row-kind) 18%, transparent), transparent 72%),
-      rgb(255 255 255 / 4%);
-    box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--wm-row-kind) 42%, transparent),
-      inset 0 0 22px -6px color-mix(in srgb, var(--wm-row-kind) 40%, transparent);
-  }
-}
-
-.wm-page .wm-index-grid > button:active {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--wm-row-kind) 60%, transparent),
-    inset 0 0 26px -4px color-mix(in srgb, var(--wm-row-kind) 52%, transparent);
-}
-
-.wm-page .wm-index-grid > button[aria-pressed="true"] {
+.wm-detail li > button {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 0;
   border: 0;
-  background:
-    radial-gradient(ellipse 80% 130% at 0% 50%, rgb(240 207 134 / 22%), transparent 70%),
-    linear-gradient(135deg, rgb(24 52 68 / 94%), rgb(10 26 38 / 96%));
-  box-shadow:
-    inset 0 0 0 1px rgb(240 207 134 / 62%),
-    inset 0 0 24px -6px rgb(240 207 134 / 42%),
-    0 10px 24px -12px rgb(0 0 0 / 70%);
+  background: none;
+  text-align: start;
 }
 
-/* Connections: each card's left accent takes its kind of link. */
-.wm-page .wm-detail li {
-  --wm-link: var(--wm-kind-person);
-  border: 1px solid rgb(160 222 240 / 16%);
-  border-radius: 18px;
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--wm-link) 16%, transparent), transparent 46%),
-    linear-gradient(160deg, rgb(20 40 56 / 82%), rgb(6 13 22 / 94%));
-  box-shadow:
-    inset 3px 0 0 var(--wm-link),
-    inset 0 1px 0 rgb(240 252 255 / 14%),
-    0 12px 26px -16px rgb(0 0 0 / 82%);
-}
-
-.wm-page .wm-detail li[data-link="form"] { --wm-link: var(--wm-kind-form); }
-.wm-page .wm-detail li[data-link="belong"] { --wm-link: var(--wm-kind-organization); }
-.wm-page .wm-detail li[data-link="rikuei"] { --wm-link: #ffb36b; }
-.wm-page .wm-detail li[data-link="appear"] { --wm-link: var(--wm-kind-event); }
-.wm-page .wm-detail li[data-link="record"] { --wm-link: #6fe3c8; }
-
-.wm-page .wm-detail li small {
-  color: color-mix(in srgb, var(--wm-link) 78%, #ffffff);
-  font-feature-settings: "palt", "kern";
-  letter-spacing: 0.04em;
-}
-
-.wm-page .wm-detail li span {
-  font-size: 14px;
-  font-feature-settings: "palt", "kern";
-}
-
-@media (forced-colors: active) {
-  .wm-page .wm-index-group,
-  .wm-page .wm-index-grid > button,
-  .wm-page .wm-detail li {
-    border: 1px solid ButtonBorder;
-    box-shadow: none;
-  }
-
-  .wm-index-sigil,
-  .wm-page .wm-index-group-head::before {
-    forced-color-adjust: none;
-  }
+.wm-page .wm-detail li > button {
+  container-type: inline-size;
 }
 
 .wm-page .wm-detail li > button {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-columns: 36px minmax(0, 1fr);
   grid-template-areas: "sigil kind" "sigil name";
   column-gap: 12px;
   align-items: center;
 }
 
+.wm-page .wm-detail li > button:has(> small.wm-unseen) {
+  grid-template-areas: "sigil name";
+}
+
 .wm-page .wm-detail li > button > .wm-index-sigil {
   grid-area: sigil;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
 }
 
 .wm-page .wm-detail li > button > small {
   grid-area: kind;
+  color: var(--pk-muted);
+  font-size: 12px;
 }
 
 .wm-page .wm-detail li > button > span {
   grid-area: name;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+  line-height: 1.5;
+  font-feature-settings: "palt", "kern";
+}
+
+.wm-page .wm-detail li > button > span > span {
+  min-width: 0;
+}
+
+.wm-page .wm-detail li > button > span > b {
+  margin-left: 10px;
+  color: var(--pk-muted);
+  font-weight: 400;
 }
 
 /* Long names in the narrow detail column ran under 出典 (イリュージョン
    クルムサーガ by 80px at 820, 57px at 1180): a name breaks between its
    protected words, as WebKit already breaks it, and where one word and the
    arrow still do not fit side by side the arrow takes the next line. */
-.wm-page .wm-detail li > button {
-  container-type: inline-size;
-}
-
 .wm-page .wm-detail li > button > span {
   word-break: normal;
 }
@@ -2880,91 +998,35 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 }
 
-/* Connections stand in the graph's groups (2026-12-17). What holds for a whole
-   group is said once over it; an event is its number beside its source. */
-.wm-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-}
-
-.wm-links + .wm-links {
-  margin-top: 20px;
-}
-
-.wm-links-relation {
-  flex: 1 1 100%;
-  margin: 0;
-  color: color-mix(in srgb, var(--wm-link, var(--wm-kind-person)) 78%, #ffffff);
+.wm-detail li > a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 52px;
+  min-height: 44px;
+  color: var(--pk-muted);
   font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
-.wm-links[data-link="form"] { --wm-link: var(--wm-kind-form); }
-.wm-links[data-link="belong"] { --wm-link: var(--wm-kind-organization); }
-.wm-links[data-link="rikuei"] { --wm-link: #ffb36b; }
-.wm-links[data-link="appear"] { --wm-link: var(--wm-kind-event); }
-.wm-links[data-link="record"] { --wm-link: #6fe3c8; }
-.wm-links[data-link="bridge"] { --wm-link: #ffd48a; }
-
-.wm-link-group {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-
+/* An event: its number, then its source. Short runs share a line. */
 .wm-links[data-scenes] > .wm-link-group {
   flex: 0 1 auto;
 }
 
-.wm-link-group > h5 {
-  margin: 0 0 6px;
-  color: #f7fbff;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0.03em;
-}
-
-.wm-page .wm-detail li {
-  padding: 5px 8px 5px 12px;
-}
-
-.wm-page .wm-detail li > button > span > span {
-  display: inline;
-  min-width: 0;
-  font-size: inherit;
-  letter-spacing: inherit;
-  line-height: inherit;
-}
-
-.wm-page .wm-detail li > button > small.wm-unseen {
-  position: absolute;
-  margin: 0;
-}
-
-.wm-page .wm-detail li > button:has(> small.wm-unseen) {
-  grid-template-areas: "sigil name";
-}
-
-/* An event: its number, then its source. */
-.wm-page .wm-links[data-scenes] ul {
+.wm-links[data-scenes] ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
 }
 
-.wm-page .wm-links[data-scenes] li {
+.wm-links[data-scenes] li {
+  flex: 0 0 96px;
   gap: 0;
-  padding: 0;
-  border-radius: 999px;
 }
 
 .wm-page .wm-links[data-scenes] li > button {
-  grid-template-areas: none;
-  grid-template-columns: auto;
-  place-content: center;
+  display: block;
   flex: none;
   width: 44px;
   min-height: 44px;
@@ -2972,8 +1034,8 @@ html body .wm-page .wm-node[data-press][data-press] {
 }
 
 .wm-page .wm-links[data-scenes] li > button > span {
-  grid-area: auto;
-  font: 700 14px/1 "Oxanium", monospace;
+  display: block;
+  font: 600 16px/1 "Oxanium", monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2981,521 +1043,359 @@ html body .wm-page .wm-node[data-press][data-press] {
   display: none;
 }
 
-.wm-page .wm-links[data-scenes] li > a {
-  min-width: 0;
-  padding-inline: 10px;
+.wm-links[data-scenes] li > a {
+  justify-content: flex-start;
+  min-width: 44px;
 }
 
-/* In the narrow detail column a name and its arrow keep to one line. */
-@media (min-width: 651px) and (max-width: 1100px) {
-  .wm-page .wm-links:not([data-scenes]) li {
-    gap: 4px;
-    padding-inline: 10px 5px;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li > button {
-    grid-template-columns: 28px minmax(0, 1fr);
-    column-gap: 7px;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li > button > .wm-index-sigil {
-    width: 28px;
-    height: 28px;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li > button > span {
-    font-size: 13px;
-    letter-spacing: 0;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li > button > span > b {
-    padding-left: 4px;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li > a {
-    min-width: 0;
-    padding-inline: 8px;
-  }
-}
-
-/* A phone: two names to a line, broken only at their own seams. */
-@media (max-width: 650px) {
-  .wm-page .wm-detail {
-    padding-inline: 10px;
-  }
-
-  .wm-page .wm-links {
-    gap: 8px 10px;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) ul {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 163px), 1fr));
-    gap: 6px;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li {
-    gap: 1px;
-    min-height: 46px;
-    padding: 0 0 0 7px;
-    border-radius: 23px;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li > button {
-    grid-template-columns: 26px minmax(0, 1fr);
-    column-gap: 5px;
-    padding-block: 4px;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li > button > .wm-index-sigil {
-    width: 26px;
-    height: 26px;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li > button > span {
-    font-size: 12.5px;
-    line-height: 1.3;
-    letter-spacing: 0;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li > button b {
-    display: none;
-  }
-
-  .wm-page .wm-links:not([data-scenes]) li > a {
-    flex: none;
-    width: 44px;
-    min-width: 44px;
-    padding: 0;
-    line-height: 1.2;
-    text-align: center;
-    white-space: normal;
-  }
-}
-
-@media (max-width: 359px) {
-  .wm-page .wm-index-group[data-kind]:not([data-kind=""])[data-kind="form"] .wm-index-grid > button {
-    grid-template-columns: 20px minmax(0, 1fr);
-    column-gap: 4px;
-    padding-left: 5px;
-  }
-
-  .wm-page .wm-index-group:not([data-kind=""])[data-kind="form"] .wm-index-grid > button > .wm-index-sigil {
-    width: 20px;
-    height: 20px;
-  }
-
-  .wm-page .wm-index-group[data-kind]:not([data-kind=""])[data-kind="form"] .wm-index-grid > button > span {
-    font-size: 12px;
-  }
-}
-
-/* ==========================================================================
-   Wave-18: Astra Obsidian Monograph — World Map Safe SVG Optics & Guards
-   - Preserves SVG <g class="wm-node" transform="translate(x y)"> coordinates:
-     never sets transform shorthand on .wm-node; scales inner disc/glyph around (0, 0)
-   - Hover motion strictly gated on reduced-motion + non-economy + fine pointer
-   - Opaque fallbacks for economy, prefers-reduced-transparency, and high contrast
-   ========================================================================== */
-
-@media (forced-colors: none) {
-  .wm-page .wm-tools {
-    border-color: rgb(198 222 240 / 0.22);
-    background-color: #070e18;
-    background-image:
-      linear-gradient(
-          90deg,
-          transparent 6%,
-          rgb(240 207 134 / 0.62) 26%,
-          rgb(255 248 228 / 0.72) 50%,
-          rgb(164 226 243 / 0.5) 76%,
-          transparent 94%
-        ),
-      radial-gradient(ellipse 68% 72% at 14% 0%, rgb(240 207 134 / 0.09), transparent 64%),
-      radial-gradient(ellipse 64% 70% at 88% 100%, rgb(164 226 243 / 0.08), transparent 64%),
-      linear-gradient(168deg, #101c2d 0%, #08111e 62%, #050a13 100%);
-    background-size: 100% 1.5px, auto, auto, auto;
-    background-position: 0 0, 0 0, 0 0, 0 0;
-    background-repeat: no-repeat;
-    box-shadow:
-      inset 0 1px 0 rgb(255 248 228 / 0.16),
-      inset 0 -1px 0 rgb(240 207 134 / 0.12),
-      0 20px 44px -20px rgb(2 6 18 / 0.88);
-  }
-
-  .wm-page .wm-detail {
-    position: relative;
-    border-color: rgb(198 222 240 / 0.2);
-    background-color: #060c16;
-    background-image:
-      linear-gradient(
-          90deg,
-          transparent 8%,
-          rgb(240 207 134 / 0.56) 34%,
-          rgb(255 248 228 / 0.68) 50%,
-          rgb(164 226 243 / 0.48) 78%,
-          transparent 94%
-        ),
-      radial-gradient(ellipse 84% 38% at 50% 0%, rgb(164 226 243 / 0.09), transparent 68%),
-      linear-gradient(166deg, #0f1b2b 0%, #070e19 58%, #040911 100%);
-    background-size: 100% 1px, auto, auto;
-    background-position: 0 0, 0 0, 0 0;
-    background-repeat: no-repeat;
-    box-shadow:
-      inset 1px 0 0 rgb(255 248 228 / 0.12),
-      0 18px 40px -18px rgb(2 6 18 / 0.88);
-  }
-
-  .wm-page .wm-detail li {
-    border-color: rgb(198 222 240 / 0.18);
-    background-color: #070e18;
-    background-image:
-      linear-gradient(90deg, color-mix(in srgb, var(--wm-link) 14%, transparent), transparent 46%),
-      linear-gradient(164deg, #111e30 0%, #08101c 92%);
-    box-shadow:
-      inset 3px 0 0 var(--wm-link),
-      inset 0 1px 0 rgb(255 248 228 / 0.14),
-      0 12px 26px -16px rgb(2 6 18 / 0.84);
-  }
-
-  .wm-page .wm-detail li > button {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  .wm-page .wm-detail li > a {
-    border-color: rgb(240 207 134 / 36%);
-    background:
-      linear-gradient(180deg, rgb(255 248 228 / 8%), transparent 56%),
-      linear-gradient(160deg, #132234, #08121f);
-    color: #f3e2bc;
-    font-weight: 600;
-  }
-}
-
-.wm-page .wm-node :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
-  transform-origin: 0 0;
-}
-
-.wm-page :is(button, a, input, .wm-detail):focus-visible {
-  outline: 2px solid #fff0b5;
-  outline-offset: 2px;
-  box-shadow:
-    0 0 0 4px rgb(122 232 255 / 0.26),
-    0 8px 20px -8px rgb(2 6 18 / 0.82);
-}
-
-.wm-page .wm-detail:focus-visible {
-  outline-offset: -3px;
-}
-
-.wm-page .wm-node:focus-visible {
-  outline: none;
-}
-
-.wm-page .wm-node:focus-visible circle.wm-node-disc {
-  fill: currentColor;
-  stroke: #fff0b5;
-  stroke-width: 3.5;
-  filter: drop-shadow(0 0 10px rgb(255 240 181 / 0.55));
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) .wm-page .wm-detail li {
-    transition:
-      translate 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 180ms ease,
-      box-shadow 220ms ease;
-  }
-
-  html:not([data-world-effects="economy"])
-    .wm-page
-    .wm-node
-    :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
-    transition: scale 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-
-@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  .wm-page .wm-detail li:hover {
-    border-color: rgb(240 207 134 / 0.54);
-    box-shadow:
-      inset 3px 0 0 var(--wm-link),
-      inset 0 1px 0 rgb(255 248 228 / 0.24),
-      0 14px 28px -14px rgb(2 6 18 / 0.88);
-  }
-
-  .wm-page .wm-node:hover circle.wm-node-disc {
-    stroke: #fff0b5;
-    stroke-width: 3;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"]) .wm-page .wm-detail li:hover {
-    translate: 0 -1px;
-  }
-
-  html:not([data-world-effects="economy"])
-    .wm-page
-    .wm-node:hover
-    :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
-    scale: 1.08;
-  }
-}
-
-html[data-world-effects="economy"]
-  .wm-page
-  :is(
-    .wm-tools,
-    .wm-display-mode,
-    .wm-chrono-presets,
-    .wm-detail,
-    .wm-map-toolbar,
-    .wm-view-controls,
-    .wm-index-group,
-    .wm-index-group-head,
-    .wm-detail li,
-    .wm-timeline-era,
-    .wm-timeline-front,
-    .wm-timeline-node
-  ) {
-  background-color: #07101a;
-  background-image: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: none;
-}
-
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .wm-page
-    :is(
-      .wm-tools,
-      .wm-display-mode,
-      .wm-chrono-presets,
-      .wm-detail,
-      .wm-map-toolbar,
-      .wm-view-controls,
-      .wm-index-group,
-      .wm-index-group-head,
-      .wm-detail li,
-      .wm-timeline-era,
-      .wm-timeline-front,
-      .wm-timeline-node
-    ) {
-    border-color: #96bac9;
-    background-color: #07101a;
-    background-image: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    box-shadow: none;
-  }
-
-  .wm-page .wm-node:focus-visible circle.wm-node-disc {
-    filter: none;
-  }
-}
-
-@media (forced-colors: active) {
-  .wm-page :is(.wm-tools, .wm-detail, .wm-index-group, .wm-detail li) {
-    background: Canvas;
-    box-shadow: none;
-    border: 1px solid CanvasText;
-  }
-
-  .wm-page .wm-detail li > button {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-
-  .wm-page :is(button, a, input, .wm-detail):focus-visible {
-    outline: 2px solid Highlight;
-    border-color: Highlight;
-    box-shadow: none;
-  }
-
-  .wm-page .wm-node:focus-visible circle.wm-node-disc {
-    stroke: Highlight;
-    filter: none;
-  }
-}
-
-/* ================================================================
-   Canonical Timeline View (?view=timeline), Chrono Presets &
-   Episode Direct Links (2026-12-06):
-   Use a named container for era titles, separate from narrow buttons.
-   ================================================================ */
-
-.wm-page .wm-detail li[data-link="bridge"] {
-  --wm-link: #ffd48a;
-}
-
-.wm-source.is-episode {
-  border-color: rgb(230 207 164 / 72%);
-  color: #fff9ee;
-  background:
-    linear-gradient(90deg, transparent 14%, rgb(255 255 255 / 52%) 50%, transparent 86%) 0 0 / 100%
-      1px no-repeat,
-    radial-gradient(ellipse 68% 60% at 10% 0%, rgb(230 207 164 / 34%), transparent 68%),
-    linear-gradient(110deg, rgb(230 207 164 / 28%), rgb(122 232 255 / 14%) 64%, rgb(16 20 32 / 96%));
-  box-shadow:
-    inset 3px 0 0 var(--wm-kind-chapter),
-    inset 0 1px 0 rgb(255 255 255 / 48%),
-    0 12px 26px -10px rgb(0 0 0 / 82%),
-    0 0 24px -6px rgb(230 207 164 / 42%);
-}
-
-.wm-source.is-episode b {
-  color: var(--wm-kind-chapter);
-}
-
-.wm-chrono-presets {
+/* ---------- A record's small round picture ---------- */
+.wm-index-sigil {
+  position: relative;
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  width: 100%;
-  min-width: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #0a1422;
 }
 
-.wm-chrono-presets > button {
-  --preset-tone: #a4e2f3;
+.wm-index-sigil > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+.wm-index-sigil > img[data-face] {
+  inset: auto;
+  max-width: none;
+  height: auto;
+}
+
+/* The kind's own mark, for a record without a picture. */
+.wm-index-sigil[data-bare]::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--wm-kind);
+}
+
+.wm-index-sigil[data-kind="organization"]::after { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); border-radius: 0; width: 13px; height: 12px; }
+.wm-index-sigil[data-kind="form"]::after { rotate: 45deg; border-radius: 1px; }
+.wm-index-sigil[data-kind="chapter"]::after { height: 12px; border-radius: 2px; }
+
+.wm-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- The index: a cast list ---------- */
+.wm-lead {
+  margin: 0;
+  padding: clamp(40px, 5vw, 72px) var(--wm-gutter) 0;
+  max-width: calc(var(--pk-measure) + 2 * var(--wm-gutter));
+  font-size: 16px;
+  line-height: var(--pk-lh);
+}
+
+.wm-index {
+  min-width: 0;
+  padding: 20px var(--wm-side) 0;
+}
+
+.wm-index-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
+  padding-bottom: 14px;
+}
+
+.wm-index h2 {
+  margin: 0;
+  font-size: var(--pk-t-head);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  font-feature-settings: "palt", "kern";
+}
+
+.wm-index-heading > span {
+  color: var(--pk-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.wm-index-heading > a {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
   min-height: 44px;
-  min-width: 0;
-  padding: 4px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: rgb(138 193 222 / 7%);
-  color: #f2f9ff;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: left;
+  margin-inline-start: auto;
+  font-size: 13px;
 }
 
-.wm-chrono-presets > button[data-accent="myth"] { --preset-tone: #e6cfa4; }
-.wm-chrono-presets > button[data-accent="war"] { --preset-tone: #f0c488; }
-.wm-chrono-presets > button[data-accent="dream"] { --preset-tone: #c6b2ff; }
-.wm-chrono-presets > button[data-accent="interlude"] { --preset-tone: #8ec5ff; }
-.wm-chrono-presets > button[data-accent="main"] { --preset-tone: #a4e2f3; }
-.wm-chrono-presets > button[data-accent="arrival"] { --preset-tone: #ff8ca8; }
-
-.wm-chrono-presets > button > small {
-  flex: none;
-  font: 700 12px/1 "Oxanium", monospace;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  color: color-mix(in srgb, var(--preset-tone) 76%, #ffffff 24%);
+.wm-index-group {
+  border-top: 1px solid var(--pk-hair);
+  padding-bottom: 28px;
 }
 
-.wm-chrono-presets > button > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* Leave extra width for the two episode titles. */
-.wm-chrono-presets > button[data-accent="continuation"] {
-  grid-column: span 2;
-}
-
-@media (min-width: 1200px) {
-  .wm-tools {
-    grid-template-columns: minmax(240px, 1fr) auto auto;
-    gap: 12px clamp(8px, 1.4vw, 18px);
-    padding: 14px;
-  }
-  .wm-filters {
-    grid-area: auto;
-    grid-template-columns: repeat(6, auto);
-  }
-  .wm-filters button { padding-inline: clamp(6px, 0.75vw, 12px); }
-  .wm-chrono-presets { display: flex; flex-wrap: wrap; }
-  .wm-chrono-presets > button { flex: 1 0 auto; gap: 9px; padding: 6px 10px; }
-}
-
-.wm-chrono-presets > button[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--preset-tone) 82%, #ffffff 18%);
-  background:
-    linear-gradient(
-        90deg,
-        transparent 10%,
-        color-mix(in srgb, var(--preset-tone) 76%, #ffffff) 50%,
-        transparent 90%
-      )
-      0 0 / 100% 1.5px no-repeat,
-    radial-gradient(ellipse 84% 120% at 14% 0%, color-mix(in srgb, var(--preset-tone) 32%, transparent), transparent 72%),
-    linear-gradient(156deg, #1d3148 0%, #0c1828 84%);
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow:
-    inset 0 1px 0 rgb(255 250 236 / 44%),
-    0 0 0 1px color-mix(in srgb, var(--preset-tone) 42%, transparent),
-    0 10px 22px -10px rgb(0 0 0 / 88%),
-    0 0 20px -4px color-mix(in srgb, var(--preset-tone) 56%, transparent);
-}
-
-.wm-workspace[data-view="timeline"] {
-  align-items: start;
-}
-
-.wm-workspace[data-view="timeline"] > .wm-timeline {
-  min-inline-size: 0;
-  max-block-size: min(960px, 85svh);
-  padding: clamp(18px, 2.2vw, 28px);
-  overflow-y: auto;
-  overflow-x: clip;
-  scroll-padding-block: 16px;
-}
-
-.wm-workspace[data-view="timeline"] > .wm-detail {
+.wm-index-group-head {
   position: sticky;
-  inset-block-start: 16px;
-  max-block-size: calc(100svh - 32px);
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+  background: var(--pk-ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.wm-index-group-head::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--wm-kind);
+}
+
+.wm-index-group:is([data-kind="organization"], [data-kind="form"], [data-kind="chapter"]) > .wm-index-group-head::before {
+  border-radius: 1px;
+}
+
+.wm-index-group[data-kind="form"] > .wm-index-group-head::before {
+  rotate: 45deg;
+}
+
+.wm-index-group-head > span {
+  color: var(--pk-muted);
+  font: 500 13px/1 "Oxanium", monospace;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.wm-index-work {
+  min-width: 0;
+}
+
+.wm-index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+  column-gap: 28px;
+}
+
+.wm-index-grid > button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-areas: "sigil kind" "sigil name";
+  align-items: center;
+  column-gap: 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.wm-index-grid > button > .wm-index-sigil {
+  grid-area: sigil;
+}
+
+.wm-index-grid > button > small {
+  grid-area: kind;
+  color: var(--pk-muted);
+  font-size: 12px;
+}
+
+.wm-index-grid > button > span {
+  grid-area: name;
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+/* A name breaks at its own joints. */
+.wm-index-grid > button > span,
+.wm-timeline-node > span,
+.wm-page .wm-detail li > button > span > span {
+  font-feature-settings: "palt", "kern";
+  line-break: strict;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+/* Under a kind's head the row keeps its kind for assistive technology only. */
+.wm-index-group:not([data-kind=""]) .wm-index-grid > button > small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wm-index-group:not([data-kind=""]) .wm-index-grid > button {
+  grid-template-areas: "sigil name";
+}
+
+/* Only a picture earns a disc: the other names stand as plain columns. */
+.wm-index-group:not([data-kind=""]) .wm-index-grid > button:has(> [data-bare]) {
+  grid-template-areas: "name";
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 44px;
+  padding: 0;
+}
+
+.wm-index-group:not([data-kind=""]) .wm-index-grid > button > [data-bare] {
+  display: none;
+}
+
+:is(.wm-index-work[data-run="names"], .wm-index-group[data-kind="organization"]) .wm-index-grid {
+  grid-template-columns: repeat(auto-fill, minmax(9.75rem, 1fr));
+}
+
+/* The cast: a face each, its name under it. */
+.wm-index-work[data-run="faces"] > .wm-index-grid {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 18px 12px;
+  padding: 8px 0 16px;
+}
+
+.wm-page .wm-index-work[data-run="faces"] > .wm-index-grid > button {
+  grid-template-areas: "sigil" "name";
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  row-gap: 10px;
+  padding: 0;
+  text-align: center;
+}
+
+.wm-page .wm-index-work[data-run="faces"] > .wm-index-grid > button > .wm-index-sigil {
+  width: 96px;
+  height: 96px;
+}
+
+.wm-index-work[data-run="faces"] > .wm-index-grid > button > span {
+  font-size: 14px;
+}
+
+.wm-index-grid > button[aria-pressed="true"] > span {
+  color: var(--wm-gold);
+}
+
+.wm-index-grid > button[aria-pressed="true"] > .wm-index-sigil {
+  box-shadow: 0 0 0 3px var(--pk-ink), 0 0 0 5px var(--wm-gold);
+}
+
+/* Events (2026-12-17): each work is one run of number keys under its own
+   picture and name, as many works to a line as fit. */
+.wm-index-group[data-kind="event"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 18px 40px;
+}
+
+.wm-index-group[data-kind="event"] > .wm-index-group-head {
+  flex: 1 1 100%;
+  margin-bottom: -10px;
+}
+
+.wm-index-work-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  font-feature-settings: "palt", "kern";
+}
+
+.wm-index-work-head > .wm-index-sigil {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.wm-index-work-head + .wm-index-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-inline-start: -10px;
+}
+
+.wm-page .wm-index-group .wm-index-grid > button[data-scene] {
+  display: block;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  text-align: center;
+}
+
+.wm-index-grid > button[data-scene] > span {
+  font: 600 16px/1 "Oxanium", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.wm-index-grid > button[data-scene][aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--wm-gold);
+}
+
+.wm-index > p {
+  margin: 0;
+  padding-bottom: 28px;
+  color: var(--pk-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* ---------- The chronology ---------- */
+.wm-timeline {
+  min-width: 0;
+  padding: 20px var(--wm-side) 0;
 }
 
 .wm-timeline-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 14px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid rgb(198 222 240 / 28%);
-  background:
-    linear-gradient(
-        90deg,
-        rgb(240 207 134 / 82%) 0%,
-        rgb(164 226 243 / 58%) 46%,
-        transparent 88%
-      )
-      0 100% / 100% 1.5px no-repeat;
+  align-items: baseline;
+  gap: 0 16px;
 }
 
 .wm-timeline-head h2 {
-  margin: 4px 0 0;
-  font-size: clamp(20px, 1.8vw, 25px);
+  margin: 0;
+  font-size: var(--pk-t-head);
   font-weight: 700;
+  line-height: 1.4;
   letter-spacing: 0.04em;
-  color: #ffffff;
+}
+
+.wm-page .wm-timeline-head h2:focus-visible,
+.wm-page .wm-index h2:focus-visible {
+  outline: 2px solid var(--pk-text);
+  outline-offset: -1px;
 }
 
 .wm-timeline-status {
-  padding: 3px 10px;
-  border: 1px solid rgb(240 207 134 / 58%);
-  border-radius: 999px;
-  background: rgb(240 207 134 / 16%);
-  font-family: "Oxanium", monospace;
-  font-size: 12px;
-  font-weight: 700;
+  color: var(--pk-muted);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: #fcebc4;
 }
 
 .wm-timeline-selected-jump {
@@ -3503,136 +1403,104 @@ html[data-world-effects="economy"]
   align-items: center;
   min-height: 44px;
   margin-inline-start: auto;
-  font-size: 12px;
-  font-weight: 700;
-  color: #c2f0fc;
+  font-size: 13px;
 }
 
 .wm-timeline-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  margin: 16px 0 20px;
+  gap: 0 26px;
+  margin: 8px 0 28px;
 }
 
 .wm-timeline-nav > a {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  min-width: 44px;
   min-height: 44px;
-  min-width: 0;
-  padding: 6px 13px;
-  border: 1px solid rgb(198 222 240 / 36%);
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 9%) 0%, transparent 50%),
-    linear-gradient(158deg, #15253a 0%, #091321 90%);
-  box-shadow: inset 0 1px 0 rgb(255 248 228 / 16%);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: #f2faff;
 }
 
-.wm-timeline-nav > a > small {
-  font-family: "Oxanium", monospace;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #fae3aa;
+.wm-timeline-nav > a > small,
+.wm-timeline-order {
+  color: var(--era-tone);
+  font: 700 13px/1.4 "Oxanium", monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .wm-timeline-list {
-  list-style: none;
+  display: grid;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 20px;
+  list-style: none;
 }
 
+.wm-timeline :is(.wm-timeline-era, .wm-timeline-nav > a) { --era-tone: #a4e2f3; }
+.wm-timeline :is(.wm-timeline-era, .wm-timeline-nav > a)[data-accent="myth"] { --era-tone: #e6cfa4; }
+.wm-timeline :is(.wm-timeline-era, .wm-timeline-nav > a)[data-accent="war"] { --era-tone: #f0c488; }
+.wm-timeline :is(.wm-timeline-era, .wm-timeline-nav > a)[data-accent="dream"] { --era-tone: #c6b2ff; }
+.wm-timeline :is(.wm-timeline-era, .wm-timeline-nav > a)[data-accent="interlude"] { --era-tone: #8ec5ff; }
+.wm-timeline :is(.wm-timeline-era, .wm-timeline-nav > a)[data-accent="arrival"] { --era-tone: #ff8ca8; }
+.wm-timeline :is(.wm-timeline-era, .wm-timeline-nav > a)[data-accent="continuation"] { --era-tone: #6fe3c8; }
+
+/* An era is a ruled section. The one that holds the chosen record has a gold
+   rule and a gold number. */
 .wm-timeline-era {
-  --era-tone: #a4e2f3;
-  position: relative;
   min-width: 0;
-  padding: clamp(18px, 2.2vw, 26px);
-  border: 1px solid color-mix(in srgb, var(--era-tone) 52%, rgb(198 222 240 / 32%));
-  border-inline-start: 4px solid var(--era-tone);
-  border-radius: 22px;
-  background:
-    linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--era-tone) 82%, transparent) 0%,
-        rgb(240 207 134 / 56%) 48%,
-        transparent 90%
-      )
-      0 0 / 100% 1.5px no-repeat,
-    radial-gradient(ellipse 72% 78% at 0% 0%, color-mix(in srgb, var(--era-tone) 18%, transparent), transparent 70%),
-    linear-gradient(164deg, #122236 0%, #091322 60%, #050b15 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 24%),
-    inset 0 -1px 0 rgb(240 207 134 / 16%),
-    0 22px 44px -20px rgb(2 6 16 / 92%);
+  padding: 24px 0 44px;
+  border-top: 1px solid var(--pk-hair);
 }
-
-.wm-timeline-era[data-accent="myth"] { --era-tone: #e6cfa4; }
-.wm-timeline-era[data-accent="war"] { --era-tone: #f0c488; }
-.wm-timeline-era[data-accent="dream"] { --era-tone: #c6b2ff; }
-.wm-timeline-era[data-accent="interlude"] { --era-tone: #8ec5ff; }
-.wm-timeline-era[data-accent="main"] { --era-tone: #a4e2f3; }
-.wm-timeline-era[data-accent="arrival"] { --era-tone: #ff8ca8; }
-.wm-timeline-era[data-accent="continuation"] { --era-tone: #6fe3c8; }
 
 .wm-timeline-era[data-active="true"] {
-  border-color: color-mix(in srgb, var(--era-tone) 84%, #fff3d1 16%);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--era-tone) 64%, transparent),
-    inset 0 1px 0 rgb(255 248 228 / 34%),
-    0 22px 44px -18px rgb(2 6 16 / 94%),
-    0 0 28px -6px color-mix(in srgb, var(--era-tone) 48%, transparent);
+  border-top-color: var(--wm-gold);
+}
+
+.wm-timeline-era[data-active="true"] > .wm-timeline-era-meta > .wm-timeline-order {
+  color: var(--wm-gold);
+}
+
+.wm-page .wm-timeline-era:focus-visible {
+  outline: 2px solid var(--pk-text);
+  outline-offset: -2px;
 }
 
 .wm-timeline-era-meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 10px;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 8px;
+}
+
+.wm-timeline-order {
+  font-size: 22px;
+  line-height: 1.2;
 }
 
 .wm-timeline-up {
   display: none;
 }
 
-.wm-timeline-order {
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--era-tone) 78%, #ffffff 22%);
-  background: color-mix(in srgb, var(--era-tone) 26%, rgb(5 12 22 / 95%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%);
-  font: 700 12px/1.35 "Oxanium", monospace;
-  letter-spacing: 0.1em;
-  color: #ffffff;
-}
-
 .wm-timeline-period {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  color: color-mix(in srgb, var(--era-tone) 76%, #ffffff 24%);
+  line-height: 1.6;
 }
 
 .wm-timeline-kicker {
-  font: 600 12px/1.45 "Oxanium", monospace;
-  letter-spacing: 0.08em;
-  color: #d6e8f4;
+  color: var(--pk-muted);
+  font: 500 12px/1.6 "Oxanium", monospace;
   overflow-wrap: anywhere;
 }
 
 .wm-timeline-era > h3 {
-  margin: 0 0 10px;
-  font-size: clamp(18px, 1.55vw, 22px);
+  margin: 0 0 14px;
+  font-size: 22px;
   font-weight: 700;
-  line-height: 1.48;
-  color: #ffffff;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
   overflow-wrap: anywhere;
 }
 
@@ -3663,44 +1531,31 @@ html[data-world-effects="economy"]
 }
 
 .wm-timeline-summary {
+  max-width: var(--pk-measure);
   margin: 0;
-  font-size: 14.5px;
-  line-height: 1.92;
-  color: #eef6fc;
+  font-size: 16px;
+  line-height: var(--pk-lh);
   overflow-wrap: anywhere;
 }
 
 .wm-timeline-era-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
+  gap: 0 26px;
+  margin-top: 10px;
 }
 
-.wm-timeline-era-links > a {
+:is(.wm-timeline-era-links, .wm-timeline-front-links) > a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 44px;
   min-height: 44px;
   max-width: 100%;
-  padding: 8px 15px;
-  border: 1px solid color-mix(in srgb, var(--era-tone) 62%, rgb(198 222 240 / 34%));
-  border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 9%) 0%, transparent 50%),
-    linear-gradient(158deg, #15253a 0%, #091321 90%);
-  box-shadow: inset 0 1px 0 rgb(255 248 228 / 18%);
-  font-size: 12.5px;
-  font-weight: 650;
-  color: #f6fcff;
-}
-
-.wm-timeline-era-links > a.is-episode-direct {
-  border-color: rgb(240 207 134 / 82%);
-  background:
-    radial-gradient(ellipse 90% 120% at 16% 0%, rgb(240 207 134 / 26%), transparent 66%),
-    linear-gradient(158deg, #212b3c 0%, #0f1724 88%);
-  color: #fffaeb;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline 1px var(--pk-hair);
+  text-underline-offset: 0.45em;
 }
 
 .wm-timeline-era-links > a > span {
@@ -3711,94 +1566,62 @@ html[data-world-effects="economy"]
 .wm-timeline-nodes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.wm-timeline-nodes.is-compact {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-  margin-top: 12px;
+  gap: 0 24px;
+  margin-top: 14px;
 }
 
 .wm-timeline-node {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-columns: 40px minmax(0, 1fr);
   grid-template-areas: "sigil kind" "sigil name";
-  column-gap: 11px;
+  column-gap: 12px;
   align-items: center;
-  min-height: 54px;
   min-width: 0;
-  padding: 8px 12px 8px 9px;
-  border: 1px solid rgb(198 222 240 / 28%);
-  border-radius: 14px;
-  background:
-    linear-gradient(160deg, rgb(20 36 54 / 86%), rgb(9 18 30 / 95%));
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 14%),
-    0 8px 18px -14px rgb(0 0 0 / 80%);
-  text-align: left;
+  min-height: 60px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  text-align: start;
 }
 
 .wm-timeline-node > .wm-index-sigil {
   grid-area: sigil;
-  width: 36px;
-  height: 36px;
 }
 
 .wm-timeline-node > small {
   grid-area: kind;
+  align-self: end;
+  color: var(--pk-muted);
   font-size: 12px;
-  font-weight: 600;
-  color: #cfe3f1;
+  line-height: 1.5;
 }
 
 .wm-timeline-node > span {
   grid-area: name;
+  align-self: start;
   min-width: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.48;
-  color: #f7fbff;
-  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.wm-timeline-node[aria-pressed="true"] {
-  border-color: rgb(240 207 134 / 88%);
-  background:
-    radial-gradient(ellipse 84% 120% at 10% 0%, rgb(240 207 134 / 26%), transparent 70%),
-    linear-gradient(156deg, #1f3248 0%, #0d1929 88%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 36%),
-    0 10px 22px -12px rgb(0 0 0 / 86%),
-    0 0 18px -6px rgb(240 207 134 / 40%);
+.wm-timeline-node[aria-pressed="true"] > span {
+  color: var(--wm-gold);
+}
+
+.wm-timeline-node[aria-pressed="true"] > .wm-index-sigil {
+  box-shadow: 0 0 0 2px var(--pk-ink), 0 0 0 4px var(--wm-gold);
 }
 
 .wm-timeline-fronts {
   display: grid;
-  gap: 12px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid rgb(198 222 240 / 28%);
+  gap: 24px;
+  margin-top: 24px;
 }
 
 .wm-timeline-front {
   min-width: 0;
-  padding: 16px 18px;
-  border: 1px solid rgb(198 222 240 / 32%);
-  border-inline-start: 3px solid color-mix(in srgb, var(--era-tone, #a4e2f3) 76%, #f0cf86 24%);
-  border-radius: 16px;
-  background:
-    linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--era-tone, #a4e2f3) 48%, transparent) 0%,
-        rgb(240 207 134 / 42%) 46%,
-        transparent 92%
-      )
-      0 0 / 100% 1px no-repeat,
-    linear-gradient(164deg, #101e31 0%, #08111e 92%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 228 / 18%),
-    0 12px 26px -16px rgb(0 0 0 / 86%);
+  padding-top: 16px;
+  border-top: 1px solid var(--pk-hair);
 }
 
 .wm-timeline-front-head {
@@ -3806,138 +1629,510 @@ html[data-world-effects="economy"]
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 8px 12px;
+  gap: 0 20px;
 }
 
 .wm-timeline-front-head h4 {
   margin: 0;
-  font-size: 15.5px;
+  font-size: 17px;
   font-weight: 700;
-  line-height: 1.48;
-  color: #ffffff;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .wm-timeline-front-stage {
-  margin: 3px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: #d8eaf6;
+  margin: 2px 0 0;
+  color: var(--pk-muted);
+  font-size: 13px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
 .wm-timeline-front-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-}
-
-.wm-timeline-front-links > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 6px 12px;
-  border: 1px solid rgb(198 222 240 / 42%);
-  border-radius: 999px;
-  background: linear-gradient(160deg, #15263b, #091423);
-  font-size: 12px;
-  font-weight: 600;
+  gap: 0 20px;
   white-space: nowrap;
-  color: #f2faff;
-}
-
-.wm-timeline-front-links > a.is-episode-direct {
-  border-color: rgb(240 207 134 / 78%);
-  background:
-    radial-gradient(ellipse 90% 120% at 16% 0%, rgb(240 207 134 / 24%), transparent 66%),
-    linear-gradient(160deg, #212b3c, #0f1724);
-  color: #fffaeb;
 }
 
 .wm-timeline-front-body {
+  max-width: var(--pk-measure);
   margin: 10px 0 0;
-  font-size: 14px;
-  line-height: 1.88;
-  color: #ecf5fc;
+  font-size: 16px;
+  line-height: var(--pk-lh);
   overflow-wrap: anywhere;
 }
 
 .wm-timeline-empty {
-  margin: 18px 0 0;
+  margin: 18px 0 28px;
+  color: var(--pk-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* ---------- The ending: the library's door ---------- */
+.wm-footer {
+  padding-top: clamp(28px, 4vw, 56px);
+}
+
+.wm-footer > p {
+  max-width: calc(var(--pk-measure) + 2 * var(--wm-gutter));
+  margin: 0;
+  padding-inline: var(--wm-gutter);
+  color: var(--pk-muted);
   font-size: 13px;
-  color: var(--wm-muted);
+  line-height: 1.9;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .wm-source.is-episode:hover {
-    border-color: var(--wm-kind-chapter);
-    background:
-      radial-gradient(ellipse 68% 60% at 10% 0%, rgb(230 207 164 / 32%), transparent 68%),
-      linear-gradient(110deg, rgb(230 207 164 / 30%), rgb(122 232 255 / 12%) 66%, rgb(22 24 38 / 94%));
-    box-shadow:
-      inset 3px 0 0 var(--wm-kind-chapter),
-      inset 0 1px 0 rgb(255 255 255 / 48%),
-      0 10px 24px -10px rgb(0 0 0 / 72%),
-      0 0 24px -4px rgb(230 207 164 / 48%);
-    color: #ffffff;
-  }
-
-  .wm-chrono-presets > button:not([aria-pressed="true"]):hover,
-  .wm-timeline-nav > a:hover,
-  .wm-timeline-era-links > a:hover,
-  .wm-timeline-front-links > a:hover,
-  .wm-timeline-node:not([aria-pressed="true"]):hover {
-    border-color: rgb(122 232 255 / 64%);
-    background: rgb(122 232 255 / 14%);
-    color: #ffffff;
-  }
+.wm-page .wm-door {
+  display: flex;
+  align-items: center;
+  min-height: clamp(148px, 17vw, 240px);
+  margin-top: 28px;
+  padding-inline: var(--wm-gutter);
+  border-top: 1px solid var(--pk-hair);
+  color: var(--pk-text);
+  font-size: clamp(34px, 5vw, 72px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
 }
 
-@media (max-width: 650px) {
+/* ---------- From 651px: title, search and views stand in one row ---------- */
+@media (min-width: 651px) {
+  .wm-tools {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 32px;
+    align-items: center;
+    height: 72px;
+    padding-block: 8px;
+  }
+
+  .wm-title {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .wm-title > h1 {
+    line-height: 1.2;
+  }
+
+  .wm-title > span {
+    line-height: 1.4;
+  }
+
   .wm-display-mode {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: 100%;
-    align-self: stretch;
-    padding: 2px;
+    grid-template-columns: repeat(3, auto);
+    column-gap: 22px;
   }
 
   .wm-display-mode button {
-    min-inline-size: 0;
+    min-width: 44px;
+    padding-inline: 0;
+  }
+
+  .wm-chrono-presets {
+    grid-template-columns: repeat(8, auto);
+    margin-bottom: 8px;
+  }
+}
+
+/* ---------- From 651px: the graph or a list, and the record beside it ----------
+   The record's column scrolls in itself and is contained: a new choice never
+   lays the page out again. Its picture touches the window's edge. */
+.wm-page {
+  --wm-graph: 600px;
+  --wm-lists: clamp(420px, 100svh - 252px, 900px);
+  --wm-panel: 276px;
+  --wm-panel-end: 16px;
+  --wm-gap: 14px;
+}
+
+.wm-canvas,
+.wm-workspace > .wm-filters {
+  margin-inline: var(--wm-side);
+}
+
+.wm-workspace > .wm-filters {
+  border-bottom: 1px solid var(--pk-hair);
+}
+
+@media (min-width: 651px) {
+  .wm-workspace {
+    --wm-side: 0px;
+    grid-template-columns: minmax(0, 1fr) var(--wm-panel);
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: var(--wm-gap);
+    padding-inline-start: var(--wm-gutter);
+  }
+
+  .wm-detail {
+    grid-area: 1 / 2 / span 5;
+    contain: strict;
+    padding: 0 max(var(--wm-panel-end), env(safe-area-inset-right, 0px)) 24px 0;
+    overflow: hidden auto;
+    overscroll-behavior-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(243 248 255 / 30%) transparent;
+  }
+
+  .wm-page .wm-plate {
+    width: min(100% + var(--wm-panel-end), var(--wm-cap, 100%));
+    margin-inline: auto calc(-1 * var(--wm-panel-end));
+  }
+
+  .wm-workspace > .wm-index,
+  .wm-timeline {
+    height: var(--wm-lists);
+    padding-top: 12px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(243 248 255 / 30%) transparent;
+  }
+
+  .wm-workspace[data-view="map"] > .wm-index {
+    height: auto;
+    max-height: 52svh;
+    margin-bottom: 8px;
+  }
+}
+
+@media (min-width: 1001px) {
+  .wm-page {
+    --wm-graph: clamp(560px, 100svh - 256px, 900px);
+    --wm-panel: 300px;
+    --wm-panel-end: 24px;
+  }
+
+  /* The record's column starts right under the bar, beside the title's row. */
+  .wm-tools {
+    padding-inline-end: calc(var(--wm-panel) + var(--wm-gap));
+  }
+
+  .wm-detail {
+    margin-top: -72px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .wm-page {
+    --wm-panel: 320px;
+  }
+}
+
+@media (min-width: 1300px) {
+  .wm-page {
+    --wm-graph: clamp(580px, 100svh - 256px, 900px);
+    --wm-panel: 360px;
+    --wm-panel-end: var(--wm-gutter);
+    --wm-gap: 38px;
+  }
+
+  .wm-chrono-presets {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1700px) {
+  .wm-page {
+    --wm-panel: 426px;
+    --wm-gap: 48px;
+  }
+}
+
+/* A finger needs taller rows than a mouse. */
+@media (min-width: 651px) and (min-height: 501px) and (pointer: coarse) {
+  .wm-page {
+    --wm-graph: 800px;
+  }
+}
+
+/* ---------- A tablet held upright: the record stands under the graph ---------- */
+@media (min-width: 651px) and (max-width: 1000px) and (min-height: 501px) {
+  .wm-workspace[data-view="map"] {
+    --wm-side: var(--wm-gutter);
+    display: block;
+    padding: 0;
+  }
+
+  .wm-workspace[data-view="map"] > .wm-chrono-presets {
+    margin-inline: var(--wm-side);
+  }
+
+  /* The picture stands whole at the window's edge; the connections scroll in
+     the rest of its height. */
+  .wm-workspace[data-view="map"] > .wm-detail {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    column-gap: 32px;
+    height: 480px;
+    margin-top: 24px;
+    padding: 0 var(--wm-gutter) 0 0;
+    overflow: hidden;
+  }
+
+  .wm-workspace[data-view="map"] > .wm-detail > * {
+    grid-column: 2;
+  }
+
+  .wm-workspace[data-view="map"] > .wm-detail > .wm-plate {
+    grid-area: 1 / 1 / span 4;
+    width: auto;
+    height: 480px;
+    margin: 0;
+  }
+
+  .wm-workspace[data-view="map"] > .wm-detail > .wm-plate[data-wide] {
+    width: 50vw;
+    height: auto;
+  }
+
+  .wm-workspace[data-view="map"] > .wm-detail:not(:has(> .wm-plate)) > * {
+    grid-column: 1 / -1;
+    margin-inline-start: var(--wm-gutter);
+  }
+
+  .wm-workspace[data-view="map"] .wm-connections {
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(243 248 255 / 30%) transparent;
+  }
+}
+
+/* A narrow window takes the dial, which wants less height. */
+@media (min-width: 651px) and (max-width: 707px) and (min-height: 501px) {
+  .wm-page {
+    --wm-graph: clamp(460px, 60svh, 560px);
+  }
+}
+
+/* ---------- A phone on its side ---------- */
+@media (max-height: 500px) and (max-width: 1000px) {
+  .wm-page {
+    --wm-graph: 310px;
+    --wm-lists: clamp(260px, 100svh - 32px, 460px);
+  }
+}
+
+@media (min-width: 651px) and (max-width: 1000px) and (max-height: 500px) {
+  .wm-page .wm-plate {
+    display: none;
+  }
+
+  .wm-workspace[data-view="map"] > .wm-chrono-presets {
+    order: 1;
+    margin-block: 8px 0;
+  }
+}
+
+/* ---------- A phone ---------- */
+@media (max-width: 650px) {
+  .wm-page {
+    --wm-graph: clamp(360px, 100svh - 290px, 480px);
+  }
+
+  .wm-title {
+    justify-content: space-between;
+    min-height: 40px;
+  }
+
+  .wm-title > h1 {
+    font-size: 24px;
+  }
+
+  .wm-canvas {
+    margin-inline: 8px;
+  }
+
+  .wm-page .wm-neighbor-groups {
+    gap: 0;
+    margin-inline: 0;
+  }
+
+  .wm-page .wm-neighbor-groups > button {
     padding-inline: 6px;
-    font-size: 0.75rem;
-    white-space: nowrap;
+  }
+
+  .wm-map-toolbar {
+    flex-wrap: wrap;
+    margin: 6px calc(var(--wm-gutter) - 8px) 0;
+  }
+
+  /* Six kinds in one line, each name over its number. */
+  .wm-filters {
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+
+  .wm-filters button,
+  .wm-filters button[data-kind="all"] {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    gap: 5px 6px;
+    min-height: 50px;
+    padding: 0;
+  }
+
+  .wm-filters button[data-kind="all"] {
+    grid-template-columns: auto;
+  }
+
+  .wm-filters .wm-filter-count {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .wm-detail-jump {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .wm-view-controls {
+    margin-inline-start: auto;
   }
 
   .wm-chrono-presets {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin: 8px var(--wm-gutter) 0;
+  }
+
+  .wm-workspace[data-view="map"] > :is(.wm-chrono-presets, .wm-detail) {
+    order: 1;
   }
 
   .wm-chrono-presets > button {
     grid-column: span 2;
-    flex-direction: column;
-    text-align: center;
-    padding: 3px 1px;
-    gap: 3px;
-    line-height: 1.25;
   }
 
-  .wm-chrono-presets > button[data-accent="continuation"] {
+  .wm-chrono-presets > button:nth-child(n + 4) {
+    border-top: 1px solid var(--pk-hair);
+  }
+
+  .wm-chrono-presets > button:nth-child(3n + 1) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  /* The two episodes with long names share the last line. */
+  .wm-chrono-presets > button:nth-child(n + 7) {
     grid-column: span 3;
   }
 
-  .wm-workspace[data-view="timeline"] > .wm-timeline {
-    padding: 16px 12px;
+  /* The picture starts at the window's edge, the name and its links beside it;
+     a wide one stands whole over them. */
+  .wm-detail {
+    display: grid;
+    grid-template-columns: min(41vw, 180px) minmax(0, 1fr);
+    column-gap: 18px;
+    margin-top: 28px;
+    padding-inline-end: var(--wm-gutter);
   }
 
-  .wm-workspace[data-view="timeline"] > .wm-detail {
-    position: static;
-    max-block-size: none;
+  .wm-detail > * {
+    grid-column: 1 / -1;
+    margin-inline-start: var(--wm-gutter);
+  }
+
+  .wm-page .wm-plate {
+    width: min(100% + var(--wm-gutter), var(--wm-cap, 100%));
+    margin: 0;
+  }
+
+  .wm-page .wm-plate:not([data-wide]) {
+    grid-column: 1;
+    grid-row: span 2;
+    width: 100%;
+  }
+
+  .wm-plate:not([data-wide]) ~ .wm-detail-head {
+    grid-column: 2;
+    margin: 0;
+    padding-top: 0;
+  }
+
+  .wm-detail li > button,
+  .wm-page .wm-timeline-node {
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .wm-links[data-scenes] li {
+    flex-basis: 88px;
+  }
+
+  .wm-detail h2 {
+    font-size: 24px;
+  }
+
+  .wm-workspace[data-view="list"] > .wm-index {
+    max-height: clamp(320px, 64svh, 580px);
+    overflow: hidden auto;
+  }
+
+  .wm-workspace[data-view="map"] > .wm-index {
+    max-height: 52svh;
+    margin-bottom: 12px;
+    overflow: hidden auto;
+  }
+
+  .wm-index-group {
+    padding-bottom: 20px;
+  }
+
+  .wm-index-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+  }
+
+  .wm-index-grid > button > span {
+    font-size: 14px;
+  }
+
+  /* The forms' and chapters' names take the whole of their columns. */
+  .wm-index-group:not([data-kind=""]) .wm-index-work:not([data-run="faces"]) > .wm-index-grid > button {
+    display: block;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .wm-index-group:not([data-kind=""]) .wm-index-work:not([data-run="faces"]) > .wm-index-grid > button > .wm-index-sigil {
+    display: none;
+  }
+
+  :is(.wm-index-work[data-run="names"], .wm-index-group[data-kind="organization"]) .wm-index-grid {
+    grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+    column-gap: 12px;
+  }
+
+  .wm-index-work[data-run="faces"] > .wm-index-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+
+  .wm-page .wm-index-work[data-run="faces"] > .wm-index-grid > button > .wm-index-sigil {
+    width: min(96px, 100%);
+    height: auto;
+    aspect-ratio: 1;
   }
 }
 
-/* On handheld and short screens, read the chronology with the page scroll
-   so the toolbar leaves the screen and an era isn't clipped by an inner pane. */
+/* From 375px the links fit beside the picture. */
+@media (min-width: 375px) and (max-width: 650px) {
+  .wm-plate:not([data-wide]) ~ .wm-detail-head + .wm-detail-actions {
+    grid-column: 2;
+    margin: 12px 0 0;
+  }
+}
+
+/* ---------- Reading the chronology with the page's own scroll ----------
+   On handheld and short screens the toolbar leaves the screen and an era isn't
+   clipped by an inner pane. */
 @media (max-width: 1024px), (max-height: 500px), (pointer: coarse) {
   /* This view's header moves with the page; the usual fixed-header inset
      would leave part of the previous era above the one the reader chose. */
@@ -3945,14 +2140,8 @@ html[data-world-effects="economy"]
     scroll-padding-block-start: calc(16px + env(safe-area-inset-top, 0px));
   }
 
-  .wm-workspace[data-view="timeline"] {
-    /* Override the archive skin's specific overflow rule without creating
-       a scroll container that can trap the sticky detail panel. */
-    overflow: clip !important;
-  }
-
-  .wm-workspace[data-view="timeline"] > .wm-timeline {
-    max-block-size: none;
+  .wm-timeline {
+    height: auto;
     overflow: visible;
   }
 
@@ -3963,14 +2152,12 @@ html[data-world-effects="economy"]
     align-items: center;
     gap: 6px;
     min-block-size: 44px;
-    margin-block: -6px;
+    margin-block: -9px;
     margin-inline-start: auto;
-    padding-inline: 4px;
-    color: color-mix(in srgb, var(--era-tone) 62%, white);
     font-size: 13px;
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    text-decoration: underline 1px var(--pk-hair);
+    text-underline-offset: 0.45em;
   }
 
   @media (min-width: 651px) {
@@ -3982,309 +2169,232 @@ html[data-world-effects="economy"]
     }
 
     .wm-workspace[data-view="timeline"] > .wm-detail {
-      max-block-size: min(640px, calc(100svh - 32px));
+      position: sticky;
+      inset-block-start: 0;
+      align-self: start;
+      height: min(760px, 100svh);
     }
   }
 }
 
-@media (max-width: 420px) {
-  .wm-timeline-nodes,
-  .wm-timeline-nodes.is-compact {
-    grid-template-columns: minmax(0, 1fr);
+/* ---------- Answers to a mouse ---------- */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .wm-display-mode button:not([aria-pressed="true"]):hover {
+    color: var(--pk-text);
+    box-shadow: inset 0 -2px 0 rgb(240 207 134 / 45%);
+  }
+
+  .wm-page :is(.wm-filters, .wm-chrono-presets, .wm-neighbor-pages, .wm-view-controls) > button:not([aria-pressed="true"], [aria-disabled="true"]):hover,
+  .wm-page .wm-search-clear:hover {
+    background: rgb(243 248 255 / 7%);
+    color: #ffffff;
+  }
+
+  .wm-page :is(.wm-index-grid > button, .wm-timeline-node, .wm-detail li > button):not([aria-pressed="true"]):hover > span,
+  .wm-page :is(.wm-index-return, .wm-detail li > a, .wm-index-heading > a, .wm-timeline-selected-jump, .wm-detail-jump, .wm-timeline-nav > a):hover {
+    color: #ffffff;
+    text-decoration: underline 1px var(--pk-muted);
+    text-underline-offset: 0.45em;
+  }
+
+  .wm-page :is(.wm-timeline-era-links, .wm-timeline-front-links) > a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .wm-page .wm-door:hover {
+    background: #0b1422;
+  }
+
+  /* A pointed disc fills with its kind; one with a face takes the light rim. */
+  .wm-page .wm-node:hover circle.wm-node-disc {
+    fill: currentColor;
+    stroke: #fff0b5;
+    stroke-width: 3;
+  }
+
+  .wm-node:hover .wm-node-glyph .wm-node-plate {
+    fill: currentColor;
+    stroke: var(--pk-ink);
+  }
+
+  .wm-node:hover .wm-node-glyph .wm-node-pip,
+  .wm-page .wm-node:hover text.wm-node-no {
+    fill: var(--pk-ink);
+  }
+
+  .wm-node:hover .wm-node-glyph .wm-node-tick {
+    stroke: var(--pk-ink);
   }
 }
 
-@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-  .wm-display-mode,
-  .wm-chrono-presets,
-  .wm-chrono-presets > button,
-  .wm-timeline-era,
-  .wm-timeline-front,
-  .wm-timeline-node {
-    background: #07101a;
-    box-shadow: none;
-    border-color: #96bac9;
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"])
+    .wm-page
+    .wm-node
+    :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
+    transition: scale 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  html:not([data-world-effects="economy"])
+    .wm-page
+    .wm-node:not(.is-selected):hover
+    :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
+    scale: 1.08;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-page * {
+    transition: none !important;
+  }
+}
+
+/* ---------- More contrast, the system's own colours, paper ---------- */
+@media (prefers-contrast: more) {
+  .wm-page {
+    --pk-hair: #96bac9;
+    --pk-muted: #d6e2ec;
+    --wm-field: #96bac9;
+  }
+
+  .wm-page .wm-node.is-selected text.wm-node-label {
+    stroke-width: 6px;
   }
 }
 
 @media (forced-colors: active) {
-  .wm-source.is-episode {
-    border: 1px solid LinkText;
-    color: LinkText;
-    background: Canvas;
+  .wm-node-art {
+    display: none;
   }
 
-  .wm-chrono-presets > button,
-  .wm-timeline-era,
-  .wm-timeline-front,
-  .wm-timeline-node,
-  .wm-timeline-nav > a,
-  .wm-timeline-era-links > a,
-  .wm-timeline-front-links > a {
-    background: Canvas;
+  .wm-page .wm-search input {
     color: CanvasText;
-    border: 1px solid ButtonBorder;
-    box-shadow: none;
   }
 
-  .wm-chrono-presets > button[aria-pressed="true"],
-  .wm-timeline-node[aria-pressed="true"] {
+  .wm-page :is(.wm-display-mode, .wm-filters, .wm-chrono-presets, .wm-neighbor-pages, .wm-view-controls) > button,
+  .wm-page .wm-source {
+    border: 1px solid ButtonBorder;
+  }
+
+  :is(.wm-filters > button, .wm-links-relation, .wm-eyebrow, .wm-index-group-head)::before,
+  .wm-neighbor-groups > button > i,
+  .wm-index-sigil[data-bare]::after {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  /* Without the adjust the text's own backplate hides HighlightText. */
+  .wm-page
+    :is(.wm-display-mode, .wm-filters, .wm-chrono-presets, .wm-neighbor-groups, .wm-index-grid)
+    > button[aria-pressed="true"],
+  .wm-page .wm-timeline-node[aria-pressed="true"] {
     background: Highlight;
     color: HighlightText;
-    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .wm-page button[aria-pressed="true"] > :is(span, small, em) {
+    color: HighlightText;
+  }
+
+  .wm-page button[aria-pressed="true"]::before {
+    background: HighlightText;
+  }
+
+  .wm-edge {
+    stroke: Highlight;
+  }
+
+  .wm-arc {
+    stroke: CanvasText;
+  }
+
+  .wm-node circle.wm-node-disc,
+  .wm-node-glyph .wm-node-plate {
+    stroke: ButtonBorder;
+    fill: Canvas;
+  }
+
+  .wm-node.is-selected circle.wm-node-disc {
+    stroke: Highlight;
+    fill: Highlight;
+  }
+
+  /* Over every state's own fill above, the chosen record's included. */
+  .wm-page.wm-page .wm-canvas.wm-canvas :is(.wm-node, .wm-group-title) text {
+    fill: CanvasText;
+    stroke: Canvas;
+    paint-order: stroke fill;
+  }
+
+  .wm-page :is(a, button, input):focus-visible {
+    outline: 3px solid Highlight;
   }
 }
 
 @media print {
-  .wm-workspace[data-view="timeline"] > .wm-timeline {
-    max-block-size: none;
+  .wm-page {
+    --pk-text: #000000;
+    --pk-muted: #333333;
+    --pk-hair: #999999;
+    min-height: auto;
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .wm-header,
+  .wm-tools > :not(.wm-title),
+  .wm-map-toolbar,
+  .wm-chrono-presets,
+  .wm-filters,
+  .wm-timeline-nav,
+  .wm-page .wm-timeline-up,
+  .wm-timeline-selected-jump,
+  .wm-footer {
+    display: none !important;
+  }
+
+  .wm-page .wm-workspace[data-view] {
+    display: block;
+    padding: 0;
+  }
+
+  .wm-page .wm-workspace[data-view] > :is(.wm-detail, .wm-index, .wm-timeline) {
+    position: static;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    contain: none;
     overflow: visible;
   }
 
-  .wm-chrono-presets,
-  .wm-timeline-nav,
-  .wm-page .wm-timeline-up,
-  .wm-timeline-selected-jump {
-    display: none;
+  .wm-page.wm-page .wm-canvas.wm-canvas svg text {
+    fill: #000000;
+    stroke: #ffffff;
+    paint-order: stroke fill;
+  }
+
+  .wm-canvas svg circle.wm-node-disc,
+  .wm-node-glyph .wm-node-plate {
+    fill: #f0f0f0;
+    stroke: #333333;
+  }
+
+  .wm-page .wm-source {
+    background: none;
+    color: #000000;
+  }
+
+  .wm-page .wm-index-group-head {
+    position: static;
+    background: none;
+    color: #000000;
   }
 
   .wm-timeline-era,
   .wm-timeline-front {
-    background: #ffffff;
-    color: #000000;
-    border: 1px solid #999999;
-    box-shadow: none;
     break-inside: avoid;
-  }
-}
-
-/* Keep the map itself close to its search and view switcher. The era strip
-   scrolls independently, so eight shortcuts do not bury the graph on phones. */
-@media screen {
-  #world-map-main .wm-intro {
-    align-items: baseline;
-    padding-block: clamp(16px, 2.2vw, 30px) 14px;
-  }
-
-  #world-map-main .wm-title {
-    letter-spacing: 0.035em;
-    line-height: 1.12;
-  }
-
-  #world-map-main .wm-intro p {
-    font-size: 13px;
-    line-height: 1.65;
-    text-wrap: pretty;
-  }
-
-  #world-map-main .wm-tools {
-    grid-template:
-      "search views" auto
-      "filters filters" auto
-      "eras eras" auto / minmax(0, 1fr) minmax(248px, 0.55fr);
-    gap: 4px 14px;
-    margin-bottom: clamp(12px, 1.6vw, 22px);
-    padding: 8px 0 4px;
-    border: 0;
-    border-block: 1px solid var(--wm-seam);
-    background: none;
-    box-shadow: none;
-    backdrop-filter: none;
-  }
-
-  #world-map-main .wm-search-shell {
-    grid-area: search;
-    min-block-size: 48px;
-    box-shadow: none;
-  }
-
-  #world-map-main .wm-search-shell:focus-within {
-    border-color: currentColor;
-  }
-
-  #world-map-main .wm-search input {
-    min-block-size: 44px;
-  }
-
-  #world-map-main .wm-display-mode {
-    grid-area: views;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: stretch;
-    gap: 3px;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  #world-map-main .wm-display-mode > button {
-    min-block-size: 48px;
-    padding-inline: 4px;
-    border: 0;
-    border-block-end: 2px solid transparent;
-    border-radius: 7px 7px 0 0;
-    font-size: 13px;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
-
-  #world-map-main .wm-filters {
-    grid-area: filters;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  #world-map-main :is(.wm-filters, .wm-chrono-presets) > button {
-    min-block-size: 48px;
-  }
-
-  #world-map-main .wm-filters > button {
-    min-inline-size: min(100%, 44px);
-    padding-inline: 1px;
-  }
-
-  #world-map-main .wm-chrono-presets {
-    grid-area: eras;
-    display: flex;
-    gap: 2px;
-    padding: 2px 3px 5px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-padding-inline: 4px;
-    scrollbar-width: thin;
-  }
-
-  #world-map-main .wm-chrono-presets > button {
-    flex: 1 0 auto;
-    min-inline-size: 88px;
-    flex-direction: row;
-    padding: 4px 8px;
-    text-align: start;
-    gap: 6px;
-  }
-
-  #world-map-main .wm-chrono-presets > button > span {
-    overflow-wrap: normal;
-    white-space: nowrap;
-  }
-
-  #world-map-main .wm-chrono-presets > button:focus-visible,
-  #world-map-main .wm-search input:focus-visible {
-    outline-offset: -3px;
-  }
-
-  /* ring-archive loads after this sheet and applies its radii as important. */
-  #world-map-main:not(#ring-x#ring-x) :is(.wm-tools, .wm-display-mode, .wm-chrono-presets) {
-    border-radius: 0 !important;
-  }
-
-  #world-map-main:not(#ring-x#ring-x) :is(.wm-filters, .wm-chrono-presets) > button,
-  #world-map-main:not(#ring-x#ring-x) .wm-search-shell {
-    border-radius: 8px !important;
-  }
-
-  #world-map-main .wm-timeline-head {
-    align-items: center;
-  }
-
-  #world-map-main .wm-timeline-head > h2 {
-    margin: 0;
-  }
-
-  #world-map-main .wm-detail-head > h2 {
-    font-size: clamp(1.5rem, 2.12vw, 2.125rem);
-    line-height: 1.2;
-    letter-spacing: 0.025em;
-    text-wrap: pretty;
-  }
-}
-
-@media screen and (min-width: 1200px) {
-  #world-map-main .wm-tools {
-    grid-template:
-      "search views" auto
-      "filters eras" auto / minmax(320px, 29fr) minmax(0, 71fr);
-  }
-
-  /* Six kinds do not fit one line of this column. They stand in two, level
-     with the two lines of eras beside them. */
-  #world-map-main .wm-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-self: start;
-    padding-block: 2px;
-  }
-
-  #world-map-main .wm-display-mode {
-    justify-self: end;
-    inline-size: min(100%, 30rem);
-  }
-}
-
-@media screen and (max-width: 650px) {
-  #world-map-main .wm-intro {
-    align-items: stretch;
-    gap: 4px;
-    padding-bottom: 10px;
-  }
-
-  #world-map-main .wm-tools {
-    grid-template:
-      "search" auto
-      "views" auto
-      "filters" auto
-      "eras" auto / minmax(0, 1fr);
-  }
-
-  #world-map-main .wm-chrono-presets > button {
-    flex-grow: 0;
-  }
-}
-
-@media screen and (forced-colors: none) {
-  #world-map-main .wm-display-mode {
-    border-block-end: 1px solid rgb(183 213 224 / 23%);
-  }
-
-  #world-map-main .wm-display-mode button[aria-pressed="true"] {
-    border-block-end-color: #efd4a4;
-    background: #193040;
-    box-shadow: none;
-    color: #fff3d9;
-  }
-
-  #world-map-main .wm-filters button[aria-pressed="true"] {
-    border-color: #849ea9;
-    background: #182c38;
-    box-shadow: none;
-    color: #fff4db;
-  }
-
-  #world-map-main .wm-chrono-presets > button {
-    border-color: rgb(166 196 212 / 20%);
-    background: #0e1925;
-    box-shadow: none;
-  }
-
-  #world-map-main .wm-chrono-presets > button[aria-pressed="true"] {
-    border-color: var(--preset-tone);
-    background: #20313d;
-    color: #fff4dd;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    #world-map-main :is(.wm-display-mode, .wm-filters, .wm-chrono-presets) > button:hover:not([aria-pressed="true"]) {
-      border-color: #7897a7;
-      background: #1a2c39;
-    }
-  }
-
-  #world-map-main {
-    background: #070c14;
-  }
-
-  html:not([data-world-effects="economy"]) #world-map-main {
-    background:
-      radial-gradient(ellipse 62rem 23rem at 70% 0, #142d3c, transparent),
-      #070c14;
   }
 }

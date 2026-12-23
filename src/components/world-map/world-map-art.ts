@@ -25,3 +25,29 @@ export const FACES: Record<string, readonly [number, number, number, number]> = 
   "person:terra": [24.2, 0, 57.5, 132.5],
   "person:yoake": [22.1, 0, 60.8, 132.6],
 };
+
+/** Pictures too wide for the upright plate stand whole: width over height. */
+export const WIDE: Record<string, number> = {
+  "dossier:zeus": 1.289,
+  "dream-person:kaisaku": 1.013,
+  "dream-dolminence:lupin": 1,
+  "dream-chapter:1": 1.013,
+  "dream-chapter:5": 1,
+  "dream-chapter:6": 1.013,
+  "form:saga:hybrid": 0.907,
+  "form:saga:full-custom": 0.911,
+  "chapter:02": 1.333,
+  "chapter:05": 1.5,
+  "chapter:06": 1.777,
+  "chapter:07": 1.5,
+};
+
+/** Forms the index pages only have a 240px chip of: the Form Archive's own
+ * file of the same picture, 960px wide. */
+export const ARCHIVE_FILES: Record<string, string> = {
+  "form:saga:illusionculum": "/archive-media/saga-439c915799033613.webp",
+  "form:saga:illusionculum-ultra": "/archive-media/saga-5dbe4ad6e5e58335.webp",
+  "form:saga:meta-unitas": "/archive-media/saga-f621ab4db52d8b43.webp",
+  "form:saga:meta-unitas-ultra": "/archive-media/saga-7f1ec4522aa9f6b1.webp",
+  "form:saga:far-from": "/archive-media/saga-450f52a82946f86c.webp",
+};
