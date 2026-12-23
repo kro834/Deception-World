@@ -592,7 +592,7 @@ html body .wm-page .wm-node[data-press][data-press] {
 
 .wm-page .wm-node text.wm-node-no {
   fill: #f1f8ff;
-  font: 700 11px "Oxanium", monospace;
+  font: 700 12px "Oxanium", monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -691,6 +691,17 @@ html body .wm-page .wm-node[data-press][data-press] {
 
 .wm-page .wm-neighbor-groups > button[aria-pressed="true"] {
   color: var(--pk-text);
+}
+
+/* Until the canvas is measured a phone keeps the room of the dial's buttons. */
+.wm-neighbor-pages[data-early] {
+  visibility: hidden;
+}
+
+@media (min-width: 651px), (scripting: none) {
+  .wm-page .wm-neighbor-pages[data-early] {
+    display: none;
+  }
 }
 
 /* The kinds and the view of the graph share the line at its foot. */
@@ -827,13 +838,22 @@ html body .wm-page .wm-node[data-press][data-press] {
 
 .wm-detail-actions {
   display: grid;
+  place-content: start;
   justify-items: start;
   gap: 4px;
   margin-top: 18px;
 }
 
+/* The words are underlined, their arrow is not. */
 .wm-source.pk-text {
   font-size: 15px;
+  text-decoration: none;
+}
+
+.wm-source.pk-text > span {
+  text-decoration: underline 1px var(--pk-hair);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.45em;
 }
 
 .wm-detail h3 {
@@ -1807,6 +1827,14 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 }
 
+/* The way into the eras keeps its columns whatever letters it is set in. */
+@media (min-width: 760px) {
+  .wm-timeline-nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(206px, 1fr));
+  }
+}
+
 @media (min-width: 1001px) {
   .wm-page {
     --wm-graph: clamp(560px, 100svh - 256px, 900px);
@@ -2136,6 +2164,26 @@ html body .wm-page .wm-node[data-press][data-press] {
     padding-bottom: 20px;
   }
 
+  /* The eras' two columns and their headings keep their lines whatever letters
+     they are set in. */
+  .wm-timeline-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 14px;
+  }
+
+  .wm-timeline-nav > a {
+    display: grid;
+    gap: 0;
+    align-content: center;
+    min-height: 48px;
+    font-feature-settings: "palt", "kern";
+  }
+
+  .wm-timeline-kicker {
+    flex-basis: 100%;
+  }
+
   .wm-index-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 14px;
@@ -2149,7 +2197,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   .wm-index-group:not([data-kind=""]) .wm-index-work:not([data-run="faces"]) > .wm-index-grid > button {
     display: block;
     min-height: 44px;
-    padding: 0;
+    padding: 5px 0;
   }
 
   .wm-index-group:not([data-kind=""]) .wm-index-work:not([data-run="faces"]) > .wm-index-grid > button > .wm-index-sigil {

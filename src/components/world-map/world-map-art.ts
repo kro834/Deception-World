@@ -4,7 +4,7 @@
  * them all. Read off the pictures by eye. */
 export const FACES: Record<string, readonly [number, number, number, number]> = {
   "dossier:cipher": [18.7, 0, 50.6, 125],
-  "dossier:zeus": [8, 0, 70, 77.6],
+  "dossier:zeus": [18, 0, 54, 77.6],
   "dossier:lejas": [8.4, 1.8, 81.1, 124.8],
   "dossier:opus": [19.6, 0, 53.9, 133],
   "dossier:dante": [34.6, 0, 28.8, 125],

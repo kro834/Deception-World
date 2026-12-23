@@ -9,6 +9,7 @@ import {
   type MouseEvent,
   type SyntheticEvent,
 } from "react";
+import { preload } from "react-dom";
 import { defaultStringifySearch, useRouter } from "@tanstack/react-router";
 import { watchMapHistory, type MapView } from "./world-map-history";
 import {
@@ -223,7 +224,8 @@ function fileOf(image: ReturnType<typeof discImage>, width = 0) {
 const discFile = (node: MapNode) => fileOf(discImage(node)).file;
 
 /** The picture over the chosen record: its own, or the poster of the chapter an
- * event belongs to. Never drawn past 2/3 of the file's own pixels. */
+ * event belongs to. An upright is never drawn past 2/3 of the file's own
+ * pixels, a wide one never past 5/6. */
 function recordPlate(node: MapNode) {
   const work = node.kind === "event" && sceneOf(node)?.work;
   const owner = work ? WORLD_MAP_NODES.find((n) => n.id === `chapter:${work}`) : node;
@@ -231,11 +233,12 @@ function recordPlate(node: MapNode) {
   if (!art) return undefined;
   const own = ARCHIVE_FILES[owner.id];
   const { file, width } = own ? { file: own, width: 960 } : fileOf(recordImage(art), 540);
+  const wide = WIDE[owner.id];
   return {
     file,
     under: discFile(owner),
-    wide: WIDE[owner.id],
-    cap: width < Infinity ? `${Math.round(width / 1.5)}px` : undefined,
+    wide,
+    cap: width < Infinity ? `${Math.round(width / (wide ? 1.2 : 1.5))}px` : undefined,
   };
 }
 
@@ -510,6 +513,7 @@ export function WorldMap({
   const view = camera.node === selected.id ? camera.view : CENTER;
   const [size, setSize] = useState(FIRST_SIZE);
   const compact = compactMap(size);
+  const early = size === FIRST_SIZE;
   // `page` is how far the phone's dial is turned: the first record on it.
   const [shelf, setShelf] = useState({ node: selected.id, q, kind, page: 0 });
   const slots = dialSlots(size);
@@ -565,7 +569,8 @@ export function WorldMap({
       const width = Math.round(box.width);
       const height = Math.round(box.height);
       const { size: last, node, q, kind, view } = graph.current;
-      if (!width || !height || (last.width === width && last.height === height)) return;
+      if (!width || !height) return;
+      if (last !== FIRST_SIZE && last.width === width && last.height === height) return;
       // A flight under way is aimed at the old size's places.
       landMap(svg);
       const fit = fitToCanvas(view, { width, height });
@@ -962,6 +967,8 @@ export function WorldMap({
   const light = KIND_LIGHT[selected.kind];
   const hub = layout.points[0];
   const plate = recordPlate(selected);
+  const hubFile = isMap && discFile(selected);
+  if (hubFile) preload(hubFile, { as: "image", fetchPriority: "high" });
   const spokeReach = layout.orbit?.rx ?? size.width * 0.4;
   const isFiltering = Boolean(q.trim()) || kind !== "all";
   // A search shows what it found over the graph.
@@ -1481,11 +1488,13 @@ export function WorldMap({
                     <circle cx=".5" cy=".5" r=".5" />
                   </clipPath>
                   {/* A person's disc shows the face, not the whole figure. The
-                      hub's larger file lies over the one already on the page. */}
+                      hub's larger file lies over the one already on the page.
+                      A browser takes a pattern's own units for the picture's
+                      size: only the hub's stand for a large one. */}
                   {points.map((p, i) => {
                     const face = FACES[p.id];
                     if (!face || (i > 0 && !pictured)) return null;
-                    const [left, top, side, height] = face;
+                    const [left, top, side, height] = face.map((v) => (i ? +(v / 10).toFixed(2) : v));
                     const files = new Set([discFile(p), i ? undefined : plate?.file]);
                     return (
                       <pattern
@@ -1501,7 +1510,7 @@ export function WorldMap({
                               <image
                                 key={file}
                                 href={file}
-                                width="100"
+                                width={i ? 10 : 100}
                                 height={height}
                                 preserveAspectRatio="none"
                                 onError={hideImage}
@@ -1689,9 +1698,9 @@ export function WorldMap({
                         {p.no && (
                           <text
                             className="wm-node-no"
-                            y={p.r < 22 ? 3.8 : p.r * 0.19}
+                            y={p.r < 22 ? 4.2 : p.r * 0.19}
                             textAnchor="middle"
-                            style={{ fontSize: `${Math.max(11, p.r * 0.54)}px` }}
+                            style={{ fontSize: `${Math.max(12, p.r * 0.54)}px` }}
                           >
                             {p.no}
                           </text>
@@ -1701,12 +1710,13 @@ export function WorldMap({
                   })}
                 </g>
               </svg>
-              {compact && lastPage > 0 && (
+              {(compact || early) && lastPage > 0 && (
                 <>
                   <div
                     className="wm-neighbor-pages"
                     role="group"
                     aria-label="図に表示する接続"
+                    data-early={early ? "" : undefined}
                     data-turning={turning ? "" : undefined}
                   >
                     <button
@@ -1734,6 +1744,7 @@ export function WorldMap({
                       className="wm-neighbor-pages wm-neighbor-groups"
                       role="group"
                       aria-label="直接の接続"
+                      data-early={early ? "" : undefined}
                     >
                       {groups.map((group) => {
                         const first = neighborhood.indexOf(group.nodes[0]);
