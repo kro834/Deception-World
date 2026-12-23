@@ -1808,12 +1808,20 @@
       width: 100%;
       height: min(150vw, 100svh - var(--rxs-local-nav-reserve, 77px) - 20px);
       margin: 0;
-      -webkit-mask: linear-gradient(180deg, #000 62%, rgb(0 0 0 / 30%) 88%, transparent 100%);
-      mask: linear-gradient(180deg, #000 62%, rgb(0 0 0 / 30%) 88%, transparent 100%);
     }
 
     .rxc-end-line {
       margin: -33vw 0 20px;
+    }
+
+    /* The ground rises over the legs behind the line. */
+    .rxc-end-line::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -20vw -12vw -4vw;
+      background: linear-gradient(180deg, rgb(5 7 14 / 0%), rgb(5 7 14 / 68%) 42%, rgb(5 7 14 / 94%) 76%, rgb(5 7 14 / 0%));
+      pointer-events: none;
     }
 
     .rxc-end-line > h2 {
