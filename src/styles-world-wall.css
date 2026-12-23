@@ -22,6 +22,9 @@ html[data-family="world"]:root {
 
 @media (min-width: 761px) {
   html[data-family="world"]:root {
+    /* The bar's own height until the page has measured it: a chapter link
+       tapped before that landed 12px too deep on a phone on its side. */
+    --film-topbar-height: calc(76px + env(safe-area-inset-top, 0px));
     --wall-bar: var(--film-topbar-height, 76px);
   }
 }
