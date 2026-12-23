@@ -300,6 +300,14 @@ img[data-build][data-building] {
   }
 }
 
+/* An upright tablet: the headline ends short of Ciel's button (84px from the
+   edge, 8px of air). */
+@media (orientation: portrait) and (min-width: 560px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-copy h1 {
+    font-size: calc(min(88px, (100vw - 92px - var(--wall-gutter)) / 9.1) * var(--wall-text));
+  }
+}
+
 /* Level windows: the print stands at the right at full height, the words and
    the controls at the left, on one foot line. */
 @media (orientation: landscape) and (min-width: 560px) {
@@ -318,7 +326,11 @@ img[data-build][data-building] {
     height: var(--wall-stage);
   }
 
+  /* The box is as wide as the print it draws. */
   .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-image {
+    left: auto;
+    width: auto;
+    max-width: 100%;
     object-position: 100% 0;
   }
 
@@ -386,6 +398,14 @@ img[data-build][data-building] {
     margin-inline: var(--wall-gutter);
     padding: 0;
     background: none;
+  }
+}
+
+/* The controls stop short of the widest upright print (4:5) beside them. On a
+   phone on its side they stand under it. */
+@media (orientation: landscape) and (min-width: 560px) and (min-height: 561px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage__controls {
+    width: min(520px, 100vw - var(--wall-stage) * 0.8 - var(--wall-gutter) - 8px);
   }
 }
 
