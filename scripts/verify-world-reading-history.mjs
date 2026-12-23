@@ -178,8 +178,10 @@ async function riderTrip(page, scenario = "rider") {
     const otherOpener = !keyboard && !!alternate;
     // The desktop manager card grows 8% about its centre while hovered.
     // Use the same resting bounds before departure and on Back.
-    const pointerManager = !keyboard && !otherOpener && !viaSearch &&
+    // The click that opened this page can have left the pointer over the card.
+    const finePointer = !keyboard && !otherOpener &&
       await page.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches);
+    const pointerManager = finePointer && !viaSearch;
     if (direct && keyboard) continue; // The direct visit already used the file's list link.
     const link = page.locator(selector);
     // A real reading gesture ends the rider's temporary alignment before
@@ -195,7 +197,7 @@ async function riderTrip(page, scenario = "rider") {
       block: "center", inline, behavior: "instant",
     }), otherOpener ? "center" : "nearest");
     if (keyboard || otherOpener) await link.focus();
-    if (pointerManager) await page.mouse.move(1, 1);
+    if (finePointer) await page.mouse.move(1, 1);
     const destination = !keyboard && viaSearch ? "/search" : path;
     const before = await settled(page, id, `depart ${destination}`, {
       key, marker: selector, stableMs: alternate ? 650 : 300,
