@@ -169,6 +169,11 @@ const ZEUS_AVOID_SELECTOR = [
   // On phones the button rested on the strip's last thumbnail (005).
   ".gallery-stage-candidates > button",
   ".gallery-stage-controls > button",
+  ".gallery-print-arrows > button",
+  ".gallery-feature-settings > a",
+  ".gallery-order select",
+  ".gallery-favorites-filter",
+  ".gallery-filters > button",
   ".world-story-paths > a",
   ".world-rider-browse button",
   ".gallery-feature-save",

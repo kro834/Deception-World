@@ -20,10 +20,13 @@ export function resolveGalleryStageArtwork<T extends { id: string }>(
   );
 }
 
-/** Match the two fixed thumbnail slots, including the width needed to cover their height. */
+/** Five 4:3 prints, with a 44px minimum height for narrow touch targets. */
 export function galleryCandidateSizes(width: number, height: number) {
   const ratio = width / height;
-  const mobile = Math.max(44, Math.ceil(52 * ratio));
-  const desktop = Math.max(46, Math.ceil(60 * ratio));
-  return `(max-width: 700px) ${mobile}px, ${desktop}px`;
+  const scale = Math.max(1, ratio * 0.75).toFixed(4);
+  const minimum = Math.ceil(44 * ratio);
+  return [
+    `(max-width: 700px) max(${minimum}px, (100vw - 64px) / 5 * ${scale})`,
+    `max(${minimum}px, (min(704px, 100vw - 56px) - 40px) / 5 * ${scale})`,
+  ].join(", ");
 }

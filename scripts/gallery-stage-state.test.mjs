@@ -9,13 +9,17 @@ import {
 } from "../src/components/gallery/gallery-stage-state.ts";
 
 test("thumbnail slots account for cover crops and only load candidates after the first print", () => {
-  assert.equal(galleryCandidateSizes(1536, 1024), "(max-width: 700px) 78px, 90px");
-  assert.equal(galleryCandidateSizes(1024, 1536), "(max-width: 700px) 44px, 46px");
-  assert.equal(galleryCandidateSizes(2, 1), "(max-width: 700px) 104px, 120px");
-  assert.equal(galleryCandidateSizes(3, 1), "(max-width: 700px) 156px, 180px");
+  for (const [width, height, scale, floor] of [
+    [1536, 1024, "1.1250", 66], [1024, 1536, "1.0000", 30],
+    [2, 1, "1.5000", 88], [3, 1, "2.2500", 132],
+  ]) {
+    assert.equal(galleryCandidateSizes(width, height),
+      `(max-width: 700px) max(${floor}px, (100vw - 64px) / 5 * ${scale}), max(${floor}px, (min(704px, 100vw - 56px) - 40px) / 5 * ${scale})`);
+  }
   const sheet = readFileSync(new URL("../src/styles-gallery-stage.css", import.meta.url), "utf8");
-  assert.match(sheet, /\.gallery-stage-candidates > button \{\s*width: 46px;\s*height: 60px;/);
-  assert.match(sheet, /@media \(max-width: 700px\)[\s\S]*\.gallery-stage-candidates > button \{ width: 44px; height: 52px;/);
+  assert.match(sheet, /\.gallery-stage-candidates > button \{\s*width: 100%;\s*min-height: 44px;\s*aspect-ratio: 4 \/ 3;/);
+  assert.match(sheet, /\.gallery-stage-candidates \{\s*display: grid;\s*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\);\s*gap: 10px;/);
+  assert.match(sheet, /@media \(max-width: 700px\)[\s\S]*\.gallery-stage-candidates \{ gap: 6px;/);
   const page = readFileSync(
     new URL("../src/components/gallery/gallery-page.tsx", import.meta.url),
     "utf8",
