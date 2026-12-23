@@ -108,6 +108,9 @@
 
 .command-deck-chrono-steps > li:nth-child(1) { --chrono-ratio: 7 / 5; }
 .command-deck-chrono-steps > li:nth-child(2) { --chrono-ratio: 5 / 4; }
+@media (min-width: 480px) and (max-width: 659px) {
+  .command-deck-chrono-steps > li:nth-child(1) { --chrono-ratio: 3 / 2; }
+}
 .command-deck-chrono-steps > li:nth-child(3) { --chrono-ratio: 3 / 2; }
 
 .command-deck-chrono-card > img {
