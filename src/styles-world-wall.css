@@ -960,6 +960,7 @@ img[data-build][data-building] {
   }
 
   .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-console::before,
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-visual::before,
   .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-console::after,
   .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-detail::before,
   .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-detail::after,
@@ -998,7 +999,7 @@ img[data-build][data-building] {
     padding: 56px var(--wall-gutter) 40px;
     border: 0;
     border-radius: 0;
-    background: linear-gradient(transparent, rgb(6 10 24 / 78%) 84px, #070c1b 156px);
+    background: linear-gradient(transparent, rgb(6 10 24 / 78%) 84px, #070c1b 132px);
     box-shadow: none;
   }
 
