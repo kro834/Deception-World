@@ -38,22 +38,26 @@ function strand(sign: 1 | -1) {
 }
 const STRANDS = [strand(1), strand(-1)] as const;
 
+// The two forms, whole and cut out: the page's end shows the same large files.
+const FIGURE = {
+  max: {
+    src: "/teloboros-saga/armor.webp?v=20261205",
+    srcSet: "/teloboros-saga/armor-small.webp?v=20261205 480w, /teloboros-saga/armor.webp?v=20261205 1024w",
+  },
+  ultra: {
+    src: "/teloboros-saga/ultra-armor.webp",
+    srcSet: "/teloboros-saga/ultra-armor-small.webp 480w, /teloboros-saga/ultra-armor.webp 1024w",
+  },
+} as const satisfies Record<TeloborosForm, { src: string; srcSet: string }>;
+
 function BitDiagram({ form }: { form: TeloborosForm }) {
   return (
     <div className="tb-diagram tb-lineup" aria-hidden="true">
+      {/* The climax: the chosen form stands whole where the ring line ends, the
+          impact's light behind it and nothing in front of it. Static; only the
+          light breathes with the sweep. */}
+      <i className="tb-final-impact" />
       <div className="tb-diagram-field">
-        {/* The climax: the chosen form comes through the last 光輪, the impact's
-            light behind it. Static; only the light breathes with the sweep. */}
-        <i className="tb-final-impact" />
-        <img
-          className="tb-final-figure"
-          src={form === "ultra" ? "/teloboros-saga/ultra-armor-small.webp" : "/teloboros-saga/armor-small.webp?v=20261205"}
-          width={480}
-          height={720}
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
         <svg className="tb-helix" viewBox="0 0 250 100" preserveAspectRatio="none" focusable="false">
           <defs>
             <linearGradient id="tb-helix-water" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="235" y2="0">
@@ -79,6 +83,7 @@ function BitDiagram({ form }: { form: TeloborosForm }) {
           />
         ))}
       </div>
+      <img className="tb-final-figure" {...FIGURE[form]} sizes="(min-width: 600px) 512px, 88vw" width={1024} height={1536} alt="" loading="lazy" decoding="async" />
     </div>
   );
 }

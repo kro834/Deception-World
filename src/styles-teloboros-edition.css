@@ -2572,13 +2572,45 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   .tb-page.tb-page .tb-chapter-map > a:is(:nth-child(1), :nth-child(3)) { --k: .88; }
 }
 
-/* ---------- ファイナルスピード, the climax (2026-12-04) ----------
-   The ring line ends in the figure itself: the chosen form comes through the
-   last 光輪, which breaks the frame, with the impact's light behind it. No
-   grid. The figure is still; the light breathes once with each sweep. */
+/* ---------- ファイナルスピード, the climax (2026-12-04; the whole figure, 2026-12-24) ----------
+   The chosen form stands whole, as large as the window (and its file: 512 px
+   at 2x, 341 px at 3x) allows, with the impact's light behind it and nothing
+   in front of it. The ring line ends in it: under its feet on a phone or an
+   upright tablet, where the words follow below; in its chest on a wide
+   window, where all five rings stand clear of it at the left, the names
+   above them and the words below, beside its legs.
+
+   --fw  the figure's width (2 : 3; chest at 49 % / 28 %, soles at 95.5 %)
+   --path  the drawing's width (2.5 : 1; the line runs from 8 % / 69 % to
+   94 % / 31 %, so it is at 69 % - 44.19 % of the way past 8 %). */
 .tb-page.tb-page .tb-finishers { overflow: clip; }
+.tb-page.tb-page .tb-maneuver { container-type: inline-size; }
+.tb-page.tb-page .tb-speed-scene {
+  --fw: min(341px, 88vw, 57.5svh);
+  --fx: calc(50% - .5 * var(--fw));
+  --path: min(130vw, 800px);
+  --path-x: calc(50% - .55 * var(--path));
+  --path-y: calc(1.4325 * var(--fw) - .1929 * var(--path));
+  position: relative;
+  isolation: isolate;
+  gap: 0;
+  padding-top: clamp(14px, 2.4vw, 28px);
+}
+.tb-page.tb-page .tb-diagram-wrap { display: contents; }
+.tb-page.tb-page .tb-diagram.tb-lineup {
+  /* The last ring's lower edge, under the soles. */
+  height: calc(1.4325 * var(--fw) + .17 * var(--path));
+  overflow: visible;
+  background: none;
+}
 .tb-page.tb-page .tb-diagram::before { content: none; }
-.tb-page.tb-page .tb-diagram.tb-lineup { margin-block: clamp(18px, 5vw, 70px) clamp(64px, 14vw, 190px); background: none; }
+.tb-page.tb-page .tb-diagram-field {
+  position: absolute;
+  top: var(--path-y);
+  left: var(--path-x);
+  z-index: 0;
+  width: var(--path);
+}
 .tb-page.tb-page .tb-accelerator {
   z-index: 1;
   width: calc(3.12% + var(--ring-index) * var(--ring-index) * .64%);
@@ -2586,10 +2618,9 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 }
 .tb-page.tb-page .tb-final-impact {
   position: absolute;
-  left: 86%;
-  top: 34%;
-  z-index: 0;
-  width: 58%;
+  top: calc(.42 * var(--fw));
+  left: calc(var(--fx) + .49 * var(--fw));
+  width: calc(1.45 * var(--fw));
   aspect-ratio: 1;
   background: radial-gradient(closest-side, rgb(234 250 255 / 46%), rgb(111 207 242 / 26%) 32%, rgb(165 139 255 / 12%) 58%, transparent);
   opacity: .8;
@@ -2600,16 +2631,60 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 }
 .tb-page.tb-page .tb-final-figure {
   position: absolute;
-  left: 86%;
-  top: -12%;
-  z-index: 0;
-  width: auto;
-  height: 172%;
+  top: 0;
+  left: var(--fx);
+  z-index: 1;
+  width: var(--fw);
+  height: auto;
   aspect-ratio: 2 / 3;
-  object-fit: contain;
-  transform: translateX(-50%);
-  -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 99%);
-  mask-image: linear-gradient(180deg, #000 80%, transparent 99%);
+}
+.tb-page.tb-page .tb-diagram-legend {
+  gap: 4px 20px;
+  margin-top: clamp(14px, 2vw, 22px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--tbt-text-2);
+  font-size: 13px;
+}
+.tb-page.tb-page .tb-tactic figcaption {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(10px, 1.4vw, 18px);
+  margin-top: clamp(16px, 2vw, 24px);
+}
+/* The sentence breaks at its hinge in both engines (16 and 13 characters). */
+.tb-page.tb-page .tb-tactic figcaption strong { max-width: 19em; }
+/* A phrase that stays whole keeps its sentence's type. */
+.tb-page.tb-page .tb-tactic figcaption .tb-keep { display: inline; color: inherit; font: inherit; letter-spacing: inherit; }
+@media (min-width: 600px) {
+  .tb-page.tb-page .tb-speed-scene { --fw: min(512px, 57.5svh); }
+}
+@media (min-width: 1100px), (min-width: 760px) and (orientation: landscape) {
+  .tb-page.tb-page .tb-speed-scene {
+    --fw: min(512px, 54svh, 44cqi);
+    /* The figure stands past the text's measure, up to the window's edge. */
+    --over: min((100vw - 100cqi) / 2 + .02 * var(--fw), 75px);
+    --fx: calc(100% - var(--fw));
+    --path: calc((100cqi + var(--over) - var(--fw)) * 1.17);
+    --path-x: 0px;
+    --path-y: calc(.42 * var(--fw) - .29 * var(--path) + .17676 * (100cqi + var(--over) - .51 * var(--fw)));
+    /* Up beside the section's two names, a little past the first. */
+    margin-top: calc(-1 * (clamp(28px, 3.2vw, 48px) + 1.2 * var(--tbt-step-5) + 1.3 * var(--tbt-step-4)) - clamp(16px, 2.5vw, 36px));
+    min-height: calc(1.5 * var(--fw));
+    align-content: start;
+    padding-top: calc(var(--path-y) + .3154 * var(--path) + 26px);
+  }
+  .tb-page.tb-page .tb-diagram.tb-lineup {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: calc(-1 * var(--over));
+    z-index: -1;
+    height: calc(1.5 * var(--fw));
+  }
+  .tb-page.tb-page .tb-diagram-legend { margin: 0; }
+  .tb-page.tb-page .tb-tactic figcaption { max-width: calc(.76 * var(--path)); }
 }
 @keyframes tb-final-impact { 0%, 13%, 100% { opacity: .62; } 16.5% { opacity: 1; } 36% { opacity: .8; } }
 @media (prefers-reduced-motion: no-preference) {
