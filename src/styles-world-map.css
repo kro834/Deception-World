@@ -776,7 +776,7 @@ html body .wm-page .wm-node[data-press][data-press] {
 .wm-page .wm-plate {
   --pl-pos: 50% 0;
   display: block;
-  width: min(100%, var(--wm-cap, 100%));
+  width: min(100%, var(--wm-cap, 100vw));
   aspect-ratio: var(--wm-wide, 6 / 7);
   background: 50% 0 / cover no-repeat;
 }
@@ -1128,7 +1128,7 @@ html body .wm-page .wm-node[data-press][data-press] {
 /* ---------- The index: a cast list ---------- */
 .wm-lead {
   margin: 0;
-  padding: clamp(40px, 5vw, 72px) var(--wm-gutter) 0;
+  padding: clamp(28px, 5vw, 72px) var(--wm-gutter) 0;
   max-width: calc(var(--pk-measure) + 2 * var(--wm-gutter));
   font-size: 16px;
   line-height: var(--pk-lh);
@@ -1491,7 +1491,7 @@ html body .wm-page .wm-node[data-press][data-press] {
 
 .wm-page .wm-timeline-era:focus-visible {
   outline: 2px solid var(--pk-text);
-  outline-offset: -2px;
+  outline-offset: 6px;
 }
 
 .wm-timeline-era-meta {
@@ -1715,8 +1715,8 @@ html body .wm-page .wm-node[data-press][data-press] {
 .wm-page .wm-door {
   display: flex;
   align-items: center;
-  min-height: clamp(148px, 17vw, 240px);
-  margin-top: 28px;
+  min-height: clamp(128px, 17vw, 240px);
+  margin-top: 24px;
   padding-inline: var(--wm-gutter);
   border-top: 1px solid var(--pk-hair);
   color: var(--pk-text);
@@ -1807,14 +1807,16 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 
   .wm-page .wm-plate {
-    width: min(100% + var(--wm-panel-end), var(--wm-cap, 100%));
-    margin-inline: auto calc(-1 * var(--wm-panel-end));
+    width: min(100% + var(--wm-panel-end), var(--wm-cap, 100vw));
+    margin-inline: max(0px, 100% + var(--wm-panel-end) - var(--wm-cap, 100vw)) calc(-1 * var(--wm-panel-end));
   }
 
+  /* The 8px at their sides are for the ring round an era or a face. */
   .wm-workspace > .wm-index,
   .wm-timeline {
     height: var(--wm-lists);
-    padding-top: 12px;
+    margin-inline: -8px;
+    padding: 12px 8px 0;
     overflow: hidden auto;
     scrollbar-width: thin;
     scrollbar-color: rgb(243 248 255 / 30%) transparent;
@@ -2119,7 +2121,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 
   .wm-page .wm-plate {
-    width: min(100% + var(--wm-gutter), var(--wm-cap, 100%));
+    width: min(100% + var(--wm-gutter), var(--wm-cap, 100vw));
     margin: 0;
   }
 
@@ -2141,6 +2143,10 @@ html body .wm-page .wm-node[data-press][data-press] {
     padding: 0;
   }
 
+  .wm-links {
+    padding: 12px 0 14px;
+  }
+
   .wm-links[data-scenes] li {
     flex-basis: 88px;
   }
@@ -2149,8 +2155,12 @@ html body .wm-page .wm-node[data-press][data-press] {
     font-size: 24px;
   }
 
+  .wm-detail h3 {
+    margin-top: 22px;
+  }
+
   .wm-workspace[data-view="list"] > .wm-index {
-    max-height: clamp(320px, 64svh, 580px);
+    max-height: clamp(320px, 60svh, 540px);
     overflow: hidden auto;
   }
 
