@@ -47,11 +47,6 @@ import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-en
 
 const byPath = new Map(LIBRARY_ENTRIES.map((entry) => [entry.path, entry]));
 const LIBRARY_KIND_IDS = Object.keys(LIBRARY_KINDS) as LibraryKind[];
-const KIND_ART: Record<LibraryKind, string> = {
-  page: "/world",
-  person: "/managers/zeus",
-  chapter: "/dream-chapter",
-};
 // The eight riders' files, in the World's order.
 const CAST = RIDER_ART.flatMap((rider) => {
   const entry = byPath.get(`/riders/${rider.id}`);
@@ -61,10 +56,15 @@ const CAST_BY_PATH = new Map<string, (typeof RIDER_ART)[number]>(
   RIDER_ART.map((rider) => [`/riders/${rider.id}`, rider]),
 );
 const URL_COMMIT_MS = LIBRARY_QUERY_DELAY;
+/** The first exhibits stand as the first screen's wall: twelve fill its last
+ * row at four, three and two across. The others lie wide on their shelf. */
+const WALL = 12;
 
 function EntryCard({
   entry,
   query,
+  shape,
+  eager,
   bookmarked,
   ready,
   beforeOpen,
@@ -73,6 +73,8 @@ function EntryCard({
   entry: LibraryEntry;
   /** The field's words, for the landing reticle's tag. */
   query: string;
+  shape: "tile" | "person" | "wide";
+  eager?: boolean;
   bookmarked: boolean;
   ready: boolean;
   beforeOpen: (entry: LibraryEntry) => Promise<(() => RecordReturnContext | null) | undefined>;
@@ -133,21 +135,36 @@ function EntryCard({
           .catch(() => link.focus({ preventScroll: true }));
       }}
     >
-      <RecordArtFrame art={pathArt(entry.path, entry.hash)} title={entry.title} />
-      <p className="library-card-kind">
-        {LIBRARY_KINDS[entry.kind]}
-        {isScreeningEnded(entry.path) ? <ScreeningEndedBadge /> : null}
-      </p>
+      {/* The whole picture is the link; its words stay for whoever listens. */}
+      <GuardedLink
+        to={entry.path}
+        hash={entry.hash}
+        assets={[]}
+        className="library-card-picture"
+        data-library-open="true"
+      >
+        <RecordArtFrame
+          art={pathArt(entry.path, entry.hash)}
+          title={entry.title}
+          of={entry.path}
+          shape={shape}
+          eager={eager}
+        />
+        <span className="library-card-open">
+          資料を開く <span aria-hidden="true">↗</span>
+        </span>
+      </GuardedLink>
       <h3 style={titleRunStyle(entry.title)}>
         <GuardedLink to={entry.path} hash={entry.hash} assets={[]} data-library-open="true">
           <DisplayName value={entry.title} />
         </GuardedLink>
       </h3>
+      <p className="library-card-kind">
+        <span>{LIBRARY_KINDS[entry.kind]}</span>
+        {isScreeningEnded(entry.path) ? <ScreeningEndedBadge /> : null}
+      </p>
       <p className="library-card-description">{entry.description}</p>
       <div className="library-card-actions">
-        <GuardedLink to={entry.path} hash={entry.hash} assets={[]} data-library-open="true">
-          資料を開く <span aria-hidden="true">↗</span>
-        </GuardedLink>
         <button
           type="button"
           disabled={!ready}
@@ -403,9 +420,9 @@ export function LibraryPage({
   const otherKinds =
     kind === "all"
       ? []
-      : LIBRARY_KIND_IDS
-          .filter((id) => id !== kind && counts[id] > 0)
-          .map((id) => [id, counts[id]] as const);
+      : LIBRARY_KIND_IDS.filter((id) => id !== kind && counts[id] > 0).map(
+          (id) => [id, counts[id]] as const,
+        );
   const savedKnown = ready && (!error || saved.bookmarks.length > 0);
   const savedUnavailable = scope === "saved" && !savedKnown;
   const filtersActive = Boolean(draft.trim()) || kind !== "all" || scope !== "all";
@@ -537,12 +554,20 @@ export function LibraryPage({
 
   // Browsing everything reads best shelved by kind; a search or filter is one list.
   const showShelves = kind === "all" && !draft.trim() && scope === "all";
-  const shelves = showShelves
-    ? LIBRARY_KIND_IDS.map((id) => ({
-        id,
-        entries: visible.filter((entry) => entry.kind === id),
-      }))
-    : [{ id: "results" as const, entries: visible }];
+  const cards = (entries: readonly LibraryEntry[], shape?: "wide", eager = 0) =>
+    entries.map((entry, index) => (
+      <EntryCard
+        key={entry.id}
+        entry={entry}
+        query={draft.trim()}
+        shape={shape ?? (entry.kind === "person" ? "person" : "tile")}
+        eager={index < eager}
+        bookmarked={saved.bookmarks.includes(entry.id)}
+        ready={ready}
+        beforeOpen={beforeOpen}
+        onBookmark={onBookmark}
+      />
+    ));
   return (
     <>
       <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
@@ -557,407 +582,393 @@ export function LibraryPage({
           </div>
         </header>
         <main id="library-main" className="dg-focus-scope" tabIndex={-1} data-skip-native-target="">
-          <section className="library-archive-intro" aria-labelledby="library-title">
-            <h1 id="library-title">
-              世界を辿る、
-              <br />
-              資料を見つける。
-            </h1>
-            <p className="library-hero-lede">
-              人物の記録、ドリームチャプター、展示と世界観アーカイブを横断し、しおりや問いの道標から何度でも再訪できます。
-            </p>
-            <div className="library-archive-poster" aria-hidden="true">
-              <RecordArtFrame
-                art={pathArt("/world")}
-                title="DECEPTION WORLD"
-                slot="continue"
-                eager
-              />
-            </div>
-            <nav className="library-archive-links" aria-label="資料室内の移動">
-              <a href="#library-browser" onClick={quietFlush}>
-                資料を探す
-              </a>
-              <a href="#my-library" onClick={quietFlush}>
-                しおり・履歴
-              </a>
-              <a href="#inquiry" onClick={quietFlush}>
-                問いから辿る
-              </a>
-              <span
-                onClickCapture={(event) => {
-                  if (
-                    event.defaultPrevented ||
-                    event.button !== 0 ||
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey
-                  )
-                    return;
-                  const link = (event.target as Element).closest<HTMLAnchorElement>(
-                    'a[href="/search"]',
-                  );
-                  if (!link || !event.currentTarget.contains(link)) return;
+          {/* The search, then the first shelf itself as a wall of pictures
+              (2026-12-24). On phones the words and the links come after it. */}
+          <div className="library-front">
+            <section
+              className="library-archive-intro"
+              aria-labelledby="library-title"
+              data-ring-chain="off"
+            >
+              <h1 id="library-title">
+                世界を辿る、
+                <br />
+                資料を
+                <wbr />
+                見つける。
+              </h1>
+              <form
+                className="library-browse-controls"
+                role="search"
+                action="/library#library-browser"
+                method="get"
+                aria-label="資料室の絞り込み"
+                onSubmit={(event) => {
                   event.preventDefault();
-                  event.stopPropagation();
-                  const request = ++openSequenceRef.current;
-                  const source = selection();
-                  const fromKeyboard = event.detail === 0;
-                  void writeBrowse(source)
-                    .then(() => {
-                      if (
-                        !mountedRef.current ||
-                        request !== openSequenceRef.current ||
-                        window.location.pathname !== "/library"
-                      )
-                        return;
-                      const actual = validateLibraryBrowseSearch(
-                        defaultParseSearch(window.location.search),
-                      );
-                      if (
-                        libraryBrowseKey({
-                          q: actual.q ?? "",
-                          kind: actual.kind ?? "all",
-                          scope: actual.scope ?? "all",
-                        }) !== libraryBrowseKey(source)
-                      )
-                        return;
-                      return go({ to: "/search", assets: [], focusDestination: fromKeyboard });
-                    })
-                    .catch(() => link.focus({ preventScroll: true }));
+                  if (composingRef.current || performance.now() - compositionEndedRef.current < 50)
+                    return;
+                  quietFlush();
+                  resultsRef.current?.focus({ preventScroll: true });
+                  resultsRef.current?.scrollIntoView({ block: "start" });
                 }}
               >
-                <GuardedLink to="/search" assets={[]} className="library-fulltext-link">
-                  全文検索 <span aria-hidden="true">↗</span>
-                </GuardedLink>
-              </span>
-              <GuardedLink
-                to="/world-map"
-                search={{ q: draft.trim(), view: "list" }}
-                assets={[]}
-                beforeNavigate={flushQuery}
-                className="library-fulltext-link"
-              >
-                世界関係図 <span aria-hidden="true">↗</span>
-              </GuardedLink>
-            </nav>
-          </section>
-          <section
-            className="library-browser library-archive-browser"
-            id="library-browser"
-            tabIndex={-1}
-            aria-labelledby="library-browser-title"
-          >
-            <div className="library-browser-heading">
-              <h2 id="library-browser-title">資料を探す</h2>
-            </div>
-            <form
-              className="library-browse-controls"
-              role="search"
-              action="/library#library-browser"
-              method="get"
-              aria-label="資料室の絞り込み"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (composingRef.current || performance.now() - compositionEndedRef.current < 50)
-                  return;
-                quietFlush();
-                resultsRef.current?.focus({ preventScroll: true });
-                resultsRef.current?.scrollIntoView({ block: "start" });
-              }}
-            >
-              <label className="library-search-label" htmlFor="library-search">
-                資料名・人物名・キーワード
-              </label>
-              <div className="library-query-row">
-                <div className="library-search">
-                  <span aria-hidden="true">⌕</span>
-                  <input
-                    ref={inputRef}
-                    id="library-search"
-                    name="q"
-                    type="search"
-                    value={draft}
-                    maxLength={LIBRARY_QUERY_LIMIT}
-                    aria-describedby="library-query-help"
-                    aria-controls="library-browse-results"
-                    placeholder="例：シエル、saga、CASE 2"
-                    autoComplete="off"
-                    enterKeyHint="search"
-                    onChange={(event) => setQuery(event.target.value)}
-                    onCompositionStart={() => {
-                      cancelQueryWrite();
-                      composingRef.current = true;
-                      setComposing(true);
-                    }}
-                    onCompositionEnd={(event) => {
-                      composingRef.current = false;
-                      compositionEndedRef.current = performance.now();
-                      setComposing(false);
-                      setQuery(event.currentTarget.value);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key !== "Enter" && (event.key !== "Escape" || !draft)) return;
-                      // The IME's final key can arrive after compositionend. Keep
-                      // a held key from submitting or clearing the committed text.
-                      if (
-                        event.repeat ||
-                        isSearchCompositionKey(
-                          event.nativeEvent,
-                          composingRef.current,
-                          compositionEndedRef.current,
-                          performance.now(),
-                        )
-                      ) {
-                        event.preventDefault();
-                        return;
-                      }
-                      if (event.key === "Escape") {
-                        event.preventDefault();
-                        setQuery("");
-                        void writeBrowse({ ...selection(), q: "" }).catch(() => undefined);
-                      }
-                    }}
-                  />
-                  {draft ? (
-                    <button
-                      className="library-query-clear"
-                      type="button"
-                      aria-label="資料の検索語を消す"
-                      onClick={() => {
-                        setQuery("");
-                        void writeBrowse({ ...selection(), q: "" }).catch(() => undefined);
-                        inputRef.current?.focus({ preventScroll: true });
+                <label className="library-search-label" htmlFor="library-search">
+                  資料名・人物名・キーワード
+                </label>
+                <div className="library-query-row">
+                  <div className="library-search">
+                    <span aria-hidden="true">⌕</span>
+                    <input
+                      ref={inputRef}
+                      id="library-search"
+                      name="q"
+                      type="search"
+                      value={draft}
+                      maxLength={LIBRARY_QUERY_LIMIT}
+                      aria-describedby="library-query-help"
+                      aria-controls="library-browse-results"
+                      placeholder="例：シエル、saga、CASE 2"
+                      autoComplete="off"
+                      enterKeyHint="search"
+                      onChange={(event) => setQuery(event.target.value)}
+                      onCompositionStart={() => {
+                        cancelQueryWrite();
+                        composingRef.current = true;
+                        setComposing(true);
                       }}
-                    >
-                      ×
-                    </button>
-                  ) : null}
-                </div>
-                <button type="submit" className="library-browse-submit">
-                  絞り込む <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-              {kind !== "all" ? <input type="hidden" name="kind" value={kind} /> : null}
-              {scope === "saved" ? <input type="hidden" name="scope" value="saved" /> : null}
-              {guide ? <input type="hidden" name="guide" value={guide} /> : null}
-              <p className="library-search-note" id="library-query-help">
-                ひらがな・カタカナ、全角・半角に対応。複数の語はスペースで区切れます。
-              </p>
-              <div className="library-scope-row" role="group" aria-label="探す資料の範囲">
-                <button
-                  type="button"
-                  aria-pressed={scope === "all"}
-                  onClick={() => changeScope("all")}
-                >
-                  すべての資料 <span>{allCount}</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={scope === "saved"}
-                  onClick={() => changeScope("saved")}
-                >
-                  しおりのみ{" "}
-                  <span
-                    aria-label={
-                      !savedKnown
-                        ? !ready
-                          ? "保存データを確認中"
-                          : "保存データを確認できません"
-                        : undefined
-                    }
-                  >
-                    {!savedKnown ? "—" : savedCount}
-                  </span>
-                </button>
-              </div>
-              <div className="library-filter-row" role="group" aria-label="種類から探す">
-                <button
-                  type="button"
-                  aria-pressed={kind === "all"}
-                  onClick={() => changeKind("all")}
-                >
-                  <span className="library-facet-label">すべて</span>
-                  <span className="library-facet-count">{savedUnavailable ? "—" : counts.all}</span>
-                </button>
-                {LIBRARY_KIND_IDS.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="ring-kind"
-                    data-kind={id}
-                    aria-pressed={kind === id}
-                    onClick={() => changeKind(id, true)}
-                  >
-                    <RecordArtFrame
-                      art={pathArt(KIND_ART[id])}
-                      title={LIBRARY_KINDS[id]}
-                      slot="row"
+                      onCompositionEnd={(event) => {
+                        composingRef.current = false;
+                        compositionEndedRef.current = performance.now();
+                        setComposing(false);
+                        setQuery(event.currentTarget.value);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter" && (event.key !== "Escape" || !draft)) return;
+                        // The IME's final key can arrive after compositionend. Keep
+                        // a held key from submitting or clearing the committed text.
+                        if (
+                          event.repeat ||
+                          isSearchCompositionKey(
+                            event.nativeEvent,
+                            composingRef.current,
+                            compositionEndedRef.current,
+                            performance.now(),
+                          )
+                        ) {
+                          event.preventDefault();
+                          return;
+                        }
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          setQuery("");
+                          void writeBrowse({ ...selection(), q: "" }).catch(() => undefined);
+                        }
+                      }}
                     />
-                    <span className="library-facet-label">{LIBRARY_KINDS[id]}</span>
-                    <span className="library-facet-count">{savedUnavailable ? "—" : counts[id]}</span>
-                  </button>
-                ))}
-              </div>
-              {filtersActive ? (
-                <div className="library-active-filters">
-                  <button type="button" onClick={clearFilters}>
-                    条件をリセット <span aria-hidden="true">×</span>
+                    {draft ? (
+                      <button
+                        className="library-query-clear"
+                        type="button"
+                        aria-label="資料の検索語を消す"
+                        onClick={() => {
+                          setQuery("");
+                          void writeBrowse({ ...selection(), q: "" }).catch(() => undefined);
+                          inputRef.current?.focus({ preventScroll: true });
+                        }}
+                      >
+                        ×
+                      </button>
+                    ) : null}
+                  </div>
+                  <button type="submit" className="library-browse-submit">
+                    絞り込む <span aria-hidden="true">↗</span>
                   </button>
                 </div>
-              ) : null}
-            </form>
-            {error ? (
-              <p className="library-error" role="status">
-                {error}
+                {kind !== "all" ? <input type="hidden" name="kind" value={kind} /> : null}
+                {scope === "saved" ? <input type="hidden" name="scope" value="saved" /> : null}
+                {guide ? <input type="hidden" name="guide" value={guide} /> : null}
+                <p className="library-search-note" id="library-query-help">
+                  ひらがな・カタカナ、全角・半角に対応。複数の語はスペースで区切れます。
+                </p>
+              </form>
+              <p className="library-hero-lede">
+                人物の記録、ドリームチャプター、展示と世界観アーカイブを横断し、しおりや問いの道標から何度でも再訪できます。
               </p>
-            ) : null}
-            {browseError ? (
-              <p className="library-error" role="status">
-                {browseError}
-              </p>
-            ) : null}
-            <div
-              className="library-results-heading"
-              id="library-browse-results"
-              aria-busy={savedUnavailable && !ready}
-            >
-              <p ref={resultsRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true">
-                {savedUnavailable ? (
-                  !ready ? (
-                    "しおりを確認しています…"
-                  ) : (
-                    "しおりを確認できません"
-                  )
-                ) : (
-                  <>
-                    <strong>{visible.length}</strong>件の資料
-                  </>
-                )}
-              </p>
-              {draft.trim() && visible.length ? (
-                <Link
-                  to="/search"
-                  search={{ q: draft.trim() }}
-                  className="library-fulltext-inline"
-                  onClick={quietFlush}
+              <nav className="library-archive-links" aria-label="資料室内の移動">
+                <a href="#library-browser" onClick={quietFlush}>
+                  資料を探す
+                </a>
+                <a href="#my-library" onClick={quietFlush}>
+                  しおり・履歴
+                </a>
+                <a href="#inquiry" onClick={quietFlush}>
+                  問いから辿る
+                </a>
+                <span
+                  onClickCapture={(event) => {
+                    if (
+                      event.defaultPrevented ||
+                      event.button !== 0 ||
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey
+                    )
+                      return;
+                    const link = (event.target as Element).closest<HTMLAnchorElement>(
+                      'a[href="/search"]',
+                    );
+                    if (!link || !event.currentTarget.contains(link)) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const request = ++openSequenceRef.current;
+                    const source = selection();
+                    const fromKeyboard = event.detail === 0;
+                    void writeBrowse(source)
+                      .then(() => {
+                        if (
+                          !mountedRef.current ||
+                          request !== openSequenceRef.current ||
+                          window.location.pathname !== "/library"
+                        )
+                          return;
+                        const actual = validateLibraryBrowseSearch(
+                          defaultParseSearch(window.location.search),
+                        );
+                        if (
+                          libraryBrowseKey({
+                            q: actual.q ?? "",
+                            kind: actual.kind ?? "all",
+                            scope: actual.scope ?? "all",
+                          }) !== libraryBrowseKey(source)
+                        )
+                          return;
+                        return go({ to: "/search", assets: [], focusDestination: fromKeyboard });
+                      })
+                      .catch(() => link.focus({ preventScroll: true }));
+                  }}
                 >
-                  「{draft.trim()}」を全文検索 <span aria-hidden="true">↗</span>
-                </Link>
-              ) : null}
-            </div>
-            {showShelves ? (
-              <nav className="library-result-links" aria-label="資料の棚へ移動">
-                {LIBRARY_KIND_IDS.filter((id) => counts[id] > 0).map((id) => (
-                  <a
-                    key={id}
-                    href={`#library-shelf-${id}`}
-                    onClick={(event) => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                      event.preventDefault();
-                      const href = event.currentTarget.hash;
-                      const heading = document.getElementById(href.slice(1));
-                      heading?.focus({ preventScroll: true });
-                      heading?.scrollIntoView({ block: "start", behavior: "instant" });
-                    }}
-                  >
-                    {LIBRARY_KINDS[id]} <span aria-hidden="true">↓</span>
-                  </a>
-                ))}
+                  <GuardedLink to="/search" assets={[]} className="library-fulltext-link">
+                    全文検索 <span aria-hidden="true">↗</span>
+                  </GuardedLink>
+                </span>
+                <GuardedLink
+                  to="/world-map"
+                  search={{ q: draft.trim(), view: "list" }}
+                  assets={[]}
+                  beforeNavigate={flushQuery}
+                  className="library-fulltext-link"
+                >
+                  世界関係図 <span aria-hidden="true">↗</span>
+                </GuardedLink>
               </nav>
-            ) : null}
-            {savedUnavailable ? (
-              <div className="library-empty library-saved-state">
-                <h3>{!ready ? "保存データを確認しています" : "保存データを利用できません"}</h3>
-                <p>
-                  {!ready
-                    ? "このブラウザーのしおりを読み込んでいます。"
-                    : "保存の確認ができないため、しおりの検索結果は表示していません。すべての資料は引き続き探せます。"}
-                </p>
-                <button type="button" onClick={() => leaveEmptyState(() => changeScope("all"))}>
-                  すべての資料から探す
-                </button>
+            </section>
+            <section
+              className="library-browser library-archive-browser"
+              id="library-browser"
+              tabIndex={-1}
+              aria-labelledby="library-browser-title"
+              data-ring-chain="off"
+              data-shelves={showShelves ? "" : undefined}
+            >
+              <h2 id="library-browser-title">資料を探す</h2>
+              <div className="library-facets">
+                <div className="library-filter-row" role="group" aria-label="種類から探す">
+                  <button
+                    type="button"
+                    aria-pressed={kind === "all"}
+                    onClick={() => changeKind("all")}
+                  >
+                    <span className="library-facet-label">すべて</span>
+                    <span className="library-facet-count">
+                      {savedUnavailable ? "—" : counts.all}
+                    </span>
+                  </button>
+                  {LIBRARY_KIND_IDS.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="ring-kind"
+                      data-kind={id}
+                      aria-pressed={kind === id}
+                      onClick={() => changeKind(id, true)}
+                    >
+                      <span className="library-facet-label">{LIBRARY_KINDS[id]}</span>
+                      <span className="library-facet-count">
+                        {savedUnavailable ? "—" : counts[id]}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="library-scope-row" role="group" aria-label="探す資料の範囲">
+                  <button
+                    type="button"
+                    aria-pressed={scope === "all"}
+                    onClick={() => changeScope("all")}
+                  >
+                    すべての資料 <span>{allCount}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={scope === "saved"}
+                    onClick={() => changeScope("saved")}
+                  >
+                    しおりのみ{" "}
+                    <span
+                      aria-label={
+                        !savedKnown
+                          ? !ready
+                            ? "保存データを確認中"
+                            : "保存データを確認できません"
+                          : undefined
+                      }
+                    >
+                      {!savedKnown ? "—" : savedCount}
+                    </span>
+                  </button>
+                </div>
               </div>
-            ) : visible.length ? (
-              shelves.map((shelf) =>
-                shelf.entries.length ? (
-                  <section
-                    key={shelf.id}
-                    className="library-shelf-section"
-                    aria-label={shelf.id === "results" ? undefined : LIBRARY_KINDS[shelf.id]}
-                  >
-                    {shelf.id === "results" ? null : (
-                      <h3 className="library-shelf-title" id={`library-shelf-${shelf.id}`} tabIndex={-1}>
-                        {LIBRARY_KINDS[shelf.id]}
-                        <span>{shelf.entries.length}</span>
-                      </h3>
-                    )}
-                    <div className="library-grid">
-                      {shelf.entries.map((entry) => (
-                        <EntryCard
-                          key={entry.id}
-                          entry={entry}
-                          query={draft.trim()}
-                          bookmarked={saved.bookmarks.includes(entry.id)}
-                          ready={ready}
-                          beforeOpen={beforeOpen}
-                          onBookmark={onBookmark}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ) : null,
-              )
-            ) : (
-              <div className="library-empty">
-                <h3>条件に合う資料が見つかりません</h3>
-                <p>
-                  {scope === "saved" && !saved.bookmarks.length
-                    ? "「すべての資料」に切り替え、資料カードや人物資料のメニューからしおりを保存してください。"
-                    : "短い名前や別の表記で検索するか、資料の種類・範囲を戻してください。"}
+              {error ? (
+                <p className="library-error" role="status">
+                  {error}
                 </p>
-                {otherKinds.length ? (
-                  <div
-                    className="library-empty-kinds"
-                    role="group"
-                    aria-label="ほかの種類にある資料"
-                  >
-                    {otherKinds.map(([id, count]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => leaveEmptyState(() => changeKind(id))}
-                      >
-                        {LIBRARY_KINDS[id]} <span>{count}</span>
-                      </button>
-                    ))}
+              ) : null}
+              {browseError ? (
+                <p className="library-error" role="status">
+                  {browseError}
+                </p>
+              ) : null}
+              <div
+                className="library-results-heading"
+                id="library-browse-results"
+                aria-busy={savedUnavailable && !ready}
+              >
+                <p
+                  ref={resultsRef}
+                  tabIndex={-1}
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  {savedUnavailable ? (
+                    !ready ? (
+                      "しおりを確認しています…"
+                    ) : (
+                      "しおりを確認できません"
+                    )
+                  ) : (
+                    <>
+                      <strong>{visible.length}</strong>件の資料
+                    </>
+                  )}
+                </p>
+                {filtersActive ? (
+                  <div className="library-active-filters">
+                    <button type="button" onClick={clearFilters}>
+                      条件をリセット <span aria-hidden="true">×</span>
+                    </button>
                   </div>
                 ) : null}
-                <div className="library-empty-actions">
-                  {scope === "saved" && allCount ? (
-                    <button type="button" onClick={() => leaveEmptyState(() => changeScope("all"))}>
-                      すべての資料から探す <span>{allCount}</span>
-                    </button>
-                  ) : null}
-                  <button type="button" onClick={clearFilters}>
-                    検索条件をクリア
-                  </button>
-                  {draft.trim() ? (
-                    <Link
-                      to="/search"
-                      search={{ q: draft.trim() }}
-                      className="library-fulltext-inline"
-                      onClick={quietFlush}
-                    >
-                      「{draft.trim()}」を全文検索 <span aria-hidden="true">↗</span>
-                    </Link>
-                  ) : null}
-                </div>
+                {draft.trim() && visible.length ? (
+                  <Link
+                    to="/search"
+                    search={{ q: draft.trim() }}
+                    className="library-fulltext-inline"
+                    onClick={quietFlush}
+                  >
+                    「{draft.trim()}」を全文検索 <span aria-hidden="true">↗</span>
+                  </Link>
+                ) : null}
               </div>
-            )}
-          </section>
-          <i className="ring-divider ring-enter" aria-hidden="true" />
+              {savedUnavailable ? (
+                <div className="library-empty library-saved-state">
+                  <h3>{!ready ? "保存データを確認しています" : "保存データを利用できません"}</h3>
+                  <p>
+                    {!ready
+                      ? "このブラウザーのしおりを読み込んでいます。"
+                      : "保存の確認ができないため、しおりの検索結果は表示していません。すべての資料は引き続き探せます。"}
+                  </p>
+                  <button type="button" onClick={() => leaveEmptyState(() => changeScope("all"))}>
+                    すべての資料から探す
+                  </button>
+                </div>
+              ) : visible.length ? (
+                <div className="library-grid" data-shelf={showShelves ? "wall" : "list"}>
+                  {cards(showShelves ? visible.slice(0, WALL) : visible, undefined, 4)}
+                </div>
+              ) : (
+                <div className="library-empty">
+                  <h3>条件に合う資料が見つかりません</h3>
+                  <p>
+                    {scope === "saved" && !saved.bookmarks.length
+                      ? "「すべての資料」に切り替え、資料カードや人物資料のメニューからしおりを保存してください。"
+                      : "短い名前や別の表記で検索するか、資料の種類・範囲を戻してください。"}
+                  </p>
+                  {otherKinds.length ? (
+                    <div
+                      className="library-empty-kinds"
+                      role="group"
+                      aria-label="ほかの種類にある資料"
+                    >
+                      {otherKinds.map(([id, count]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => leaveEmptyState(() => changeKind(id))}
+                        >
+                          {LIBRARY_KINDS[id]} <span>{count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="library-empty-actions">
+                    {scope === "saved" && allCount ? (
+                      <button
+                        type="button"
+                        onClick={() => leaveEmptyState(() => changeScope("all"))}
+                      >
+                        すべての資料から探す <span>{allCount}</span>
+                      </button>
+                    ) : null}
+                    <button type="button" onClick={clearFilters}>
+                      検索条件をクリア
+                    </button>
+                    {draft.trim() ? (
+                      <Link
+                        to="/search"
+                        search={{ q: draft.trim() }}
+                        className="library-fulltext-inline"
+                        onClick={quietFlush}
+                      >
+                        「{draft.trim()}」を全文検索 <span aria-hidden="true">↗</span>
+                      </Link>
+                    ) : null}
+                  </div>
+                </div>
+              )}
+              {showShelves ? (
+                <nav className="library-result-links" aria-label="資料の棚へ移動">
+                  {LIBRARY_KIND_IDS.filter((id) => counts[id] > 0).map((id) => (
+                    <a
+                      key={id}
+                      href={`#library-shelf-${id}`}
+                      onClick={(event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                          return;
+                        event.preventDefault();
+                        const href = event.currentTarget.hash;
+                        const heading = document.getElementById(href.slice(1));
+                        heading?.focus({ preventScroll: true });
+                        heading?.scrollIntoView({ block: "start", behavior: "instant" });
+                      }}
+                    >
+                      {LIBRARY_KINDS[id]} <span aria-hidden="true">↓</span>
+                    </a>
+                  ))}
+                </nav>
+              ) : null}
+            </section>
+          </div>
           <LibraryHub
             saved={saved}
             ready={ready}
@@ -972,6 +983,28 @@ export function LibraryPage({
               });
             }}
           />
+          {showShelves
+            ? LIBRARY_KIND_IDS.map((id) => (
+                <section
+                  key={id}
+                  className="library-shelf-section"
+                  data-shelf={id}
+                  aria-labelledby={`library-shelf-${id}`}
+                >
+                  <h2 className="library-shelf-title" id={`library-shelf-${id}`} tabIndex={-1}>
+                    {LIBRARY_KINDS[id]}
+                  </h2>
+                  <div className="library-grid" data-shelf={id}>
+                    {id === "page"
+                      ? cards(
+                          visible.slice(WALL).filter((entry) => entry.kind === id),
+                          "wide",
+                        )
+                      : cards(visible.filter((entry) => entry.kind === id))}
+                  </div>
+                </section>
+              ))
+            : null}
           <LibraryInquiry
             guide={guide}
             onGuideChange={(id) => {
@@ -981,7 +1014,6 @@ export function LibraryPage({
             }}
             onInPageJump={quietFlush}
           />
-          <i className="ring-divider ring-enter" aria-hidden="true" />
           {/* Ring system (2026-11-23): the eight riders on one orbit around
               their heading, as on the home dashboard. */}
           <section className="library-cast-directory ring-cast" aria-label="ライダーの人物資料">

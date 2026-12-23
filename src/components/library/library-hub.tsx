@@ -74,7 +74,9 @@ export function LibraryHub({
   const returnFocusRef = useRef<HTMLButtonElement | null>(null);
   const removedRef = useRef<{ id: string; candidates: string[] } | null>(null);
   const completedFocusRef = useRef<"all" | "bookmarks" | null>(null);
-  useEffect(() => {
+  // Before paint: coming Back to a page whose data is already known, the shelf
+  // has its height when the router puts the reader's place back.
+  useLayoutEffect(() => {
     if (ready) setNow(Date.now());
   }, [ready, saved]);
 
@@ -86,6 +88,21 @@ export function LibraryHub({
   const visibleEmpty = !recentCount && !bookmarks.length && !searches.length;
   const empty = !saved.recent.length && !saved.bookmarks.length && !searches.length;
   const hasUnavailable = saved.recent.length > recentCount || saved.bookmarks.length > bookmarks.length;
+  // Nothing kept yet, and nothing to say: the boxes are not drawn. Once they
+  // were, they stay, so that clearing them does not pull the page up.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (ready && !empty) setDrawn(true);
+  }, [ready, empty]);
+  const quiet =
+    empty &&
+    !drawn &&
+    !error &&
+    !notice &&
+    !confirming &&
+    !hasUnavailable &&
+    !canClearUnreadable &&
+    !clearIncomplete;
 
   useLayoutEffect(() => {
     if (confirming) {
@@ -156,6 +173,7 @@ export function LibraryHub({
       className="library-hub"
       id="my-library"
       aria-labelledby="library-hub-title"
+      data-quiet={quiet ? "" : undefined}
       onKeyDown={(event) => {
         // Focus can move to a confirmation or the next remove button before
         // Enter is released. Require a fresh press to activate that button.

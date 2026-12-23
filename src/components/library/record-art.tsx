@@ -15,6 +15,62 @@ const plateRun = (words: string) =>
     .filter(Boolean)
     .map((word, index) => <span key={index}>{word}</span>);
 
+/** One of the pictures that share a frame. */
+type Pane = { src: string; srcSet?: string; pos?: string };
+
+const steps = (stem: string, widths: number[], pos?: string): Pane => ({
+  src: `${stem}-${widths[0]}.webp`,
+  srcSet: widths.map((width) => `${stem}-${width}.webp ${width}w`).join(", "),
+  pos,
+});
+
+/* /library shows every record's picture whole and unframed (2026-12-24). What
+   its index lacks for that stands here, by the record's address. */
+
+/** Upright. The laboratory and the map take the pictures that the front page
+ * pairs with them; ゼウス has an upright portrait beside his wide card. */
+const UPRIGHT: Record<string, Pane> = {
+  "/transformation-lab": steps("/record-art/saga-rexonance-max-20261221", [480, 960], "50% 12%"),
+  "/world-map": { src: "/poster-card-16-delivery.webp", pos: "80% 50%" },
+  "/managers/zeus": steps("/manager-zeus-detail", [240, 720], "50% 0%"),
+};
+
+/** Lying wide. A page that owns only uprights shows several of its own side by
+ * side, each at its whole height. */
+const WIDE: Record<string, Pane[]> = {
+  "/meta-unitas-saga": ["middle", "ultra"].map((form) =>
+    steps(`/meta-unitas-saga-20261023/${form}`, [640, 960], "50% 0%"),
+  ),
+  "/rexonance-saga-s-quasar": ["max", "ultra"].map((form) =>
+    steps(`/teloboros-saga/${form}-portrait`, [640], "50% 0%"),
+  ),
+  "/saga-cinema": [1, 2, 3, 4].map((part) => ({ src: `/saga-cinema-assets/chapter-${part}.jpg` })),
+  "/gallery-tours": [steps("/gallery/g113", [480, 900, 1448], "50% 0%")],
+  "/exhibition": [steps("/gallery/g03", [480, 900, 1536])],
+  "/world/ep/01": [
+    { src: "/episode-01-hide-and-seek-delivery-600.webp" },
+    { src: "/episodes/01/still-01.webp" },
+  ],
+  "/world/ep/03": [
+    { src: "/episode-03-deception-world-delivery-600.webp" },
+    { src: "/episodes/03/still-02.webp" },
+  ],
+  "/world/ep/04": [
+    { src: "/episode-04-kill-delivery-600.webp" },
+    { src: "/episodes/04/still-01.webp" },
+  ],
+};
+
+/** The width a picture is decoded at. A 3x phone takes the 480px step of the
+ * wall; a person's frame is taller than most portraits, so the picture is wider
+ * than its frame; `half` is one of several in a wide frame. */
+const PLATE_SIZES = {
+  tile: "(max-width: 719px) 160px, 240px",
+  person: "(max-width: 719px) 60vw, (max-width: 1099px) 40vw, 20vw",
+  wide: "(max-width: 719px) 80vw, 50vw",
+  half: "(max-width: 719px) 48vw, 25vw",
+};
+
 /** The window's slot (its decode width) from the frame's variant class. */
 function slotOf(className?: string): RecordArtSlot {
   if (!className) return "card";
@@ -35,6 +91,8 @@ export function RecordArtFrame({
   eager = false,
   slot,
   sigil,
+  of,
+  shape = "tile",
 }: {
   art: RecordArt;
   title: string;
@@ -44,7 +102,36 @@ export function RecordArtFrame({
   /** A record without a picture of its own: a crop of its page's key art,
    * set as a glass ring sigil over the plate (opt-in, /search). */
   sigil?: { src?: string; pos?: string };
+  /** The record's address, where /library shows its picture bare. */
+  of?: string;
+  shape?: "tile" | "person" | "wide";
 }) {
+  const own = of && ((shape === "wide" && WIDE[of]) || (UPRIGHT[of] && [UPRIGHT[of]]));
+  const panes: Pane[] = own || (of && art.src ? [{ src: art.src, pos: art.pos }] : []);
+  if (panes.length)
+    return (
+      <span
+        className="dxl-art"
+        data-edition={art.edition}
+        data-panes={panes.length}
+        aria-hidden="true"
+      >
+        {panes.map(({ src, srcSet, pos }) => (
+          <img
+            key={src}
+            {...(srcSet ? { src, srcSet } : recordImage(src))}
+            sizes={PLATE_SIZES[panes.length > 1 ? "half" : shape]}
+            alt=""
+            loading={eager ? "eager" : "lazy"}
+            fetchPriority={eager ? "high" : undefined}
+            decoding="async"
+            draggable={false}
+            style={pos ? { objectPosition: pos } : undefined}
+          />
+        ))}
+        <i>{art.code}</i>
+      </span>
+    );
   const ring = !art.src && sigil?.src ? sigil : undefined;
   return (
     <span
