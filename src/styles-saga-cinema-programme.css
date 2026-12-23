@@ -811,3 +811,610 @@
     display: none;
   }
 }
+
+/* ================================================================
+   2026-12-24: one picture a screen, whole, on the ground of its own
+   edge. The four posters step up to 終末, their feet on one line; no
+   frame, tint, seal or control lies on a print.
+   Weight: the ring's cadence rules carry two ids, the blocks above
+   three; this page's class is weighted with five (:not(#g2)).
+   ================================================================ */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) {
+  --pk-ink: #05080f;
+  --pk-text: #f3f8ff;
+  --pk-muted: #a5b5c4;
+  --pk-hair: rgb(243 248 255 / 16%);
+  --saga-muted: #b9c5d0;
+  --saga-dim: #a3b2bf;
+  --cg: 16px;
+}
+
+@media (min-width: 720px) {
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) {
+    --cg: 24px;
+  }
+}
+
+@media (min-width: 1100px) {
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) {
+    --cg: 58px;
+  }
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #main > .section {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: clamp(72px, 8vw, 128px) var(--cg);
+  border: 0;
+}
+
+/* ---- The header's mark is the world's own ---- */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .site-header .brand-mark {
+  flex: none;
+  color: var(--pk-text);
+  -webkit-text-fill-color: currentcolor;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+/* ---- The chapter's name: its number and a word, no band ---- */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .section-label {
+  gap: 12px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .section-label::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .section-label::after {
+  display: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .section-label > span {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pk-text);
+  font-size: 14px;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .section-label h2 {
+  color: var(--pk-text);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) :is(.intro-copy, .visual-copy, .information-content, .section-heading) h3 {
+  color: var(--pk-text);
+  -webkit-text-fill-color: currentcolor;
+  background: none;
+  text-shadow: none;
+}
+
+/* ---- 作品について: the first poster at the window's edge ---- */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #introduction .intro-layout,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #visuals .visual-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  align-items: start;
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .intro-art {
+  width: auto;
+  margin: 0 calc(-1 * var(--cg));
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .intro-art::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .intro-art::after,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .intro-art-image::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .intro-art-image::after,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .visual-feature::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .visual-feature::after {
+  display: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .intro-art-image,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .visual-feature {
+  overflow: visible;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) :is(.intro-art-image, .visual-feature) > img {
+  clip-path: none;
+  display: block;
+  width: min(100%, 568px);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 853 / 1280;
+  object-fit: contain;
+  border-radius: 0;
+  opacity: 1;
+  filter: none;
+  transform: none;
+  scale: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #introduction .intro-copy {
+  width: auto;
+  max-width: 40em;
+  min-height: 0;
+  margin: 0;
+  padding: 40px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pk-text);
+  font-size: 16px;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #introduction .intro-copy::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #introduction .intro-copy::after {
+  display: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) :is(.intro-copy, .visual-copy) h3 {
+  font-size: clamp(30px, 4.4vw, 64px);
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) :is(.intro-paragraphs, .visual-copy) p {
+  color: var(--pk-text);
+  font-size: 16px;
+  line-height: 1.95;
+  opacity: 1;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #introduction .intro-copy > .text-button {
+  display: inline-block;
+  min-height: 48px;
+  margin: 28px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pk-text);
+  font-size: 15px;
+  line-height: 48px;
+  text-decoration: underline 1px;
+  text-underline-offset: 0.45em;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #introduction .intro-copy > .text-button > span {
+  display: inline-block;
+  margin-left: 8px;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .intro-numeral {
+  position: static;
+  display: block;
+  margin: 32px 0 0;
+  color: var(--pk-text);
+  font-size: clamp(56px, 8.4vw, 120px);
+  line-height: 1.1;
+  opacity: 1;
+  text-shadow: none;
+  transform: none;
+}
+
+/* ---- 邂逅から、終末へ。: the four, stepping up ---- */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .film-programme {
+  display: block;
+  padding: 0;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .film-programme .section-heading {
+  margin: 0 0 clamp(28px, 4vw, 56px);
+  padding: 0;
+  border: 0;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .film-programme .section-heading h3 {
+  font-size: clamp(32px, 10.5vw, 168px);
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .film-programme .film-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+  width: auto;
+  margin: 0 calc(-1 * var(--cg));
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .film-programme .film-grid::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .film-programme .film-grid::after,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card::after,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-poster::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-poster::after {
+  display: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card:nth-child(n) {
+  z-index: auto;
+  display: block;
+  width: 100%;
+  max-width: 568px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  isolation: auto;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-poster {
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  aspect-ratio: var(--pl-a, 853 / 1280);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-card:nth-child(n) .film-poster > img {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  opacity: 0.999;
+  filter: none;
+  transform: translateZ(0);
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px var(--cg) 0;
+  border: 0;
+  background: none;
+  line-height: 1.5;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card:nth-child(n) .film-card-top > span {
+  color: #e8c67e;
+  font-size: 14px;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card:nth-child(n) .film-card-top > .film-open {
+  position: static;
+  display: block;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pk-text);
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-name {
+  padding: 2px var(--cg) 0;
+  border: 0;
+  background: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-name h4 {
+  color: var(--pk-text);
+  font-size: clamp(26px, 2.2vw, 34px);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* ---- ビジュアル: 覚醒, whole, at the other edge ---- */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .visual-copy {
+  width: auto;
+  max-width: 34em;
+  margin: 0 0 40px;
+  padding: 0;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #visual-feature {
+  display: block;
+  width: calc(100% + 2 * var(--cg));
+  max-width: none;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--cg));
+  padding: 0;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .visual-feature-caption {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, 568px);
+  padding: 14px var(--cg) 0;
+  background: none;
+  color: var(--pk-text);
+  font-size: 14px;
+  opacity: 1;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .visual-feature-caption > span {
+  color: var(--pk-text);
+  opacity: 1;
+}
+
+/* ---- 公開情報: two lines on the ground ---- */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .information-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .information-content::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .information-content::after {
+  display: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .information-content h3 {
+  font-size: clamp(24px, 2.5vw, 36px);
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .information-rows > div {
+  border-color: var(--pk-hair);
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .information-rows :is(span, p) {
+  color: var(--pk-text);
+  font-size: 16px;
+  opacity: 1;
+}
+
+/* ---- The end: the last film's sky, and the way back ---- */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .site-footer {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--pk-ground, var(--pk-ink));
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .site-footer::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .site-footer::after {
+  display: none;
+}
+
+/* Cut above the print's own title. */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-sky {
+  width: min(100%, 568px);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 853 / 960;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-top,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-bottom {
+  display: block;
+  margin: 0;
+  padding: 40px var(--cg) 0;
+  border: 0;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-bottom {
+  padding: 24px var(--cg) 48px;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--pk-text);
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-actions {
+  margin: 20px 0 0;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-bottom > :is(p, span) {
+  display: block;
+  color: var(--pk-text);
+  font-size: 13px;
+  line-height: 1.95;
+  opacity: 1;
+}
+
+@media (max-width: 719.98px) {
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-actions .text-button:first-child {
+    flex-basis: 100%;
+  }
+}
+
+/* ---- Beside each other from 720px ---- */
+@media (min-width: 720px) {
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #main > :is(#introduction, #visuals) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #main > :is(#introduction, #visuals) > * {
+    grid-area: 1 / 1;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #introduction .intro-layout,
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #visuals .visual-layout {
+    --half: min(50vw, 568px);
+    grid-template-columns: var(--half) minmax(0, 1fr);
+    column-gap: clamp(32px, 6vw, 88px);
+    padding-right: var(--cg);
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #visuals .visual-layout {
+    grid-template-columns: minmax(0, 1fr) var(--half);
+    padding: 0 0 0 var(--cg);
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #main > :is(#introduction, #visuals) > .section-label {
+    z-index: 1;
+    align-self: start;
+    margin: clamp(40px, 5vw, 72px) 0 0 calc(min(50vw, 568px) + clamp(32px, 6vw, 88px));
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #main > #visuals > .section-label {
+    margin-left: var(--cg);
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .intro-art,
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #visual-feature {
+    width: 100%;
+    margin: 0;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #introduction .intro-copy {
+    padding: clamp(96px, 11vw, 152px) 0 48px;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .visual-copy {
+    margin: 0;
+    padding: clamp(96px, 11vw, 152px) 0 48px;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .visual-feature-caption {
+    padding: 12px var(--cg) 20px 0;
+  }
+
+  /* One under the other on a tablet, each with its name at its foot. */
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card:nth-child(n) {
+    display: grid;
+    grid-template-columns: minmax(0, 568px) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto;
+    max-width: none;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-poster {
+    grid-row: 1 / -1;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card-top {
+    grid-area: 2 / 2;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-name {
+    grid-area: 3 / 2;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .information-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 88px);
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .site-footer {
+    grid-template: "top sky" 1fr "bottom sky" auto / minmax(0, 1fr) min(50vw, 568px);
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-sky {
+    grid-area: sky;
+    width: 100%;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-top {
+    grid-area: top;
+    align-self: end;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .footer-bottom {
+    grid-area: bottom;
+  }
+}
+
+/* ---- Four abreast: 200, 250, 320 and 490 of 1308, feet on one line ---- */
+@media (min-width: 1100px) {
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .film-programme .film-grid {
+    grid-template-columns: 200fr 250fr 320fr 490fr;
+    gap: 16px;
+    align-items: end;
+    max-width: 1308px;
+    margin: 0;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card:nth-child(n) {
+    display: block;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card-top {
+    padding: 10px 0 0;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-name {
+    padding: 2px 0 0;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) :is(.intro-paragraphs, .visual-copy, .information-rows) p {
+    font-size: 17px;
+  }
+}
+
+/* ---- Small type, read on the brightest place behind it ---- */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button[aria-pressed="true"] > :is(span, strong) {
+  color: #fff;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button[aria-pressed="true"] {
+  background: linear-gradient(165deg, #2c4c66, #14283a);
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-floor i {
+  color: #c9d5df;
+  opacity: 1;
+}
+
+/* The poster's shadow lay over the film's name. */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .poster-caption {
+  position: relative;
+  z-index: 1;
+  color: var(--pk-text);
+}

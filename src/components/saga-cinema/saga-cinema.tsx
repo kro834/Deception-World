@@ -32,7 +32,13 @@ import {
   readCinemaViewHash,
 } from "./saga-cinema-data";
 import { useCinemaMotion, useCinemaPreferences } from "./use-cinema-motion";
+import { PagePeak } from "@/components/peak/page-peak";
+import { filmPlate, filmPlateStyle } from "@/lib/film-plates";
+import { fieldOn } from "@/lib/print-plates";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
+
+/* The light each poster is built with: firelight for the first and the third. */
+const POSTER_LIGHT = ["gold", "ice", "gold", "ice"] as const;
 
 const POSTER_RETRY_MESSAGE = "画像を読み込めませんでした。もう一度作品を選んでください。";
 
@@ -437,7 +443,7 @@ export function SagaCinema() {
           <header className="site-header">
             <a className="site-brand" href="#top" aria-label="仮面ライダーサーガ トップ">
               <span className="brand-mark" aria-hidden="true">
-                S
+                DW
               </span>
               <span>
                 <span className="brand-name">KAMEN RIDER SAGA</span>
@@ -635,7 +641,11 @@ export function SagaCinema() {
                 </span>
               </div>
             </section>
-            <section className="intro section" id="introduction">
+            <section
+              className="intro section pk-field"
+              id="introduction"
+              {...fieldOn(filmPlate(SAGA_CINEMA_FILMS[0].image).edges.r)}
+            >
               <SectionLabel number="01">作品について</SectionLabel>
               <div className="intro-layout" data-reveal>
                 <div className="intro-art">
@@ -648,9 +658,6 @@ export function SagaCinema() {
                       loading="lazy"
                     />
                   </div>
-                  <span className="intro-numeral" aria-hidden="true">
-                    I—IV
-                  </span>
                 </div>
                 <div className="intro-copy">
                   <h3>
@@ -682,6 +689,9 @@ export function SagaCinema() {
                   <a className="text-button" href="#films">
                     作品ラインナップ <span>↓</span>
                   </a>
+                  <span className="intro-numeral" aria-hidden="true">
+                    I—IV
+                  </span>
                 </div>
               </div>
             </section>
@@ -701,20 +711,25 @@ export function SagaCinema() {
                       aria-haspopup="dialog"
                       onClick={() => openDetail(index)}
                     >
-                      <div className="film-poster">
+                      <div
+                        className="film-poster pk-plate"
+                        style={filmPlateStyle(film.image)}
+                        data-ring-chain="off"
+                      >
                         <img
+                          data-peak={POSTER_LIGHT[index]}
                           src={film.image}
                           width="853"
                           height="1280"
                           loading="lazy"
                           alt={cinemaPosterAlt(index)}
                         />
-                        <span className="film-open" aria-hidden="true">
-                          ↗
-                        </span>
                       </div>
                       <div className="film-card-top">
                         <span>{film.part}</span>
+                        <span className="film-open" aria-hidden="true">
+                          ↗
+                        </span>
                       </div>
                       <div className="film-name">
                         <h4>{film.title}</h4>
@@ -724,7 +739,11 @@ export function SagaCinema() {
                 </div>
               </div>
             </section>
-            <section className="visuals section" id="visuals">
+            <section
+              className="visuals section pk-field"
+              id="visuals"
+              {...fieldOn(filmPlate(SAGA_CINEMA_FILMS[1].image).edges.l)}
+            >
               <SectionLabel number="03">ビジュアル</SectionLabel>
               <div className="visual-layout" data-reveal>
                 <div className="visual-copy">
@@ -782,8 +801,22 @@ export function SagaCinema() {
                 </div>
               </div>
             </section>
+            <PagePeak />
           </main>
-          <footer className="site-footer">
+          <footer
+            className="site-footer pk-field"
+            {...fieldOn(filmPlate(SAGA_CINEMA_FILMS[3].image).edges.l)}
+          >
+            {/* The last film's sky closes the page. */}
+            <img
+              className="footer-sky"
+              src={SAGA_CINEMA_FILMS[3].image}
+              width="853"
+              height="1280"
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
             <div className="footer-top">
               <a href="#top" className="footer-brand">
                 KAMEN RIDER SAGA
