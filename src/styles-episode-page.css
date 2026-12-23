@@ -372,7 +372,7 @@ html body main.manager-page.episode-page {
   scroll-margin-top: calc(88px + env(safe-area-inset-top));
 }
 
-.episode-page .ep-section > h2 {
+.episode-page .ep-section:not(.discussion-page) > h2 {
   margin: 0 0 24px;
   font-family: var(--dossier-font-jp);
   font-size: var(--pk-t-head, clamp(28px, 2.5vw, 36px));
@@ -383,7 +383,7 @@ html body main.manager-page.episode-page {
 }
 
 @media (min-width: 720px) {
-  .episode-page .ep-section > h2 {
+  .episode-page .ep-section:not(.discussion-page) > h2 {
     margin-bottom: 36px;
   }
 }
@@ -602,7 +602,8 @@ html body main.manager-page.episode-page {
   border-top: 1px solid var(--pk-hair);
 }
 
-/* The opening bracket hangs, so that the words start at the column's edge. */
+/* The opening bracket hangs, so that the words start at the column's edge.
+   A line ends at a phrase's seam (<wbr>, episode-page.tsx). */
 .episode-page .ep-lines q {
   display: block;
   max-width: 30em;
@@ -613,7 +614,15 @@ html body main.manager-page.episode-page {
   text-indent: -0.5em;
   word-break: keep-all;
   overflow-wrap: anywhere;
+  text-wrap: balance;
   quotes: "「" "」";
+}
+
+/* 『扉』を, “好き”やと, 愛し.......: whole, unless the column is narrower. */
+.episode-page .ep-lines q > span {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
 }
 
 .episode-page .ep-lines li > span {
@@ -712,6 +721,18 @@ html body main.manager-page.episode-page {
   overflow-wrap: anywhere;
 }
 
+/* A name's second word that the site's dictionary does not hold starts a line
+   of its own rather than being cut (仮面ライダー / レルムレジェンズ). */
+.episode-page .ep-cast-name > dw-t:has(> dw-u:only-child),
+.episode-page .ep-cast-name > dw-t > dw-u:only-child {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.episode-page .ep-cast-name > dw-t > dw-u:only-child::after {
+  content: "\200b";
+}
+
 html body .episode-page .ep-cast li > a > :is(.turn-3d, .turn-lit) {
   --turn-radius: 0px;
   grid-area: 1 / 1 / 2 / 2;
@@ -732,6 +753,7 @@ html body .episode-page .ep-cast li > .turn-edge {
 }
 
 .episode-page .ep-glimpse {
+  --ep-digits: 3.9rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -798,7 +820,7 @@ html body .episode-page .ep-cast li > .turn-edge {
 }
 
 .episode-page .ep-glimpse-caption > span {
-  flex: 0 0 calc(3.9rem + 60px);
+  flex: 0 0 calc(var(--ep-digits) + 60px);
   font-family: var(--dossier-font-interface);
   font-variant-numeric: tabular-nums;
 }
@@ -824,7 +846,7 @@ html body .episode-page .ep-cast li > .turn-edge {
 }
 
 .episode-page .ep-glimpse-step.is-next {
-  margin-inline-start: calc(var(--ep-gutter) + 54px + 3.9rem);
+  margin-inline-start: calc(var(--ep-gutter) + 54px + var(--ep-digits));
 }
 
 .episode-page .ep-glimpse-strip {
@@ -892,9 +914,9 @@ html body .episode-page .ep-cast li > .turn-edge {
 }
 
 /* ---------- Gallery: the page's great picture ---------- */
-/* --ep-tall is its tallest still's height by width, --ep-wide its widest one's
-   width by height, --ep-most the height at which a wide one is as large as it
-   is sharp (episode-page.tsx). On a phone the tallest still fills the width. */
+/* From episode-page.tsx: --ep-tall is an upright window's stage, height by
+   width, --ep-wide the widest still's width by height, --ep-most the height at
+   which a wide one is as large as it is sharp. */
 .episode-page .ep-gallery {
   --ep-view: min(100vw * var(--ep-tall), max(100svh - var(--ep-bar), 576px));
   padding-inline: 0;
@@ -1002,8 +1024,15 @@ html body .episode-page .ep-cast li > .turn-edge {
     margin-bottom: calc(var(--ep-under) + 112px + 20px);
   }
 
+  /* Large type: the ground may be a middle tone (EP.03's is). */
+  .episode-page .ep-gallery[data-flush="start"] .ep-glimpse {
+    --ep-digits: 5.6rem;
+  }
+
   .episode-page .ep-gallery[data-flush="start"] .ep-glimpse-caption {
     height: 44px;
+    font-size: 1.25rem;
+    font-weight: 700;
     padding-inline-start: calc(var(--ep-beside) + 54px);
   }
 
@@ -1012,7 +1041,7 @@ html body .episode-page .ep-cast li > .turn-edge {
   }
 
   .episode-page .ep-gallery[data-flush="start"] .ep-glimpse-step.is-next {
-    margin-inline-start: calc(var(--ep-beside) + 54px + 3.9rem);
+    margin-inline-start: calc(var(--ep-beside) + 54px + var(--ep-digits));
   }
 }
 
@@ -1199,6 +1228,14 @@ html body .episode-page .ep-cast li > .turn-edge {
 }
 
 /* ---------- Ends: before, after, all ---------- */
+/* EP.06 sets its comments here: the first of the page's last ground
+   (styles-discussion.css), under the next episode's. */
+.episode-page .ep-section.discussion-page {
+  margin-top: 0;
+  padding-block-start: 48px;
+  border-block-width: 0;
+}
+
 .episode-page .ep-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

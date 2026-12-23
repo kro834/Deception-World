@@ -97,6 +97,22 @@ function EpisodeTitle({ page }: { page: EpisodePageData }) {
   );
 }
 
+/** A spoken line ends between its phrases: at a stop, or after a particle or an
+    ending where the next word starts in kanji, katakana or an opening quote.
+    WebKit has no word-break: auto-phrase and cut words apart (捻 / じ曲げる), or
+    left the closing bracket on a line of its own. The text is as written. */
+const PHRASE =
+  /.+?(?:[、。！？]+|(?:[^こそあど]の|[をにへとがはでもやてたずなくばる.])(?=[ァ-ヺ一-鿿“])|$)/gu;
+const spokenLine = (text: string) =>
+  text.match(PHRASE)?.map((phrase, index) => (
+    <Fragment key={index}>
+      {index ? <wbr /> : null}
+      {/* A line may otherwise end between a quoted word and its particle, and
+          in WebKit within a row of points. */}
+      {/[”』]|\.\./u.test(phrase) ? <span>{phrase}</span> : phrase}
+    </Fragment>
+  ));
+
 /** The height at which the first wide still of a gallery reaches the largest
     size it is sharp at: taller, its stage would show bands over and under it. */
 function galleryHeight(stills: readonly EpisodeGlimpse[]) {
@@ -111,6 +127,15 @@ function galleryStart({ stills = [], galleryStart: names }: EpisodePageData) {
   const place = (name?: string) =>
     Math.max(0, stills.findIndex(({ src }) => src.endsWith(`/${name}.webp`)));
   return { wide: place(names?.wide), upright: place(names?.upright) };
+}
+
+/** An upright window's stage, height by width: its tallest still's. Where such
+    a window opens on a wide one, no more than a quarter over that one's, or
+    the scene would begin with an empty band. */
+function galleryTall(page: EpisodePageData) {
+  const tall = (page.stills ?? []).map(({ width, height }) => height / width);
+  const opening = tall[galleryStart(page).upright];
+  return Math.min(Math.max(...tall), opening < 1 ? opening * 1.25 : 9);
 }
 
 // A discussion link that names one of the gallery's stills brings that still.
@@ -724,7 +749,7 @@ export function EpisodePage({ no }: { no: string }) {
               <ul className="ep-lines" data-count={page.lines.length}>
                 {page.lines.map((line) => (
                   <li key={`${line.by}-${line.text}`}>
-                    <q>{line.text}</q>
+                    <q>{spokenLine(line.text)}</q>
                     <span>{line.by}</span>
                   </li>
                 ))}
@@ -778,7 +803,7 @@ export function EpisodePage({ no }: { no: string }) {
           data-flush={page.stills.some(({ width, height }) => width > height) ? "end" : "start"}
           style={
             {
-              "--ep-tall": Math.max(...page.stills.map(({ width, height }) => height / width)),
+              "--ep-tall": galleryTall(page),
               "--ep-wide": Math.max(...page.stills.map(({ width, height }) => width / height)),
               "--ep-most": galleryHeight(page.stills),
             } as CSSProperties
