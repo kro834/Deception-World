@@ -305,6 +305,18 @@
     white-space: nowrap;
   }
 
+  /* A short, wide window (a tablet on its side under the browser's bars): the
+     title leaves air under the bar, and the buttons clear Ciel's. */
+  @media (min-width: 1100px) and (min-height: 541px) and (max-height: 800px) {
+    > .rxs-hero h1 {
+      font-size: min(13vw, 23svh, (100svh - 392px) / 2.2);
+    }
+
+    > .rxs-hero > .rxs-hero-copy {
+      padding-bottom: 12px;
+    }
+  }
+
   > .rxs-hero h1#rxs-title > span {
     margin: 0 0 0.6em;
     font-size: clamp(20px, 2.3vw, 44px);
