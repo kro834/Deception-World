@@ -1,14 +1,13 @@
 /* ================================================================
    "/" below the first screen (2026-12-23): prints on a wall, standing on
-   lines. Three walls follow the selected work, each about one screen on a
-   desktop: the line of time, the eight riders, the exhibits. Pictures keep
-   their own ratio and meet edge to edge; there are no cards, rims or pills.
-   Size alone gives the order of importance.
+   lines. Three walls follow the selected work: the line of time, the eight
+   riders, the exhibits. Pictures run to the window's edges and meet; their
+   words stand inside them. There are no cards, rims or pills. Size alone
+   gives the order of importance.
    ================================================================ */
 .command-deck {
-  --wall-gap: clamp(3px, 0.45vw, 7px);
-  --wall-line: rgb(214 228 238 / 22%);
-  --wall-section: clamp(64px, 8.4vw, 148px);
+  --wall-gap: clamp(2px, 0.25vw, 5px);
+  --wall-section: clamp(34px, 4.1vw, 92px);
 }
 
 /* Section headings share one size; the walls below them do the talking. */
@@ -30,19 +29,42 @@
   box-shadow: none;
 }
 
+/* Every wall runs from edge to edge of the window. */
+.command-deck {
+  /* The wall ends on its lowest course; the comments follow. */
+  padding-block-end: max(16px, env(safe-area-inset-bottom));
+}
+
+.command-deck :is(.command-deck-chrono-rail, .command-deck-riders, .home-directory) {
+  margin-inline: calc(50% - 50vw);
+}
+
+.command-deck :is(.command-deck-riders, .command-deck-discover) > h2 {
+  padding-inline: max(var(--deck-gutter), 50vw - 896px);
+}
+
 /* ---- The line of time -----------------------------------------------------
-   Three prints stand on one line that crosses the window and rise towards the
-   present in two equal steps; the heading stands on the lowest. Each stretch of the line has its phase's own light. On a phone
-   the same line runs down the page and ends in the newest episode. */
+   One mural: three prints of one scale, edge to edge, each with its words on
+   its own foot and its phase's light under it. A phone stacks them, an upright
+   tablet sets the present under the two before it, a wide window stands all
+   three in a row at one height. The heading lies in the first. */
 .command-deck-chrono-rail {
-  position: relative;
   display: grid;
-  gap: 30px;
+}
+
+.command-deck-chrono-rail > * {
+  grid-area: 1 / 1;
 }
 
 .command-deck .command-deck-chrono-head {
+  z-index: 2;
+  align-self: start;
+  justify-self: start;
   display: grid;
-  gap: 6px;
+  gap: 4px;
+  padding: clamp(18px, 2.2vw, 40px) var(--deck-gutter);
+  pointer-events: none;
+  text-shadow: 0 1px 14px rgb(2 5 10 / 90%), 0 0 3px rgb(2 5 10 / 70%);
 }
 
 .command-deck-chrono-head > span {
@@ -58,79 +80,79 @@
 }
 
 .command-deck-chrono-steps {
-  position: relative;
   display: grid;
-  gap: 40px;
+  gap: var(--wall-gap);
   margin: 0;
-  padding: 0 0 0 25px;
+  padding: 0;
   list-style: none;
 }
 
-.command-deck-chrono-steps::before {
-  content: "";
-  position: absolute;
-  inset: -14px auto 0 5px;
-  width: 1px;
-  background: linear-gradient(transparent, var(--wall-line) 40px);
-}
-
-/* The thread from the first screen to the line of time. A phone's starts under
-   the chapter links; a wide window's runs down the page's margin from the
-   first screen's base line. */
-.command-deck-chrono-thread {
-  position: absolute;
-  inset: calc(-79px - var(--wall-section)) auto auto 5px;
-  width: 1px;
-  height: calc(66px + var(--wall-section));
-  background: linear-gradient(transparent, var(--wall-line) 60px);
-  pointer-events: none;
-}
-
-@media (min-width: 660px) {
-  .command-deck-chrono-thread {
-    display: none;
-  }
-}
-
-@media (max-width: 659px) {
-  .command-deck .command-deck-chrono-head {
-    padding-inline-start: 25px;
-  }
+.command-deck-chrono-steps > li {
+  display: grid;
+  min-width: 0;
 }
 
 .command-deck-chrono-card {
   position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto 1fr;
-  column-gap: 16px;
+  grid-template-rows: 1fr auto auto auto;
+  min-width: 0;
   min-height: 44px;
+  aspect-ratio: var(--chrono-ratio);
+  overflow: hidden;
+  padding: 0 var(--deck-gutter) clamp(17px, 1.7vw, 32px);
   color: #f5f7f8;
   overflow-wrap: anywhere;
 }
 
-/* The stretch of the line, and the point it starts from. */
-.command-deck-chrono-card::before,
+.command-deck-chrono-steps > li:nth-child(1) { --chrono-ratio: 7 / 5; }
+.command-deck-chrono-steps > li:nth-child(2) { --chrono-ratio: 5 / 4; }
+@media (min-width: 480px) and (max-width: 659px) {
+  .command-deck-chrono-steps > li:nth-child(1) { --chrono-ratio: 3 / 2; }
+}
+.command-deck-chrono-steps > li:nth-child(3) { --chrono-ratio: 3 / 2; }
+
+.command-deck-chrono-card > img {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+/* The shade the words stand on. */
 .command-deck-chrono-card::after {
   content: "";
   position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: max(178px, 58%);
+  background: linear-gradient(transparent, rgb(3 6 11 / 62%) 44%, rgb(3 6 11 / 92%) 84%);
+}
+
+.command-deck-chrono-steps > li:first-child .command-deck-chrono-card::after {
+  height: 100%;
+  background:
+    linear-gradient(rgb(3 6 11 / 70%), transparent 34%),
+    linear-gradient(transparent 46%, rgb(3 6 11 / 62%) 68%, rgb(3 6 11 / 92%) 92%);
+}
+
+/* The line itself, in the light of the phase. */
+.command-deck-chrono-card::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
   background: var(--chrono-tone);
 }
 
-.command-deck-chrono-card::before {
-  inset: 9px auto 0 -21px;
-  width: 3px;
-}
-
-.command-deck-chrono-card::after {
-  inset: 4px auto auto -25px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-}
-
 .command-deck-chrono-card > small {
+  grid-row: 2;
   color: var(--chrono-tone);
+  text-shadow: 0 0 10px #03060b, 0 0 3px #03060b;
   font-size: clamp(13px, 0.95vw, 17px);
   font-weight: 700;
   line-height: 1.5;
@@ -138,11 +160,12 @@
 }
 
 .command-deck-chrono-card > strong {
-  margin-block: 6px 5px;
+  grid-row: 3;
+  margin-block: 2px 3px;
   word-break: keep-all;
-  font-size: 18px;
+  font-size: clamp(21px, 1.75vw, 32px);
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.3;
   letter-spacing: 0.01em;
   font-feature-settings: "palt", "kern";
 }
@@ -152,176 +175,69 @@
 }
 
 .command-deck-chrono-card > span {
-  color: #b9c6d1;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.command-deck-chrono-card > img {
-  grid-area: 1 / 2 / 4 / 3;
-  align-self: start;
-  width: 116px;
-  height: auto;
+  grid-row: 4;
+  color: #d3dde6;
+  font-size: clamp(13px, 1.05vw, 17px);
+  line-height: 1.55;
 }
 
 .command-deck-chrono-steps > li:nth-child(2) strong {
-  font-size: 21px;
-}
-
-.command-deck-chrono-steps > li:nth-child(2) img {
-  width: 96px;
-}
-
-.command-deck-chrono-steps > li:last-child .command-deck-chrono-card {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: none;
+  font-size: clamp(26px, 2.2vw, 40px);
 }
 
 .command-deck-chrono-steps > li:last-child strong {
-  font-size: clamp(22px, 6.6vw, 40px);
-  line-height: 1.25;
-}
-
-.command-deck-chrono-steps > li:last-child img {
-  grid-area: auto;
-  justify-self: stretch;
-  width: calc(100% + 21px + var(--deck-gutter));
-  max-width: none;
-  margin-block-start: 16px;
-  margin-inline: -21px calc(-1 * var(--deck-gutter));
+  font-size: clamp(25px, 7.1vw, 34px);
 }
 
 @media (max-width: 359px) {
-  .command-deck-chrono-card {
-    column-gap: 10px;
-  }
-
-  .command-deck-chrono-card > strong {
-    font-size: 16px;
-  }
-
-  .command-deck-chrono-card > img {
-    width: 92px;
-  }
-}
-
-@media (min-width: 760px) {
-  /* The heading takes the free corner over the two smaller prints. */
-  .command-deck-chrono-rail > * {
-    grid-area: 1 / 1;
-  }
-
-  .command-deck .command-deck-chrono-head {
-    align-self: start;
-    justify-self: start;
-    font-size: clamp(22px, 2.75vw, 50px);
-  }
-
-  .command-deck-chrono-steps {
-    /* Heights 289, 359 and 429 at their own ratios (4:3, 2:3, 3:2). */
-    grid-template: auto auto auto auto auto / minmax(0, 385.3fr) minmax(0, 239.3fr) minmax(0, 643.5fr);
-    gap: 0 clamp(14px, 1.95vw, 36px);
-    padding: 0;
-  }
-
-  .command-deck-chrono-steps::before {
-    position: static;
-    grid-area: 2 / 1 / 3 / -1;
-    width: auto;
-    height: 1px;
-    margin: 1px calc(50% - 50vw) 0;
-    background: linear-gradient(90deg, transparent, var(--wall-line) 12%, var(--wall-line) 80%, transparent);
-  }
-
-  .command-deck-chrono-steps > li,
-  .command-deck-chrono-steps > li .command-deck-chrono-card,
-  .command-deck-chrono-steps > li:last-child .command-deck-chrono-card {
-    display: grid;
-    grid-row: 1 / -1;
-    grid-template-rows: subgrid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .command-deck-chrono-steps > li:nth-child(1) { grid-column: 1; }
-  .command-deck-chrono-steps > li:nth-child(2) { grid-column: 2; }
-  .command-deck-chrono-steps > li:nth-child(3) { grid-column: 3; }
-
-  .command-deck-chrono-steps > li:nth-child(n) .command-deck-chrono-card > img {
-    grid-area: 1 / 1;
-    align-self: end;
-    width: 100%;
-    margin: 0;
-  }
-
-  .command-deck-chrono-card::before {
-    position: static;
-    grid-area: 2 / 1;
-    width: auto;
-    height: 3px;
-  }
-
-  .command-deck-chrono-card::after {
-    position: relative;
-    inset: auto;
-    grid-area: 2 / 1;
-    align-self: start;
-    margin-block: -4px;
-  }
-
-  .command-deck-chrono-card > small {
-    grid-row: 3;
-    margin-block-start: clamp(14px, 1.7vw, 26px);
-  }
-
-  /* The three titles share a base line under the line of time. */
-  .command-deck-chrono-card > strong {
-    grid-row: 4;
-    align-self: end;
-    align-self: last baseline;
-    font-size: clamp(16px, 1.5vw, 25px);
-  }
-
-  .command-deck-chrono-steps > li:nth-child(2) strong {
-    font-size: clamp(19px, 2vw, 34px);
-  }
-
-  .command-deck-chrono-steps > li:last-child strong {
-    font-size: clamp(25px, 3.2vw, 56px);
-  }
-
-  .command-deck-chrono-card > span {
-    grid-row: 5;
-    font-size: clamp(13px, 1.05vw, 17px);
-  }
-}
-
-@media (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) {
-  .command-deck-chrono-thread {
-    position: static;
-    display: block;
-    grid-area: 1 / 1 / 2 / 2;
-    justify-self: start;
-    height: auto;
-    margin-block-start: calc(-51px - var(--wall-section));
-    margin-inline-start: calc(-0.5 * var(--deck-gutter));
-    background: var(--wall-line);
-  }
-}
-
-@media (min-width: 760px) and (max-width: 1099px) {
-  .command-deck-chrono-card > small {
-    font-size: 12px;
-    letter-spacing: 0;
-  }
-
-  /* On a tall tablet this row is in the first window when the Japanese face
-     arrives: hold the oldest title's two lines, and keep the newest on one. */
   .command-deck-chrono-steps > li:first-child strong {
-    min-block-size: 2lh;
+    font-size: 19px;
+  }
+}
+
+@media (min-width: 660px) {
+  .command-deck-chrono-steps {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .command-deck-chrono-steps > li:nth-child(1) { --chrono-ratio: 2 / 1; }
+  .command-deck-chrono-steps > li:nth-child(2) { --chrono-ratio: auto; }
+  .command-deck-chrono-steps > li:nth-child(3) {
+    --chrono-ratio: 21 / 10;
+    grid-column: 1 / -1;
   }
 
   .command-deck-chrono-steps > li:last-child strong {
-    font-size: 2.8vw;
+    font-size: clamp(38px, 5.2vw, 52px);
+  }
+
+  .command-deck-chrono-steps > li:nth-child(2) .command-deck-chrono-card {
+    padding-inline-start: 18px;
+  }
+
+  .command-deck-chrono-steps > li:nth-child(1) .command-deck-chrono-card > img {
+    object-position: 50% 22%;
+  }
+}
+
+@media (min-width: 1000px) {
+  .command-deck-chrono-steps {
+    /* One height at the prints' own ratios: 4:3, 2:3, 3:2. */
+    grid-template-columns: minmax(0, 1.3333fr) minmax(0, 0.6667fr) minmax(0, 1.5fr);
+  }
+
+  .command-deck-chrono-steps > li:nth-child(1) { --chrono-ratio: 4 / 3; }
+  .command-deck-chrono-steps > li:nth-child(3) {
+    --chrono-ratio: auto;
+    grid-column: auto;
+  }
+
+  .command-deck-chrono-steps > li:nth-child(n + 2) .command-deck-chrono-card {
+    padding-inline: clamp(16px, 1.7vw, 32px);
+  }
+
+  .command-deck-chrono-steps > li:last-child strong {
+    font-size: clamp(28px, 3vw, 56px);
   }
 }
 
@@ -331,7 +247,7 @@
 .command-deck-riders,
 .command-deck-discover {
   display: grid;
-  gap: clamp(18px, 2.4vw, 38px);
+  gap: clamp(14px, 1.9vw, 32px);
 }
 
 .command-deck-rider-wall {
@@ -367,7 +283,7 @@
   object-position: 66% 0;
 }
 
-.command-deck-rider > strong {
+.command-deck :is(.command-deck-rider, .command-deck-rider-all) > strong {
   position: absolute;
   inset: auto 0 0;
   padding: 34px 8px 7px;
@@ -385,30 +301,53 @@
   max-width: 100%;
 }
 
-.command-deck-rider:first-child > strong {
-  padding: 72px 12px 10px;
-  font-size: clamp(22px, 3.2vw, 46px);
+/* サーガ's print stands on white and is the wall's window: his name is set in
+   ink on the clear corner beside the horns, with no shade over the print, and
+   its light runs out along the seams to the prints around it. */
+.command-deck .command-deck-rider:first-child > strong {
+  inset: 0 auto auto 0;
+  padding: clamp(12px, 1.7vw, 32px) clamp(12px, 1.7vw, 32px) 0;
+  background: none;
+  color: #0b1220;
+  /* White like the print's own ground: the name holds while the tile builds. */
+  text-shadow: 0 0 3px #fff, 0 0 8px #fff, 0 0 16px #fff, 0 0 26px #fff;
+  font-size: clamp(25px, 3.9vw, 72px);
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.1;
 }
 
+.command-deck .command-deck-rider:nth-child(n + 2) {
+  box-shadow: 0 0 0 var(--wall-gap) rgb(226 238 250 / var(--seam, 0));
+}
+
+.command-deck .command-deck-rider:is(:nth-child(2), :nth-child(4), :nth-child(6), :nth-child(7)) {
+  --seam: 34%;
+}
+
+.command-deck .command-deck-rider:is(:nth-child(3), :nth-child(5), :nth-child(8)) {
+  --seam: 12%;
+}
+
+/* すべて見る: a pane of the wall's own glass that no picture has taken yet. */
 .command-deck .command-deck-rider-all {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: center;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 8px;
-  padding: 6px;
-  background: rgb(140 178 205 / 9%);
-  color: #eef5fa;
-  font-size: clamp(13px, 1.25vw, 19px);
-  font-weight: 700;
+  background:
+    linear-gradient(118deg, rgb(168 210 255 / 17%) 38%, rgb(214 236 255 / 42%) 38.4% 39%, transparent 39.4%),
+    linear-gradient(28deg, transparent 57%, rgb(224 214 255 / 38%) 57.4% 58%, rgb(176 160 255 / 17%) 58.4%),
+    linear-gradient(158deg, transparent 66%, rgb(190 240 255 / 26%) 66.4% 67%, rgb(110 214 240 / 9%) 67.4%),
+    linear-gradient(200deg, #243b60, #0a1222 82%);
 }
 
 .command-deck-rider-all > svg {
-  flex: none;
+  position: absolute;
+  inset: 0 0 18%;
+  width: 34%;
+  margin: auto;
+  height: auto;
   color: var(--deck-accent-ink);
+}
+
+.command-deck .command-deck-rider-all > strong {
+  background: none;
 }
 
 @media (min-width: 760px) {
@@ -416,23 +355,31 @@
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
-  .command-deck-rider > strong {
-    padding: 48px clamp(10px, 1.1vw, 18px) clamp(9px, 0.9vw, 14px);
-    font-size: clamp(13px, 1.25vw, 20px);
+  .command-deck :is(.command-deck-rider, .command-deck-rider-all) > strong {
+    padding: 48px clamp(10px, 1.1vw, 20px) clamp(9px, 0.9vw, 16px);
+    font-size: clamp(13px, 1.25vw, 22px);
   }
 
-  .command-deck-rider:first-child > strong {
-    padding: 110px clamp(14px, 1.7vw, 28px) clamp(12px, 1.3vw, 22px);
+  .command-deck .command-deck-rider:nth-child(n + 2) {
+    --seam: 8%;
+  }
+
+  .command-deck .command-deck-rider:is(:nth-child(2), :nth-child(6)) {
+    --seam: 34%;
+  }
+
+  .command-deck .command-deck-rider:is(:nth-child(3), :nth-child(7)) {
+    --seam: 17%;
   }
 }
 
 /* ---- The exhibits ---------------------------------------------------------
    One justified wall. The lab shows the same rider in its three forms and
    takes more than half; the map and the gallery share the rest, each on a
-   whole print. The four reading rooms are plain links on a line. */
+   whole print. The four reading rooms are the wall's lowest course. */
 .command-deck .home-directory {
   display: grid;
-  gap: clamp(14px, 1.6vw, 26px);
+  gap: var(--wall-gap);
 }
 
 .command-deck-destinations {
@@ -488,10 +435,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 34px 10px 9px;
+  padding: 34px 12px 9px;
   background: linear-gradient(transparent, rgb(3 6 11 / 66%) 56%, rgb(3 6 11 / 92%));
   color: #fff;
-  font-size: clamp(15px, 1.7vw, 27px);
+  font-size: clamp(16px, 1.8vw, 30px);
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: 0.02em;
@@ -500,8 +447,8 @@
 }
 
 .command-deck-destinations .command-deck-lab-link > span {
-  padding: 90px 14px 13px;
-  font-size: clamp(23px, 3vw, 48px);
+  padding: 90px var(--deck-gutter) 13px;
+  font-size: clamp(27px, 3.3vw, 56px);
 }
 
 /* The canvas projection wrote the page's title over the gallery's picture.
@@ -521,6 +468,12 @@
   display: none;
 }
 
+@media (min-width: 760px) and (max-width: 999px) {
+  .command-deck .home-directory .command-deck-destinations a:nth-child(3) {
+    aspect-ratio: 1672 / 941;
+  }
+}
+
 @media (min-width: 760px) {
   .command-deck-destinations {
     grid-template: auto auto / minmax(0, 1.383fr) minmax(0, 1fr);
@@ -536,7 +489,7 @@
   }
 
   .command-deck-destinations .command-deck-lab-link > span {
-    padding: 130px clamp(16px, 1.9vw, 34px) clamp(14px, 1.6vw, 28px);
+    padding: 130px clamp(16px, 1.9vw, 34px) clamp(14px, 1.6vw, 28px) var(--deck-gutter);
   }
 
   .command-deck-destinations a:not(.command-deck-lab-link) > span > svg {
@@ -547,25 +500,28 @@
 .command-deck-footer {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: clamp(14px, 2.4vw, 40px);
+  gap: var(--wall-gap);
 }
 
 .command-deck .command-deck-footer a {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: clamp(10px, 1vw, 18px);
   min-width: 0;
-  min-height: 54px;
-  border-bottom: 1px solid var(--wall-line);
+  min-height: clamp(58px, 6.8vw, 116px);
+  padding-inline: var(--deck-gutter);
+  background: linear-gradient(160deg, #1b252f, #10171f);
   overflow-wrap: anywhere;
-  color: #e6eef4;
-  font-size: clamp(15px, 1.2vw, 18px);
-  font-weight: 600;
+  color: #f1f6fa;
+  font-size: clamp(17px, 1.6vw, 25px);
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
 .command-deck-footer svg {
   flex: none;
+  width: 1.4em;
+  height: 1.4em;
   color: var(--deck-accent-ink);
 }
 
@@ -574,8 +530,8 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .command-deck .command-deck-footer a {
-    min-height: 68px;
+  .command-deck .command-deck-footer a:nth-child(n + 2) {
+    padding-inline: clamp(12px, 1.7vw, 32px);
   }
 }
 
@@ -589,6 +545,17 @@
   inset: 0 auto auto 0;
   visibility: hidden;
   pointer-events: none;
+}
+
+@keyframes command-deck-glass {
+  from {
+    opacity: 0;
+  }
+}
+
+/* It arrives after the page: its loose glass comes up once, softly. */
+.command-deck-assembly[data-lit] {
+  animation: command-deck-glass 600ms ease-out;
 }
 
 .command-deck-assembly-ruler {
@@ -608,13 +575,12 @@
   background: none;
 }
 
-.command-deck-chrono-thread[data-drawing],
 .command-deck-chrono-card[data-drawing]::before {
   opacity: 0;
 }
 
 @media print {
-  .command-deck :is(img[data-building], .command-deck-chrono-thread[data-drawing]),
+  .command-deck img[data-building],
   .command-deck-chrono-card[data-drawing]::before {
     opacity: 1;
   }
@@ -652,18 +618,24 @@
 }
 
 @media (forced-colors: active) {
-  .command-deck-chrono-card::before,
-  .command-deck-chrono-card::after,
-  .command-deck-chrono-steps::before {
+  .command-deck-chrono-card::before {
     forced-color-adjust: none;
     background: CanvasText;
   }
 
-  .command-deck :is(.command-deck-chrono-card > *, .command-deck-rider > strong, .command-deck-destinations a > span) {
+  .command-deck-chrono-card::after {
+    content: none;
+  }
+
+  .command-deck :is(.command-deck-chrono-card > *, .command-deck-rider > strong, .command-deck-rider-all > strong, .command-deck-destinations a > span) {
     color: LinkText;
   }
 
-  .command-deck :is(.command-deck-rider > strong, .command-deck-destinations a > span) {
+  .command-deck :is(.command-deck-chrono-head, .command-deck-chrono-card > :not(img)) {
+    background: Canvas;
+  }
+
+  .command-deck :is(.command-deck-rider > strong, .command-deck-rider-all > strong, .command-deck-destinations a > span) {
     padding-block-start: 8px;
     background: Canvas;
   }

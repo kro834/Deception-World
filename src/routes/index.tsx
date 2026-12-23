@@ -98,7 +98,8 @@ export const Route = createFileRoute("/")({
                       COMMAND_DECK_LEAD_POSTER.width,
                       COMMAND_DECK_LEAD_POSTER.height,
                     ),
-                    fetchPriority: "high" as const,
+                    // Below the stylesheets: the first paint waits for them.
+                    fetchPriority: "low" as const,
                   },
                 ]
               : []),

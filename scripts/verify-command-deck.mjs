@@ -424,14 +424,15 @@ for (const engine of engines) {
         const prints = [];
         page.on("request", (request) => {
           const path = new URL(request.url()).pathname;
-          if (/^\/(?:deception-world-poster-delivery(?:-\d+)?|work-posters\/world-1-384)\.webp$/.test(path)) {
+          if (/^\/(?:deception-world-poster-delivery(?:-\d+)?|work-posters\/world-1-(?:384|1024))\.webp$/.test(path)) {
             prints.push(path);
           }
         });
         await page.goto(base);
         await waitForArtwork(page, "world", 0);
         await page.locator("#command-deck-tab-world .command-deck-work-cover").evaluate((image) => image.decode());
-        assert.deepEqual(prints, ["/work-posters/world-1-384.webp"]);
+        // The print fills a phone's first screen since 2026-12-23: one copy.
+        assert.deepEqual(prints, ["/work-posters/world-1-1024.webp"]);
         results.push({ engine, flow: "mobile-shared-lead-poster", pass: true });
       } finally {
         await page.close();

@@ -594,7 +594,6 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   }
 
   .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: clamp(145px, calc(100svh - 556px), 325px);
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     padding: clamp(10px, 2.8vw, 16px) 0 2px;
@@ -872,44 +871,6 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 
   .command-deck-works .command-deck-featured-jump strong {
     grid-area: 2 / 1 / 3 / -1;
-  }
-}
-
-@media (max-width: 659px) {
-  .command-deck:not(#d) .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
-    gap: 6px;
-    min-height: calc(var(--stage-art-height) + 56px);
-  }
-}
-
-/* The smallest phones retain the two rows of 44px poster controls. Allow
-   room for their second row before assigning height to the full poster. */
-@media (max-width: 359px) and (orientation: portrait) {
-  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: clamp(145px, calc(100svh - 583px), 325px);
-  }
-}
-
-/* Upright phones give the first screen's spare height to World's print (the
-   one that opens the page), and commandDeckArtworkSizes() asks for the same
-   width. The first term of max() is the height before. The print may pass it
-   only up to --print-cap (128px wide: a 384px file at 3x), so turning a phone
-   never fetches one file more. Sharp screens taller than 776px already need a
-   larger file, so there the cap opens (to 360px, still the 720w file). */
-@media (max-width: 479px) and (orientation: portrait) {
-  .command-deck[data-scene="world"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --print-cap: 192px;
-    --stage-art-height: max(clamp(145px, 100svh - 556px, 325px), min(var(--print-cap), clamp(145px, 100svh - 477px, 360px)));
-  }
-}
-@media (max-width: 359px) and (orientation: portrait) {
-  .command-deck[data-scene="world"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: max(clamp(145px, 100svh - 583px, 325px), min(var(--print-cap), clamp(145px, 100svh - 570px, 360px)));
-  }
-}
-@media (max-width: 479px) and (orientation: portrait) and (min-resolution: 2.6dppx) {
-  .command-deck[data-scene="world"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --print-cap: max(192px, 3900svh - 30264px);
   }
 }
 
@@ -1393,13 +1354,6 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 }
 
-/* Reserve the extra row for Dream’s entry without cropping the artwork. */
-@media (max-width: 439px) and (orientation: portrait) {
-  .command-deck[data-scene="dream"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: clamp(130px, calc(100svh - 610px), 325px);
-  }
-}
-
 /* Keep the World links in place when the Japanese face reaches a slow
    first visit. Size each line from the actual column, including split view. */
 .command-deck[data-scene="world"] .command-deck-works .command-deck-title {
@@ -1430,7 +1384,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
       align-content: center;
     }
   }
-  @container deck-feature (width < 192px) {
+  @container deck-feature (width < 184px) {
     .command-deck-works .command-deck-featured-jump strong {
       max-inline-size: 12em;
       min-block-size: 3lh;
@@ -1465,11 +1419,15 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 
   .command-deck:not(#d) .command-deck-works {
-    --bay-column: min(35vw, 717px, (100svh - 196px) * 0.75);
+    /* World's print runs from the bar to the fold and out to the window's
+       edge; its column in the grid stops at the gutter. */
+    --bay-bleed: max(var(--deck-gutter), (100vw - 1792px) / 2);
+    --bay-print: min(44vw, (100svh - 77px) * 2 / 3);
+    --bay-column: calc(var(--bay-print) - var(--bay-bleed));
     --bay-gap: clamp(28px, 3.9vw, 76px);
     grid-template:
-      auto minmax(0, 1fr) / minmax(0, 1fr) calc(min(52.8vw, 1028px) - var(--bay-column) - var(--bay-gap))
-      var(--bay-column);
+      auto minmax(0, 1fr) / minmax(0, 1fr)
+      max(0px, min(52.8vw, 1028px) - var(--bay-column) - var(--bay-gap)) var(--bay-column);
     column-gap: var(--bay-gap);
     /* One height for every work, so the base line stays put on a change. */
     min-block-size: calc(100svh - 134px);
@@ -1496,7 +1454,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 
   .command-deck[data-scene="world"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: calc(100svh - 196px);
+    --stage-art-height: min(66vw, 100svh - 77px);
   }
 
   .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
@@ -1514,6 +1472,9 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
 
   .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
     grid-area: 1 / 3 / 3 / 4;
+    place-content: start stretch;
+    margin-block-start: -24px;
+    margin-inline-end: calc(-1 * var(--bay-bleed));
   }
 
   .command-deck-works .command-deck-artwork-stage .artwork-stage__information {
@@ -1633,11 +1594,11 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
    title and links stand below it side by side. */
 @media (min-width: 660px) and (orientation: portrait) {
   .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: min(63vw, clamp(240px, 56svh, 570px));
-    grid-template-columns: minmax(0, 1fr) 42vw;
+    --stage-art-height: min(81vw, 100svh - 330px);
+    grid-template-columns: minmax(0, 1fr) calc(var(--stage-art-height) * 2 / 3 - var(--deck-gutter));
     align-items: stretch;
     gap: clamp(20px, 3.4vw, 36px);
-    padding-block: 20px 0;
+    padding-block: 12px 0;
   }
 
   .command-deck-works .command-deck-artwork-stage .artwork-stage__information {
@@ -1658,7 +1619,10 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 
   .command-deck .command-deck-works .command-deck-title h1 {
-    font-size: 8vw;
+    /* The first word crosses into the print. */
+    position: relative;
+    width: max-content;
+    font-size: 8.6vw;
   }
 
   .command-deck-works .command-deck-stage-lead {
@@ -1799,5 +1763,291 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     height: 36px;
     min-height: 0;
     margin-block-start: -12px;
+  }
+}
+
+/* ==========================================================================
+   2026-12-23, second round, judged on a phone and a tablet first: World's
+   print owns the first screen. commandDeckArtworkSizes() repeats every
+   --stage-art-height below.
+   ========================================================================== */
+
+/* The switcher stands on the foot of World's print, over a shade. */
+@media (min-width: 660px) and (orientation: portrait), (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
+    grid-template-rows: var(--stage-art-height);
+    place-items: center end;
+    gap: 0;
+  }
+
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__visual > * {
+    grid-area: 1 / 1;
+  }
+
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
+    z-index: 5;
+    align-self: end;
+    padding: 56px max(6px, var(--deck-gutter) - 14px) 4px;
+    background: linear-gradient(transparent, rgb(4 8 14 / 82%) 58%, rgb(4 8 14 / 94%));
+    pointer-events: none;
+  }
+
+  .command-deck[data-scene="world"] .command-deck-works .artwork-stage__controls :is(a, button) {
+    pointer-events: auto;
+  }
+
+  .command-deck[data-scene="world"] .command-deck-works .artwork-stage__information {
+    position: relative;
+    z-index: 5;
+  }
+}
+
+@media (min-width: 660px) and (orientation: portrait) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
+    margin-inline-end: calc(-1 * var(--deck-gutter));
+  }
+}
+
+/* One column: the print, the door on its foot, then the words. */
+@media (max-width: 659px) and (orientation: portrait), (max-width: 559px) {
+  /* A slim strip of names. A little more room for the longest of them. */
+  .command-deck:not(#d) .command-deck-works {
+    margin-block-start: 6px;
+  }
+
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .command-deck-works .command-deck-scene-buttons::after {
+    content: none;
+  }
+
+  .command-deck-works .command-deck-scene-buttons > a:is([data-work]) {
+    grid-template: 20px auto auto / auto minmax(0, 1fr) auto;
+    gap: 0 3px;
+    min-height: 60px;
+    padding: 3px 5px 4px 6px;
+    border-block-end: 3px solid transparent;
+  }
+
+  .command-deck-works .command-deck-scene-buttons > a.is-selected {
+    border-block-end-color: var(--work-accent);
+  }
+
+  .command-deck-works .command-deck-scene-buttons strong {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+
+  .command-deck .command-deck-works .command-deck-scene-ja {
+    max-inline-size: none;
+    margin-top: 0;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+
+  .command-deck-works .command-deck-scene-ja::after {
+    content: none;
+  }
+
+  .command-deck .command-deck-works .command-deck-scene-buttons > a .command-deck-work-index {
+    grid-area: 1 / 3;
+    place-self: center end;
+    padding-inline: 0;
+    background: none;
+  }
+
+  .command-deck-works .command-deck-scene-buttons > a .command-deck-work-check {
+    grid-area: 1 / 2;
+    place-self: center end;
+    width: 18px;
+    height: 18px;
+  }
+
+  .command-deck-works .command-deck-scene-buttons > a .screening-ended-badge {
+    grid-area: 1 / 1;
+    padding-inline: 2px;
+    white-space: nowrap;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+
+  .command-deck-works .command-deck-logo-panel,
+  .command-deck-works [data-work="final"] .command-deck-work-cover {
+    grid-area: 1 / 1;
+    width: 40px;
+    height: 27px;
+    margin-block: -4px;
+  }
+
+  .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    --stage-art-height: min(69vw, clamp(145px, 100svh - 396px, 325px));
+    grid-template: auto auto auto auto auto / auto minmax(0, 1fr);
+    gap: 0 8px;
+    padding: 6px 0 0;
+  }
+
+  .command-deck[data-scene="world"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    /* With Safari's bars showing: the print, whole, and the door on its foot.
+       A window tall enough holds the words and the links too. */
+    --stage-art-height: min(150vw - 3 * var(--deck-gutter), max(100svh - 382px, min(100svh - 162px, 595px - 14svh)));
+    /* The door clears the printed title: what the legs do not hold hangs out. */
+    --door-out: max(9px, 52px - var(--stage-art-height) * 0.08);
+    grid-template-rows: var(--stage-art-height);
+  }
+
+  /* The two halves of the stage share its grid. */
+  .command-deck:not(#d) .command-deck-works .command-deck-artwork-stage :is(.artwork-stage__visual, .artwork-stage__information, .command-deck-select) {
+    display: contents;
+  }
+
+  .command-deck-works .command-deck-artwork-stage .artwork-stage__aperture {
+    grid-area: 1 / 1 / 2 / -1;
+    place-self: center;
+  }
+
+  .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: stretch;
+    padding-block: 2px;
+  }
+
+  .command-deck-works .command-deck-artwork-stage .artwork-stage__information::before {
+    content: none;
+  }
+
+  .command-deck-works .command-deck-title {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+
+  .command-deck-works .command-deck-select > :is(.command-deck-enter, .command-deck-featured-jump) {
+    grid-row: 4;
+    grid-column: 2;
+    margin-block-start: 8px;
+  }
+
+  .command-deck-works .command-deck-select > .command-deck-enter {
+    grid-column: 1;
+  }
+
+  .command-deck-works .command-deck-chapter-links {
+    grid-area: 5 / 1 / 6 / -1;
+    margin-block-start: 4px;
+  }
+
+  /* World's print carries its own printed title: the door stands under it, on
+     the legs, and the episode beside the door. */
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-select::before {
+    content: "";
+    grid-area: 1 / 1 / 2 / -1;
+    align-self: end;
+    justify-self: center;
+    z-index: 4;
+    width: calc(var(--stage-art-height) * 2 / 3);
+    height: 9.5%;
+    background: linear-gradient(transparent, rgb(4 8 14 / 86%) 36%, rgb(4 8 14 / 94%));
+    pointer-events: none;
+  }
+
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-select > :is(.command-deck-enter, .command-deck-featured-jump) {
+    grid-row: 1;
+    align-self: end;
+    z-index: 5;
+    min-width: 0;
+    margin-block: 0 calc(-1 * var(--door-out));
+  }
+
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
+    /* With the bars showing the first screen ends under the door: the switcher
+       begins below the fold, whole, instead of being cut by it. */
+    padding-block: max(var(--door-out) + 2px, min(28px, var(--stage-art-height) - 100svh + 382px)) 0;
+  }
+
+  .command-deck:not(#d)[data-scene="world"] .command-deck-works .command-deck-featured-jump > a {
+    gap: 0 4px;
+    align-content: end;
+    padding-block: 0 5px;
+    line-height: 1.25;
+  }
+
+  /* It stands over the print's foot, whose height does not follow it. */
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-featured-jump > a > strong {
+    min-block-size: 0;
+  }
+
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-select > .command-deck-enter {
+    margin-inline-start: 8px;
+  }
+
+  /* Dream's longer names take a row each. */
+  .command-deck[data-scene="dream"] .command-deck-works .command-deck-select > .command-deck-enter {
+    grid-column: 1 / -1;
+  }
+
+  .command-deck[data-scene="dream"] .command-deck-works .command-deck-select > .command-deck-featured-jump {
+    grid-area: 5 / 1 / 6 / -1;
+    margin-block-start: 2px;
+  }
+
+  .command-deck[data-scene="dream"] .command-deck-works .command-deck-chapter-links {
+    grid-row: 6;
+    margin-block-start: 0;
+  }
+}
+
+/* One line each for the names and the episode, down to a 360px phone. */
+@media (max-width: 389px) {
+  .command-deck-works .command-deck-scene-ja {
+    font-size: max(11px, 3.08vw);
+  }
+
+  .command-deck:not(#d)[data-scene="world"] .command-deck-works .command-deck-featured-jump > a {
+    gap: 0;
+    padding-inline-end: 2px;
+    font-size: max(11.5px, 3.2vw);
+  }
+}
+
+/* The names and the switcher take two lines each there. The number goes to
+   the end of the second. */
+@media (max-width: 359px) {
+  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .command-deck-works .command-deck-scene-buttons strong {
+    font-size: 14px;
+  }
+
+  .command-deck .command-deck-works .command-deck-scene-ja {
+    grid-area: 3 / 1 / 4 / 3;
+    max-inline-size: 7.1em;
+  }
+
+  .command-deck .command-deck-works .command-deck-scene-buttons > a .command-deck-work-index {
+    grid-area: 3 / 3;
+    place-self: end;
+  }
+
+  .command-deck-works .command-deck-scene-buttons > a .command-deck-work-check {
+    grid-area: 1 / 2 / 2 / 4;
+  }
+
+  .command-deck .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    --stage-art-height: min(60vw, clamp(145px, 100svh - 396px, 325px));
+  }
+
+  .command-deck[data-scene="world"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
+    --stage-art-height: min(150vw - 3 * var(--deck-gutter), max(100svh - 504px, min(100svh - 212px, 234px)));
+    --door-out: 44px;
+  }
+}
+
+/* The switcher on the print's foot needs its own ground in forced colours. */
+@media (forced-colors: active) and (min-width: 660px) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
+    background: Canvas content-box;
   }
 }

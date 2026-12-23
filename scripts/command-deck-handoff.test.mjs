@@ -765,7 +765,7 @@ test("a loaded World print is shared across rotation without a downgrade and ret
   assert.equal(image.currentSrc, "/deception-world-poster-delivery-720.webp");
   assert.equal(choose(250), image.currentSrc);
   load(754);
-  assert.equal(image.currentSrc, "/deception-world-poster-delivery.webp");
+  assert.equal(image.currentSrc, "/work-posters/world-1-1024.webp");
   assert.equal(choose(576), image.currentSrc);
   assert.equal(lead.srcSet, poster.COMMAND_DECK_LEAD_POSTER.srcSet, "a fresh visit keeps all sizes");
   ui.unmount();

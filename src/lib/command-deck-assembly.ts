@@ -1,17 +1,20 @@
 /** The wall of works builds itself (2026-12-23). Decorative only.
  *
- * Every picture below the first screen (`img[data-build]`) is cut into prism
- * facets. They come from behind the wall, turn face on and lock into the
- * picture while the reader scrolls it into view. The offset alone decides the
+ * The building goes on along the lower edge of the window, in a band a little
+ * over a quarter of its height (`frontOf`). There every picture below the first
+ * screen (`img[data-build]`) is cut glass: its facets rise from the edge, turn
+ * face on and lock. Above the band a picture is whole, and in the band it stands
+ * engraved in dim light under the facets, so the reader who stops anywhere sees
+ * the picture, and one line of work under it. The offset alone decides the
  * state: nothing runs at rest, and scrolling back takes the picture apart.
  *
  * One canvas and one WebGL2 context serve all pictures. The canvas lies in the
  * document under all text, so the browser scrolls it with the page; each frame
  * moves it to the window and draws in document coordinates. A picture is drawn
- * from the file its <img> chose. Whole, the <img> is shown and nothing is drawn.
+ * from the file its <img> chose. Whole, the <img> is shown and nothing is drawn
+ * but a few loose pieces of glass at the window's sides, until the last is built.
  *
- * `data-build="a b"`: the picture starts when its top is `a` of the window above
- * the lower edge, and is whole when its foot is `b` above it.
+ * `data-build` may name the light of a phase: violet, gold or ice.
  */
 export type CommandDeckAssembly = { setPaused(paused: boolean): void; dispose(): void };
 
@@ -33,7 +36,8 @@ layout(location=2) in vec4 a_seed;
 uniform vec2 u_view;      // canvas size, CSS px
 uniform vec4 u_rect;      // x, y, w, h on the canvas, CSS px
 uniform vec4 u_crop;      // uv offset, uv scale
-uniform float u_progress;
+uniform vec2 u_front;     // the window's lower edge on the canvas, the band's height
+uniform float u_carry;    // loose pieces at the window's sides: how far they turned
 out vec2 v_uv;
 out vec3 v_bary;
 out vec3 v_normal;
@@ -49,34 +53,44 @@ mat3 turn(vec3 axis, float angle) {
 }
 void main() {
   vec2 size = u_rect.zw;
-  // First the flight, upper left first, as the picture enters from below. At
-  // CLOSE every facet is in its place with a seam of light round it; then all
-  // of them shut, from the frame inwards. So no gap is ever left for last.
-  const float CLOSE = .86;
-  const float FLIGHT = .56;
-  float order = a_center.y * .6 + a_center.x * .16 + a_seed.x * .24;
-  float t = clamp((u_progress / CLOSE - order * (1. - FLIGHT)) / FLIGHT, 0., 1.);
-  float loose = pow(1. - t, 2.3);
-  vec2 rim = min(a_center, 1. - a_center);
-  float inward = clamp(min(rim.x, rim.y) * 2.4, 0., 1.);
-  float shut = smoothstep(0., 1., (u_progress - CLOSE - inward * .06) / .08);
-  float ajar = 1. - shut;
-  float reach = clamp(sqrt(size.x * size.y), 120., 620.);
   vec2 center = a_center * size;
-  vec3 local = vec3((a_pos - a_center) * size * (1. - .035 * ajar), 0.);
+  vec3 local = vec3((a_pos - a_center) * size, 0.);
   vec3 axis = normalize(vec3(a_seed.y - .5, a_seed.z - .5, (a_seed.w - .5) * .5) + vec3(.001));
-  mat3 spin = turn(axis, loose * (1.6 + 2.2 * a_seed.w) + ajar * .05);
-  vec2 out2 = (a_center - .5) * size * .55 + (a_seed.yz - .5) * reach * .9 + vec2(0., reach * .22);
-  vec3 world = vec3(center - size * .5, 0.) + spin * local
-    + vec3(out2, -reach * (1.5 + 2.4 * a_seed.x)) * loose;
-  float scale = FOCAL / (FOCAL - world.z);
-  vec2 p = u_rect.xy + size * .5 + world.xy * scale;
-  gl_Position = vec4(p.x / u_view.x * 2. - 1., 1. - p.y / u_view.y * 2., clamp(-world.z / 4000., -.9, .9), 1.);
+  vec3 world;
+  mat3 spin;
+  float loose;
+  if (u_carry >= 0.) {
+    loose = .8;
+    spin = turn(axis, a_seed.w * 6. + u_carry * (a_seed.x - .5));
+    float side = step(.5, a_seed.y);
+    float wide = clamp(u_view.x / 390., 1., 2.2);
+    float piece = (20. + 24. * a_seed.w) * wide / max(length(size) / 9., 1.);
+    float inward = (fract(a_seed.x * 7.) * 24. - 9.) * wide;
+    vec2 place = vec2(mix(inward, u_view.x - inward, side),
+      u_front.x - 14. - a_seed.z * sqrt(a_seed.z) * u_front.y * 2.2 + sin(u_carry * .7 + a_seed.w * 6.) * 9.);
+    world = vec3(place, 0.) + spin * local * piece;
+    v_alpha = .8;
+  } else {
+    // Its height over the window's edge, in bands; pieces lock in no strict row.
+    float up = (u_front.x - u_rect.y - center.y) / u_front.y;
+    float order = a_seed.x * .72 + abs(a_center.x - .5) * .56;
+    float t = clamp(up * 1.6 - order * .6, 0., 1.);
+    loose = pow(1. - t, 1.8);
+    float reach = clamp(sqrt(size.x * size.y) * .42, 70., 170.);
+    spin = turn(axis, loose * (1.1 + 1.9 * a_seed.w));
+    vec3 away = vec3((a_seed.yz - .5) * vec2(.9, .5) + vec2(0., .5), .3 + 1.1 * a_seed.x);
+    world = vec3(u_rect.xy + center, 0.) + spin * local * (1. - .03 * smoothstep(0., .06, loose))
+      + away * reach * loose;
+    v_alpha = smoothstep(.0, .22, t);
+  }
+  // Seen from over the middle of the band, so near pieces grow in place.
+  vec2 eye = vec2(u_view.x * .5, u_front.x - u_front.y * .5);
+  vec2 p = eye + (world.xy - eye) * FOCAL / (FOCAL - world.z);
+  gl_Position = vec4(p.x / u_view.x * 2. - 1., 1. - p.y / u_view.y * 2., 0., 1.);
   v_uv = u_crop.xy + a_pos * u_crop.zw;
   v_bary = vec3(gl_VertexID % 3 == 0, gl_VertexID % 3 == 1, gl_VertexID % 3 == 2);
   v_normal = spin * vec3(0., 0., 1.);
-  v_loose = max(loose, ajar * .045);
-  v_alpha = smoothstep(0., .24, t);
+  v_loose = loose;
 }`;
 
 const FACET_FRAGMENT = /* glsl */ `#version 300 es
@@ -94,26 +108,30 @@ void main() {
   vec3 d = v_bary / w;                              // px to each edge
   float edge = min(d.x, min(d.y, d.z));
   float loose = clamp(v_loose, 0., 1.);
+  float open = smoothstep(0., .03, loose);          // 0: locked, meets its neighbours
   float face = abs(v_normal.z);
   // Thick glass bends the picture near its bevel while the facet is turned.
-  float bevel = 1. - smoothstep(0., 9., edge);
+  float bevel = 1. - smoothstep(0., 11., edge);
   vec3 picture = texture(u_image, v_uv + v_normal.xy * (.012 + .03 * bevel) * loose).rgb;
   // Prism light by the way the facet faces: ice, violet, pink, gold.
   float hue = fract(v_normal.x * .42 + v_normal.y * .31 + .5);
   vec3 prism = mix(vec3(.48, .91, 1.), vec3(.72, .62, 1.), smoothstep(.1, .45, hue));
   prism = mix(prism, vec3(1., .66, .88), smoothstep(.45, .72, hue));
   prism = mix(prism, vec3(.95, .84, .6), smoothstep(.72, .98, hue));
-  float sheen = pow(clamp(dot(v_normal, normalize(vec3(-.45, .5, .74))), 0., 1.), 14.);
-  float held = smoothstep(0., .5, loose);
-  vec3 glass = picture * mix(1., .34 + .5 * face, held);
-  glass += prism * held * (.08 + .34 * sheen);
-  glass += prism * (1. - smoothstep(.6, 2.1, edge)) * smoothstep(0., .1, loose) * .74;
-  glass += prism * bevel * held * .14;
-  float a = v_alpha;
+  float sheen = pow(clamp(dot(v_normal, normalize(vec3(-.45, .5, .74))), 0., 1.), 10.);
+  float held = smoothstep(0., .45, loose);
+  // A white print in flight is tinted glass, not a sheet of paper.
+  float white = smoothstep(.55, 1., min(picture.r, min(picture.g, picture.b)));
+  vec3 glass = picture * mix(1., .78 + .3 * face, held) * mix(vec3(1.), prism * .5 + .16, held * white);
+  glass += prism * held * (.09 + .26 * sheen);
+  glass += prism * (1. - smoothstep(.7, 2.4, edge)) * open * .5;
+  glass += prism * bevel * held * .16;
+  // The edge's own coverage: no multisampling, and no steps on a dense screen.
+  float a = v_alpha * mix(1., smoothstep(0., 1.4, edge), open) * (1. - .16 * held);
   color = vec4(min(glass, vec3(1.)) * a, a);
 }`;
 
-const FRAME_VERTEX = /* glsl */ `#version 300 es
+const PLATE_VERTEX = /* glsl */ `#version 300 es
 precision highp float;
 uniform vec2 u_view;
 uniform vec4 u_rect;
@@ -122,35 +140,28 @@ void main() {
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
   v_px = corner * (u_rect.zw + 24.) - 12.;
   vec2 p = u_rect.xy + v_px;
-  gl_Position = vec4(p.x / u_view.x * 2. - 1., 1. - p.y / u_view.y * 2., .95, 1.);
+  gl_Position = vec4(p.x / u_view.x * 2. - 1., 1. - p.y / u_view.y * 2., 0., 1.);
 }`;
 
-const FRAME_FRAGMENT = /* glsl */ `#version 300 es
+// The picture before its facets: engraved in the wall, lit from the band.
+const PLATE_FRAGMENT = /* glsl */ `#version 300 es
 precision highp float;
 uniform vec4 u_rect;
-uniform float u_progress;
+uniform vec4 u_crop;
+uniform vec2 u_front;
 uniform vec3 u_tone;
+uniform sampler2D u_image;
 in vec2 v_px;
 out vec4 color;
 void main() {
-  vec2 size = u_rect.zw;
-  vec2 inside = clamp(v_px, vec2(0.), size);
-  vec2 rim = min(inside, size - inside);
-  float off = length(v_px - inside) + min(rim.x, rim.y) * step(length(v_px - inside), .001);
-  // Both arms leave the lower left corner and meet at the upper right.
-  float along = (inside.x + size.y - inside.y) / (size.x + size.y);
-  float drawn = smoothstep(0., .62, u_progress) * 1.08;
-  float lit = step(along, drawn);
-  float head = exp(-max(drawn - along, 0.) * 26.) * lit * step(drawn, 1.06);
-  float rest = 1. - smoothstep(.84, .95, u_progress);
-  float line = (1. - smoothstep(.4, 1.3, off)) * lit * rest * .55;
-  float glow = exp(-off * .42) * head * rest * .5;
-  // Light stands behind the wall until the last facet shuts it out.
-  vec2 middle = (v_px - size * .5) / size;
-  float behind = step(length(v_px - inside), .001) * exp(-dot(middle, middle) * 7.)
-    * smoothstep(.04, .4, u_progress) * (1. - smoothstep(.84, 1., u_progress)) * .28;
-  float a = clamp(line + glow + behind, 0., 1.);
-  color = vec4(u_tone * a, a);
+  vec2 at = v_px / u_rect.zw;
+  if (at.x < 0. || at.y < 0. || at.x > 1. || at.y > 1.) discard;
+  vec3 picture = texture(u_image, u_crop.xy + at * u_crop.zw).rgb;
+  float light = dot(picture, vec3(.25, .6, .15));
+  float up = clamp((u_front.x - u_rect.y - v_px.y) / u_front.y, 0., 1.);
+  vec3 engraved = mix(vec3(light) * (u_tone * .6 + .4), picture, .3 + .6 * up);
+  // A white print stands as frosted glass, the others as dark.
+  color = vec4(engraved * mix(.5 + .42 * up, .8 + .16 * up, light * light), 1.);
 }`;
 
 // A rule: the drawn stretch with a point of light at its end.
@@ -182,7 +193,6 @@ void main() {
 /** A rule of the page and the stretch of scroll that draws it. */
 type Rule = {
   element: HTMLElement;
-  stays: boolean; // the page keeps its own faint line; only the light is drawn
   from: readonly [number, number, number];
   tone: readonly [number, number, number];
   rest: number;
@@ -192,6 +202,7 @@ type Rule = {
   h: number;
   start: number;
   end: number;
+  top: number; // the height of the picture over it
   progress: number;
   armed: boolean;
   hidden: boolean;
@@ -201,8 +212,6 @@ type Rule = {
 type Print = {
   image: HTMLImageElement;
   link: HTMLAnchorElement | null;
-  start: number; // of the window, above its lower edge: the top's place at 0
-  under: number; // and the foot's place at 1
   tone: readonly [number, number, number];
   x: number;
   y: number;
@@ -217,7 +226,9 @@ type Print = {
   source: string;
   armed: boolean;
   hidden: boolean;
-  progress: number;
+  drawn: boolean;
+  wallTop: number;
+  wallFoot: number;
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -301,10 +312,10 @@ function startAssembly(root: HTMLElement): Engine {
   try {
     gl = canvas.getContext("webgl2", {
       alpha: true,
-      // A phone draws at twice its CSS pixels; multisampling there costs memory
-      // for edges that never rest.
-      antialias: win.devicePixelRatio < 2 || win.innerWidth >= 1000,
-      depth: true,
+      // Every facet smooths its own edges, and they are drawn from the wall
+      // outwards: no multisampling and no depth buffer to keep in memory.
+      antialias: false,
+      depth: false,
       premultipliedAlpha: true,
       powerPreference: "low-power",
       // A software renderer would cost the reader more than it shows.
@@ -316,15 +327,15 @@ function startAssembly(root: HTMLElement): Engine {
   if (!gl) return idle;
   const context = gl;
   const facets = program(context, FACET_VERTEX, FACET_FRAGMENT);
-  const frames = program(context, FRAME_VERTEX, FRAME_FRAGMENT);
-  const lines = program(context, FRAME_VERTEX, LINE_FRAGMENT);
+  const plates = program(context, PLATE_VERTEX, PLATE_FRAGMENT);
+  const lines = program(context, PLATE_VERTEX, LINE_FRAGMENT);
   const release = () => context.getExtension("WEBGL_lose_context")?.loseContext();
   if (
     !facets ||
-    !frames ||
+    !plates ||
     !lines ||
     !context.getProgramParameter(facets, context.LINK_STATUS) ||
-    !context.getProgramParameter(frames, context.LINK_STATUS) ||
+    !context.getProgramParameter(plates, context.LINK_STATUS) ||
     !context.getProgramParameter(lines, context.LINK_STATUS)
   ) {
     release();
@@ -334,11 +345,13 @@ function startAssembly(root: HTMLElement): Engine {
   const facetView = at(facets, "u_view");
   const facetRect = at(facets, "u_rect");
   const facetCrop = at(facets, "u_crop");
-  const facetProgress = at(facets, "u_progress");
-  const frameView = at(frames, "u_view");
-  const frameRect = at(frames, "u_rect");
-  const frameProgress = at(frames, "u_progress");
-  const frameTone = at(frames, "u_tone");
+  const facetFront = at(facets, "u_front");
+  const facetCarry = at(facets, "u_carry");
+  const plateView = at(plates, "u_view");
+  const plateRect = at(plates, "u_rect");
+  const plateCrop = at(plates, "u_crop");
+  const plateFront = at(plates, "u_front");
+  const plateTone = at(plates, "u_tone");
   const lineView = at(lines, "u_view");
   const lineRect = at(lines, "u_rect");
   const lineProgress = at(lines, "u_progress");
@@ -346,7 +359,7 @@ function startAssembly(root: HTMLElement): Engine {
   const lineTone = at(lines, "u_tone");
   const lineRest = at(lines, "u_rest");
   const facetArray = context.createVertexArray();
-  const frameArray = context.createVertexArray();
+  const plateArray = context.createVertexArray();
   const buffer = context.createBuffer();
   context.bindVertexArray(facetArray);
   context.bindBuffer(context.ARRAY_BUFFER, buffer);
@@ -358,8 +371,6 @@ function startAssembly(root: HTMLElement): Engine {
     context.enableVertexAttribArray(index);
     context.vertexAttribPointer(index, size, context.FLOAT, false, 32, offset);
   }
-  context.enable(context.DEPTH_TEST);
-  context.depthFunc(context.LEQUAL);
   context.enable(context.BLEND);
   context.blendFunc(context.ONE, context.ONE_MINUS_SRC_ALPHA);
   context.clearColor(0, 0, 0, 0);
@@ -376,9 +387,7 @@ function startAssembly(root: HTMLElement): Engine {
   const prints: Print[] = images.map((image) => ({
     image,
     link: image.closest("a"),
-    start: Number(image.dataset.build?.split(" ")[0]) || 0,
-    under: Number(image.dataset.build?.split(" ")[1]) || 0.08,
-    tone: TONES[image.dataset.buildTone ?? "ice"] ?? TONES.ice,
+    tone: TONES[image.dataset.build || "ice"] ?? TONES.ice,
     x: 0,
     y: 0,
     w: 0,
@@ -392,23 +401,30 @@ function startAssembly(root: HTMLElement): Engine {
     source: "",
     armed: false,
     hidden: false,
-    progress: 1,
+    drawn: false,
+    wallTop: 0,
+    wallFoot: 0,
   }));
 
-  // The thread that leaves the first screen, then each phase's own stretch.
-  const thread = root.querySelector<HTMLElement>("[data-build-thread]");
-  const phases = prints.filter((print) => print.image.dataset.buildTone);
-  const rules: Rule[] = [
-    ...(thread ? [{ element: thread, stays: true, from: TONES.ice, tone: TONES.violet, rest: 0.4 }] : []),
-    ...phases.map((print) => ({
-      element: print.image.parentElement as HTMLElement,
-      stays: false,
-      from: print.tone,
-      tone: print.tone,
-      rest: 1,
-    })),
-  ].map((rule) => ({ ...rule, x: 0, y: 0, w: 0, h: 0, start: 0, end: 0, progress: 1, armed: false, hidden: false, lit: false }));
-
+  const works = root.querySelector<HTMLElement>(".command-deck-works");
+  const walls = [".command-deck-chrono-rail", ".command-deck-riders", ".home-directory"].map((wall) =>
+    prints.filter((print) => print.image.closest(wall)),
+  );
+  // Each phase's stretch of the line of time, on the foot of its picture.
+  const phases = prints.filter((print) => print.image.dataset.build);
+  const rules: Rule[] = phases.map((print) => ({
+    element: print.image.parentElement as HTMLElement,
+    from: print.tone,
+    tone: print.tone,
+    rest: 1,
+    x: 0, y: 0, w: 0, h: 3, top: 0,
+    start: 0,
+    end: 0,
+    progress: 1,
+    armed: false,
+    hidden: false,
+    lit: false,
+  }));
   let disposed = false;
   let lost = false;
   let paused = false;
@@ -420,9 +436,18 @@ function startAssembly(root: HTMLElement): Engine {
   let viewWidth = 1;
   let viewHeight = 1;
   let margin = 0;
+  // Where the loose glass may lie: the empty margins beside the first screen's
+  // works, from `sideTop` to `sideFoot`. No word stands there.
+  let sideLeft = 0;
+  let sideRight = 0;
+  let sideTop = 0;
+  let sideFoot = 0;
   let rootTop = 0;
   let rootHeight = 0;
   let canvasTop = -1;
+  let lastOffset = 0;
+  let lastTime = 0;
+  let wasQuick = false;
   let shown = false;
   let uploading = false;
 
@@ -455,7 +480,7 @@ function startAssembly(root: HTMLElement): Engine {
   const cut = () => {
     let first = 0;
     for (const print of prints) {
-      const cell = clamp(Math.sqrt(print.w * print.h) / 8, 24, 62);
+      const cell = clamp(Math.sqrt(print.w * print.h) / 6.5, 30, 92);
       print.columns = clamp(Math.round(print.w / cell), 3, 16);
       print.rows = clamp(Math.round(print.h / cell), 3, 16);
       print.first = first;
@@ -561,32 +586,41 @@ function startAssembly(root: HTMLElement): Engine {
       print.y = (place.top + place.bottom - print.h) / 2 - box.top;
       if (print.texture) fit(print, style);
     }
-    // Level rules (wide windows) are drawn in turn, from the oldest phase to the
-    // present, as the pictures above them close. Upright ones follow the page.
-    const level = win.matchMedia("(min-width: 760px)").matches;
-    let passed = 0;
-    let length = 0;
-    for (const print of phases) length += print.w;
-    for (const rule of rules) {
-      const print = phases.find((phase) => phase.image.parentElement === rule.element);
-      const place = rule.element.getBoundingClientRect();
-      if (print && level) {
-        rule.x = print.x;
-        rule.y = print.y + print.h;
-        rule.w = print.w;
-        rule.h = 3;
-        const first = rule.y - windowHeight * 0.96;
-        rule.start = first + (passed / length) * windowHeight * 0.2;
-        passed += print.w;
-        rule.end = first + (passed / length) * windowHeight * 0.2;
-        continue;
+    // A picture's glass stays in the wall it belongs to: the headings between
+    // the walls are read in peace.
+    for (const wall of walls) {
+      let top = Infinity;
+      let foot = 0;
+      for (const print of wall) {
+        top = Math.min(top, print.y);
+        foot = Math.max(foot, print.y + print.h);
       }
-      rule.x = place.left - box.left - (print ? 21 : 0);
-      rule.y = place.top - box.top + (print ? 9 : 0);
-      rule.w = print ? 3 : place.width;
-      rule.h = place.height - (print ? 9 : 0);
-      rule.start = rule.y - windowHeight * 0.88;
-      rule.end = rule.y + rule.h - windowHeight * 0.88;
+      for (const print of wall) {
+        print.wallTop = top;
+        print.wallFoot = foot;
+      }
+    }
+    const lead = (works ?? root).getBoundingClientRect();
+    const art = works?.querySelector(".artwork-stage__aperture")?.getBoundingClientRect();
+    // On a phone the print stands alone between its margins; on a wider window
+    // the words begin at the works' own edge.
+    const beside = art && viewWidth < 660 ? art : lead;
+    sideLeft = Math.max(0, beside.left - box.left);
+    sideRight = Math.min(viewWidth, beside.right - box.left);
+    sideTop = beside.top - box.top;
+    sideFoot = beside.bottom - box.top;
+    // The lines of one row are drawn in turn, from the older phase to the newer,
+    // as the feet of the pictures over them rise through the band.
+    for (const rule of rules) {
+      const print = phases.find((phase) => phase.image.parentElement === rule.element) as Print;
+      rule.x = print.x;
+      rule.y = print.y + print.h - rule.h;
+      rule.w = print.w;
+      rule.top = rule.y - print.y;
+      const first = rule.y - windowHeight;
+      const across = windowHeight * 0.2;
+      rule.start = first + across * (0.2 + (0.8 * print.x) / viewWidth);
+      rule.end = first + across * (0.2 + (0.8 * (print.x + print.w)) / viewWidth);
     }
     cut();
     canvasTop = -1;
@@ -684,8 +718,8 @@ function startAssembly(root: HTMLElement): Engine {
   const warm = (print: Print) => {
     warmed = true;
     for (const [built, view, array, mode, count] of [
-      [frames, frameView, frameArray, context.TRIANGLE_STRIP, 4],
-      [lines, lineView, frameArray, context.TRIANGLE_STRIP, 4],
+      [plates, plateView, plateArray, context.TRIANGLE_STRIP, 4],
+      [lines, lineView, plateArray, context.TRIANGLE_STRIP, 4],
       [facets, facetView, facetArray, context.TRIANGLES, 3],
     ] as const) {
       context.useProgram(built);
@@ -694,35 +728,57 @@ function startAssembly(root: HTMLElement): Engine {
       context.bindTexture(context.TEXTURE_2D, print.texture);
       context.drawArrays(mode, 0, count);
     }
-    context.clear(context.COLOR_BUFFER_BIT | context.DEPTH_BUFFER_BIT);
+    context.clear(context.COLOR_BUFFER_BIT);
   };
 
-  /** 0 as the picture enters the window, 1 once it is whole. */
-  const progressOf = (print: Print, offset: number) => {
-    const start = print.y - windowHeight * (1 - print.start);
-    const end = print.y + print.h - windowHeight * (1 - print.under);
-    return clamp((offset - start) / Math.max(end - start, windowHeight * 0.34), 0, 1);
+  /** Draw only between these edges, in the page's own pixels. */
+  const within = (left: number, right: number, top: number, foot: number) => {
+    const scale = canvas.width / viewWidth;
+    context.enable(context.SCISSOR_TEST);
+    context.scissor(
+      Math.round(left * scale),
+      Math.round(canvas.height - (foot - canvasTop) * scale),
+      Math.max(0, Math.round((right - left) * scale)),
+      Math.max(0, Math.round((foot - top) * scale)),
+    );
   };
+
+  /** The band's height: what is lower than this over the window's edge is being
+   * built, what is higher is whole. */
+  const frontOf = (height: number) => clamp(height * 0.27, 120, 300);
 
   function draw() {
     frame = 0;
     if (disposed || lost || paused || held || doc.hidden) return;
     if (!measured) measure();
     const offset = win!.scrollY - rootTop;
-    const below = Math.max(win!.innerHeight, windowHeight);
+    const below = win!.innerHeight;
+    const front = frontOf(below);
     // The browser scrolls ahead of this thread. Further down than this the
     // pictures stay whole, so a hard flick runs past pictures, not past holes.
     const soon = below + windowHeight * 0.4;
+    // Two frames in a row at more than half the canvas's margin: a hard flick
+    // outruns this thread. What it brings into the window comes whole.
+    const now = win!.performance.now();
+    const quick = Math.abs(offset - lastOffset) > margin * 0.5 && now - lastTime < 50;
+    const flick = quick && wasQuick;
+    wasQuick = quick;
+    lastOffset = offset;
+    lastTime = now;
     let busy = false;
+    // Something is still to be built further down: its glass lies ready, cut
+    // from the first picture of the wall.
+    let ahead = false;
     let next: Print | null = null;
     let nearest = Infinity;
     for (const print of prints) {
-      const progress = progressOf(print, offset);
-      print.progress = progress;
       const from = print.y - offset; // place in the window
+      // What the first screen shows belongs to it and is never taken apart.
+      const whole = from + print.h <= below - front || print.y + rootTop < below;
+      if (!whole) ahead = true;
       const near = from < windowHeight * 2.6 && from + print.h > -windowHeight * 0.4;
       if (!near) {
-        if (print.texture) drop(print);
+        if (print.texture && print !== prints[0]) drop(print);
       } else if (
         !print.texture &&
         !uploading &&
@@ -738,32 +794,38 @@ function startAssembly(root: HTMLElement): Engine {
       }
       // Only a picture that is whole or still below the window changes hands,
       // so nothing breaks apart in front of the reader when this layer starts.
-      if (print.texture && (from >= below || progress === 1)) print.armed = true;
+      if (from >= below && flick) print.armed = false;
+      else if (print.texture && (from >= below || whole)) print.armed = true;
       const built =
         !print.armed ||
-        progress === 1 ||
+        whole ||
         from > soon ||
         // A reader on the keyboard gets the picture they stand on whole.
-        (progress > 0 && print.link?.matches(":focus-visible"));
+        (from < below && print.link?.matches(":focus-visible"));
       if (built) show(print);
       else hide(print);
-      if (!built && progress > 0) busy = true;
+      print.drawn = !built && from < below + margin;
+      if (print.drawn) busy = true;
     }
     if (next) void upload(next);
     for (const rule of rules) {
       const progress = rule.h > 0 ? clamp((offset - rule.start) / (rule.end - rule.start), 0, 1) : 1;
       rule.progress = progress;
-      if (rule.stays || rule.y - offset >= below || progress === 1) rule.armed = true;
-      const drawn = !rule.armed || progress === 1;
+      const first = rule.y - rule.top + rootTop < below; // its picture stands on the first screen
+      if (rule.y - offset >= below && flick) rule.armed = false;
+      else if (rule.y - offset >= below || progress === 1) rule.armed = true;
+      const drawn = !rule.armed || progress === 1 || first;
       rule.lit = !drawn && progress > 0;
-      if (drawn || rule.stays || rule.y - offset > soon) showRule(rule);
+      if (drawn || rule.y - offset > soon) showRule(rule);
       else hideRule(rule);
       if (rule.lit) busy = true;
     }
-    if (!busy) {
+    const glass =
+      ahead && !!prints[0].texture && sideFoot + rootTop > 0 && offset < sideFoot && sideLeft + viewWidth - sideRight > 8;
+    if (!busy && !glass) {
       if (shown) {
         shown = false;
-        context.clear(context.COLOR_BUFFER_BIT | context.DEPTH_BUFFER_BIT);
+        context.clear(context.COLOR_BUFFER_BIT);
         canvas.style.visibility = "hidden";
       }
       return;
@@ -776,19 +838,52 @@ function startAssembly(root: HTMLElement): Engine {
     if (!shown) {
       shown = true;
       canvas.style.visibility = "visible";
+      canvas.dataset.lit = "";
     }
-    context.clear(context.COLOR_BUFFER_BIT | context.DEPTH_BUFFER_BIT);
-    context.useProgram(frames);
-    context.bindVertexArray(frameArray);
-    context.uniform2f(frameView, viewWidth, viewHeight);
-    context.depthMask(false);
+    context.clear(context.COLOR_BUFFER_BIT);
+    const edge = offset + below - canvasTop;
+    context.useProgram(facets);
+    context.uniform2f(facetView, viewWidth, viewHeight);
+    context.uniform2f(facetFront, edge, front);
+    if (glass) {
+      // They turn with the page, under every picture and word.
+      context.bindVertexArray(facetArray);
+      context.bindTexture(context.TEXTURE_2D, prints[0].texture);
+      context.uniform4f(facetRect, 0, 0, prints[0].w, prints[0].h);
+      context.uniform4f(facetCrop, prints[0].crop[0], prints[0].crop[1], prints[0].crop[2], prints[0].crop[3]);
+      context.uniform1f(facetCarry, offset * 0.006);
+      const count = Math.min(120, prints[0].count);
+      within(0, sideLeft, sideTop, sideFoot);
+      context.drawArrays(context.TRIANGLES, prints[0].first, count);
+      within(sideRight, viewWidth, sideTop, sideFoot);
+      context.drawArrays(context.TRIANGLES, prints[0].first, count);
+      context.disable(context.SCISSOR_TEST);
+    }
+    context.useProgram(plates);
+    context.bindVertexArray(plateArray);
+    context.uniform2f(plateView, viewWidth, viewHeight);
+    context.uniform2f(plateFront, edge, front);
     for (const print of prints) {
-      if (!print.hidden || print.progress <= 0) continue;
-      context.uniform4f(frameRect, print.x, print.y - canvasTop, print.w, print.h);
-      context.uniform1f(frameProgress, print.progress);
-      context.uniform3f(frameTone, print.tone[0], print.tone[1], print.tone[2]);
+      if (!print.drawn) continue;
+      context.bindTexture(context.TEXTURE_2D, print.texture);
+      context.uniform4f(plateRect, print.x, print.y - canvasTop, print.w, print.h);
+      context.uniform4f(plateCrop, print.crop[0], print.crop[1], print.crop[2], print.crop[3]);
+      context.uniform3f(plateTone, print.tone[0], print.tone[1], print.tone[2]);
       context.drawArrays(context.TRIANGLE_STRIP, 0, 4);
     }
+    context.useProgram(facets);
+    context.bindVertexArray(facetArray);
+    context.uniform1f(facetCarry, -1);
+    for (const print of prints) {
+      if (!print.drawn) continue;
+      context.bindTexture(context.TEXTURE_2D, print.texture);
+      context.uniform4f(facetRect, print.x, print.y - canvasTop, print.w, print.h);
+      context.uniform4f(facetCrop, print.crop[0], print.crop[1], print.crop[2], print.crop[3]);
+      within(0, viewWidth, print.wallTop, print.wallFoot);
+      context.drawArrays(context.TRIANGLES, print.first, print.count);
+    }
+    context.disable(context.SCISSOR_TEST);
+    context.bindVertexArray(plateArray);
     context.useProgram(lines);
     context.uniform2f(lineView, viewWidth, viewHeight);
     for (const rule of rules) {
@@ -799,18 +894,6 @@ function startAssembly(root: HTMLElement): Engine {
       context.uniform3f(lineTone, rule.tone[0], rule.tone[1], rule.tone[2]);
       context.uniform1f(lineRest, rule.rest);
       context.drawArrays(context.TRIANGLE_STRIP, 0, 4);
-    }
-    context.depthMask(true);
-    context.useProgram(facets);
-    context.bindVertexArray(facetArray);
-    context.uniform2f(facetView, viewWidth, viewHeight);
-    for (const print of prints) {
-      if (!print.hidden || print.progress <= 0) continue;
-      context.bindTexture(context.TEXTURE_2D, print.texture);
-      context.uniform4f(facetRect, print.x, print.y - canvasTop, print.w, print.h);
-      context.uniform4f(facetCrop, print.crop[0], print.crop[1], print.crop[2], print.crop[3]);
-      context.uniform1f(facetProgress, print.progress);
-      context.drawArrays(context.TRIANGLES, print.first, print.count);
     }
   }
   function request() {
