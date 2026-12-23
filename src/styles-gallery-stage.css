@@ -417,7 +417,7 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     flex-wrap: wrap;
     padding: 40px var(--edge) max(40px, env(safe-area-inset-bottom));
     border: 0;
-    background: var(--pk-end, #05080f);
+    background: var(--ground);
   }
   & .gallery-footer > p {
     font: 700 clamp(34px, 6.2vw, 112px)/1.1 var(--type);
@@ -461,6 +461,7 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     & .gallery-screening-heading h1,
     & .gallery-screening-heading h1 span { font-size: clamp(34px, 11.6vw, 116px); }
     & .gallery-intro-description { margin-block: 10px 18px; }
+    & .gallery-horizon-title { margin-bottom: 6px; }
     /* A wide print fills the window here; an upright one keeps its rail under it. */
     & [data-format="landscape"] .gallery-print-index { inset-inline-start: var(--gutter); }
     & [data-format="landscape"] .gallery-feature-open .gallery-feature-zoom { inset-inline-start: calc(var(--gutter) + 76px); }
@@ -482,8 +483,6 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     & .gallery-stage-candidates { gap: 6px; }
     & .gallery-collection-heading h2 { font-size: 16px; letter-spacing: 3px; padding-left: 10px; }
     & .gallery-feature-settings { width: 100%; flex-wrap: wrap; gap: 6px; }
-    /* Room for the number and one line of a title; it never moves the rest. */
-    & .gallery-artwork-intro .gallery-feature > figcaption { height: 56px; min-height: 56px; max-height: 56px; }
     & .gallery-print-arrows { gap: 4px; }
     & .gallery-feature-settings.gallery-feature-settings :is(button, a) { padding-inline: 10px; font-size: 13px; letter-spacing: 0; white-space: nowrap; }
     & .gallery-feature-settings.gallery-feature-settings > .exhibition-room-entry { flex: 0 0 auto; gap: 4px; width: auto; }

@@ -26,7 +26,6 @@ import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import type { GalleryDensity } from "./gallery-display-preferences";
 import { PagePeak } from "@/components/peak/page-peak";
 import { galleryPlateStyle } from "@/lib/gallery-plates";
-import { pageGround } from "@/lib/page-grounds";
 import { createGalleryHanger, GALLERY_PEAK, galleryHangAlone, galleryHangGaps } from "./gallery-hang";
 import { useGalleryTitleRoom } from "./use-gallery-title-room";
 import { useGallerySelectionMotion } from "./gallery-selection-motion";
@@ -2450,10 +2449,7 @@ export function GalleryPage() {
         <PageDiscussion target="page:gallery" title="ギャラリー" />
         <PagePeak />
       </main>
-      <footer
-        className="gallery-footer"
-        style={{ ["--pk-end" as string]: pageGround("/gallery").end }}
-      >
+      <footer className="gallery-footer">
         <p>
           DECEPTION WORLD<span>GALLERY / VISUAL COLLECTION</span>
         </p>
