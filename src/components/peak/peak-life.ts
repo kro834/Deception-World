@@ -77,3 +77,14 @@ export function keepPeak(host: HTMLElement, load: () => Promise<Mount>, paused: 
     },
   };
 }
+
+const loadEngine = () =>
+  import("@/lib/page-peak")
+    .catch(async () => {
+      const { keepRetriedImport } = await import("@/lib/chunk-retry.js");
+      return keepRetriedImport(() => import("@/lib/page-peak"))();
+    })
+    .then(({ mountPagePeak }) => mountPagePeak);
+
+export const startPeak = (host: HTMLElement, paused: () => boolean) =>
+  keepPeak(host, loadEngine, paused);

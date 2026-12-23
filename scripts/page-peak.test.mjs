@@ -87,6 +87,22 @@ test("the layer takes no room, no pointer and no reader", () => {
   assert.match(read("src/components/peak/plate-sheet.tsx"), /linkComponentSheet\(platesCssUrl\);/);
 });
 
+test("one ring in the ground's own ink, and no shadow, whatever an old family rule gives a pager's links", () => {
+  const over = ":not(#r):not(#r)";
+  const body = (selector) => sheet.slice(sheet.indexOf(`${selector} {`)).split("}")[0];
+  assert.match(body(`:is(.pk-door, .pk-primary, .pk-text)${over}`), /\{\s*box-shadow: none;\s*$/);
+  assert.match(body(`:is(.pk-primary, .pk-text)${over}:focus-visible`), /animation: none;\s*outline: 3px solid var\(--pk-text\);/);
+  assert.match(body(`.pk-door${over}:focus-visible`), /animation: none;\s*outline: 3px solid transparent;/);
+  assert.match(body(".pk-door:focus-visible::after"), /border: 3px solid var\(--pk-text\);/);
+});
+
+test("a page's first script carries neither the engine nor what watches over it", () => {
+  const component = read("src/components/peak/page-peak.tsx");
+  assert.match(component, /import\("\.\/peak-life"\)/);
+  assert.doesNotMatch(component, /^import \{[^}]*\} from "\.\/peak-life"/m);
+  assert.doesNotMatch(component, /page-peak"/);
+});
+
 test("on paper and in forced colours the finished picture stands, without the layer", () => {
   assert.equal(rule("img[data-peak][data-peak-building]").opacity, "0 !important");
   const calm = sheet.slice(sheet.indexOf("@media print, (forced-colors: active)"));

@@ -57,6 +57,17 @@
   --pk-counter: #f3f8ff;
   --pk-muted: #46546a;
   --pk-hair: var(--pk-hair-dark);
+}
+
+/* A dark field may stand inside a light one. */
+[data-ground="ink"] {
+  --pk-text: #f3f8ff;
+  --pk-counter: #05080f;
+  --pk-muted: #a5b5c4;
+  --pk-hair: rgb(243 248 255 / 16%);
+}
+
+[data-ground] {
   color: var(--pk-text);
 }
 
@@ -100,7 +111,11 @@
   color: var(--pk-text);
 }
 
-.pk-door:focus-visible {
+/* Two ids' weight here and below, and no animation: old family rules give the
+   links of a pager their own shadow, and `dg-focus-lock` holds a pale ring that
+   is lost on a light ground. */
+.pk-door:not(#r):not(#r):focus-visible {
+  animation: none;
   outline: 3px solid transparent;
   outline-offset: -6px;
 }
@@ -118,6 +133,10 @@
 }
 
 /* --------------------------------------------------------------- controls */
+
+:is(.pk-door, .pk-primary, .pk-text):not(#r):not(#r) {
+  box-shadow: none;
+}
 
 .pk-primary {
   display: inline-flex;
@@ -141,6 +160,11 @@
 
 .pk-primary[data-metal="gold"] {
   background: linear-gradient(115deg, #fff 0%, #f7e2ae 100%);
+}
+
+/* White on white has no edge: a hairline draws it. */
+[data-ground="paper"] .pk-primary {
+  border: 1px solid var(--pk-hair);
 }
 
 .pk-primary > .pk-arrow {
@@ -188,14 +212,15 @@
   border: 0;
   background: none;
   color: var(--pk-text);
+  font-size: max(15px, 1em);
   text-decoration: underline 1px var(--pk-hair);
   text-decoration-skip-ink: none;
   text-underline-offset: 0.45em;
   cursor: pointer;
 }
 
-.pk-primary:focus-visible,
-.pk-text:focus-visible {
+:is(.pk-primary, .pk-text):not(#r):not(#r):focus-visible {
+  animation: none;
   outline: 3px solid var(--pk-text);
   outline-offset: 3px;
 }
@@ -277,7 +302,7 @@ img[data-peak][data-peak-building] {
 
 @media print {
   .pk-field,
-  [data-ground="paper"] {
+  [data-ground] {
     --pk-text: #000 !important;
     --pk-muted: #333 !important;
     --pk-hair: #999 !important;

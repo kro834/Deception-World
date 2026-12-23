@@ -223,7 +223,7 @@ test("words on a ground can be read, or they stand on ink", () => {
   for (const colour of ["#ffffff", "#a9a6a8", "#784e7a", "#5b59b3", between, "#05080f"]) {
     const field = fieldOn(colour);
     const { ground, ink } = wordsOn(colour);
-    assert.equal(field["data-ground"], ink === "#0b1220" ? "paper" : undefined, colour);
+    assert.equal(field["data-ground"], ink === "#0b1220" ? "paper" : "ink", colour);
     assert.equal(field.style["--pk-ground"], ground);
     assert.ok(contrast(field.style["--pk-muted"], ground) >= 4.5, colour);
   }

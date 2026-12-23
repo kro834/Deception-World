@@ -65,7 +65,7 @@ export function fieldOn(colour: string, style?: CSSProperties) {
   const paper = ink === DARK_TEXT;
   const quiet = paper ? "#46546a" : "#a5b5c4";
   return {
-    "data-ground": paper ? ("paper" as const) : undefined,
+    "data-ground": paper ? ("paper" as const) : ("ink" as const),
     style: {
       "--pk-ground": ground,
       "--pk-muted": contrast(quiet, ground) >= READABLE ? quiet : ink,

@@ -1,18 +1,10 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import { keepPeak } from "./peak-life";
+import type { startPeak } from "./peak-life";
 import { PlateSheet } from "./plate-sheet";
 
 /* Said here too: the sheet may land after a visit's first paint, and the layer
    must never take room in the page. */
 const PLACE: CSSProperties = { position: "absolute", width: 0, height: 0, visibility: "hidden" };
-
-const loadEngine = () =>
-  import("@/lib/page-peak")
-    .catch(async () => {
-      const { keepRetriedImport } = await import("@/lib/chunk-retry.js");
-      return keepRetriedImport(() => import("@/lib/page-peak"))();
-    })
-    .then(({ mountPagePeak }) => mountPagePeak);
 
 /** Lets the page's `img[data-peak]` build itself while the reader scrolls.
  * Render it once, directly inside `<main>`: main is positioned and forms no
@@ -20,16 +12,24 @@ const loadEngine = () =>
  * dialogs and page covers are noticed without it). */
 export function PagePeak({ paused = false }: { paused?: boolean }) {
   const layer = useRef<HTMLDivElement>(null);
-  const life = useRef<ReturnType<typeof keepPeak> | null>(null);
+  const life = useRef<ReturnType<typeof startPeak> | null>(null);
   const held = useRef(paused);
 
   useEffect(() => {
-    if (!layer.current) return;
-    const kept = keepPeak(layer.current, loadEngine, () => held.current);
-    life.current = kept;
+    // The finished pictures stand from the start: what builds them can wait.
+    let left = false;
+    const start = () =>
+      import("./peak-life").then(
+        ({ startPeak }) => {
+          if (!left && layer.current) life.current = startPeak(layer.current, () => held.current);
+        },
+        () => undefined,
+      );
+    (window.requestIdleCallback ?? window.setTimeout)(start);
     return () => {
+      left = true;
+      life.current?.leave();
       life.current = null;
-      kept.leave();
     };
   }, []);
 
