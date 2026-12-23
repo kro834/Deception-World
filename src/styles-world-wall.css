@@ -662,7 +662,7 @@ img[data-build][data-building] {
   transform: none;
 }
 
-.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map .ws-map-label {
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map.ws-map .ws-map-label {
   position: absolute;
   z-index: 2;
   inset: auto 0 0;
@@ -679,7 +679,7 @@ img[data-build][data-building] {
   text-align: start;
 }
 
-.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map .ws-map-label > b {
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map.ws-map .ws-map-label > b {
   position: static;
   display: block;
   margin: 0;
@@ -688,7 +688,7 @@ img[data-build][data-building] {
   line-height: 1.1;
 }
 
-.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map .ws-map-label > span {
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map.ws-map .ws-map-label > span {
   display: block;
   margin: 3px 0 0;
   font-size: clamp(15px, 4.1vw, 19px);
@@ -696,7 +696,7 @@ img[data-build][data-building] {
   line-height: 1.42;
 }
 
-.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map .ws-map-label > i {
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-map.ws-map .ws-map-label > i {
   display: none;
 }
 
@@ -715,7 +715,7 @@ img[data-build][data-building] {
     aspect-ratio: 5 / 8;
   }
 
-  .mirage-edition:is(*, #w#w#w#w#w#w) .ws-map .ws-map-label {
+  .mirage-edition:is(*, #w#w#w#w#w#w) .ws-map.ws-map .ws-map-label {
     padding-inline: 16px;
   }
 }
@@ -972,8 +972,9 @@ img[data-build][data-building] {
   .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-tabs.liquid-swipe-tabs {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
-    margin: 0 calc(var(--wall-gutter) - 8px) 10px;
-    padding: 4px;
+    margin: 0 calc(var(--wall-gutter) - 13px) 10px;
+    /* Room for the held lens to grow inside its shell. */
+    padding: 9px;
   }
 
   .mirage-edition:is(*, #w#w#w#w#w#w) > #riders .rider-detail {
@@ -1226,7 +1227,7 @@ img[data-build][data-building] {
   filter: none;
 }
 
-.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors > a > span {
+.mirage-edition:is(*, #w#w#w#w#w#w) .ws-doors.ws-doors.ws-doors > a > span {
   position: absolute;
   z-index: 2;
   inset: auto 0 0;
