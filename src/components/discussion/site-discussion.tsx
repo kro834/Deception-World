@@ -57,11 +57,13 @@ function spokenText(node: Node): string {
   return Array.from(node.childNodes, spokenText).join("");
 }
 
-/** A heading set over several lines, read as one title. Latin lines and a
-    name's reading (<small>) keep a space from the line before (EP.01
-    HIDE-AND-SEEK); Japanese lines run on, as one name or one sentence does.
-    A line that only says the one before it again, or says it with something
-    added, is left out. Bare text over a <br> is one line. */
+/** A heading set over several parts, read as one title: the parts are joined
+    with one space (EP.01 HIDE-AND-SEEK, a name and its reading in <small>).
+    Only a Japanese part that goes on in the next one stays whole, because the
+    site writes those names and sentences without a space everywhere else
+    (ファーフロム|サーガ, 世界は、|欺瞞でできている。). A part that only says the
+    one before it again, or says it with something added, is left out. Bare text
+    over a <br> is one part. */
 function headingText(head: Element) {
   const latin = /[!-~]/;
   let title = "";
