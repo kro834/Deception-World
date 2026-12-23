@@ -24,6 +24,9 @@ const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261126-
 // Owner (2026-11-20): the archives without their English HUD captions (the
 // 2026-10-23 no-secondary-labels plan). Linked last, after every archive
 // sheet, so it takes the captions out over all of them.
+// 2026-12-24: the archive on one ground, in the page's own header (paint, and the
+// selected form's name under its picture on phones). It goes right before the labels sheet.
+const stageStylesheet = '<link rel="stylesheet" href="/archive-stage.css?v=20261224-stage1">';
 const labelsStylesheet = '<link rel="stylesheet" href="/archive-labels.css?v=20261120-labels1">';
 // Owner (2026-11-23): the ring system inside the archives (round material,
 // the selected form's ring, bouncing expansion) and the scroll report that
@@ -363,9 +366,14 @@ for (const archive of archives) {
   const withArtRecovery = withDiscussion.includes(artRecoveryAssets)
     ? withDiscussion
     : withDiscussion.replace("</head>", `${artRecoveryAssets}\n</head>`);
-  const withLabels = withArtRecovery.includes(labelsStylesheet)
+  const withStage = withArtRecovery.includes(stageStylesheet)
     ? withArtRecovery
-    : withArtRecovery.replace("</head>", `${labelsStylesheet}\n</head>`);
+    : withArtRecovery.includes(labelsStylesheet)
+      ? withArtRecovery.replace(labelsStylesheet, `${stageStylesheet}\n${labelsStylesheet}`)
+      : withArtRecovery.replace("</head>", `${stageStylesheet}\n</head>`);
+  const withLabels = withStage.includes(labelsStylesheet)
+    ? withStage
+    : withStage.replace("</head>", `${labelsStylesheet}\n</head>`);
   const withReadySignal = withLabels.includes("data-archive-ready-signal")
     ? withLabels
     : withLabels.replace("</body>", `${readySignal}\n</body>`);

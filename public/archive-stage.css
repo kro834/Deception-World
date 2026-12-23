@@ -1,0 +1,94 @@
+/* 2026-12-24 (owner: 全体のデザインを大きく改善). The archive stands on one ground
+   that runs up to the page's own header: no slab behind the hero, no second bar,
+   no frame round the list and the detail. On phones the selected form's picture
+   is whole, and its three small lines stand under it. Paint, and that one order:
+   the document stays the only scroller, no control is moved. The labels sheet
+   follows this one. */
+@media (forced-colors: none) {
+  html[data-embedded-archive],
+  html[data-embedded-archive] body,
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) {
+    background-color: #0b151e !important;
+  }
+
+  html[data-embedded-archive] body::before {
+    display: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-hero {
+    border-radius: 0 !important;
+    background: #0b151e !important;
+    box-shadow: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-hero::after {
+    display: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-hero > .hero-topline {
+    background: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .hero-topline > .archive-wordmark {
+    border-color: transparent !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .hero-topline > .archive-nav {
+    border-color: transparent !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .solo-cover-v14 {
+    border-radius: 0 !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-workspace > .section {
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-workspace > .section:is(#form-selector, :not(#form-selector))::before,
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) > .archive-workspace > .section:is(#form-selector, :not(#form-selector))::after {
+    display: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) [id$="saga-detail-v5"] > .form-detail > .detail-head {
+    grid-row: auto !important;
+    order: 1;
+    align-self: start !important;
+    padding: 14px 0 4px !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) [id$="saga-detail-v5"] > .form-detail > .detail-head h3 {
+    filter: none !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) [id$="saga-detail-v5"] > .form-detail > .detail-head p {
+    text-shadow: none !important;
+  }
+}
+
+/* The five links stand in their own row and the picture begins under it, so
+   nothing stands on it. The saga's begins at its top: the heads are whole. */
+@media (min-width: 901px) {
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .hero-grid > .cover-gallery-solo-v14 {
+    top: 85px !important;
+    height: calc(100% - 85px) !important;
+  }
+
+  html[data-embedded-archive] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .cover-gallery-solo-v14 .solo-cover-v14 {
+    height: 100% !important;
+  }
+
+  html[data-embedded-archive][data-archive-kind="saga"] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(#s7#s7) .cover-gallery-solo-v14 .solo-cover-v14 img {
+    object-position: 50% 0 !important;
+  }
+}

@@ -1311,3 +1311,42 @@ html[data-family]
     outline-offset: 3px;
   }
 }
+
+/* === 2026-12-24 (owner: 全体のデザインを大きく改善) === One ground from the header
+   to the foot: the archive fills the page under its header, without a frame, its
+   brackets or the lines round them. The sheet inside is public/archive-stage.css. */
+@media (forced-colors: none) {
+  html[data-family] body main#form-archive-main.form-archive-page:not(#v5fa#v5fa#v5fa),
+  html[data-family]
+    body
+    main#form-archive-main.form-archive-page:not(#v5fa#v5fa#v5fa)
+    > header.form-archive-toolbar {
+    background: #0b151e;
+  }
+
+  html[data-family]
+    body
+    main#form-archive-main.form-archive-page:not(#v5fa#v5fa#v5fa)
+    > header.form-archive-toolbar {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  html[data-family]
+    body
+    main#form-archive-main.form-archive-page:not(#v5fa#v5fa#v5fa)
+    > header.form-archive-toolbar::after,
+  main#form-archive-main.form-archive-page[data-archive-kind]:not(#v5fa#v5fa#v5fa)::before,
+  main#form-archive-main.form-archive-page[data-archive-kind]:not(#v5fa#v5fa#v5fa)::after {
+    display: none;
+  }
+}
+
+main#form-archive-main.form-archive-page:not(#v5fa#v5fa#v5fa) > #form-archive-frame {
+  inset: var(--archive-toolbar-height) 0 auto;
+  width: 100%;
+  height: calc(100% - var(--archive-toolbar-height));
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
