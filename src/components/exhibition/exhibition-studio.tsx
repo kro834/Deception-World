@@ -59,7 +59,7 @@ function subscribeStudioPreferences(notify: () => void) {
   };
 }
 
-const studioServerSnapshot = () => false;
+const studioServerSnapshot = () => true;
 
 function isStudioSceneBlocked(doc: Document) {
   return (
@@ -94,14 +94,17 @@ function watchStudioSceneVisibility(notify: () => void, doc = document) {
 }
 
 /** The original image and its enlargement link remain the accessible fallback.
- * Only the independent immersive room may load the heavy renderer. */
+ * Only the independent immersive room may load the heavy renderer. Its stage
+ * and tools are laid out by the server already, so nothing below them moves
+ * when the room takes over; for the readers it stays closed to, the sheet lays
+ * out the original alone until the hydrated page drops the room. */
 export function ExhibitionStudio(props: ExhibitionStudioProps) {
   const motionAllowed = useSyncExternalStore(
     subscribeStudioPreferences,
     readStudioMotionAllowed,
     studioServerSnapshot,
   );
-  if (!props.immersive || !motionAllowed || !props.artworkReady) return props.children;
+  if (!props.immersive || !motionAllowed) return props.children;
   return <StudioView key={props.artworkUrl} {...props} quality="high" />;
 }
 
@@ -109,6 +112,7 @@ function StudioView({
   artworkUrl,
   artworkWidth,
   artworkHeight,
+  artworkReady,
   children,
   quality,
   initialView = "front",
@@ -128,7 +132,7 @@ function StudioView({
   useEffect(() => {
     const host = hostRef.current;
     const canvas = canvasRef.current;
-    if (!host || !canvas) return;
+    if (!host || !canvas || !artworkReady) return;
     const controller = new AbortController();
     let disposed = false;
     let pending = false;
@@ -256,7 +260,7 @@ function StudioView({
       rendererRef.current?.dispose();
       rendererRef.current = null;
     };
-  }, [artworkUrl, artworkWidth, artworkHeight, quality, initialView, attempt]);
+  }, [artworkUrl, artworkWidth, artworkHeight, artworkReady, quality, initialView, attempt]);
 
   const updateView = (next: ExhibitionStudioView) => {
     viewRef.current = next;
@@ -290,15 +294,23 @@ function StudioView({
         aria-busy={phase === "loading" && !original}
         data-studio-format={artworkWidth < artworkHeight ? "portrait" : "landscape"}
       >
-        <canvas
-          key={attempt}
-          ref={canvasRef}
-          className="exhibition-studio-canvas"
-          aria-hidden="true"
-        />
+        {artworkReady && (
+          <canvas
+            key={attempt}
+            ref={canvasRef}
+            className="exhibition-studio-canvas"
+            aria-hidden="true"
+          />
+        )}
         <div className="exhibition-studio-original">{children}</div>
         {ready && showEnlargeHint && (
           <span className="exhibition-studio-hint">作品をタップして原画を拡大</span>
+        )}
+        {/* Over the stage's foot, so its coming and going moves nothing. */}
+        {artworkReady && phase === "loading" && !original && (
+          <p className="exhibition-studio-notice is-loading" role="status">
+            展示空間を準備しています。原画はそのままご覧いただけます。
+          </p>
         )}
       </div>
       <div className="exhibition-studio-tools" aria-label="展示空間の表示">
@@ -363,18 +375,15 @@ function StudioView({
           {original ? "展示空間に戻す" : "原画表示"}
         </button>
       </div>
-      {unavailable ? (
-        <p className="exhibition-studio-notice" role="status">
+      {/* In the place of the tools, which need the room: nothing below moves. */}
+      {unavailable && (
+        <p className="exhibition-studio-notice is-unavailable" role="status">
           3D表示を利用できないため、原画を表示しています。
           <button type="button" onClick={(event) => retry(event?.currentTarget)}>
             3D表示を再試行
           </button>
         </p>
-      ) : phase === "loading" && !original ? (
-        <p className="exhibition-studio-notice" role="status">
-          展示空間を準備しています。原画はそのままご覧いただけます。
-        </p>
-      ) : null}
+      )}
     </div>
   );
 }

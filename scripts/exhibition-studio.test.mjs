@@ -726,7 +726,17 @@ test("SSR and non-immersive/unready rooms preserve the original link without loa
         React.createElement("a", { href: "/unchanged-original.webp" }, "原画を拡大"),
       ),
     );
-    assert.equal(html, '<a href="/unchanged-original.webp">原画を拡大</a>');
+    const link = '<a href="/unchanged-original.webp">原画を拡大</a>';
+    if (!state.immersive) {
+      assert.equal(html, link);
+      continue;
+    }
+    // The room's stage and tools hold their place from the first paint.
+    assert.ok(html.includes(`<div class="exhibition-studio-original">${link}</div>`));
+    assert.match(html, /data-studio-ready="false"/);
+    assert.match(html, /class="exhibition-studio-tools"/);
+    assert.equal(html.includes("<canvas"), state.artworkReady, "nothing to draw on before the route is ready");
+    assert.equal(html.includes("展示空間を準備しています"), state.artworkReady);
   }
 });
 
@@ -794,9 +804,9 @@ test("the independent room observes all accessibility preferences without readin
     const outer = module.ExhibitionStudio(props);
     assert.equal(outer.props.quality, "high", "fixed normal-room quality");
     assert.equal(module.ExhibitionStudio({ ...props, immersive: false }), "original-link");
-    assert.equal(module.ExhibitionStudio({ ...props, artworkReady: false }), "original-link");
+    assert.equal(module.ExhibitionStudio({ ...props, artworkReady: false }).props.artworkReady, false);
     assert.equal(snapshot(), true);
-    assert.equal(serverSnapshot(), false, "SSR always returns the original fallback");
+    assert.equal(serverSnapshot(), true, "SSR lays the room out around the original");
     let updates = 0;
     const stop = subscribe(() => updates++);
     for (const query of queries) {
@@ -1517,10 +1527,15 @@ test("component retains fallback and route cleanup contracts while the heavyweig
   assert.match(source, /candidate\.dispose\(\)/);
   assert.match(source, /rendererRef\.current\?\.dispose\(\)/);
   assert.doesNotMatch(source, /subscribeUltra|ultra-mode\.js|ultra-quality\.js|localStorage/);
-  assert.match(source, /if \(!props\.immersive \|\| !motionAllowed \|\| !props\.artworkReady\)/);
+  assert.match(source, /if \(!props\.immersive \|\| !motionAllowed\) return props\.children/);
+  assert.match(source, /if \(!host \|\| !canvas \|\| !artworkReady\) return/);
   assert.match(source, /quality="high"/);
   assert.match(source, /className="exhibition-studio-original">\{children\}/);
   const css = read("src/styles-exhibition-studio.css");
+  // Until hydration drops the room, the sheet closes it for the same readers.
+  for (const query of ["prefers-reduced-motion: reduce", "prefers-reduced-transparency: reduce", "prefers-contrast: more", "forced-colors: active"])
+    assert.match(css, new RegExp(`@media [^{]*\\(${query}\\)[^{]*\\{[^}]*\\.exhibition-studio,[^}]*display: contents`));
+  assert.match(css, /\.exhibition-studio-notice\.is-loading \{\s*position: absolute/);
   assert.match(css, /\.exhibition-studio-original img\s*\{[^}]*object-fit:\s*contain/);
   assert.match(
     css,

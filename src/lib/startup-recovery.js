@@ -123,6 +123,8 @@ export function installStartupRecovery(environment) {
   };
   const timer = environment.setTimeout(show, 12_000);
   environment.addEventListener("error", entryFailed, { capture: true });
+  // Read by holdDepartingPage (offline-chunk-failure.ts) when the app starts.
+  environment.addEventListener("beforeunload", () => { environment.departing = true; });
   document.addEventListener(ready, close);
 }
 

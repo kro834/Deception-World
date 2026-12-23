@@ -287,3 +287,16 @@ test("normal entry, offline, unrelated modules and untrusted URLs cannot inject 
     app.assertStopped();
   }
 });
+
+test("a departure from before the app started is noted for it", () => {
+  const listeners = [];
+  const view = {
+    document: { addEventListener() {}, removeEventListener() {} },
+    addEventListener: (name, run) => listeners.push([name, run]),
+    removeEventListener() {}, setTimeout: () => 1, clearTimeout() {},
+  };
+  runInNewContext(STARTUP_RECOVERY_SCRIPT, { window: view, URL });
+  assert.equal(view.departing, undefined);
+  listeners.find(([name]) => name === "beforeunload")[1]();
+  assert.equal(view.departing, true);
+});

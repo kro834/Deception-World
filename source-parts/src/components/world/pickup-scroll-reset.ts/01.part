@@ -18,6 +18,32 @@ export function resetPickupScroll(dialog: HTMLDialogElement, selectors: readonly
   });
 }
 
+/* Turning a tablet while a record is open reflows the page under it, and
+   WebKit can shift that page to follow its own idea of what was being read, so
+   closing the record left the reader somewhere else. Returns what puts the
+   opener back at its height in the window, if the window changed meanwhile;
+   `leave(false)` only stops watching: Back and Forward have their own place. */
+export function keepOpenerPlace(opener: HTMLElement | null) {
+  if (!opener) return (_stay?: boolean) => undefined;
+  const { top } = opener.getBoundingClientRect();
+  const { innerWidth: width, innerHeight: height } = window;
+  let resized = false;
+  const note = () => {
+    resized ||= window.innerWidth !== width || window.innerHeight !== height;
+  };
+  window.addEventListener("resize", note);
+  return (stay = true) => {
+    note();
+    window.removeEventListener("resize", note);
+    if (!stay || !resized || !opener.isConnected) return;
+    const now = opener.getBoundingClientRect();
+    // A shorter window still shows the whole control.
+    const place = Math.max(0, Math.min(top, window.innerHeight - now.height));
+    if (Math.abs(now.top - place) > 1)
+      window.scrollBy({ top: now.top - place, behavior: "instant" });
+  };
+}
+
 export function settlePickupScroll(
   dialog: HTMLDialogElement,
   selectors: readonly string[],

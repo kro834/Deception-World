@@ -128,7 +128,7 @@ const watch = (selectors) => {
   };
 };
 
-async function checkStill(path, device, selectors, { storage, shifts = [] } = {}) {
+async function checkStill(path, device, selectors, { storage } = {}) {
   const { page, release, close } = await open(path, device, storage);
   try {
     await page.evaluate(watch, selectors);
@@ -138,9 +138,7 @@ async function checkStill(path, device, selectors, { storage, shifts = [] } = {}
     assert.ok(sameMain, `${where}: the server's <main> is kept`);
     for (const { selector, kept, moved, dimmedTo } of items) {
       assert.ok(kept, `${where}: ${selector} is kept`);
-      // The room's stage takes its place above these; they may move, not vanish.
-      if (!shifts.includes(selector))
-        assert.ok(moved <= 1, `${where}: ${selector} moved ${moved.toFixed(1)}px`);
+      assert.ok(moved <= 1, `${where}: ${selector} moved ${moved.toFixed(1)}px`);
       assert.ok(dimmedTo > 0.9, `${where}: ${selector} dimmed to ${dimmedTo.toFixed(2)}`);
     }
     console.log(`${where}: ${items.length} parts stayed (${engine})`);
@@ -156,10 +154,9 @@ try {
     await checkStill("/illusionculum-saga", device, [menu, "h1", ".ics-hero-figure"]);
     await checkStill("/far-from-saga", device, [menu, "h1", ".rxs-hero-lede"]);
     await checkStill("/rexonance-saga", device, [menu, "h1 > span"]);
-    const heading = ".exhibition-room-work-heading";
-    await checkStill("/exhibition", device, ["h1", ".exhibition-room-lead", heading], {
-      shifts: [heading],
-    });
+    await checkStill("/exhibition", device, [
+      "h1", ".exhibition-room-lead", ".exhibition-room-work-heading",
+    ]);
     await checkStill("/ex-saga-driver", device, [menu, ".exd-topbar", "h1"]);
     await checkStill("/login?returnTo=/gallery", device, [".dw-account-card", "h1"]);
   }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { failedChunkUrl } from "../src/lib/chunk-retry.js";
-import { canOpenRoute, nameOfflineChunkFailures } from "../src/lib/offline-chunk-failure.ts";
+import { canOpenRoute, holdDepartingPage, nameOfflineChunkFailures, retryRoutes } from "../src/lib/offline-chunk-failure.ts";
 import { createNavigationStart } from "../src/lib/shared-navigation-start.ts";
 
 /* With no connection the router's answer to a missing page chunk, a reload,
@@ -88,4 +88,103 @@ test("a press before the navigation controller arrives does not leave the page w
   connection.onLine = true;
   await start.api.go({ to: "/library" });
   assert.deepEqual(opened, ["/library"]);
+});
+
+/* Back while a page is still loading its code (2026-12-23): WebKit rejects the
+   dropped import, and the router's one reload then replaced the Back. */
+function departing(props = {}) {
+  const page = Object.assign(new EventTarget(), {
+    navigator: { onLine: true }, timers: [],
+    setTimeout(run, ms) { this.waits = ms; return this.timers.push(run); },
+    clearTimeout() { this.timers.length = 0; },
+    ...props,
+  });
+  let retries = 0;
+  const stop = holdDepartingPage(page, async () => { retries++; });
+  return {
+    page, stop, retries: () => retries,
+    fire: (type, props = {}) => page.dispatchEvent(Object.assign(new Event(type), props)),
+    fail(payload = new TypeError("Importing a module script failed.")) {
+      page.dispatchEvent(Object.assign(new Event("vite:preloadError"), { payload }));
+      return payload;
+    },
+  };
+}
+const reloads = (error) => error.message.startsWith("Importing a module script failed");
+
+test("a chunk dropped by Back holds the page instead of reloading it", async () => {
+  const d = departing();
+  d.fire("beforeunload");
+  const error = d.fail();
+  assert.ok(!reloads(error));
+  assert.equal(typeof error.then, "function", "React waits on it");
+  let rendered = 0;
+  error.then(() => rendered++);
+  assert.equal(d.retries(), 0);
+  d.fire("pageshow", { persisted: true });
+  await new Promise(setImmediate);
+  assert.deepEqual([d.retries(), rendered], [1, 1], "a page that returns loads its code again");
+  assert.equal(error.then, undefined, "a failure met again is shown, not waited on for ever");
+  assert.ok(reloads(d.fail()), "and it is an ordinary page again");
+});
+
+test("a reader who stays after a stopped departure gets the page on the next press", async () => {
+  const d = departing();
+  d.fire("beforeunload");
+  let rendered = 0;
+  d.fail().then(() => rendered++);
+  d.fire("pointerdown");
+  await new Promise(setImmediate);
+  assert.deepEqual([d.retries(), rendered], [1, 1]);
+  assert.equal(typeof d.fail().then, "function", "the slow Back can still be on its way");
+  const quiet = departing();
+  quiet.fire("beforeunload");
+  quiet.stop();
+  assert.ok(reloads(quiet.fail()));
+});
+
+test("a missing release still gets the router's one reload, a moment later", async () => {
+  const d = departing();
+  let rendered = 0;
+  d.fail().then(() => rendered++);
+  assert.equal(d.page.waits, 300);
+  d.page.timers[0]();
+  await new Promise(setImmediate);
+  assert.deepEqual([d.retries(), rendered], [1, 1]);
+  assert.ok(reloads(d.fail()), "only the first failure waits, so nothing can go round");
+  assert.equal(departing({ navigator: { onLine: false } }).fail().then, undefined, "offline keeps its recovery page");
+});
+
+test("a failure just ahead of beforeunload is a departure too", () => {
+  const d = departing();
+  d.fail().then(() => assert.fail("the page is on its way out"));
+  d.fire("beforeunload");
+  assert.equal(d.page.timers.length, 1);
+  assert.equal(d.page.waits, 10_000);
+});
+
+test("a departure from before the app started still holds the page", () => {
+  assert.equal(typeof departing({ departing: true }).fail().then, "function");
+});
+
+test("a page still here long after a departure gets its code, and the router its one reload", async () => {
+  const d = departing();
+  d.fire("beforeunload");
+  let rendered = 0;
+  d.fail().then(() => rendered++);
+  assert.deepEqual([d.page.timers.length, d.page.waits], [1, 10_000]);
+  d.page.timers[0]();
+  await new Promise(setImmediate);
+  assert.deepEqual([d.retries(), rendered], [1, 1]);
+  assert.ok(reloads(d.fail()));
+});
+
+test("only the matched routes whose code is missing are loaded again", async () => {
+  let loads = 0;
+  const route = (preload) => ({ options: { component: { preload } } });
+  await retryRoutes(
+    { __root__: { options: {} }, "/a": route(async () => { loads++; }), "/b": route(undefined), "/c": route(async () => { loads += 10; }) },
+    ["__root__", "/a", "/b"].map((routeId) => ({ routeId })),
+  );
+  assert.equal(loads, 1);
 });

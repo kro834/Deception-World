@@ -7,7 +7,7 @@ import { useWorldMode } from "./use-world-mode";
 import { DossierNav, RIKUEI_NAV, NameText } from "./dossier-nav";
 import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
-import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
+import { keepOpenerPlace, resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
 import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { DossierTopbar } from "./world-chrome";
 import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
@@ -139,6 +139,7 @@ export function FormPickup({
   const opener = useRef<HTMLButtonElement>(null);
   const pointerOpened = useRef(false);
   const cancelScrollReset = useRef<(() => void) | null>(null);
+  const returnToPlace = useRef<ReturnType<typeof keepOpenerPlace> | null>(null);
   const gateTimer = useRef<number | null>(null);
   const gatePending = useRef(false);
   const gateSource = useRef<"keyboard" | "pointer">("pointer");
@@ -167,6 +168,8 @@ export function FormPickup({
   // The gated themes (Rexonance, Explom, 犭) open through their cover.
   const gate = formGate(rider.theme);
   const resetScroll = () => {
+    returnToPlace.current?.();
+    returnToPlace.current = null;
     cancelSignature.current?.();
     const dialog = dlg.current;
     if (!dialog) return;
@@ -185,6 +188,7 @@ export function FormPickup({
     pointerOpened.current = source === "pointer";
     clearPointerFocus();
     cancelScrollReset.current?.();
+    returnToPlace.current ??= keepOpenerPlace(opener.current);
     try {
       dialog.showModal();
     } catch {
@@ -282,6 +286,8 @@ export function FormPickup({
   const stats = rider.stats ?? [];
   useDialogHistoryDismiss(dlg, () => {
     pointerOpened.current = true;
+    returnToPlace.current?.(false);
+    returnToPlace.current = null;
     close();
   });
   const abilities = rider.abilities ?? [];
