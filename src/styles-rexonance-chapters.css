@@ -2099,6 +2099,12 @@
       margin-top: -32px;
     }
 
+    /* The running text keeps clear of the floating button's column. */
+    .rxc-core > .rxc-head > .rxc-lede,
+    .rxc-prose > p {
+      max-width: calc(100% - 52px);
+    }
+
     .rxc-prose > p {
       font-size: 15px;
       line-height: 2;
@@ -2156,7 +2162,8 @@
 
     .rxc-ratios tbody tr:first-child .rxc-now {
       margin-block: 8px 4px;
-      font-size: 30vw;
+      /* Clear of the floating button. */
+      font-size: 24.8vw;
       line-height: 0.9;
     }
 
