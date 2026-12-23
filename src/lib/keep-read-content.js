@@ -18,6 +18,7 @@ const LATE_MS = 400;
 const WATCH_MS = 4000;
 const REVEALS = ".dg-reveal, .rxs-reveal";
 const ARMED = ["data-dg-ready", "data-motion-ready", "data-rsn-arrive"];
+const ARRIVES = ".rxs-rexonance-page";
 const PICTURE = "img, picture, video";
 
 /** @type {WeakSet<Element>} */
@@ -61,8 +62,9 @@ export function keepReadContent(doc = document) {
     return () => {};
   // Only a page with such blocks arms an arrival (not the World or Dream,
   // whose hundreds of scroll-linked animations are not worth listing here).
+  // The Rexonance page has none, and arms its title by its own arrival.
   const reveals = page.querySelectorAll(REVEALS);
-  if (!reveals.length) return () => {};
+  if (!reveals.length && !page.matches(ARRIVES)) return () => {};
 
   /** @param {Element} element */
   const inWindow = (element) => {

@@ -7,7 +7,7 @@ const CLOCK = { name: "document clock" };
 
 /* A server page with one reveal of each kind in the window and one of each
    below it, `paintedMs` after its first paint. */
-function page({ paintedMs = 3000, reveals = true } = {}) {
+function page({ paintedMs = 3000, reveals = true, arrives = false } = {}) {
   const element = (reveal, top, height = 80) => {
     const classes = new Set([reveal]);
     const attributes = new Map();
@@ -48,9 +48,10 @@ function page({ paintedMs = 3000, reveals = true } = {}) {
   const observers = [];
   let timer;
   const main = {
+    matches: (selector) => arrives && selector === ".rxs-rexonance-page",
     children: Object.values(blocks),
     querySelectorAll: () => (reveals ? Object.values(blocks) : []),
-    getAnimations: () => (assert.ok(reveals, "never listed on a page without reveals"), running),
+    getAnimations: () => (assert.ok(reveals || arrives, "never listed on a page without reveals"), running),
   };
   const view = {
     innerHeight: 844,
@@ -182,6 +183,14 @@ test("a quick load, an unknown paint and later motion keep their arrivals", () =
     p.arm(later);
     assert.equal(later.finished, 0, end);
   }
+});
+
+test("the Rexonance page has no reveals, and its title is kept all the same", () => {
+  const p = page({ reveals: false, arrives: true });
+  keepReadContent(p.doc);
+  const title = p.animation(p.blocks.title);
+  p.arm(title);
+  assert.equal(title.finished, 1);
 });
 
 test("the root starts it ahead of every part that arms an arrival", () => {
