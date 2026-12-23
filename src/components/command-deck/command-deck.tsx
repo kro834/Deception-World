@@ -404,7 +404,12 @@ function CommittedImage({
   // A server-rendered lead is already in the document. Let the browser paint
   // the preloaded print even while JS is in flight. Client-only renders still
   // attach sources in the ref, so abandoned React trees never own a request.
-  const initial = documentLead && typeof document === "undefined" ? { sizes, srcSet, src } : {};
+  // It asks at the priority of the document's preload: React would otherwise
+  // hoist a second one above the stylesheets.
+  const initial =
+    documentLead && typeof document === "undefined"
+      ? { sizes, srcSet, src, fetchPriority: "low" as const }
+      : {};
   return <img {...props} {...initial} suppressHydrationWarning={documentLead} ref={attach} />;
 }
 
