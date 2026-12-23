@@ -3884,6 +3884,13 @@ html[data-rail-lock] {
   overflow: hidden;
 }
 
+/* Where the page's scrollbar takes room (root-scrollbar.js), its gutter
+   stays open all the time, so a lock never changes the page's width. A gutter
+   also takes its width out of vw, so it must not come and go with a cover. */
+html[data-root-scrollbar] {
+  scrollbar-gutter: stable;
+}
+
 html[data-loading] body,
 html[data-rail-lock] body {
   overflow: hidden;

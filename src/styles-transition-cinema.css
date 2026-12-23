@@ -2663,6 +2663,11 @@ html[data-world-effects="economy"] body .load-gate.cinema-route-curtain.is-revea
 html[data-loading][data-route-cover] {
   scrollbar-gutter: stable;
 }
+/* Not where the bar takes no room: opening one there would narrow the page
+   above the reader and store the wrong return position. */
+html[data-loading][data-route-cover]:not([data-root-scrollbar]) {
+  scrollbar-gutter: auto;
+}
 
 /* The Zeus button waits until the page's entrance has run, then comes back
    on its own fade; its return image (data-navigating) stays in view. */

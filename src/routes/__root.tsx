@@ -112,6 +112,7 @@ import { watchDynamicGui } from "@/lib/dynamic-gui.js";
 import { watchFxMotion } from "@/lib/fx-motion.js";
 import { watchRingMotion } from "@/lib/ring-motion.js";
 import { watchPhraseFit } from "@/lib/phrase-fit.js";
+import { watchRootScrollbar } from "@/lib/root-scrollbar.js";
 import {
   hasScrollTimelines,
   releasePendingImages,
@@ -265,6 +266,14 @@ const RingMotion = droppable(function RingMotion() {
    (src/lib/phrase-fit.js, src/styles-name-words.css). */
 const PhraseFit = droppable(function PhraseFit() {
   useEffect(() => watchPhraseFit(), []);
+  return null;
+});
+
+/* html[data-root-scrollbar]: the page's scrollbar takes room, so its gutter
+   stays open and a cover never changes the page's width
+   (src/lib/root-scrollbar.js, src/styles.css). */
+const RootScrollbar = droppable(function RootScrollbar() {
+  useEffect(() => watchRootScrollbar(), []);
   return null;
 });
 
@@ -914,6 +923,7 @@ function RootDocument() {
               <FxMotion />
               <RingMotion />
               <PhraseFit />
+              <RootScrollbar />
               <ReleaseRemovedPages />
               <PerfHudGate />
               <OptionalPartBoundary resetKey={pathname}>
