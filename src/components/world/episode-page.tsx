@@ -30,9 +30,14 @@ import { episodeHeroImage, episodeThumbnail } from "@/lib/thumbnail-images";
 import { dossierImage } from "@/lib/dossier-images";
 import { watchArtworkStage } from "@/lib/artwork-stage-gestures";
 import { useImageRecovery } from "@/lib/image-recovery";
+import { filmPlate, filmPlateStyle } from "@/lib/film-plates";
+import { pageGround } from "@/lib/page-grounds";
+import type { PeakTone } from "@/lib/page-peak";
+import { fieldOn } from "@/lib/plate";
 import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import { castTurn, type CastPair } from "@/lib/cast-side-pairs";
 import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
+import { PagePeak } from "@/components/peak/page-peak";
 import { CastTurnCard } from "@/components/turn-card/turn-face";
 import { CastTurnEdge } from "@/components/turn-card/turn-edges";
 import { useTurnGroup } from "@/components/turn-card/use-turn-group";
@@ -54,7 +59,19 @@ import {
   type EpisodePage as EpisodePageData,
 } from "./episode-pages-data";
 
-const EPISODE_BRAND = "DECEPTION WORLD";
+/** The light of an episode's own picture, for the still that builds itself. */
+const PEAK_TONES: Record<string, PeakTone> = {
+  "01": "violet",
+  "02": "gold",
+  "03": "violet",
+  "04": "ice",
+  "05": "ice",
+  "06": "violet",
+  "07": "gold",
+};
+
+/** The two first screens: an upright key visual beside its title, a wide one over it. */
+const keyShape = ({ key }: EpisodePageData) => (key.width > key.height ? "wide" : "upright");
 
 // Story stills and cast portraits ship as full JPEGs with a lighter
 // "-delivery.webp" copy beside them. Offer that copy as a single-candidate
@@ -80,9 +97,13 @@ function galleryStart({ stills = [], galleryStart: names }: EpisodePageData) {
 const STILL_HASH = /^#discussion-(?:picture-|ep\d+-still-)/;
 
 /**
- * Switch stills through thumbnail tabs, the arrow keys, or the side buttons.
+ * Switch stills through thumbnail tabs, the arrow keys, or the step buttons.
  * `showLabel={false}` prints no caption text under the picture: the labels stay
  * as the tabs' and the picture's accessible names only.
+ *
+ * The stage is one strict box (its height is the sheet's, never a picture's):
+ * all that a switch changes in the layout stands inside it, so nothing on the
+ * page moves and WebKit lays out the stage alone.
  */
 function GlimpseSwitcher({
   glimpses,
@@ -92,6 +113,7 @@ function GlimpseSwitcher({
   discussionEnabled = false,
   initialIndex,
   start,
+  peak,
 }: {
   glimpses: readonly EpisodeGlimpse[];
   label: string;
@@ -102,6 +124,8 @@ function GlimpseSwitcher({
   initialIndex?: number;
   /** The still a new reader finds, by the window; the first if left out. */
   start?: { wide: number; upright: number };
+  /** The page's one great picture: it stands on its own ground and builds itself. */
+  peak?: PeakTone;
 }) {
   const [index, setIndex] = useState(() =>
     initialIndex !== undefined && glimpses[initialIndex] ? initialIndex : (start?.wide ?? 0),
@@ -224,13 +248,14 @@ function GlimpseSwitcher({
   };
 
   return (
-    <div className="ep-glimpse" ref={rootRef}>
+    <div className="ep-glimpse" ref={rootRef} data-ring-chain="off">
       {showTabs ? (
         <div
           ref={stripRef}
           className="ep-glimpse-strip"
           role="tablist"
           aria-label={label}
+          style={{ "--ep-count": count } as CSSProperties}
           onKeyDown={onKeyDown}
         >
           {glimpses.map((glimpse, i) => (
@@ -269,6 +294,14 @@ function GlimpseSwitcher({
       <div
         ref={stageRef}
         className="ep-glimpse-stage"
+        data-ring-chain="off"
+        data-shape={current.width > current.height ? "wide" : "upright"}
+        style={
+          {
+            ...(peak ? filmPlateStyle(current.src) : undefined),
+            "--ep-ratio": current.width / current.height,
+          } as CSSProperties
+        }
         data-discussion-image-managed={imageDiscussion ? "true" : undefined}
         role={showTabs ? "tabpanel" : undefined}
         id={showTabs ? `${baseId}-panel` : undefined}
@@ -277,6 +310,7 @@ function GlimpseSwitcher({
         <img
           key={current.src}
           ref={pictureRef}
+          data-peak={peak}
           src={current.src}
           {...lightStill(current.src)}
           alt={current.alt}
@@ -305,30 +339,30 @@ function GlimpseSwitcher({
           />
         )}
         {count > 1 ? (
-          <>
-            <button
-              type="button"
-              className="ep-glimpse-step is-previous"
-              onClick={() => go(index - 1)}
-              aria-label="前の画像"
-            >
-              <UiVectorIcon kind="arrow-left" size={18} />
-            </button>
-            <button
-              type="button"
-              className="ep-glimpse-step is-next"
-              onClick={() => go(index + 1)}
-              aria-label="次の画像"
-            >
-              <UiVectorIcon kind="arrow-right" size={18} />
-            </button>
-          </>
+          <p className="ep-visually-hidden" aria-live="polite" aria-atomic="true">
+            {announced}
+          </p>
         ) : null}
       </div>
       {count > 1 ? (
-        <p className="ep-visually-hidden" aria-live="polite" aria-atomic="true">
-          {announced}
-        </p>
+        <>
+          <button
+            type="button"
+            className="ep-glimpse-step is-previous"
+            onClick={() => go(index - 1)}
+            aria-label="前の画像"
+          >
+            <UiVectorIcon kind="arrow-left" size={18} />
+          </button>
+          <button
+            type="button"
+            className="ep-glimpse-step is-next"
+            onClick={() => go(index + 1)}
+            aria-label="次の画像"
+          >
+            <UiVectorIcon kind="arrow-right" size={18} />
+          </button>
+        </>
       ) : null}
     </div>
   );
@@ -466,7 +500,6 @@ function NeighbourCard({
       to={episodePagePath(page.no)}
       assets={[page.key.src]}
       className={`ep-neighbour is-${direction}`}
-      style={{ "--ep-neighbour-tone": page.tone } as CSSProperties}
       aria-label={`${direction === "next" ? "次の話" : "前の話"} EP.${page.no} ${page.title}`}
     >
       <span className="ep-neighbour-art">
@@ -507,12 +540,10 @@ function EpisodeNav({ no }: { no: string }) {
               to={episodePagePath(page.no)}
               assets={[page.key.src]}
               className={page.no === no ? "is-current" : undefined}
-              style={{ "--ep-pill-tone": page.tone } as CSSProperties}
               aria-current={page.no === no ? "page" : undefined}
               aria-label={`EP.${page.no} ${page.title}`}
             >
-              <i className="ep-index-dot" aria-hidden="true" />
-              <span>EP.{page.no}</span>
+              EP.{page.no}
             </GuardedLink>
           </li>
         ))}
@@ -558,92 +589,70 @@ export function EpisodePage({ no }: { no: string }) {
   if (!page) return null;
   const { previous, next, upcomingNo, upcomingTitle } = episodeNeighbours(no);
   const castTurns = page.cast.some((member) => member.to && castTurn(member));
-  const style = { "--ep-tone": page.tone } as CSSProperties;
+  const keyPlate = filmPlate(page.key.src);
   const coverDiscussion = no === "06" ? discussionEpisodeImage(page.key.src) : null;
 
   return (
-    <main ref={mainRef} className="manager-page episode-page" style={style}>
-      <div className="manager-ambient" aria-hidden="true">
-        <div className="manager-grid" />
-        <div className="manager-glow" />
-      </div>
+    <main
+      ref={mainRef}
+      className="manager-page episode-page"
+      data-key={keyShape(page)}
+      style={{ "--pk-end": pageGround(episodePagePath(no)).end } as CSSProperties}
+    >
       <DossierTopbar
         fileLabel={`EP.${page.no}の特設ページ`}
         returnHash="records"
         returnLabel="エピソード一覧へ戻る"
       />
 
-      <header className="ep-hero">
-        <div className="ep-hero-atmosphere" aria-hidden="true" />
-        <span className="ep-hero-watermark" aria-hidden="true">
-          {page.no}
-        </span>
+      <header className="ep-hero pk-field" {...fieldOn(keyPlate.edges.l, filmPlateStyle(page.key.src))}>
         <figure
           className="ep-hero-art"
           data-discussion-image-managed={coverDiscussion ? "true" : undefined}
         >
-          {/* Keyed: the page stays mounted from one episode to the next, and
-              an <img> keeps painting its old picture until the new one loads,
-              so the last episode's cover sat under the new title meanwhile. */}
-          <img
-            key={page.key.src}
-            src={page.key.src}
-            {...episodeHeroImage(page.key.src)}
-            alt={page.key.alt}
-            width={page.key.width}
-            height={page.key.height}
-            style={{ objectPosition: page.key.pos }}
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
-          />
+          <div className="pk-plate" data-ring-chain="off">
+            {/* Keyed: the page stays mounted from one episode to the next, and
+                an <img> keeps painting its old picture until the new one loads,
+                so the last episode's cover sat under the new title meanwhile. */}
+            <img
+              key={page.key.src}
+              src={page.key.src}
+              {...episodeHeroImage(page.key.src)}
+              alt={page.key.alt}
+              width={page.key.width}
+              height={page.key.height}
+              style={{ "--pl-pos": page.key.pos } as CSSProperties}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+            />
+          </div>
         </figure>
-        <div className="ep-hero-copy">
+        <div className="ep-hero-copy pk-words">
           <h1 id="episode-title" tabIndex={-1} data-skip-native-target="">
-            <span className="ep-hero-ident">
-              {page.title !== EPISODE_BRAND && (
-                <span className="ep-kicker" lang="en" aria-hidden="true">{EPISODE_BRAND}</span>
-              )}
-              <span className="ep-hero-no">EP.{page.no}</span>
-            </span>
+            <span className="ep-hero-no">EP.{page.no}</span>
             <span className="ep-hero-title">
               <EpisodeTitle page={page} />
             </span>
           </h1>
-          {page.stage ? (
-            <p className="ep-stage">
-              <span className="ep-stage-label">舞台</span>
-              <span className="ep-stage-names">{withWordBreaks(page.stage)}</span>
-            </p>
-          ) : null}
-          <dl className="ep-hero-specs" aria-label="エピソードの構成情報">
-            {page.synopsis.length ? (
-              <div>
-                <dt lang="en">STORY</dt>
-                <dd>{page.synopsis.length}節</dd>
-              </div>
+          <div className="ep-hero-facts">
+            {page.stage ? (
+              <p className="ep-stage">
+                <span className="ep-stage-label">舞台</span>
+                <span className="ep-stage-names">{withWordBreaks(page.stage)}</span>
+              </p>
             ) : null}
-            {page.lines.length ? (
+            <dl className="ep-hero-specs" aria-label="エピソードの構成情報">
               <div>
-                <dt lang="en">LINES</dt>
-                <dd>{page.lines.length}</dd>
+                <dt>注目</dt>
+                <dd>{page.cast.length}</dd>
               </div>
-            ) : null}
-            <div>
-              <dt>注目</dt>
-              <dd>{page.cast.length}</dd>
-            </div>
-            {page.stills?.length ? (
-              <div>
-                <dt lang="en">STILLS</dt>
-                <dd>{page.stills.length}</dd>
-              </div>
-            ) : null}
-          </dl>
+            </dl>
+          </div>
           <nav className="ep-hero-steps" aria-label="このエピソードの目次">
             {EPISODE_CHAPTERS.filter(([id]) => id !== "ep-gallery" || page.stills?.length).map(
               ([id, label]) => (
-                <a key={id} className="ep-step-link" href={`#${id}`}>
+                <a key={id} className="ep-step-link pk-text" href={`#${id}`}>
                   {label}
                 </a>
               ),
@@ -665,33 +674,9 @@ export function EpisodePage({ no }: { no: string }) {
         tabIndex={-1}
         aria-labelledby="ep-story-title"
       >
-        <div className="ep-section-heading">
-          <span aria-hidden="true">STORY</span>
-          <h2 id="ep-story-title">あらすじ</h2>
-        </div>
+        <h2 id="ep-story-title">あらすじ</h2>
         {page.synopsis.length ? (
           <div className="ep-story-layout">
-            <aside className="ep-story-aside" aria-hidden="true">
-              <div className="ep-monograph-card">
-                <span className="ep-monograph-tag">CHRONICLE FILE</span>
-                <strong className="ep-monograph-no">EP.{page.no}</strong>
-                <p className="ep-monograph-title">
-                  <EpisodeTitle page={page} />
-                </p>
-                {page.stage ? <p className="ep-monograph-stage">{page.stage}</p> : null}
-                <div className="ep-monograph-meta">
-                  <span>{String(page.synopsis.length).padStart(2, "0")} SECTIONS</span>
-                  <div className="ep-monograph-track">
-                    {EPISODE_PAGES.map((ep) => (
-                      <i
-                        key={ep.no}
-                        className={ep.no === page.no ? "is-current" : undefined}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </aside>
             <EpisodeStory
               key={page.no}
               no={page.no}
@@ -713,10 +698,7 @@ export function EpisodePage({ no }: { no: string }) {
         tabIndex={-1}
         aria-labelledby="ep-guide-title"
       >
-        <div className="ep-section-heading">
-          <span aria-hidden="true">GUIDE</span>
-          <h2 id="ep-guide-title">解説</h2>
-        </div>
+        <h2 id="ep-guide-title">解説</h2>
         <div className="ep-guide">
           {page.lines.length ? (
             <div className="ep-guide-block">
@@ -745,7 +727,10 @@ export function EpisodePage({ no }: { no: string }) {
                 const pair = member.to ? castTurn(member) : null;
                 const nameId = `${castId}-${index}`;
                 return (
-                  <li key={`${member.label}-${member.src}`}>
+                  <li
+                    key={`${member.label}-${member.src}`}
+                    style={{ "--ep-ratio": member.width / member.height } as CSSProperties}
+                  >
                     {member.to ? (
                       <GuardedLink
                         to={member.to}
@@ -772,12 +757,10 @@ export function EpisodePage({ no }: { no: string }) {
           className="ep-section ep-gallery"
           id="ep-gallery"
           tabIndex={-1}
+          data-flush={page.stills.some(({ width, height }) => width > height) ? "end" : "start"}
           aria-labelledby="ep-gallery-title"
         >
-          <div className="ep-section-heading">
-            <span aria-hidden="true">GALLERY</span>
-            <h2 id="ep-gallery-title">画像集</h2>
-          </div>
+          <h2 id="ep-gallery-title">画像集</h2>
           <GlimpseSwitcher
             key={page.no}
             glimpses={page.stills}
@@ -787,24 +770,27 @@ export function EpisodePage({ no }: { no: string }) {
             fullFrame
             showLabel={false}
             discussionEnabled={no === "06"}
+            peak={PEAK_TONES[no]}
           />
         </section>
       ) : null}
 
+      {/* The last scene stands on the next episode's own ground, its key visual
+          as large as on its own page. */}
       <section
-        className="ep-section ep-next"
+        className="ep-section ep-next pk-field"
         id="ep-next"
         tabIndex={-1}
-        style={next ? ({ "--ep-next-tone": next.tone } as CSSProperties) : undefined}
+        data-key={next && keyShape(next)}
+        {...(next
+          ? fieldOn(filmPlate(next.key.src).edges.l, filmPlateStyle(next.key.src))
+          : fieldOn("#000000"))}
         aria-labelledby="ep-next-title"
       >
-        <div className="ep-section-heading">
-          <span aria-hidden="true">NEXT EPISODE</span>
-          <h2 id="ep-next-title">次回予告</h2>
-        </div>
+        <h2 id="ep-next-title">次回予告</h2>
         {next ? (
           <div className="ep-next-body">
-            <div className="ep-next-copy">
+            <div className="ep-next-copy pk-words">
               <p className="ep-next-no">EP.{next.no}</p>
               <h3>
                 <EpisodeTitle page={next} />
@@ -822,10 +808,10 @@ export function EpisodePage({ no }: { no: string }) {
               <GuardedLink
                 to={episodePagePath(next.no)}
                 assets={[next.key.src]}
-                className="ep-next-link dw-control-surface"
+                className="ep-next-link pk-primary"
               >
                 <span>EP.{next.no}を見る</span>
-                <UiVectorIcon kind="arrow-right" size={14} />
+                <UiVectorIcon kind="arrow-right" size={14} className="pk-arrow" />
               </GuardedLink>
             </div>
             <GlimpseSwitcher
@@ -837,7 +823,7 @@ export function EpisodePage({ no }: { no: string }) {
           </div>
         ) : upcomingNo ? (
           <div className="ep-next-body">
-            <div className="ep-next-copy">
+            <div className="ep-next-copy pk-words">
               <p className="ep-next-no">EP.{upcomingNo}</p>
               {upcomingTitle ? (
                 <h3>
@@ -870,11 +856,12 @@ export function EpisodePage({ no }: { no: string }) {
           </nav>
         ) : null}
         <EpisodeNav no={page.no} />
-        <GuardedLink to="/world" hash="records" assets={[]} className="ep-back-link">
+        <GuardedLink to="/world" hash="records" assets={[]} className="ep-back-link pk-text">
           <UiVectorIcon kind="arrow-left" size={14} />
           <span>エピソード一覧へ戻る</span>
         </GuardedLink>
       </footer>
+      <PagePeak />
     </main>
   );
 }

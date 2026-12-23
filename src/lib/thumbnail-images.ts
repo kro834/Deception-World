@@ -658,14 +658,19 @@ export function episodeThumbnail(source: string, slot: "card" | "hero" = "card")
 export function episodeHeroImage(source: string) {
   const set = EPISODE_THUMBNAILS[source];
   if (!set?.heroAspect) return undefined;
-  // The 4:3 phone and 16:10 desktop slots crop with object-fit: cover.
-  // Wider art needs enough pixels to cover the slot's height.
-  const mobile = Math.max(1, (set.heroAspect * 3) / 4);
-  const desktop = Math.max(1, (set.heroAspect * 10) / 16);
-  return {
-    srcSet: srcSet(set),
-    sizes: `(max-width: 899px) ${Math.ceil(100 * mobile)}vw, min(${Math.ceil(49 * desktop)}vw, ${Math.ceil(574 * desktop)}px)`,
-  };
+  const aspect = set.heroAspect;
+  // The key visual fills an episode's first screen (styles-episode-page.css).
+  // Upright: as wide as a phone, as high as a wide window under its 76px bar.
+  // Wide: a phone's 4:3 slot crops it, so it needs enough pixels for the
+  // slot's height; on a wide window it stops at 1.2 of its own pixels each.
+  const [phone, window] =
+    aspect < 1
+      ? ["100vw", `calc((100vh - 76px) * ${+aspect.toFixed(4)})`]
+      : [
+          `${Math.ceil(100 * Math.max(1, (aspect * 3) / 4))}vw`,
+          `min(100vw, ${Math.round(set.variants[set.variants.length - 1].width / 1.2)}px)`,
+        ];
+  return { srcSet: srcSet(set), sizes: `(max-width: 899px) ${phone}, ${window}` };
 }
 
 // The World brief's art stage (world-brief-art.tsx, 1101 px and up): a sticky

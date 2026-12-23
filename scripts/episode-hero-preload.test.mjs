@@ -17,11 +17,13 @@ test("the episode hero keeps the published art's width candidates and slot sizes
     const aspect = Number(width) / Number(height);
     const { srcSet, sizes } = episodeHeroImage(source);
     assert.equal(srcSet, episodeThumbnail(source, "hero").srcSet, source);
-    const mobile = Math.max(1, (aspect * 3) / 4);
-    const desktop = Math.max(1, (aspect * 10) / 16);
+    // Upright: a phone's width, then the window's height under the bar. Wide: the phone's 4:3 slot,
+    // then the whole window up to 1.2 source pixels per CSS pixel.
     assert.equal(
       sizes,
-      `(max-width: 899px) ${Math.ceil(100 * mobile)}vw, min(${Math.ceil(49 * desktop)}vw, ${Math.ceil(574 * desktop)}px)`,
+      aspect < 1
+        ? `(max-width: 899px) 100vw, calc((100vh - 76px) * ${+aspect.toFixed(4)})`
+        : `(max-width: 899px) ${Math.ceil(100 * Math.max(1, (aspect * 3) / 4))}vw, min(100vw, ${Math.round(width / 1.2)}px)`,
       source,
     );
   }
