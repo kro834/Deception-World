@@ -13,15 +13,15 @@ import { prose } from "./illusionculum-phrase";
 export function IcLead({ body, className = "" }: { body: readonly string[]; className?: string }) {
   const { lead, rest } = splitLead(body);
   return (
-    <div className={`ics-lead-block ${className}`.trim()}>
-      <p className="ics-lead-line">{prose(lead)}</p>
+    <div className={`im-lead ${className}`.trim()}>
+      <p className="im-line ics-lead-line">{prose(lead)}</p>
       {rest.length ? (
-        <details className="ics-more">
+        <details className="im-more">
           <summary>
             <span>詳しく</span>
             <i aria-hidden="true" />
           </summary>
-          <div className="ics-more-body">
+          <div className="im-more-body">
             {rest.map((paragraph, index) => (
               <p key={index}>{prose(paragraph)}</p>
             ))}
@@ -37,7 +37,7 @@ export function IcLead({ body, className = "" }: { body: readonly string[]; clas
 export function IcFinisherCalls({ name, calls }: { name: string; calls: readonly string[] }) {
   const [step, setStep] = useState(-1);
   return (
-    <ol className="ics-calls ics-step-calls" aria-label={`${name} 発動音声`} data-step={step}>
+    <ol className="im-step-calls" aria-label={`${name} 発動音声`} data-step={step}>
       {calls.map((call, index) => (
         <li key={`${index}-${call}`} lang="en" data-lit={index <= step || undefined}>
           <button
@@ -59,7 +59,7 @@ export function IcDiagram({ name, className = "" }: { name: string; className?: 
   if (!art) return null;
   return (
     <svg
-      className={`ics-diagram ${className}`.trim()}
+      className={`im-diagram ics-diagram ${className}`.trim()}
       viewBox="0 0 240 96"
       aria-hidden="true"
       focusable="false"
@@ -70,31 +70,6 @@ export function IcDiagram({ name, className = "" }: { name: string; className?: 
 }
 
 const d = (step: number) => ({ ["--d" as string]: step });
-
-/** Precision Vernier scale & corner framing shared across flagship technical diagrams. */
-const VERNIER_X = Array.from({ length: 21 }, (_, idx) => 20 + idx * 10);
-const VERNIER_FINE_X = Array.from({ length: 41 }, (_, idx) => 20 + idx * 5);
-const frameScale = (axisY?: number) => (
-  <g className="ics-dg-grid">
-    {/* 4-corner L-calipers with outer optical targets */}
-    <path
-      className="ics-dg-tick"
-      d="M6 14V4h10 M224 4h10v10 M6 82v10h10 M224 92h10V82 M4 4h2v2H4Z M234 4h2v2h-2Z M4 90h2v2H4Z M234 90h2v2h-2Z"
-    />
-    {/* Top & bottom Vernier dimension ticks with precision fine subdivisions */}
-    <path
-      className="ics-dg-tick"
-      d={
-        VERNIER_X.map((x, idx) => {
-          const len = idx % 5 === 0 ? 5 : 2.5;
-          return `M${x} 4v${len}M${x} ${92 - len}v${len}`;
-        }).join("") +
-        VERNIER_FINE_X.map((x) => `M${x} 4v1.2M${x} 90.8v1.2`).join("")
-      }
-    />
-    {axisY !== undefined ? <path d={`M12 ${axisY}H228`} className="ics-dg-axis" /> : null}
-  </g>
-);
 
 /** Tactical aiming reticle ring with cardinal crosshairs, core dot and inner lock ring. */
 const reticle = (cx: number, cy: number, r: number, step = 0, className = "") => (
@@ -120,7 +95,6 @@ const figure = (x: number, y: number, className?: string, step = 0) => (
 // 1. ILLUSIONCULUM — 3 phase-staggered ghost projections + refractive shear plane + real body flank strike
 const DIAGRAM_ILLUSIONCULUM = (
   <g>
-    {frameScale(48)}
     {/* Refractive shear plane separating observed coordinates from real actuation */}
     <path d="M122 10L110 86 M128 10L116 86" className="ics-dg-prism" />
     {figure(34, 54, "ics-dg-ghost ics-dg-step", 0)}
@@ -137,20 +111,15 @@ const DIAGRAM_ILLUSIONCULUM = (
   </g>
 );
 
-// 2. DREAM — Reality above, dream stratum below: Vernier depth scale, wave strata, dual boundary anchors & return vector
+// 2. DREAM — Reality above, dream stratum below: wave strata, dual boundary anchors & return vector
 const DIAGRAM_DREAM = (
   <g>
-    {frameScale()}
-    <rect x={10} y={8} width={220} height={36} className="ics-dg-reality" />
-    <rect x={10} y={44} width={220} height={44} className="ics-dg-dream" />
     {/* Standing wave interference strata in the dream layer */}
     <path
       d="M16 60Q70 52 120 60T224 60 M16 74Q70 82 120 74T224 74"
       className="ics-dg-echo"
     />
     <path d="M10 44H230" className="ics-dg-boundary" />
-    {/* Depth gauge ticks along left rail */}
-    <path d="M16 16h5M16 26h3M16 36h5M16 52h5M16 64h3M16 76h5" className="ics-dg-tick" />
     {/* Dive trajectory + holographic echo */}
     <path d="M44 24Q68 24 86 44T124 76" className="ics-dg-prism ics-dg-step" style={d(0)} />
     <path d="M48 24Q70 24 86 44T126 76" className="ics-dg-route ics-dg-step" style={d(0)} />
@@ -166,7 +135,6 @@ const DIAGRAM_DREAM = (
 // 3. RECEPTACLE / OVER CRYSTAL — Octagonal Over Crystal Core + concentric tactical rings + weighted multi-layer conduits
 const DIAGRAM_RECEPTACLE = (
   <g>
-    {frameScale(48)}
     {reticle(120, 48, 28, 0)}
     <circle cx={120} cy={48} r={20} className="ics-dg-prism" />
     {/* Faceted Over Crystal core */}
@@ -205,7 +173,6 @@ const DIAGRAM_RECEPTACLE = (
 // 4. MORE / リアクター・モア — Dual deployed orbital units with petal fins, tactical reticles, and phase-jump arc
 const DIAGRAM_MORE = (
   <g>
-    {frameScale(50)}
     {figure(34, 62, "ics-dg-real")}
     {reticle(210, 48, 10.5, 0, "ics-dg-target")}
     {/* Blocked/decoy direct vector */}
@@ -235,7 +202,6 @@ const DIAGRAM_MORE = (
 // 5. DEUS / ASTRA-16 Ultra — KHAOS generation wave + KOSMOS calibration gate -> hexagonal nanite armor lattice
 const DIAGRAM_DEUS = (
   <g>
-    {frameScale(48)}
     {/* Left: KHAOS unformed nanite wave */}
     <path
       d="M18 32C34 14, 52 62, 72 36S96 24, 106 48 M18 64C36 82, 54 34, 74 60S96 72, 106 48"
@@ -243,7 +209,6 @@ const DIAGRAM_DEUS = (
       style={d(0)}
     />
     {/* Center: KOSMOS verification gate & tactical caliper */}
-    <rect x={102} y={14} width={16} height={68} rx={2} className="ics-dg-reality" />
     <path d="M102 14v68M118 14v68M98 26h24M98 48h24M98 70h24" className="ics-dg-back ics-dg-step" style={d(1)} />
     {/* Right: Forged ASTRA-16 Ultra hexagonal nanite cells locking onto impact vector */}
     {[
@@ -268,7 +233,6 @@ const DIAGRAM_DEUS = (
 // 6. EXTREME / ILLUSIONCULUM NANO ARMOR — Transmission Area gap-compression gauge & zero-loss shock cone
 const DIAGRAM_EXTREME = (
   <g>
-    {frameScale(48)}
     {/* Inner undersuit rail & outer nano-armor plate with Transmission Area gap */}
     <path d="M26 16C44 32, 44 64, 26 80" className="ics-dg-back ics-dg-step" style={d(0)} />
     <path d="M54 14C74 32, 74 64, 54 82" className="ics-dg-echo ics-dg-step" style={d(1)} />
@@ -294,7 +258,6 @@ const DIAGRAM_EXTREME = (
 // 7. GAUGE / オーバーレッグ・リアクター — Leg reactor silhouette, progressive calibration gauge, and contact burst reticle
 const DIAGRAM_GAUGE = (
   <g>
-    {frameScale()}
     {/* Technical leg-reactor cross-section */}
     <path d="M78 10h30l7 48 26 20v10H82l-5-34Z" className="ics-dg-leg" />
     <path d="M84 22h22M86 38h22M88 54h23" className="ics-dg-echo" />

@@ -105,7 +105,7 @@ function withFigures(text: string) {
   const parts = text.split(/(\d+%(?:向上|短縮|削減))/u);
   return parts.map((part, index) =>
     index % 2 === 1 ? (
-      <b key={index} className="mus-figure">
+      <b key={index} className="im-figure">
         {part}
       </b>
     ) : (
@@ -124,30 +124,30 @@ export function MetaUnitasPerformance({
   const { chapters, lineup } = META_UNITAS_PERFORMANCE;
   return (
     <div className="mus-performance" data-stage={stage}>
+      <p className="im-lineup" lang="en">
+        {jp(lineup)}
+      </p>
       {/* The page's form, chosen here too: its row and bars light. */}
-      <div className="mus-compare-pick" role="group" aria-label="比較する形態">
+      <div className="im-pick" role="group" aria-label="比較する形態">
         {(["middle", "ultra"] as const).map((key) => (
           <button
             key={key}
             type="button"
             aria-pressed={stage === key}
-            style={{ ["--mus-accent" as string]: FORM_ACCENTS[key] }}
+            style={{ ["--im-pick" as string]: FORM_ACCENTS[key] }}
             onClick={() => onChoose(key)}
           >
             {FORM_LABELS[key]}
           </button>
         ))}
       </div>
-      <p className="mus-lineup" lang="en">
-        {jp(lineup)}
-      </p>
       {chapters.map((chapter) => {
         const isP16 = chapter.title.startsWith("P14");
         return (
           <article
             key={chapter.title}
             id={isP16 ? "p16" : undefined}
-            className={`mus-compare${chapter.table ? " has-table" : ""}`}
+            className="im-passage"
             aria-labelledby={`mus-compare-${chapters.indexOf(chapter)}`}
           >
             <h3 id={`mus-compare-${chapters.indexOf(chapter)}`} className="rxs-reveal">
@@ -160,9 +160,11 @@ export function MetaUnitasPerformance({
             <ComparisonTable chapter={chapter} stage={stage} />
             {chapter.body.length ? (
               isP16 ? (
-                <div className="mus-copy rxs-reveal">
+                <div className="im-lead rxs-reveal">
                   {chapter.body.map((paragraph, index) => (
-                    <p key={index}>{withFigures(paragraph)}</p>
+                    <p key={index} className="im-line">
+                      {withFigures(paragraph)}
+                    </p>
                   ))}
                 </div>
               ) : (

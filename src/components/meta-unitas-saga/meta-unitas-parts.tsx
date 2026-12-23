@@ -20,7 +20,8 @@ export function Bracketed({ text }: { text: string }) {
   );
 }
 
-/** A call line, its chant split into its four SA-GA！DEUS！ chips. */
+/** A call line, its chant split into its chips: a line breaks between two of
+ * them (WebKit needs the <wbr>), never inside one. */
 export function CallLine({ units }: { units: readonly string[] }) {
   if (units.length === 1)
     return (
@@ -32,61 +33,70 @@ export function CallLine({ units }: { units: readonly string[] }) {
     <span className="mus-call-text">
       <span className="mus-bracket">【</span>
       {units.map((unit, index) => (
-        <span key={`${index}-${unit}`} className="mus-call-chip">
-          {unit}
-        </span>
+        <Fragment key={`${index}-${unit}`}>
+          {index > 0 ? <wbr /> : null}
+          <span className="mus-call-chip">{unit}</span>
+        </Fragment>
       ))}
       <span className="mus-bracket">】</span>
     </span>
   );
 }
 
-/** Line breaks only after the record's own separators (「／」, 「・」 stay
- * whole words), so a long Latin name never splits mid-word on a phone. */
+/** A name made of several (「A 』／『 B」) keeps each of them, brackets and 「／」
+ * included, on one line, and breaks only after a 「／」; its inner brackets are
+ * drawn as the outer pair. */
 function phrase(text: string): ReactNode {
   const parts = text.split(/(?<=／)/u);
+  if (parts.length === 1) return text;
   return parts.map((part, index) => (
     <Fragment key={index}>
       {index > 0 ? <wbr /> : null}
-      {part}
+      <span className="im-part">
+        {part.split(/(『 ?| ?』)/u).map((piece, at) =>
+          at % 2 ? (
+            <span key={at} className="mus-bracket">
+              {piece}
+            </span>
+          ) : (
+            piece
+          ),
+        )}
+      </span>
     </Fragment>
   ));
 }
 
 /** The record's articles (armour, abilities, systems) as /illusionculum-saga
  * sets its record (owner, 2026-11-20: 「イリュージョンクルムサーガと同等の構成
- * にして。」): rows on lit hairlines — the number, the name and its drawn
- * diagram at the left, the owner's prose at the right from the row's top. */
+ * にして。」): the number and the name, the owner's prose, the mechanism
+ * drawn, on hairlines. */
 export function Articles({
   items,
   label,
-  variant,
 }: {
   items: readonly MetaUnitasArticle[];
   label: string;
-  variant: "system" | "ability" | "armor";
 }) {
   return (
-    <div className={`mus-articles is-${variant}`} role="list" aria-label={label}>
+    <div className="im-articles" role="list" aria-label={label}>
       {items.map((item, index) => (
-        <article key={item.title} className="mus-article rxs-reveal" role="listitem">
-          <div className="mus-article-head">
-            <span className="mus-article-no" aria-hidden="true">
+        <article key={item.title} className="im-article rxs-reveal" role="listitem">
+          <div className="im-article-name">
+            <span className="im-no" aria-hidden="true">
               {String(index + 1).padStart(2, "0")}
             </span>
             <h3>
-              <span className="mus-article-name" lang="en">
+              <span className="im-name" lang="en">
                 <span className="mus-bracket">『 </span>
                 {phrase(item.name)}
                 <span className="mus-bracket"> 』</span>
               </span>
-              {item.reading ? (
-                <span className="mus-article-reading">（{item.reading}）</span>
-              ) : null}
+              {item.reading ? <span className="im-reading">（{item.reading}）</span> : null}
             </h3>
-            <ArticleDiagram name={item.name} />
           </div>
           <Lead body={item.body} />
+          <ArticleDiagram name={item.name} />
         </article>
       ))}
     </div>
@@ -96,15 +106,15 @@ export function Articles({
 export function Lead({ body, className = "" }: { body: readonly string[]; className?: string }) {
   const { lead, rest } = splitLead(body);
   return (
-    <div className={`mus-copy mus-lead-block ${className}`.trim()}>
-      <p className="mus-lead">{lead}</p>
+    <div className={`im-lead ${className}`.trim()}>
+      <p className="im-line mus-lead">{lead}</p>
       {rest.length ? (
-        <details className="mus-more">
+        <details className="im-more">
           <summary>
             <span>詳しく</span>
             <i aria-hidden="true" />
           </summary>
-          <div className="mus-more-body">
+          <div className="im-more-body">
             {rest.map((paragraph, index) => (
               <p key={index}>{paragraph}</p>
             ))}
@@ -122,7 +132,7 @@ export function ArticleDiagram({ name }: { name: string }) {
   const art = DIAGRAMS[name] ?? DIAGRAMS[name.split(" 』／『 ").at(-1) ?? name];
   if (!art) return null;
   return (
-    <svg className="mus-diagram" viewBox="0 0 240 96" aria-hidden="true" focusable="false">
+    <svg className="im-diagram mus-diagram" viewBox="0 0 240 96" aria-hidden="true" focusable="false">
       {art}
     </svg>
   );
@@ -230,7 +240,7 @@ const DIAGRAMS: Record<string, ReactNode> = {
 export function FinisherCalls({ name, calls }: { name: string; calls: readonly string[] }) {
   const [step, setStep] = useState(-1);
   return (
-    <ol className="mus-finisher-calls" aria-label={`${name} 発動音声`} data-step={step}>
+    <ol className="im-step-calls mus-finisher-calls" aria-label={`${name} 発動音声`} data-step={step}>
       {calls.map((call, index) => (
         <li key={call} data-lit={index <= step || undefined}>
           <button

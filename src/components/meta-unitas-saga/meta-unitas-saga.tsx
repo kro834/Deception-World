@@ -1,7 +1,9 @@
 import { SagaSectionHeading } from "@/components/special/saga-section-heading";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { GuardedLink } from "@/components/load-gate";
+import { PlateSheet } from "@/components/peak/plate-sheet";
 import { FormSlider } from "@/components/special/form-slider";
+import { UiVectorIcon } from "@/components/world/ui-vector-icon";
 import { SideMenuLayer } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import {
@@ -20,7 +22,7 @@ import {
 } from "@/lib/meta-unitas-saga-artwork";
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
 import { META_UNITAS_PERFORMANCE, META_UNITAS_SAGA } from "./meta-unitas-data";
-import { Articles, Bracketed, CallLine, FinisherCalls, Lead } from "./meta-unitas-parts";
+import { Articles, CallLine, FinisherCalls, Lead } from "./meta-unitas-parts";
 import { FORM_ACCENTS, FORM_LABELS, jp } from "./meta-unitas-helpers";
 import { MetaUnitasPerformance } from "./meta-unitas-performance";
 import { MetaUnitasSuitUp } from "./meta-unitas-suitup";
@@ -29,36 +31,35 @@ import { META_UNITAS_CALL_LINES } from "@/lib/meta-unitas-assembly";
 import { getMetaUnitasStage, setMetaUnitasStage } from "@/lib/saga-form-selection";
 import { useSceneLeft } from "@/components/illusionculum-saga/use-scene-left";
 
-/** The name as jp() sets it, with メタ・ウニタス held as one run, so a title
- * never leaves 「メタ・」 alone on its line. The words are unchanged. */
+/** The name as jp() sets it, with メタ・ウニタス (and the 「／」 after it) held as
+ * one run, so a title never leaves 「メタ・」 alone on its line. The words are
+ * unchanged. */
 function heldName(text: string): ReactNode {
-  const parts = text.split(/(メタ・ウニタス)/u).filter(Boolean);
+  const parts = text.split(/(メタ・ウニタス／?)/u).filter(Boolean);
   if (parts.length < 2) return jp(text);
   return parts.map((part, index) => (
     <Fragment key={index}>
       {index > 0 ? <wbr /> : null}
-      {part === "メタ・ウニタス" ? <span className="mus-unit">{part}</span> : jp(part)}
+      {part.startsWith("メタ・ウニタス") ? <span className="mus-unit">{part}</span> : jp(part)}
     </Fragment>
   ));
 }
 
-/* META UNITAS SAGA special site (owner's record of 2026-10-23).
+/* META UNITAS SAGA special site (owner's record of 2026-10-23), on the same
+   structure as /illusionculum-saga (owner, 2026-11-20: 「イリュージョンクルム
+   サーガと同等の構成にして。」).
 
-   The special sites' structure (/rexonance-saga, /far-from-saga): the local
-   bar with five numbered chapters, a split hero (the key visual in its
-   frame, the names and the five calls beside it), then the chapters —
-   01 概要 (the record's overview, its specs side by side for ミドル and
-   ウルトラ, and the comparison as its sub-chapters), 02 変身 (the scroll
-   suit-up and the form it ends on), 03 機構 (基幹システム, 固有能力,
-   装甲・支援機構), 04 形態段階, 05 武装 (専用武装, 必殺技) — and the end card.
+   An open page since the site-wide redesign (2026-12-24): the pictures stand
+   whole and touch the window, the words stand on the ground between
+   hairlines. The key visual with its ring, the name and the four calls
+   beside it; 01 概要 (the overview, the specs of ミドル and ウルトラ, the
+   comparison), 02 変身 (the scroll suit-up and the form it ends on),
+   03 形態段階, then on paper 04 装甲・多腕支援機構 and 05 追加武装, 06 固有能力
+   with 基幹システム and 必殺技; ウルトラ whole at the end, and the ways on.
 
    Every word of record is the owner's (meta-unitas-data.ts is generated from
    the owner's own texts). No kicker, caption or counter is added: the
-   layout carries the structure (LABELS.md, 2026-10-23). The motif is the
-   form's ability, separation without destruction: hairline boundaries,
-   halos, a whole that holds as independent parts — the key visual's frame
-   is partitioned into bands along orange seams, the plates of the articles
-   are independent cells of one grid.
+   layout carries the structure (LABELS.md, 2026-10-23).
 
    Motion is granted (data-motion-ready) only without reduced motion, forced
    colours, economy rendering or a saving connection; the reveals are one
@@ -76,23 +77,22 @@ function motionAllowed() {
 const STAGE_LINK = /^#stages-(middle|ultra)$/;
 
 /** The spec sheet as /illusionculum-saga sets its own (2026-11-20): open
- * rows on hairlines, the label small over the figures, the first rows (the
- * body and the blows) forged large. A ミドル／ウルトラ value stands as its two
- * figures under the forms' names, set once over the sheet; a value of both
- * forms spans the row. */
+ * rows on hairlines, the label small over the figures, the two blows set
+ * largest. A ミドル／ウルトラ value stands as its two figures under the forms'
+ * names, set once over the sheet; a value of both forms spans the row. */
 function Specs() {
   return (
-    <div className="mus-specs-sheet rxs-reveal">
-      <p className="mus-spec-forms" aria-hidden="true">
+    <div className="im-specs-sheet rxs-reveal">
+      <p className="im-spec-forms" aria-hidden="true">
         <span>{FORM_LABELS.middle}</span>
         <span>{FORM_LABELS.ultra}</span>
       </p>
-      <dl className="mus-specs" aria-labelledby="mus-specs-title">
+      <dl className="im-specs" aria-labelledby="mus-specs-title">
         {META_UNITAS_SAGA.specs.map((row) => (
           <div
             key={row.key}
             data-dual={"middle" in row || undefined}
-            data-lead={["身長", "体重", "パンチ力", "キック力"].includes(row.key) || undefined}
+            data-blow={["パンチ力", "キック力"].includes(row.key) || undefined}
           >
             <dt>{row.key}</dt>
             {"middle" in row ? (
@@ -118,28 +118,24 @@ function Specs() {
   );
 }
 
-/** The key visual, whole; thin orange boundaries trace across it once. */
+/** The key visual, whole and from the edge of the window; the form's ring
+ * stands behind it as tall as the window, open to the right of the picture. */
 function HeroVisual() {
   const image = metaUnitasImage("middle");
   return (
-    <div className="mus-hero-visual" aria-hidden="true">
-      <i className="mus-hero-halo" />
-      <div className="mus-hero-bands">
-        <img
-          className="mus-hero-art"
-          src={META_UNITAS_KEY_VISUAL.src}
-          srcSet={image.srcSet}
-          sizes={image.sizes}
-          alt=""
-          width={META_UNITAS_KEY_VISUAL.width}
-          height={META_UNITAS_KEY_VISUAL.height}
-          decoding="async"
-          fetchPriority="high"
-        />
-        {[1, 2, 3].map((seam) => (
-          <i key={seam} className="mus-hero-seam" style={{ ["--seam" as string]: seam }} />
-        ))}
-      </div>
+    <div className="mus-hero-visual" aria-hidden="true" data-ring-chain="off">
+      <i className="im-halo" />
+      <img
+        className="mus-hero-art"
+        src={META_UNITAS_KEY_VISUAL.src}
+        srcSet={image.srcSet}
+        sizes={image.sizes}
+        alt=""
+        width={META_UNITAS_KEY_VISUAL.width}
+        height={META_UNITAS_KEY_VISUAL.height}
+        decoding="async"
+        fetchPriority="high"
+      />
     </div>
   );
 }
@@ -318,13 +314,13 @@ export function MetaUnitasSaga() {
 
       <section className="mus-hero" aria-labelledby="mus-title">
         <HeroVisual />
-        <div className="mus-hero-copy">
+        <div className="im-opening">
           <h1 id="mus-title" tabIndex={-1} data-skip-native-target="">
-            <span className="mus-hero-rider">仮面ライダー</span>
-            <span className="mus-hero-name">{heldName(riderName.replace(/^仮面ライダー/, ""))}</span>
+            <span className="im-rider">仮面ライダー</span>
+            <span className="im-title">{heldName(riderName.replace(/^仮面ライダー/, ""))}</span>
           </h1>
-          <p className="mus-hero-ultra">{heldName(ultraName)}</p>
-          <ol className="mus-calls" aria-label="変身音声">
+          <p className="im-title-ultra mus-hero-ultra">{heldName(ultraName)}</p>
+          <ol className="im-calls mus-calls" aria-label="変身音声">
             {META_UNITAS_CALL_LINES.map((units, index) => (
               <li key={index} data-chant={units.length > 1 || undefined}>
                 <CallLine units={units} />
@@ -335,43 +331,36 @@ export function MetaUnitasSaga() {
       </section>
 
       {/* 01 — the overview, the specs and the comparison. */}
-      <div className="mus-rail">
-        {/* The art rail stays pinned beside 01's record while it reads (the
-          Rexonance site's pinned key visual; decorative). */}
-        <figure className="mus-overview-art" aria-hidden="true">
+      <div className="im-rail">
+        {/* ウルトラ stays beside 01's record while it reads (wide screens;
+            decorative). */}
+        <figure className="im-rail-art" aria-hidden="true" data-ring-chain="off">
           <img
             src={META_UNITAS_ARTWORK.ultra.src}
             srcSet={metaUnitasImage("ultra").srcSet}
-            sizes="(max-width: 1099px) 0px, 38vw"
+            sizes="(max-width: 1099px) 0px, 46vw"
             alt=""
             width={META_UNITAS_ARTWORK.ultra.width}
             height={META_UNITAS_ARTWORK.ultra.height}
             loading="lazy"
             decoding="async"
           />
-          <i className="mus-hero-seam" style={{ ["--seam" as string]: 1 }} />
-          <i className="mus-hero-seam" style={{ ["--seam" as string]: 2 }} />
-          <i className="mus-hero-seam" style={{ ["--seam" as string]: 3 }} />
         </figure>
-        <div className="mus-rail-flow">
+        <div className="im-rail-flow">
           <section
             id="overview"
-            className="mus-chapter mus-overview"
+            className="im-chapter im-overview"
             aria-labelledby="mus-overview-title"
           >
             <SagaSectionHeading variant="meta-unitas">
               <h2 id="mus-overview-title">概要</h2>
             </SagaSectionHeading>
-            <div className="mus-overview-body">
-              <Lead body={META_UNITAS_SAGA.overview} className="mus-overview-copy rxs-reveal" />
+            <div className="im-prologue rxs-reveal">
+              <Lead body={META_UNITAS_SAGA.overview} className="mus-overview-copy" />
             </div>
           </section>
 
-          <section
-            id="specs"
-            className="mus-chapter mus-sub mus-specs-section"
-            aria-labelledby="mus-specs-title"
-          >
+          <section id="specs" className="im-chapter im-sub" aria-labelledby="mus-specs-title">
             <h2 id="mus-specs-title" className="visually-hidden">
               スペック
             </h2>
@@ -380,7 +369,7 @@ export function MetaUnitasSaga() {
 
           <section
             id="performance"
-            className="mus-chapter mus-sub mus-performance-section"
+            className="im-chapter im-sub im-comparison"
             aria-labelledby="mus-performance-title"
           >
             <SagaSectionHeading variant="meta-unitas">
@@ -395,12 +384,12 @@ export function MetaUnitasSaga() {
       <MetaUnitasSuitUp stage={stage} onChoose={chooseQuietly} />
 
       {/* 03 — 形態: the two forms (the white-fire switch into ウルトラ). */}
-      <section id="stages" className="mus-chapter mus-stages" aria-labelledby="mus-stages-title">
+      <section id="stages" className="im-chapter im-forms" aria-labelledby="mus-stages-title">
         <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-stages-title">形態段階</h2>
         </SagaSectionHeading>
         <div
-          className="mus-stage-switcher rxs-reveal"
+          className="im-form-switcher rxs-reveal"
           style={{ ["--mus-accent" as string]: FORM_ACCENTS[stage] }}
         >
           <div
@@ -410,23 +399,12 @@ export function MetaUnitasSaga() {
             role="tabpanel"
             aria-labelledby={`mus-stage-tab-${stage}`}
             data-stage={stage}
+            data-ring-chain="off"
           >
             <figure
               key={`${stage}-${entrance}`}
               data-entrance={(entrance > 0 && ignited !== entrance) || undefined}
             >
-              <img
-                className="mus-stage-backdrop"
-                src={activeArt.src}
-                srcSet={stageImage.srcSet}
-                sizes={stageImage.sizes}
-                alt=""
-                aria-hidden="true"
-                width={activeArt.width}
-                height={activeArt.height}
-                loading={stage === "middle" ? "eager" : "lazy"}
-                decoding="async"
-              />
               {[0, 1, 2, 3].map((band) => (
                 <span key={band} className="mus-stage-band" style={{ ["--band" as string]: band }}>
                   <img
@@ -447,14 +425,11 @@ export function MetaUnitasSaga() {
                 <MetaUnitasIgnition destinationRef={stageArtRef} onDone={endIgnition} />
               ) : null}
             </figure>
-            <div key={`${stage}-copy`} className="mus-stage-copy">
-              {/* The plate names its form large, as /illusionculum-saga's
-                  #forms; the ghost is the form's name, drawn (decorative). */}
-              <span className="mus-stage-mark" aria-hidden="true">
-                {FORM_LABELS[stage]}
-              </span>
+            <div key={`${stage}-copy`} className="im-form-copy">
               <h3>
-                <Bracketed text={`《 ${activeStage.title} 》`} />
+                <span className="mus-bracket">《 </span>
+                {heldName(activeStage.title)}
+                <span className="mus-bracket"> 》</span>
               </h3>
               <Lead body={activeStage.body} />
             </div>
@@ -480,19 +455,29 @@ export function MetaUnitasSaga() {
       </section>
 
       {/* 04 — 装甲: the armour and support mechanisms. */}
-      <section id="armor" className="mus-chapter mus-armor" aria-labelledby="mus-armor-title">
+      <section
+        id="armor"
+        className="im-chapter im-armour"
+        aria-labelledby="mus-armor-title"
+        data-ground="paper"
+      >
         <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-armor-title">装甲・多腕支援機構</h2>
         </SagaSectionHeading>
-        <Articles items={META_UNITAS_SAGA.armor} label="装甲・多腕支援機構" variant="armor" />
+        <Articles items={META_UNITAS_SAGA.armor} label="装甲・多腕支援機構" />
       </section>
 
       {/* 05 — 武装: the armaments. */}
-      <section id="arsenal" className="mus-chapter mus-arsenal" aria-labelledby="mus-arsenal-title">
+      <section
+        id="arsenal"
+        className="im-chapter im-arsenal"
+        aria-labelledby="mus-arsenal-title"
+        data-ground="paper"
+      >
         <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-arsenal-title">追加武装</h2>
         </SagaSectionHeading>
-        <ul className="mus-weapons rxs-reveal" aria-label="追加武装">
+        <ul className="im-weapons mus-weapons" aria-label="追加武装">
           {META_UNITAS_SAGA.arsenal.map((weapon) => (
             <li key={weapon}>
               {/* One flex item: the name breaks only between its phrases. */}
@@ -500,42 +485,43 @@ export function MetaUnitasSaga() {
             </li>
           ))}
         </ul>
-        <Lead body={META_UNITAS_SAGA.arsenalNote} className="mus-arsenal-note rxs-reveal" />
+        <Lead body={META_UNITAS_SAGA.arsenalNote} className="rxs-reveal" />
       </section>
+
       {/* 06 — 能力: the abilities, then the systems they run on and the
           finishers (sub-chapters keep the chapter's number). */}
       <section
         id="abilities"
-        className="mus-chapter mus-abilities"
+        className="im-chapter im-abilities"
         aria-labelledby="mus-abilities-title"
       >
         <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-abilities-title">固有能力</h2>
         </SagaSectionHeading>
-        <Articles items={META_UNITAS_SAGA.abilities} label="固有能力" variant="ability" />
+        <Articles items={META_UNITAS_SAGA.abilities} label="固有能力" />
       </section>
       <section
         id="system"
-        className="mus-chapter mus-sub mus-system"
+        className="im-chapter im-sub im-system"
         aria-labelledby="mus-system-title"
       >
         <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-system-title">基幹システム</h2>
         </SagaSectionHeading>
-        <Articles items={META_UNITAS_SAGA.systems} label="基幹システム" variant="system" />
+        <Articles items={META_UNITAS_SAGA.systems} label="基幹システム" />
       </section>
       <section
         id="finishers"
-        className="mus-chapter mus-sub mus-finishers"
+        className="im-chapter im-sub im-finishers"
         aria-labelledby="mus-finishers-title"
       >
         <SagaSectionHeading variant="meta-unitas">
           <h2 id="mus-finishers-title">必殺技</h2>
         </SagaSectionHeading>
-        <div className="mus-finisher-list">
+        <div className="im-finisher-list">
           {META_UNITAS_SAGA.finishers.map((finisher, index) => (
-            <article key={finisher.name} className="mus-finisher rxs-reveal" data-tier={index}>
-              <span className="mus-article-no" aria-hidden="true">
+            <article key={finisher.name} className="im-finisher mus-finisher rxs-reveal">
+              <span className="im-no" aria-hidden="true">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <h3>{jp(finisher.name)}</h3>
@@ -546,16 +532,14 @@ export function MetaUnitasSaga() {
         </div>
       </section>
 
-      <footer className="mus-footer" role="contentinfo">
-        {/* The name as the end card's watermark (the Extreme site's; decorative). */}
-        <span className="mus-end-mark" aria-hidden="true">
-          META UNITAS
-        </span>
+      <footer className="im-end" role="contentinfo">
+        {/* The end card: ウルトラ whole (lazy; decorative), the name, then the
+            ways on. */}
         <img
-          className="mus-end-figure"
+          className="im-end-figure"
           src={META_UNITAS_ARTWORK.ultra.src}
           srcSet={metaUnitasImage("ultra").srcSet}
-          sizes="(max-width: 760px) 80vw, 40vw"
+          sizes="(max-width: 1099px) min(100vw, 62svh), 66svh"
           alt=""
           aria-hidden="true"
           width={META_UNITAS_ARTWORK.ultra.width}
@@ -563,29 +547,43 @@ export function MetaUnitasSaga() {
           loading="lazy"
           decoding="async"
         />
-        <nav className="mus-end-doors" aria-label="ほかのページへ">
-          <a href="#top">
-            <span>ページの先頭へ</span>
-            <i aria-hidden="true">↑</i>
-          </a>
-          <GuardedLink to="/far-from-saga" hash="top" assets={FAR_FROM_SAGA_ENTER_ASSETS}>
+        <span className="im-end-mark" aria-hidden="true">
+          META UNITAS
+        </span>
+        <nav className="im-doors mus-end-doors" aria-label="ほかのページへ">
+          <GuardedLink to="/riders/saga" assets={[]} className="pk-primary">
+            <span>仮面ライダーサーガのページへ</span>
+            <UiVectorIcon kind="arrow-right" className="pk-arrow" />
+          </GuardedLink>
+          <GuardedLink
+            to="/far-from-saga"
+            hash="top"
+            assets={FAR_FROM_SAGA_ENTER_ASSETS}
+            className="pk-text"
+          >
             <span>ファーフロムサーガ</span>
             <i aria-hidden="true">↗</i>
           </GuardedLink>
-          <GuardedLink to="/rexonance-saga" hash="top" assets={REXONANCE_SAGA_ENTER_ASSETS}>
+          <GuardedLink
+            to="/rexonance-saga"
+            hash="top"
+            assets={REXONANCE_SAGA_ENTER_ASSETS}
+            className="pk-text"
+          >
             <span>レクソナンスサーガ</span>
             <i aria-hidden="true">↗</i>
           </GuardedLink>
-          <GuardedLink to="/riders/saga" assets={[]}>
-            <span>仮面ライダーサーガのページへ</span>
-            <i aria-hidden="true">↗</i>
-          </GuardedLink>
-          <GuardedLink to="/world" hash="top" assets={WORLD_ENTER_ASSETS} className="is-return">
+          <GuardedLink to="/world" hash="top" assets={WORLD_ENTER_ASSETS} className="pk-text">
+            <UiVectorIcon kind="arrow-left" />
             <span>メインサイトへ戻る</span>
-            <i aria-hidden="true">←</i>
           </GuardedLink>
+          <a href="#top" className="pk-text">
+            <span>ページの先頭へ</span>
+            <i aria-hidden="true">↑</i>
+          </a>
         </nav>
       </footer>
+      <PlateSheet />
     </main>
   );
 }

@@ -1,67 +1,21 @@
-import {
-  ILLUSIONCULUM_CUTOUT_SIZE,
-  ILLUSIONCULUM_ORBS,
-  illusionculumCutout,
-  illusionculumOrb,
-} from "@/lib/illusionculum-saga-artwork";
+import { ILLUSIONCULUM_CUTOUT_SIZE, illusionculumCutout } from "@/lib/illusionculum-saga-artwork";
 
-/* ILLUSIONCULUM SAGA — the page's own figures (decorative, aria-hidden).
-
-   IllusionculumOrbs: the two リアクター・モア over the hero's figure. They
-   deploy once from above the shoulders (styles-illusionculum-saga.css: a
-   rise out of the shoulder line, an arc out to their seats, the reactor
-   lighting last) and rest where the owner's art holds them; the calm tiers
-   draw them at rest.
+/* ILLUSIONCULUM SAGA — the page's own figure (decorative, aria-hidden).
 
    IllusionculumProjection: the form's one idea, drawn — 敵が観測する位置と、
    実際に攻撃が成立する位置を切り離す. Three projections of the figure (its
    own cutout as flat, scanned light in the iridescent paths' colours) stand
    where they are seen; the real figure stands apart, its two orbs over its
-   shoulders, and the connection runs between them. No words: the picture beside the owner's
-   paragraphs explains itself. */
-
-/** The orbs' seats as percentages of the cutout frame (1024 x 1536). */
-const seat = (side: "left" | "right") => {
-  const orb = ILLUSIONCULUM_ORBS[side];
-  return {
-    ["--ics-orb-x" as string]: `${(orb.cx / 1024) * 100}%`,
-    ["--ics-orb-y" as string]: `${(orb.cy / 1536) * 100}%`,
-    ["--ics-orb-d" as string]: `${((orb.r * 2) / 1024) * 100}%`,
-  };
-};
-
-export function IllusionculumOrbs({ ultra = false }: { ultra?: boolean }) {
-  return (
-    <span className="ics-orbs" aria-hidden="true">
-      {(["left", "right"] as const).map((side) => (
-        <span key={side} className={`ics-orb is-${side}`} style={seat(side)}>
-          <i className="ics-orb-trail" />
-          <img
-            src={illusionculumOrb(side, ultra)}
-            alt=""
-            width={256}
-            height={256}
-            decoding="async"
-            fetchPriority="low"
-          />
-          <i className="ics-orb-core" />
-        </span>
-      ))}
-    </span>
-  );
-}
+   shoulders, and the connection runs between them. No words: the picture
+   under the owner's paragraphs explains itself. */
 
 const CUTOUT = illusionculumCutout("standard", 480);
-
-const PROJECTION_TICKS = Array.from({ length: 23 }, (_, idx) => 60 + idx * 40);
-const PROJECTION_SUBTICKS = Array.from({ length: 45 }, (_, idx) => 60 + idx * 20);
 
 export function IllusionculumProjection() {
   return (
     <figure className="ics-projection rxs-reveal" aria-hidden="true">
-      <i className="ics-projection-rim" />
       <svg className="ics-projection-paths" viewBox="0 0 1000 560" preserveAspectRatio="none">
-        {/* Quantum phase interference grid & Vernier graduation scale */}
+        {/* The interference between what is seen and what is real */}
         <g className="ics-proj-grid">
           <path
             className="ics-proj-axis"
@@ -70,21 +24,6 @@ export function IllusionculumProjection() {
           <path
             className="ics-proj-wave"
             d="M84 146A210 210 0 0 1 84 434 M168 112A260 260 0 0 1 168 468 M258 88A310 310 0 0 1 258 492 M348 72A360 360 0 0 1 348 508 M716 98A240 240 0 0 0 716 462 M658 134A190 190 0 0 0 658 426 M600 170A140 140 0 0 0 600 390"
-          />
-          {/* Shear plane prism boundary */}
-          <path
-            className="ics-proj-shear"
-            d="M524 24L588 24L556 536L492 536Z M508 112H574 M503 200H569 M498 288H564 M493 376H559 M488 464H554"
-          />
-          <path
-            className="ics-proj-ticks"
-            d={
-              PROJECTION_TICKS.map((x, idx) => {
-                const len = idx % 3 === 0 ? 11 : 5;
-                return `M${x} 16v${len}M${x} ${544 - len}v${len}`;
-              }).join("") +
-              PROJECTION_SUBTICKS.map((x) => `M${x} 16v2.5M${x} 541.5v2.5`).join("")
-            }
           />
         </g>
 

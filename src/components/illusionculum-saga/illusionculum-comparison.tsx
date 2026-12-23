@@ -2,6 +2,7 @@ import {
   ILLUSIONCULUM_FORM_ORDER,
   type IllusionculumFormKey,
 } from "@/lib/illusionculum-saga-artwork";
+import { jp } from "@/components/meta-unitas-saga/meta-unitas-helpers";
 import { ILLUSIONCULUM_COMPARISON, ILLUSIONCULUM_FORMS, type IcPassage } from "./illusionculum-data";
 import { IcLead } from "./illusionculum-parts";
 import { phrase, prose } from "./illusionculum-phrase";
@@ -67,10 +68,8 @@ function ComparisonTable({
   const current = rowFor(form, table.rows);
   const numeric = table.head.map((_, column) => column > 0 && scale[column].some(Boolean));
   return (
-    <div className="ics-table-block rxs-reveal">
-      <h3 id={`${id}-title`}>
-        <span className="ics-h3-text">{phrase(table.title)}</span>
-      </h3>
+    <div className="im-table-block rxs-reveal">
+      <h3 id={`${id}-title`}>{phrase(table.title)}</h3>
       <div
         className="ics-table-scroll im-scroll"
         data-columns={table.head.length}
@@ -118,7 +117,7 @@ function ComparisonTable({
         </table>
       </div>
       {table.note.map((note) => (
-        <p key={note} className="ics-note">
+        <p key={note} className="im-note ics-note">
           {prose(note)}
         </p>
       ))}
@@ -139,46 +138,40 @@ export function IllusionculumComparison({
   return (
     <section
       id="comparison"
-      className="rxs-section ics-chapter ics-subchapter ics-comparison"
+      className="im-chapter im-sub im-comparison"
       aria-labelledby="ics-comparison-title"
     >
       <header className="rxs-section-heading ics-heading rxs-reveal">
         <h2 id="ics-comparison-title">{phrase(title)}</h2>
-        <p className="ics-partners" lang="en">
-          {partners}
-        </p>
         <i className="rb-ring ring-enter ring-enter-spin ring-bounce" aria-hidden="true">
           <b />
         </i>
       </header>
+      <p className="im-lineup rxs-reveal" lang="en">
+        {jp(partners)}
+      </p>
       {/* The page's form, chosen here too: its rows light in its colour. */}
-      <div className="ics-compare-pick rxs-reveal" role="group" aria-label="比較する形態">
+      <div className="im-pick rxs-reveal" role="group" aria-label="比較する形態">
         {ILLUSIONCULUM_FORM_ORDER.map((key) => (
           <button
             key={key}
             type="button"
             aria-pressed={form === key}
-            style={{ ["--ics-pick" as string]: ILLUSIONCULUM_FORMS[key].accent }}
+            style={{ ["--im-pick" as string]: ILLUSIONCULUM_FORMS[key].accent }}
             onClick={() => onChoose(key)}
           >
             {ILLUSIONCULUM_FORMS[key].label}
           </button>
         ))}
       </div>
-      <div className="ics-tables">
-        <ComparisonTable id="ics-basic" table={basic} form={form} />
-        <ComparisonTable id="ics-compute" table={compute} form={form} />
-      </div>
-      <div className="ics-evaluations">
-        {sections.map((section) => (
-          <article key={section.title} className="ics-evaluation rxs-reveal">
-            <h3>
-              <span className="ics-h3-text">{phrase(section.title)}</span>
-            </h3>
-            <IcLead body={section.body.map(text)} />
-          </article>
-        ))}
-      </div>
+      <ComparisonTable id="ics-basic" table={basic} form={form} />
+      <ComparisonTable id="ics-compute" table={compute} form={form} />
+      {sections.map((section) => (
+        <article key={section.title} className="im-passage rxs-reveal">
+          <h3>{phrase(section.title)}</h3>
+          <IcLead body={section.body.map(text)} />
+        </article>
+      ))}
     </section>
   );
 }

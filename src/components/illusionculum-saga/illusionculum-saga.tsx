@@ -3,7 +3,9 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { withWordBreaks } from "@/lib/name-breaks";
 import { GuardedLink } from "@/components/load-gate";
 import { DisplayName } from "@/components/name-text";
+import { PlateSheet } from "@/components/peak/plate-sheet";
 import { FormSlider } from "@/components/special/form-slider";
+import { UiVectorIcon } from "@/components/world/ui-vector-icon";
 import { SideMenuLayer } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
@@ -90,6 +92,9 @@ const RIDER_PREFIX = "仮面ライダー";
 const ULTRA_WORD = "ウルトラ";
 const ultraStem = ILLUSIONCULUM_SAGA.ultraName.slice(0, -ULTRA_WORD.length);
 
+/** The two figures the spec sheet sets largest. */
+const BLOWS = new Set(["パンチ力", "キック力"]);
+
 /** An article's title in its 『』, each word whole on its line and the
  * brackets kept with the first and the last word (never a line of their own). */
 function bracketed(title: string) {
@@ -106,8 +111,9 @@ function bracketed(title: string) {
   ));
 }
 
-/** A record's articles (装甲・外観, 専用武装, 能力): the title, then the
- * owner's paragraphs; the first article of a chapter may carry a detail. */
+/** A record's articles (装甲・外観, 専用武装, 能力): the picture where there is
+ * one, whole and from the edge of the window; the number and the name; the
+ * owner's paragraphs; the mechanism, drawn. */
 function Articles({
   items,
   label,
@@ -118,19 +124,19 @@ function Articles({
   details?: Partial<Record<number, "helm" | "orb" | "legs">>;
 }) {
   return (
-    <div className="ics-articles" role="list" aria-label={label}>
+    <div className="im-articles" role="list" aria-label={label}>
       {items.map((item, index) => {
         const detail = details[index];
         const art = detail ? illusionculumDetail(detail) : null;
         return (
           <article
             key={item.title}
-            className={`ics-article rxs-reveal${art ? " has-detail" : ""}`}
+            className="im-article rxs-reveal"
             role="listitem"
-            data-detail={detail}
+            data-art={detail}
           >
             {art ? (
-              <figure className="ics-detail" aria-hidden="true">
+              <figure className="im-plate" aria-hidden="true" data-ring-chain="off">
                 <img
                   src={art.src}
                   alt=""
@@ -139,19 +145,18 @@ function Articles({
                   loading="lazy"
                   decoding="async"
                 />
-                <i />
               </figure>
             ) : null}
-            <div className="ics-article-copy">
-              <span className="ics-card-no" aria-hidden="true">
+            <div className="im-article-name">
+              <span className="im-no" aria-hidden="true">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <h3 lang={/^[\x20-\x7e]+$/.test(item.title) ? "en" : undefined}>
                 {bracketed(item.title)}
               </h3>
-              <IcDiagram name={item.title} />
-              <IcLead body={item.body} />
             </div>
+            <IcLead body={item.body} />
+            <IcDiagram name={item.title} />
           </article>
         );
       })}
@@ -159,18 +164,10 @@ function Articles({
   );
 }
 
-/** The record's calls: chips in a numbered sequence (the order is the call's). */
-function Calls({
-  calls,
-  label,
-  className = "",
-}: {
-  calls: readonly string[];
-  label: string;
-  className?: string;
-}) {
+/** The record's calls, in their numbered order (the order is the call's). */
+function Calls({ calls, label }: { calls: readonly string[]; label: string }) {
   return (
-    <ol className={`ics-calls ${className}`.trim()} aria-label={label}>
+    <ol className="im-calls" aria-label={label}>
       {calls.map((call, index) => (
         <li key={`${index}-${call}`} lang="en">
           <b>{withCallBreaks(call)}</b>
@@ -371,38 +368,35 @@ export function IllusionculumSaga() {
       <SideMenuLayer context="illusionculum" open={menuOpen} onOpenChange={setMenuOpen} />
       <IllusionculumRail />
 
-      <section className="rxs-hero ics-hero" aria-labelledby="ics-title">
-        <div className="rxs-hero-ambient" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
-        <div className="rxs-hero-copy">
-          <h1 id="ics-title" tabIndex={-1} data-skip-native-target="">
-            {/* The owner's two names, unchanged: the prefix set small over
-                the name, ウルトラ in its crimson (the words stay one text). */}
-            <span className="ics-title-name">
-              <span className="ics-title-prefix">{RIDER_PREFIX}</span>
-              <DisplayName value={ILLUSIONCULUM_SAGA.name.slice(RIDER_PREFIX.length)} />
+      {/* The opening and 01 share the key visual (owner, 2026-10-24): whole and
+          from the edge of the window, nothing on it. On wide screens it stays
+          beside the record while 01 reads. */}
+      <div className="im-rail">
+        <section className="rxs-hero ics-hero" aria-labelledby="ics-title">
+          <div className="im-opening">
+            <h1 id="ics-title" tabIndex={-1} data-skip-native-target="">
+              {/* The owner's two names, unchanged: the prefix set small over
+                  the name, ウルトラ in its crimson. */}
+              <span className="im-title">
+                <span className="im-rider">{RIDER_PREFIX}</span>
+                <DisplayName value={ILLUSIONCULUM_SAGA.name.slice(RIDER_PREFIX.length)} />
+              </span>
+              <span className="im-title-ultra">
+                <DisplayName value={ultraStem} />
+                <span className="im-ultra-word">{ULTRA_WORD}</span>
+              </span>
+            </h1>
+            <Calls calls={ILLUSIONCULUM_SAGA.calls} label="イリュージョンクルムサーガ 変身音声" />
+            {/* The name's outline (decorative). */}
+            <span className="im-mark" aria-hidden="true">
+              ILLUSIONCULUM
             </span>
-            <span className="ics-title-ultra">
-              <DisplayName value={ultraStem} />
-              <span className="ics-ultra-word">{ULTRA_WORD}</span>
-            </span>
-          </h1>
-          <Calls
-            calls={ILLUSIONCULUM_SAGA.calls}
-            label="イリュージョンクルムサーガ 変身音声"
-            className="ics-hero-calls"
-          />
-          {/* The name's ghost behind the copy (decorative). */}
-          <span className="ics-mark" aria-hidden="true">
-            ILLUSIONCULUM
-          </span>
-        </div>
-        {/* The key visual in its framed stage, as the other special sites
-            show theirs (owner, 2026-10-24); the head stays in view. */}
-        <div className="rxs-hero-visual ics-hero-visual" aria-hidden="true">
+            <a className="im-cue" href="#overview" aria-label="概要へ">
+              <i aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+        <div className="rxs-hero-visual ics-hero-visual" aria-hidden="true" data-ring-chain="off">
           <img
             className="ics-hero-figure"
             src={ILLUSIONCULUM_HERO.src}
@@ -414,96 +408,81 @@ export function IllusionculumSaga() {
             fetchPriority="high"
           />
         </div>
-        <a className="rxs-scroll-cue ics-scroll-cue" href="#overview" aria-label="概要へ">
-          <i aria-hidden="true" />
-        </a>
-      </section>
 
-      {/* 01 — 概要: the owner's overview. */}
-      <section
-        id="overview"
-        className="rxs-section ics-chapter ics-overview"
-        aria-labelledby="ics-overview-title"
-      >
-        <SagaSectionHeading variant="illusionculum" number="01" plate="figure">
-          <h2 id="ics-overview-title">概要</h2>
-        </SagaSectionHeading>
-        <div className="ics-overview-body">
+        {/* 01 — 概要: the owner's overview. */}
+        <section
+          id="overview"
+          className="im-chapter im-overview"
+          aria-labelledby="ics-overview-title"
+        >
+          <SagaSectionHeading variant="illusionculum" number="01">
+            <h2 id="ics-overview-title">概要</h2>
+          </SagaSectionHeading>
           {/* The owner's first sentence leads; the rest, complete and in
               order, opens under 「詳しく」. The two pictures carry the idea:
               the dream's boundary and the way back, the projection split
               from the real body. */}
-          <div className="ics-prose ics-lead rxs-reveal">
+          <div className="im-prologue rxs-reveal">
             <IcLead body={ILLUSIONCULUM_SAGA.overview} />
-            <IcDiagram name="DREAM" className="is-wide" />
+            <IcDiagram name="DREAM" />
           </div>
           <IllusionculumProjection />
-        </div>
-      </section>
+        </section>
 
-      {/* 01, continued — the spec sheet. The grid reads as specs; its name
-          stays for assistive tech. */}
-      <section
-        id="specs"
-        className="rxs-section ics-chapter ics-subchapter ics-specs-section"
-        aria-labelledby="ics-specs-title"
-      >
-        <h2 id="ics-specs-title" className="ics-sr">
-          スペック
-        </h2>
-        <dl className="ics-specs rxs-reveal" aria-labelledby="ics-specs-title">
-          {specs.map((row) => (
-            <div
-              key={row.dt}
-              // The canon prints the compute and control rows whole (『…』 inside them):
-              // they span the sheet.
-              data-wide={row.sub.length || row.dd.includes("『") ? "true" : undefined}
-              data-long={!row.sub.length && row.dd.length > 11 ? "true" : undefined}
-            >
-              <dt>{row.dt}</dt>
-              <dd>
-                {/* The value breaks only after its ／, never mid-figure. */}
-                <b>
-                  {row.dd.split(/(?<=／)/).map((part) => (
-                    <span key={part} className="ics-spec-part">
-                      {part}
-                    </span>
-                  ))}
-                </b>
-                {row.sub.length ? (
-                  <span className="ics-spec-sub">
-                    {row.sub.map((item) => (
-                      <span key={item} lang="en">
-                        {item}
+        {/* 01, continued — the spec sheet. The rows read as specs; its name
+            stays for assistive tech. */}
+        <section id="specs" className="im-chapter im-sub" aria-labelledby="ics-specs-title">
+          <h2 id="ics-specs-title" className="ics-sr">
+            スペック
+          </h2>
+          <dl className="im-specs rxs-reveal" aria-labelledby="ics-specs-title">
+            {specs.map((row) => (
+              <div
+                key={row.dt}
+                data-blow={BLOWS.has(row.dt) || undefined}
+                // The canon prints the compute and control rows whole (『…』 inside them):
+                // they span the sheet.
+                data-wide={row.sub.length > 0 || row.dd.includes("『") || undefined}
+              >
+                <dt>{row.dt}</dt>
+                <dd>
+                  {/* The value breaks only after its ／, never mid-figure. */}
+                  <b>
+                    {row.dd.split(/(?<=／)/).map((part) => (
+                      <span key={part} className="im-spec-part">
+                        {part}
                       </span>
                     ))}
-                  </span>
-                ) : null}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+                  </b>
+                  {row.sub.length ? (
+                    <span className="im-spec-sub">
+                      {row.sub.map((item) => (
+                        <span key={item} lang="en">
+                          {item}
+                        </span>
+                      ))}
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      {/* 01, continued — the comparison (the owner's tables and evaluation). */}
-      <IllusionculumComparison form={form} onChoose={selectForm} />
+        {/* 01, continued — the comparison (the owner's tables and evaluation). */}
+        <IllusionculumComparison form={form} onChoose={selectForm} />
+      </div>
 
       {/* 02 — 変身: the scroll suit-up, ending on the form chosen in the
           selector right after its runway. */}
       <IllusionculumSuitUp form={form} onChoose={selectForm} />
 
       {/* 03 — 形態: the four key visuals. */}
-      <section
-        id="forms"
-        className="rxs-stages rxs-section ics-chapter ics-forms"
-        aria-labelledby="ics-forms-title"
-      >
-        {/* The chapter's head over the selector, as every chapter's (the
-            Far From and Meta Unitas #stages). */}
+      <section id="forms" className="im-chapter im-forms" aria-labelledby="ics-forms-title">
         <SagaSectionHeading variant="illusionculum" number="03">
           <h2 id="ics-forms-title">形態段階</h2>
         </SagaSectionHeading>
-        <div className="rxs-stage-switcher ics-form-switcher rxs-reveal">
+        <div className="im-form-switcher rxs-reveal">
           <div
             ref={formPanelRef}
             id="ics-form-panel"
@@ -512,6 +491,7 @@ export function IllusionculumSaga() {
             aria-labelledby={`ics-form-tab-${form}`}
             aria-live="polite"
             data-ignition={ignition?.stage === form ? form : undefined}
+            data-ring-chain="off"
             style={{ ["--ics-accent" as string]: active.accent }}
           >
             {/* Keyed by form and switch: every switch mounts a fresh figure,
@@ -550,13 +530,7 @@ export function IllusionculumSaga() {
                 />
               ) : null}
             </figure>
-            <div key={`${form}-copy`} className="ics-form-copy">
-              {/* The plate names its form, as the siblings' #stages do; the
-                  rider's full name stays for assistive tech. The ghost is the
-                  same name, drawn (decorative). */}
-              <span className="ics-form-mark" aria-hidden="true">
-                {active.label}
-              </span>
+            <div key={`${form}-copy`} className="im-form-copy">
               <h3>
                 <span aria-hidden="true">{withWordBreaks(active.label)}</span>
                 <span className="ics-sr">{active.name}</span>
@@ -584,10 +558,10 @@ export function IllusionculumSaga() {
       {/* 04 — 装甲・外観. */}
       <section
         id="armour"
-        className="rxs-section ics-chapter ics-armour"
+        className="im-chapter im-armour"
         aria-labelledby="ics-armour-title"
       >
-        <SagaSectionHeading variant="illusionculum" number="04" plate="helm">
+        <SagaSectionHeading variant="illusionculum" number="04">
           <h2 id="ics-armour-title">装甲・外観</h2>
         </SagaSectionHeading>
         <Articles items={ILLUSIONCULUM_SAGA.armour} label="装甲・外観" details={{ 0: "helm" }} />
@@ -596,10 +570,10 @@ export function IllusionculumSaga() {
       {/* 05 — 専用武装. */}
       <section
         id="arsenal"
-        className="rxs-section ics-chapter ics-arsenal"
+        className="im-chapter im-arsenal"
         aria-labelledby="ics-arsenal-title"
       >
-        <SagaSectionHeading variant="illusionculum" number="05" plate="orb">
+        <SagaSectionHeading variant="illusionculum" number="05">
           <h2 id="ics-arsenal-title">専用武装</h2>
         </SagaSectionHeading>
         <Articles
@@ -612,10 +586,10 @@ export function IllusionculumSaga() {
       {/* 06 — 能力. */}
       <section
         id="abilities"
-        className="rxs-section ics-chapter ics-abilities"
+        className="im-chapter im-abilities"
         aria-labelledby="ics-abilities-title"
       >
-        <SagaSectionHeading variant="illusionculum" number="06" plate="reactor">
+        <SagaSectionHeading variant="illusionculum" number="06">
           <h2 id="ics-abilities-title">固有能力</h2>
         </SagaSectionHeading>
         <Articles items={ILLUSIONCULUM_SAGA.abilities} label="固有能力" />
@@ -624,43 +598,36 @@ export function IllusionculumSaga() {
       {/* 06, continued — 必殺技, each with its calls. */}
       <section
         id="finishers"
-        className="rxs-section ics-chapter ics-subchapter ics-finishers"
+        className="im-chapter im-sub im-finishers"
         aria-labelledby="ics-finishers-title"
       >
         <SagaSectionHeading variant="illusionculum">
           <h2 id="ics-finishers-title">必殺技</h2>
         </SagaSectionHeading>
-        <div className="ics-finisher-list">
+        <div className="im-finisher-list">
           {ILLUSIONCULUM_SAGA.finishers.map((finisher, index) => (
-            <article key={finisher.name} className="ics-finisher rxs-reveal" data-rank={index + 1}>
-              <span className="ics-card-no" aria-hidden="true">
+            <article key={finisher.name} className="im-finisher rxs-reveal">
+              <span className="im-no" aria-hidden="true">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <h3>
                 <DisplayName value={finisher.name} />
               </h3>
               <IcFinisherCalls name={finisher.name} calls={finisher.calls} />
-              <div className="ics-prose">
-                <IcLead body={finisher.body} />
-              </div>
+              <IcLead body={finisher.body} />
             </article>
           ))}
         </div>
       </section>
 
-      <footer className="rxs-footer ics-footer" role="contentinfo">
-        {/* The name as the end card's watermark, as the Meta Unitas and
-            Extreme end cards set theirs (decorative). */}
-        <span className="ics-end-mark" aria-hidden="true">
-          ILLUSIONCULUM
-        </span>
-        {/* The end card: ウルトラ with its リアクター・モア behind the last
-            line (lazy; decorative). */}
+      <footer className="im-end" role="contentinfo">
+        {/* The end card: ウルトラ with its リアクター・モア, whole (lazy;
+            decorative), its name's outline, then the ways on. */}
         <img
-          className="ics-end-figure"
+          className="im-end-figure"
           src={illusionculumCutout("ultraMore", 960)}
           srcSet={`${illusionculumCutout("ultraMore", 480)} 480w, ${illusionculumCutout("ultraMore", 960)} 960w`}
-          sizes="(max-width: 767px) 160px, 40vw"
+          sizes="(max-width: 1099px) min(100vw, 62svh), 66svh"
           alt=""
           aria-hidden="true"
           width={ILLUSIONCULUM_CUTOUT_SIZE.width}
@@ -668,28 +635,32 @@ export function IllusionculumSaga() {
           loading="lazy"
           decoding="async"
         />
-        <p className="ics-footer-top">
-          <a href="#top">
-            <span>ページの先頭へ</span>
-            <i aria-hidden="true">↑</i>
-          </a>
-        </p>
-        {/* The hero carries the names; the end card keeps only its doors. */}
+        <span className="im-end-mark" aria-hidden="true">
+          ILLUSIONCULUM
+        </span>
         <h2 className="ics-sr">{ILLUSIONCULUM_SAGA.ultraName}</h2>
-        <GuardedLink to="/riders/saga" assets={[]}>
-          <span>仮面ライダーサーガのページへ</span>
-          <i aria-hidden="true">↗</i>
-        </GuardedLink>
-        <GuardedLink
-          to="/world"
-          hash="top"
-          assets={WORLD_ENTER_ASSETS}
-          className="rxs-footer-return"
-        >
-          <span>メインサイトへ戻る</span>
-          <i aria-hidden="true">←</i>
-        </GuardedLink>
+        <ul className="im-doors">
+          <li>
+            <GuardedLink to="/riders/saga" assets={[]} className="pk-primary">
+              仮面ライダーサーガのページへ
+              <UiVectorIcon kind="arrow-right" className="pk-arrow" />
+            </GuardedLink>
+          </li>
+          <li>
+            <GuardedLink to="/world" hash="top" assets={WORLD_ENTER_ASSETS} className="pk-text">
+              <UiVectorIcon kind="arrow-left" />
+              メインサイトへ戻る
+            </GuardedLink>
+          </li>
+          <li>
+            <a href="#top" className="pk-text">
+              ページの先頭へ
+              <i aria-hidden="true">↑</i>
+            </a>
+          </li>
+        </ul>
       </footer>
+      <PlateSheet />
     </main>
   );
 }

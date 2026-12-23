@@ -7,14 +7,75 @@
    every rule stands inside a scope that outweighs the shared special sheets. */
 
 #top:is(.ics-page, .mus-page):not(#i#m#s#x) {
-  --im-ground: #05080f;
-  --im-gutter: 16px;
-  --im-hair: rgb(243 248 255 / 16%);
+  /* The grounds: the field of the first picture, the ink the record stands on,
+     the one ground after the suit-up, the end. */
+  --im-field: #1d1934;
+  --im-ink: #05080f;
+  --im-second: #2a0711;
+  --im-end: #17060d;
+  --im-ground: var(--im-ink);
   --im-text: #f3f8ff;
   --im-muted: #a5b5c4;
+  --im-hair: rgb(243 248 255 / 16%);
   --im-lit: #f0cf7f;
 
-  &[data-ultra] {
+  --im-nav: var(--rxs-local-nav-reserve, 76px);
+  --im-first: calc(100svh - var(--im-nav));
+  --im-side: max(var(--pk-gutter), calc((100vw - 1324px) / 2));
+  --im-inner: var(--im-side);
+  --im-num: var(--pk-t-num);
+  --im-ring: calc(var(--im-num) * 2);
+  --im-air: clamp(72px, 9vw, 128px);
+  --im-gap: clamp(14px, 2.4vw, 36px);
+  --im-col: calc(100vw - 2 * var(--im-side));
+  --im-face:
+    "Rexonance Forge", "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui,
+    sans-serif;
+
+  background: var(--im-ink);
+
+  & :is(.im-rail, .im-chapter, .im-end) {
+    color: var(--im-text);
+  }
+
+  /* The suit-up keeps its own black under its scene; the lines around the
+     scene stand on the page's ground. */
+  & #suitup {
+    background: none;
+  }
+
+  & .ics-runway {
+    background-color: #000;
+  }
+
+  &.mus-page {
+    --im-field: #0c151d;
+    --im-ink: #0c151d;
+    --im-second: #eef1f2;
+    --im-end: #071014;
+    --im-lit: #ffb46a;
+  }
+
+  &.ics-page :is(.im-forms, .im-armour, .im-arsenal, .im-abilities, .im-finishers) {
+    --im-ground: var(--im-second);
+    background: var(--im-ground);
+  }
+
+  & [data-ground="paper"] {
+    --im-ground: var(--im-second);
+    --im-text: #0b1220;
+    --im-muted: #46546a;
+    --im-hair: rgb(11 18 32 / 18%);
+    --im-lit: #a8480a;
+    background: var(--im-ground);
+    color: var(--im-text);
+  }
+
+  & .im-comparison {
+    --im-lit: #f0cf7f;
+  }
+
+  &[data-ultra] .im-comparison {
     --im-lit: #ff8a90;
   }
 
@@ -37,13 +98,865 @@
     opacity: 0;
   }
 
+  /* ------------------------------------------------------- the first picture
+
+     Whole, from the edge of the window, on the colour of its own edge;
+     nothing stands on it. The words stand under it on a phone, beside it from
+     a tablet on. */
+  & .im-rail {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  & :is(.ics-hero, .mus-hero) {
+    position: relative;
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: var(--im-field);
+    box-shadow: none;
+  }
+
+  & :is(.ics-hero-visual, .mus-hero-visual, .im-rail-art) {
+    position: relative;
+    order: -1;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: clamp(400px, min(150vw, calc(var(--im-first) - 156px)), 920px);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: var(--im-field);
+    box-shadow: none;
+    filter: none;
+    mask: none;
+    animation: none;
+    translate: none;
+    transform: none;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+
+    & > img {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: 100%;
+      margin: 0;
+      object-fit: cover;
+      object-position: 50% 8%;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      filter: none;
+      mask: none;
+      opacity: 1;
+      animation: none;
+      scale: none;
+    }
+  }
+
+  & .mus-hero-visual {
+    height: clamp(400px, min(calc(100vw * 4 / 3), calc(var(--im-first) - 156px)), 920px);
+  }
+
+  & .im-rail-art {
+    display: none;
+  }
+
+  & .im-halo {
+    display: none;
+  }
+
+  & .im-opening {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 18px var(--im-side) 48px;
+  }
+
+  & .im-mark,
+  & .im-end-mark {
+    display: block;
+    color: transparent;
+    font: 300 calc((100vw - 2 * var(--im-side)) / 9.25) / 1 var(--im-face);
+    letter-spacing: 0;
+    white-space: nowrap;
+    -webkit-text-stroke: 1px rgb(243 248 255 / 62%);
+    user-select: none;
+  }
+
+  & .im-mark {
+    margin: 34px 0 0;
+  }
+
+  & :is(#ics-title, #mus-title) {
+    --im-name: min(116px, calc((100vw - 2 * var(--im-side)) / 7.1));
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: var(--im-text);
+    font: 600 var(--im-name) / 1.13 var(--im-face);
+    letter-spacing: 0;
+    text-shadow: none;
+    text-wrap: balance;
+    -webkit-text-fill-color: currentColor;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    filter: none;
+    animation: none;
+  }
+
+  & .im-title {
+    display: block;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: 0;
+  }
+
+  & .im-rider {
+    display: block;
+    margin: 0 0 0.3em;
+    color: inherit;
+    font: 500 clamp(15px, 1.6vw, 24px) / 1.5 var(--im-face);
+    letter-spacing: 0.08em;
+  }
+
+  & .im-title-ultra {
+    display: block;
+    margin: 0.9em 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--im-text);
+    font: 500 clamp(15px, 1.55vw, 22px) / 1.6 var(--im-face);
+    letter-spacing: 0.02em;
+    text-shadow: none;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  & .im-ultra-word {
+    display: inline-block;
+    margin: 0;
+    color: #ff6b80;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  /* The calls in their order, on hairlines. */
+  & .im-calls {
+    display: block;
+    margin: clamp(14px, 3.1svh, 28px) 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: im-call;
+
+    & > li {
+      position: relative;
+      display: grid;
+      grid-template-columns: 2.6em minmax(0, 1fr);
+      align-items: baseline;
+      margin: 0;
+      padding: clamp(5px, 1.2svh, 10px) 0;
+      border: 0;
+      border-top: 1px solid var(--im-hair);
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--im-text);
+      font: 500 clamp(15px, 1.1vw, 17px) / 1.5 var(--im-face);
+      letter-spacing: 0.02em;
+      counter-increment: im-call;
+      animation: none;
+      clip-path: none;
+
+      &::before {
+        content: counter(im-call, decimal-leading-zero);
+        position: static;
+        width: auto;
+        height: auto;
+        background: none;
+        box-shadow: none;
+        color: var(--im-lit);
+        font: 400 0.82em / 1.5 var(--im-face);
+        font-variant-numeric: tabular-nums;
+      }
+
+      &::after {
+        content: none;
+      }
+
+      & > b {
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        color: inherit;
+        font: inherit;
+        text-shadow: none;
+        clip-path: none;
+      }
+    }
+  }
+
+  /* The way down, as before: a round key with its gold chevron. */
+  & .im-cue {
+    position: relative;
+    display: grid;
+    align-self: center;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 22px 0 0;
+    border: 1px solid var(--im-hair);
+    border-radius: 50%;
+    background: none;
+
+    & > i {
+      display: block;
+      width: 10px;
+      height: 10px;
+      margin-top: -5px;
+      border: solid var(--im-lit);
+      border-width: 0 1.5px 1.5px 0;
+      rotate: 45deg;
+    }
+  }
+
+  /* ------------------------------------------------------------ the chapters */
+  & .im-chapter {
+    position: relative;
+    box-sizing: border-box;
+    max-width: none;
+    margin: 0;
+    padding: var(--im-air) var(--im-inner) 0;
+    border: 0;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  & .im-chapter:not(.im-sub) {
+    counter-increment: mus-chapter;
+  }
+
+  /* The cut between two grounds, drawn in the top of the section that brings
+     the new one: the halo's shallow arc on Illusionculum, three 120-degree
+     teeth of the scale armour on Meta Unitas. On the grounds only, still. */
+  &.ics-page :is(.im-overview, .im-forms) {
+    --im-cut: 5.1vw;
+  }
+
+  &.mus-page :is(.im-armour, .im-abilities) {
+    --im-cut: 9.62vw;
+  }
+
+  &.ics-page :is(.im-overview, .im-forms),
+  &.mus-page :is(.im-armour, .im-abilities) {
+    padding-top: calc(var(--im-cut) + var(--im-air));
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: calc(var(--im-cut) + 1px);
+      pointer-events: none;
+    }
+  }
+
+  &.ics-page .im-forms,
+  &.mus-page .im-armour {
+    margin-top: clamp(28px, 4vw, 56px);
+  }
+
+  &.mus-page .im-arsenal {
+    padding-bottom: clamp(28px, 4vw, 56px);
+  }
+
+  &.ics-page .im-overview::before {
+    background: radial-gradient(
+      75% 20vw at 50% 20vw,
+      transparent calc(100% - 1px),
+      var(--im-field) 100%
+    );
+  }
+
+  &.ics-page .im-forms,
+  & .im-armour[data-ground] {
+    background: linear-gradient(transparent var(--im-cut), var(--im-ground) 0);
+
+    &::before {
+      background: var(--im-ground);
+      clip-path: ellipse(75% 20vw at 50% 20vw);
+    }
+  }
+
+  & .im-armour[data-ground]::before {
+    clip-path: polygon(
+      0 0,
+      16.67% calc(100% - 1px),
+      33.33% 0,
+      50% calc(100% - 1px),
+      66.67% 0,
+      83.33% calc(100% - 1px),
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+
+  &.mus-page .im-abilities::before {
+    background: var(--im-second);
+    clip-path: polygon(0 0, 100% 0, 83.33% 100%, 66.67% 0, 50% 100%, 33.33% 0, 16.67% 100%);
+  }
+
+  & .im-sub {
+    --im-ring: clamp(40px, 4.4vw, 62px);
+    padding-top: clamp(56px, 6vw, 88px);
+  }
+
+  &.ics-page .im-chapter {
+    scroll-margin-top: calc(var(--im-nav) - 96px);
+  }
+
+  &.mus-page .im-chapter {
+    scroll-margin-top: var(--im-nav);
+  }
+
+  /* The head: the number inside its ring, the name beside it. */
+  & :is(.ics-heading, .mus-head) {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--im-gap);
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    min-height: var(--im-ring);
+    margin: 0 0 clamp(28px, 3.6vw, 52px);
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-image: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    filter: none;
+    text-shadow: none;
+
+    &::after {
+      content: none;
+    }
+  }
+
+  & .ics-heading::before {
+    content: none;
+  }
+
+  & .ics-heading-plate {
+    display: none;
+  }
+
+  & .ics-numeral,
+  & .mus-head::before {
+    flex: 0 0 var(--im-ring);
+    width: var(--im-ring);
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--im-lit);
+    font: 300 var(--im-num) / 1 var(--im-face);
+    letter-spacing: -0.02em;
+    text-align: center;
+    text-shadow: none;
+    -webkit-text-fill-color: currentColor;
+    -webkit-text-stroke: 0;
+    filter: none;
+    opacity: 1;
+    translate: none;
+    transform: none;
+    animation: none;
+  }
+
+  & .mus-head::before {
+    content: counter(mus-chapter, decimal-leading-zero);
+  }
+
+  /* A sub-chapter keeps its chapter's number: its ring stands empty. */
+  & .im-sub > :is(.ics-heading, .mus-head) {
+    padding-left: calc(var(--im-ring) + var(--im-gap));
+
+    &::before {
+      content: none;
+    }
+  }
+
+  /* 02 stands on the same line as its sisters; its ring is drawn here. */
+  & .ics-suitup > .ics-heading {
+    margin-inline: calc(var(--im-side) - var(--ics-gutter));
+  }
+
+  & .mus-suitup > .mus-head {
+    margin-inline: var(--im-side);
+  }
+
+  & :is(.ics-suitup, .mus-suitup) > :is(.ics-heading, .mus-head)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    z-index: -1;
+    width: var(--im-ring);
+    height: var(--im-ring);
+    margin-top: calc(var(--im-ring) / -2);
+    border-radius: 50%;
+    background: conic-gradient(
+      from 200deg,
+      var(--cs-key),
+      #dddcd8 0.12turn,
+      #60666a 0.22turn,
+      rgb(var(--cs-key-rgb) / 16%) 0.42turn
+    );
+    -webkit-mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - 2.8px),
+      #000 calc(100% - 2px)
+    );
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2.8px), #000 calc(100% - 2px));
+  }
+
+  & :is(.ics-heading, .mus-head) > h2 {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: var(--im-text);
+    font: 600 var(--pk-t-chapter) / 1.16 var(--im-face);
+    letter-spacing: 0;
+    text-align: start;
+    text-shadow: none;
+    text-wrap: balance;
+    -webkit-text-fill-color: currentColor;
+    -webkit-text-stroke: 0;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    filter: none;
+    animation: none;
+    opacity: 1;
+    translate: none;
+    scale: none;
+  }
+
+  & .im-sub :is(.ics-heading, .mus-head) > h2 {
+    font-size: min(
+      clamp(26px, 3.4vw, 50px),
+      calc((var(--im-col) - var(--im-ring) - var(--im-gap)) / 10.3)
+    );
+  }
+
+  & .ics-heading > .rb-ring,
+  & .mus-head > .rb-ring {
+    --rb-size: var(--im-ring);
+    position: absolute;
+    top: 50%;
+    left: 0;
+    margin: calc(var(--rb-size) / -2) 0 0;
+  }
+
+  /* ------------------------------------------------ the owner's paragraphs */
+  & .im-lead {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  & .im-line,
+  & .im-more-body > p {
+    max-width: var(--pk-measure);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--im-text);
+    font: 400 clamp(16px, 1.2vw, 17px) / var(--pk-lh) var(--rxs-font-text);
+    letter-spacing: 0;
+    text-align: start;
+    text-shadow: none;
+    text-wrap: pretty;
+  }
+
+  &.ics-page :is(.im-line, .im-more-body > p) {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  &.mus-page :is(.im-line, .im-more-body > p) {
+    word-break: normal;
+    overflow-wrap: anywhere;
+    line-break: strict;
+  }
+
+  & .im-line + .im-line,
+  & .im-more-body > p + p {
+    margin-top: 1.1em;
+  }
+
+  & .im-prologue .im-line {
+    max-width: 28em;
+    font-size: clamp(19px, 1.8vw, 26px);
+    font-weight: 500;
+    line-height: 1.8;
+  }
+
+  & .im-more {
+    margin: 10px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+
+    & > summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      width: auto;
+      min-width: 44px;
+      min-height: 44px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--im-text);
+      font: 600 15px / 1.4 var(--rxs-font-text);
+      letter-spacing: 0.04em;
+      list-style: none;
+      text-shadow: none;
+      clip-path: none;
+      cursor: pointer;
+
+      &::before,
+      &::after,
+      &::marker,
+      &::-webkit-details-marker {
+        content: none;
+        display: none;
+      }
+
+      & > span {
+        color: inherit;
+        text-decoration: underline 1px var(--im-lit);
+        text-underline-offset: 0.5em;
+      }
+
+      & > i {
+        position: relative;
+        display: block;
+        width: 13px;
+        height: 13px;
+        margin: 0;
+        border: 0;
+        background:
+          linear-gradient(var(--im-lit), var(--im-lit)) 50% 50% / 100% 1.5px no-repeat,
+          linear-gradient(var(--im-lit), var(--im-lit)) 50% 50% / 1.5px 100% no-repeat;
+        rotate: none;
+        transform: none;
+
+        &::before,
+        &::after {
+          content: none;
+        }
+      }
+    }
+
+    &[open] > summary > i {
+      background: linear-gradient(var(--im-lit), var(--im-lit)) 50% 50% / 100% 1.5px no-repeat;
+    }
+  }
+
+  & .im-more-body {
+    margin: 0;
+    padding: 10px 0 6px;
+    border: 0;
+    background: none;
+  }
+
+  /* The mechanisms, drawn: lines on the page's own ground. */
+  & .im-diagram {
+    display: block;
+    width: 100%;
+    max-width: 620px;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+
+    & * {
+      vector-effect: non-scaling-stroke;
+    }
+  }
+
+  & [data-ground="paper"] .im-diagram {
+    --mus-dg: #b5520d;
+    --mus-dg-alt: #0b7f7c;
+    --mus-dg-core: rgb(181 82 13 / 26%);
+    --mus-dg-link: #46546a;
+  }
+
+  & .im-prologue .im-diagram {
+    margin-top: 28px;
+    max-width: none;
+  }
+
+  /* -------------------------------------------------------- the spec sheet
+
+     One ruled line a value: its name, then the figure. The two blows are the
+     large ones. */
+  & .im-specs {
+    --im-key: clamp(96px, 9vw, 144px);
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--im-hair);
+    background: none;
+    font-size: 16px;
+
+    & > div {
+      display: grid;
+      grid-template-columns: var(--im-key) minmax(0, 1fr);
+      align-items: baseline;
+      box-sizing: border-box;
+      min-width: 0;
+      margin: 0;
+      padding: 13px 0 14px;
+      border: 0;
+      border-top: 1px solid var(--im-hair);
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    & dt {
+      margin: 0;
+      padding: 0;
+      color: var(--im-muted);
+      font: 500 14px / 1.5 var(--rxs-font-text);
+      letter-spacing: 0.04em;
+    }
+
+    & dd {
+      margin: 0;
+      padding: 0;
+      color: var(--im-text);
+      font: 500 clamp(18px, 1.6vw, 23px) / 1.5 var(--im-face);
+      font-variant-numeric: tabular-nums;
+    }
+
+    & dd > b {
+      color: inherit;
+      font: inherit;
+      text-shadow: none;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    & .im-spec-part {
+      display: inline-block;
+    }
+
+    & .im-spec-sub {
+      display: block;
+      margin-top: 4px;
+      color: var(--im-muted);
+      font: 400 15px / 1.7 var(--im-face);
+
+      & > span {
+        display: block;
+      }
+    }
+
+    & > div[data-wide] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    & > div[data-blow] {
+      padding: 10px 0 14px;
+    }
+
+    & > div[data-blow] dd {
+      color: var(--im-lit);
+      font-size: min(120px, calc((var(--im-col) - var(--im-key)) / 3.95));
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+  }
+
+  /* Two forms: two columns under their names. */
+  & .im-spec-forms,
+  &.mus-page .im-specs > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+
+  & .im-spec-forms {
+    margin: 0;
+    padding: 0 0 12px;
+    color: var(--im-text);
+    font: 600 17px / 1.5 var(--im-face);
+  }
+
+  &.mus-page .im-specs {
+    & dt,
+    & > div:not([data-dual]) dd {
+      grid-column: 1 / -1;
+    }
+
+    & > div[data-blow] dd {
+      font-size: min(84px, calc((var(--im-col) - 16px) / 7.9));
+    }
+
+    & [data-form="ultra"] {
+      color: #ecd6ff;
+    }
+  }
+
+  /* ---------------------------------------------------------- the comparison */
+  & .im-lineup {
+    max-width: 46em;
+    margin: 0 0 22px;
+    color: var(--im-muted);
+    font: 400 14px / 1.8 var(--im-face);
+  }
+
+  & .im-pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+
+    & > button {
+      min-height: 44px;
+      margin: 0;
+      padding: 4px 18px;
+      border: 1px solid var(--im-hair);
+      border-radius: 22px;
+      background: none;
+      box-shadow: none;
+      color: var(--im-text);
+      font: 500 14px / 1.4 var(--rxs-font-text);
+      letter-spacing: 0;
+      text-shadow: none;
+      cursor: pointer;
+    }
+
+    & > button[aria-pressed="true"] {
+      border-color: var(--im-lit);
+      background: none;
+      color: var(--im-lit);
+      font-weight: 700;
+    }
+  }
+
+  & .im-table-block,
+  & .im-passage {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  & :is(.im-table-block, .im-passage) > h3 {
+    display: block;
+    margin: clamp(40px, 4.4vw, 64px) 0 18px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--im-text);
+    font: 600 clamp(20px, 1.9vw, 27px) / 1.45 var(--im-face);
+    letter-spacing: 0;
+    text-shadow: none;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  & .im-passage > .im-scroll + .im-lead {
+    margin-top: 22px;
+  }
+
+  & .im-note {
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--im-muted);
+    font: 400 13px / 1.8 var(--rxs-font-text);
+  }
+
+  & .im-figure {
+    color: var(--im-lit);
+    font: 600 1.7em / 1.3 var(--im-face);
+    white-space: nowrap;
+  }
+
   /* ------------------------------------------------------------ the tables
 
      Open ruled rows: no frame, no plate. The bar under a figure is its share
      of the column's best. This rider's rows stand out by weight and size, the
      chosen form's by its colour. */
   & .im-scroll {
-    --im-name: 27%;
+    --im-columns: 5;
+    --im-fit: 4.9;
+    --im-least: 84px;
+    --im-name: max(calc(var(--im-col) * 0.27), 152px);
+    --im-cell: max(
+      calc((var(--im-col) - var(--im-name)) / (var(--im-columns) - 1)),
+      var(--im-least)
+    );
+    --im-size: calc((var(--im-cell) - 14px) / var(--im-fit));
     border: 0;
     border-radius: 0;
     background: none;
@@ -52,8 +965,16 @@
     touch-action: pan-x pan-y pinch-zoom;
   }
 
+  /* The longest figure of a column, in em: a figure never breaks. */
+  & .im-scroll[data-columns="4"] {
+    --im-columns: 4;
+    --im-fit: 6.6;
+    --im-least: 108px;
+  }
+
   & .im-table {
     width: 100%;
+    min-width: calc(var(--im-name) + (var(--im-columns) - 1) * var(--im-cell) - 1px);
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
@@ -89,13 +1010,18 @@
 
     & th:first-child {
       width: var(--im-name);
+      padding-right: 8px;
     }
 
     & td > span {
       color: inherit;
-      font-size: 16px;
+      font-size: min(16px, var(--im-size));
       font-weight: 600;
       white-space: nowrap;
+
+      & * {
+        white-space: nowrap;
+      }
     }
 
     & td[style]::after {
@@ -117,7 +1043,7 @@
       }
 
       & td > span {
-        font-size: 21px;
+        font-size: min(21px, var(--im-size));
         font-weight: 700;
       }
 
@@ -137,8 +1063,8 @@
        stands there cut in the middle of its figures: the row goes on. */
     & .im-scroll {
       --im-name: 154px;
-      --im-columns: 5;
       --im-peek: 2.4;
+      --im-cell: calc((100vw - var(--im-name)) / var(--im-peek));
       width: 100vw;
       max-width: none;
       margin-inline: calc(50% - 50vw);
@@ -146,20 +1072,18 @@
     }
 
     & .im-scroll[data-columns="4"] {
-      --im-columns: 4;
       --im-peek: 1.38;
     }
 
     & .im-table {
-      --im-col: calc((100vw - var(--im-name)) / var(--im-peek));
-      width: calc(var(--im-name) + (var(--im-columns) - 1) * var(--im-col));
+      width: calc(var(--im-name) + (var(--im-columns) - 1) * var(--im-cell));
       min-width: 0;
 
       & th:first-child {
         position: sticky;
         left: 0;
         z-index: 1;
-        padding: 15px 8px 15px var(--im-gutter);
+        padding: 15px 8px 15px var(--pk-gutter);
         background: var(--im-ground);
         font-size: 13px;
       }
@@ -169,11 +1093,11 @@
       }
 
       & td > span {
-        font-size: 15px;
+        font-size: min(15px, var(--im-size));
       }
 
       & tr[data-self] td > span {
-        font-size: 17px;
+        font-size: min(17px, var(--im-size));
       }
     }
   }
@@ -181,6 +1105,908 @@
   @media (max-width: 359px) {
     & .im-scroll {
       --im-peek: 1.4;
+    }
+  }
+
+  /* ----------------------------------------------------------- 03, the forms */
+  & .im-form-switcher {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  & :is(.ics-form-panel, .mus-stage-panel) {
+    display: block;
+    gap: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    overflow-anchor: none;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+
+    & > figure {
+      position: relative;
+      box-sizing: border-box;
+      width: auto;
+      max-width: none;
+      height: auto;
+      min-height: 0;
+      margin: 0 calc(var(--im-side) * -1);
+      padding: 0;
+      aspect-ratio: 2 / 3;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      background: var(--im-ground);
+      box-shadow: none;
+
+      &::before {
+        content: none;
+      }
+    }
+
+    & > figure img {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+
+  & .ics-form-panel > figure > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 10%;
+  }
+
+  & .im-form-copy {
+    position: relative;
+    margin: 0;
+    padding: 18px 0 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+
+    & > h3 {
+      margin: 0 0 14px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--im-text);
+      font: 600 clamp(34px, 6.2vw, 96px) / 1.16 var(--im-face);
+      letter-spacing: 0;
+      text-shadow: none;
+      -webkit-text-fill-color: currentColor;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+
+      &::before,
+      &::after {
+        content: none;
+      }
+    }
+  }
+
+  &.mus-page .im-form-copy > h3 {
+    font-size: min(clamp(34px, 6.2vw, 96px), calc(var(--im-col) / 9.4));
+  }
+
+  & [role="tablist"].rxs-stage-tabs > [role="tab"] {
+    justify-content: center;
+  }
+
+  & .im-form-switcher > [role="tablist"] {
+    width: 100%;
+    max-width: 620px;
+    margin: 28px 0 0;
+  }
+
+  /* ---------------------------------------------------- 04 – 06, the record */
+  & .im-articles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  & .im-article,
+  & .im-finisher {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    padding: 28px 0 44px;
+    overflow: visible;
+    border: 0;
+    border-top: 1px solid var(--im-hair);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  & .im-no {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--im-lit);
+    font: 300 clamp(52px, 5.6vw, 84px) / 1 var(--im-face);
+    letter-spacing: -0.02em;
+  }
+
+  & .im-article-name {
+    margin: 0 0 18px;
+
+    & > h3 {
+      margin: 10px 0 0;
+      padding: 0;
+      color: var(--im-text);
+      font: 600 clamp(25px, 2.8vw, 42px) / 1.3 var(--im-face);
+      letter-spacing: 0;
+      text-shadow: none;
+      -webkit-text-fill-color: currentColor;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  & :is(.im-part, .mus-unit) {
+    white-space: nowrap;
+  }
+
+  & .im-reading {
+    display: block;
+    margin-top: 6px;
+    color: var(--im-muted);
+    font: 500 15px / 1.6 var(--rxs-font-text);
+  }
+
+  & .im-chapter .mus-bracket {
+    color: var(--im-lit);
+    font-weight: 300;
+    opacity: 1;
+  }
+
+  & .im-article > .im-diagram {
+    margin-top: 26px;
+  }
+
+  & .im-plate {
+    position: relative;
+    width: 100vw;
+    max-width: none;
+    margin: 0 0 20px calc(var(--im-side) * -1);
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+
+    & > img {
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: auto;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      filter: none;
+      mask: none;
+    }
+  }
+
+  & .im-article[data-art] {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* The ten arms: names at reading distance, on rules, numbered. */
+  & .im-weapons {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 58px;
+    margin: 0 0 36px;
+    padding: 0;
+    border: 0;
+    background: none;
+    list-style: none;
+    counter-reset: im-weapon;
+
+    & > li {
+      position: relative;
+      display: grid;
+      grid-template-columns: 2.1em minmax(0, 1fr);
+      align-items: baseline;
+      min-height: 64px;
+      margin: 0;
+      padding: 14px 0 15px;
+      border: 0;
+      border-top: 1px solid var(--im-hair);
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--im-text);
+      font: 600 clamp(24px, 2.5vw, 36px) / 1.35 var(--im-face);
+      letter-spacing: 0;
+      clip-path: none;
+      counter-increment: im-weapon;
+
+      &::before {
+        content: counter(im-weapon, decimal-leading-zero);
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--im-lit);
+        font: 400 0.52em / 1 var(--im-face);
+        font-variant-numeric: tabular-nums;
+      }
+
+      &::after {
+        content: none;
+      }
+    }
+  }
+
+  & .im-finisher {
+    display: grid;
+
+    & > .im-no {
+      grid-area: no;
+    }
+
+    & > h3 {
+      grid-area: name;
+      margin: 0;
+      padding: 0;
+      color: var(--im-text);
+      font-family: var(--im-face);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    & > .im-step-calls {
+      grid-area: calls;
+    }
+
+    & > .im-lead {
+      grid-area: prose;
+    }
+  }
+
+  @media (max-width: 359px) {
+    &.mus-page .im-finisher > h3 {
+      font-size: calc(var(--im-col) / 13.9);
+    }
+  }
+
+  &.ics-page .im-finisher {
+    grid-template-areas:
+      "no"
+      "name"
+      "calls"
+      "prose";
+    gap: 18px clamp(36px, 5vw, 88px);
+
+    & > h3 {
+      font-size: clamp(22px, 2.3vw, 32px);
+      line-height: 1.3;
+    }
+  }
+
+  & .im-step-calls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    list-style: none;
+
+    & > li {
+      display: block;
+      min-width: 0;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: clip;
+      border: 1px solid var(--im-hair);
+      border-radius: 23px;
+      background: none;
+      box-shadow: none;
+      opacity: 1;
+      clip-path: none;
+
+      &::before,
+      &::after {
+        content: none;
+      }
+    }
+
+    & > li[data-lit] {
+      border-color: var(--im-lit);
+    }
+
+    & button {
+      display: block;
+      min-height: 44px;
+      margin: 0;
+      padding: 6px 18px;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--im-text);
+      font: 500 15px / 1.45 var(--im-face);
+      letter-spacing: 0.02em;
+      text-align: start;
+      text-shadow: none;
+      cursor: pointer;
+
+      & > b {
+        color: inherit;
+        font: inherit;
+      }
+    }
+
+    & > li[data-lit] button {
+      color: var(--im-lit);
+    }
+  }
+
+  /* ---------------------------------------------------------------- the end */
+  & .im-end {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: clamp(56px, 7vw, 96px) 0 64px;
+    overflow: clip;
+    border: 0;
+    background: var(--im-end);
+    text-align: start;
+  }
+
+  & .im-end-figure {
+    position: static;
+    display: block;
+    width: min(100vw, calc(min(var(--im-first), 900px) * 2 / 3));
+    max-width: none;
+    height: auto;
+    margin: 0;
+    aspect-ratio: 2 / 3;
+    object-fit: contain;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    filter: none;
+    mask: none;
+    opacity: 1;
+  }
+
+  & .im-end-mark {
+    margin: 24px var(--im-side) 0;
+  }
+
+  &.mus-page .im-end-mark {
+    font-size: calc((100vw - 2 * var(--im-side)) / 7.7);
+  }
+
+  & .im-doors {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 28px var(--im-side) 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    list-style: none;
+
+    & > li {
+      margin: 0;
+      padding: 0;
+    }
+
+    & .pk-primary {
+      margin-bottom: 14px;
+      color: #04101a;
+      letter-spacing: 0;
+    }
+
+    & .pk-text > i {
+      font-style: normal;
+    }
+  }
+
+  /* ------------------------------------------------- from a tablet on: the
+     first picture keeps its own shape at the left, the name's outline stands
+     beside it. */
+  @media (min-width: 720px) {
+    --im-stage: min(66vw, calc(var(--im-first) * 2 / 3), 853px);
+
+    & .ics-hero-visual {
+      height: calc(var(--im-stage) * 1.5);
+
+      & > img {
+        width: var(--im-stage);
+      }
+    }
+
+    & .mus-hero-visual {
+      --im-stage: min(75vw, calc(var(--im-first) * 3 / 4), 853px);
+      height: calc(var(--im-stage) * 4 / 3);
+
+      & > img {
+        width: var(--im-stage);
+      }
+    }
+
+    /* The form's ring, as tall as the picture, open to its right. */
+    & .im-halo {
+      position: absolute;
+      top: 0;
+      left: calc(var(--im-stage) * -1 / 6);
+      display: block;
+      box-sizing: border-box;
+      width: calc(var(--im-stage) * 4 / 3);
+      height: calc(var(--im-stage) * 4 / 3);
+      border: 2px solid rgb(255 180 106 / 78%);
+      border-radius: 50%;
+      background: none;
+      box-shadow: none;
+      opacity: 1;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 14px;
+        border: 1px solid rgb(98 238 230 / 60%);
+        border-radius: 50%;
+      }
+    }
+
+    /* Over the picture's field, where the outlined name stands. */
+    & .ics-hero {
+      z-index: 2;
+    }
+
+    & .im-opening {
+      padding-top: 28px;
+    }
+
+    & .im-mark {
+      position: absolute;
+      top: calc(var(--im-stage) * -1.5);
+      right: calc((100vw - var(--im-stage) - var(--im-stage) * 1.5 / 9.25) / 2);
+      order: -1;
+      margin: 0;
+      font-size: calc(var(--im-stage) * 1.5 / 9.25);
+      writing-mode: vertical-rl;
+    }
+
+    & :is(#ics-title, #mus-title) {
+      --im-name: min(116px, calc((100vw - 2 * var(--im-side)) / 13.2));
+    }
+
+    &.mus-page #mus-title {
+      --im-name: min(116px, calc((100vw - 2 * var(--im-side)) / 10.2));
+    }
+
+    & .im-calls {
+      columns: 2;
+      column-gap: 40px;
+
+      & > li {
+        break-inside: avoid;
+      }
+    }
+
+    /* Two columns arrive as one piece (src/lib/ring-motion.js opens a box only
+       while its overflow is visible): a thread from row to row would run to
+       and fro between them. */
+    & .im-weapons {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow-x: clip;
+    }
+
+    & .im-plate {
+      width: 480px;
+      margin-bottom: 0;
+    }
+
+    & .im-article[data-art="orb"] .im-plate {
+      width: 440px;
+    }
+
+    & .im-article[data-art] {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 24px 40px;
+
+      & > .im-article-name {
+        align-self: end;
+        margin: 0;
+      }
+
+      & > :is(.im-lead, .im-diagram) {
+        grid-column: 1 / -1;
+      }
+
+      & > .im-diagram {
+        margin-top: 0;
+      }
+    }
+
+    & .im-specs > div[data-wide] {
+      grid-template-columns: var(--im-key) minmax(0, 1fr);
+    }
+
+    & .im-specs-sheet {
+      --im-key: clamp(96px, 9vw, 144px);
+    }
+
+    & .im-spec-forms,
+    &.mus-page .im-specs > div {
+      grid-template-columns: var(--im-key) repeat(2, minmax(0, 1fr));
+    }
+
+    &.mus-page .im-specs > div[data-blow] dd {
+      font-size: min(84px, calc((var(--im-col) - var(--im-key) - 64px) / 7.9));
+    }
+
+    & .im-spec-forms {
+      font-size: 16px;
+
+      & > span:first-child {
+        grid-column: 2;
+      }
+    }
+
+    &.mus-page .im-specs {
+      & dt {
+        grid-column: 1;
+      }
+
+      & > div:not([data-dual]) dd {
+        grid-column: 2 / -1;
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------- a wide window
+     (or a phone on its side): the picture as tall as the window at the left,
+     the words at its right. */
+  @media (min-width: 1100px),
+    (min-width: 780px) and (orientation: landscape),
+    (min-width: 720px) and (max-height: 480px) {
+    --im-stage: clamp(min(400px, 46vw), calc(var(--im-first) * 2 / 3), min(46vw, 853px));
+    --im-plate: calc(var(--im-stage) * 1.5);
+    --im-script: clamp(28px, 4vw, 58px);
+
+    & .im-rail {
+      --im-col: calc(100vw - var(--im-stage) - var(--im-script) - var(--im-side));
+      display: grid;
+      grid-template-columns: var(--im-stage) minmax(0, 1fr);
+      align-items: start;
+
+      & > * {
+        grid-column: 2;
+        min-width: 0;
+      }
+
+      /* The field runs behind the picture too. */
+      & > .ics-hero {
+        z-index: auto;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        padding-left: var(--im-stage);
+      }
+    }
+
+    & .im-rail > :is(.ics-hero-visual, .im-rail-art) {
+      position: sticky;
+      top: var(--im-nav);
+      display: block;
+      grid-column: 1;
+      grid-row: 1 / span 4;
+      height: min(var(--im-first), var(--im-plate));
+
+      & > img {
+        width: 100%;
+      }
+    }
+
+    & .im-rail .im-chapter {
+      --im-inner: var(--im-script);
+      padding-right: var(--im-side);
+    }
+
+    & .mus-hero {
+      --im-stage: clamp(min(400px, 46vw), calc(var(--im-first) * 3 / 4), min(46vw, 853px));
+      display: grid;
+      grid-template-columns: var(--im-stage) minmax(0, 1fr);
+    }
+
+    & .mus-hero-visual {
+      --im-stage: inherit;
+      height: calc(var(--im-stage) * 4 / 3);
+      overflow: visible;
+
+      & > img {
+        width: 100%;
+      }
+    }
+
+    & .im-opening {
+      justify-content: flex-end;
+      min-height: var(--im-first);
+      padding: clamp(20px, 4.4svh, 40px) var(--im-side) clamp(20px, 4.9svh, 44px) var(--im-script);
+    }
+
+    & .mus-hero .im-opening {
+      padding-left: calc(var(--im-stage) / 6 + 28px);
+    }
+
+    /* The way down stands on the last call's row. */
+    & .im-cue {
+      position: absolute;
+      right: var(--im-side);
+      bottom: clamp(18px, 4.7svh, 42px);
+      margin: 0;
+    }
+
+    &.ics-page .im-calls > li:last-child {
+      padding-right: 60px;
+    }
+
+    & .im-mark {
+      position: static;
+      margin: 0 0 auto;
+      font-size: min(calc(var(--im-col) / 9.25), calc(var(--im-first) * 0.105));
+      writing-mode: horizontal-tb;
+    }
+
+    & :is(#ics-title, #mus-title) {
+      --im-name: min(116px, calc(var(--im-col) / 7.1), calc(var(--im-first) * 0.145));
+    }
+
+    &.mus-page #mus-title {
+      --im-name: min(
+        116px,
+        calc((100vw - var(--im-stage) * 7 / 6 - 28px - var(--im-side)) / 7.1),
+        calc(var(--im-first) * 0.145)
+      );
+    }
+
+    & .im-calls {
+      columns: auto;
+    }
+
+    & .im-forms {
+      --im-col: calc(100vw - var(--im-stage) - var(--im-script) - var(--im-side));
+      display: grid;
+      grid-template-columns: var(--im-stage) minmax(0, 1fr);
+      padding-inline: 0;
+
+      & > :is(.ics-heading, .mus-head) {
+        grid-column: 2;
+        grid-row: 1;
+        margin: 0 var(--im-side) 0 var(--im-script);
+      }
+    }
+
+    & .im-form-switcher {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-row: 1 / span 2;
+      grid-template-columns: var(--im-stage) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+
+      & > :is(.ics-form-panel, .mus-stage-panel) {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-row: 1 / -1;
+        grid-template-columns: var(--im-stage) minmax(0, 1fr);
+        align-items: start;
+
+        & > figure {
+          grid-column: 1;
+          height: var(--im-plate);
+          margin: 0;
+        }
+      }
+
+      & > [role="tablist"] {
+        grid-column: 2;
+        grid-row: 2;
+        width: auto;
+        margin: 0 var(--im-side) 0 var(--im-script);
+      }
+    }
+
+    & .im-form-copy {
+      grid-column: 2;
+      align-self: start;
+      padding: calc(var(--im-ring) + 40px) var(--im-side) 96px var(--im-script);
+
+      & > h3 {
+        font-size: clamp(34px, 5vw, 84px);
+      }
+    }
+
+    &.mus-page .im-form-copy > h3 {
+      font-size: min(clamp(34px, 5vw, 84px), calc(var(--im-col) / 9.4));
+    }
+
+    & .im-articles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 58px;
+    }
+
+    & .im-plate {
+      width: min(480px, 46vw);
+    }
+
+    & .im-article[data-art="orb"] .im-plate {
+      width: min(440px, 46vw);
+    }
+
+    & .im-article[data-art] {
+      grid-column: 1 / -1;
+      grid-template-rows: auto auto 1fr;
+      gap: 0 58px;
+      padding-bottom: 72px;
+
+      & > .im-plate {
+        grid-row: 1 / -1;
+      }
+
+      & > .im-article-name {
+        align-self: start;
+        margin-bottom: 22px;
+      }
+
+      & > :is(.im-lead, .im-diagram) {
+        grid-column: 2;
+      }
+
+      & > .im-diagram {
+        align-self: end;
+        margin-top: 26px;
+      }
+    }
+
+    /* The last of an odd number has the row to itself: words, then drawing. */
+    & .im-article:not([data-art]):last-child:nth-child(odd),
+    & .im-article[data-art] + .im-article:not([data-art]):last-child {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto 1fr;
+      column-gap: 58px;
+
+      & > .im-diagram {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        margin-top: 0;
+      }
+    }
+
+    & .im-end {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      padding: 0;
+    }
+
+    & .im-end-figure {
+      grid-row: 1 / -1;
+      width: auto;
+      height: min(var(--im-first), 900px);
+    }
+
+    & .im-end-mark {
+      --im-mark: calc(
+        100vw - min(var(--im-first), 900px) * 2 / 3 - var(--im-script) - var(--im-side)
+      );
+      margin: 72px 0 0 var(--im-script);
+      font-size: calc(var(--im-mark) / 9.25);
+    }
+
+    &.mus-page .im-end-mark {
+      font-size: calc(var(--im-mark) / 7.7);
+    }
+
+    & .im-doors {
+      align-self: end;
+      margin: 48px var(--im-side) 64px var(--im-script);
+    }
+  }
+
+  /* A phone on its side: the window is lower than the picture, so the first
+     screen holds the picture's head and shoulders and the name beside them. */
+  @media (min-width: 720px) and (max-height: 480px) {
+    & .mus-hero-visual {
+      height: var(--im-first);
+      overflow: hidden;
+
+      & > img {
+        object-position: 50% 0;
+      }
+    }
+
+    & .im-halo {
+      display: none;
+    }
+
+    & .mus-hero .im-opening {
+      padding-left: var(--im-script);
+    }
+
+    &.mus-page #mus-title {
+      --im-name: min(calc(var(--im-col) / 7.1), calc(var(--im-first) * 0.145));
+    }
+
+    & .mus-hero {
+      --im-col: calc(100vw - var(--im-stage) - var(--im-script) - var(--im-side));
+    }
+  }
+
+  @media (min-width: 900px) {
+    /* One piece for the thread, as the arms; the margin is the focus ring's. */
+    & .im-finisher > .im-lead {
+      margin-inline: -8px;
+      padding-inline: 8px;
+      overflow-x: clip;
+    }
+
+    &.ics-page .im-finisher {
+      grid-template-rows: auto auto 1fr;
+      grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+      grid-template-areas:
+        "no prose"
+        "name prose"
+        "calls prose";
     }
   }
 }
