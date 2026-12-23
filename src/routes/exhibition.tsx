@@ -64,7 +64,7 @@ function ExhibitionArtworkView({
     <div className="exhibition-room-view" aria-label={`${number}の立体展示`}>
       <ExhibitionStudio
         immersive
-        initialView="room"
+        initialView="front"
         showEnlargeHint={false}
         artworkUrl={artwork.full}
         artworkWidth={artwork.width}
@@ -127,6 +127,7 @@ function ExhibitionRoom() {
       <main
         className="exhibition-room exhibition-room-curated dg-focus-scope"
         id="main"
+        data-ring-chain="off"
         tabIndex={-1}
         data-skip-native-target=""
       >
@@ -140,7 +141,7 @@ function ExhibitionRoom() {
             <Link className="dg-control" to="/gallery">
               ギャラリーに戻る ↗
             </Link>
-            <Link className="dg-control" to="/gallery-tours">
+            <Link className="pk-primary" data-metal="gold" to="/gallery-tours">
               展示を巡る ↗
             </Link>
           </div>
@@ -152,6 +153,44 @@ function ExhibitionRoom() {
           aria-labelledby="exhibition-current-title"
         >
           <ExhibitionArtworkView key={artwork.id} artwork={artwork} number={number} ready={ready} />
+          <nav className="exhibition-room-adjacent" aria-label="展示する作品">
+            <button
+              type="button"
+              ref={previousRef}
+              className="dg-control"
+              disabled={index === 0}
+              onClick={(event) => {
+                // The first work disables this button; keep keyboard focus on
+                // the pair instead of letting it fall to the document.
+                if (index === 1 && event.currentTarget === document.activeElement)
+                  nextRef.current?.focus();
+                select(GALLERY_ARTWORKS[index - 1].id);
+              }}
+            >
+              <span>← 前の作品</span>
+              <span>{GALLERY_ARTWORKS[index - 1]?.title ?? "最初の作品です"}</span>
+            </button>
+            <span className="exhibition-room-adjacent-number" aria-hidden="true">
+              {number}
+            </span>
+            <button
+              type="button"
+              ref={nextRef}
+              className="dg-control"
+              disabled={index === GALLERY_ARTWORKS.length - 1}
+              onClick={(event) => {
+                if (
+                  index === GALLERY_ARTWORKS.length - 2 &&
+                  event.currentTarget === document.activeElement
+                )
+                  previousRef.current?.focus();
+                select(GALLERY_ARTWORKS[index + 1].id);
+              }}
+            >
+              <span>次の作品 →</span>
+              <span>{GALLERY_ARTWORKS[index + 1]?.title ?? "最後の作品です"}</span>
+            </button>
+          </nav>
           <div className="exhibition-room-work-heading">
             <div className="exhibition-room-work-title" aria-live="polite" aria-atomic="true">
               {/* Ring system (2026-11-23): the number's ring is lit by its place
@@ -224,44 +263,6 @@ function ExhibitionRoom() {
               </a>
             </div>
           </div>
-          <nav className="exhibition-room-adjacent" aria-label="展示する作品">
-            <button
-              type="button"
-              ref={previousRef}
-              className="dg-control"
-              disabled={index === 0}
-              onClick={(event) => {
-                // The first work disables this button; keep keyboard focus on
-                // the pair instead of letting it fall to the document.
-                if (index === 1 && event.currentTarget === document.activeElement)
-                  nextRef.current?.focus();
-                select(GALLERY_ARTWORKS[index - 1].id);
-              }}
-            >
-              <span>← 前の作品</span>
-              <span>{GALLERY_ARTWORKS[index - 1]?.title ?? "最初の作品です"}</span>
-            </button>
-            <span className="exhibition-room-adjacent-number" aria-hidden="true">
-              {number}
-            </span>
-            <button
-              type="button"
-              ref={nextRef}
-              className="dg-control"
-              disabled={index === GALLERY_ARTWORKS.length - 1}
-              onClick={(event) => {
-                if (
-                  index === GALLERY_ARTWORKS.length - 2 &&
-                  event.currentTarget === document.activeElement
-                )
-                  previousRef.current?.focus();
-                select(GALLERY_ARTWORKS[index + 1].id);
-              }}
-            >
-              <span>次の作品 →</span>
-              <span>{GALLERY_ARTWORKS[index + 1]?.title ?? "最後の作品です"}</span>
-            </button>
-          </nav>
         </section>
         <ExhibitionArtworkBrowser
           currentIndex={index}
@@ -270,6 +271,14 @@ function ExhibitionRoom() {
             select(id);
           }}
         />
+        <p className="exhibition-room-ending">
+          <Link className="pk-primary" data-metal="gold" to="/gallery">
+            ギャラリーへ
+            <span className="pk-arrow" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        </p>
       </main>
     </div>
   );

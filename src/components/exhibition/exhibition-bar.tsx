@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { PlateSheet } from "@/components/peak/plate-sheet";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 
 // The exhibition room's header (2026-11-26, owner: every page shares one header
@@ -11,6 +12,7 @@ export function ExhibitionBar() {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <>
+      <PlateSheet />
       <header className="gallery-topbar">
         <Link className="gallery-brand" to="/world">
           DECEPTION WORLD<span>EXHIBITION ROOM</span>
