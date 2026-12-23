@@ -29,15 +29,18 @@ export function keepOpenerPlace(opener: HTMLElement | null) {
   if (!opener || zoomed()) return (_stay?: boolean) => undefined;
   const { top } = opener.getBoundingClientRect();
   const { innerWidth: width, innerHeight: height } = window;
+  const turned = () => window.innerWidth !== width || window.innerHeight !== height;
   let resized = false;
+  let pinched = false;
   // On a busy tablet a turn there and back reports itself once, at the old
-  // size, so the event counts and not the size it finds.
+  // size, so the event counts by itself, unless a zoom could have sent it.
   const note = () => {
-    resized ||= !zoomed();
+    pinched ||= zoomed();
+    resized ||= !zoomed() && (!pinched || turned());
   };
   window.addEventListener("resize", note);
   return (stay = true) => {
-    if (window.innerWidth !== width || window.innerHeight !== height) note();
+    if (turned()) note();
     window.removeEventListener("resize", note);
     if (!stay || !resized || zoomed() || !opener.isConnected) return;
     const now = opener.getBoundingClientRect();

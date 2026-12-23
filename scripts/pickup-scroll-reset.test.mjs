@@ -105,6 +105,24 @@ test("closing a record after the tablet was turned returns its opener to its pla
   Object.assign(page, { visualViewport: { scale: 1 }, innerWidth: 768, innerHeight: 1024 });
   back();
   assert.deepEqual(page.moved, [], "a pinch zoom, on closing or on opening, is no turn");
+
+  const pinch = (scale, width, height) => { Object.assign(page, { visualViewport: { scale } }); turn(width, height); };
+  top = 645;
+  back = keepOpenerPlace(opener);
+  pinch(2, 384, 512);
+  pinch(1, 768, 1024);
+  top = 472;
+  back();
+  assert.deepEqual(page.moved, [], "nor is a pinch zoom in and out again");
+
+  top = 645;
+  back = keepOpenerPlace(opener);
+  pinch(2, 384, 512);
+  pinch(1, 768, 1024);
+  turn(1024, 768);
+  top = 472;
+  back();
+  assert.deepEqual(page.moved, [472 - 645], "a turn after a pinch zoom still counts");
 });
 
 test("the pickups that open from a control keep its place", () => {
