@@ -179,6 +179,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
   &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-portrait-frame {
     border: 0;
+    outline: 0;
     border-radius: 0;
     background: none;
     box-shadow: none;
@@ -313,11 +314,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
-  /* The comment mark stands on the ground beside the picture's foot. */
+  /* The comment mark stands on the ground beside the picture's foot: at the
+     right, ゼウス's at the left (src/styles-discussion.css). */
   &:has(> .dossier-orbit[data-part="dossier-profile"])
     ~ .discussion-mark-layer
     > button:first-child {
-    translate: 52px 52px;
+    translate: var(--mark-x, 52px) 52px;
   }
 
   /* The split stage keeps the person beside their records, unframed too; for
@@ -327,6 +329,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
       &:has(> .dossier-orbit[data-part]) #dossier-profile .manager-portrait-frame {
         border: 0;
+        outline: 0;
         border-radius: 0;
         background: none;
         box-shadow: none;
@@ -357,7 +360,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       &:has(> .dossier-orbit[data-part]:not([data-part="form-records"]))
         ~ .discussion-mark-layer
         > button:first-child {
-        translate: 52px 52px;
+        translate: var(--mark-x, 52px) 52px;
       }
 
       .dossier-orbit-stage::after {

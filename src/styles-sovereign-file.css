@@ -424,9 +424,8 @@ main.manager-page.is-sovereign #dossier-profile .manager-portrait-frame::after {
   content: none;
 }
 
-/* The stage: a key light from above, a floor that settles the robe's hem
-   into the ink under the seal, a warm vignette and an inner gold rim. The
-   faces are untouched (the floor stays below the chest). */
+/* The picture keeps its own light, down to its foot: it stands on the ground
+   of its own colours (src/styles-people-plate.css). */
 main.manager-page.is-sovereign #dossier-profile .sovereign-portrait-effects {
   z-index: 1;
 }
@@ -437,15 +436,12 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-portrait-effects::bef
 }
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-portrait-effects::after {
-  inset: 0;
-  border: 0;
-  background:
-    radial-gradient(ellipse 80% 38% at 50% 0%, rgb(255 246 222 / 9%), transparent 70%),
-    linear-gradient(180deg, transparent 64%, rgb(4 8 15 / 18%) 80%, rgb(4 8 15 / 62%) 100%),
-    radial-gradient(ellipse 130% 95% at 50% 38%, transparent 64%, rgb(12 8 2 / 22%) 100%);
-  box-shadow:
-    inset 0 0 0 1px rgb(240 207 134 / 26%),
-    inset 0 0 40px rgb(40 26 6 / 16%);
+  content: none;
+}
+
+/* The seal has the right corner, so the comment mark stands at the left foot. */
+main.manager-page.is-sovereign ~ .discussion-mark-layer {
+  --mark-x: -52px;
 }
 
 /* The unveiling's light front: a rim that rides the iris's edge on the
