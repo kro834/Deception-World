@@ -1018,7 +1018,9 @@ export function ExSagaDriverPage() {
                     <div className="exd-core-num">{core.numeral}</div>
                     <div className="exd-core-main">
                       <div className="exd-core-heading">
-                        <h4>{core.coreName}</h4>
+                        <h4>
+                          <HeadingPhrases phrases={core.coreName.split(/(?<= [×＋] )|(?=（)/u)} />
+                        </h4>
                         <span className="exd-core-en">{core.enName}</span>
                       </div>
                       <p className="exd-core-desc">{core.summary}</p>
@@ -1140,7 +1142,9 @@ export function ExSagaDriverPage() {
                           <span className="exd-th-main">{row.domain}</span>
                           <span className="exd-th-sub">{row.threatVector}</span>
                         </th>
-                        <td role="cell">{row.gen3Baseline}</td>
+                        <td role="cell">
+                          <HeadingPhrases phrases={row.gen3Baseline.split(/(?=（)/u)} />
+                        </td>
                         <td role="cell" className="is-highlight">{row.exSd11Verified}</td>
                         <td role="cell">{row.postMitigation}</td>
                         <td role="cell" className="is-prose">{row.safeguard}</td>

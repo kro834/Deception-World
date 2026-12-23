@@ -1886,15 +1886,13 @@
   word-break: normal;
 }
 
+/* A core's name turns at its × or before its bracket, never inside a part. */
 .exd-core-heading h4 {
-  word-break: keep-all;
-  overflow-wrap: anywhere;
   text-wrap: wrap;
 }
 
-/* デュアルエクス｜コア are two name units; a core's name turns at its × only. */
 .exd-core-heading h4 dw-u {
-  word-break: keep-all;
+  word-break: normal;
 }
 
 /* ==========================================================================
