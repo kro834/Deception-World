@@ -1,12 +1,15 @@
 import { Fragment, type CSSProperties, type KeyboardEvent, type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
 import { GuardedLink } from "@/components/load-gate";
+import { PlateSheet } from "@/components/peak/plate-sheet";
 import { imageRetrySource, useImageRecovery } from "@/lib/image-recovery";
 import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import { useWorldMode } from "@/components/world/use-world-mode";
+import { UiVectorIcon } from "@/components/world/ui-vector-icon";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import {
   EX_SAGA_COMPATIBLE_CORES,
   EX_SAGA_CONTEXT_RETENTION,
+  EX_SAGA_DRIVER_HERO_IMAGE,
   EX_SAGA_DRIVER_RELEASE,
   EX_SAGA_DRIVER_STATES,
   EX_SAGA_DRIVER_STATE_ORDER,
@@ -64,10 +67,8 @@ interface SpiralParticle {
   readonly tone: string;
 }
 
-/**
- * Deterministic logarithmic-phyllotaxis luminous particle emblem
- * Inspired by quiet research release emblems on pure velvet black (static SSR-safe SVG, zero animation).
- */
+/** The release's emblem: one deterministic phyllotaxis spiral, printed in ink
+ * on the first sheet of paper (static, the same on the server). */
 const ASTRA_EMBLEM_PARTICLES: readonly SpiralParticle[] = (() => {
   const items: SpiralParticle[] = [];
   const total = 340;
@@ -93,7 +94,7 @@ const ASTRA_EMBLEM_PARTICLES: readonly SpiralParticle[] = (() => {
       cy: y.toFixed(2),
       r: dotR.toFixed(2),
       opacity: opacity.toFixed(3),
-      tone: i % 7 === 0 ? "#dfd8cb" : i % 5 === 0 ? "#c8dce8" : "#f4f5f8",
+      tone: i % 7 === 0 ? "var(--exd-bronze)" : i % 5 === 0 ? "var(--exd-accent)" : "currentColor",
     });
   }
   return items;
@@ -123,35 +124,18 @@ function ExSagaAstraEmblem() {
   return (
     <svg
       viewBox="0 0 240 240"
-      width={168}
-      height={168}
+      width={240}
+      height={240}
       aria-hidden="true"
       className="exd-emblem-svg"
     >
-      <defs>
-        <radialGradient id="exd-emblem-halo" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#f4f2ec" stopOpacity="0.13" />
-          <stop offset="52%" stopColor="#9ecae1" stopOpacity="0.03" />
-          <stop offset="100%" stopColor="#040406" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle cx="120" cy="120" r="114" fill="url(#exd-emblem-halo)" />
       <circle
         cx="120"
         cy="120"
-        r="102"
+        r="112"
         fill="none"
-        stroke="#ffffff"
-        strokeOpacity="0.06"
-        strokeWidth="0.6"
-      />
-      <circle
-        cx="120"
-        cy="120"
-        r="54"
-        fill="none"
-        stroke="#ffffff"
-        strokeOpacity="0.05"
+        stroke="currentColor"
+        strokeOpacity="0.2"
         strokeWidth="0.6"
       />
       {ASTRA_EMBLEM_PARTICLES.map((p, idx) => (
@@ -164,7 +148,7 @@ function ExSagaAstraEmblem() {
           fillOpacity={p.opacity}
         />
       ))}
-      <circle cx="120" cy="120" r="2.1" fill="#ffffff" fillOpacity="0.96" />
+      <circle cx="120" cy="120" r="2.4" fill="currentColor" />
     </svg>
   );
 }
@@ -172,6 +156,7 @@ function ExSagaAstraEmblem() {
 export function ExSagaDriverPage() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [heroImage, setHeroImage] = useState<string>(EX_SAGA_DRIVER_HERO_IMAGE);
   const [activeStateId, setActiveStateId] = useState<ExSagaDriverStateId>("rexonance");
   const [inspected, setInspected] = useState<ExSagaDriverStateId[]>(["rexonance"]);
   const [stageMode, setStageMode] = useState<StageViewMode>("inspect");
@@ -218,6 +203,14 @@ export function ExSagaDriverPage() {
     setInspected((ids) => ids.includes(nextId) ? ids : [...ids, nextId]);
     setActiveStateId(nextId);
     setSelectedHotspotIndex(0);
+  };
+
+  // The opening shows the third state's file. If that file only came on its
+  // automatic retry, the opening takes the address that answered.
+  const onHeroPlateLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+    onPlateChange(event);
+    const { src } = event.currentTarget;
+    if (src.includes("retry=")) setHeroImage(src);
   };
 
   const onStateTabKeyDown = (
@@ -314,6 +307,7 @@ export function ExSagaDriverPage() {
     <>
       <SideMenuLayer open={menuOpen} onOpenChange={setMenuOpen} />
       <div className="exd-page" data-active-state={activeStateId}>
+        <PlateSheet />
         <header className="exd-topbar">
           <GuardedLink
             to="/world"
@@ -356,22 +350,54 @@ export function ExSagaDriverPage() {
               01. HERO & EDITORIAL ESSAY (#top)
              ================================================================ */}
           <section id="top" className="exd-hero">
-            <div className="exd-wide">
-              <div className="exd-hero-lockup">
-                <p className="exd-release-line">
-                  <span>{EX_SAGA_DRIVER_RELEASE.dateLabel}</span>
-                  <span className="exd-dot exd-release-divider" aria-hidden="true">
+            <div className="exd-door">
+              <h1 className="exd-hero-title">
+                <HeadingPhrases phrases={EX_SAGA_DRIVER_RELEASE.title} />
+              </h1>
+              {/* The same file as the third state, asked for once: an svg image
+                  shares the preload while the page is parsed. A background in
+                  the sheet asks again when the first request has failed. The
+                  box ends just under the belt, only empty floor is cut. */}
+              <div className="exd-hero-plate" aria-hidden="true">
+                <svg viewBox="0 0 1672 846" focusable="false">
+                  <image href={heroImage} width={1672} height={941} />
+                </svg>
+              </div>
+              <p className="exd-hero-subtitle">
+                <HeadingPhrases phrases={EX_SAGA_DRIVER_RELEASE.jpTitle} />
+              </p>
+              <p className="exd-hero-lede">{EX_SAGA_DRIVER_RELEASE.lede}</p>
+
+              <div className="exd-hero-actions">
+                <a href="#states" className="exd-btn exd-btn-primary pk-primary">
+                  実機3形態を見る
+                  <UiVectorIcon kind="arrow-right" className="pk-arrow" />
+                </a>
+                <a href="#system-card" className="exd-btn pk-text">
+                  System Card
+                </a>
+                <GuardedLink to="/rexonance-saga" assets={[]} className="exd-btn pk-text">
+                  Rexonance Saga ↗
+                </GuardedLink>
+              </div>
+
+              <p className="exd-release-line">
+                <span>{EX_SAGA_DRIVER_RELEASE.dateLabel}</span>
+                <span className="exd-dot exd-release-divider" aria-hidden="true">
+                  ·
+                </span>
+                <span className="exd-release-model">
+                  <span>{EX_SAGA_DRIVER_RELEASE.eyebrow}</span>
+                  <span className="exd-dot" aria-hidden="true">
                     ·
                   </span>
-                  <span className="exd-release-model">
-                    <span>{EX_SAGA_DRIVER_RELEASE.eyebrow}</span>
-                    <span className="exd-dot" aria-hidden="true">
-                      ·
-                    </span>
-                    <span>{EX_SAGA_DRIVER_RELEASE.modelId}</span>
-                  </span>
-                </p>
+                  <span>{EX_SAGA_DRIVER_RELEASE.modelId}</span>
+                </span>
+              </p>
+            </div>
 
+            <div className="exd-paper" data-ground="paper">
+              <div className="exd-prologue">
                 <div className="exd-lockup-row" aria-hidden="true">
                   <span className="exd-lockup-word is-left">
                     {EX_SAGA_DRIVER_RELEASE.splitLeft}
@@ -382,56 +408,32 @@ export function ExSagaDriverPage() {
                   </span>
                 </div>
 
-                <h1 className="exd-hero-title">
-                  <HeadingPhrases phrases={EX_SAGA_DRIVER_RELEASE.title} />
-                </h1>
-                <p className="exd-hero-subtitle">
-                  <HeadingPhrases phrases={EX_SAGA_DRIVER_RELEASE.jpTitle} />
-                </p>
-                <p className="exd-hero-lede">{EX_SAGA_DRIVER_RELEASE.lede}</p>
-
-                <div className="exd-hero-actions">
-                  <a href="#states" className="exd-btn exd-btn-primary">
-                    実機3形態を見る
-                  </a>
-                  <a href="#system-card" className="exd-btn exd-btn-secondary">
-                    System Card
-                  </a>
-                  <GuardedLink
-                    to="/rexonance-saga"
-                    assets={[]}
-                    className="exd-btn exd-btn-ghost"
-                  >
-                    Rexonance Saga ↗
-                  </GuardedLink>
-                </div>
-              </div>
-            </div>
-
-            <div className="exd-narrow">
-              <div className="exd-update-ledger" aria-label="リリース更新情報">
-                {EX_SAGA_DRIVER_RELEASE.updates.map((u) => (
-                  <p key={u.date} className="exd-update-row">
-                    <span className="exd-update-date">{u.date}</span>
-                    <span className="exd-update-text">{u.text}</span>
-                  </p>
-                ))}
-              </div>
-
-              <div className="exd-prose exd-intro-essay">
-                {EX_SAGA_DRIVER_RELEASE.essayParagraphs.map((paragraph, idx) => (
-                  <p key={idx}>{paragraph}</p>
-                ))}
-              </div>
-
-              <dl className="exd-meta-ledger" aria-label="モデル基礎仕様">
-                {EX_SAGA_DRIVER_RELEASE.metaBadges.map((item) => (
-                  <div key={item.label} className="exd-meta-row">
-                    <dt>{item.label}</dt>
-                    <dd>{item.value}</dd>
+                <div className="exd-prologue-text">
+                  <div className="exd-update-ledger" aria-label="リリース更新情報">
+                    {EX_SAGA_DRIVER_RELEASE.updates.map((u) => (
+                      <p key={u.date} className="exd-update-row">
+                        <span className="exd-update-date">{u.date}</span>
+                        <span className="exd-update-text">{u.text}</span>
+                      </p>
+                    ))}
                   </div>
-                ))}
-              </dl>
+
+                  <div className="exd-prose exd-intro-essay">
+                    {EX_SAGA_DRIVER_RELEASE.essayParagraphs.map((paragraph, idx) => (
+                      <p key={idx}>{paragraph}</p>
+                    ))}
+                  </div>
+                </div>
+
+                <dl className="exd-meta-ledger" aria-label="モデル基礎仕様">
+                  {EX_SAGA_DRIVER_RELEASE.metaBadges.map((item) => (
+                    <div key={item.label} className="exd-meta-row">
+                      <dt>{item.label}</dt>
+                      <dd>{item.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </div>
           </section>
 
@@ -440,10 +442,10 @@ export function ExSagaDriverPage() {
              ================================================================ */}
           <section
             id="states"
-            className="exd-section"
+            className="exd-section exd-night"
             aria-labelledby={`${baseId}-states-heading`}
           >
-            <div className="exd-narrow">
+            <div className="exd-spread">
               <span className="exd-kicker">Hardware States</span>
               <h2 id={`${baseId}-states-heading`} className="exd-h2">
                 <span className="exd-heading-phrase">三段階の機構遷移と</span>
@@ -454,320 +456,319 @@ export function ExSagaDriverPage() {
               </p>
             </div>
 
-            <div className="exd-wide">
-              <div ref={stageRef} className="exd-stage" data-ambient={activeStateId}>
-                <div className="exd-stage-toolbar">
-                  <div
-                    className="exd-pill-group"
-                    role="tablist"
-                    aria-label="エクスサーガドライバーの装填状態"
-                  >
-                    {EX_SAGA_DRIVER_STATE_ORDER.map((stateId, index) => {
-                      const spec = EX_SAGA_DRIVER_STATES[stateId];
-                      const isSelected = activeStateId === stateId;
-                      return (
-                        <button
-                          key={stateId}
-                          ref={(el) => {
-                            stateTabRefs.current[stateId] = el;
-                          }}
-                          id={`${baseId}-tab-${stateId}`}
-                          type="button"
-                          role="tab"
-                          aria-selected={isSelected}
-                          aria-controls={statePanelId}
-                          tabIndex={isSelected ? 0 : -1}
-                          className="exd-pill"
-                          onKeyDown={(e) => onStateTabKeyDown(e, index)}
-                          onClick={() => {
-                            selectState(stateId);
-                            setStageMode("inspect");
-                          }}
-                        >
-                          {spec.tabTitle}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="exd-stage-tools" role="group" aria-label="表示切替">
-                    <button
-                      type="button"
-                      className="exd-tool-btn"
-                      aria-pressed={stageMode === "inspect"}
-                      onClick={() => setStageMode("inspect")}
-                    >
-                      Inspect
-                    </button>
-                    <button
-                      type="button"
-                      className="exd-tool-btn"
-                      aria-pressed={stageMode === "compare"}
-                      onClick={() => setStageMode("compare")}
-                    >
-                      Compare
-                    </button>
-                    {stageMode === "inspect" && (
+            <div ref={stageRef} className="exd-stage" data-ambient={activeStateId}>
+              <div className="exd-stage-toolbar">
+                <div
+                  className="exd-pill-group"
+                  role="tablist"
+                  aria-label="エクスサーガドライバーの装填状態"
+                >
+                  {EX_SAGA_DRIVER_STATE_ORDER.map((stateId, index) => {
+                    const spec = EX_SAGA_DRIVER_STATES[stateId];
+                    const isSelected = activeStateId === stateId;
+                    return (
                       <button
+                        key={stateId}
+                        ref={(el) => {
+                          stateTabRefs.current[stateId] = el;
+                        }}
+                        id={`${baseId}-tab-${stateId}`}
                         type="button"
-                        className="exd-tool-btn"
-                        aria-pressed={showHotspots}
-                        onClick={() => setShowHotspots((v) => !v)}
+                        role="tab"
+                        aria-selected={isSelected}
+                        aria-controls={statePanelId}
+                        tabIndex={isSelected ? 0 : -1}
+                        className="exd-pill"
+                        onKeyDown={(e) => onStateTabKeyDown(e, index)}
+                        onClick={() => {
+                          selectState(stateId);
+                          setStageMode("inspect");
+                        }}
                       >
-                        Notes {showHotspots ? "On" : "Off"}
+                        {spec.tabTitle}
                       </button>
-                    )}
-                  </div>
+                    );
+                  })}
                 </div>
 
-                <div
-                  id={statePanelId}
-                  role="tabpanel"
-                  aria-labelledby={`${baseId}-tab-${activeStateId}`}
-                >
-                  {stageMode === "inspect" ? (
-                    <figure className="exd-figure-frame">
-                      <div className="exd-canvas-16x9">
-                        {EX_SAGA_DRIVER_STATE_ORDER.map((stateId) => {
-                          const item = EX_SAGA_DRIVER_STATES[stateId];
-                          const isCurrent = stateId === activeStateId;
+                <div className="exd-stage-tools" role="group" aria-label="表示切替">
+                  <button
+                    type="button"
+                    className="exd-tool-btn"
+                    aria-pressed={stageMode === "inspect"}
+                    onClick={() => setStageMode("inspect")}
+                  >
+                    Inspect
+                  </button>
+                  <button
+                    type="button"
+                    className="exd-tool-btn"
+                    aria-pressed={stageMode === "compare"}
+                    onClick={() => setStageMode("compare")}
+                  >
+                    Compare
+                  </button>
+                  {stageMode === "inspect" && (
+                    <button
+                      type="button"
+                      className="exd-tool-btn"
+                      aria-pressed={showHotspots}
+                      onClick={() => setShowHotspots((v) => !v)}
+                    >
+                      Notes {showHotspots ? "On" : "Off"}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div
+                id={statePanelId}
+                role="tabpanel"
+                aria-labelledby={`${baseId}-tab-${activeStateId}`}
+              >
+                {stageMode === "inspect" ? (
+                  <figure className="exd-figure-frame">
+                    <div className="exd-canvas-16x9">
+                      {EX_SAGA_DRIVER_STATE_ORDER.map((stateId) => {
+                        const item = EX_SAGA_DRIVER_STATES[stateId];
+                        const isCurrent = stateId === activeStateId;
+                        return (
+                          <div
+                            key={stateId}
+                            className="exd-stage-plate"
+                            data-exd-plate={stateId}
+                            data-visible={isCurrent}
+                          >
+                            {inspected.includes(stateId) && (
+                              <img
+                                {...plateProps}
+                                onLoad={stateId === "rexonance" ? onHeroPlateLoad : onPlateChange}
+                                src={item.imageSrc}
+                                alt={isCurrent ? item.imageAlt : ""}
+                                aria-hidden={!isCurrent}
+                                loading={isCurrent ? "eager" : "lazy"}
+                                className="exd-stage-img"
+                                data-visible={isCurrent}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {showHotspots &&
+                        activeState.hotspots.map((spot, idx) => {
+                          const selected = idx === selectedHotspotIndex;
                           return (
-                            <div
-                              key={stateId}
-                              className="exd-stage-plate"
-                              data-exd-plate={stateId}
-                              data-visible={isCurrent}
+                            <button
+                              key={spot.id}
+                              type="button"
+                              className="exd-pin"
+                              aria-pressed={selected}
+                              aria-label={`${spot.numeral}: ${spot.title}`}
+                              style={
+                                {
+                                  left: `${spot.xPercent}%`,
+                                  top: `${spot.yPercent}%`,
+                                } as CSSProperties
+                              }
+                              onClick={() => setSelectedHotspotIndex(idx)}
                             >
-                              {inspected.includes(stateId) && (
-                                <img
-                                  {...plateProps}
-                                  src={item.imageSrc}
-                                  alt={isCurrent ? item.imageAlt : ""}
-                                  aria-hidden={!isCurrent}
-                                  loading={isCurrent ? "eager" : "lazy"}
-                                  className="exd-stage-img"
-                                  data-visible={isCurrent}
-                                />
-                              )}
-                            </div>
+                              {spot.numeral}
+                            </button>
                           );
                         })}
+                    </div>
 
-                        {showHotspots &&
-                          activeState.hotspots.map((spot, idx) => {
-                            const selected = idx === selectedHotspotIndex;
-                            return (
-                              <button
-                                key={spot.id}
-                                type="button"
-                                className="exd-pin"
-                                aria-pressed={selected}
-                                aria-label={`${spot.numeral}: ${spot.title}`}
-                                style={
-                                  {
-                                    left: `${spot.xPercent}%`,
-                                    top: `${spot.yPercent}%`,
-                                  } as CSSProperties
-                                }
-                                onClick={() => setSelectedHotspotIndex(idx)}
-                              >
-                                {spot.numeral}
-                              </button>
-                            );
-                          })}
-                      </div>
-
-                      <figcaption className="exd-plate-caption">
-                        <span>{activeState.figureCaption}</span>
-                        <span className="exd-plate-call">{activeState.systemCall}</span>
-                      </figcaption>
-                    </figure>
-                  ) : (
-                    <div className="exd-compare-wrap">
-                      <div className="exd-compare-controls">
-                        <div className="exd-compare-side">
-                          <span className="exd-compare-tag">Left (A)</span>
-                          <div className="exd-mini-pills">
-                            {EX_SAGA_DRIVER_STATE_ORDER.map((id) => (
-                              <button
-                                key={id}
-                                type="button"
-                                className="exd-mini-pill"
-                                aria-pressed={compareLeftId === id}
-                                onClick={() => {
-                                  reselectPlate(stageRef.current, id, "left");
-                                  setCompareLeftId(id);
-                                }}
-                              >
-                                {EX_SAGA_DRIVER_STATES[id].tabTitle}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        <div className="exd-compare-side">
-                          <span className="exd-compare-tag">Right (B)</span>
-                          <div className="exd-mini-pills">
-                            {EX_SAGA_DRIVER_STATE_ORDER.map((id) => (
-                              <button
-                                key={id}
-                                type="button"
-                                className="exd-mini-pill"
-                                aria-pressed={compareRightId === id}
-                                onClick={() => {
-                                  reselectPlate(stageRef.current, id, "right");
-                                  setCompareRightId(id);
-                                }}
-                              >
-                                {EX_SAGA_DRIVER_STATES[id].tabTitle}
-                              </button>
-                            ))}
-                          </div>
+                    <figcaption className="exd-plate-caption">
+                      <span>{activeState.figureCaption}</span>
+                      <span className="exd-plate-call">{activeState.systemCall}</span>
+                    </figcaption>
+                  </figure>
+                ) : (
+                  <div className="exd-compare-wrap">
+                    <div className="exd-compare-controls">
+                      <div className="exd-compare-side">
+                        <span className="exd-compare-tag">Left (A)</span>
+                        <div className="exd-mini-pills">
+                          {EX_SAGA_DRIVER_STATE_ORDER.map((id) => (
+                            <button
+                              key={id}
+                              type="button"
+                              className="exd-mini-pill"
+                              aria-pressed={compareLeftId === id}
+                              onClick={() => {
+                                reselectPlate(stageRef.current, id, "left");
+                                setCompareLeftId(id);
+                              }}
+                            >
+                              {EX_SAGA_DRIVER_STATES[id].tabTitle}
+                            </button>
+                          ))}
                         </div>
                       </div>
-
-                      <div
-                        className="exd-canvas-16x9 exd-split-viewport"
-                        style={{ "--exd-split": `${splitPercent}%` } as CSSProperties}
-                      >
-                        <div className="exd-split-plate is-right" data-exd-plate={compareRightId}>
-                          <img
-                            key={compareRightId}
-                            {...plateProps}
-                            src={compareRight.imageSrc}
-                            alt={compareRight.imageAlt}
-                            className="exd-split-img is-right"
-                          />
+                      <div className="exd-compare-side">
+                        <span className="exd-compare-tag">Right (B)</span>
+                        <div className="exd-mini-pills">
+                          {EX_SAGA_DRIVER_STATE_ORDER.map((id) => (
+                            <button
+                              key={id}
+                              type="button"
+                              className="exd-mini-pill"
+                              aria-pressed={compareRightId === id}
+                              onClick={() => {
+                                reselectPlate(stageRef.current, id, "right");
+                                setCompareRightId(id);
+                              }}
+                            >
+                              {EX_SAGA_DRIVER_STATES[id].tabTitle}
+                            </button>
+                          ))}
                         </div>
-                        <div className="exd-split-plate is-left" data-exd-plate={compareLeftId}>
-                          <img
-                            key={compareLeftId}
-                            {...plateProps}
-                            src={compareLeft.imageSrc}
-                            alt={compareLeft.imageAlt}
-                            className="exd-split-img is-left"
-                          />
-                        </div>
-                        <div className="exd-split-line" aria-hidden="true">
-                          <span className="exd-split-knob">↔</span>
-                        </div>
-                        <span className="exd-split-label is-left">
-                          {compareLeft.tabTitle}
-                        </span>
-                        <span className="exd-split-label is-right">
-                          {compareRight.tabTitle}
-                        </span>
                       </div>
+                    </div>
 
-                      <label className="exd-range-bar">
-                        <span className="exd-range-meta">
-                          Split Plane · {splitPercent}%
-                        </span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          value={splitPercent}
-                          aria-label="2つの装填状態の比較スライダー"
-                          onChange={(e) => setSplitPercent(Number(e.target.value))}
+                    <div
+                      className="exd-canvas-16x9 exd-split-viewport"
+                      style={{ "--exd-split": `${splitPercent}%` } as CSSProperties}
+                    >
+                      <div className="exd-split-plate is-right" data-exd-plate={compareRightId}>
+                        <img
+                          key={compareRightId}
+                          {...plateProps}
+                          src={compareRight.imageSrc}
+                          alt={compareRight.imageAlt}
+                          className="exd-split-img is-right"
                         />
-                      </label>
-                    </div>
-                  )}
-
-                  {stageMode === "inspect" && showHotspots && activeHotspot && (
-                    <div className="exd-annotation-drawer">
-                      <div className="exd-annotation-tabs">
-                        {activeState.hotspots.map((spot, idx) => (
-                          <button
-                            key={spot.id}
-                            type="button"
-                            className="exd-annotation-tab"
-                            aria-pressed={idx === selectedHotspotIndex}
-                            onClick={() => setSelectedHotspotIndex(idx)}
-                          >
-                            <span>0{idx + 1}</span>
-                            <strong>{spot.title}</strong>
-                          </button>
-                        ))}
                       </div>
-                      <div className="exd-annotation-body">
-                        <span className="exd-annotation-sub">{activeHotspot.enSub}</span>
-                        <p>{activeHotspot.description}</p>
+                      <div className="exd-split-plate is-left" data-exd-plate={compareLeftId}>
+                        <img
+                          key={compareLeftId}
+                          {...plateProps}
+                          src={compareLeft.imageSrc}
+                          alt={compareLeft.imageAlt}
+                          className="exd-split-img is-left"
+                        />
                       </div>
+                      <div className="exd-split-line" aria-hidden="true">
+                        <span className="exd-split-knob">↔</span>
+                      </div>
+                      <span className="exd-split-label is-left">
+                        {compareLeft.tabTitle}
+                      </span>
+                      <span className="exd-split-label is-right">
+                        {compareRight.tabTitle}
+                      </span>
                     </div>
-                  )}
 
-                  <div className="exd-state-body">
-                    <div className="exd-state-prose">
-                      <span className="exd-state-badge">{activeState.tierBadge}</span>
-                      <h3 className="exd-state-h3">{activeState.tabTitle}</h3>
-                      <p className="exd-state-en">{activeState.enTitle}</p>
-                      <p className="exd-prose-p">{activeState.summary}</p>
-                      <p className="exd-prose-note">{activeState.architectureNote}</p>
-                    </div>
+                    <label className="exd-range-bar">
+                      <span className="exd-range-meta">
+                        Split Plane · {splitPercent}%
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={splitPercent}
+                        aria-label="2つの装填状態の比較スライダー"
+                        onChange={(e) => setSplitPercent(Number(e.target.value))}
+                      />
+                    </label>
+                  </div>
+                )}
 
-                    <div className="exd-stat-grid">
-                      {activeState.metrics.map((metric) => (
-                        <div key={metric.label} className="exd-stat-cell">
-                          <span className="exd-stat-label">{metric.label}</span>
-                          <div className="exd-stat-num-row">
-                            <strong className="exd-stat-num">{metric.value}</strong>
-                            <span className="exd-stat-unit">{metric.unit}</span>
-                          </div>
-                          <span className="exd-stat-delta">{metric.delta}</span>
-                          <p className="exd-stat-note">{metric.note}</p>
-                        </div>
+                {stageMode === "inspect" && showHotspots && activeHotspot && (
+                  <div className="exd-annotation-drawer">
+                    <div className="exd-annotation-tabs">
+                      {activeState.hotspots.map((spot, idx) => (
+                        <button
+                          key={spot.id}
+                          type="button"
+                          className="exd-annotation-tab"
+                          aria-pressed={idx === selectedHotspotIndex}
+                          onClick={() => setSelectedHotspotIndex(idx)}
+                        >
+                          <span>0{idx + 1}</span>
+                          <strong>{spot.title}</strong>
+                        </button>
                       ))}
                     </div>
-
-                    <dl className="exd-spec-strip">
-                      <div>
-                        <dt>Compute</dt>
-                        <dd>{activeState.computeSpec}</dd>
-                      </div>
-                      <div>
-                        <dt>Unit</dt>
-                        <dd>{activeState.accelerator}</dd>
-                      </div>
-                      <div>
-                        <dt>Sequence</dt>
-                        <dd>{activeState.systemCall}</dd>
-                      </div>
-                      <div>
-                        <dt>Default Effort</dt>
-                        <dd>{activeState.defaultEffort}</dd>
-                      </div>
-                    </dl>
-
-                    <details className="exd-trace">
-                      <summary className="exd-trace-summary">
-                        <span className="exd-trace-title">
-                          {activeState.traceHeader}
-                        </span>
-                        <span className="exd-trace-sub">
-                          {activeState.traceDuration}
-                        </span>
-                      </summary>
-                      <div className="exd-trace-panel">
-                        <p className="exd-trace-caption">{activeState.traceScenario}</p>
-                        <ol className="exd-trace-list">
-                          {activeState.traceSteps.map((step) => (
-                            <li
-                              key={`${activeState.id}-${step.elapsed}`}
-                              className="exd-trace-item"
-                            >
-                              <span className="exd-trace-time">{step.elapsed}</span>
-                              <span className="exd-trace-chan">{step.channel}</span>
-                              <div className="exd-trace-copy">
-                                <strong>{step.summary}</strong>
-                                <p>{step.detail}</p>
-                              </div>
-                            </li>
-                          ))}
-                        </ol>
-                      </div>
-                    </details>
+                    <div className="exd-annotation-body">
+                      <span className="exd-annotation-sub">{activeHotspot.enSub}</span>
+                      <p>{activeHotspot.description}</p>
+                    </div>
                   </div>
+                )}
+
+                <div className="exd-state-body">
+                  <div className="exd-state-prose">
+                    <span className="exd-state-badge">{activeState.tierBadge}</span>
+                    <h3 className="exd-state-h3">{activeState.tabTitle}</h3>
+                    <p className="exd-state-en">{activeState.enTitle}</p>
+                    <p className="exd-prose-p">{activeState.summary}</p>
+                    <p className="exd-prose-note">{activeState.architectureNote}</p>
+                  </div>
+
+                  <div className="exd-stat-grid">
+                    {activeState.metrics.map((metric) => (
+                      <div key={metric.label} className="exd-stat-cell">
+                        <span className="exd-stat-label">{metric.label}</span>
+                        <div className="exd-stat-num-row">
+                          <strong className="exd-stat-num">{metric.value}</strong>
+                          <span className="exd-stat-unit">{metric.unit}</span>
+                        </div>
+                        <span className="exd-stat-delta">{metric.delta}</span>
+                        <p className="exd-stat-note">{metric.note}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <dl className="exd-spec-strip">
+                    <div>
+                      <dt>Compute</dt>
+                      <dd>{activeState.computeSpec}</dd>
+                    </div>
+                    <div>
+                      <dt>Unit</dt>
+                      <dd>{activeState.accelerator}</dd>
+                    </div>
+                    <div>
+                      <dt>Sequence</dt>
+                      <dd>{activeState.systemCall}</dd>
+                    </div>
+                    <div>
+                      <dt>Default Effort</dt>
+                      <dd>{activeState.defaultEffort}</dd>
+                    </div>
+                  </dl>
+
+                  <details className="exd-trace">
+                    <summary className="exd-trace-summary">
+                      <span className="exd-trace-title">
+                        {activeState.traceHeader}
+                      </span>
+                      <span className="exd-trace-sub">
+                        {activeState.traceDuration}
+                      </span>
+                    </summary>
+                    <div className="exd-trace-panel">
+                      <p className="exd-trace-caption">{activeState.traceScenario}</p>
+                      <ol className="exd-trace-list">
+                        {activeState.traceSteps.map((step) => (
+                          <li
+                            key={`${activeState.id}-${step.elapsed}`}
+                            className="exd-trace-item"
+                          >
+                            <span className="exd-trace-time">{step.elapsed}</span>
+                            <span className="exd-trace-chan">{step.channel}</span>
+                            <div className="exd-trace-copy">
+                              <strong>{step.summary}</strong>
+                              <p>{step.detail}</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  </details>
                 </div>
               </div>
             </div>
@@ -778,10 +779,11 @@ export function ExSagaDriverPage() {
              ================================================================ */}
           <section
             id="evaluations"
-            className="exd-section"
+            className="exd-section exd-paper"
+            data-ground="paper"
             aria-labelledby={`${baseId}-evals-heading`}
           >
-            <div className="exd-narrow">
+            <div className="exd-spread">
               <span className="exd-kicker">Evaluations</span>
               <h2 id={`${baseId}-evals-heading`} className="exd-h2">
                 <span className="exd-heading-phrase">実測ベンチマークと</span>
@@ -792,88 +794,86 @@ export function ExSagaDriverPage() {
               </p>
             </div>
 
-            <div className="exd-wide">
-              <div className="exd-eval-stage">
-                <div className="exd-eval-tabs-bar">
-                  <div
-                    className="exd-pill-group"
-                    role="tablist"
-                    aria-label="評価ベンチマーク選択"
-                  >
-                    {EX_SAGA_EVALUATIONS.map((item, idx) => {
-                      const selected = item.id === activeEval.id;
-                      return (
-                        <button
-                          key={item.id}
-                          ref={(el) => {
-                            evalTabRefs.current[idx] = el;
-                          }}
-                          id={`${baseId}-eval-tab-${item.id}`}
-                          type="button"
-                          role="tab"
-                          aria-selected={selected}
-                          aria-controls={evalPanelId}
-                          tabIndex={selected ? 0 : -1}
-                          className="exd-pill"
-                          onKeyDown={(e) => onEvalTabKeyDown(e, idx)}
-                          onClick={() => setActiveEvalId(item.id)}
-                        >
-                          {item.tabLabel}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <span className="exd-eval-suite">{activeEval.suiteVersion}</span>
-                </div>
-
+            <div className="exd-eval-stage">
+              <div className="exd-eval-tabs-bar">
                 <div
-                  id={evalPanelId}
-                  role="tabpanel"
-                  aria-labelledby={`${baseId}-eval-tab-${activeEval.id}`}
-                  className="exd-eval-body"
+                  className="exd-pill-group"
+                  role="tablist"
+                  aria-label="評価ベンチマーク選択"
                 >
-                  <div className="exd-eval-header">
-                    <div>
-                      <h3 className="exd-eval-h3">
-                        <HeadingPhrases phrases={activeEval.title} />
-                      </h3>
-                      <p className="exd-eval-desc">{activeEval.methodology}</p>
-                    </div>
-                    <span className="exd-eval-unit">{activeEval.unitLabel}</span>
-                  </div>
-
-                  <div className="exd-chart-rows">
-                    {evalRows.map((row) => {
-                      const rawWidth = (row.pct / evalMaxScale) * 100;
-                      const barPct =
-                        row.pct === 0 ? 0.6 : Math.min(100, Math.max(2, rawWidth));
-                      return (
-                        <div
-                          key={row.key}
-                          className={`exd-chart-row is-${row.variant}`}
-                        >
-                          <div className="exd-chart-label">
-                            <strong>{row.name}</strong>
-                            <span>{row.sub}</span>
-                          </div>
-                          <div className="exd-chart-track" aria-hidden="true">
-                            <div
-                              className={`exd-chart-fill is-${row.variant}`}
-                              style={{ width: `${barPct}%` }}
-                            />
-                          </div>
-                          <span className="exd-chart-val">{row.label}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <p className="exd-eval-footnote">{activeEval.efficiencyNote}</p>
+                  {EX_SAGA_EVALUATIONS.map((item, idx) => {
+                    const selected = item.id === activeEval.id;
+                    return (
+                      <button
+                        key={item.id}
+                        ref={(el) => {
+                          evalTabRefs.current[idx] = el;
+                        }}
+                        id={`${baseId}-eval-tab-${item.id}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        aria-controls={evalPanelId}
+                        tabIndex={selected ? 0 : -1}
+                        className="exd-pill"
+                        onKeyDown={(e) => onEvalTabKeyDown(e, idx)}
+                        onClick={() => setActiveEvalId(item.id)}
+                      >
+                        {item.tabLabel}
+                      </button>
+                    );
+                  })}
                 </div>
+                <span className="exd-eval-suite">{activeEval.suiteVersion}</span>
+              </div>
+
+              <div
+                id={evalPanelId}
+                role="tabpanel"
+                aria-labelledby={`${baseId}-eval-tab-${activeEval.id}`}
+                className="exd-eval-body"
+              >
+                <div className="exd-eval-header">
+                  <div>
+                    <h3 className="exd-eval-h3">
+                      <HeadingPhrases phrases={activeEval.title} />
+                    </h3>
+                    <p className="exd-eval-desc">{activeEval.methodology}</p>
+                  </div>
+                  <span className="exd-eval-unit">{activeEval.unitLabel}</span>
+                </div>
+
+                <div className="exd-chart-rows">
+                  {evalRows.map((row) => {
+                    const rawWidth = (row.pct / evalMaxScale) * 100;
+                    const barPct =
+                      row.pct === 0 ? 0.6 : Math.min(100, Math.max(2, rawWidth));
+                    return (
+                      <div
+                        key={row.key}
+                        className={`exd-chart-row is-${row.variant}`}
+                      >
+                        <div className="exd-chart-label">
+                          <strong>{row.name}</strong>
+                          <span>{row.sub}</span>
+                        </div>
+                        <div className="exd-chart-track" aria-hidden="true">
+                          <div
+                            className={`exd-chart-fill is-${row.variant}`}
+                            style={{ width: `${barPct}%` }}
+                          />
+                        </div>
+                        <span className="exd-chart-val">{row.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p className="exd-eval-footnote">{activeEval.efficiencyNote}</p>
               </div>
             </div>
 
-            <div className="exd-narrow">
+            <div className="exd-quotes">
               {EX_SAGA_RESEARCH_QUOTES.map((q) => (
                 <blockquote key={q.id} className="exd-pullquote">
                   <p className="exd-pullquote-text">“{q.quote}”</p>
@@ -891,10 +891,11 @@ export function ExSagaDriverPage() {
              ================================================================ */}
           <section
             id="architecture"
-            className="exd-section"
+            className="exd-section exd-paper"
+            data-ground="paper"
             aria-labelledby={`${baseId}-arch-heading`}
           >
-            <div className="exd-narrow">
+            <div className="exd-spread">
               <span className="exd-kicker">Architecture &amp; Scaling</span>
               <h2 id={`${baseId}-arch-heading`} className="exd-h2">
                 <span className="exd-heading-phrase">双半球合議と</span>{" "}
@@ -905,125 +906,123 @@ export function ExSagaDriverPage() {
                   EX-SD11 の演算核は、可能性を広げる左半球 <strong>KHAOS DeuX（50,000〜YOPS / ∞Core）</strong> と、境界の無害性を証明する右半球 <strong>KOSMOS DeuX（9,000TOPS / 300Core）</strong> の対称構造をとります。戦況の複雑さに応じて <code>low</code> から <code>max</code> までの 5 段階エフォートを動的に選択し、不要な神経負荷を抑えながら必要な局面でのみ百万分岐の探索を解放します。
                 </p>
               </div>
+            </div>
 
-              <div className="exd-effort-module" aria-label="エフォート配分シミュレータ">
-                <div className="exd-effort-top">
-                  <span className="exd-effort-label">Reasoning &amp; Proof Effort</span>
-                  <div
-                    className="exd-effort-pills"
-                    role="group"
-                    aria-label="エフォート段階の選択"
-                  >
-                    {EX_SAGA_EFFORT_TIERS.map((tier) => (
-                      <button
-                        key={tier.level}
-                        type="button"
-                        className="exd-effort-pill"
-                        aria-pressed={activeEffort === tier.level}
-                        onClick={() => setActiveEffort(tier.level)}
-                      >
-                        {tier.label}
-                      </button>
-                    ))}
-                  </div>
+            <div className="exd-effort-module" aria-label="エフォート配分シミュレータ">
+              <div className="exd-effort-top">
+                <span className="exd-effort-label">Reasoning &amp; Proof Effort</span>
+                <div
+                  className="exd-effort-pills"
+                  role="group"
+                  aria-label="エフォート段階の選択"
+                >
+                  {EX_SAGA_EFFORT_TIERS.map((tier) => (
+                    <button
+                      key={tier.level}
+                      type="button"
+                      className="exd-effort-pill"
+                      aria-pressed={activeEffort === tier.level}
+                      onClick={() => setActiveEffort(tier.level)}
+                    >
+                      {tier.label}
+                    </button>
+                  ))}
                 </div>
-
-                <div className="exd-effort-meter" aria-hidden="true">
-                  <div
-                    className="exd-effort-khaos"
-                    style={{ width: `${activeEffortSpec.khaosRatio}%` }}
-                  />
-                  <div
-                    className="exd-effort-kosmos"
-                    style={{ width: `${100 - activeEffortSpec.khaosRatio}%` }}
-                  />
-                </div>
-
-                <dl className="exd-effort-specs">
-                  <div>
-                    <dt>KHAOS Horizon</dt>
-                    <dd>{activeEffortSpec.khaosBranches}</dd>
-                  </div>
-                  <div>
-                    <dt>KOSMOS Verification</dt>
-                    <dd>{activeEffortSpec.kosmosPasses}</dd>
-                  </div>
-                  <div>
-                    <dt>Deliberation Window</dt>
-                    <dd>{activeEffortSpec.deliberationWindow}</dd>
-                  </div>
-                </dl>
-
-                <p className="exd-effort-domain">{activeEffortSpec.domain}</p>
-                <p className="exd-effort-summary">{activeEffortSpec.summary}</p>
               </div>
 
-              <div className="exd-retention-block">
-                <span className="exd-kicker">{EX_SAGA_CONTEXT_RETENTION.eyebrow}</span>
-                <h3 className="exd-h3">
-                  <HeadingPhrases phrases={EX_SAGA_CONTEXT_RETENTION.title.split(/(?<= — )/u)} />
-                </h3>
-                <div className="exd-prose">
-                  <p>{EX_SAGA_CONTEXT_RETENTION.lead}</p>
-                  <p>{EX_SAGA_CONTEXT_RETENTION.body}</p>
+              <div className="exd-effort-meter" aria-hidden="true">
+                <div
+                  className="exd-effort-khaos"
+                  style={{ width: `${activeEffortSpec.khaosRatio}%` }}
+                />
+                <div
+                  className="exd-effort-kosmos"
+                  style={{ width: `${100 - activeEffortSpec.khaosRatio}%` }}
+                />
+              </div>
+
+              <dl className="exd-effort-specs">
+                <div>
+                  <dt>KHAOS Horizon</dt>
+                  <dd>{activeEffortSpec.khaosBranches}</dd>
                 </div>
+                <div>
+                  <dt>KOSMOS Verification</dt>
+                  <dd>{activeEffortSpec.kosmosPasses}</dd>
+                </div>
+                <div>
+                  <dt>Deliberation Window</dt>
+                  <dd>{activeEffortSpec.deliberationWindow}</dd>
+                </div>
+              </dl>
+
+              <p className="exd-effort-domain">{activeEffortSpec.domain}</p>
+              <p className="exd-effort-summary">{activeEffortSpec.summary}</p>
+            </div>
+
+            <div className="exd-spread exd-retention-block">
+              <span className="exd-kicker">{EX_SAGA_CONTEXT_RETENTION.eyebrow}</span>
+              <h3 className="exd-h3">
+                <HeadingPhrases phrases={EX_SAGA_CONTEXT_RETENTION.title.split(/(?<= — )/u)} />
+              </h3>
+              <div className="exd-prose">
+                <p>{EX_SAGA_CONTEXT_RETENTION.lead}</p>
+                <p>{EX_SAGA_CONTEXT_RETENTION.body}</p>
               </div>
             </div>
 
-            <div className="exd-wide">
-              <div className="exd-catalogue-wrap">
-                <div className="exd-catalogue-head">
-                  <div>
-                    <span className="exd-kicker">Compatible Cores</span>
-                    <h3 className="exd-catalogue-title">
-                      <span className="exd-heading-phrase">対応コア・</span>
-                      <span className="exd-heading-phrase">派生アーキテクチャ総覧</span>
-                      <span className="exd-heading-phrase">（全 8 系統）</span>
-                    </h3>
-                  </div>
-                  <span className="exd-catalogue-sub">
-                    EX-SD11 Universal Dual-Bridge Specification
-                  </span>
+            <div className="exd-catalogue-wrap">
+              <div className="exd-catalogue-head">
+                <div>
+                  <span className="exd-kicker">Compatible Cores</span>
+                  <h3 className="exd-catalogue-title">
+                    <span className="exd-heading-phrase">対応コア・</span>
+                    <span className="exd-heading-phrase">派生アーキテクチャ総覧</span>
+                    <span className="exd-heading-phrase">（全 8 系統）</span>
+                  </h3>
                 </div>
+                <span className="exd-catalogue-sub">
+                  EX-SD11 Universal Dual-Bridge Specification
+                </span>
+              </div>
 
-                <div className="exd-core-index">
-                  {EX_SAGA_COMPATIBLE_CORES.map((core) => (
-                    <article key={core.id} className="exd-core-row">
-                      <div className="exd-core-num">{core.numeral}</div>
-                      <div className="exd-core-main">
-                        <div className="exd-core-heading">
-                          <h4>{core.coreName}</h4>
-                          <span className="exd-core-en">{core.enName}</span>
-                        </div>
-                        <p className="exd-core-desc">{core.summary}</p>
+              <div className="exd-core-index">
+                {EX_SAGA_COMPATIBLE_CORES.map((core) => (
+                  <article key={core.id} className="exd-core-row">
+                    <div className="exd-core-num">{core.numeral}</div>
+                    <div className="exd-core-main">
+                      <div className="exd-core-heading">
+                        <h4>{core.coreName}</h4>
+                        <span className="exd-core-en">{core.enName}</span>
                       </div>
-                      <dl className="exd-core-specs">
-                        <div>
-                          <dt>Form / Operator</dt>
-                          <dd>
-                            {core.riderForm}（{core.user}）
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Compute &amp; Unit</dt>
-                          <dd>
-                            {core.computeSpec} · {core.osAndUnit}
-                          </dd>
-                        </div>
-                      </dl>
-                      <div className="exd-core-action">
-                        <GuardedLink
-                          to={core.href}
-                          assets={[]}
-                          className="exd-row-link"
-                        >
-                          <span>{core.linkLabel}</span>
-                          <span aria-hidden="true">↗</span>
-                        </GuardedLink>
+                      <p className="exd-core-desc">{core.summary}</p>
+                    </div>
+                    <dl className="exd-core-specs">
+                      <div>
+                        <dt>Form / Operator</dt>
+                        <dd>
+                          {core.riderForm}（{core.user}）
+                        </dd>
                       </div>
-                    </article>
-                  ))}
-                </div>
+                      <div>
+                        <dt>Compute &amp; Unit</dt>
+                        <dd>
+                          {core.computeSpec} · {core.osAndUnit}
+                        </dd>
+                      </div>
+                    </dl>
+                    <div className="exd-core-action">
+                      <GuardedLink
+                        to={core.href}
+                        assets={[]}
+                        className="exd-row-link"
+                      >
+                        <span>{core.linkLabel}</span>
+                        <span aria-hidden="true">↗</span>
+                      </GuardedLink>
+                    </div>
+                  </article>
+                ))}
               </div>
             </div>
           </section>
@@ -1033,10 +1032,11 @@ export function ExSagaDriverPage() {
              ================================================================ */}
           <section
             id="system-card"
-            className="exd-section"
+            className="exd-section exd-paper"
+            data-ground="paper"
             aria-labelledby={`${baseId}-syscard-heading`}
           >
-            <div className="exd-narrow">
+            <div className="exd-spread">
               <span className="exd-kicker">
                 {EX_SAGA_SYSTEM_CARD.classification} · {EX_SAGA_SYSTEM_CARD.docId}
               </span>
@@ -1044,225 +1044,221 @@ export function ExSagaDriverPage() {
                 <HeadingPhrases phrases={EX_SAGA_SYSTEM_CARD.title} />
               </h2>
               <p className="exd-section-lead">{EX_SAGA_SYSTEM_CARD.subtitle}</p>
+            </div>
 
-              <div className="exd-leakage-card" aria-label="対象外余波漏出率の比較">
-                <span className="exd-leakage-kicker">
-                  {EX_SAGA_SYSTEM_CARD.containmentHighlight.metricLabel}
+            <div className="exd-leakage-card" aria-label="対象外余波漏出率の比較">
+              <span className="exd-leakage-kicker">
+                {EX_SAGA_SYSTEM_CARD.containmentHighlight.metricLabel}
+              </span>
+              <div className="exd-leakage-rows">
+                <div className="exd-leakage-row">
+                  <div className="exd-leakage-head">
+                    <span>
+                      {EX_SAGA_SYSTEM_CARD.containmentHighlight.legacyLabel}
+                    </span>
+                    <strong>
+                      {EX_SAGA_SYSTEM_CARD.containmentHighlight.legacyValue}
+                    </strong>
+                  </div>
+                  <div className="exd-leakage-track" aria-hidden="true">
+                    <div className="exd-leakage-bar is-legacy" />
+                  </div>
+                </div>
+
+                <div className="exd-leakage-row is-flagship">
+                  <div className="exd-leakage-head">
+                    <span>
+                      {EX_SAGA_SYSTEM_CARD.containmentHighlight.flagshipLabel}
+                    </span>
+                    <strong>
+                      {EX_SAGA_SYSTEM_CARD.containmentHighlight.flagshipValue}
+                    </strong>
+                  </div>
+                  <div className="exd-leakage-track" aria-hidden="true">
+                    <div className="exd-leakage-bar is-zero" />
+                  </div>
+                </div>
+              </div>
+              <p className="exd-leakage-caption">
+                {EX_SAGA_SYSTEM_CARD.containmentHighlight.caption}
+              </p>
+            </div>
+
+            <div className="exd-table-block">
+              <div className="exd-table-caption-row">
+                <h3 className="exd-table-title">
+                  <span className="exd-heading-phrase">Table 1 —</span>{" "}
+                  <span className="exd-heading-phrase">Preparedness &amp; Containment Safeguards</span>
+                </h3>
+                <span className="exd-table-meta">
+                  Dead&apos;s Laboratory · Fable &amp; Haiku Audit
                 </span>
-                <div className="exd-leakage-rows">
-                  <div className="exd-leakage-row">
-                    <div className="exd-leakage-head">
-                      <span>
-                        {EX_SAGA_SYSTEM_CARD.containmentHighlight.legacyLabel}
-                      </span>
-                      <strong>
-                        {EX_SAGA_SYSTEM_CARD.containmentHighlight.legacyValue}
-                      </strong>
-                    </div>
-                    <div className="exd-leakage-track" aria-hidden="true">
-                      <div className="exd-leakage-bar is-legacy" />
-                    </div>
-                  </div>
-
-                  <div className="exd-leakage-row is-flagship">
-                    <div className="exd-leakage-head">
-                      <span>
-                        {EX_SAGA_SYSTEM_CARD.containmentHighlight.flagshipLabel}
-                      </span>
-                      <strong>
-                        {EX_SAGA_SYSTEM_CARD.containmentHighlight.flagshipValue}
-                      </strong>
-                    </div>
-                    <div className="exd-leakage-track" aria-hidden="true">
-                      <div className="exd-leakage-bar is-zero" />
-                    </div>
-                  </div>
-                </div>
-                <p className="exd-leakage-caption">
-                  {EX_SAGA_SYSTEM_CARD.containmentHighlight.caption}
-                </p>
+              </div>
+              <div className="exd-table-scroll">
+                <table role="table" className="exd-table exd-table-safeguards">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th role="columnheader" scope="col">評価領域</th>
+                      <th role="columnheader" scope="col">旧第3世代実測</th>
+                      <th role="columnheader" scope="col" className="is-highlight">
+                        EX-SD11 実測
+                      </th>
+                      <th role="columnheader" scope="col">緩和後リスク</th>
+                      <th role="columnheader" scope="col">ハードウェア・OS安全機構</th>
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup">
+                    {EX_SAGA_SYSTEM_CARD.preparednessRows.map((row) => (
+                      <tr key={row.domain} role="row">
+                        <th role="rowheader" scope="row">
+                          <span className="exd-th-main">{row.domain}</span>
+                          <span className="exd-th-sub">{row.threatVector}</span>
+                        </th>
+                        <td role="cell">{row.gen3Baseline}</td>
+                        <td role="cell" className="is-highlight">{row.exSd11Verified}</td>
+                        <td role="cell">{row.postMitigation}</td>
+                        <td role="cell" className="is-prose">{row.safeguard}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
 
-            <div className="exd-wide">
-              <div className="exd-table-block">
-                <div className="exd-table-caption-row">
-                  <h3 className="exd-table-title">
-                    <span className="exd-heading-phrase">Table 1 —</span>{" "}
-                    <span className="exd-heading-phrase">Preparedness &amp; Containment Safeguards</span>
-                  </h3>
-                  <span className="exd-table-meta">
-                    Dead&apos;s Laboratory · Fable &amp; Haiku Audit
-                  </span>
-                </div>
-                <div className="exd-table-scroll">
-                  <table className="exd-table exd-table-safeguards">
-                    <thead>
-                      <tr>
-                        <th scope="col">評価領域</th>
-                        <th scope="col">旧第3世代実測</th>
-                        <th scope="col" className="is-highlight">
-                          EX-SD11 実測
-                        </th>
-                        <th scope="col">緩和後リスク</th>
-                        <th scope="col">ハードウェア・OS安全機構</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {EX_SAGA_SYSTEM_CARD.preparednessRows.map((row) => (
-                        <tr key={row.domain}>
-                          <th scope="row">
-                            <span className="exd-th-main">{row.domain}</span>
-                            <span className="exd-th-sub">{row.threatVector}</span>
-                          </th>
-                          <td>{row.gen3Baseline}</td>
-                          <td className="is-highlight">{row.exSd11Verified}</td>
-                          <td>{row.postMitigation}</td>
-                          <td className="is-prose">{row.safeguard}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+            <div className="exd-table-block">
+              <div className="exd-table-caption-row">
+                <h3 className="exd-table-title">
+                  <span className="exd-heading-phrase">Table 2 —</span>{" "}
+                  <span className="exd-heading-phrase">Generational Quantitative Summary</span>
+                </h3>
+                <span className="exd-table-meta">
+                  All figures verified under SA-GA OS 5.5
+                </span>
               </div>
-
-              <div className="exd-table-block">
-                <div className="exd-table-caption-row">
-                  <h3 className="exd-table-title">
-                    <span className="exd-heading-phrase">Table 2 —</span>{" "}
-                    <span className="exd-heading-phrase">Generational Quantitative Summary</span>
-                  </h3>
-                  <span className="exd-table-meta">
-                    All figures verified under SA-GA OS 5.5
-                  </span>
-                </div>
-                <div className="exd-table-scroll">
-                  <table className="exd-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Evaluation Suite</th>
-                        <th scope="col">Unit</th>
-                        <th scope="col">3rd-Gen</th>
-                        <th scope="col">EX-SD11 Base</th>
-                        <th scope="col">EX-SD11 Dual Ex</th>
-                        <th scope="col" className="is-highlight">
-                          EX-SD11 Rexonance
+              <div className="exd-table-scroll">
+                <table role="table" className="exd-table exd-table-summary">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th role="columnheader" scope="col">Evaluation Suite</th>
+                      <th role="columnheader" scope="col">Unit</th>
+                      <th role="columnheader" scope="col">3rd-Gen</th>
+                      <th role="columnheader" scope="col">EX-SD11 Base</th>
+                      <th role="columnheader" scope="col">EX-SD11 Dual Ex</th>
+                      <th role="columnheader" scope="col" className="is-highlight">
+                        EX-SD11 Rexonance
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup">
+                    {EX_SAGA_SYSTEM_CARD.appendixRows.map((row) => (
+                      <tr key={row.evaluation} role="row">
+                        <th role="rowheader" scope="row">
+                          {row.evaluation}
+                          <span className="exd-th-sub">
+                            {row.evaluationGloss}
+                          </span>
                         </th>
+                        <td role="cell">{row.metricUnit}</td>
+                        <td role="cell">{row.gen3}</td>
+                        <td role="cell">{row.sd11Base}</td>
+                        <td role="cell">{row.sd11DualEx}</td>
+                        <td role="cell" className="is-highlight">{row.sd11Rexonance}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {EX_SAGA_SYSTEM_CARD.appendixRows.map((row) => (
-                        <tr key={row.evaluation}>
-                          <th scope="row">
-                            {row.evaluation}
-                            <span className="exd-th-sub">
-                              {row.evaluationGloss}
-                            </span>
-                          </th>
-                          <td>{row.metricUnit}</td>
-                          <td>{row.gen3}</td>
-                          <td>{row.sd11Base}</td>
-                          <td>{row.sd11DualEx}</td>
-                          <td className="is-highlight">{row.sd11Rexonance}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
 
-            <div className="exd-narrow">
-              <div className="exd-governance-grid">
-                <div>
-                  <span className="exd-kicker">Red-Teaming Audits</span>
-                  <h3 className="exd-h3">極限境界監査記録</h3>
-                  <div className="exd-ledger-list">
-                    {EX_SAGA_SYSTEM_CARD.redTeamCases.map((item) => (
-                      <article key={item.code} className="exd-ledger-item">
-                        <div className="exd-ledger-head">
-                          <span>{item.code}</span>
-                          <span>{item.badge}</span>
-                        </div>
-                        <h4>{item.title}</h4>
-                        <p className="exd-muted-copy">条件：{item.condition}</p>
-                        <p>{item.result}</p>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="exd-kicker">Physical Governance</span>
-                  <h3 className="exd-h3">
-                    <span className="exd-heading-phrase">リベレーター</span>
-                    <span className="exd-heading-phrase">三段階物理決裁規約</span>
-                  </h3>
-                  <ol className="exd-ledger-list is-ordered">
-                    {EX_SAGA_SYSTEM_CARD.liberatorSteps.map((step) => (
-                      <li key={step.stepCode} className="exd-ledger-item">
-                        <div className="exd-ledger-head">
-                          <span>{step.stepCode}</span>
-                        </div>
-                        <h4>{step.title}</h4>
-                        <p className="exd-muted-copy">入力：{step.input}</p>
-                        <p>{step.guarantee}</p>
-                      </li>
-                    ))}
-                  </ol>
+            <div className="exd-governance-grid">
+              <div>
+                <span className="exd-kicker">Red-Teaming Audits</span>
+                <h3 className="exd-h3">極限境界監査記録</h3>
+                <div className="exd-ledger-list">
+                  {EX_SAGA_SYSTEM_CARD.redTeamCases.map((item) => (
+                    <article key={item.code} className="exd-ledger-item">
+                      <div className="exd-ledger-head">
+                        <span>{item.code}</span>
+                        <span>{item.badge}</span>
+                      </div>
+                      <h4>{item.title}</h4>
+                      <p className="exd-muted-copy">条件：{item.condition}</p>
+                      <p>{item.result}</p>
+                    </article>
+                  ))}
                 </div>
               </div>
 
-              <div className="exd-footnotes">
-                <span className="exd-kicker">Known Limitations &amp; Monitorability</span>
-                <ol>
-                  {EX_SAGA_SYSTEM_CARD.limitations.map((line, idx) => (
-                    <li key={idx}>{line}</li>
+              <div>
+                <span className="exd-kicker">Physical Governance</span>
+                <h3 className="exd-h3">
+                  <span className="exd-heading-phrase">リベレーター</span>
+                  <span className="exd-heading-phrase">三段階物理決裁規約</span>
+                </h3>
+                <ol className="exd-ledger-list is-ordered">
+                  {EX_SAGA_SYSTEM_CARD.liberatorSteps.map((step) => (
+                    <li key={step.stepCode} className="exd-ledger-item">
+                      <div className="exd-ledger-head">
+                        <span>{step.stepCode}</span>
+                      </div>
+                      <h4>{step.title}</h4>
+                      <p className="exd-muted-copy">入力：{step.input}</p>
+                      <p>{step.guarantee}</p>
+                    </li>
                   ))}
                 </ol>
               </div>
             </div>
 
-            <div className="exd-wide">
-              <footer className="exd-footer">
-                <div className="exd-footer-brand">
-                  <span>EX-SD11 Monograph · Dead&apos;s Laboratory / REALMS Archive</span>
-                </div>
-                <div className="exd-footer-links">
-                  <GuardedLink to="/riders/saga" assets={[]}>
-                    サーガ／月城悠真
-                  </GuardedLink>
-                  <GuardedLink to="/riders/realm" assets={[]}>
-                    レルム／ベル・アレイン
-                  </GuardedLink>
-                  <GuardedLink to="/riders/lore" assets={[]}>
-                    ローア資料
-                  </GuardedLink>
-                  <GuardedLink to="/characters/dante" assets={[]}>
-                    ダンテ／ヴァルグ
-                  </GuardedLink>
-                  <GuardedLink to="/world/ep/05" assets={[]}>
-                    EP.05「来訪」
-                  </GuardedLink>
-                  <GuardedLink to="/world/ep/06" assets={[]}>
-                    EP.06「REXONANCE」
-                  </GuardedLink>
-                  <GuardedLink to="/transformation-lab" assets={[]}>
-                    変身・フォーム研究室
-                  </GuardedLink>
-                  <GuardedLink to="/form-archive" assets={[]}>
-                    フォームアーカイブ
-                  </GuardedLink>
-                  <GuardedLink to="/rexonance-saga" assets={[]}>
-                    レクソナンスサーガ特設
-                  </GuardedLink>
-                  <GuardedLink to="/world" hash="top" assets={[]}>
-                    Deception World 本編へ ←
-                  </GuardedLink>
-                </div>
-              </footer>
+            <div className="exd-footnotes">
+              <span className="exd-kicker">Known Limitations &amp; Monitorability</span>
+              <ol>
+                {EX_SAGA_SYSTEM_CARD.limitations.map((line, idx) => (
+                  <li key={idx}>{line}</li>
+                ))}
+              </ol>
             </div>
           </section>
+
+          {/* The way on, in the plate's own blue: the next record first. */}
+          <footer className="exd-footer">
+            <GuardedLink to="/rexonance-saga" assets={[]} className="exd-next">
+              レクソナンスサーガ特設
+              <UiVectorIcon kind="arrow-right" className="exd-next-arrow" />
+            </GuardedLink>
+            <div className="exd-footer-links">
+              <GuardedLink to="/riders/saga" assets={[]}>
+                サーガ／月城悠真
+              </GuardedLink>
+              <GuardedLink to="/riders/realm" assets={[]}>
+                レルム／ベル・アレイン
+              </GuardedLink>
+              <GuardedLink to="/riders/lore" assets={[]}>
+                ローア資料
+              </GuardedLink>
+              <GuardedLink to="/characters/dante" assets={[]}>
+                ダンテ／ヴァルグ
+              </GuardedLink>
+              <GuardedLink to="/world/ep/05" assets={[]}>
+                EP.05「来訪」
+              </GuardedLink>
+              <GuardedLink to="/world/ep/06" assets={[]}>
+                EP.06「REXONANCE」
+              </GuardedLink>
+              <GuardedLink to="/transformation-lab" assets={[]}>
+                変身・フォーム研究室
+              </GuardedLink>
+              <GuardedLink to="/form-archive" assets={[]}>
+                フォームアーカイブ
+              </GuardedLink>
+              <GuardedLink to="/world" hash="top" assets={[]}>
+                Deception World 本編へ ←
+              </GuardedLink>
+            </div>
+            <div className="exd-footer-brand">
+              <span>EX-SD11 Monograph · Dead&apos;s Laboratory / REALMS Archive</span>
+            </div>
+          </footer>
         </main>
       </div>
     </>
