@@ -300,9 +300,13 @@ img[data-build][data-building] {
   }
 }
 
-/* An upright tablet: the headline ends short of Ciel's button (84px from the
-   edge, 8px of air). */
+/* An upright tablet: the controls bar is 66px high, and the headline ends short
+   of Ciel's button (84px from the edge, 8px of air). */
 @media (orientation: portrait) and (min-width: 560px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage.world-poster-stage {
+    --wall-controls: 66px;
+  }
+
   .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-copy h1 {
     font-size: calc(min(88px, (100vw - 92px - var(--wall-gutter)) / 9.1) * var(--wall-text));
   }
@@ -324,6 +328,9 @@ img[data-build][data-building] {
     right: 0;
     width: 62%;
     height: var(--wall-stage);
+    /* A wide print runs in under the headline: it fades there into the ground.
+       An upright one begins further right. */
+    mask-image: linear-gradient(90deg, transparent 7.68%, rgb(0 0 0 / 28%) 20.48%, #000 32%);
   }
 
   /* The box is as wide as the print it draws. */
@@ -332,17 +339,6 @@ img[data-build][data-building] {
     width: auto;
     max-width: 100%;
     object-position: 100% 0;
-  }
-
-  /* A wide print runs in under the headline: it fades there. An upright one
-     begins further right. */
-  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage__aperture::after {
-    content: "";
-    position: absolute;
-    z-index: 2;
-    inset: 0 68% 0 0;
-    pointer-events: none;
-    background: linear-gradient(90deg, #0d101d 24%, rgb(13 16 29 / 72%) 64%, transparent);
   }
 
   .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-front {
@@ -405,7 +401,13 @@ img[data-build][data-building] {
    phone on its side they stand under it. */
 @media (orientation: landscape) and (min-width: 560px) and (min-height: 561px) {
   .mirage-edition:is(*, #w#w#w#w#w#w) > #top .artwork-stage__controls {
-    width: min(520px, 100vw - var(--wall-stage) * 0.8 - var(--wall-gutter) - 8px);
+    width: min(520px, 100% - min(62%, var(--wall-stage) * 0.8) - var(--wall-gutter) - 8px);
+  }
+
+  /* A square print is as wide as the room beside them or as high as the room
+     over them, whichever is more. */
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-image[width="1254"][height="1254"] {
+    max-width: min(100%, max(var(--wall-stage) - 84px, 100vw - var(--wall-gutter) - 528px));
   }
 }
 
