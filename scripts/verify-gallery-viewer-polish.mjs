@@ -263,14 +263,14 @@ for (const engine of ["chromium", "webkit"]) {
         let gate;
         // 2026-11-28: the viewer now requests display-size candidates from the work's
         // srcSet / fullSrcSet as well as work.medium and work.full (2026-11-07, d5bc48b2),
-        // so every size of this work fails, not only the two named paths. The grid has
-        // already loaded its thumbnails by then, so the route is installed after it.
+        // Fail every size from the first request. At 834px WebKit can reuse the
+        // grid's 480w image in the viewer without a second network request.
         const ladder = new Set(
           [work.full, work.medium, work.srcSet, work.fullSrcSet]
             .flatMap((entry) => entry.split(","))
             .map((entry) => entry.trim().split(" ")[0]),
         );
-        await recoveryPage.goto(`${base}/gallery`, { waitUntil: "networkidle" });
+        let blocked = 0;
         await recoveryPage.route("**/gallery/**", async (route) => {
           const url = new URL(route.request().url());
           if (!ladder.has(url.pathname)) return route.continue();
@@ -284,8 +284,10 @@ for (const engine of ["chromium", "webkit"]) {
             (await recoveryPage.locator(`.gallery-image-preview[src="${work.medium}"]`).count())
           )
             return route.continue();
+          blocked++;
           return route.abort();
         });
+        await recoveryPage.goto(`${base}/gallery`, { waitUntil: "networkidle" });
         await recoveryPage
           .locator(`[data-gallery-artwork="${work.id}"] .gallery-work-open`)
           .click();
@@ -294,6 +296,7 @@ for (const engine of ["chromium", "webkit"]) {
           exact: true,
         });
         await retry.waitFor();
+        assert.ok(blocked > 0, "the recovery fixture must actually interrupt delivery");
         if (!fallback) {
           // A second failure must return focus to the newly rendered retry control.
           gate = new Promise((resolve) => {

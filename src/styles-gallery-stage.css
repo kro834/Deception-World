@@ -2,3 +2,310 @@
 @import "./styles-gallery-artwork-stage.css";
 @import "./styles-command-gallery.css";
 @import "./styles-gallery-wall.css";
+
+/* Visual Collection. Keep the responsive original and the wall's measured
+   rows. The preview controls and caption belong to the same print. */
+html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:not(#p2#p2#p2#p2) {
+  --paper: #f0efea;
+  --ground: #141313;
+  --well: #191717;
+  --control: #292727;
+  --rule: #393737;
+  --muted: #bbb;
+  --type: "Roboto", "Noto Sans JP", -apple-system, BlinkMacSystemFont, sans-serif;
+  --gallery-wall-focus: var(--paper);
+  --gallery-wall-line: var(--rule);
+  --gallery-brass: var(--paper);
+  --gallery-gold: var(--paper);
+  --gallery-ivory: var(--paper);
+  --gallery-command-metal: var(--control);
+  --gallery-wall-width: calc(100% - 32px);
+  background: var(--ground);
+  color: var(--paper);
+  font-family: var(--type);
+
+  & .gallery-topbar {
+    --world-atmosphere-base: var(--ground);
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+    background: var(--ground) !important;
+    border-bottom: 1px solid #282626;
+    box-shadow: none;
+  }
+  & .gallery-brand {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    color: var(--paper);
+    font: 700 20px/1 var(--type);
+    letter-spacing: -.035em;
+  }
+  & .gallery-brand::before,
+  & .gallery-screening-nav a::before,
+  & .gallery-screening-heading::after { content: none; }
+  & .gallery-brand span {
+    color: var(--muted);
+    font: 400 11px/1.2 var(--type);
+    letter-spacing: .04em;
+    border-left: 1px solid var(--rule);
+    padding-left: 12px;
+  }
+  & .gallery-artwork-intro { padding-block: 20px 16px; }
+  & .gallery-screening-heading { margin-bottom: 25px; }
+  & .gallery-screening-heading h1,
+  & .gallery-screening-heading h1 span {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--paper);
+    font: 700 38px/1.12 var(--type);
+    letter-spacing: -1px;
+    text-shadow: none;
+  }
+  & .gallery-intro-description {
+    margin-top: 6px;
+    color: var(--muted);
+    font: 400 13px/1.45 var(--type);
+    letter-spacing: 0;
+  }
+  & .gallery-screening-nav { gap: 10px; }
+  & :is(.gallery-topbar-actions > .gallery-refresh, .gallery-topbar-actions > a,
+        .gallery-screening-nav > a, .gallery-feature-save, .gallery-feature-reset,
+        .exhibition-room-entry, .gallery-print-arrows button, .gallery-collection-meta > a,
+        .gallery-discovery-controls button, .gallery-filters button, .gallery-order select,
+        .gallery-shuffle-start, .gallery-display-choice, .gallery-search input,
+        .gallery-account .gallery-personal-add, .gallery-footer > a) {
+    min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: 0 !important;
+    background: var(--control);
+    color: var(--paper);
+    box-shadow: none;
+    font: 500 13px/1.35 var(--type);
+    letter-spacing: .01em;
+    text-shadow: none;
+  }
+  & :is(.gallery-enter, .gallery-screening-nav a, .gallery-collection-meta a) span {
+    color: inherit;
+  }
+  & .gallery-artwork-intro .artwork-stage {
+    --print-span: 53%;
+    --gallery-wall-height: min(76svh, 820px);
+    justify-items: center;
+    grid-template-rows: auto auto auto;
+    gap: 10px;
+  }
+  & .artwork-stage__visual { display: contents; }
+  & .artwork-stage__visual > :is(.artwork-stage__halo, .artwork-stage__plane, .artwork-stage__frame-bevel) {
+    display: none;
+  }
+  & .artwork-stage .artwork-stage__aperture {
+    grid-row: 1;
+    width: min(var(--print-span), calc(var(--gallery-wall-height) * var(--gallery-feature-ratio)));
+    background: var(--well);
+    border: 0;
+    border-radius: 0 !important;
+    box-shadow: none;
+  }
+  & .artwork-stage__aperture::before { content: none; }
+  & .gallery-print-corners {
+    position: absolute;
+    inset: 14px;
+    pointer-events: none;
+    z-index: 2;
+    --stroke: linear-gradient(var(--paper) 0 0);
+    background:
+      var(--stroke) left top, var(--stroke) left top,
+      var(--stroke) right top, var(--stroke) right top,
+      var(--stroke) left bottom, var(--stroke) left bottom,
+      var(--stroke) right bottom, var(--stroke) right bottom;
+    background-size: 16px 1px, 1px 16px;
+    background-repeat: no-repeat;
+  }
+  & .gallery-feature-open .gallery-feature-zoom {
+    inset: 18px 18px auto auto;
+    background: rgb(20 19 19 / 78%);
+    color: var(--paper);
+  }
+  & .artwork-stage[data-format] .artwork-stage__information {
+    grid-row: 2;
+    width: var(--print-span);
+    min-width: 0;
+  }
+  & .gallery-artwork-intro .gallery-feature {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    margin: 0;
+    border: 0;
+  }
+  & .gallery-artwork-intro .gallery-feature > figcaption {
+    flex: 1 1 94px;
+    min-width: 0;
+    gap: 8px;
+    color: var(--paper);
+    font: 400 13px/1.5 var(--type);
+  }
+  & .gallery-artwork-intro .gallery-ring-number {
+    color: var(--paper);
+    font: 500 14px/1.4 var(--type);
+    letter-spacing: .04em;
+  }
+  & .gallery-feature-settings { padding: 0; gap: 6px; align-items: center; }
+  & .gallery-feature-personal p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  & .gallery-print-arrows { display: flex; gap: 6px; }
+  & .gallery-print-arrows button { display: grid; place-items: center; width: 44px; padding: 0; }
+  & .gallery-stage-feedback:empty { display: none; }
+  & .artwork-stage__controls {
+    grid-row: 3;
+    width: auto;
+    max-width: 100%;
+    justify-self: center;
+  }
+  & .gallery-stage-candidates {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  & .gallery-stage-candidates > button {
+    width: 46px;
+    height: 60px;
+    flex: none;
+    border-radius: 0 !important;
+    aspect-ratio: auto;
+    background: var(--well);
+  }
+  & .gallery-stage-candidates > button > span { display: none; }
+  & .gallery-collection-heading {
+    border-block: 1px solid var(--rule);
+    padding-block: 12px;
+    box-shadow: none;
+    margin-bottom: 16px;
+  }
+  & .gallery-collection-heading h2, & .gallery-community-disclosure > summary h3 {
+    color: var(--paper);
+    font: 500 20px/1.35 var(--type);
+    letter-spacing: -.025em;
+  }
+  & .gallery-collection-heading h2 {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+  & .gallery-count, & .gallery-account, & .discussion-page {
+    background: var(--ground);
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+  }
+  & .gallery-account { padding-inline: 0; }
+  & .gallery-account, & .discussion-page {
+    --disc-gold: var(--paper);
+    --disc-line-gold: var(--rule);
+    --disc-surface: var(--well);
+    border-top: 1px solid var(--rule);
+  }
+  & .gallery-topbar-actions { gap: 10px; }
+  & .gallery-refresh-status:empty { display: none; }
+  & .gallery-work-hint > svg, & .discussion-trigger--gallery-card, & .gallery-favorite-toggle {
+    color: var(--paper);
+  }
+  & .gallery-count, & .gallery-order > span, & .gallery-search > label,
+  & .gallery-shuffle-entry p, & .gallery-display-field > legend {
+    color: var(--muted);
+    font: 400 13px/1.45 var(--type);
+  }
+  & .gallery-browse-panel { padding: 0 0 20px; gap: 14px; }
+  & .gallery-filters {
+    gap: 7px;
+    background: var(--ground);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & .gallery-selection-marker {
+    border: 1px solid var(--paper);
+    background: none;
+    border-radius: 0 !important;
+    box-shadow: none;
+  }
+  & .gallery-filters button > span, & .gallery-favorites-filter > span {
+    color: inherit;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  & .gallery-filters button[aria-pressed="true"],
+  & .gallery-feature-save[aria-pressed="true"] {
+    background: #383535;
+    border-color: var(--paper);
+    color: #fff;
+  }
+  & .gallery-favorites-filter[aria-pressed="true"] { background: #ff0035; color: white; }
+  & .gallery-work-open .gallery-work-frame {
+    background: var(--well);
+    border-radius: 0 !important;
+    box-shadow: none;
+  }
+  & .gallery-work-number, & .gallery-work > figcaption > h3 {
+    color: var(--paper);
+    font-family: var(--type);
+    font-weight: 500;
+  }
+  & .gallery-favorite-toggle[aria-pressed="true"] { color: #ff0035; }
+  & .gallery-account .gallery-community-disclosure {
+    padding: 16px;
+    background: #272525;
+    border: 0;
+    box-shadow: none;
+  }
+  & .gallery-footer {
+    width: 100%;
+    flex-wrap: wrap;
+    padding: 30px 16px;
+    background: black;
+  }
+  & .gallery-footer > p {
+    font: 700 clamp(22px, 7vw, 110px)/1.1 var(--type);
+    letter-spacing: -.045em;
+    color: var(--paper);
+  }
+  & .gallery-footer > p > span { display: block; color: #999; }
+  @media (hover: hover) {
+    & :is(.gallery-screening-nav a, .gallery-feature-settings button,
+          .gallery-print-arrows button, .gallery-filters button, .gallery-refresh):hover {
+      background: #383535;
+      color: #fff;
+    }
+  }
+  @media (max-width: 1100px) {
+    & .gallery-artwork-intro .artwork-stage { --print-span: 78%; }
+  }
+  @media (max-width: 700px) {
+    --gallery-wall-width: calc(100% - 20px);
+    & .gallery-brand { font-size: clamp(13px, 3.9vw, 20px); }
+    & .gallery-brand span { display: none; }
+    & .gallery-screening-heading h1, & .gallery-screening-heading h1 span {
+      font-size: clamp(26px, 8vw, 30px);
+      line-height: 34px;
+    }
+    & .gallery-screening-heading { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px; }
+    & .gallery-artwork-intro .artwork-stage { --print-span: 100%; }
+    & .gallery-stage-candidates { gap: 7px; }
+    & .gallery-stage-candidates > button { width: 44px; height: 52px; }
+    & .gallery-feature-settings { flex-wrap: wrap; justify-content: center; }
+    & .gallery-feature-settings :is(button, a) { padding-inline: 8px; font-size: 12px; }
+    & .gallery-search input { font-size: 16px; }
+  }
+  @media (forced-colors: active) {
+    & :is(button, a, select, input) { border-color: ButtonText; }
+    & [aria-pressed="true"] { outline: 2px solid Highlight; }
+  }
+}
