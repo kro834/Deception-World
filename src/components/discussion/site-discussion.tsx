@@ -48,10 +48,50 @@ const titleOf = (image: HTMLImageElement) =>
     .replace(/\s+/g, " ")
     .slice(0, 120);
 
+/** What a reader hears of a node: ornaments and hidden lines are left out. */
+function spokenText(node: Node): string {
+  if (node.nodeType === 3) return node.nodeValue ?? "";
+  if (node.nodeType !== 1 || (node as Element).matches("[aria-hidden='true'], [hidden]")) return "";
+  return Array.from(node.childNodes, spokenText).join("");
+}
+
+/** A heading set over several lines, read as one title. Latin lines and a
+    name's reading (<small>) keep a space from the line before (EP.01
+    HIDE-AND-SEEK); Japanese lines run on, as one name or one sentence does.
+    A line that only says the one before it again, or says it with something
+    added, is left out. Bare text over a <br> is one line. */
+function headingText(head: Element) {
+  const latin = /[!-~]/;
+  let title = "";
+  let last = "";
+  let bare = false;
+  for (const node of Array.from(head.childNodes)) {
+    const element = node.nodeType === 1;
+    const spoken = spokenText(node).replace(/\s+/g, " ");
+    const line = spoken.trim();
+    if (!line) {
+      // A written space stays; a <br>, a <wbr> and an ornament add nothing.
+      if (spoken && title) title += " ";
+      continue;
+    }
+    if (element && last && line.startsWith(last)) continue;
+    const runsOn = bare && !element;
+    const apart =
+      !runsOn &&
+      ((element && (node as Element).matches("small")) ||
+        latin.test(title.slice(-1)) ||
+        latin.test(line[0]));
+    title += (title && apart ? " " : "") + spoken;
+    last = runsOn ? last + line : line;
+    bare = !element;
+  }
+  return title.replace(/\s+/g, " ").trim();
+}
+
 function pageTitle() {
   const head = document.querySelector("main h1:not([aria-hidden='true'])");
   return (
-    head?.textContent?.trim().replace(/\s+/g, " ") ||
+    (head && headingText(head)) ||
     document.title.split(/\s*[|｜]\s*/)[0] ||
     "ページ"
   ).slice(0, 120);
