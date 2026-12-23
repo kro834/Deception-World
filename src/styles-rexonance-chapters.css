@@ -2332,6 +2332,11 @@
       gap: 40px;
     }
 
+    .rxc-processing section + section li {
+      font-size: clamp(18px, 5vw, 40px);
+      font-weight: 800;
+    }
+
     .rxc-engines strong {
       font-size: 17.4vw;
       font-weight: 800;
