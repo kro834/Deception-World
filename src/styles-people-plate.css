@@ -1013,7 +1013,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       > b {
         grid-area: 2 / 1;
         padding: 0;
-        font-size: clamp(28px, 11.4vw - 4.6px, 40px);
+        font-size: clamp(28px, 11.4vw - 5.2px, 40px);
         line-height: 1.2;
         letter-spacing: 0;
       }
