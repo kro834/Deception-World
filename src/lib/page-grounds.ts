@@ -50,7 +50,7 @@ const PAGES: Record<string, readonly [door: string, end: string]> = {
   "/illusionculum-saga": ["#1d1934", "#06070b"],
   "/meta-unitas-saga": ["#0c151d", "#071014"],
   "/rexonance-saga-s-quasar": ["#060a13", "#060a13"],
-  "/ex-saga-driver": ["#01152f", "#01101f"],
+  "/ex-saga-driver": ["#01152f", "#01152f"],
   "/gallery": ["#0b0b0c", "#0b0b0c"],
   "/gallery-tours": ["#0b0b0c", "#070b14"],
   "/exhibition": ["#0b0b0c", "#070b14"],
