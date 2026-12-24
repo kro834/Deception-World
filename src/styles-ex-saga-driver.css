@@ -1835,6 +1835,10 @@
 }
 
 @supports (word-break: auto-phrase) {
+  .exd-main :is(p, dd, li, th, td, figcaption, .exd-update-text, .exd-chart-label span) {
+    text-wrap: pretty;
+  }
+
   .exd-main
     :is(
       dd,
@@ -2003,6 +2007,11 @@
 
   .exd-table-summary tr {
     column-gap: 6px;
+  }
+
+  /* 0.01480 and its three neighbours stay four numbers. */
+  .exd-table-summary tbody td {
+    font-size: 13px;
   }
 }
 

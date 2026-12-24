@@ -452,6 +452,10 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   ".exd-hero-lede",
   ".exd-prose",
   ".exd-meta-ledger",
+  // Its chart's large figures with their names, and the wordmark.
+  ".exd-chart-val",
+  ".exd-chart-label",
+  ".exd-lockup-word",
   // /download's note, whose line ends the button rested on at 390.
   ".export-page > small",
 ].join(",");
