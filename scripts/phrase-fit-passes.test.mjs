@@ -226,3 +226,57 @@ test("fit shares each line's geometry only until the next pass, including vertic
     assert.equal(reads.inner, 2, "the second measurement sees the new available space");
   }
 });
+
+/** An element of a small tree; `shown` answers checkVisibility like the browser (skipped or display: none). */
+function box(parentElement, { hides = false, display = "block", width = 0 } = {}) {
+  const counts = parentElement?.counts ?? { asked: 0 };
+  const own = {
+    counts, parentElement, hides, display, isConnected: true, clientWidth: 80, offsetWidth: width, offsetHeight: 20, fitted: false,
+    get shown() { for (let up = parentElement; up; up = up.parentElement) if (up.hides) return false; return true; },
+    checkVisibility() { counts.asked += 1; return own.shown && display !== "contents"; },
+    contains(node) { for (let at = node; at; at = at.parentElement) if (at === own) return true; return false; },
+    setAttribute() { own.fitted = true; counts.writes = (counts.writes ?? 0) + 1; },
+    removeAttribute() { own.fitted = false; counts.writes = (counts.writes ?? 0) + 1; },
+  };
+  return own;
+}
+
+test("a skipped section is asked about once, and every other unit keeps its own answer", () => {
+  const page = box(null);
+  const section = box(page, { hides: true });
+  const inside = box(section);
+  const skipped = Array.from({ length: 200 }, () => box(inside, { width: 120 }));
+  const seen = [box(page, { width: 120 }), box(page, { width: 40 })];
+  const style = (el) => ({ display: el.display });
+  const result = measureOverflow([seen[0], ...skipped, seen[1]], style);
+  assert.deepEqual(result.fit, [seen[0]]);
+  assert.equal(result.pending.length, 200);
+  assert.ok(page.counts.asked < 10, `asked ${page.counts.asked} times`);
+  // Under a wrapper without a box of its own, one hidden unit does not hide its neighbour.
+  const wrapper = box(page, { display: "contents" });
+  const gone = box(box(wrapper, { hides: true }), { width: 120 });
+  const near = box(wrapper, { width: 120 });
+  assert.deepEqual(measureOverflow([gone, near], style).fit, [near]);
+});
+
+test("a check that finds no new box leaves the fitted units alone, and lets a removed page go", () => {
+  const page = fakeDocument();
+  const root = box(null);
+  const section = box(root, { hides: true });
+  const wide = box(root, { width: 120 });
+  const waiting = box(section, { width: 120 });
+  const all = [wide, waiting];
+  page.doc.querySelectorAll = (selector) => selector === "dw-u" ? all : all.filter((unit) => unit.fitted);
+  const stop = watchPhraseFit(page.doc);
+  page.flush();
+  assert.ok(wide.fitted && !waiting.fitted);
+  root.counts.writes = 0;
+  page.fire("transitionend");
+  page.flush();
+  assert.equal(root.counts.writes, 0, "nothing came into view: no attribute is touched");
+  section.hides = false;
+  page.fire("contentvisibilityautostatechange");
+  page.flush();
+  assert.ok(wide.fitted && waiting.fitted, "the section came into view: its unit is fitted");
+  stop();
+});
