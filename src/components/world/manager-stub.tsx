@@ -760,7 +760,7 @@ const CLOSE_UP: FormDoor = {
   src: "/manager-zeus.jpeg",
   srcSet:
     "/manager-zeus-thumb-480.webp 480w, /manager-zeus-thumb-960.webp 960w, /manager-zeus.jpeg 1424w",
-  sizes: "(max-width: 899px) 320px, min(1062px, calc(100vw - 360px))",
+  sizes: "(max-width: 560px) 320px, (max-width: 899px) 100vw, min(1062px, calc(100vw - 360px))",
   still: true,
 };
 
