@@ -278,7 +278,11 @@ const DECK_DESTINATIONS = [
     to: "/world-map",
     label: "世界関係図",
     prints: [
-      { ...posterImage("/poster-card-16.jpeg"), sizes: "(max-width: 759px) 55vw, 42vw" },
+      {
+        src: "/poster-card-16-768.webp",
+        srcSet: "/poster-card-16-768.webp 768w, /poster-card-16-delivery.webp 1672w",
+        sizes: "(max-width: 759px) 55vw, 42vw",
+      },
     ],
   },
   {

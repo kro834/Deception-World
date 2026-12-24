@@ -1027,6 +1027,7 @@ const paths: Record<string, DiscussionTarget> = {
   "/poster-card-14.jpeg": "image:asset-poster-card-14-0c7d589e7a8a60b0fafecbf14325f392",
   "/poster-card-15-delivery.webp": "image:gallery-g86",
   "/poster-card-15.jpeg": "image:gallery-g86",
+  "/poster-card-16-768.webp": "image:asset-poster-card-16-87515deea2480aa5ec88f5f5071b20a7",
   "/poster-card-16-delivery.webp": "image:asset-poster-card-16-87515deea2480aa5ec88f5f5071b20a7",
   "/poster-card-16.jpeg": "image:asset-poster-card-16-87515deea2480aa5ec88f5f5071b20a7",
   "/poster-card-17-delivery.webp": "image:asset-poster-card-17-5605ff40c5c48a72d94d1dd8c9294127",

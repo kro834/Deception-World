@@ -1078,6 +1078,20 @@ html:not([data-world-effects="economy"]) .command-deck-chapter-links a {
 .command-deck[data-scene="final"] {
   --deck-backdrop: url("/command-deck-backdrop-20261203/final.webp");
 }
+/* An upright phone shows only the middle of a plate. Its own file holds those
+   very pixels without the sides (scripts/build-still-phone-pictures.mjs): as
+   long as the box is narrower than 640:1000, cover and place are the same. */
+@media (max-width: 739px) and (max-aspect-ratio: 5 / 7) {
+  .command-deck[data-scene="world"] {
+    --deck-backdrop: url("/command-deck-backdrop-20261203/world-phone.webp");
+  }
+  .command-deck[data-scene="dream"] {
+    --deck-backdrop: url("/command-deck-backdrop-20261203/dream-phone.webp");
+  }
+  .command-deck[data-scene="final"] {
+    --deck-backdrop: url("/command-deck-backdrop-20261203/final-phone.webp");
+  }
+}
 .command-deck-backdrop::after {
   /* Depth grade: the copy side and the page below sink into ink. */
   content: "";

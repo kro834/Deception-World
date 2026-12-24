@@ -134,6 +134,13 @@ export function mountCommandDeckRenderer(
   let gpuExpired = false;
   let gpuTimer = 0;
   const canvases = new Set<HTMLCanvasElement>();
+  // WebKit keeps a removed canvas's pixels until the element is collected.
+  // Give them back at once: the 2D stage is replaced within a second.
+  const discard = (canvas: HTMLCanvasElement) => {
+    canvas.remove();
+    canvases.delete(canvas);
+    canvas.width = canvas.height = 0;
+  };
   const isStill = () => !!options.economy || !!media?.matches;
   const active = () => !disposed && !paused && intersecting && !doc.hidden;
   const makeCanvas = () => {
@@ -300,8 +307,7 @@ export function mountCommandDeckRenderer(
           }
         },
         dispose() {
-          canvas.remove();
-          canvases.delete(canvas);
+          discard(canvas);
         },
       },
       "2d",
@@ -377,8 +383,7 @@ export function mountCommandDeckRenderer(
       buffer?.destroy();
       device?.destroy();
       if (candidate) {
-        candidate.remove();
-        canvases.delete(candidate);
+        discard(candidate);
       }
       buffer = null;
       device = null;
@@ -503,8 +508,7 @@ export function mountCommandDeckRenderer(
       pendingCleanup = null;
       backend?.dispose();
       backend = null;
-      for (const canvas of canvases) canvas.remove();
-      canvases.clear();
+      for (const canvas of [...canvases]) discard(canvas);
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
       win.removeEventListener("resize", resize);
