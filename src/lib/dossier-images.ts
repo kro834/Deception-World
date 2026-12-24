@@ -127,8 +127,9 @@ for (const [source, full, width] of [
 export const RIDER_CIVILIAN_SIZES =
   "(max-width: 560px) min(240px, calc(100vw - 140px)), (min-width: 1600px) and (min-height: 540px) min(544px, calc(40vw - 156px)), (min-width: 1280px) and (min-height: 540px) 320px, (min-width: 1101px) and (min-height: 540px) calc(40vw - 156px), (min-width: 1100px) and (min-height: 540px) 213px, (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 213px, 360px";
 // The form in the ring and the same picture at the end of the file (the door
-// to 変身記録) are one file and one string. The door is the larger of the two:
-// as high as the window less its header.
+// to 変身記録) are one file and, from 900px, one string. The door is the larger
+// of the two: as high as the window less its header, and below 900px as wide as
+// the screen (src/components/world/file-end.tsx).
 export const RIDER_PORTRAIT_SIZES =
   "(max-width: 560px) min(213px, calc(100vw - 140px)), (min-width: 1100px) and (min-height: 540px) max(412px, calc(68vh - 52px)), (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 412px, 384px";
 
