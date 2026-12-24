@@ -3360,7 +3360,7 @@ html[data-family="special"]
   max-width: none;
   margin: 0 auto clamp(32px, 3.6vw, 52px);
   padding: 0;
-  border-image: none;
+  border-image-source: none; /* not the shorthand: the build turns "border-image: none" into nothing */
   background: none;
   box-shadow: none;
 }
@@ -4835,7 +4835,17 @@ html[data-family="special"]
   #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
     #p4c
   ):not(#ffv4)
-  :is(.ffs-p16-copy, .ffs-p16-generation-copy)
+  .ffs-p16-copy
+  > p
+  + p {
+  margin-top: 1.1em;
+}
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
+    #p4c
+  ):not(#ffv4)
+  .ffs-p16-generation-copy
   > p
   + p {
   margin-top: 1em;
@@ -5549,7 +5559,6 @@ html[data-family="special"]
     #p4c
   ):not(#ffv4)
   .ffs-p16-generation-copy {
-  max-width: none;
   margin: 14px 0 0;
 }
 
