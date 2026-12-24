@@ -3878,6 +3878,14 @@ html[data-family="library"] body
   }
 }
 
+/* On an upright tablet the eight stand close side by side: a taller orbit
+   keeps each name clear of the next rider's circle. */
+@media (min-width: 720px) and (max-width: 1099.98px) {
+  .library-page:not(#w#w#w#w#w#w) .ring-cast-orbit {
+    --ring-ry: 240px;
+  }
+}
+
 @media (min-width: 1100px),
   (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
   .library-page:not(#w#w#w#w#w#w) .ring-cast {

@@ -476,11 +476,10 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-hero h1 > br
   display: none;
 }
 
-/* Up to here the title needs two lines in its own face (367px of 90vw), but
-   the system face that stands in on a first visit is narrower and fitted one
-   from 380px: the page dropped by a line when the face arrived. The authored
-   break holds both to the same two lines. */
-@media (max-width: 407px) {
+/* The authored break, on every width the phone's title is set for: it takes
+   15vw and does not wrap by itself, so on one line it ran off the screen from
+   408 to 599px (the large iPhones among them). */
+@media (max-width: 599.98px) {
   html[data-family="special"] body .rxs-page.rxs-page.fst-page > .fst-hero h1 > br {
     display: initial;
   }

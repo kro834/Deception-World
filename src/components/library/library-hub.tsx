@@ -28,6 +28,11 @@ import { RecordArtFrame } from "./record-art";
 const byId = new Map(LIBRARY_ENTRIES.map((entry) => [entry.id, entry]));
 const SAVED_PREVIEW_LIMIT = 6;
 
+/** The address of a page whose index entry names no picture (the map, the
+ * laboratory): the frame takes the one its card shows. */
+const bareAddress = ({ path, hash }: { path: string; hash?: string }) =>
+  !hash && !pathArt(path).src ? path : undefined;
+
 function downloadExport(saved: LibrarySaved) {
   const data = buildLibraryExport(saved, readRecentSearches(), Date.now());
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -281,6 +286,8 @@ export function LibraryHub({
                 <RecordArtFrame
                   art={pathArt(resume.entry.path, resume.entry.hash)}
                   title={resume.entry.title}
+                  of={bareAddress(resume.entry)}
+                  shape="resume"
                   className="is-continue"
                 />
                 <div className="library-continue-caption">
@@ -337,6 +344,8 @@ export function LibraryHub({
                       <RecordArtFrame
                         art={pathArt(entry.path, entry.hash)}
                         title={entry.title}
+                        of={bareAddress(entry)}
+                        shape="row"
                         className="is-row"
                       />
                       <small>{LIBRARY_KINDS[entry.kind]}</small>
@@ -442,6 +451,8 @@ export function LibraryHub({
                             <RecordArtFrame
                               art={pathArt(entry.path, entry.hash)}
                               title={entry.title}
+                              of={bareAddress(entry)}
+                              shape="row"
                               className="is-row"
                             />
                             <small>{formatVisitClock(at, now)}</small>

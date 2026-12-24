@@ -920,6 +920,7 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
 
 html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .intro-art {
   width: auto;
+  max-width: none;
   margin: 0 calc(-1 * var(--cg));
 }
 
@@ -1397,7 +1398,9 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
     grid-template-columns: 200fr 250fr 320fr 490fr;
     gap: 16px;
     align-items: end;
-    max-width: 1308px;
+    /* As wide as its box; on a low window the last, largest poster (490 of
+       1260, two by three) still stands whole in it. */
+    max-width: max(1308px, calc((100svh - 90px) * 1.72 + 48px));
     margin: 0;
   }
 

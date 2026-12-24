@@ -5916,6 +5916,9 @@ html[data-family="special"]
   > #stages
   #ffs-stage-panel {
   display: grid;
+  /* The older sheet names two areas for a phone held sideways, which would
+     make a second column beside this one. */
+  grid-template-areas: none;
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
   width: auto;
@@ -8284,6 +8287,30 @@ html[data-family="special"]
     max-width: none;
   }
 }
+/* ---- a level tablet too narrow for the five columns' own widths ---- */
+@media (min-width: 900px) and (max-width: 959.98px) and (min-height: 600px) and (orientation: landscape) {
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
+      #p4c
+    ):not(#ffv4)
+    .ffs-p16-metric {
+    grid-template-columns: minmax(0, 1.1fr) calc(4.15 * var(--fp-num)) 140px minmax(0, 2fr) 190px;
+    gap: 0 16px;
+  }
+}
+/* ---- phones: the wide numbers of the table set their own column ---- */
+@media (max-width: 440px) {
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
+      #p4c
+    ):not(#ffv4)
+    .ffs-p16-main
+    table {
+    table-layout: auto;
+  }
+}
 /* ---- the narrowest phones ---- */
 @media (max-width: 374px) {
   html[data-family="special"]
@@ -8308,15 +8335,6 @@ html[data-family="special"]
     > li {
     font-size: 16px;
     letter-spacing: 0;
-  }
-  html[data-family="special"]
-    body
-    #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
-      #p4c
-    ):not(#ffv4)
-    .ffs-p16-main
-    table {
-    table-layout: auto;
   }
   html[data-family="special"]
     body

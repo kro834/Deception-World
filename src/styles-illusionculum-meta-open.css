@@ -1352,6 +1352,14 @@
     white-space: nowrap;
   }
 
+  /* Beside the picture of a small window a fact's cell is narrower than its
+     longest phrase, which ran off the screen's edge. */
+  @media (min-width: 720px) and (max-width: 840px) and (orientation: landscape) {
+    & .im-specs dd .mus-unit {
+      white-space: normal;
+    }
+  }
+
   & .im-reading {
     display: block;
     margin-top: 6px;
@@ -1986,6 +1994,22 @@
         grid-row: 2;
         width: auto;
         margin: 0 var(--im-side) 0 var(--im-script);
+      }
+    }
+
+    /* Beside the picture of a small window the four names had some 60px each
+       and broke inside their words: there the rail runs under both. */
+    @media (max-width: 1099.98px) {
+      &.ics-page .im-form-switcher {
+        & > .ics-form-panel {
+          grid-row: 1;
+        }
+
+        & > [role="tablist"] {
+          grid-column: 1 / -1;
+          max-width: none;
+          margin: 20px var(--im-side) 0;
+        }
       }
     }
 

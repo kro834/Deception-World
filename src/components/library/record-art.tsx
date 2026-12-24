@@ -138,6 +138,7 @@ const PLATE_SIZES = {
   films: ["(max-width: 719px) 60vw", "110vw"],
   lead: ["(max-width: 719px) 75vw", "72vw"],
   row: ["80px"],
+  resume: ["(max-width: 719px) 100vw", "55vw"],
   peek: ["60px"],
 };
 const sizesOf = (shape: keyof typeof PLATE_SIZES, share: number) =>
@@ -188,7 +189,7 @@ export function RecordArtFrame({
   if (panes.length)
     return (
       <span
-        className="dxl-art"
+        className={className ? `dxl-art ${className}` : "dxl-art"}
         data-edition={art.edition}
         data-panes={panes.length}
         aria-hidden="true"

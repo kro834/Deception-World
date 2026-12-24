@@ -18,7 +18,8 @@ import { FORM_RECORD_IMAGES } from "./record-form-images.ts";
 //   set a 96px spine beside the words, up to 200px tall).
 // side: a card that closes its row lies on its side (art 120-380px wide,
 //   210-260px tall): the widest window the grid makes.
-// row: the saved/history rows' 34px tab. continue: the 84px continue tab.
+// row: the saved/history rows' 34px tab. continue: the width of a phone,
+//   from 720px the picture that holds the left (451-482px).
 // stop: an inquiry entrance's 16:9 window (a third of the page, or all of it).
 // peek: the see-all tile's strip of next records (its tile is 1-6 columns).
 // strip: an inquiry tile's three standing strips (95-175px by 258-378px).
@@ -28,7 +29,7 @@ export const RECORD_ART_SIZES =
 export const RECORD_ART_SLOT_SIZES = {
   card: RECORD_ART_SIZES,
   row: "56px",
-  continue: "140px",
+  continue: "(max-width: 719px) 100vw, 55vw",
   stop: "(max-width: 899px) 92vw, 30vw",
   peek: "(max-width: 559px) 48vw, (max-width: 899px) 40vw, 32vw",
   strip: "480px",

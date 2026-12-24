@@ -838,7 +838,7 @@ html[data-family="gallery"]
   box-shadow: none;
 }
 .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-selected { top: calc(100% + 6px); right: 0; bottom: auto; left: auto; }
-.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-ending { margin: 40px 0 0; padding: 0 var(--xr-gutter); text-align: center; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-ending { margin: 40px auto 0; padding: 0 var(--xr-gutter); text-align: center; }
 
 @media (min-width: 700px) {
   .exhibition-page:not(#x5#x5#x5#x5#x5#x5) { --xr-gutter: 24px; }
