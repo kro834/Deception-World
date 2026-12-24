@@ -373,6 +373,73 @@ test("the press moves only scale and filter, gated on script, reduced motion and
   assert.match(styles, /:not\(\.rw-gate-button, \.episode-card-select\)/);
 });
 
+test("the press settles on brightness(1), never on a filter of none", () => {
+  // WebKit 2336's Skia compositor (WPE/GTK) ends the page's process when a
+  // composited filter transition ends on none: it paints the empty filter.
+  // Every lit press therefore names its settle; :where() keeps it from
+  // outweighing a control's own filter, and economy unlights it too.
+  assert.match(
+    rules,
+    /:where\(html\[data-press-ready\] body \[data-press="out"\]:not\(\.rw-gate-button, \.episode-card-select\)\) \{\s*filter: brightness\(1\);\s*\}/,
+  );
+  assert.match(
+    rules,
+    /:where\(html\[data-press-ready\] \.episode-card\[data-press-within="out"\]\) \{\s*filter: brightness\(1\);\s*\}/,
+  );
+  assert.match(
+    rules,
+    /html\[data-world-effects="economy"\]\[data-press-ready\]\s+body\s+:is\(\[data-press="in"\], \[data-press="touch"\], \[data-press="out"\]\),/,
+  );
+  // A node that unsets all of its properties unsets the weightless settle
+  // too: each such control is named at the press's weight.
+  const unset = new Set();
+  for (const name of readdirSync(new URL("../src/", import.meta.url), { recursive: true })) {
+    if (!String(name).endsWith(".css")) continue;
+    const sheet = read(`src/${name}`).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, selector] of sheet.matchAll(/([^{}]+)\{[^{}]*\ball:\s*unset;[^{}]*\}/g)) {
+      for (const [control] of selector.matchAll(/\.[\w-]+(?: button)?(?=[\s,)]*(?:,|\)|$))/g)) {
+        unset.add(control);
+      }
+    }
+  }
+  assert.deepEqual([...unset].sort(), [
+    ".gallery-tour-ring-node",
+    ".lab-ring button",
+    ".ring-cast-node",
+    ".ring-kind",
+  ]);
+  for (const control of unset) {
+    assert.ok(
+      /\[data-press="out"\]\[data-press\]:where\(([^)]*)\)/.exec(rules)?.[1].includes(control),
+      control,
+    );
+  }
+  // One settle per lit press, here and in any route sheet that lights a
+  // press of its own (the library's cards).
+  const sheets = readdirSync(new URL("../src/", import.meta.url), { recursive: true })
+    .filter((name) => String(name).endsWith(".css"))
+    .map((name) => read(`src/${name}`).replace(/\/\*[\s\S]*?\*\//g, ""));
+  let lit = 0;
+  let settled = 0;
+  for (const sheet of sheets) {
+    for (const [, selector, body] of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/data-press(?:-within)?(?:=|\])/.test(selector)) continue;
+      const value = /(?:^|[;\s])filter:\s*([^;]+);/.exec(body)?.[1];
+      if (!value || value.startsWith("none")) continue;
+      if (/^brightness\(1\)$/.test(value)) {
+        assert.match(selector, /data-press(?:-within)?="out"\]/, selector);
+        if (/^\s*:where\(/.test(selector)) settled += 1;
+        else assert.match(selector, /\[data-press="out"\]\[data-press\]:where\(\s*\.ring-kind,/);
+      } else {
+        assert.match(selector, /="in"\], \[data-press(?:-within)?="touch"\]/, selector);
+        lit += 1;
+      }
+    }
+  }
+  assert.equal(lit, 3);
+  assert.equal(settled, lit);
+});
+
 test("each control sinks once, by its own measure", () => {
   // Menu rows keep their width, so their dividers stay in line; they light
   // and take the ice plate over the film edition's resting fill.

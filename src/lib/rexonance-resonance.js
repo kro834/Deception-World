@@ -2608,6 +2608,27 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         return sheet;
       });
     };
+    // Once preparation has read a CPU-backed sheet back, the scene only draws
+    // from it. Every drawImage from such a sheet into a default canvas takes a
+    // copy of the whole sheet, held until the frame is drawn (WebKit: 1000
+    // welds of 12 px from a 571x1040 sheet hold 2.4 GB), and a jump into the
+    // scene welds thousands of tiles and gold cells in one slice. The scene
+    // is handed the same pixels in the default store; the read-back sheet is
+    // released, so no sheet is added.
+    const liveSheet = async (sheet, phase) => {
+      if (!sheet || !cpuPreparation) return sheet;
+      const live = await makeSheet(phase);
+      if (!live) return null;
+      const copied = await idleTask(() => {
+        if (!active()) return false;
+        live.getContext("2d").drawImage(sheet, 0, 0);
+        return true;
+      });
+      if (!copied) return null;
+      sheet.width = sheet.height = 0;
+      resources.delete(sheet);
+      return live;
+    };
     const drawPieces = async (items, draw, phase) => {
       if (!items.length) return true;
       let index = 0;
@@ -3192,6 +3213,20 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         mark("nanite-lattice");
         await buildSteps(lib.naniteLatticeSteps(nextLattice.getContext("2d"), nextNano, tile));
         if (!active()) return;
+        // Every read of the raw-gold and gold-art sheets is behind us (the
+        // metal, the gold frame, the molten layer): what follows draws them.
+        if (nextBaseRaw) {
+          nextBaseRaw = await liveSheet(nextBaseRaw, "base-raw-live");
+          if (!nextBaseRaw || !active()) return;
+        }
+        if (nextRaw) {
+          nextRaw = await liveSheet(nextRaw, "gold-raw-live");
+          if (!nextRaw || !active()) return;
+        }
+        if (nextGoldArt) {
+          nextGoldArt = await liveSheet(nextGoldArt, "gold-art-live");
+          if (!nextGoldArt || !active()) return;
+        }
         mark("buffer-nanites");
         const artFigure = nextRaw || nextLights?.unlit || images.figure;
         const artBase =

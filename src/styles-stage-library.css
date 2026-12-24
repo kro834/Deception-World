@@ -2637,6 +2637,13 @@ html[data-press-ready][data-family="library"]
   transition-timing-function: var(--dw-ease-press), var(--dw-ease-press), ease;
 }
 
+/* The card settles on brightness(1), never on none, as every lit press
+   does (styles-press-feedback.css: a composited filter transition that ends
+   on none ends the page's process in WebKit 2336's Skia compositor). */
+:where(html[data-press-ready][data-family="library"] article.library-card[data-press-within="out"]) {
+  filter: brightness(1);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html[data-press-ready][data-family="library"]
     body

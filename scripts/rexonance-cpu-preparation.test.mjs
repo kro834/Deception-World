@@ -40,6 +40,33 @@ test("readback composites choose CPU backing before their first draw; live sheet
   );
 });
 
+test("the live scene draws the read-back sheets from the default store", () => {
+  // A drawImage from a CPU-backed sheet into a default canvas copies the whole
+  // sheet (WebKit: 1000 welds of 12 px held 2.4 GB), and a jump into the scene
+  // welds thousands at once: the lab at a middle beat reached 6 GB.
+  const live = engine.slice(engine.indexOf("const liveSheet ="), engine.indexOf("const drawPieces ="));
+  assert.match(live, /if \(!sheet \|\| !cpuPreparation\) return sheet;/);
+  assert.match(live, /const live = await makeSheet\(phase\);/, "a default store: no CPU flag");
+  assert.match(live, /live\.getContext\("2d"\)\.drawImage\(sheet, 0, 0\);/);
+  assert.match(
+    live,
+    /sheet\.width = sheet\.height = 0;\s*resources\.delete\(sheet\);\s*return live;/,
+    "the read-back sheet is released: no sheet is added",
+  );
+  const handed = [...engine.matchAll(/(next\w+) = await liveSheet\(\1, "([^"]+)"\)/g)];
+  assert.deepEqual(
+    handed.map((m) => [m[1], m[2]]),
+    [["nextBaseRaw", "base-raw-live"], ["nextRaw", "gold-raw-live"], ["nextGoldArt", "gold-art-live"]],
+  );
+  // After every read of them (metal, gold frame, molten layer), before the
+  // swarm and the scene take them as drawing sources.
+  const at = handed[0].index;
+  for (const read of ["await metalJob(nextRaw", "traceGoldFrame(nextGoldArt", "source: nextGoldArt"])
+    assert.ok(engine.indexOf(read) > 0 && engine.indexOf(read) < at, read);
+  for (const draw of ["lib.createAssemblyNanites({", "raw = nextRaw;", "goldArt = nextGoldArt;", "baseRaw = nextBaseRaw;"])
+    assert.ok(engine.indexOf(draw) > handed.at(-1).index, draw);
+});
+
 function backend({ drift = false, unavailable = false, unreadable = false } = {}) {
   const canvases = [];
   let reads = 0;

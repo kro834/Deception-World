@@ -44,6 +44,22 @@ const scrollTo = async (page, top) => {
 // more than two seconds after: a page's height is read once it stands.
 const comments = (page) => page.locator(".discussion-picture-index").waitFor();
 const deck = (page) => page.locator('.command-deck-scene-buttons[role="tablist"]').waitFor();
+// The layer takes its pictures one a frame, and a frame took 200ms and more
+// on a busy runner: the work it starts with, or that a scroll leaves it, was
+// still going on when a clock said that the page stood. So the layer is asked
+// itself. It rests once it has done nothing for 700ms; one that goes on drawing
+// never does, and that fails here.
+const rest = async (page, message) => {
+  const work = () => page.evaluate(() => window.__work);
+  let before = await work();
+  for (const limit = Date.now() + 20000; ; ) {
+    await page.waitForTimeout(700);
+    const now = await work();
+    if (now === before) return;
+    assert.ok(Date.now() < limit, `${message} (${now} calls and counting)`);
+    before = now;
+  }
+};
 
 async function open(browser, [width, height], options = {}, init) {
   const context = await browser.newContext({
@@ -129,8 +145,8 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
       // The loose glass at the window's edge says that there is more to build. It
       // lies still, and what the first screen shows is never taken apart.
       assert.ok(top.drawing, `${name}: glass lies ready on the first screen`);
-      await page.waitForTimeout(700);
-      assert.equal((await state(page)).clears, top.clears, `${name}: nothing is drawn at rest on the first screen`);
+      await rest(page, `${name}: nothing is drawn at rest on the first screen`);
+      assert.ok((await state(page)).drawing, `${name}: the glass lies there still`);
       if (view[0] === desk[0]) {
         assert.equal(top.height, finished.height, `${name}: the layer adds no height`);
       }
@@ -163,9 +179,7 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
         assert.ok(whole.foot > 0 && whole.foot <= view[1], `${name}: picture ${index + 1} is in the window (foot ${whole.foot})`);
         assert.equal(whole.opacity, "1", `${name}: picture ${index + 1} is whole at the reading position (foot ${whole.foot}, y ${y})`);
       }
-      const { clears } = await state(page);
-      await page.waitForTimeout(700);
-      assert.equal((await state(page)).clears, clears, `${name}: nothing is drawn at rest`);
+      await rest(page, `${name}: nothing is drawn at rest`);
 
       await scrollTo(page, end);
       assert.equal((await state(page)).drawing, false, `${name}: the layer goes when the last picture is whole`);
@@ -185,27 +199,50 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
       // A poster is swapped above a half-built picture while the page scrolls:
       // the layer stands still for as long as the two posters turn, then goes on
       // from where the reader is. Two swaps, the second as the first one ends.
+      // A swap says something only if a scroll reached the page while it lasted,
+      // and a machine too busy to show one frame of a turn brings none: then
+      // the next swap is asked too. No swap may draw, whichever it is.
       const midway = first.top + (first.bottom - first.top) * 0.5 - view[1];
-      for (let swap = 0; swap < 2; swap++) {
+      for (let swap = 0, scrolled = 0; scrolled < 2; swap++) {
+        assert.ok(swap < 12, `${name}: the page scrolled while the posters turned (${scrolled} of ${swap} swaps)`);
         const swapped = await page.evaluate(async (y) => {
           const stage = document.querySelector(".command-deck-artwork-stage");
           const frame = () => new Promise((done) => requestAnimationFrame(done));
           const before = window.__work;
+          // The turn is read off the stage, and the scrolls that reach the page
+          // while it lasts are counted. The frames of those 560ms say how fast
+          // the machine is, not whether the poster was swapped: a runner's
+          // WebKit had two or three of them (CI, 2026-12-23 and 12-24).
+          const turn = { from: 0, to: 0, scrolls: 0 };
+          const watch = new MutationObserver(() => {
+            if (stage.dataset.moving === "true") turn.from ||= performance.now();
+            else if (turn.from) turn.to ||= performance.now();
+          });
+          watch.observe(stage, { attributes: true, attributeFilter: ["data-moving"] });
+          const count = () => {
+            if (stage.dataset.moving === "true") turn.scrolls++;
+          };
+          window.addEventListener("scroll", count);
           document.querySelector('.command-deck-art-controls button[aria-label="次のビジュアル"]').click();
-          let turning = 0;
           let step = 0;
           const limit = performance.now() + 8000;
-          while (performance.now() < limit) {
+          while (!turn.to && performance.now() < limit) {
             await frame();
             window.scrollTo({ top: y + (step++ % 40), behavior: "instant" });
-            if (stage.dataset.moving === "true") turning++;
-            else if (turning) break;
           }
+          watch.disconnect();
+          window.removeEventListener("scroll", count);
           window.scrollTo({ top: y, behavior: "instant" });
           for (let i = 0; i < 4; i++) await frame();
-          return { turning, during: window.__duringSwap, worked: window.__work - before };
+          return {
+            turned: turn.to ? Math.round(turn.to - turn.from) : 0,
+            scrolls: turn.scrolls,
+            during: window.__duringSwap,
+            worked: window.__work - before,
+          };
         }, midway);
-        assert.ok(swapped.turning > 3, `${name}: the poster was swapped (${swapped.turning} frames)`);
+        assert.ok(swapped.turned > 0, `${name}: the poster was swapped`);
+        if (swapped.scrolls) scrolled++;
         assert.deepEqual(swapped.during, [], `${name}: nothing is drawn or uploaded during a swap`);
         assert.ok(swapped.worked > 0, `${name}: the layer goes on after the swap`);
         assert.ok((await state(page)).hiddenInWindow > 0, `${name}: from the same offset`);

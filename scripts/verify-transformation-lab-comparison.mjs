@@ -337,6 +337,14 @@ async function checkReplayDirection() {
   try {
     await page.goto(url + "?rider=rexonance&at=1&speed=0.25");
     await drawn(page, 1, "1");
+    // The driver's own scrolling is not under test. A press animates the
+    // button it has just pressed, so the next click on it starts with "not
+    // stable"; from the second retry the driver scrolls the button to another
+    // edge with scrollIntoView() and clicks without waiting again. The page
+    // scrolls smoothly (it is taller than this viewport), so the button was
+    // still moving between pointer down and up, and the click landed on the
+    // controls' box instead: a pause or a beat that was never pressed.
+    await page.addStyleTag({ content: "html { scroll-behavior: auto !important; }" });
     // Control only when the stage answers. The real transport, its playback
     // frames, the scrubber and the URL still run through the mounted lab.
     const stage = page.locator(".lab-engine");
@@ -428,6 +436,12 @@ async function checkReplayDirection() {
     await play.click();
     assert.equal(await play.textContent(), "一時停止");
     await finishLeave(false);
+    // The stage's answer is not a React event: its state commits in a later
+    // task. Observe that commit, well inside the 3 s unanswered-stage timeout
+    // (a control still pending would then show 一時停止 for good).
+    await page.waitForFunction(() => {
+      return document.querySelector(".lab-transport button")?.textContent === "再生";
+    }, null, { timeout: 1500 }).catch(() => {});
     assert.equal(await slider.inputValue(), "1", "an aborted stage keeps the completed frame");
     assert.equal(await play.textContent(), "再生", "a stage can dismiss a replay without leaving the control pending");
 

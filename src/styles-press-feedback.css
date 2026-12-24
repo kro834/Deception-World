@@ -51,6 +51,32 @@ html[data-press-ready] body [data-press][data-press="touch"] {
   transition-delay: 45ms;
 }
 
+/* The settle ends on brightness(1), which interpolates and looks exactly like
+   none. A composited filter transition whose end is none can leave WebKit
+   2336's Skia compositor (WPE/GTK, the Linux build) holding an empty filter,
+   which it paints without a check: the page's process ends. data-press
+   leaves 100 ms after the settle and the filter goes back to none there,
+   where a control's own list moves no filter. :where() gives this no weight:
+   a control with a filter of its own (a hover light, a drop shadow) settles
+   on that, as before. */
+:where(html[data-press-ready] body [data-press="out"]:not(.rw-gate-button, .episode-card-select)) {
+  filter: brightness(1);
+}
+
+/* The ring's nodes unset every property (all: unset in styles-ring-*.css),
+   filter included, which outweighs the rule above: they name the settle at
+   the press's own weight. None of them has a filter of its own. */
+html[data-press-ready]
+  body
+  [data-press="out"][data-press]:where(
+    .ring-kind,
+    .ring-cast-node,
+    .gallery-tour-ring-node,
+    .lab-ring button
+  ) {
+  filter: brightness(1);
+}
+
 /* The press owns the sink: legacy :active transforms would multiply with it. */
 html[data-press-ready] :is(.episode-pickup-plus, .cine-btn)[data-press]:active {
   transform: none;
@@ -207,6 +233,11 @@ html[data-press-ready] .episode-card[data-press-within][data-press-within="touch
   transition-delay: 45ms;
 }
 
+/* As above: the card settles on brightness(1), never on none. */
+:where(html[data-press-ready] .episode-card[data-press-within="out"]) {
+  filter: brightness(1);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html[data-press-ready]
     .episode-card[data-press-within]:is([data-press-within="in"], [data-press-within="touch"]) {
@@ -274,7 +305,7 @@ html[data-press-ready] .site-shell :is(.rw-controls button, .rw-close, .rw-rediv
 /* Economy renderers skip the filter pass. */
 html[data-world-effects="economy"][data-press-ready]
   body
-  :is([data-press="in"], [data-press="touch"]),
+  :is([data-press="in"], [data-press="touch"], [data-press="out"]),
 html[data-world-effects="economy"][data-press-ready]
   .episode-card[data-press-within][data-press-within] {
   filter: none;

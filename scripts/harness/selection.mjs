@@ -346,7 +346,10 @@ const browserSuites = [
     browsers: ["chrome", "webkit"],
     requiresProductionBuild: true,
     localOnly: true,
-    timeoutMs: 300_000,
+    // Five windows in two engines, one after the other: the release runner
+    // took 248 to 291 s over it where it passed (runs 1184 to 1190,
+    // 2026-12-24), of the 300 s it had.
+    timeoutMs: 420_000,
   },
   {
     id: "opening-controls",
