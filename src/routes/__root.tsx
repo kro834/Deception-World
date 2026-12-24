@@ -121,7 +121,7 @@ import {
 import { startPerfHud } from "@/lib/perf-hud-gate.js";
 import { SIDE_MENU_EARLY_INPUT_SCRIPT } from "@/lib/side-menu-early-input.js";
 import { EARLY_PRESS_SCRIPT } from "@/lib/early-press.js";
-import { initialHashScrollScript } from "@/lib/route-initial-hash-scroll.js";
+import { initialHashScrollScript, watchShownEntryPops } from "@/lib/route-initial-hash-scroll.js";
 import { STARTUP_RECOVERY_SCRIPT } from "@/lib/startup-recovery.js";
 import { STYLESHEET_RECOVERY_SCRIPT } from "@/lib/stylesheet-recovery.js";
 import { CAST_SIDE_SCRIPT } from "@/lib/cast-side";
@@ -216,6 +216,13 @@ function droppable(Part: ComponentType<Record<string, never>>) {
    read the document's reload position once, on their first render, and a
    remount would take a later page for that reload. */
 const AppGuards = droppable(RouteAppGuards);
+
+/* A link to a #section pressed twice (src/lib/route-initial-hash-scroll.js). */
+const RepeatedSectionLinks = droppable(function RepeatedSectionLinks() {
+  const { history } = useRouter();
+  useEffect(() => watchShownEntryPops(history), [history]);
+  return null;
+});
 
 /* html[data-dialog-open] stands in for :has(dialog[open]) in the World
    sheets' motion gates (src/lib/dialog-open-flag.js). */
@@ -911,6 +918,7 @@ function RootDocument() {
             <ZeusButtonProvider>
               <KeepReadContent />
               <AppGuards />
+              <RepeatedSectionLinks />
               <DialogOpenFlag />
               <PressFeedback />
               <LibrarySession />
