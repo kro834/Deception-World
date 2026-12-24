@@ -243,6 +243,8 @@ const ZEUS_AVOID_SELECTOR = [
   ".recovery-tiles > a",
   // 2026-12-24: the one link of a still page's bar (it rested on the ring there).
   ".still-bar > a",
+  // A people file's ring: the button rested against the circle beside it.
+  ".dossier-orbit-ring > button",
   // The room kept on /login for the choices that come once the session is known:
   // a slow answer put the first of them under the button.
   ".dw-account-checking",

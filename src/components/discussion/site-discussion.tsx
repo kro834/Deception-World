@@ -9,6 +9,7 @@ import {
   isRegisteredDiscussionTarget,
 } from "@/lib/discussion/registry";
 import { pageGround } from "@/lib/page-grounds";
+import { ZEUS_SURFACE_EVENT } from "@/lib/zeus-surface";
 import { DiscussionDialog, PageDiscussion } from "./discussion-shell";
 import discussionStyles from "@/styles-discussion.css?url";
 import { mountDiscussionMarks } from "./discussion-marks";
@@ -237,7 +238,10 @@ function PictureMarks({
   useEffect(() => {
     const host = layer.current;
     if (!host || !floating.length) return;
-    return mountDiscussionMarks(host, floating.map(({ image }) => image), NO_MARK);
+    // The round button chose its place before these came: it looks again.
+    return mountDiscussionMarks(host, floating.map(({ image }) => image), NO_MARK, () =>
+      document.dispatchEvent(new Event(ZEUS_SURFACE_EVENT)),
+    );
   }, [floating]);
 
   function mark(picture: Picture) {

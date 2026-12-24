@@ -60,6 +60,7 @@ export function mountDiscussionMarks(
   host: HTMLDivElement,
   images: readonly HTMLImageElement[],
   ignore: string,
+  onArrival?: () => void,
 ) {
   const buttons = host.querySelectorAll<HTMLButtonElement>("button");
   const marks = images.map(
@@ -117,15 +118,20 @@ export function mountDiscussionMarks(
     for (const mark of shown) {
       if (!visible.has(mark)) mark.button.hidden = true;
     }
+    let arrived = false;
     for (const mark of visible) {
       const { button, position } = mark;
       if (!position) continue;
       if (mark.drawn?.left !== position.left) button.style.left = `${position.left}px`;
       if (mark.drawn?.top !== position.top) button.style.top = `${position.top}px`;
       mark.drawn = position;
-      if (button.hidden) button.hidden = false;
+      if (button.hidden) {
+        button.hidden = false;
+        arrived = true;
+      }
     }
     shown = visible;
+    if (arrived) onArrival?.();
   }
 
   function schedule() {

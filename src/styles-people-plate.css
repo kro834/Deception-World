@@ -368,6 +368,13 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     scale: none;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .dossier-orbit-ring
+      > button:not([aria-selected="true"]):is([data-press="in"], [data-press="touch"]) {
+      --d1-s: 0.955;
+    }
+  }
+
   /* The comment mark stands on the ground beside the picture's foot
      (src/styles-discussion.css). */
   &:has(> .dossier-orbit[data-part="dossier-profile"])
@@ -890,7 +897,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
     /* The door: a phone shows it from edge to edge, an upright tablet between
        the light of its two sides. */
-    --pl-door: min(100vw, max(72svh, 100svh - 76px) * var(--pl-a));
+    --pl-door: min(100vw, max(72svh, 100svh - 64px) * var(--pl-a));
 
     @media (min-width: 561px) {
       --pl-door: min(100vw, 60svh * var(--pl-a), var(--pl-cap));
@@ -1033,11 +1040,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         box-shadow: none;
       }
 
+      /* One line each at the usual size; larger letters turn inside the window. */
       > li > :is(a, span) > b {
-        max-width: none;
+        max-width: max(190%, 92px);
         color: var(--pk-text, #f3f8ff);
         text-shadow: none;
-        white-space: nowrap;
+        white-space: normal;
       }
 
       /* A list of two: two faces side by side, this file's the larger. */
