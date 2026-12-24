@@ -47,7 +47,7 @@ const WIDE: Record<string, Pane[]> = {
     steps(`/teloboros-saga/${form}-portrait`, [640], "50% 0%"),
   ),
   "/saga-cinema": [1, 2, 3, 4].map((part) => steps(`/record-art/tile-cinema-${part}`, [360, 720])),
-  "/gallery-tours": [steps("/gallery/g113", [480, 900, 1448], "50% 0%")],
+  "/gallery-tours": [steps("/gallery/g84", [480, 900, 1536], "50% 0%")],
   "/exhibition": [steps("/gallery/g03", [480, 900, 1536])],
   // The records that open the seven groups of /search: the same figure as on
   // the record's own upright, lying wide.
@@ -122,7 +122,13 @@ function paneImage({ src, srcSet }: Pane) {
 /** The width a frame's picture is decoded at: near two source pixels for each
  * of a phone's CSS pixels, 1.2 to 1.5 elsewhere. The panes share their frame. */
 const PLATE_SIZES = {
-  tile: ["(max-width: 719px) 27vw", "(min-resolution: 1.5dppx) 240px", "440px"],
+  // Four in the row of a window: 236px at 1440, 355px at 1919, more beyond.
+  tile: [
+    "(max-width: 719px) 27vw",
+    "(min-width: 1920px) 24vw",
+    "(min-resolution: 1.5dppx) 240px",
+    "360px",
+  ],
   // A person's frame is taller than most portraits: the picture is wider than it.
   person: ["(max-width: 719px) 27vw", "(max-width: 1099px) 40vw", "20vw"],
   poster: ["(max-width: 719px) 60vw", "640px"],
