@@ -137,7 +137,7 @@ export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
             </thead>
             <tbody>
               {TELOBOROS_SPEC_ROWS.map((row) => (
-                <tr key={row.label} data-wide={row.ultra !== null && row.normal.length > 9 ? "" : undefined}>
+                <tr key={row.label}>
                   <th scope="row">{row.label}</th>
                   {row.ultra === null ? (
                     <td colSpan={2}>{row.normal}</td>

@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment, type KeyboardEvent, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
 import { nameWords } from "@/lib/name-breaks";
 import { TELOBOROS_FORMS, type TeloborosForm } from "@/lib/teloboros-artwork";
 import { gauges } from "./teloboros-gauge";
@@ -81,6 +81,14 @@ function FormName({ form }: { form: TeloborosForm }) {
     </>
   );
 }
+
+/** The open drawer shows both forms' values, so the panel above puts its own
+    away. The bar stays under the finger all the same. */
+const holdBar = (event: MouseEvent<HTMLElement>) => {
+  const bar = event.currentTarget;
+  const { top } = bar.getBoundingClientRect();
+  requestAnimationFrame(() => scrollBy({ top: bar.getBoundingClientRect().top - top, behavior: "instant" }));
+};
 
 export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; onFormChange: (form: TeloborosForm) => void }) {
   const [attempts, setAttempts] = useState({ max: 0, ultra: 0 });
@@ -175,7 +183,7 @@ export function TeloborosForms({ form, onFormChange }: { form: TeloborosForm; on
         </div>
         {/* Opt-in, as on Rexonance: the closed drawer asks for no picture. */}
         <details className="tb-forms__compare" onToggle={(event) => setComparing(event.currentTarget.open)}>
-          <summary><strong>{COMPARE_LABEL}</strong></summary>
+          <summary onClick={holdBar}><strong>{COMPARE_LABEL}</strong></summary>
           {comparing ? (
             <div className="tb-forms__pair" role="group" aria-label={PICK_LABEL}>
               {FORM_KEYS.map((key) => (

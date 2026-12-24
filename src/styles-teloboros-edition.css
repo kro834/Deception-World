@@ -115,6 +115,11 @@
     #070c16;
 }
 
+/* A phone on its side: the words keep clear of the island. */
+@media (max-height: 540px) and (orientation: landscape) {
+  .tb-page.tb-page { --tb-gutter: max(clamp(20px, 5.5vw, 94px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+}
+
 /* ---------- Type roles ---------- */
 .tb-page.tb-page :is(.tb-rider-name, .tb-overview h2, .tb-finishers h2, .tb-assembly h2,
   .teloboros-specs__header h2, .teloboros-archive__header h2, .tb-tactic figcaption strong,
@@ -1897,6 +1902,8 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
+/* Safari keeps the blank half of 】 and put it on a second line. */
+@media (min-width: 861px) { .tb-page.tb-page .tb-forms h2 { white-space: nowrap; } }
 .tb-page.tb-page .tb-forms__stage {
   position: relative;
   grid-area: stage;
@@ -2260,6 +2267,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   .tb-page.tb-page .tb-forms__tabs button[aria-selected="true"],
   .tb-page.tb-page .tb-forms__pair button[aria-pressed="true"] { outline: 2px solid Highlight; }
   .tb-page.tb-page .tb-forms__compare { border-color: CanvasText; }
+  .tb-page.tb-page :is(.tb-forms__figures > div, .teloboros-specs tr) { border-bottom: 1px solid CanvasText; }
 }
 
 /* ---------- 性能比較 (2026-12-04; numbers on ruled lines, 2026-12-24) ----------
@@ -2300,9 +2308,10 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 .tb-page.tb-page .teloboros-specs__table-scroll:focus-visible { outline: 2px solid var(--tbt-ice); outline-offset: 4px; }
 .tb-page.tb-page .teloboros-specs table {
   --tb-gap: clamp(10px, 2.6vw, 40px);
-  /* 走力 is 9.5em wide and stays on one line; the others are under 5.8em. */
-  --tb-value: 5.4vw;
-  --tb-value-wide: 3.3vw;
+  /* 走力 is 9.5em wide: a phone parts it after its ／, a wider window has
+     room for one line. The others are under 5.8em and stand larger. */
+  --tb-value: 4.6vw;
+  --tb-value-short: 5.4vw;
   table-layout: fixed;
   min-width: 0;
 }
@@ -2341,7 +2350,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   white-space: nowrap;
   -webkit-text-fill-color: currentColor;
 }
-.tb-page.tb-page .teloboros-specs tr[data-wide] td:not(:empty) { font-size: var(--tb-value-wide); }
+.tb-page.tb-page .teloboros-specs tbody td[data-gauge]:not(:has(dw-u + dw-u)) { font-size: var(--tb-value-short); }
 .tb-page.tb-page .teloboros-specs tbody td[data-gauge] {
   --tb-streak: linear-gradient(90deg, #6fcff2, #eafaff);
   background-image: var(--tb-streak), linear-gradient(var(--tb-rule), var(--tb-rule));
@@ -2361,9 +2370,21 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   font-size: clamp(14px, .7vw + 10px, 20px);
   line-height: 1.5;
   white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+/* A value parts at its own seams: 走力 after its ／, a name before its 『. */
+.tb-page.tb-page .teloboros-specs tbody td dw-u:not([data-dw-fit]) { white-space: nowrap; word-break: normal; }
+.tb-page.tb-page .teloboros-specs tbody td[colspan]:has(dw-u) { text-wrap: balance; }
+@media (max-width: 359.98px) {
+  .tb-page.tb-page .teloboros-specs table { --tb-value-short: 5vw; }
+  .tb-page.tb-page .teloboros-specs thead th:first-child { width: 27.5%; }
+}
+@media (max-width: 599.98px) {
+  .tb-page.tb-page .teloboros-specs tbody td[data-gauge]:has(dw-u + dw-u) { line-height: 1.12; white-space: normal; }
 }
 @media (min-width: 600px) {
-  .tb-page.tb-page .teloboros-specs table { --tb-value: min(4.2vw, 44px); --tb-value-wide: min(3.3vw, 44px); }
+  .tb-page.tb-page .teloboros-specs table { --tb-value: min(3.3vw, 44px); --tb-value-short: min(4.2vw, 44px); }
   .tb-page.tb-page .teloboros-specs thead th:first-child { width: 18%; }
 }
 .tb-page.tb-page .teloboros-specs__notes {
@@ -2779,7 +2800,8 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
     padding: 0;
     font-size: min((100vw - var(--tb-pair) - max(var(--tb-gutter), (100vw - var(--tb-measure)) / 2) - 56px) / 8.25, 11.4svh, 88px);
   }
-  .tb-page.tb-page .tb-trio__name { padding-left: clamp(16px, 2.2vw, 32px); }
+  /* (Beside an island the names begin at their picture's edge.) */
+  .tb-page.tb-page .tb-trio__name { padding-left: max(0px, clamp(16px, 2.2vw, 32px) - env(safe-area-inset-right, 0px) * .5); }
 }
 @media (forced-colors: active) {
   .tb-page.tb-page .tb-trio__stage::before { display: none; }
