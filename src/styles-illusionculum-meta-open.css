@@ -48,6 +48,32 @@
     background-color: #000;
   }
 
+  /* From 1100 px on, Illusionculum's scene has always stood across the two
+     columns of its page (44 : 56), whose widths the browser rounds down: 1439.98
+     px in a window of 1440. The page is a plain column now, so the chapter
+     keeps the two columns, and the scene its size and every line of it its
+     pixel. */
+  @media (min-width: 1100px) {
+    &.ics-page #suitup {
+      display: grid;
+      grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+      padding-inline: 0;
+
+      & > :is(.ics-heading, .ics-assembly-guide, .ics-runway, .ics-ending) {
+        grid-column: 1 / -1;
+        margin-inline: var(--ics-gutter);
+      }
+
+      & > .ics-heading {
+        margin-inline: var(--im-side);
+      }
+
+      & > .ics-runway {
+        margin-inline: 0;
+      }
+    }
+  }
+
   &.mus-page {
     --im-field: #0c151d;
     --im-ink: #0c151d;
