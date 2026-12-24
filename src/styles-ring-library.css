@@ -2405,11 +2405,6 @@ html[data-family="library"] body
     position: sticky !important;
     top: calc(var(--sh-bar-h, 76px) + env(safe-area-inset-top, 0px)) !important;
   }
-
-  /* A link to the field shows the first screen, not the end of its column. */
-  .library-page:not(#w#w#w#w#w#w) #library-search {
-    scroll-margin-top: 100vh !important;
-  }
 }
 
 /* ---------------------------------------------------- pictures and names */
