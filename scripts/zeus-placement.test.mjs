@@ -298,6 +298,20 @@ test("the one picture of a still page counts as art, and its bar's link as a con
   assert.ok(controls.includes('".still-bar > a"'));
 });
 
+test("the large pictures of the redesign count as art", () => {
+  const tiles = zeus.match(/const ZEUS_AVOID_TILE_SELECTOR =\s*"([^"]+)";/)?.[1].split(", ") ?? [];
+  for (const picture of [
+    ".ep-hero-art",
+    ".ep-beside",
+    ".ep-glimpse-stage",
+    ".library-card-picture",
+    ".search-result-card .dxl-art",
+    ".mus-hero-visual img",
+  ]) {
+    assert.ok(tiles.includes(picture), picture);
+  }
+});
+
 test("the choices of /login that come late are not left under the button", () => {
   // 2026-12-24: with a slow session answer it rested on the end of the first
   // one for good, in a page that neither scrolls nor changes its height.

@@ -457,8 +457,10 @@
     width: auto;
     min-width: 0;
     max-width: none;
-    height: 36px;
-    min-height: 36px;
+    /* 44px to the finger; the lines drawn at its edges stay where they were. */
+    height: 44px;
+    min-height: 44px;
+    border-block: 5px solid transparent !important;
     margin: 0;
     padding: 0 10px;
     gap: 0;
