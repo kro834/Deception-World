@@ -33,7 +33,6 @@ export type EpisodePageRecord = {
   no: string;
   title: string;
   titleLang?: "en";
-  tone: string;
   key: EpisodeArt;
   stills?: readonly EpisodeGlimpse[];
   /** The still the gallery opens on, by file name: the one that fills the
@@ -54,7 +53,6 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
     no: "01",
     title: "HIDE-AND-SEEK",
     titleLang: "en",
-    tone: "#a66aff",
     key: {
       src: "/episode-01-hide-and-seek.jpeg",
       pos: "50% 30%",
@@ -119,7 +117,6 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
     no: "02",
     title: "LEGENDS",
     titleLang: "en",
-    tone: "#e2414d",
     key: {
       src: "/episode-02-legends.jpeg",
       pos: "50% 50%",
@@ -203,7 +200,6 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
     no: "03",
     title: "DECEPTION WORLD",
     titleLang: "en",
-    tone: "#5fd6ff",
     key: {
       src: "/episode-03-deception-world.jpeg",
       pos: "50% 18%",
@@ -287,7 +283,6 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
   {
     no: "04",
     title: "癒えぬ傷を負った者共",
-    tone: "#d65b65",
     key: {
       src: "/episode-04-kill.jpeg",
       pos: "50% 16%",
@@ -378,7 +373,6 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
   {
     no: "05",
     title: "来訪",
-    tone: "#ee3e78",
     key: {
       src: "/episode-05-arrival.webp",
       pos: "50% 0%",
@@ -443,7 +437,6 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
     no: "06",
     title: "REXONANCE",
     titleLang: "en",
-    tone: "#f0b84a",
     key: {
       src: "/episode-06-rexonance.webp",
       pos: "50% 50%",
@@ -527,7 +520,6 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
     no: "07",
     title: "RAGNAROK",
     titleLang: "en",
-    tone: "#f05bcf",
     key: {
       src: "/episode-07-ragnarok.webp",
       pos: "50% 10%",

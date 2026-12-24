@@ -609,7 +609,7 @@ function NeighbourCard({
         <img
           src={page.key.src}
           {...episodeThumbnail(page.key.src)}
-          sizes="(max-width: 1200px) 50vw, 600px"
+          sizes="48px"
           alt=""
           width={page.key.width}
           height={page.key.height}
