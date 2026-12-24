@@ -194,6 +194,14 @@
   }
 }
 
+/* Safari's keep-all breaks behind an opening bracket. Where the first two
+   phrases do not share a line, the next one stays short of 下の「. */
+@supports not (word-break: auto-phrase) {
+  .app-not-found.app-not-found > p:last-of-type {
+    max-width: clamp(23.5em, (100% - var(--nf-left) - var(--nf-right) - 27.2em) * 999, 34em);
+  }
+}
+
 .app-not-found.app-not-found > .recovery-tiles {
   grid-area: ways;
 }
@@ -279,6 +287,21 @@
   .app-not-found.app-not-found > p:last-of-type {
     margin-block: 6px 10px;
     font-size: 0.9375rem;
+  }
+}
+
+/* Safari on a phone's side leaves 290 to 340px, less than the words need: the
+   rider takes the words' height, his feet cut, instead of shrinking into the
+   corner. */
+@media (max-height: 380px) and (min-width: 560px) and (orientation: landscape) {
+  .app-not-found.app-not-found {
+    --nf-art: min(34vw, 300px);
+  }
+
+  .app-not-found.app-not-found > .app-not-found-plate {
+    align-self: stretch;
+    aspect-ratio: auto;
+    background-position: 50% 0;
   }
 }
 
