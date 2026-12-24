@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { dossierImage } from "@/lib/dossier-images";
+import { dossierImage, riderPortraitImage } from "@/lib/dossier-images";
 import {
   ringPair,
   riderFileFor,
@@ -118,7 +118,10 @@ export function CastTurnCard({
   rider: ReactNode;
   alone?: boolean;
 }) {
-  const person = dossierImage(pair.personImg);
+  // The civilian portraits have smaller files for small surfaces: a phone's
+  // card is 176 px wide, so 528 px at 3x.
+  const small = riderPortraitImage(pair.personImg).srcSet;
+  const person = small ? { srcSet: small } : dossierImage(pair.personImg);
   const parts = pair.labelParts;
   return (
     <>
