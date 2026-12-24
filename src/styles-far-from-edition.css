@@ -7327,6 +7327,7 @@ html[data-family="special"]
     flex-flow: column;
     gap: 4px;
     align-items: flex-start;
+    justify-content: space-between;
     padding: 18px 0;
     border-top: 1px solid transparent;
   }
@@ -7367,8 +7368,8 @@ html[data-family="special"]
     ):not(#ffv4)
     .ffs-p16-metric {
     --fp-num: 48px;
-    grid-template-columns: calc(4.15 * var(--fp-num)) 112px minmax(0, 1fr) 150px;
-    gap: 2px 20px;
+    grid-template-columns: calc(4.15 * var(--fp-num)) 108px minmax(0, 1fr) 172px;
+    gap: 2px 18px;
     align-items: center;
     padding: 18px 0;
   }
@@ -7469,6 +7470,16 @@ html[data-family="special"]
     > :is(span, small) {
     display: block;
     margin-top: 6px;
+  }
+
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
+      #p4c
+    ):not(#ffv4)
+    :is(.ffs-articles > article, .ffs-p16-generation-copy)
+    > p {
+    max-width: 38em;
   }
 
   html[data-family="special"]
@@ -8593,6 +8604,15 @@ html[data-family="special"]
     .ffs-stage-copy
     > .ffs-form-code {
     translate: none;
+  }
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
+      #p4c
+    ):not(#ffv4)
+    > .rxs-section
+    > .rxs-section-heading {
+    border: 0;
   }
   html[data-family="special"]
     body
