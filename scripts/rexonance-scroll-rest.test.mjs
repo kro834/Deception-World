@@ -330,6 +330,38 @@ test("the lab's light layer rests with its playhead and draws again for whatever
   assert.equal(await drawn(page, 30), 30, "the page's flame has a clock of its own");
 });
 
+test("the lab's light layer asks for no frame while it stands, and each change wakes it in its own frame", async (t) => {
+  const prism = { createPrismGrowth: () => ({ draw() {}, dispose() {} }) };
+  const lab = runway(t, { form: "standard", direct: true, q: 0, prism, clasps: {}, announced: true });
+  await atRest(lab);
+  for (const q of [0.42, 0.6, 1, 0.42, 0, 0.42]) {
+    const { draws } = lab.stats;
+    lab.q = q;
+    await lab.tick();
+    assert.ok(lab.stats.draws > draws, `a seek to ${q} is drawn in its own frame`);
+    assert.equal(lab.stats.progress, q);
+    lab.q = q; // the same moment again: asked, answered, back to rest
+    await lab.tick(q === 1 ? 240 : 0);
+    await atRest(lab);
+  }
+  for (const change of [
+    () => lab.resize(),
+    () => { lab.setVisible(false); lab.setVisible(true); },
+    () => { lab.host.dataset.form = "max"; },
+    () => { lab.host.dataset.form = "standard"; },
+    () => { lab.renderer.lost = true; lab.canvas.dispatchEvent(new Event("webglcontextlost")); },
+  ]) {
+    const { draws } = lab.stats;
+    change();
+    await lab.tick(2);
+    assert.ok(lab.stats.draws > draws, String(change));
+    await lab.tick(12);
+  }
+  lab.dispose();
+  lab.q = 0.6;
+  assert.equal(lab.pending, 0, "gone: its playhead wakes nothing");
+});
+
 test("a delayed arrival map waits for a fresh assembly instead of changing the body at ignition", async (t) => {
   const pending = Promise.withResolvers();
   const draws = [];
