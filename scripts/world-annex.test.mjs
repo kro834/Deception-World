@@ -297,7 +297,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // 2026-12-20: the owner supplied a new portrait for Saga in Eight Riders.
     // 2026-12-21: new Rexonance High portrait in the episode pickup and its warmup.
     // 2026-12-23: the owner supplied another portrait for Saga.
-    records: "81d718f9ad56e9120c22331dcdfed08a0b625db5b13cede596573e78c7b7b015",
+    // Owner removal: only the seated portrait (poster 18) left the shuffle deck.
+    records: "5f733a21e0a53116bb07372643eb23ea6de0d07ca459910c0b8cd76e876d2ea6",
     // rx14 F3/F29: responsive poster and WebP related-image attributes only.
     // The owner's records and exact copy above remain unchanged.
     // Each pickup may now land on its matching form's hash via GuardedLink.
