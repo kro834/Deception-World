@@ -1787,6 +1787,10 @@ html:not([data-world-effects="economy"])
   color: var(--tour-ink);
   font-size: 16px;
   line-height: 1.95;
+  /* Lines end at the punctuation only, never inside a word; the longest
+     clause is 18 characters, 288px. */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-previews {

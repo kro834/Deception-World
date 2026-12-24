@@ -1832,6 +1832,14 @@ html[data-world-effects="economy"]
   border-top: 1px solid var(--tour-line);
 }
 .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-stop-note { padding: 0; border: 0; color: #f3f8ff; font-size: 16px; line-height: 1.95; }
+/* The present stop's mark grows in place: `scale` stretched its distance from
+   the middle too, and threw it off the ring onto the picture. */
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-progress-marks > span[data-current] {
+  width: 15px !important;
+  height: 15px !important;
+  margin: -7.5px 0 0 -7.5px !important;
+  scale: none;
+}
 
 /* One column: the picture takes the window's whole width, past the page's margin. */
 @media (max-width: 560px), (max-width: 900px) and (min-height: 501px) {
