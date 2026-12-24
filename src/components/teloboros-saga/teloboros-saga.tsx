@@ -169,9 +169,9 @@ export function TeloborosSaga() {
               <a href={href} key={href} data-local-nav-through={CHAPTER_THROUGH[href]}>{label}</a>
             ))}
           </nav>
-          {/* Under 340 px six chapter names no longer stand apart: the bar then
-              shows the chapter in view and this opens the list (the sister bars' pattern). */}
-          <SagaChapterToggle navId="tb-chapters" compact="(max-width: 339.98px)" />
+          {/* To 700 px the bar is one row: the chapter in view, and this opens
+              the list (the sister bars' pattern). */}
+          <SagaChapterToggle navId="tb-chapters" compact="(max-width: 700px)" />
           <SideMenuTrigger open={menuOpen} onOpenChange={setMenuOpen} />
         </div>
         <i className="tb-trail" aria-hidden="true"><i /></i>

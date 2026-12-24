@@ -51,7 +51,7 @@ try {
   }
   // 2026-12-02: the Teloboros page's own bar (.tb-nav-bar): every chapter link
   // and the menu button 44px or more, inside the phone's width, no overflow.
-  for (const width of [320, 340, 360, 390]) {
+  for (const width of [320, 340, 360, 390, 430, 700, 701, 744]) {
     const ctx = await browser.newContext({ viewport: { width, height: 700 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     await page.goto(`${base}/rexonance-saga-s-quasar?v=${Date.now()}`, { waitUntil: "domcontentloaded" });
@@ -85,19 +85,26 @@ try {
         const box = button.getBoundingClientRect();
         return { shown: button.getClientRects().length > 0, w: Math.round(box.width), h: Math.round(box.height) };
       })(),
+      // Heights of the middles of what stands on the bar.
+      row: [".tb-world-back", '.tb-chapters a[aria-current="location"]', ".saga-chapter-opener", ".side-panel-trigger"]
+        .map((name) => document.querySelector(`.tb-nav-bar ${name}`)?.getBoundingClientRect())
+        .filter((box) => box?.height)
+        .map((box) => Math.round(box.top + box.height / 2)),
       bar: Math.round(document.querySelector(".tb-nav-shell").getBoundingClientRect().height),
       overflow: document.documentElement.scrollWidth - innerWidth,
     }));
     const r = await read();
     const tag = `/rexonance-saga-s-quasar ${width}`;
-    // 2026-12-04: six chapters (形態段階 added). From 340 px all six stand on
-    // the bar; under it the bar shows the chapter in view and an opener lists them.
-    if (width >= 340) {
+    // 2026-12-04: six chapters (形態段階 added). Over 700 px all six stand on
+    // the bar. To 700 px (2026-12-24; before, under 340 px) the bar is one row:
+    // the way back, the chapter in view, an opener that lists them, the menu.
+    if (width > 700) {
       if (r.links.length !== 6) failures.push(`${tag}: ${r.links.length} chapter links on the bar, not 6`);
       if (r.opener.shown) failures.push(`${tag}: the chapter opener shows on a bar that fits all six`);
     } else {
       if (!r.opener.shown || r.opener.w < 44 || r.opener.h < 44) failures.push(`${tag}: chapter opener ${r.opener.w}x${r.opener.h}px`);
       if (r.links.length !== 1) failures.push(`${tag}: ${r.links.length} chapter links on the closed bar, not the one in view`);
+      if (r.row.length !== 4 || Math.max(...r.row) - Math.min(...r.row) > 2) failures.push(`${tag}: the bar is not one row (middles at ${r.row.join(", ")})`);
       await page.locator(".tb-nav-bar .saga-chapter-opener").click();
       await page.waitForTimeout(900);
       const open = await read();

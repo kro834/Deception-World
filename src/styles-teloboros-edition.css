@@ -168,12 +168,6 @@
 @media (hover: hover) and (pointer: fine) {
   .tb-page.tb-page .tb-chapters a:hover { color: #fff; background: rgb(184 213 242 / 8%); }
 }
-@media (max-width: 700px) {
-  .tb-page.tb-page { --tb-nav-height: 102px; }
-  .tb-page.tb-page .tb-nav-bar { grid-template-rows: 52px 50px; }
-  .tb-page.tb-page .tb-chapters { width: 100%; gap: 0; margin: 0; }
-  .tb-page.tb-page .tb-chapters a { flex: 1 1 auto; min-width: 44px; padding-inline: 5px; font-size: 12px; letter-spacing: .02em; }
-}
 @media (min-width: 580px) and (max-height: 540px) and (orientation: landscape) {
   .tb-page.tb-page { --tb-nav-height: 52px; }
   .tb-page.tb-page .tb-chapters { width: auto; margin-left: auto; }
@@ -937,13 +931,15 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   .tb-page.tb-page :is(.tb-maneuver-name, .tb-assembly h2) { background: none; -webkit-text-fill-color: currentColor; }
 }
 
-/* ---------- The bar under 340 px (2026-12-04) ----------
-   Six chapter names no longer stand apart on a 320 px bar (形態段階 and
-   性能比較 ran together). The sister bars' pattern: the bar keeps the chapter
-   in view as a chip, the opener beside it lists every chapter below the bar.
-   The bar's height is unchanged; the targets stay 44 px. The chip and the
-   opener are the script's (the bar's data-chapters-open is set once it runs):
-   without it the six names keep the row. */
+/* ---------- The phone's bar: one row (under 340 px 2026-12-04, to 700 px 2026-12-24) ----------
+   The round way back, the chapter in view as a chip, the opener that lists
+   every chapter below the bar, the menu; the targets are 44 px or more.
+   The shell's box keeps the height of the two rows it had. The suit-up
+   stands below that box and takes its own height from it, so the scene keeps
+   its place and its size; only the row is painted and takes a tap, and the
+   page shows through under it.
+   The chip and the opener are the script's: without it the six names stand
+   on a row of their own. */
 .tb-page.tb-page .tb-nav-bar .saga-chapter-opener { display: none; }
 @keyframes tb-chapters-drop {
   from { opacity: 0; transform: translateY(-6px) scale(.94); }
@@ -955,10 +951,50 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   60% { opacity: 1; transform: translateY(1px); }
   to { opacity: 1; transform: none; }
 }
-@media (max-width: 339.98px) {
+@media (max-width: 700px) {
+  .tb-page.tb-page {
+    --tb-nav-height: 102px;
+    --tb-nav-row: 52px;
+    --tb-nav-under: calc(var(--tb-nav-height) - var(--tb-nav-row));
+    --tb-nav-offset: calc(var(--tb-nav-row) + env(safe-area-inset-top, 0px));
+    /* The site's bar paints the shell; here that paint goes to the row. */
+    --tb-bar: var(--pk-ink, #0b101a);
+    --tb-bar-line: var(--dw-bar-line, rgb(203 219 239 / 18%));
+  }
+  .tb-page.tb-page .tb-nav-shell {
+    --pk-ink: transparent;
+    --dw-bar-line: transparent;
+    height: calc(var(--tb-nav-height) + env(safe-area-inset-top, 0px));
+    margin-bottom: calc(-1 * var(--tb-nav-under));
+    padding-top: 0;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  .tb-page.tb-page .tb-nav-bar {
+    position: relative;
+    display: grid;
+    grid-template: var(--tb-nav-row) / auto minmax(0, 1fr) 44px auto;
+    gap: 0 8px;
+    min-height: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+    background: linear-gradient(var(--tb-bar-line), var(--tb-bar-line)) bottom / 100% 1px no-repeat, var(--tb-bar);
+    pointer-events: auto;
+  }
+  .tb-page.tb-page .tb-nav-bar > .side-panel-trigger { grid-area: 1 / 4; }
+  .tb-page.tb-page .tb-world-back {
+    grid-area: 1 / 1;
+    gap: 0;
+    width: 44px;
+    min-height: 44px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .tb-page.tb-page .tb-world-back span { flex: none; box-sizing: border-box; width: 44px; height: 44px; }
+  .tb-page.tb-page .tb-chapters { grid-area: 1 / 2; justify-content: flex-end; gap: 0; width: auto; margin: 0; }
+  .tb-page.tb-page .tb-chapters a { min-width: 44px; padding-inline: 5px; font-size: 12px; letter-spacing: .02em; }
   .tb-page.tb-page .tb-nav-shell[data-chapters-open] .saga-chapter-opener {
-    grid-row: 2;
-    grid-column: 2;
+    grid-area: 1 / 3;
     display: inline-grid;
     place-items: center;
     box-sizing: border-box;
@@ -985,21 +1021,21 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
     transform: translateY(2px) rotate(225deg);
   }
   .tb-page.tb-page .tb-nav-shell[data-chapters-open] .saga-chapter-opener:focus-visible { outline: 2px solid var(--tbt-ice); outline-offset: 2px; }
-  .tb-page.tb-page .tb-nav-shell[data-chapters-open] .tb-chapters { grid-column: 1; width: auto; justify-content: flex-start; }
   /* Closed: only the chapter in view, as a chip. */
-  .tb-page.tb-page .tb-nav-shell[data-chapters-open="false"] .tb-chapters a:not([aria-current="location"]):not(:focus-visible) {
+  .tb-page.tb-page .tb-nav-shell:not([data-chapters-open="true"]) .tb-chapters a:not([aria-current="location"]):not(:focus-visible) {
     display: none;
   }
-  .tb-page.tb-page .tb-nav-shell[data-chapters-open="false"] .tb-chapters a:is([aria-current="location"], :focus-visible) {
+  .tb-page.tb-page .tb-nav-shell:not([data-chapters-open="true"]) .tb-chapters a:is([aria-current="location"], :focus-visible) {
     flex: 0 0 auto;
     padding-inline: 18px;
     border: 1px solid rgb(181 210 232 / 58%);
     border-radius: 22px;
     color: #fff;
   }
-  .tb-page.tb-page .tb-nav-shell[data-chapters-open="false"] .tb-chapters a[aria-current="location"]::after { content: none; }
-  /* Open: every chapter, two to a row, on a panel below the bar. */
+  .tb-page.tb-page .tb-nav-shell:not([data-chapters-open="true"]) .tb-chapters a[aria-current="location"]::after { content: none; }
+  /* Open: every chapter, two to a row (three from 520 px), on a panel below the bar. */
   .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters {
+    grid-area: auto;
     position: absolute;
     inset: calc(100% + 6px) 8px auto 8px;
     z-index: 5;
@@ -1007,7 +1043,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
     width: auto;
-    max-height: calc(100dvh - var(--tb-nav-height) - 12px);
+    max-height: calc(100dvh - var(--tb-nav-row) - env(safe-area-inset-top, 0px) - 18px);
     padding: 8px;
     overflow: auto;
     border: 1px solid rgb(181 210 232 / 52%);
@@ -1028,8 +1064,31 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
     background: rgb(184 213 242 / 12%);
   }
   .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters a[aria-current="location"]::after { content: none; }
+  /* A keyboard skip still lands where it did, clear of the shell's box. */
+  .tb-page.tb-page [data-skip-native-target]:target { scroll-margin-block-start: calc(var(--tb-nav-height) + env(safe-area-inset-top, 0px) + 12px); }
 }
-@media (max-width: 339.98px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 520px) and (max-width: 700px) {
+  .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Sideways the bar scrolls away with the page and nothing stands below it. */
+@media (max-width: 700px) and (max-height: 540px) and (orientation: landscape) {
+  .tb-page.tb-page { --tb-nav-height: 52px; --tb-nav-offset: 0px; }
+}
+@media (max-width: 700px) and (scripting: none) {
+  .tb-page.tb-page { --tb-nav-under: 0px; }
+  .tb-page.tb-page .tb-nav-shell { height: auto; }
+  .tb-page.tb-page .tb-nav-bar { grid-template-rows: var(--tb-nav-row) 50px; }
+  .tb-page.tb-page .tb-chapters { grid-area: 2 / 1 / 3 / -1; justify-content: space-between; }
+  .tb-page.tb-page .tb-nav-shell:not([data-chapters-open="true"]) .tb-chapters a:not([aria-current="location"]):not(:focus-visible) { display: inline-flex; }
+}
+/* Too narrow for six names in a row: a third one, and the bar scrolls away. */
+@media (max-width: 359.98px) and (scripting: none) {
+  .tb-page.tb-page { --tb-nav-offset: 0px; }
+  .tb-page.tb-page .tb-nav-shell { position: relative; }
+  .tb-page.tb-page .tb-nav-bar { grid-template-rows: var(--tb-nav-row) auto; }
+  .tb-page.tb-page .tb-chapters { flex-wrap: wrap; justify-content: flex-start; gap: 0 12px; }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
   html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-nav-shell[data-chapters-open="true"] .tb-chapters {
     animation: tb-chapters-drop .36s cubic-bezier(.34, 1.56, .64, 1) both;
   }
@@ -1239,7 +1298,8 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 .tb-page.tb-page .tb-hero-link { background: #f4f9fc; }
 @media (max-width: 700px) {
   .tb-page.tb-page .tb-hero-layout { padding-block: 6px 27px; gap: clamp(8px, 2.6vw, 18px); }
-  .tb-page.tb-page .tb-hero-art { min-height: 0; height: clamp(250px, calc((100vw - 2 * var(--tb-gutter)) * .98), 470px); border-radius: 0; }
+  /* A tall window gives the figure the row that the bar no longer takes. */
+  .tb-page.tb-page .tb-hero-art { min-height: 0; height: calc(clamp(250px, (100vw - 2 * var(--tb-gutter)) * .98, 470px) + clamp(0px, 100svh - 710px, 50px)); border-radius: 0; }
   .tb-page.tb-page .tb-rider-name { font-size: clamp(35px, 13.4cqi, 69px); }
 }
 @media (min-width: 580px) and (max-height: 540px) and (orientation: landscape) {
@@ -1389,7 +1449,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   @supports (animation-timeline: scroll(root block)) {
     html:not([data-site-motion-disabled], [data-world-effects="economy"]) .tb-page.tb-page .tb-trail {
       position: absolute;
-      inset: auto 0 -3px;
+      inset: auto 0 calc(var(--tb-nav-under, 0px) - 3px);
       display: block;
       height: 7px;
       overflow: hidden;
