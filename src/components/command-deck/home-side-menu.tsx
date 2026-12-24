@@ -49,6 +49,14 @@ import homeMenuCssUrl from "@/styles-home-menu.css?url";
 const HOME_SIDE_MENU_OPEN_INPUT_EVENT = "deception-world:side-menu-open-input";
 
 type MenuInput = { keyboard: boolean; opener: HTMLButtonElement };
+type MenuFeedback = { badge: string; label: string; message: string } | null;
+const LOADING_FEEDBACK = {
+  badge: "準備中", label: "メニューを開く（準備中）", message: "メニューを読み込んでいます…",
+};
+const FAILED_FEEDBACK = {
+  badge: "再試行", label: "メニューを再試行",
+  message: "メニューを開けませんでした。もう一度メニューボタンを押してください。",
+};
 
 type MenuModule = typeof import("@/components/world/world-chrome");
 type LoadedMenu = { module: MenuModule; href: string };
@@ -225,6 +233,7 @@ function preventRepeatedMenuAction(event: KeyboardEvent<HTMLElement>) {
 /** The dashboard's menu state: the trigger's activation and the lazy layer. */
 function useHomeSideMenu(): {
   open: boolean;
+  feedback: MenuFeedback;
   activate: (input: MenuInput) => void;
   layer: ReactNode;
 } {
@@ -234,6 +243,21 @@ function useHomeSideMenu(): {
   const onReady = useCallback(() => setReady(true), []);
   const [pending, setPending] = useState<MenuInput | null>(null);
   const { prepare } = useLoadGate();
+
+  // Announce only an explicit open, never a speculative preload. Repeated
+  // presses join the same wait instead of restarting this feedback delay.
+  const waiting = pending !== null && !ready && menu !== "failed";
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setTimeout(() => setSlow(true), 300);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [waiting]);
+  const feedback = pending && menu === "failed" ? FAILED_FEEDBACK
+    : waiting && slow ? LOADING_FEEDBACK : null;
 
   // A real open (including an edge swipe) arms the same entry observers as
   // every other page. Never wait for the controller to display the menu.
@@ -247,8 +271,8 @@ function useHomeSideMenu(): {
   }, [menu]);
 
   // React.lazy caches a rejection, even after the failed sheet was removed.
-  // Keep successful work, drop only the failed press and retry on the next
-  // activation. An idle failure must not start a background retry loop.
+  // Keep successful work. A failed explicit press owns only the dismissible
+  // retry hint, not another load. Only a fresh activation can retry.
   useEffect(() => {
     if (menu !== "loading") return;
     let active = true;
@@ -258,9 +282,7 @@ function useHomeSideMenu(): {
         if (active) setMenu({ module, href });
       },
       () => {
-        if (!active) return;
-        setPending(null);
-        setMenu("failed");
+        if (active) setMenu("failed");
       },
     );
     return () => {
@@ -348,15 +370,17 @@ function useHomeSideMenu(): {
       </Suspense>
     </OptionalPartBoundary>
   ) : null;
-  return { open, activate, layer };
+  return { open, feedback, activate, layer };
 }
 
 /** The bar's trigger on "/": SideMenuTrigger's markup, without its module. */
 function HomeMenuTrigger({
   open,
+  feedback,
   onActivate,
 }: {
   open: boolean;
+  feedback: MenuFeedback;
   onActivate: (input: MenuInput) => void;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -389,6 +413,11 @@ function HomeMenuTrigger({
       cancelled = true;
     };
   }, [onActivate]);
+  // Replace only the central glyph: even on a 320px phone the retry text
+  // never covers another control. The button itself keeps its focus and size.
+  const badge = feedback && (
+    <span className="command-deck-menu-badge" aria-hidden="true">{feedback.badge}</span>
+  );
   return (
     <button
       ref={triggerRef}
@@ -397,7 +426,7 @@ function HomeMenuTrigger({
       aria-expanded={open}
       aria-controls="site-side-panel"
       aria-haspopup="dialog"
-      aria-label="メニューを開く"
+      aria-label={feedback?.label ?? "メニューを開く"}
       onKeyDownCapture={preventRepeatedMenuAction}
       onClick={(event) => {
         earlyInputRef.current = null;
@@ -410,11 +439,13 @@ function HomeMenuTrigger({
         <i />
       </span>
       <span className="side-panel-trigger-ring" aria-hidden="true" />
-      <span className="side-panel-trigger-glyph" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
+      {badge ?? (
+        <span className="side-panel-trigger-glyph" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
     </button>
   );
 }
@@ -425,7 +456,14 @@ export function HomeSideMenu({ children }: { children: (trigger: ReactNode) => R
   const menu = useHomeSideMenu();
   return (
     <>
-      {children(<HomeMenuTrigger open={menu.open} onActivate={menu.activate} />)}
+      {children(
+        <>
+          <HomeMenuTrigger open={menu.open} feedback={menu.feedback} onActivate={menu.activate} />
+          <span className="command-deck-menu-feedback" role="status" aria-atomic="true">
+            {menu.feedback?.message ?? ""}
+          </span>
+        </>,
+      )}
       {menu.layer}
     </>
   );

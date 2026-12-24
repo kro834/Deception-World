@@ -124,7 +124,7 @@ async function verify(browser, engine, scenario) {
     await page.goto(new URL("/?opening-audit", base).href, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__openingTest?.title);
     await page.evaluate(() => window.__openingTest.title.finish());
-    const enter = page.getByRole("button", { name: "ディセプションワールドへ入る", exact: true });
+    const enter = page.getByRole("button", { name: "ENTER THE WORLD（ディセプションワールドへ入る）", exact: true });
     await enter.waitFor({ state: "visible" });
     assert.equal(await enter.isEnabled(), true, "visible title entry is enabled");
     await enter.focus();

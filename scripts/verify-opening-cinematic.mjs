@@ -362,7 +362,7 @@ async function checkBurnTiers(browser, name) {
 }
 
 async function pressEnter(page, name) {
-  const button = page.getByRole("button", { name: "ディセプションワールドへ入る", exact: true });
+  const button = page.getByRole("button", { name: "ENTER THE WORLD（ディセプションワールドへ入る）", exact: true });
   if (PROFILES[name].hasTouch) await button.tap();
   else await button.click();
 }
@@ -444,7 +444,7 @@ async function checkDive(browser, name) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(1500);
     const box = await page
-      .getByRole("button", { name: "ディセプションワールドへ入る", exact: true })
+      .getByRole("button", { name: "ENTER THE WORLD（ディセプションワールドへ入る）", exact: true })
       .boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();

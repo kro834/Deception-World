@@ -56,6 +56,38 @@
   height: calc(var(--dw-header-h, 64px) - 1px);
 }
 
+/* Only a slow or failed explicit open replaces the four cells with a label
+   inside the same hit target. This follows the floating landscape trigger too. */
+/* The shared control cascade makes direct children position: relative. */
+.command-deck-menu .side-panel-trigger > .command-deck-menu-badge {
+  position: absolute;
+  inset: 0;
+  inline-size: max-content;
+  block-size: max-content;
+  margin: auto;
+  z-index: 1;
+  padding: 1px;
+  border-radius: 2px;
+  background: #101820;
+  color: var(--deck-ink);
+  font: 700 12px/1.3 "Noto Sans JP", sans-serif;
+  letter-spacing: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The longer explanation belongs in a live region, not over the work tabs. */
+.command-deck-menu-feedback {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 @media (max-width: 389.98px) {
   .command-deck .command-deck-header .command-deck-brand > span:last-child {
     position: absolute;

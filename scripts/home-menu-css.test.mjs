@@ -130,6 +130,9 @@ test("the trigger on '/' is SideMenuTrigger's markup and input contract", () => 
     const start = source.indexOf("<button", source.indexOf(from));
     return source
       .slice(start, source.indexOf("</button>", start))
+      // Compare the normal-state fallback with the shared button. The slow
+      // and retry labels are separately exercised in a real browser.
+      .replace(/aria-label=\{feedback\?\.label \?\? ("[^"]+")\}/, "aria-label=$1")
       .replace(/\{\s*`side-panel-trigger dw-control-surface\$\{[^}]*\}[^`]*`\s*\}/, '"side-panel-trigger dw-control-surface"')
       .match(/className=[^\s>]+|aria-[\w-]+=[^\s>]+|data-[\w-]+=[^\s>]+|type=[^\s>]+|<\w+/g)
       .map((part) => part.replace(/^className=[{`"]*/, "className=").replace(/["`}]+$/, ""));

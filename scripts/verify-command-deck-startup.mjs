@@ -214,6 +214,30 @@ async function checkDelayedMenu(action) {
     const trigger = ".command-deck-menu .side-panel-trigger[data-ring-scroll]";
     const panel = "#site-side-panel";
     const opener = page.locator(trigger);
+    const status = page.locator('.command-deck-menu [role="status"]');
+    await opener.waitFor();
+    assert.equal(await status.textContent(), "", "idle preloading does not announce anything");
+    const before = action === "tap" ? await opener.boundingBox() : null;
+    // The visible feedback belongs to this 48px control, not to a banner
+    // over the artwork switcher underneath it. Pin geometry and label-in-name.
+    const checkBadge = async (label) => {
+      const badge = opener.getByText(label, { exact: true });
+      await badge.waitFor();
+      assert.ok((await opener.getAttribute("aria-label")).includes(label));
+      const [button, text] = await Promise.all([opener.boundingBox(), badge.boundingBox()]);
+      assert.ok(button && text);
+      assert.ok(text.x >= button.x - 1 && text.y >= button.y - 1 &&
+        text.x + text.width <= button.x + button.width + 1 &&
+        text.y + text.height <= button.y + button.height + 1,
+      "feedback must not cover an adjacent action");
+      const dx = Math.abs(text.x + text.width / 2 - (button.x + button.width / 2));
+      const dy = Math.abs(text.y + text.height / 2 - (button.y + button.height / 2));
+      assert.ok(dx <= 1 && dy <= 1, "feedback is centered on the circular trigger");
+      assert.ok(Math.hypot(dx + text.width / 2, dy + text.height / 2) <=
+        Math.min(button.width, button.height) / 2 - 1,
+      "every corner of the label fits within the button's circular mask");
+    };
+    assert.equal(await opener.getAttribute("aria-label"), "メニューを開く");
     const inputs = () => page.evaluate(() => window.menuInputs);
     if (cancel || transfer) await opener.press("Enter");
     else await opener.tap();
@@ -228,6 +252,7 @@ async function checkDelayedMenu(action) {
       assert.equal(await page.locator(".command-deck-art-controls b").textContent(), "01");
     }
     if (transfer || poster) {
+      if (action === "tab") await checkBadge("準備中");
       controller.resolve(); // A focused link can legitimately start a preload.
       if (poster) {
         if (action === "swipe") await dragPoster(page, true);
@@ -245,6 +270,7 @@ async function checkDelayedMenu(action) {
         requestAnimationFrame(() => requestAnimationFrame(done))));
       assert.deepEqual(await inputs(), [], "an old request never opens over a new action");
       assert.equal(await target.count(), 1, "the new focus or poster selection survives");
+      assert.equal(await status.textContent(), "", "no stale notice after a focus or poster transfer");
       assert.equal(await opener.getAttribute("aria-expanded"), "false");
       console.log(`${engine}: delayed menu → ${action} retains control PASS`);
       return;
@@ -253,6 +279,8 @@ async function checkDelayedMenu(action) {
       sheet.resolve();
       if (retry) {
         await page.locator('link[href*="/styles-home-menu-"]').waitFor({ state: "detached" });
+        await status.filter({ hasText: "もう一度メニューボタンを押して" }).waitFor({ state: "attached" });
+        await checkBadge("再試行");
       } else {
         await page.locator(panel).waitFor({ state: "attached" });
       }
@@ -268,6 +296,12 @@ async function checkDelayedMenu(action) {
     if (action === "tap") {
       // Waiting past the retry deadline never loses the original tap.
       await page.clock.fastForward(CHUNK_RETRY_TIMEOUT_MS + 1000);
+      await status.filter({ hasText: "読み込んでいます" }).waitFor({ state: "attached" });
+      await checkBadge("準備中");
+      const after = await opener.boundingBox();
+      assert.ok(before && after);
+      for (const key of ["x", "y", "width", "height"])
+        assert.ok(Math.abs(after[key] - before[key]) < 1, "the notice does not displace the trigger: " + key);
       assert.equal(sheetRequests, 1);
       assert.deepEqual(await inputs(), []);
     }
@@ -277,6 +311,8 @@ async function checkDelayedMenu(action) {
       page.locator(panel + '[data-open="true"]' + focus).waitFor(),
       keyboard ? opener.press("Enter") : sheet.resolve(),
     ]);
+    assert.equal(await status.textContent(), "", "opening the menu clears feedback");
+    assert.equal(await opener.getAttribute("aria-label"), "メニューを開く");
     assert.equal(sheetRequests, retry ? 2 : 1);
     assert.equal(sheetUrls[0].search, "");
     if (retry) {
