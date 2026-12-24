@@ -2129,6 +2129,12 @@ html[data-family="library"] body
   min-height: 52px !important;
 }
 
+/* What a choice, a search or the saved ones lead to: the kinds stay in view
+   above it, the first results below. */
+.library-page:not(#w#w#w#w#w#w) .library-results-heading > p {
+  scroll-margin-block: calc(var(--sh-bar-h, 74px) + env(safe-area-inset-top, 0px) + 72px) 45vh !important;
+}
+
 .library-page:not(#w#w#w#w#w#w) .library-results-heading > p {
   color: var(--rp-text) !important;
   font-size: 15px !important;

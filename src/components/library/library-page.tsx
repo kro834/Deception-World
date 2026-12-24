@@ -539,7 +539,8 @@ export function LibraryPage({
     if (revealResults && resultsRef.current) {
       window.requestAnimationFrame(() => {
         resultsRef.current?.focus({ preventScroll: true });
-        resultsRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+        // The results stand right under the kinds: nothing moves while they show.
+        resultsRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
       });
     }
   };
@@ -650,7 +651,7 @@ export function LibraryPage({
                     return;
                   quietFlush();
                   resultsRef.current?.focus({ preventScroll: true });
-                  resultsRef.current?.scrollIntoView({ block: "start" });
+                  resultsRef.current?.scrollIntoView({ block: "nearest" });
                 }}
               >
                 <label className="library-search-label" htmlFor="library-search">
@@ -1018,7 +1019,7 @@ export function LibraryPage({
             onBrowseSaved={() => {
               changeScope("saved");
               window.requestAnimationFrame(() => {
-                resultsRef.current?.scrollIntoView({ block: "start" });
+                resultsRef.current?.scrollIntoView({ block: "nearest" });
                 resultsRef.current?.focus({ preventScroll: true });
               });
             }}
