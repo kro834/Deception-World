@@ -15,11 +15,21 @@ import type { ReactNode } from "react";
  * its heading unseen (2026-12-04). The words of a run are runs of their own
  * (FARFROM｜DRIVE ／), the space before a slash kept with it, so a name wider
  * than its line (a 320px card, the desktop plate's title column) breaks
- * between its words instead of running out of sight. A phrase without a
- * slash comes back as it is. */
+ * between its words instead of running out of sight. Two quoted names joined
+ * by 「＆」 (『 SA-GA OS 6.1 』＆『 FARFROM SCALER 』) part after the joint: the
+ * space inside the bracket let a line close with a lone 「『」 (2026-12-24). A
+ * phrase without a slash or a joint comes back as it is. */
 export function withSlashBreaks(text: string): ReactNode[] {
   const parts = text.split("／");
-  if (parts.length < 2) return [text];
+  if (parts.length < 2) {
+    const names = text.split("＆『");
+    if (names.length < 2) return [text];
+    return names.map((name, index) => (
+      <span key={index} className="ffs-phrase-unit">
+        {`${index > 0 ? "『" : ""}${name}${index < names.length - 1 ? "＆" : ""}`}
+      </span>
+    ));
+  }
   const nodes: ReactNode[] = [];
   parts.forEach((part, index) => {
     const unit = index < parts.length - 1 ? `${part}／` : part;

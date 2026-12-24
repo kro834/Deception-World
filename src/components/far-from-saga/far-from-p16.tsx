@@ -84,7 +84,7 @@ function P16Core() {
       <img
         src="/far-from-p16-core-20261023-720.webp"
         srcSet="/far-from-p16-core-20261023-720.webp 720w, /far-from-p16-core-20261023.webp 1254w"
-        sizes="(max-width: 760px) 92vw, min(46vw, 560px)"
+        sizes="(max-width: 1099px) 100vw, 50vw"
         alt="青と紫の光に囲まれたP16演算コア"
         width="1254"
         height="1254"

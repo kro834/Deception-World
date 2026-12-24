@@ -912,7 +912,7 @@ export function FarFromSaga() {
           className="ffs-end-figure"
           src={farFromUltraSrc("interface", 768)}
           srcSet={`${farFromUltraSrc("interface", 768)} 768w, ${farFromUltraSrc("interface", 1024)} 1024w`}
-          sizes="(max-width: 900px) 35vw, (min-width: 1244px) 460px, 37vw"
+          sizes="(max-width: 1099px) 76vw, 42vw"
           alt=""
           aria-hidden="true"
           width={FAR_FROM_ULTRA_FIGURE.width}
@@ -936,6 +936,15 @@ export function FarFromSaga() {
           </h2>
         </div>
         <GuardedLink to="/final-stage" hash="far-from-saga" assets={FINAL_STAGE_ENTER_ASSETS}>
+          {/* The door: the final stage's own plate (2026-12-24). */}
+          <img
+            src="/final-stage-logo-delivery-960.webp"
+            alt=""
+            width={960}
+            height={640}
+            loading="lazy"
+            decoding="async"
+          />
           <span>ファイナルステージへ</span>
           <i aria-hidden="true">↗</i>
         </GuardedLink>

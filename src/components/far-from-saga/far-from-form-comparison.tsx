@@ -55,7 +55,7 @@ export const FarFromFormComparison = memo(function FarFromFormComparison({
                 <img
                   src={art.src}
                   srcSet={farFromImage(key).srcSet}
-                  sizes="(max-width: 700px) 70vw, 18vw"
+                  sizes="(max-width: 1099px) 50vw, 20vw"
                   width={art.width}
                   height={art.height}
                   alt={form.alt}
