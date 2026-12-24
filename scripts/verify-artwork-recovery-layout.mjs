@@ -41,9 +41,16 @@ async function checkTourCover({ width, dpr, expected, fail = false }) {
     reducedMotion: "reduce",
     serviceWorkers: "block",
   });
-  const medium = getTourArtwork("g113").medium;
-  const prints = tourCoverPrints("g113");
-  const print = prints.find((choice) => choice.width === expected)?.path;
+  // The first visit's picture: every file the frames can choose at these sizes.
+  // The two smaller ones (288, 480) belong to the course dial.
+  const { medium, full, width: original } = getTourArtwork("g84");
+  const prints = tourCoverPrints("g84");
+  const files = [...prints.map((entry) => entry.path), medium, full];
+  const print =
+    { 900: medium, [original]: full }[expected] ??
+    prints.find((choice) => choice.width === expected)?.path;
+  assert.ok(print, `no ${expected}px file`);
+  let failures = 0;
   const requests = [];
   let resume;
   const scripts = new Promise((resolve) => {
@@ -56,9 +63,11 @@ async function checkTourCover({ width, dpr, expected, fail = false }) {
       if (url.origin !== base.origin || !["GET", "HEAD"].includes(request.method()))
         return route.abort();
       if (fail && request.resourceType() === "script") await scripts;
-      if (prints.some((entry) => entry.path === url.pathname) || url.pathname === medium)
-        requests.push(url.pathname);
-      if (fail && url.pathname === print) return route.abort("failed");
+      if (files.includes(url.pathname)) requests.push(url.pathname);
+      // Where the chosen file is itself the fallback, only its first request
+      // fails: the recovery has to ask for it once more.
+      if (fail && url.pathname === print && (print !== medium || !failures++))
+        return route.abort("failed");
       return route.continue();
     });
     await page.goto(new URL("/gallery-tours", base).href, { waitUntil: "commit" });
@@ -72,9 +81,9 @@ async function checkTourCover({ width, dpr, expected, fail = false }) {
       assert.ok(requests.includes(print));
     }
     resume();
-    const course = '.gallery-tour-course[data-tour-id="starlight"] .gallery-tour-course-cover';
+    const course = '.gallery-tour-course[data-tour-id="design-lines"] .gallery-tour-course-cover';
     await page.locator(course).scrollIntoViewIfNeeded();
-    const desired = fail || expected === 900 ? medium : print;
+    const desired = fail ? medium : print;
     for (const source of [selector, course]) {
       await page.waitForFunction((source) => {
         const image = document.querySelector(source);
@@ -85,9 +94,16 @@ async function checkTourCover({ width, dpr, expected, fail = false }) {
         display: image.getBoundingClientRect().width * devicePixelRatio,
       }));
       assert.equal(selected.source, desired);
-      if (desired === print) assert.ok(selected.display <= expected, JSON.stringify(selected));
+      if (!fail) assert.ok(selected.display <= expected, JSON.stringify(selected));
     }
     assert.ok(requests.includes(desired));
+    // The two frames may each ask for the failed file; the fallback loads once.
+    if (fail)
+      assert.equal(
+        requests.filter((path) => path === medium).length,
+        print === medium ? 2 : 1,
+        "one retry",
+      );
     if (!fail) assert.deepEqual(requests, [desired], "both frames share one transfer");
     console.log(`PASS ${engine}/${width}@${dpr}: ${desired}${fail ? " after early error" : ""}`);
   } finally {
@@ -121,15 +137,16 @@ async function checkSavedCover() {
       return route.continue();
     });
     await page.goto(new URL("/gallery-tours", base).href, { waitUntil: "domcontentloaded" });
-    await page.waitForFunction((thumb) => {
+    // The opening is as wide as the window: 640 pixels ask for the 900px file.
+    await page.waitForFunction((chosen) => {
       const image = document.querySelector(".gallery-tour-opening-mat img");
       return (
-        image?.complete && image.naturalWidth > 0 && new URL(image.currentSrc).pathname === thumb
+        image?.complete && image.naturalWidth > 0 && new URL(image.currentSrc).pathname === chosen
       );
-    }, work.thumb);
+    }, work.medium);
     // A saved work can arrive during hydration. For one frame WebKit used
     // its new srcset against the previous work's sizes, fetching both files.
-    assert.deepEqual(paths, [work.thumb]);
+    assert.deepEqual(paths, [work.medium]);
     console.log(`PASS ${engine}/320@2: a single request for the restored work`);
   } finally {
     await page.close();
@@ -139,13 +156,16 @@ async function checkSavedCover() {
 try {
   await checkSavedCover();
   for (const config of [
-    { width: 320, dpr: 2, expected: 640 },
-    { width: 390, dpr: 3, expected: 900 },
-    { width: 430, dpr: 2, expected: 704 },
-    { width: 768, dpr: 1, expected: 640 },
-    { width: 1440, dpr: 1, expected: 640 },
-    { width: 390, dpr: 2, expected: 640, fail: true },
-    { width: 430, dpr: 2, expected: 704, fail: true },
+    { width: 320, dpr: 2, expected: 704 },
+    { width: 390, dpr: 3, expected: 1536 },
+    { width: 430, dpr: 2, expected: 900 },
+    { width: 768, dpr: 1, expected: 900 },
+    { width: 1440, dpr: 1, expected: 1536 },
+    { width: 390, dpr: 2, expected: 900, fail: true },
+    { width: 430, dpr: 2, expected: 900, fail: true },
+    // The two chosen files that are not the fallback itself.
+    { width: 320, dpr: 2, expected: 704, fail: true },
+    { width: 390, dpr: 3, expected: 1536, fail: true },
   ])
     await checkTourCover(config);
   for (const width of [320, 390, 469, 470, 471, 760, 761]) {

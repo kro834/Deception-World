@@ -164,7 +164,7 @@ const PAGES: Record<string, Picture & { edition: RecordEdition; code: string }> 
     code: "DREAM",
   },
   "/gallery": { src: "/gallery/g01-480.webp", pos: "50% 30%", edition: "gallery", code: "GALLERY" },
-  "/gallery-tours": { src: "/gallery/g113-480.webp", pos: "50% 50%", edition: "gallery", code: "GALLERY" },
+  "/gallery-tours": { src: "/gallery/g84-480.webp", pos: "50% 50%", edition: "gallery", code: "GALLERY" },
   "/exhibition": { src: "/gallery/g01-480.webp", pos: "50% 30%", edition: "gallery", code: "GALLERY" },
   "/saga-cinema": { src: "/saga-cinema-assets/chapter-4.jpg", pos: "50% 30%", edition: "world", code: "SAGA" },
   // Realm Royal (a 1200px supplied file, so the window stays sharp at every
