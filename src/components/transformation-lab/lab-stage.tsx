@@ -248,7 +248,8 @@ export function LabStage({
         {LAB_NAMES[rider]}
         <span className="lab-form-name">{formLabel}</span>
       </h2>
-      <div ref={host} className="lab-engine" data-form={form} data-zoom={zoom}>
+      {/* data-rzn-announced: every move of the playhead is sent with assembly-frame (above). */}
+      <div ref={host} className="lab-engine" data-form={form} data-zoom={zoom} data-rzn-announced="">
         <div className="rzn-frame">
           <div className="lab-viewport">
             {showArt && (

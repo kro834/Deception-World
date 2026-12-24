@@ -151,6 +151,7 @@ function mountCrescendo(
   art: ((context: CanvasRenderingContext2D, w: number, h: number) => boolean) | null,
   ready: (crescendo: Crescendo) => void,
   host: HTMLElement,
+  onArt?: () => void,
 ) {
   let cancelled = false;
   let timer = 0;
@@ -216,7 +217,10 @@ function mountCrescendo(
         timer = 0;
         if (cancelled || !made.wantsArt) return;
         const lines = lib.buildCrescendoArt(tier, suit, art);
-        if (lines) made.setArt(lines);
+        if (lines) {
+          made.setArt(lines);
+          onArt?.();
+        }
         else if ((tries += 1) < 8) timer = window.setTimeout(idle, 600);
       };
       const idle = () => {
@@ -1098,6 +1102,9 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
     const frameBox = runway.querySelector<HTMLElement>(":scope > .rzn-frame");
     const layerBox = options.box ?? frameBox;
     const direct = typeof options.progress === "function" ? options.progress : null;
+    // The host sends `rexonance:assembly-frame` after every move of `progress`:
+    // this layer may then stop its frames while the playhead stands.
+    const announced = Boolean(direct) && "rznAnnounced" in runway.dataset;
     const back = layerBox?.querySelector<HTMLCanvasElement>(":scope > canvas.rzn-surge.is-back");
     const front = layerBox?.querySelector<HTMLCanvasElement>(":scope > canvas.rzn-surge.is-front");
     const scene = layerBox?.querySelector<HTMLCanvasElement>(":scope > .rzn-canvas");
@@ -1403,6 +1410,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             wake();
           },
           layerBox,
+          () => wake(),
         );
       }
       measure();
@@ -1751,11 +1759,17 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
         }
       }
       // At either end the page can keep this frame without reading layout
-      // on every refresh. The movie and scrubber scroll the page too. The
-      // lab's direct clock can change without a scroll, so keep sampling it.
+      // on every refresh. The movie and scrubber scroll the page too. A
+      // direct clock can change without a scroll, so it is sampled on; one
+      // that announces its moves rests, also anywhere before the forms' change
+      // once nothing more is drawn, unless something that arrives without a
+      // call of its own is still on its way.
+      const ended = q === 0 || q >= FORM_STRETCH[1];
+      const awaited = !grown?.clasps.current || finish?.complete === false ||
+        driver?.complete === false;
+      const parked = announced && !due && alike >= 4 && q < FORM_STRETCH[0] && !awaited;
       const settled =
-        !direct && q === target && (q === 0 || q >= FORM_STRETCH[1]) &&
-        !flowing && !busy && !burst && !leave.active;
+        (!direct || announced) && q === target && ((ended && !flowing) || parked) && !busy && !burst && !leave.active;
       if (settled) lastStamp = 0;
       return !settled;
     };
@@ -1905,6 +1919,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       filmFrame = typeof at === "number" && at >= 0 && at <= 1 ? at : null;
       wake();
     };
+    if (announced) runway.addEventListener("rexonance:assembly-frame", wake);
     if (!direct) {
       runway.addEventListener("rexonance:assembly-film-frame", onFilmFrame);
       window.addEventListener("scroll", wake, { passive: true });
@@ -1918,6 +1933,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       motion?.removeEventListener?.("change", sync);
       document.removeEventListener("visibilitychange", sync);
       skinCanvas?.removeEventListener("webglcontextlost", hideLostSkin);
+      if (announced) runway.removeEventListener("rexonance:assembly-frame", wake);
       if (!direct) {
         runway.removeEventListener("rexonance:assembly-film-frame", onFilmFrame);
         window.removeEventListener("scroll", wake);

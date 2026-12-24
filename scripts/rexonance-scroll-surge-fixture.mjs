@@ -34,7 +34,7 @@ class Observer {
 }
 export function mountSurge({
   form = "ultra", q = 0.5, direct = false, webgl = true, fail = () => false,
-  formBurst = { stage: null, load: async () => null },
+  formBurst = { stage: null, load: async () => null }, clasps = null, announced = false,
   budget = skin.skinBudget(), scale = 0.5, ratio = 2, level = 0, skinReady, prism,
   printed = (form) => form === "standard",
 } = {}) {
@@ -111,7 +111,7 @@ export function mountSurge({
     observe() { resize = this.callback; }
     disconnect() { resize = noop; }
   }
-  const dataset = new Proxy({ form, rznState: "live" }, {
+  const dataset = new Proxy({ form, rznState: "live", ...(announced && { rznAnnounced: "" }) }, {
     set(target, key, value) {
       target[key] = value;
       if (key === "form") mutation("data-form");
@@ -125,7 +125,7 @@ export function mountSurge({
     getBoundingClientRect: () => { stats.reads++; return { top: -q * 2500 }; },
   });
   const paths = {
-    beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop, ellipse: noop,
+    beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop, ellipse: noop, rotate: noop, transform: noop,
     fill: noop, bezierCurveTo: noop, quadraticCurveTo: noop, translate: noop, scale: noop,
     save() { (this.stack ??= []).push([this.globalAlpha, this.globalCompositeOperation]); },
     restore() { [this.globalAlpha, this.globalCompositeOperation] = this.stack.pop(); },
@@ -173,7 +173,7 @@ export function mountSurge({
     "release-pending-images": { releasePendingImage },
     "rendering-profile.js": { usesTouchBudget: () => false },
     "rexonance-henshin": { henshinOf: noop },
-    "rexonance-clasp-atlas": { prepareRexonanceClasps: () => ({ current: null }) },
+    "rexonance-clasp-atlas": { prepareRexonanceClasps: () => ({ current: clasps }) },
     "rexonance-suit-surge": {
       SurgeEngine, surgeTier: () => ({ name: "desktop" }), surgePieces: () => [], SURGE_GROUPS: [],
       scrollWindows: () => new Float32Array(), scrollPieceWindows: () => new Float32Array(),
@@ -201,7 +201,7 @@ export function mountSurge({
     "rexonance-suit-crescendo": {
       ...crescendo,
       crescendoTier: () => ({ edge: false }),
-      CrescendoEngine: class { governor = { level }; draw() {} dispose() {} },
+      CrescendoEngine: class { governor = { level }; wantsArt = true; draw() {} dispose() {} },
     },
     "rexonance-scroll-swarm": { RexonanceScrollSwarm: class { bindSkin() {} draw() {} } },
     "rexonance-scroll-choreography": choreography,

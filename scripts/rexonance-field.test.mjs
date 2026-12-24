@@ -1092,11 +1092,13 @@ test("the layer draws a quality prefix through both surfaces, clears when unchar
   // Context loss: the frame is skipped; a restore rebuilds the program.
   back.listeners.get("webglcontextlost")({ preventDefault() {} });
   assert.equal(layer.lost, false, "the front surface still stands");
+  assert.equal(back.style.visibility, "hidden", "a lost canvas never covers the scene");
   fieldState(score, 300, state);
   back.gl.calls.length = 0;
   layer.render(state, 0.5, 100, 20, H, 1);
   assert.ok(!back.gl.calls.some(([name]) => name === "drawElements"));
   back.listeners.get("webglcontextrestored")();
+  assert.equal(back.style.visibility, "", "and it is seen again once restored");
   back.gl.calls.length = 0;
   layer.render(state, 0.5, 100, 20, H, 1);
   assert.ok(back.gl.calls.some(([name]) => name === "drawElements"));
