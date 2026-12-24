@@ -102,7 +102,7 @@
   }
 }
 
-@media (min-width: 1100px), (min-width: 560px) and (orientation: landscape) {
+@media (min-width: 560px) and (orientation: landscape) {
   .recovery-tiles.recovery-tiles {
     gap: 0 16px;
     padding-inline: max(24px, env(safe-area-inset-left, 0px)) 24px;
@@ -129,7 +129,7 @@
   }
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 1100px) and (orientation: landscape) {
   .recovery-tiles.recovery-tiles {
     padding-inline: 58px;
   }
@@ -145,10 +145,20 @@
   text-decoration-color: currentColor;
 }
 
-/* Beside the text column there is room for the ring around the words. */
-@media (min-width: 1100px), (min-width: 560px) and (orientation: landscape) {
+/* Beside the text column there is room for the ring around the words. The
+   doors stand on the window's foot, so the ring is drawn with its own. */
+@media (min-width: 560px) and (orientation: landscape) {
   .recovery-tiles.recovery-tiles > a:focus-visible {
-    outline-offset: 5px;
+    outline-color: transparent;
+  }
+
+  .recovery-tiles.recovery-tiles > a:focus-visible::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: -8px -8px 0;
+    border: 3px solid #f3f8ff;
+    pointer-events: none;
   }
 }
 
