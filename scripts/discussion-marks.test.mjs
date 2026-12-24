@@ -308,6 +308,24 @@ test("without free ground beside the picture its mark keeps the quiet corner", (
   page.dispose();
 });
 
+test("the round button is no cover: it makes room for the marks that it sees", () => {
+  // 2026-12-24: on an upright tablet it rested where an episode's mark stands,
+  // the mark was hidden for it, and so the button never saw a reason to move.
+  const page = fixture([{ bottom: 175 }]);
+  const [mark] = page.buttons;
+  const round = { matches: (selector) => selector.includes(".zeus-button"), contains: () => false };
+  page.occlude(round, page.images[0]);
+  assert.equal(mark.hidden, false);
+  page.occlude(round, { matches: () => false, contains: () => false }, page.images[0]);
+  assert.equal(mark.hidden, true, "whatever else lies there still covers it");
+  page.dispose();
+
+  const button = readFileSync(new URL("../src/components/zeus-button.tsx", import.meta.url), "utf8");
+  assert.match(button, /className="zeus-button ciel-button"/);
+  const controls = button.match(/const ZEUS_AVOID_SELECTOR = \[([\s\S]*?)\n\]/)[1];
+  assert.match(controls, /"\.discussion-floating-mark"/, "the marks are controls that it avoids");
+});
+
 test("an episode's cover and stills are the pictures with a ground of their own", () => {
   const sheet = readFileSync(new URL("../src/styles-discussion.css", import.meta.url), "utf8");
   assert.match(

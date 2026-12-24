@@ -143,9 +143,16 @@ export function mountDiscussionMarks(
       if (occupied.some((entry) => overlaps(entry, position))) continue;
       // The cast turn's edge belongs to its portrait. Ignore that strip for
       // this paint check while respecting fixed chrome and other overlays.
+      // The round button makes room for every mark that it sees: a mark hidden
+      // under it would stay hidden for as long as the button rests there.
       const foreground = document
         .elementsFromPoint(x + SIZE / 2, y + SIZE / 2)
-        .find((node) => !host.contains(node) && !node.matches("[data-turn-edge]"));
+        .find(
+          (node) =>
+            !host.contains(node) &&
+            !node.matches("[data-turn-edge]") &&
+            !node.matches(".zeus-button, .zeus-button *"),
+        );
       if (!foreground || (foreground !== mark.image && !foreground.contains(mark.image))) continue;
       visible.add(mark);
       occupied.push(position);
