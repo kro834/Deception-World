@@ -2123,7 +2123,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   /* Two lines of them at 375px, in the fallback letters too. */
   .wm-page .wm-neighbor-groups > button {
     gap: 5px;
-    padding-inline: 5px;
+    padding-inline: 4px;
   }
 
   .wm-map-toolbar {
@@ -2300,6 +2300,14 @@ html body .wm-page .wm-node[data-press][data-press] {
     width: min(96px, 100%);
     height: auto;
     aspect-ratio: 1;
+  }
+}
+
+/* At 375px that fits with nothing to spare; narrower phones have three lines in
+   both faces, and must keep them. */
+@media (min-width: 370px) and (max-width: 389.98px) {
+  .wm-page .wm-neighbor-groups > button {
+    padding-inline: 3px;
   }
 }
 
