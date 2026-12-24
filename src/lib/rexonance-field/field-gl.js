@@ -515,11 +515,14 @@ function createSurface(canvas, side, count, vertexBytes, vertexSource, prime) {
     surface.lost = true;
     surface.ready = false;
     surface.program = surface.vertices = surface.indices = null;
+    // Chrome paints its broken-canvas sign, on white, over the whole scene.
+    if (canvas.style) canvas.style.visibility = "hidden";
   };
   surface.onRestored = () => {
     surface.lost = false;
     try {
       build();
+      if (canvas.style) canvas.style.visibility = "";
     } catch {
       surface.ready = false;
     }
