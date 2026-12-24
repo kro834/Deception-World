@@ -241,17 +241,19 @@ function box(parentElement, { hides = false, display = "block", width = 0 } = {}
   return own;
 }
 
-test("a skipped section is asked about once, and every other unit keeps its own answer", () => {
+test("no style is read inside a skipped section, and every other unit keeps its own answer", () => {
   const page = box(null);
   const section = box(page, { hides: true });
   const inside = box(section);
   const skipped = Array.from({ length: 200 }, () => box(inside, { width: 120 }));
   const seen = [box(page, { width: 120 }), box(page, { width: 40 })];
-  const style = (el) => ({ display: el.display });
+  const read = [];
+  const style = (el) => (read.push(el), { display: el.display });
   const result = measureOverflow([seen[0], ...skipped, seen[1]], style);
   assert.deepEqual(result.fit, [seen[0]]);
   assert.equal(result.pending.length, 200);
-  assert.ok(page.counts.asked < 10, `asked ${page.counts.asked} times`);
+  // One such read makes the browser lay out the whole section it had skipped.
+  assert.deepEqual(read.filter((el) => !el.shown), []);
   // Under a wrapper without a box of its own, one hidden unit does not hide its neighbour.
   const wrapper = box(page, { display: "contents" });
   const gone = box(box(wrapper, { hides: true }), { width: 120 });
@@ -279,7 +281,7 @@ test("a check with nothing fitted and no new box touches nothing; a section that
   page.fire("transitionend");
   page.flush();
   assert.equal(root.counts.writes, 0);
-  assert.ok(root.counts.asked < 10, `asked ${root.counts.asked} times`);
+  assert.equal(root.counts.asked, waiting.length, "each waiting unit is asked, and nothing is measured");
   section.hides = false;
   page.fire("contentvisibilityautostatechange");
   page.flush();

@@ -35,25 +35,13 @@ const isContainer = (display) => /(^|-)(flex|grid)$/.test(display);
 const CONTENT_VISIBILITY = { contentVisibilityAuto: true };
 
 /**
- * Asks whether the browser renders a unit, and asks once for a whole skipped
- * section: 3,000 of Dream Chapter's units sit in a dozen of them (2026-12-24).
- * Good for one read phase only. Units come in document order, so the last
- * section found is the one to try first.
- * @param {(el: Element) => CSSStyleDeclaration} style
+ * Whether the browser skips a unit (or gives it no box). Each unit is asked by
+ * itself. Remembering a whole skipped section instead needs a style from inside
+ * it, and reading one there makes the browser compute and lay out the very
+ * content it skipped: twice the layouts while Dream Chapter scrolls (2026-12-24).
+ * @param {Element} unit
  */
-function createSkipCheck(style) {
-  let skipped = null;
-  const isSkipped = (el) => el.checkVisibility?.(CONTENT_VISIBILITY) === false;
-  return (unit) => {
-    if (skipped?.contains(unit)) return true;
-    if (!isSkipped(unit)) return false;
-    let top = unit;
-    while (top.parentElement && isSkipped(top.parentElement)) top = top.parentElement;
-    // `display: contents` has no box of its own, yet its children can show.
-    skipped = top !== unit && style(top).display !== "contents" ? top : null;
-    return true;
-  };
-}
+const isSkipped = (unit) => unit.checkVisibility?.(CONTENT_VISIBILITY) === false;
 
 /**
  * The units in `units` that are wider than the box they sit in, from layout as
@@ -95,11 +83,10 @@ export function measureOverflow(units, style) {
     rooms.set(el, room);
     return room;
   };
-  const skips = createSkipCheck(styleOf);
   for (const unit of units) {
     // Reading offsets inside skipped content forces its layout and web fonts.
     // Revisit it on the existing contentvisibilityautostatechange event.
-    if (skips(unit)) {
+    if (isSkipped(unit)) {
       pending.push(unit);
       continue;
     }
@@ -167,8 +154,7 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
       // larger or smaller text can reach us as a new page height only. The
       // units of a page that has gone are let go here too.
       pending = pending.filter((unit) => unit.isConnected);
-      const skips = createSkipCheck(style);
-      if (!was.length && !pending.some((unit) => !skips(unit))) return;
+      if (!was.length && pending.every(isSkipped)) return;
     }
     // Units already set are measured as the page lays them out (nowrap) too,
     // so they are released first and decided again; all reads then come
