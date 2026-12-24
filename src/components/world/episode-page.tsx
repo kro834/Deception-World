@@ -324,7 +324,6 @@ function GlimpseSwitcher({
       className="ep-glimpse"
       ref={rootRef}
       data-waits={start && start.wide !== start.upright ? "" : undefined}
-      data-ring-chain="off"
     >
       {showTabs ? (
         <div

@@ -1121,7 +1121,9 @@ html body .episode-page .ep-cast li > .turn-edge {
   padding-inline: 0;
 }
 
+/* As wide as its words: the amber thread lifts no box as wide as the window. */
 .episode-page .ep-gallery > h2 {
+  width: fit-content;
   padding-inline: var(--ep-gutter);
 }
 
@@ -1266,6 +1268,7 @@ html body .episode-page .ep-cast li > .turn-edge {
 }
 
 .episode-page .ep-next > h2 {
+  width: fit-content;
   padding-inline: var(--ep-gutter);
 }
 
