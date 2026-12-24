@@ -886,3 +886,9 @@ export const REALM_ROYAL = {
     },
   ],
 } as const;
+
+/* The five forms keep the room of the tallest, so the way into the record stays
+   where the reader pressed it whichever form was chosen. */
+export const ROYAL_ART_HEIGHT = Math.max(
+  ...REALM_ROYAL.visuals.map((visual) => visual.height / visual.width),
+);

@@ -30,6 +30,7 @@ import {
   FAR_FROM_SAGA,
   FFS_STAGE_ORDER,
   REALM_ROYAL,
+  ROYAL_ART_HEIGHT,
   RR_FORM_ORDER,
   STORY,
   type Article,
@@ -378,11 +379,6 @@ const CAST_FACE_SIZES = "(max-width: 1099.98px) 25vw, 150px";
    itself. The card, the closing pair and the record's figure list the same
    set and sizes, so the figure paints the candidate the card already fetched. */
 const ROYAL_ART = new Map(Object.values(FORM_RECORD_IMAGES).map((art) => [art.source, art]));
-/* The five forms keep the room of the tallest, so the way into the record stays
-   where the reader pressed it whichever form was chosen. */
-const ROYAL_ART_HEIGHT = Math.max(
-  ...REALM_ROYAL.visuals.map((visual) => visual.height / visual.width),
-);
 const royalVisualImage = (source: string, width: number) => {
   const art = ROYAL_ART.get(source);
   if (!art) return rexonanceImage(source);
