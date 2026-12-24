@@ -385,6 +385,8 @@ function GlimpseSwitcher({
         id={showTabs ? `${baseId}-panel` : undefined}
         aria-labelledby={showTabs ? `${baseId}-tab-${index}` : undefined}
       >
+        {/* Sync, like the cover: decoded apart, a picture on a layer of its own
+            could stay unpainted in Chrome after it had loaded. */}
         <img
           key={current.src}
           ref={pictureRef}
@@ -395,7 +397,7 @@ function GlimpseSwitcher({
           width={current.width}
           height={current.height}
           loading="lazy"
-          decoding="async"
+          decoding="sync"
         />
         {showTabs || showLabel ? (
           <p className={`ep-glimpse-caption${imageDiscussion ? " discussion-still-caption" : ""}`}>
@@ -583,7 +585,7 @@ function StoryStill({ page }: { page: EpisodePageData }) {
         width={still.width}
         height={still.height}
         loading="lazy"
-        decoding="async"
+        decoding="sync"
         style={{ "--ep-ratio": still.width / still.height, "--pl-cap": `${episodePlate(still.src).cap}px` } as CSSProperties}
       />
     </picture>
@@ -727,7 +729,7 @@ export function EpisodePage({ no }: { no: string }) {
                 height={page.key.height}
                 style={{ "--pl-pos": page.key.pos } as CSSProperties}
                 loading="eager"
-                decoding="async"
+                decoding="sync"
                 fetchPriority="high"
               />
             </div>
