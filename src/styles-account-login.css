@@ -26,8 +26,21 @@ body:has(.dw-account) {
   --acc-gutter: 16px;
   --acc-room: calc(100svh - var(--dw-header-h, 64px) - env(safe-area-inset-top, 0px));
   --acc-title: clamp(44px, 14vw, 64px);
-  /* What the words (about 350px) leave of the screen, 30 to 45 in a hundred. */
-  --acc-top: max(30svh, min(45svh, var(--acc-room) - 350px));
+  /* The form's button is on the first screen; where there is room, the round
+     button has its own place under it as well. A new member has one field more:
+     its 90px come from the picture, so the button and the link under it stay
+     where they were. */
+  --acc-field: 0px;
+  --acc-words: calc(312px + 1.2 * var(--acc-title));
+  --acc-top: max(
+    72px,
+    max(
+        min(45svh, var(--acc-room) - var(--acc-words) - 106px),
+        min(34svh, var(--acc-room) - var(--acc-words) - 10px),
+        130px
+      ) -
+      var(--acc-field)
+  );
 
   position: relative;
   display: grid;
@@ -41,6 +54,24 @@ body:has(.dw-account) {
   font-family: "Noto Sans JP", sans-serif;
   font-size: 1rem;
   line-height: 1.7;
+}
+
+/* スタッフ登録 without its form has fewer words: the picture takes the room. */
+.dw-account:has(#staff-registration-title):not(:has(form)) {
+  --acc-top: max(30svh, min(45svh, var(--acc-room) - 350px));
+}
+
+.dw-account:has(input[name="displayName"]) {
+  --acc-field: 90px;
+}
+
+/* So does an answer to a wrong password: two lines, and the fields stay. */
+.dw-account:has(h1 + .dw-account-error) {
+  --acc-field: 67px;
+}
+
+.dw-account:has(h1 + .dw-account-error):has(input[name="displayName"]) {
+  --acc-field: 157px;
 }
 
 /* オパス: 1080x1435, never wider than 720px. On a phone, veil and cross, from a
@@ -182,7 +213,7 @@ body:has(.dw-account) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 26px;
-  margin-top: 18px;
+  margin-top: 30px;
 }
 
 .dw-account-destinations .dw-account-action-link.is-primary {
@@ -317,9 +348,9 @@ body:has(.dw-account) {
   }
 }
 
-/* Safari on a phone's side leaves 290 to 340px, less than the words need: he
-   takes the words' height instead of shrinking into the corner. */
-@media (max-height: 380px) and (min-width: 560px) and (orientation: landscape) {
+/* A phone on its side leaves 290 to 430px, less than the words need: he takes
+   the words' height instead of shrinking into the corner. */
+@media (max-height: 480px) and (min-width: 560px) and (orientation: landscape) {
   .dw-account {
     --acc-art: min(34vw, 300px);
   }
@@ -345,21 +376,28 @@ body:has(.dw-account) {
   }
 }
 
-/* An upright tablet: the words take the whole width, the picture what is left
-   of the height, still flush with the right and the bottom edge. */
+/* An upright tablet: the title takes the whole width, the picture stands beside
+   the 380px of the form, flush with the right and the bottom edge. */
 @media (min-width: 720px) and (orientation: portrait) {
   .dw-account {
-    --acc-art: min(100vw, 720px, (var(--acc-room) - 480px) * 0.75261);
+    --acc-art: min(
+      100vw - 380px - 2 * var(--acc-gutter),
+      720px,
+      (var(--acc-room) - 270px) * 0.75261
+    );
     --acc-title: min(14vw, 116px);
 
-    grid-template: auto auto / minmax(0, 1fr);
-    align-content: space-between;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   }
 
   .dw-account-plate {
-    grid-area: 2 / 1;
+    grid-area: 1 / 1;
     justify-self: end;
     width: var(--acc-art);
+  }
+
+  .dw-account-card {
+    align-self: start;
   }
 
   .dw-account-card {
