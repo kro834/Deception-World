@@ -78,6 +78,8 @@
   color: #d3dde8;
   font-size: 1rem;
   line-height: 1.75;
+  word-break: auto-phrase;
+  line-break: strict;
   overflow-wrap: anywhere;
 }
 
@@ -182,6 +184,14 @@
     float: right;
     width: 6.6em;
     height: 1em;
+  }
+
+  /* Safari knows no phrases: it turns at the marks. On a phone 資料室・ would
+     get a line of its own that way, so its lines fill there. */
+  .app-load-error p {
+    word-break: keep-all;
+    word-break: auto-phrase;
+    text-wrap: pretty;
   }
 }
 
