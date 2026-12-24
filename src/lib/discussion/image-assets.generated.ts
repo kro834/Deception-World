@@ -968,8 +968,6 @@ const paths: Record<string, DiscussionTarget> = {
   "/poster-card-16.jpeg": "image:asset-poster-card-16-87515deea2480aa5ec88f5f5071b20a7",
   "/poster-card-17-delivery.webp": "image:asset-poster-card-17-5605ff40c5c48a72d94d1dd8c9294127",
   "/poster-card-17.jpeg": "image:asset-poster-card-17-5605ff40c5c48a72d94d1dd8c9294127",
-  "/poster-card-18-delivery.webp": "image:asset-poster-card-18-32415168a17bd060b9ad38fdf68099d9",
-  "/poster-card-18.jpeg": "image:asset-poster-card-18-32415168a17bd060b9ad38fdf68099d9",
   "/poster-card-19-delivery.webp": "image:gallery-g99",
   "/poster-card-19.jpeg": "image:gallery-g99",
   "/poster-card-20-delivery.webp": "image:gallery-g100",

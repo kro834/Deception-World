@@ -150,7 +150,8 @@ test("the poster deck: one WebP per poster, the same pixels as the JPEG, a fract
       .slice(home.indexOf("const POSTERS = ["), home.indexOf("const RIDERS = ["))
       .matchAll(/src: "([^"]+)"/g),
   ].map((m) => m[1]);
-  assert.equal(posters.length, 33);
+  assert.equal(posters.length, 32);
+  assert.ok(!posters.includes("/poster-card-18.jpeg"));
   // Direct entry and opening handoff share the responsive candidates.
   assert.ok(posterImage(posters[0]).srcSet.includes("640w"));
   let jpeg = 0;
@@ -180,7 +181,7 @@ test("the poster deck: one WebP per poster, the same pixels as the JPEG, a fract
       .slice(home.indexOf("const POSTERS = ["), home.indexOf("const RIDERS = ["))
       .matchAll(/src: "([^"]+)",\s+width: (\d+),\s+height: (\d+)/g),
   ];
-  assert.equal(metadata.length, 33);
+  assert.equal(metadata.length, posters.length);
   for (const [, source, width, height] of metadata) {
     const bytes = readFileSync(file(source));
     const actual = source.endsWith(".webp") ? webpSize(bytes) : jpegSize(bytes);
