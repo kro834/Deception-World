@@ -17,7 +17,7 @@ const areaStems = {
   world:
     /^(?:c-world|e2-world|stage-world|tablet-world|world|world_\.ep|ring-world|rising|mirage|pickup|re-dive|quote-transcript|episode|turn-card|turn-track|cast-side|cast-turn|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal|anime-ui|film-motion|film-direction|motion-edition|orbit-wheel|other-artwork|ready-poster-loader|selection-arrival)(?:[./-]|$)/,
   dossiers:
-    /^(?:d-dossiers|e1-dossiers|dossier|stage-dossier|tablet-dossier|ring-dossier|command-directory|sovereign-file|character|characters|civilian|manager|managers|rider|riders|dante|ciel|varg|lejas|yoake-mamori|dog-dossier|dogs-viewer|cipher-ragnarok|compound-seams|people-plate|person-reading|turn-card|turn-track|cast-side|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal)(?:[./-]|$)/,
+    /^(?:d-dossiers|e1-dossiers|dossier|stage-dossier|tablet-dossier|ring-dossier|command-directory|sovereign-file|character|characters|civilian|manager|managers|rider|riders|dante|ciel|varg|lejas|yoake-mamori|dog-dossier|dogs-viewer|cipher-ragnarok|compound-seams|people-plate|file-end|person-reading|turn-card|turn-track|cast-side|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal)(?:[./-]|$)/,
   archive:
     /^(?:archive|form-archive|ring-archive|command-archive|iframe|saga-form-archive|realm-form-archive|restore-archive|iphone-archive|cinema-archive-astra|dogs-viewer)(?:[./-]|$)/,
   gallery:
@@ -834,7 +834,7 @@ function areaNames(path) {
   const stem = path
     .replace(/^(?:src\/(?:components|lib|routes)\/|src\/styles-|public\/|archives\/|scripts\/)/, "")
     .replace(
-      /^world\/(?=form-signature|dossier-|ciel|dante|dog-dossier|rider-page|manager-stub|zeus)/,
+      /^world\/(?=form-signature|dossier-|file-end|ciel|dante|dog-dossier|rider-page|manager-stub|zeus)/,
       "",
     )
     .replace(/^verify-/, "")
