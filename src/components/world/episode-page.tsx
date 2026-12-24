@@ -845,7 +845,12 @@ export function EpisodePage({ no }: { no: string }) {
                         assets={member.assets ?? [member.src]}
                         aria-label={`${member.label}の資料を開く`}
                       >
-                        <CastCard member={member} pair={pair} nameId={nameId} />
+                        <CastCard
+                          member={member}
+                          pair={pair}
+                          nameId={nameId}
+                          alone={page.cast.length === 1}
+                        />
                       </GuardedLink>
                     ) : (
                       <CastCard member={member} />
@@ -983,10 +988,12 @@ function CastCard({
   member,
   pair,
   nameId,
+  alone,
 }: {
   member: EpisodeGlimpse;
   pair?: CastPair | null;
   nameId?: string;
+  alone?: boolean;
 }) {
   if (pair && nameId) {
     return (
@@ -994,6 +1001,7 @@ function CastCard({
         member={member}
         pair={pair}
         nameId={nameId}
+        alone={alone}
         rider={
           <img
             data-turn-rest="rider"

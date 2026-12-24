@@ -801,6 +801,11 @@ html body main.manager-page.episode-page {
   width: min(280px, (100% - (var(--ep-row) - 1) * var(--ep-gap)) / var(--ep-row));
 }
 
+/* One person alone: a phone's whole column (turn-face.tsx has its sizes). */
+.episode-page .ep-cast[data-count="1"] li {
+  width: min(100%, 480px);
+}
+
 @media (min-width: 720px) {
   .episode-page .ep-cast {
     --ep-gap: 32px;

@@ -98,8 +98,10 @@ export function CastTurnFace({ member }: { member: CastSideManagerKey }) {
   );
 }
 
-// An EP card is two to a row on phones and up to 280 px wide from 720 px on.
+// An EP card is two to a row on phones and up to 280 px wide from 720 px on; one
+// alone takes the column, up to 480 px (styles-episode-page.css).
 const CAST_FACE_SIZES = "(max-width: 719px) 45vw, 280px";
+const CAST_FACE_ALONE_SIZES = "(max-width: 511px) calc(100vw - 32px), 480px";
 
 /** An EP cast card with two sides. `rider` is the card's own picture,
     unchanged; the person's face comes from the file the card opens. */
@@ -108,11 +110,13 @@ export function CastTurnCard({
   pair,
   nameId,
   rider,
+  alone,
 }: {
   member: CastRow;
   pair: CastPair;
   nameId: string;
   rider: ReactNode;
+  alone?: boolean;
 }) {
   const person = dossierImage(pair.personImg);
   const parts = pair.labelParts;
@@ -125,7 +129,7 @@ export function CastTurnCard({
           data-turn-rest="human"
           src={pair.personImg}
           srcSet={person.srcSet}
-          sizes={person.srcSet ? CAST_FACE_SIZES : undefined}
+          sizes={person.srcSet ? (alone ? CAST_FACE_ALONE_SIZES : CAST_FACE_SIZES) : undefined}
           alt=""
           style={{ objectPosition: pair.personPos }}
           loading="lazy"
