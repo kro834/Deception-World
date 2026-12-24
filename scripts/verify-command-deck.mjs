@@ -2,6 +2,7 @@
 // Browser device profiles are not a substitute for physical iPad verification.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { chromium, webkit } from "playwright";
 import { openCommandDeck } from "./verify-menu-region.mjs";
 import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
@@ -310,13 +311,32 @@ async function checkArtworkRecovery(page) {
   await waitForArtwork(page, "dream", 0);
 }
 
+// What the browser itself said last, and what the machine had left: printed
+// only when a page crashes, which by itself names no cause.
+const browserSaid = [];
+const logger = {
+  isEnabled: (name) => name === "browser",
+  log: (_name, _severity, message) => {
+    browserSaid.push(String(message).slice(0, 400));
+    if (browserSaid.length > 60) browserSaid.shift();
+  },
+};
+function describeCrash() {
+  console.error("Browser output before the crash:\n" + browserSaid.join("\n"));
+  if (process.platform !== "linux") return;
+  for (const [command, ...args] of [["free", "-m"], ["ps", "-eo", "rss,comm", "--sort=-rss"]]) {
+    const { stdout } = spawnSync(command, args, { encoding: "utf8" });
+    console.error((stdout ?? "").split("\n").slice(0, 14).join("\n"));
+  }
+}
+
 for (const engine of engines) {
   // Linux CI may composite through Mesa llvmpipe. Keep one raster worker
   // per renderer without forcing a backend or disabling compositing.
   const launch = () => engine === "webkit"
     ? webkit.launch(process.platform === "linux"
-        ? { env: { ...process.env, LP_NUM_THREADS: "1" } }
-        : {})
+        ? { logger, env: { ...process.env, LP_NUM_THREADS: "1" } }
+        : { logger })
     : chromium.launch({ channel: "chrome" });
   let browser = await launch();
   try {
@@ -349,7 +369,10 @@ for (const engine of engines) {
       let releasing = false;
       try {
         const page = await context.newPage();
-        page.once("crash", () => console.error("Deck page crashed:", profile));
+        page.once("crash", () => {
+          console.error("Deck page crashed:", profile);
+          describeCrash();
+        });
         page.once("close", () => {
           if (!releasing) console.error("Unexpected deck page close:", profile);
         });

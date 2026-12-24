@@ -583,9 +583,19 @@ main .discussion-page.discussion-page::before {
   border-radius: 0;
   content: "";
   background: var(--pk-end, #05080f);
-  box-shadow: 0 0 0 100vmax var(--pk-end, #05080f);
-  clip-path: inset(0 -100vmax);
+  /* On to both edges of the window, sideways only: a shadow spread to all sides
+     and cut back again was several screens to paint. */
+  border-image: linear-gradient(var(--pk-end, #05080f) 0 0) fill 0 / 0 / 0 100vw;
+  /* An episode's own light over its sections (EP.06). */
+  box-shadow: none;
   pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .site-discussion::before,
+  main .discussion-page.discussion-page::before {
+    border-image: none;
+  }
 }
 
 .site-discussion .discussion-page {
