@@ -1442,3 +1442,189 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
 html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .auto-play {
   color: var(--pk-text);
 }
+
+/* ================================================================
+   The opening: the poster whole on the page's own ground, without mat,
+   border or glow; the switch row and the four small doors on hairlines.
+   ================================================================ */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster-area {
+  width: min(100%, 440px, max(300px, (100svh - 296px) * 0.6664));
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster-area::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster::before,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster::after {
+  display: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster {
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster > img {
+  height: auto;
+  aspect-ratio: 853 / 1280;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The way to the large poster stands at its foot, beside its name. */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster > .poster-zoom {
+  inset: calc(100% + 6px) 0 auto auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pk-text);
+  opacity: 1;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .poster-caption {
+  min-height: 44px;
+  margin: 6px 0;
+  padding-right: 52px;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #hero-chapter {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .poster-controls,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .auto-play {
+  border: 0;
+  border-top: 1px solid var(--pk-hair);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .auto-play {
+  margin: 0;
+  border-bottom: 1px solid var(--pk-hair);
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .poster-controls > button,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-switch button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-switch button {
+  color: #c3ced9;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-switch button[aria-pressed="true"] {
+  color: #fff;
+  text-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-switch button[aria-pressed="true"]::after {
+  right: 8px;
+  bottom: 6px;
+  left: 8px;
+  box-shadow: none;
+}
+
+/* The reel's rounded clip stays (styles-ring-special.css; its test pins it):
+   the hairline is a border image, which no radius bends, and the mark of the
+   chosen door keeps clear of the corners. */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel {
+  gap: 0;
+  border: 0 solid;
+  border-top-width: 1px;
+  border-image: linear-gradient(var(--pk-hair), var(--pk-hair)) 1;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button,
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button[aria-pressed="true"] {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button + button {
+  border-left: 1px solid var(--pk-hair);
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button::before {
+  right: 20px;
+  left: 20px;
+  height: 2px;
+  box-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button:not([aria-pressed="true"], :hover, :focus-visible)::before {
+  opacity: 0;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button::after {
+  display: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button > img {
+  border: 0;
+  border-radius: 0;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button[aria-pressed="true"] strong {
+  text-shadow: none;
+}
+
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel-timeline {
+  border: 0;
+  border-top: 1px solid var(--pk-hair);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button:nth-child(3) {
+    border-left: 0;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button:nth-child(n + 3) {
+    border-top: 1px solid var(--pk-hair);
+  }
+}
+
+@media (max-width: 719.98px) {
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster-area {
+    width: 100%;
+    min-width: 0;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster {
+    width: min(100vw, 568px);
+    max-width: none;
+    /* 6vw is the page's side margin. */
+    margin-inline: max(-6vw, 44vw - 284px) 0;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster > .poster-zoom {
+    right: max(6vw, 284px - 44vw);
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-reel button[aria-pressed="true"],
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .chapter-switch button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
