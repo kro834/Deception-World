@@ -317,6 +317,20 @@ body:has(.dw-account) {
   }
 }
 
+/* Safari on a phone's side leaves 290 to 340px, less than the words need: he
+   takes the words' height instead of shrinking into the corner. */
+@media (max-height: 380px) and (min-width: 560px) and (orientation: landscape) {
+  .dw-account {
+    --acc-art: min(34vw, 300px);
+  }
+
+  .dw-account-plate {
+    align-self: stretch;
+    aspect-ratio: auto;
+    background-position: 50% 0;
+  }
+}
+
 @media (min-width: 720px) and (min-height: 600px) {
   .dw-account-card {
     padding-block: 32px 48px;

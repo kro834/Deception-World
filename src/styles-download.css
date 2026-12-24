@@ -273,6 +273,19 @@ body:has(main.export-page) > .site-discussion {
   }
 }
 
+/* Safari leaves 290 to 340px there: the rider takes the words' height. */
+@media (max-height: 380px) and (min-width: 560px) and (orientation: landscape) {
+  .export-page {
+    --dl-art: min(30vw, 260px);
+  }
+
+  .export-page-plate {
+    align-self: stretch;
+    aspect-ratio: auto;
+    background-position: 50% 0;
+  }
+}
+
 /* ---- An upright tablet: the title across the page, then half and half ---- */
 
 @media (min-width: 720px) and (orientation: portrait) {
