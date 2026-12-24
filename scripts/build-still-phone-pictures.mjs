@@ -32,6 +32,7 @@ const pictures = [
     width: 640,
     quality: 92,
   })),
+  { from: "poster-card-16.jpeg", to: "poster-card-16-768.webp", width: 768, quality: 82 },
 ];
 
 for (const { from, to, part, width, quality } of pictures) {

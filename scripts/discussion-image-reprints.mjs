@@ -108,6 +108,7 @@ export const confirmedDiscussionReprints = [
   [
     ["/poster-card-16.jpeg", "87515deea2480aa5ec88f5f5071b20a7"],
     ["/work-posters/world-2-112.webp", "b60d7b18f65ffe40ffd652be4a10fc05"],
+    ["/poster-card-16-768.webp", "cbb464c3c371b6c08b795ce1360a9790"],
   ],
   [
     ["/poster-card-17.jpeg", "5605ff40c5c48a72d94d1dd8c9294127"],
