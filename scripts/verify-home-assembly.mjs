@@ -274,8 +274,21 @@ for (const engine of (process.env.ENGINES || "chromium,webkit").split(",")) {
       await page.reload({ waitUntil: "load" });
       await deck(page);
       await page.waitForTimeout(1800);
+      // The page hears of it with its next frame, and on a busy runner that frame
+      // alone took longer than the 200ms this check used to give it. So the page
+      // answers itself: the layer is gone in the frame that brings the change.
+      await page.evaluate(() => {
+        window.__layerEnded = new Promise((done) => {
+          window.setTimeout(() => done("the change never came"), 15000);
+          window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener(
+            "change",
+            () => window.requestAnimationFrame(() => done(!document.querySelector(".command-deck-assembly"))),
+            { once: true },
+          );
+        });
+      });
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.waitForTimeout(200);
+      assert.equal(await page.evaluate(() => window.__layerEnded), true, `${name}: reduced motion ends the layer at once`);
       const still = await state(page);
       assert.equal(still.canvas, false, `${name}: reduced motion ends the layer`);
       assert.equal(still.hidden, 0);
