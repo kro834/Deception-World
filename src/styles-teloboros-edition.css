@@ -929,57 +929,6 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   }
 }
 
-/* ---------- Closing links ---------- */
-.tb-page.tb-page .tb-footer {
-  position: relative;
-  isolation: isolate;
-  min-height: clamp(230px, 28vw, 410px);
-  align-content: center;
-  gap: 6px clamp(12px, 2vw, 30px);
-  padding-block: clamp(56px, 7.5vw, 108px);
-  overflow: hidden;
-  border: 0;
-}
-.tb-page.tb-page .tb-footer-art {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto auto;
-  width: min(49%, 560px);
-  height: 100%;
-  object-fit: cover;
-  object-position: center 32%;
-  opacity: .66;
-  mask-image: linear-gradient(90deg, transparent, black 50%), linear-gradient(0deg, transparent, black 27%, black 88%, transparent);
-  mask-composite: intersect;
-  -webkit-mask-composite: source-in;
-  pointer-events: none;
-}
-.tb-page.tb-page .tb-footer .tb-dossier-link {
-  flex-basis: 100%;
-  width: fit-content;
-  min-height: 48px;
-  margin: 0 0 clamp(10px, 1.7vw, 24px);
-  padding-block: .15em;
-  color: var(--tbt-text-1);
-  font-size: clamp(22px, 3.85vw, 57px);
-  line-height: 1.3;
-  letter-spacing: .025em;
-}
-.tb-page.tb-page .tb-footer .tb-dossier-link span { color: var(--tbt-gold); }
-.tb-page.tb-page .tb-footer a:not(.tb-dossier-link) {
-  min-height: 44px;
-  color: var(--tbt-text-2);
-  font: 700 13px/1.45 var(--tbt-gothic);
-  text-underline-offset: .28em;
-}
-@media (hover: hover) and (pointer: fine) {
-  .tb-page.tb-page .tb-footer a:hover { color: var(--tbt-ice); text-decoration: underline; }
-}
-@media (max-width: 700px) {
-  .tb-page.tb-page .tb-footer { display: flex; flex-wrap: wrap; }
-  .tb-page.tb-page .tb-footer-art { opacity: .26; }
-}
-
 @media (forced-colors: active) {
   .tb-page.tb-page { background-image: none; }
   .tb-page.tb-page :is(.tb-call, .tb-assembly__console, .tb-hero-actions a) { border: 1px solid CanvasText; }
@@ -1743,65 +1692,105 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   }
 }
 
-/* ---------- Closing: the whole figure inside its disk ---------- */
+/* ---------- The end: the chosen form inside its disk, and the next door ----------
+   (2026-12-24) The whole figure at the window's edge and the name beside it
+   are one link; the two ways back stand under the name. The ground is the
+   one the comments below stand on. */
+.tb-page.tb-page .tb-reading-band:has(+ .tb-footer) { --tb-band-foot: #060a13; }
+.tb-page.tb-page .tb-reading-band:has(+ .tb-footer) > .tb-limb[data-dip="up"] { --limb-fill: #060a13; }
 .tb-page.tb-page .tb-footer {
-  min-height: clamp(300px, 36vw, 540px);
+  /* 1024 x 1536: never larger than its own pixels at 2x (at 3x under 600px). */
+  --fh: min(512px, 62svh);
+  --fw: calc(var(--fh) * 2 / 3);
+  --edge: var(--tb-gutter);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  padding: clamp(10px, 2vw, 32px) var(--edge) clamp(36px, 5vw, 72px);
+  border: 0;
+  background: #060a13;
   overflow: hidden;
 }
+.tb-page.tb-page .tb-footer .tb-dossier-link {
+  display: grid;
+  justify-items: center;
+  gap: clamp(18px, 3vw, 34px);
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 10px;
+  color: var(--tbt-text-1);
+  /* 11.6em: the measure, in one line. */
+  font: 600 min((100vw - 2 * var(--edge)) / 11.7, 64px)/1.3 var(--tb-serif);
+  letter-spacing: .025em;
+}
+.tb-page.tb-page .tb-footer-name { justify-self: start; color: inherit; font: inherit; white-space: nowrap; }
+.tb-page.tb-page .tb-footer-name > span { color: var(--tbt-ice); font: 400 .94em/1 system-ui, sans-serif; }
 .tb-page.tb-page .tb-footer-figure {
-  position: absolute;
-  z-index: -1;
-  right: clamp(6%, 12vw, 20%);
-  top: 6%;
-  height: 94%;
-  aspect-ratio: 2 / 3;
+  position: relative;
+  display: block;
+  width: var(--fw);
+  height: var(--fh);
   pointer-events: none;
 }
+/* The disk: its far half goes behind the figure, its near half before it. */
 .tb-page.tb-page .tb-footer-figure::before,
 .tb-page.tb-page .tb-footer-figure::after {
+  --disk: 2.5;
+  --disk-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 276'%3E%3ClinearGradient id='s'%3E%3Cstop offset='0' stop-color='%236fcff2' stop-opacity='0'/%3E%3Cstop offset='.22' stop-color='%236fcff2'/%3E%3Cstop offset='.46' stop-color='%23eafaff'/%3E%3Cstop offset='.66' stop-color='%23a58bff'/%3E%3Cstop offset='.86' stop-color='%23e03a66'/%3E%3Cstop offset='1' stop-color='%23e03a66' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cg fill='none' stroke='url(%23s)'%3E%3Cellipse cx='500' cy='138' rx='498' ry='137' opacity='.8'/%3E%3Cellipse cx='500' cy='138' rx='372' ry='102.5' opacity='.6'/%3E%3Cellipse cx='500' cy='138' rx='262' ry='72.2' opacity='.95'/%3E%3C/g%3E%3C/svg%3E");
   position: absolute;
   left: 50%;
   top: 46%;
-  width: 250%;
-  aspect-ratio: 3.628;
-  margin: calc(250% / 3.628 / -2) 0 0 -125%;
-  background:
-    radial-gradient(closest-side, transparent calc(100% - 2.5px), #9ce9ff calc(100% - 1.5px), transparent) center / 100% 100% no-repeat,
-    radial-gradient(closest-side, transparent calc(100% - 2px), rgb(165 139 255 / 80%) calc(100% - 1px), transparent) center / 74% 74% no-repeat,
-    radial-gradient(closest-side, transparent calc(100% - 4px), rgb(239 90 128 / 60%) calc(100% - 1px), transparent) center / 52% 52% no-repeat,
-    radial-gradient(closest-side, rgb(120 200 255 / 22%), transparent) center / 64% 64% no-repeat;
-  /* The arcs thin out toward their far ends, before the column's edge. */
-  -webkit-mask-image: linear-gradient(90deg, transparent 3%, #000 24%, #000 76%, transparent 97%);
-  mask-image: linear-gradient(90deg, transparent 3%, #000 24%, #000 76%, transparent 97%);
-  transform: rotate(-14deg);
+  width: calc(var(--fw) * var(--disk));
+  height: calc(var(--fw) * var(--disk) * .276);
+  background: var(--disk-art) center / 100% 100% no-repeat;
+  transform: translate(-50%, -50%) rotate(-14deg);
   content: "";
 }
-.tb-page.tb-page .tb-footer-figure::before { z-index: -1; }
-.tb-page.tb-page .tb-footer-figure::after { z-index: 1; clip-path: inset(50% 0 0 0); }
-.tb-page.tb-page .tb-footer-art {
-  position: relative;
-  inset: auto;
-  z-index: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center bottom;
-  opacity: 1;
-  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 99%);
-  mask-image: linear-gradient(180deg, #000 78%, transparent 99%);
-  mask-composite: add;
-  -webkit-mask-composite: source-over;
+.tb-page.tb-page .tb-footer-figure::before {
+  z-index: -1;
+  background: var(--disk-art) center / 100% 100% no-repeat, radial-gradient(closest-side, rgb(120 200 255 / 20%), transparent) center / 64% 100% no-repeat;
 }
-@media (max-width: 700px) {
-  .tb-page.tb-page .tb-footer { padding-top: clamp(300px, 86vw, 400px); }
-  .tb-page.tb-page .tb-footer-figure { right: auto; left: 50%; top: 18px; height: clamp(270px, 78vw, 370px); margin-left: calc(clamp(270px, 78vw, 370px) / -3); }
-  .tb-page.tb-page .tb-footer-art { opacity: 1; }
-  .tb-page.tb-page .tb-footer-figure::before,
-  .tb-page.tb-page .tb-footer-figure::after {
-    -webkit-mask-image: linear-gradient(90deg, transparent 13%, #000 34%, #000 66%, transparent 87%);
-    mask-image: linear-gradient(90deg, transparent 13%, #000 34%, #000 66%, transparent 87%);
+.tb-page.tb-page .tb-footer-figure::after { z-index: 1; clip-path: inset(50% 0 0 0); }
+.tb-page.tb-page .tb-footer-art { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tb-page.tb-page .tb-footer .pk-text {
+  color: var(--tbt-text-2);
+  font: 700 15px/1.45 var(--tbt-gothic);
+  text-decoration: underline 1px var(--tb-rule);
+  text-underline-offset: .45em;
+}
+@media (min-width: 600px) { .tb-page.tb-page .tb-footer { --fh: min(768px, 62svh); } }
+@media (min-width: 1100px), (min-width: 540px) and (orientation: landscape) {
+  .tb-page.tb-page .tb-footer {
+    --fh: min(768px, 84svh);
+    --gap: clamp(28px, 6vw, 104px);
+    grid-template: minmax(0, 1fr) 44px 44px / calc(var(--fw) + var(--gap)) minmax(0, 1fr);
+    padding-inline: 0;
   }
+  /* The link is the whole end; the two ways back lie on its last two rows. */
+  .tb-page.tb-page .tb-footer .tb-dossier-link {
+    grid-area: 1 / 1 / -1 / -1;
+    align-content: end;
+    justify-items: start;
+    gap: 0;
+    min-height: var(--fh);
+    padding: 0 var(--edge) calc(88px + clamp(6px, 1.2vw, 18px)) calc(var(--fw) + var(--gap));
+    font-size: min((100vw - var(--fw) - var(--gap) - var(--edge)) / 11.8, 64px);
+  }
+  .tb-page.tb-page .tb-footer-figure { position: absolute; left: 0; bottom: 0; }
+  .tb-page.tb-page .tb-footer-figure::before,
+  .tb-page.tb-page .tb-footer-figure::after { --disk: 3.9; }
+  .tb-page.tb-page .tb-footer .pk-text { z-index: 1; grid-area: 2 / 2; }
+  .tb-page.tb-page .tb-footer .pk-text + .pk-text { grid-row: 3; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .tb-page.tb-page .tb-dossier-link:hover .tb-footer-name { color: var(--tbt-ice); }
+  .tb-page.tb-page .tb-footer .pk-text:hover { color: var(--tbt-text-1); text-decoration-color: currentColor; }
 }
 @media (forced-colors: active) {
   .tb-page.tb-page :is(.tb-helix, .tb-runner) { display: none; }

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
+import { PlateSheet } from "@/components/peak/plate-sheet";
 import { SagaChapterToggle } from "@/components/special/saga-chapter-header";
 import { SagaChapterMap } from "@/components/special/saga-chapter-map";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
@@ -212,18 +213,19 @@ export function TeloborosSaga() {
         <TeloborosArchive />
         <QuasarLimb dip="up" tone="night" />
       </div>
+      {/* The next door: the chosen form, whole, and the one who wears it. */}
       <footer className="tb-footer tb-inner">
-        <span className="tb-footer-figure" aria-hidden="true">
-          {/* The closing figure is the chosen form too. */}
-          <img className="tb-footer-art" src={form === "ultra" ? "/teloboros-saga/ultra-armor.webp" : "/teloboros-saga/armor.webp?v=20261205"} width={1024} height={1536} alt=""
-            loading="lazy" decoding="async" />
-        </span>
-        <GuardedLink to="/riders/saga" assets={[]} className="tb-dossier-link">
-          月城悠真の人物資料へ <span aria-hidden="true">↗</span>
+        <GuardedLink to="/riders/saga" assets={[]} className="pk-door tb-dossier-link">
+          <span className="tb-footer-figure" aria-hidden="true">
+            <img className="tb-footer-art" src={form === "ultra" ? "/teloboros-saga/ultra-armor.webp" : "/teloboros-saga/armor.webp?v=20261205"} width={1024} height={1536} alt=""
+              loading="lazy" decoding="async" />
+          </span>
+          <span className="tb-footer-name">月城悠真の人物資料へ <span aria-hidden="true">↗</span></span>
         </GuardedLink>
-        <GuardedLink to="/world" hash="top" assets={WORLD_ENTER_ASSETS}>ディセプションワールドへ戻る</GuardedLink>
-        <a href="#top">ページの先頭へ ↑</a>
+        <GuardedLink to="/world" hash="top" assets={WORLD_ENTER_ASSETS} className="pk-text">ディセプションワールドへ戻る</GuardedLink>
+        <a href="#top" className="pk-text">ページの先頭へ ↑</a>
       </footer>
+      <PlateSheet />
     </main>
   );
 }
