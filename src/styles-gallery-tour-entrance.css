@@ -1666,6 +1666,8 @@ html:not([data-world-effects="economy"])
   --tour-r: calc((var(--tour-dial) - var(--tour-item)) / 2);
   margin: 0;
   padding: clamp(28px, 4vw, 48px) var(--tour-gutter) clamp(44px, 6vw, 72px);
+  /* The ground the discs and names carry with them. */
+  background: #05080f;
 }
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring > .gallery-tour-catalogue-heading > div {
   max-width: calc(var(--tour-r) * 2 - var(--tour-item) - 30px);
@@ -1696,8 +1698,9 @@ html:not([data-world-effects="economy"])
   width: max-content;
   padding: 0;
   border: 0;
-  background: none;
-  box-shadow: none;
+  /* Their own piece of the ground, so that the dial's line stops at the words. */
+  background: #05080f;
+  box-shadow: 0 0 0 5px #05080f;
   color: #f3f8ff;
   text-shadow: none;
   translate: -50% 0;
@@ -1717,11 +1720,14 @@ html:not([data-world-effects="economy"])
 
 /* 3. The courses: five bands, five grounds. */
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-grid { display: block; }
-.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course,
-.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course:hover {
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow: clip;
+}
+/* The pointer changes the paint only: a column set here would outweigh the ones below. */
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course,
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course:hover {
   border: 0;
   border-top: 1px solid var(--tour-line);
   border-radius: 0;

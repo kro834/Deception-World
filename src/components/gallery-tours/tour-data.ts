@@ -241,10 +241,14 @@ export function tourCoverPrints(id: string) {
 const ONE_COLUMN =
   "(max-width: 899px) 100vw, (max-width: 1099px) and (orientation: portrait) 100vw";
 
+// At three pixels to the point the 900px file carries the whole width of a phone;
+// the exact width would send its first window the original instead.
+const DENSE_PHONE = "(max-width: 480px) and (min-resolution: 2.5dppx) 68vw";
+
 export function tourFrameSources(work: GalleryArtwork, openingId: string | undefined) {
   const prints = tourCoverPrints(work.id);
   const byHeight = `calc((100vh - 76px) * ${(work.width / work.height).toFixed(4)})`;
-  const opening = `${ONE_COLUMN}, min(64vw, 1280px, ${byHeight})`;
+  const opening = `${DENSE_PHONE}, ${ONE_COLUMN}, min(64vw, 1280px, ${byHeight})`;
   // A resumed work that is not a cover only appears as the opening.
   if (!prints.length) return { sizes: opening, srcSet: work.srcSet };
   const first = work.id === FIRST_VISIT_TOUR.coverId;

@@ -57,7 +57,7 @@ export function GalleryTourEntrance({
   }
 
   return (
-    <div className="gallery-tour-entrance dg-focus-scope" data-ring-chain="off">
+    <div className="gallery-tour-entrance dg-focus-scope">
       <section
         className="gallery-tour-introduction dg-reveal"
         style={

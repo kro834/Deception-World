@@ -157,15 +157,15 @@ try {
   await checkSavedCover();
   for (const config of [
     { width: 320, dpr: 2, expected: 704 },
-    { width: 390, dpr: 3, expected: 1536 },
+    { width: 390, dpr: 3, expected: 900 },
     { width: 430, dpr: 2, expected: 900 },
     { width: 768, dpr: 1, expected: 900 },
     { width: 1440, dpr: 1, expected: 1536 },
     { width: 390, dpr: 2, expected: 900, fail: true },
     { width: 430, dpr: 2, expected: 900, fail: true },
-    // The two chosen files that are not the fallback itself.
+    // A chosen file that is not the fallback itself.
     { width: 320, dpr: 2, expected: 704, fail: true },
-    { width: 390, dpr: 3, expected: 1536, fail: true },
+    { width: 390, dpr: 3, expected: 900, fail: true },
   ])
     await checkTourCover(config);
   for (const width of [320, 390, 469, 470, 471, 760, 761]) {
