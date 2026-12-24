@@ -147,7 +147,8 @@ export function illusionculumImage(key: IllusionculumFormKey, _lazyLayout = fals
     // Phones take the 640 candidate (memory: four key visuals at 1280 px
     // decoded ~40 MB on their own; 2026-10-24 crash margin).
     // ("auto" would take the laid-out width and override that, so it is
-    // left out; lazyLayout stays for callers.)
-    sizes: "(max-width: 767px) 213px, 56vw",
+    // left out; lazyLayout stays for callers.) Across an upright tablet the
+    // form fills the window.
+    sizes: "(max-width: 767px) 213px, (max-width: 1099px) and (orientation: portrait) 100vw, 56vw",
   };
 }

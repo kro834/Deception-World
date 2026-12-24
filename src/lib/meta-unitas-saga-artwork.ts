@@ -40,3 +40,16 @@ export function metaUnitasImage(stage: MetaUnitasStageKey, lazyLayout = false) {
     sizes: (lazyLayout ? "auto, " : "") + "(max-width: 767px) 100vw, 56vw",
   };
 }
+
+/** The same in the forms' panel, which runs across an upright tablet. (The
+ * hero and its preload keep theirs.) */
+export function metaUnitasStageImage(stage: MetaUnitasStageKey, lazyLayout = false) {
+  const image = metaUnitasImage(stage, lazyLayout);
+  return {
+    ...image,
+    sizes: image.sizes.replace(
+      "56vw",
+      "(max-width: 1099px) and (orientation: portrait) 100vw, 56vw",
+    ),
+  };
+}

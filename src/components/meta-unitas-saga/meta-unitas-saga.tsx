@@ -17,6 +17,7 @@ import {
   META_UNITAS_KEY_VISUAL,
   META_UNITAS_STAGE_ORDER,
   metaUnitasImage,
+  metaUnitasStageImage,
   type MetaUnitasStageKey,
 } from "@/lib/meta-unitas-saga-artwork";
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
@@ -315,7 +316,7 @@ export function MetaUnitasSaga() {
   const [riderName, ultraName] = META_UNITAS_SAGA.names;
   const activeStage = META_UNITAS_SAGA.stages[stage];
   const activeArt = META_UNITAS_ARTWORK[stage];
-  const stageImage = metaUnitasImage(stage, stage !== "middle");
+  const stageImage = metaUnitasStageImage(stage, stage !== "middle");
 
   return (
     <main
@@ -360,7 +361,7 @@ export function MetaUnitasSaga() {
           <img
             src={META_UNITAS_ARTWORK.ultra.src}
             srcSet={metaUnitasImage("ultra").srcSet}
-            sizes="(max-width: 1099px) 0px, 46vw"
+            sizes="(min-width: 1100px) 46vw, (min-width: 780px) and (orientation: landscape) 46vw, (min-width: 720px) and (max-height: 480px) 46vw, 0px"
             alt=""
             width={META_UNITAS_ARTWORK.ultra.width}
             height={META_UNITAS_ARTWORK.ultra.height}
