@@ -3,7 +3,6 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { GuardedLink } from "@/components/load-gate";
 import { PlateSheet } from "@/components/peak/plate-sheet";
 import { FormSlider } from "@/components/special/form-slider";
-import { UiVectorIcon } from "@/components/world/ui-vector-icon";
 import { SideMenuLayer } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import {
@@ -30,6 +29,31 @@ import { MetaUnitasIgnition } from "./meta-unitas-ignition";
 import { META_UNITAS_CALL_LINES } from "@/lib/meta-unitas-assembly";
 import { getMetaUnitasStage, setMetaUnitasStage } from "@/lib/saga-form-selection";
 import { useSceneLeft } from "@/components/illusionculum-saga/use-scene-left";
+
+/** The ending's two arrows, in the strokes of the shared icon set: its module is
+ * bundled with the dossiers' navigation (3 KB), which nothing else here needs. */
+function Arrow({ back = false }: { back?: boolean }) {
+  return (
+    <svg
+      className={back ? "ui-vector-icon" : "ui-vector-icon pk-arrow"}
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d={back ? "M19 12H5m6-6-6 6 6 6" : "M5 12h14m-6-6 6 6-6 6"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
 
 /** The name as jp() sets it, with メタ・ウニタス (and the 「／」 after it) held as
  * one run, so a title never leaves 「メタ・」 alone on its line. The words are
@@ -553,7 +577,7 @@ export function MetaUnitasSaga() {
         <nav className="im-doors mus-end-doors" aria-label="ほかのページへ">
           <GuardedLink to="/riders/saga" assets={[]} className="pk-primary">
             <span>仮面ライダーサーガのページへ</span>
-            <UiVectorIcon kind="arrow-right" className="pk-arrow" />
+            <Arrow />
           </GuardedLink>
           <GuardedLink
             to="/far-from-saga"
@@ -574,7 +598,7 @@ export function MetaUnitasSaga() {
             <i aria-hidden="true">↗</i>
           </GuardedLink>
           <GuardedLink to="/world" hash="top" assets={WORLD_ENTER_ASSETS} className="pk-text">
-            <UiVectorIcon kind="arrow-left" />
+            <Arrow back />
             <span>メインサイトへ戻る</span>
           </GuardedLink>
           <a href="#top" className="pk-text">
