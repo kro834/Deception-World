@@ -639,6 +639,19 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
   /* =================================================== 6. the end of a file */
 
+  /* 夜明護尊 has nobody after them: the file closes on its drawn mark, clear of
+     the last link's words. */
+  &:not(.is-sovereign):not(:has(.manager-pagination)) .manager-dossier {
+    padding-bottom: 88px;
+
+    &::after {
+      right: auto;
+      bottom: 32px;
+      left: 27.5%;
+      width: 45%;
+    }
+  }
+
   /* Person above, power below: under the introduction the form stands whole
      on its own ground, as large as the window, and beside it the way back and
      the list. Then the next person, on the ground of their own file. The nav
