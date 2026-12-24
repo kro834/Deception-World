@@ -222,7 +222,8 @@ const GalleryGridCard = memo(function GalleryGridCard({
             height={work.height}
             loading="lazy"
             fetchPriority={firstThumbnail ? "high" : undefined}
-            decoding="async"
+            // Chrome 158 may leave an async picture with its own layer undrawn.
+            decoding={peak ? "sync" : "async"}
           />
         )}
       </span>
