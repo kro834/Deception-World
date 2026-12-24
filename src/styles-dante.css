@@ -303,6 +303,13 @@ html[data-family="dossier"]:not(#r#r#r#r#r) body main.manager-page.dante-page #d
     border: 0;
     background: none;
 
+    /* 人物紹介 goes without the line, as everywhere (the people sheet). */
+    @media (min-width: 1100px) and (min-height: 540px),
+      (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+      padding-bottom: 14px;
+      border-bottom: 1px solid color-mix(in srgb, var(--sd-accent) 40%, #303744);
+    }
+
     > .dossier-file-numeral {
       margin: 0 0 8px;
       color: color-mix(in srgb, var(--sd-accent) 64%, #eef2f7);
