@@ -14,7 +14,36 @@ interface Mark {
 
 const SIZE = 44;
 const INSET = 4;
+const GAP = 12;
+const SIDE = "--discussion-mark-side";
 const BLOCKED = "[data-loading], [data-side-menu-open], [data-dialog-open]";
+
+/** The place beside a picture that stands in a ground of its own, its foot level
+    with the picture's: at the right, else at the left. The ground is the outermost
+    box that says so in --discussion-mark-side. It is free where nothing in it or
+    next to it lies: no words, no step, no thumbnail. */
+function placeOnGround(image: HTMLImageElement, picture: DOMRect) {
+  let ground: HTMLElement | null = null;
+  for (let node = image.parentElement; node; node = node.parentElement) {
+    if (getComputedStyle(node).getPropertyValue(SIDE).trim() !== "ground") break;
+    ground = node;
+  }
+  if (!ground) return;
+  const { left, right } = ground.getBoundingClientRect();
+  const places = [picture.right + GAP, picture.left - GAP - SIZE].filter(
+    (x) => x >= left + INSET && x + SIZE <= right - INSET,
+  );
+  if (!places.length) return;
+  const others = [...ground.querySelectorAll("*"), ...(ground.parentElement?.children ?? [])]
+    .filter((node) => !node.contains(image))
+    .map((node) => node.getBoundingClientRect())
+    // One pixel is a rounded edge, or a line that is only spoken.
+    .filter(
+      ({ top, bottom, width, height }) =>
+        width > 1 && height > 1 && top < picture.bottom - 1 && bottom > picture.bottom - SIZE + 1,
+    );
+  return places.find((x) => !others.some((box) => box.left < x + SIZE && box.right > x));
+}
 
 function measure(mark: Mark, origin: DOMRect, ignore: string): Position | null {
   const { image } = mark;
@@ -29,7 +58,16 @@ function measure(mark: Mark, origin: DOMRect, ignore: string): Position | null {
   )
     return null;
 
-  const inlineStart = style.getPropertyValue("--discussion-mark-side").trim() === "start";
+  const side = style.getPropertyValue(SIDE).trim();
+  // The page moves past a picture that stays: its mark keeps the corner.
+  const beside = side === "ground" && !mark.movesOnScroll ? placeOnGround(image, rect) : undefined;
+  if (beside !== undefined)
+    return {
+      left: Math.round(beside - origin.left),
+      top: Math.round(rect.bottom - origin.top - SIZE),
+    };
+
+  const inlineStart = side === "start";
   const anchorLeft = inlineStart !== (style.direction === "rtl");
   const left = anchorLeft ? rect.left + INSET : rect.right - SIZE - INSET;
   return {

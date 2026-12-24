@@ -862,6 +862,12 @@ html[data-world-effects="economy"] :is(.discussion-page, .discussion-picture-ind
   --discussion-mark-side: start;
 }
 
+/* An episode's picture stands in its own light: where that leaves room beside
+   the picture, the mark stands there and not on it. */
+.episode-page :is(.ep-hero, .ep-glimpse-stage) {
+  --discussion-mark-side: ground;
+}
+
 .discussion-mark-layer {
   position: absolute;
   inset: 0 auto auto 0;

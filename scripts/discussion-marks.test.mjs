@@ -227,6 +227,95 @@ test("sticky photographs reposition and overlapping buttons keep only the front 
   page.dispose();
 });
 
+// A picture in a ground of its own (--discussion-mark-side: ground). `things`
+// lie in the ground, `next` stand beside it on the same page.
+function onGround(image, { left, right, things = [], next = [] }) {
+  const thing = (box) => ({
+    contains: () => false,
+    getBoundingClientRect: () => ({
+      ...box,
+      width: box.right - box.left,
+      height: box.bottom - box.top,
+    }),
+  });
+  const holds = (node) => node === image || node === ground;
+  const around = { side: "", parentElement: null, contains: holds };
+  const ground = {
+    side: "ground",
+    parentElement: around,
+    contains: holds,
+    querySelectorAll: () => [image, ...things.map(thing)],
+    getBoundingClientRect: () => ({ left, right }),
+  };
+  around.children = [ground, ...next.map(thing)];
+  image.contains = (node) => node === image;
+  image.parentElement = ground;
+  image.side = "ground";
+}
+
+test("where there is ground beside a picture, its mark stands there and not on the picture", () => {
+  const page = fixture([{ bottom: 175 }]);
+  const [image] = page.images;
+  const [mark] = page.buttons;
+  // A step under the picture's foot is not in the way.
+  onGround(image, {
+    left: 0,
+    right: 390,
+    things: [{ left: 180, right: 390, top: 175, bottom: 219 }],
+  });
+  page.resize(0);
+  assert.equal(mark.style.left, "192px", "12px from the picture's right edge");
+  assert.equal(mark.style.top, "131px", "its foot level with the picture's");
+  assert.equal(mark.hidden, false);
+
+  const { imageReads, positionWrites } = page;
+  page.scroll(40);
+  page.scroll(-40);
+  assert.equal(page.imageReads, imageReads, "the place is chosen once for a layout");
+  assert.equal(page.positionWrites, positionWrites);
+
+  // At the window's right edge the free side is the left one.
+  image.getBoundingClientRect = () => ({
+    left: 216, right: 390, top: 25, bottom: 175, width: 174, height: 150,
+  });
+  page.resize(0);
+  assert.equal(mark.style.left, "160px");
+  assert.equal(mark.style.top, "131px");
+  page.dispose();
+});
+
+test("without free ground beside the picture its mark keeps the quiet corner", () => {
+  const thumbnail = { left: 230, right: 300, top: 60, bottom: 135 };
+  for (const [reason, ground] of [
+    ["the ground ends with the picture", { left: 0, right: 180 }],
+    ["44px and a margin do not fit", { left: 0, right: 239 }],
+    ["a thumbnail in the ground", { left: 0, right: 390, things: [thumbnail] }],
+    ["a thumbnail next to the ground", { left: 0, right: 390, next: [thumbnail] }],
+  ]) {
+    const page = fixture([{ bottom: 175 }]);
+    onGround(page.images[0], ground);
+    page.resize(0);
+    assert.equal(page.buttons[0].style.left, "132px", reason);
+    assert.equal(page.buttons[0].style.top, "127px", reason);
+    page.dispose();
+  }
+
+  // The page's words move past a picture that stays.
+  const page = fixture([{ bottom: 175, position: "sticky" }]);
+  onGround(page.images[0], { left: 0, right: 390 });
+  page.resize(0);
+  assert.equal(page.buttons[0].style.left, "132px");
+  page.dispose();
+});
+
+test("an episode's cover and stills are the pictures with a ground of their own", () => {
+  const sheet = readFileSync(new URL("../src/styles-discussion.css", import.meta.url), "utf8");
+  assert.match(
+    sheet,
+    /\.episode-page :is\(\.ep-hero, \.ep-glimpse-stage\) \{\s*--discussion-mark-side: ground;\s*\}/,
+  );
+});
+
 test("artwork with a decorative seal can reserve the usual corner without moving on scroll", () => {
   const page = fixture([{ bottom: 175, side: "start" }]);
   const [mark] = page.buttons;
