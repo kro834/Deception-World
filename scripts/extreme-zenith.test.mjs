@@ -326,3 +326,19 @@ test("round 2: forced-colour figures and plates, the phone eyebrow, the door rin
   ])
     assert.ok(ring.includes(point), point);
 });
+
+test("the figure stands whole at rest, and a change of form still drives the seam across it", () => {
+  const css = read("src/styles-extreme-zenith.css").replace(/\s+/g, " ");
+  assert.match(css, /> figure > :is\(\.exo-frame, \.exf-rival\) \{ display: none; \}/);
+  assert.match(
+    css,
+    /> figure\[data-exi-impact="true"\] > \.exf-rival \{ --exf-sliver: -0\.24; display: block; \}/,
+  );
+});
+
+test("Illusionculum's and Meta Unitas's 詳しく still spring open under the expansion rule", () => {
+  const css = read("src/styles-illusionculum-meta-open.css").replace(/\s+/g, " ");
+  assert.match(css, /\.im-more\[open\] > :not\(summary\) \{ animation: ring-expand-child /);
+  for (const part of ["illusionculum-saga/illusionculum-parts", "meta-unitas-saga/meta-unitas-parts"])
+    assert.match(read(`src/components/${part}.tsx`), /className="[^"]*\bim-more\b/);
+});

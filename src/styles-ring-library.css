@@ -5107,3 +5107,33 @@ html[data-family="library"] body
     border-color: Highlight !important;
   }
 }
+
+/* A choice of kind, and every word typed, brings its records in one after
+   another. */
+@keyframes w12-library-plate-arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.99;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .library-card {
+    animation: w12-library-plate-arrive 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .library-card:nth-child(2) {
+    animation-delay: 55ms;
+  }
+
+  html[data-family="library"]:not([data-world-effects="economy"]):not([data-loading])
+    body
+    .library-card:nth-child(n + 3) {
+    animation-delay: 110ms;
+  }
+}
