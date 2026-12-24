@@ -1424,7 +1424,7 @@ export function TitleSequence() {
           type="button"
           className="cine-btn cine-btn-primary"
           disabled={phase !== "complete"}
-          aria-label="ディセプションワールドへ入る"
+          aria-label="ENTER THE WORLD（ディセプションワールドへ入る）"
           onPointerDown={primeDive}
           onPointerUp={primeDivePending}
           onPointerCancel={cancelDivePrime}
