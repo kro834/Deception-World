@@ -1,7 +1,7 @@
 import { createRouter, lazyRouteComponent } from "@tanstack/react-router";
 import { AppErrorComponent } from "@/lib/load-error-boundary";
 import { holdDepartingPage, nameOfflineChunkFailures, retryRoutes } from "@/lib/offline-chunk-failure";
-import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
+import { poppedOntoShownEntry, preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { routeTree } from "./routeTree.gen";
 
 const NotFoundComponent = lazyRouteComponent(
@@ -52,7 +52,7 @@ export function getRouter() {
       location.pathname !== "/gallery" ||
       typeof document === "undefined" ||
       !document.body.hasAttribute("data-gallery-viewer-lock")
-        ? !dreamDialogHoldsScroll() && !readerScrolledBeforeFirstRender()
+        ? !dreamDialogHoldsScroll() && !readerScrolledBeforeFirstRender() && !poppedOntoShownEntry()
         : false,
     // Restore Back/Forward positions in one jump. A smooth restore is
     // cancelled by the first layout shift of the returning page.

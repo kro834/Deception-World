@@ -77,6 +77,33 @@ export function preserveInitialHashScroll(environment = globalThis.window) {
   return !!readHref && readHref === environment.location.href && readEntryKey === entryKey;
 }
 
+// WebKit answers a second press on an in-page link, while its #section is still
+// the address, with a pop onto the very entry on screen. The router had just
+// filed the reader's place under that entry and restored it over the browser's
+// own jump: from the second press on, the link did nothing. Such a pop comes
+// from no other place, so there is nothing to restore. (Back and Forward always
+// reach another entry, even at the same address.)
+let popOntoShown = false;
+export const poppedOntoShownEntry = () => popOntoShown;
+export function watchShownEntryPops(history) {
+  let shown = history.location;
+  const stop = history.subscribe(({ action, location }) => {
+    const key = location.state.__TSR_key;
+    popOntoShown =
+      action.type !== "PUSH" &&
+      action.type !== "REPLACE" &&
+      location.hash.length > 1 &&
+      location.href === shown.href &&
+      key !== undefined &&
+      key === shown.state.__TSR_key;
+    shown = location;
+  });
+  return () => {
+    popOntoShown = false;
+    stop();
+  };
+}
+
 // Only the server needs the listener setup. The client reads the result.
 export function initialHashScrollScript() {
   return `(${installInitialHashScroll.toString()})(window);`;
