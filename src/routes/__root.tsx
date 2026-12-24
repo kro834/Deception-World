@@ -916,9 +916,9 @@ function RootDocument() {
           <LoadGateProvider>
             <ReleaseLeavingPage />
             <ZeusButtonProvider>
+              <RepeatedSectionLinks />
               <KeepReadContent />
               <AppGuards />
-              <RepeatedSectionLinks />
               <DialogOpenFlag />
               <PressFeedback />
               <LibrarySession />

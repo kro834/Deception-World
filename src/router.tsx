@@ -49,10 +49,11 @@ export function getRouter() {
     // A gallery modal owns restoration until its history traversal settles.
     // Never restore the frozen body's offset (scrollY = 0) over the reader's position.
     scrollRestoration: ({ location }) =>
-      location.pathname !== "/gallery" ||
-      typeof document === "undefined" ||
-      !document.body.hasAttribute("data-gallery-viewer-lock")
-        ? !dreamDialogHoldsScroll() && !readerScrolledBeforeFirstRender() && !poppedOntoShownEntry()
+      !poppedOntoShownEntry() &&
+      (location.pathname !== "/gallery" ||
+        typeof document === "undefined" ||
+        !document.body.hasAttribute("data-gallery-viewer-lock"))
+        ? !dreamDialogHoldsScroll() && !readerScrolledBeforeFirstRender()
         : false,
     // Restore Back/Forward positions in one jump. A smooth restore is
     // cancelled by the first layout shift of the returning page.
