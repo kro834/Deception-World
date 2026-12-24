@@ -726,49 +726,52 @@
     }
   }
 
-  & [data-ground="paper"] .im-diagram {
-    --mus-dg: #b5520d;
-    --mus-dg-alt: #0b7f7c;
-    --mus-dg-core: rgb(181 82 13 / 26%);
-    --mus-dg-link: #46546a;
-  }
-
-  /* On the crimson the drawings take the chapter's own light, one hue: what is
-     only seen stays pale and broken, what is real is drawn through. */
-  &.ics-page :is(.im-armour, .im-arsenal, .im-abilities) .im-diagram {
-    --im-line: rgb(240 207 127 / 60%);
-    stroke: var(--im-line);
-
-    & :is(.ics-dg-route, .ics-dg-back, .ics-dg-jump, .ics-dg-orb, .ics-dg-core, .ics-dg-real) {
-      stroke: var(--im-lit);
+  /* Their colours are the page's; in the reader's own they take the text's. */
+  @media (forced-colors: none) {
+    & [data-ground="paper"] .im-diagram {
+      --mus-dg: #b5520d;
+      --mus-dg-alt: #0b7f7c;
+      --mus-dg-core: rgb(181 82 13 / 26%);
+      --mus-dg-link: #46546a;
     }
 
-    & :is(.ics-dg-echo, .ics-dg-prism, .ics-dg-leg, .ics-dg-reticle) {
+    /* On the crimson the drawings take the chapter's own light, one hue: what is
+       only seen stays pale and broken, what is real is drawn through. */
+    &.ics-page :is(.im-armour, .im-arsenal, .im-abilities) .im-diagram {
+      --im-line: rgb(240 207 127 / 60%);
       stroke: var(--im-line);
+
+      & :is(.ics-dg-route, .ics-dg-back, .ics-dg-jump, .ics-dg-orb, .ics-dg-core, .ics-dg-real) {
+        stroke: var(--im-lit);
+      }
+
+      & :is(.ics-dg-echo, .ics-dg-prism, .ics-dg-leg, .ics-dg-reticle) {
+        stroke: var(--im-line);
+      }
+
+      & .ics-dg-ghost,
+      & .ics-dg-ghost .ics-dg-echo {
+        stroke: rgb(243 248 255 / 46%);
+      }
+
+      & :is(.ics-dg-orb, .ics-dg-real) {
+        fill: rgb(240 207 127 / 16%);
+      }
+
+      & .ics-dg-core {
+        fill: rgb(240 207 127 / 34%);
+      }
+
+      & .ics-dg-node {
+        fill: var(--im-ground);
+        stroke: var(--im-lit);
+      }
     }
 
-    & .ics-dg-ghost,
-    & .ics-dg-ghost .ics-dg-echo {
-      stroke: rgb(243 248 255 / 46%);
-    }
-
-    & :is(.ics-dg-orb, .ics-dg-real) {
-      fill: rgb(240 207 127 / 16%);
-    }
-
-    & .ics-dg-core {
-      fill: rgb(240 207 127 / 34%);
-    }
-
-    & .ics-dg-node {
-      fill: var(--im-ground);
-      stroke: var(--im-lit);
-    }
-  }
-
-  &.ics-page[data-ultra] :is(.im-armour, .im-arsenal, .im-abilities) .im-diagram {
-    & :is(.ics-dg-route, .ics-dg-orb, .ics-dg-core) {
-      stroke: #ff8a90;
+    &.ics-page[data-ultra] :is(.im-armour, .im-arsenal, .im-abilities) .im-diagram {
+      & :is(.ics-dg-route, .ics-dg-orb, .ics-dg-core) {
+        stroke: #ff8a90;
+      }
     }
   }
 
@@ -1465,8 +1468,10 @@
       overflow-wrap: anywhere;
     }
 
+    /* Its own height, also beside an open note. */
     & > .im-step-calls {
       grid-area: calls;
+      align-self: start;
     }
 
     & > .im-lead {
@@ -1497,6 +1502,7 @@
   & .im-step-calls {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
     gap: 8px;
     margin: 0;
     padding: 0;
@@ -2129,6 +2135,35 @@
         "no prose"
         "name prose"
         "calls prose";
+    }
+  }
+
+  /* ------------------------------------------------- the reader's own colours
+
+     What the page says with its light alone is said with theirs: the
+     mechanisms' lines, a figure's bar, the plus of a folded note, the chosen
+     form. */
+  @media (forced-colors: active) {
+    & .im-diagram,
+    & .im-diagram * {
+      stroke: CanvasText;
+    }
+
+    & .im-scroll td[style]::after {
+      background: CanvasText;
+      opacity: 1;
+    }
+
+    & .im-more > summary > i {
+      --im-lit: LinkText;
+      forced-color-adjust: none;
+    }
+
+    & .im-pick > button[aria-pressed="true"] {
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
     }
   }
 }
