@@ -757,7 +757,22 @@
     if (document.readyState === "complete") startWhenIdle();
     else window.addEventListener("load", startWhenIdle, { once: true });
     window.addEventListener("pageshow", refreshIfStarted);
-    window.addEventListener("resize", refreshIfStarted, { passive: true });
+    // A phone's toolbar fires `resize` with the width unchanged. The rows
+    // depend on the width and the text size, so only a new one of those needs
+    // a full measure; the stack observer sees any other real change.
+    const measureKey = () =>
+      `${window.innerWidth} ${getComputedStyle(document.documentElement).fontSize}`;
+    let measuredFor = measureKey();
+    window.addEventListener(
+      "resize",
+      () => {
+        const now = measureKey();
+        if (now === measuredFor) return;
+        measuredFor = now;
+        refreshIfStarted();
+      },
+      { passive: true },
+    );
     // Callers (the shared name-word wrapper) ask for a re-measure; before the
     // first pass there is nothing measured yet, and that pass sees their change.
     window.ArchiveComparisonUI = { refresh: refreshIfStarted, start };
