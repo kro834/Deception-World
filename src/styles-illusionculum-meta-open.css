@@ -1573,6 +1573,12 @@
       &::after {
         content: none;
       }
+
+      /* The line round the call stands in its clip: the ring goes round both. */
+      &:has(> button:focus-visible) {
+        outline: 2px solid #ffe8b8;
+        outline-offset: 3px;
+      }
     }
 
     & > li[data-lit] {
@@ -1603,6 +1609,34 @@
 
     & > li[data-lit] button {
       color: var(--im-lit);
+    }
+  }
+
+  /* Illusionculum's calls are a sequence and carry their numbers (Meta's never
+     did), each on its call's first line. */
+  &.ics-page .im-step-calls {
+    counter-reset: im-call;
+
+    & > li {
+      position: relative;
+      counter-increment: im-call;
+
+      &::before {
+        content: counter(im-call, decimal-leading-zero);
+        content: counter(im-call, decimal-leading-zero) / "";
+        position: absolute;
+        top: 11px;
+        left: 18px;
+        color: var(--im-lit);
+        font: 400 13px / 21.75px var(--im-face);
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+    }
+
+    & button {
+      padding-block: 11px;
+      padding-left: 48px;
     }
   }
 

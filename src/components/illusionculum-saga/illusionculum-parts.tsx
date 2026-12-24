@@ -33,7 +33,7 @@ export function IcLead({ body, className = "" }: { body: readonly string[]; clas
 }
 
 /** A finisher's calls in their order: each call is its button, and the
- * calls up to the chosen one stay lit (the order numbers stay the list's). */
+ * calls up to the chosen one stay lit (the stylesheet numbers them). */
 export function IcFinisherCalls({ name, calls }: { name: string; calls: readonly string[] }) {
   const [step, setStep] = useState(-1);
   return (
