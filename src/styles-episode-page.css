@@ -1731,13 +1731,16 @@ html body .episode-page .ep-cast li > .turn-edge {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* The global 0.001ms duration starts an implicit font-size transition on
-     each ancestor in WebKit. Keep text zoom immediate down to the scene links
-     without overriding explicit transitions on controls. */
+  /* The global 0.001ms duration (styles-world/11.css) starts an implicit
+     transition on whatever changes, and every box keeps its old size for a
+     frame. A turned phone was laid out twice: the still in view was set in its
+     place after the first time (src/lib/artwork-stage-gestures.ts) and ended
+     150px off after the second. In WebKit enlarged text came late as well. So
+     sizes and text change at once here; what has a transition of its own
+     keeps it. */
   :where(html:has(.episode-page), body:has(.episode-page), .episode-page),
-  :where(.episode-page .ep-story, .episode-page .ep-story-layout, .episode-page .ep-story-more),
-  :where(.episode-page .ep-prose, .episode-page .ep-prose > :is(p, .ep-scene-index)),
-  :where(.episode-page .ep-prose > :is(p, .ep-scene-index) *) {
+  :where(.episode-page :is(.ep-opening, .ep-section:not(.discussion-page))),
+  :where(.episode-page :is(.ep-opening, .ep-section:not(.discussion-page)) *) {
     transition-property: none;
   }
 }
