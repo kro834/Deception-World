@@ -322,12 +322,44 @@ const logger = {
   },
 };
 function describeCrash() {
-  console.error("Browser output before the crash:\n" + browserSaid.join("\n"));
+  console.error("Browser output before the failure:\n" + browserSaid.join("\n"));
   if (process.platform !== "linux") return;
   for (const [command, ...args] of [["free", "-m"], ["ps", "-eo", "rss,comm", "--sort=-rss"]]) {
     const { stdout } = spawnSync(command, args, { encoding: "utf8" });
     console.error((stdout ?? "").split("\n").slice(0, 14).join("\n"));
   }
+  // The kernel's own line names the library a killed page process died in.
+  if (!process.env.CI) return;
+  const { stdout } = spawnSync("sudo", ["-n", "dmesg"], { encoding: "utf8", timeout: 5000 });
+  const died = (stdout ?? "").split("\n").filter((line) => /segfault|trap |oom|killed/i.test(line));
+  console.error("Kernel:\n" + (died.slice(-8).join("\n") || "no line about a killed process"));
+}
+
+// A wait that ran out names no cause either: the page's script, its clock and
+// its frames can each have stopped alone. Printed only on a failure, which
+// stays one.
+async function describeStall(page, profile) {
+  const within = (work) =>
+    Promise.race([
+      Promise.resolve(work).catch((error) => `failed: ${String(error).slice(0, 200)}`),
+      new Promise((resolve) => setTimeout(resolve, 5000, "no answer in 5 s")),
+    ]);
+  const state = await within(page.evaluate(() => {
+    const stage = document.querySelector(".command-deck-artwork-stage");
+    return {
+      scene: document.querySelector(".command-deck")?.getAttribute("data-scene"),
+      renderer: document.querySelector(".command-deck-engine")?.getAttribute("data-renderer"),
+      artwork: stage?.getAttribute("data-artwork-id"),
+      moving: stage?.getAttribute("data-moving"),
+      leaving: stage?.querySelectorAll(".artwork-stage__image--out").length,
+      visibility: document.visibilityState,
+      uptimeMs: Math.round(performance.now()),
+    };
+  }));
+  const clock = await within(page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100, "runs"))));
+  const frames = await within(page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve("run")))));
+  console.error("Deck stopped:", profile, JSON.stringify({ state, clock, frames }));
+  describeCrash();
 }
 
 for (const engine of engines) {
@@ -367,9 +399,11 @@ for (const engine of engines) {
       const disconnected = () => console.error("Unexpected browser disconnect:", profile);
       browser.once("disconnected", disconnected);
       let releasing = false;
+      let lost = false;
+      const page = await context.newPage();
       try {
-        const page = await context.newPage();
         page.once("crash", () => {
+          lost = true;
           console.error("Deck page crashed:", profile);
           describeCrash();
         });
@@ -425,6 +459,9 @@ for (const engine of engines) {
         }
         assert.deepEqual(errors, [], `${engine} ${width}: script errors`);
         results.push({ engine, width, height, interactions: "passed", geometry });
+      } catch (error) {
+        if (!lost) await describeStall(page, profile);
+        throw error;
       } finally {
         releasing = true;
         try {
