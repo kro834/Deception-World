@@ -1256,8 +1256,7 @@ export function WorldMap({
             activatePreset(preset);
           }}
         >
-          <small>{preset.order}</small>
-          <span>{eraName(preset.label)}</span>
+          <small>{preset.order}</small> <span>{eraName(preset.label)}</span>
         </button>
       ))}
     </nav>

@@ -357,8 +357,10 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
 .wm-chrono-presets > button[data-accent="interlude"] { --wm-tone: #8ec5ff; }
 .wm-chrono-presets > button[data-accent="arrival"] { --wm-tone: #ff8ca8; }
 
+/* The rest of the gap is the space between the number and the name, which the
+   button's spoken name needs. */
 .wm-chrono-presets > button > small {
-  margin-inline-end: 6px;
+  margin-inline-end: 3px;
   color: var(--wm-tone);
   font: 700 12px/1 "Oxanium", monospace;
   font-variant-numeric: tabular-nums;

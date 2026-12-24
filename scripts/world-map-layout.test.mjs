@@ -21,6 +21,8 @@ const neighborsOf = (node) => {
 const PHONES = [[286, 360], [356, 422], [396, 460], [334, 310], [504, 310], [426, 491], [478, 560]];
 const DESKTOPS = [
   [660, 540], [760, 560], [772, 600], [788, 588], [912, 558], [984, 668], [1000, 700], [1100, 600],
+  // As built: the first canvas on the server, and the two iPads with a mouse and by touch.
+  [984, 644], [788, 564], [788, 800], [772, 800],
 ];
 
 /** Every centre the graph can take, at every place its dial can rest. */
