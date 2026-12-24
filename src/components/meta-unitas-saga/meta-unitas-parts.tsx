@@ -112,11 +112,30 @@ export function Articles({ items, label }: { items: readonly MetaUnitasArticle[]
   );
 }
 
+/** Where a paragraph's last words begin: the last phrase of five to nine
+ * characters, else five or a few more, not inside a number or before a mark. */
+const LAST_PHRASE =
+  /^(.+)(?:(?<=[\p{Script=Hiragana}\p{Script=Katakana}、」』])(?=\p{Script=Han})|(?<=[\p{Script=Hiragana}\p{Script=Han}、」』])(?=[\p{Script=Katakana}\d]))(.{5,9})$/u;
+const LAST_WORDS = /^(.+)(?<![\d.])(?=[^、。」』）・ーっゃゅょッャュョ倍%])(.{5,8})$/u;
+
+/** A paragraph with its last words held together: Chrome's `text-wrap: pretty`
+ * still leaves 「ある。」 alone on the last line. */
+function ending(text: string): ReactNode {
+  const [, body, last] = LAST_PHRASE.exec(text) ?? LAST_WORDS.exec(text) ?? [];
+  if (!last) return text;
+  return (
+    <>
+      {body}
+      <span className="im-part">{last}</span>
+    </>
+  );
+}
+
 export function Lead({ body, className = "" }: { body: readonly string[]; className?: string }) {
   const { lead, rest } = splitLead(body);
   return (
     <div className={`im-lead ${className}`.trim()}>
-      <p className="im-line mus-lead">{lead}</p>
+      <p className="im-line mus-lead">{ending(lead)}</p>
       {rest.length ? (
         <details className="im-more">
           <summary>
@@ -125,7 +144,7 @@ export function Lead({ body, className = "" }: { body: readonly string[]; classN
           </summary>
           <div className="im-more-body">
             {rest.map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
+              <p key={index}>{ending(paragraph)}</p>
             ))}
           </div>
         </details>
