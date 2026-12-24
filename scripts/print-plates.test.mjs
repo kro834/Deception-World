@@ -319,18 +319,20 @@ test("words on a ground can be read, or they stand on ink", () => {
 test("a way out stands on the next page's own ground, and an ending can be read", () => {
   for (const [route, src] of Object.entries(PORTRAITS))
     assert.deepEqual(pageGround(route), { door: plate(src).edges.r, end: "#05080f" }, route);
-  const ink = channels("#05080f");
-  for (const [no, src] of KEY_ART) {
-    const door = episodePlate(src).edges.l;
-    const end = channels(door).map((value, i) => Math.round(value * 0.22 + ink[i] * 0.78));
-    assert.deepEqual(
-      pageGround(`/world/ep/${no}`),
-      { door, end: `#${end.map((value) => value.toString(16).padStart(2, "0")).join("")}` },
-      no,
-    );
-  }
+  // The seven pages' own last colours, measured on the screen above the comments (2026-12-24).
+  const ends = {
+    "01": "#070810",
+    "02": "#0b070d",
+    "03": "#060c13",
+    "04": "#0b0c13",
+    "05": "#0b070e",
+    "06": "#0b0b0d",
+    "07": "#0b0811",
+  };
+  for (const [no, src] of KEY_ART)
+    assert.deepEqual(pageGround(`/world/ep/${no}`), { door: episodePlate(src).edges.l, end: ends[no] }, no);
   assert.deepEqual(pageGround("/library"), { door: "#05080f", end: "#05080f" });
-  assert.deepEqual(pageGround("/"), { door: "#05080f", end: "#0a1119" });
+  assert.deepEqual(pageGround("/"), { door: "#05080f", end: "#04070d" });
   assert.deepEqual(pageGround("/world/"), pageGround("/world"));
   assert.deepEqual(pageGround("/dream-chapter/"), { door: "#140812", end: "#140812" });
   const table = read("src/lib/page-grounds.ts");
