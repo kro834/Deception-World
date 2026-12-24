@@ -19,12 +19,16 @@ export type GalleryTour = {
    before kanji, katakana (RingCopy's rule, turn-card/ring-copy.tsx) or a Latin
    word. The sheet keeps everything else whole, in Safari too. */
 const PHRASE_SEAM =
-  /(?<=より|から|まで|ので|[のをにへとがはでもやてたずなく])(?=(?![ァィゥェォッャュョヮヵヶ])[ァ-ヺ一-鿿A-Za-z])/u;
+  /(より|から|まで|ので|[のをにへとがはでもやてたずなく])(?=(?![ァィゥェォッャュョヮヵヶ])[ァ-ヺ一-鿿A-Za-z])/gu;
+/* A mark no text has, not a lookbehind: Safari before 16.4 cannot read one,
+   and the whole page would stop. */
+const PHRASE_MARK = "\uE000";
 /* Safari breaks after a long vowel even under keep-all (仮面ライダー／サーガ). */
 const LONG_VOWEL_WORD = /([ァ-ヶ][ァ-ヶー]*ー[ァ-ヶ][ァ-ヶー]*)/u;
 export function phrases(text: string): ReactNode[] {
   return text
-    .split(PHRASE_SEAM)
+    .replace(PHRASE_SEAM, `$1${PHRASE_MARK}`)
+    .split(PHRASE_MARK)
     .flatMap((phrase, index) => [
       index ? createElement("wbr", { key: `seam-${index}` }) : "",
       ...phrase
