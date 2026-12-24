@@ -143,8 +143,9 @@ export function LibraryHub({
   const visibleEmpty = !recentCount && !bookmarks.length && !searches.length;
   const empty = !saved.recent.length && !saved.bookmarks.length && !searches.length;
   const hasUnavailable = saved.recent.length > recentCount || saved.bookmarks.length > bookmarks.length;
-  // Nothing kept yet, and nothing to say: the boxes are not drawn. Once they
-  // were, they stay, so that clearing them does not pull the page up.
+  // Nothing kept yet, and nothing to say: a short list stands for the boxes.
+  // Once they were drawn, they stay, so that clearing them does not pull the
+  // page up.
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     if (ready && !empty) setDrawn(true);
