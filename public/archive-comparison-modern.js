@@ -621,6 +621,12 @@
     const cardB = activeCard(sideB);
     if (!(cardA instanceof HTMLElement) || !(cardB instanceof HTMLElement)) return;
 
+    // Enlarged text on a phone leaves each column about six letters. The sheet
+    // then lets a long name break without the phrase-fit pass, which does not
+    // measure cards the browser has skipped.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    root.toggleAttribute("data-compare-enlarged", window.innerWidth < 19.6 * rem);
+
     clearResults(root);
     [cardA, cardB].forEach((card) => {
       card.querySelectorAll(".compare-spec-placeholder").forEach((item) => item.remove());

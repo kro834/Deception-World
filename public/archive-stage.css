@@ -464,6 +464,20 @@ html[data-embedded-archive]
       [id$="detail-meta-unitas"] .operation-panel p dw-u
     ) {
     white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  /* Enlarged text only (the comparison's script says when): a card the browser
+     has skipped (content-visibility) is not measured until it is on screen, so
+     a name there breaks by itself instead of waiting for the measure. */
+  html[data-embedded-archive]
+    [id$="saga-form-compare-ios"][data-compare-enlarged]:not(#s7#s7#s7)
+    .compare-form-card
+    :is(.ability-cards > li > span, .spec-item)
+    dw-u {
+    white-space: normal !important;
+    word-break: keep-all !important;
     overflow-wrap: anywhere !important;
   }
 
