@@ -862,15 +862,17 @@ html body main.manager-page.episode-page {
   overflow-wrap: anywhere;
 }
 
-/* A name's second word that the site's dictionary does not hold starts a line
-   of its own rather than being cut (仮面ライダー / レルムレジェンズ). */
-.episode-page .ep-cast-name > dw-t:has(> dw-u:only-child),
+/* A name's word that the site's dictionary does not hold starts a line of its
+   own rather than being cut (仮面ライダー / レルムレジェンズ, アルゲノム /
+   コレクトゲーマー). */
+.episode-page .ep-cast-name > dw-t,
 .episode-page .ep-cast-name > dw-t > dw-u:only-child {
   white-space: normal;
   word-break: keep-all;
 }
 
-.episode-page .ep-cast-name > dw-t > dw-u:only-child::after {
+.episode-page .ep-cast-name > dw-t > dw-u::after {
+  white-space: normal;
   content: "\200b";
 }
 
