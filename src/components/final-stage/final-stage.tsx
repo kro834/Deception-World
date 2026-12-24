@@ -949,7 +949,7 @@ export function FinalStage() {
           image={FAR_FROM_SAGA.stages.middle.image}
           imageWidth={FAR_FROM_SAGA.stages.middle.width}
           imageHeight={FAR_FROM_SAGA.stages.middle.height}
-          imagePos="50% 8%"
+          imagePos="50% 0"
           name={FAR_FROM_SAGA.name}
           sub={FAR_FROM_SAGA.stagesLine}
           quote="レクソナンスの《自己共鳴》と、ヴィンクルムの接続能力を一つにした、ファイナルステージ限定の超究極フォーム。"
@@ -1092,7 +1092,7 @@ export function FinalStage() {
           imageWidth={activeVisual.width}
           imageHeight={activeVisual.height}
           artHeight={ROYAL_ART_HEIGHT}
-          imagePos="50% 10%"
+          imagePos="50% 0"
           imageSet={royalVisualImage(activeVisual.image, activeVisual.width)}
           name={REALM_ROYAL.name}
           sub={REALM_ROYAL.formsLine}
