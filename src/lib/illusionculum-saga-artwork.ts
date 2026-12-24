@@ -113,9 +113,6 @@ export const ILLUSIONCULUM_ORBS = {
   right: { cx: 799, cy: 196, r: 112 },
 } as const;
 export const ILLUSIONCULUM_ORB_SIZE = 256;
-export function illusionculumOrb(side: "left" | "right", ultra = false) {
-  return `${ILLUSIONCULUM_ARTWORK_FOLDER}/orb-${side}-${ultra ? "ultra" : "standard"}-${ILLUSIONCULUM_ORB_SIZE}.webp`;
-}
 
 /** The chapters' detail crops: [name, key visual stem, box in the 1333 x
  * 2000 original, delivery width]. */

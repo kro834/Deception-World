@@ -323,7 +323,6 @@ export const IllusionculumSuitUp = memo(function IllusionculumSuitUp({
           02
         </b>
         <h2 id="ics-suitup-title">変身</h2>
-        <span className="ics-heading-plate" data-plate="figure" aria-hidden="true" />
       </header>
       <Guide runwayRef={runwayRef} />
       <AssemblyMovie runwayRef={runwayRef} site="illusionculum" />

@@ -478,7 +478,8 @@
     padding: 0;
     overflow: visible;
     border: 0;
-    border-image: none;
+    /* Not the shorthand: the build empties `border-image: none`. */
+    border-image-source: none;
     border-radius: 0;
     background: none;
     box-shadow: none;
@@ -492,10 +493,6 @@
 
   & .ics-heading::before {
     content: none;
-  }
-
-  & .ics-heading-plate {
-    display: none;
   }
 
   & .ics-numeral,
