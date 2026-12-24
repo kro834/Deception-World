@@ -676,3 +676,174 @@ html[data-embedded-archive]
     align-self: end !important;
   }
 }
+
+/* Below the first screen: rows on one ground. The cards, the comparison's frames
+   and the tables give up their boxes, corners and grounds; a hairline parts one row
+   from the next. Paint only: every border keeps its width, every row its height. */
+@media (forced-colors: none) {
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    ) {
+    --as-line: rgb(190 222 240 / 18%);
+    background-color: #0b151e !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    :is(
+      .detail-card,
+      .viz-grid,
+      .compare-side,
+      .compare-form-card,
+      .compare-diff,
+      .compare-toolbar,
+      .compare-native-controls,
+      .compare-advantage-summary,
+      .archive-profile,
+      .archive-versus-profile,
+      .table-responsive
+    ),
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    > .section:not(.selector-console) {
+    border-color: transparent !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    :is(.compare-form-card, .form-detail, .archive-workspace > .section, .compare-layout)::before,
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    > .section:not(.selector-console)::before,
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    > .section:not(.selector-console)::after,
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    :is(.compare-form-card, .spec-item)::after {
+    border-color: transparent !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    :is(
+      .spec-item,
+      .compare-diff-row,
+      .ability-layout > :is(div, aside, section),
+      .realm-lore-grid > section,
+      .fact-list > li,
+      .finisher-list > li,
+      .ability-cards > li,
+      .archive-profile__reading
+    ) {
+    border-color: transparent !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: inset 0 -1px 0 var(--as-line) !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    .compare-side-b {
+    border-left-color: var(--as-line) !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    table.table
+    :is(thead, tbody)
+    tr
+    > :is(th, td) {
+    border-color: transparent !important;
+    border-radius: 0 !important;
+    background: #0b151e !important;
+    box-shadow: inset 0 -1px 0 var(--as-line) !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    table.table
+    thead
+    button {
+    background: none !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    table.table
+    tbody
+    tr.is-current
+    > :is(th, td) {
+    background:
+      linear-gradient(
+        rgb(var(--active-rgb, 240 207 134) / 14%),
+        rgb(var(--active-rgb, 240 207 134) / 14%)
+      ),
+      #0b151e !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    table.table.ability-table {
+    border-spacing: 0 3px !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    :is(table.table.ability-table tbody tr > td, .legend strong).cap-core {
+    color: #7ae8ff !important;
+    text-shadow: none !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    :is(table.table.ability-table tbody tr > td, .legend strong).cap-support {
+    color: #f0cf86 !important;
+    text-shadow: none !important;
+  }
+
+  html[data-embedded-archive]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5):not(
+      #s7#s7#s7#s7
+    )
+    .legend
+    strong {
+    border-color: transparent !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+}
