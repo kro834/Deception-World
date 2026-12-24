@@ -640,6 +640,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       display: none;
     }
 
+    /* Ground meets ground: a card that still rises (`dossier-rise`,
+       src/styles-dossier-reader.css) opens a dark gap under the one above. */
+    > :is(.manager-pagination-index, a) {
+      animation: none;
+    }
+
     a:focus-visible {
       outline: 3px solid var(--pk-text, #f3f8ff);
       outline-offset: 4px;
