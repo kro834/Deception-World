@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { STILL_OPUS_PRELOADS } from "@/lib/still-pictures";
 import loginStyles from "@/styles-account-login.css?url";
 
 const loadRegistration = createServerFn({ method: "GET" }).handler(async () => {
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/staff-registration")({
       { title: "スタッフ登録 | ディセプションワールド" },
       { name: "robots", content: "noindex, nofollow" },
     ],
-    links: [{ rel: "stylesheet", href: loginStyles }],
+    links: [{ rel: "stylesheet", href: loginStyles }, ...STILL_OPUS_PRELOADS],
   }),
   component: StaffRegistration,
 });

@@ -72,11 +72,12 @@ body:has(main.export-page) > .site-discussion {
   isolation: isolate;
 }
 
-/* ---- The rider: 1024x1536, whole; on a phone from the horns down ---- */
+/* ---- The rider: 1024x1536, whole; on a phone from the horns down, in a file
+   that ends below the belt (src/lib/still-pictures.ts asks for it) ---- */
 
 .export-page-plate {
   grid-area: rider;
-  background: url("/deception-world-poster-delivery-720.webp") 50% 8% / cover no-repeat;
+  background: url("/deception-world-poster-delivery-phone.webp") 50% 20% / cover no-repeat;
 }
 
 /* ---- The words ---- */
@@ -93,6 +94,9 @@ body:has(main.export-page) > .site-discussion {
   color: #f3f8ff;
   font: 700 var(--dl-title) / 0.98 var(--dw-name-face, "DW Relay", "Oxanium", sans-serif);
   letter-spacing: 0;
+  /* As large as the window allows already: larger text settings leave it. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 .export-page > small {

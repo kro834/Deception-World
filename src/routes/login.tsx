@@ -3,6 +3,7 @@ import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { accountReturnLocation } from "@/lib/auth/account-return";
 import { importWithRetry } from "@/lib/chunk-retry.js";
 import { loadWhileDocumentActive } from "@/lib/load-while-document-active";
+import { STILL_OPUS_PRELOADS } from "@/lib/still-pictures";
 import loginStyles from "@/styles-account-login.css?url";
 
 const loadLoginMode = createServerFn({ method: "GET" }).handler(async () => {
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/login")({
       { title: "アカウント | ディセプションワールド" },
       { name: "robots", content: "noindex" },
     ],
-    links: [{ rel: "stylesheet", href: loginStyles }],
+    links: [{ rel: "stylesheet", href: loginStyles }, ...STILL_OPUS_PRELOADS],
   }),
   codeSplitGroupings: [],
   component: lazyRouteComponent(loadLoginPage, "Login"),
