@@ -252,6 +252,8 @@ test("a crowded saga page or world map steps aside in place instead of resting o
     // 2026-12-24: one picture and the page's controls can take the whole screen.
     ".app-not-found",
     ".dw-account",
+    // An episode's first screen is its key art and its title.
+    ".episode-page",
   ]) {
     assert.ok(park.split(", ").includes(page), page);
   }

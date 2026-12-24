@@ -258,6 +258,10 @@ const ZEUS_AVOID_SELECTOR = [
   ".exhibition-shelf-filters :is(input, select, button)",
   // 2026-12-24: the room's own choice of a work (it rested on the select's arrow).
   ".exhibition-room-choose :is(select, a)",
+  // And the work's number in its circle, and the name under the cinema's poster
+  // (it hid 第一部 once a part was chosen on a phone).
+  ".exhibition-room-work-number",
+  ".saga-cinema .poster-caption",
   ".exhibition-shelf-work",
   ".search-results-heading p",
   ".search-map-link",
@@ -523,14 +527,14 @@ function narrowAvoidance(index: ReturnType<typeof avoidanceIndex>, classes: Set<
 
 /* Where no spot is clear of words on a saga page (the .rxs-page family: Rexonance,
    Extreme, Illusionculum, Meta Unitas, Far From), the Form Archive, the world map,
-   the 404 or the account pages (2026-12-24)
+   the 404, the account pages or an episode (2026-12-24)
    (a full-width instrument table or accordion, the chapter map's rows, the index's
    rows, hero lead on 375, one picture beside a page's controls on a sideways
    phone; 2026-11-23 audit extended it from Rexonance alone),
    the button steps aside in place (fades out) instead of resting on them, and
    comes back at the next settle that finds a clear spot (2026-10-21 sweep F05).
    Elsewhere it keeps the least-covering spot, as before. */
-const ZEUS_PARK_PAGE_SELECTOR = ".rxs-page, .tb-page, .form-archive-page, .wm-page, .app-not-found, .dw-account";
+const ZEUS_PARK_PAGE_SELECTOR = ".rxs-page, .tb-page, .form-archive-page, .wm-page, .app-not-found, .dw-account, .episode-page";
 /* Art the button keeps off as it keeps off words (2026-10-21 sweep F05): the
    key visual pinned beside Rexonance's chapters. Its drawn box, cut to the
    screen, counts as covered words, so a step (the far side's above all) does
@@ -545,9 +549,10 @@ const ZEUS_AVOID_ART_SELECTOR = ".rxs-hero-visual img";
 // Include the form portrait itself, including while its fire layer is visible.
 // 2026-12-24: and the driver that opens its own page (taller than a control may
 // be), the one picture of a still page (404, login, staff, download), and the
-// faces in the world map's index.
+// faces in the world map's index. And the large pictures of the same day: an
+// episode's key art, a record's cover on /library and /search, Meta Unitas.
 const ZEUS_AVOID_TILE_SELECTOR =
-  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .lab-engine, .exd-hero-plate, .app-not-found-plate, .dw-account-plate, .export-page-plate, .wm-index-work[data-run=faces] .wm-index-sigil";
+  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .lab-engine, .exd-hero-plate, .app-not-found-plate, .dw-account-plate, .export-page-plate, .wm-index-work[data-run=faces] .wm-index-sigil, .ep-hero-art, .library-card-picture, .search-result-card .dxl-art, .mus-hero-visual";
 const ZEUS_DISPLAY_TEXT_SELECTOR = "strong, b";
 const ZEUS_DISPLAY_TEXT_MIN_PX = 24;
 // At the end of the page nothing more scrolls out from under the button, so
