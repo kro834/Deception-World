@@ -489,6 +489,15 @@ html[data-embedded-archive]
     text-wrap: wrap !important;
   }
 
+  /* The column is the card's, never a long name's: a wider one was cut off at
+     the card's edge, and the measure took its width for room. */
+  html[data-embedded-archive]
+    [id$="saga-form-compare-ios"]:not(#s7#s7#s7)
+    .compare-form-card
+    .detail-overview {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
   html[data-embedded-archive]
     [id$="saga-form-compare-ios"]:not(#s7#s7#s7)
     .compare-form-card
