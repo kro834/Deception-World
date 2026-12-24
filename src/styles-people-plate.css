@@ -210,10 +210,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
-  /* レジャス: the other shot stands off his picture, on the floor of the
-     stage. It stays the frame's child (one button, one name), so the frame
-     no longer cuts at its own edge but along both boxes. */
-  &:has(> .dossier-orbit[data-part]) #dossier-profile button.manager-portrait-frame {
+  /* レジャス's other shot and ゼウス's seal stand off the picture, on the floor
+     of the stage. Each stays the frame's child, so the frame no longer cuts
+     at its own edge but along both boxes. */
+  &:has(> .dossier-orbit[data-part])
+    #dossier-profile
+    .manager-portrait-frame:is(button, :has(> .sovereign-apex-seal)) {
     --shot: min(88px, 18vw);
     --shot-x: calc((var(--d1-fig-w) - 100vw) / 2 + 12px);
     --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 12px);
@@ -233,16 +235,28 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       0 100%
     );
 
+    &:has(> .sovereign-apex-seal) {
+      --shot: 56px;
+    }
+
     > .manager-portrait-shade {
       display: none;
     }
 
-    > .lejas-shot-inset {
+    > .sovereign-apex-seal {
+      bottom: auto;
+      transform: none;
+    }
+
+    > :is(.lejas-shot-inset, .sovereign-apex-seal) {
       top: var(--shot-y);
       right: auto;
       left: var(--shot-x);
       width: var(--shot);
       aspect-ratio: 1;
+    }
+
+    > .lejas-shot-inset {
       border: 0;
       border-radius: 0;
       box-shadow: none;
@@ -314,12 +328,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
-  /* The comment mark stands on the ground beside the picture's foot: at the
-     right, ゼウス's at the left (src/styles-discussion.css). */
+  /* The comment mark stands on the ground beside the picture's foot
+     (src/styles-discussion.css). */
   &:has(> .dossier-orbit[data-part="dossier-profile"])
     ~ .discussion-mark-layer
     > button:first-child {
-    translate: var(--mark-x, 52px) 52px;
+    translate: 52px 52px;
   }
 
   /* The split stage keeps the person beside their records, unframed too; for
@@ -351,16 +365,22 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         opacity: 0;
       }
 
-      &:has(> .dossier-orbit[data-part]) #dossier-profile button.manager-portrait-frame {
+      &:has(> .dossier-orbit[data-part])
+        #dossier-profile
+        .manager-portrait-frame:is(button, :has(> .sovereign-apex-seal)) {
         --shot: clamp(64px, 10.6svh, 96px);
         --shot-x: calc((var(--d1-fig-w) + var(--sd-stage-w)) / 2 - var(--shot) - 16px);
         --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 16px);
+
+        &:has(> .sovereign-apex-seal) {
+          --shot: 72px;
+        }
       }
 
       &:has(> .dossier-orbit[data-part]:not([data-part="form-records"]))
         ~ .discussion-mark-layer
         > button:first-child {
-        translate: var(--mark-x, 52px) 52px;
+        translate: 52px 52px;
       }
 
       .dossier-orbit-stage::after {
@@ -377,11 +397,11 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     &:has(> .dossier-orbit[data-part]:not([data-part="dossier-profile"])) {
       --d1-ground: none;
 
-      #dossier-profile button.manager-portrait-frame {
+      #dossier-profile .manager-portrait-frame:is(button, :has(> .sovereign-apex-seal)) {
         overflow: hidden;
         clip-path: none;
 
-        > .lejas-shot-inset {
+        > :is(.lejas-shot-inset, .sovereign-apex-seal) {
           display: none;
         }
       }
@@ -1085,6 +1105,17 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
             grid-area: 3 / 3;
             margin: 0 0 0 calc(32px - var(--card-gap));
           }
+        }
+      }
+
+      /* ゼウス ends on a wide picture: it takes what the index can spare, and
+         the index keeps narrow margins for the ring of names. */
+      &.is-sovereign > .manager-pagination {
+        --pl-door: min(var(--pl-view) * var(--pl-a), 100vw - 360px, var(--pl-cap));
+        --pl-room: calc(100vw - var(--pl-side) - 48px);
+
+        > .manager-pagination-index.manager-pagination-index {
+          padding-inline: 24px;
         }
       }
     }
