@@ -899,7 +899,6 @@ html[data-family="gallery"]
   flex-wrap: wrap;
   gap: 24px 12px;
 }
-.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-grid::after { content: ""; flex: 1000 1 0; }
 .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-grid > li {
   flex: var(--xr-a) 1 calc(var(--xr-a) * var(--xr-h));
   min-width: 0;
@@ -983,3 +982,28 @@ html[data-family="gallery"]
 .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-work-caption > span:last-child { grid-area: 1 / 2; }
 .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-work[aria-pressed="true"] .exhibition-shelf-work-caption > span:last-child { visibility: hidden; }
 .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-heading { padding-bottom: 14px; box-shadow: none; }
+
+/* The last row of the shelf stands in the middle, a little larger, instead of
+   leaving a gap at its end. */
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-grid { justify-content: center; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-shelf-grid > li { max-width: min(100%, calc(var(--xr-a) * var(--xr-h) * 1.6)); }
+/* 「画像から選ぶ ↓」: its underline only, like its neighbours'. */
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-choose > a {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+/* A small landscape window: the short line under the title, so that the heading
+   keeps to its one row and the views stay on the first screen. */
+@media (min-width: 900px) and (max-width: 1099px) and (min-height: 600px) and (orientation: landscape) {
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-heading { flex-wrap: nowrap; padding-block: 6px; }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-heading-copy { display: block; }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-heading h1 { font-size: 32px; }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-entrances { flex: none; flex-wrap: nowrap; }
+}
+@media (max-width: 359px) {
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-adjacent { gap: 4px; }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-adjacent > button { padding-inline: 10px; }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-adjacent-number { min-width: 30px; }
+}
