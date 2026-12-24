@@ -160,18 +160,19 @@ export function watchPhraseFit(doc = typeof document === "undefined" ? undefined
   const run = () => {
     frame = 0;
     if (stopped || !doc.body) return;
+    const was = [...doc.querySelectorAll(FIT_SELECTOR)];
     if (!full) {
-      // Nothing that waited for a box has one yet: no unit's answer can have
-      // changed, so leave the fitted ones (and the page's layout) alone. The
+      // Nothing is fitted and nothing that waited for a box has one yet: this
+      // pass would change nothing. A fitted unit is always decided again, since
+      // larger or smaller text can reach us as a new page height only. The
       // units of a page that has gone are let go here too.
       pending = pending.filter((unit) => unit.isConnected);
       const skips = createSkipCheck(style);
-      if (!pending.some((unit) => !skips(unit))) return;
+      if (!was.length && !pending.some((unit) => !skips(unit))) return;
     }
     // Units already set are measured as the page lays them out (nowrap) too,
     // so they are released first and decided again; all reads then come
     // before the writes, within this one frame.
-    const was = [...doc.querySelectorAll(FIT_SELECTOR)];
     for (const unit of was) unit.removeAttribute(FIT_ATTRIBUTE);
     const candidates = full
       ? [...doc.querySelectorAll("dw-u")]

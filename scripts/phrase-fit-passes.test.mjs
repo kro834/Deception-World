@@ -259,24 +259,44 @@ test("a skipped section is asked about once, and every other unit keeps its own 
   assert.deepEqual(measureOverflow([gone, near], style).fit, [near]);
 });
 
-test("a check that finds no new box leaves the fitted units alone, and lets a removed page go", () => {
+/** watchPhraseFit over real boxes: `all` are the units, `flush` runs what is due. */
+function watchBoxes(all) {
   const page = fakeDocument();
-  const root = box(null);
-  const section = box(root, { hides: true });
-  const wide = box(root, { width: 120 });
-  const waiting = box(section, { width: 120 });
-  const all = [wide, waiting];
   page.doc.querySelectorAll = (selector) => selector === "dw-u" ? all : all.filter((unit) => unit.fitted);
   const stop = watchPhraseFit(page.doc);
   page.flush();
-  assert.ok(wide.fitted && !waiting.fitted);
+  return { ...page, stop };
+}
+
+test("a check with nothing fitted and no new box touches nothing; a section that comes into view is decided", () => {
+  const root = box(null);
+  const section = box(root, { hides: true });
+  const inside = box(section);
+  const waiting = Array.from({ length: 50 }, () => box(inside, { width: 120 }));
+  const page = watchBoxes([box(root, { width: 40 }), ...waiting]);
   root.counts.writes = 0;
+  root.counts.asked = 0;
   page.fire("transitionend");
   page.flush();
-  assert.equal(root.counts.writes, 0, "nothing came into view: no attribute is touched");
+  assert.equal(root.counts.writes, 0);
+  assert.ok(root.counts.asked < 10, `asked ${root.counts.asked} times`);
   section.hides = false;
   page.fire("contentvisibilityautostatechange");
   page.flush();
-  assert.ok(wide.fitted && waiting.fitted, "the section came into view: its unit is fitted");
-  stop();
+  assert.ok(waiting.every((unit) => unit.fitted));
+  page.stop();
+});
+
+test("a fitted unit is decided again at every check, also while other units still wait for a box", () => {
+  // Smaller text (a root font size put back from 200% to 100%) reaches the
+  // pass as a new page height at the same width, or as nothing but a check.
+  const root = box(null);
+  const wide = box(root, { width: 120 });
+  const page = watchBoxes([wide, box(box(root, { hides: true }), { width: 120 })]);
+  assert.ok(wide.fitted);
+  wide.offsetWidth = 60;
+  page.fire("contentvisibilityautostatechange");
+  page.flush();
+  assert.ok(!wide.fitted, "it has room again: whole");
+  page.stop();
 });
