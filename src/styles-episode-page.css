@@ -69,7 +69,7 @@ html body main.manager-page.episode-page {
 
 .episode-page .ep-section:not(.discussion-page):focus-visible > h2 {
   text-decoration: underline 2px #fff0b5;
-  text-underline-offset: 0.35em;
+  text-underline-offset: min(0.35em, 0.12em + 10px);
 }
 
 /* ---------- The key visual's size ---------- */
@@ -1172,6 +1172,12 @@ html body .episode-page .ep-cast li > .turn-edge {
     );
   }
 
+  /* An upright one is too narrow there for light of its own: a bright board
+     round it would end at the thumbnails. */
+  .episode-page .ep-gallery .ep-glimpse-stage[data-shape="upright"][role] {
+    background: none;
+  }
+
   /* A single still needs no foot: it takes the window's height, in its light. */
   .episode-page .ep-gallery .ep-glimpse-stage:not([role]) {
     --ep-view: calc(100svh - var(--ep-bar));
@@ -1211,12 +1217,21 @@ html body .episode-page .ep-cast li > .turn-edge {
     grid-area: 1 / 1;
   }
 
+  /* The page's one line at the Peak size: three signs, never wider than the
+     ground beside the picture. */
   .episode-page .ep-gallery[data-flush="start"] > h2 {
     position: relative;
     z-index: 2;
     align-self: start;
     margin-block: var(--ep-under) 0;
-    padding-inline-start: var(--ep-beside);
+    margin-inline-start: var(--ep-beside);
+    padding-inline: 0;
+    font-size: min(
+      clamp(32px, 10.5vw, 168px),
+      (100vw - var(--ep-beside) - var(--ep-gutter)) / 3.05
+    );
+    line-height: 1.1;
+    white-space: nowrap;
   }
 
   .episode-page .ep-gallery[data-flush="start"] .ep-glimpse-stage {
