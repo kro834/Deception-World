@@ -16,7 +16,6 @@ export const POSTER_PROJECTION: Readonly<Partial<Record<string, readonly [string
   "/poster-card-15.jpeg": ["#50aad9", "#5794d9"],
   "/poster-card-16.jpeg": ["#d9a072", "#6c95d9"],
   "/poster-card-17.jpeg": ["#6d92d9", "#5e88d9"],
-  "/poster-card-18.jpeg": ["#71aed9", "#75aed9"],
   "/poster-card-19.jpeg": ["#c0c4d9", "#bfc1d9"],
   "/poster-card-20.jpeg": ["#d9a987", "#d9b193"],
   "/poster-card-21.jpeg": ["#d9b79a", "#608cd9"],

@@ -162,14 +162,6 @@ const POSTERS = [
     alt: "夜空の下で佇む青と金の仮面ライダーサーガ",
   },
   {
-    src: "/poster-card-18.jpeg",
-    width: 876,
-    height: 1168,
-    pos: "50% 44%",
-    fit: "cover",
-    alt: "星の装甲をまとい座る仮面ライダーのキービジュアル",
-  },
-  {
     src: "/poster-card-19.jpeg",
     width: 1280,
     height: 853,

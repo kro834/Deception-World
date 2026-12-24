@@ -88,7 +88,6 @@ const files = [
   "poster-card-15.jpeg",
   "poster-card-16.jpeg",
   "poster-card-17.jpeg",
-  "poster-card-18.jpeg",
   "poster-card-19.jpeg",
   "poster-card-20.jpeg",
   "poster-card-21.jpeg",

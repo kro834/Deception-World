@@ -336,7 +336,6 @@ const POSTER_SOURCES: readonly (readonly [string, number, number?])[] = [
   ["/poster-card-15.jpeg", 1536],
   ["/poster-card-16.jpeg", 1672],
   ["/poster-card-17.jpeg", 960],
-  ["/poster-card-18.jpeg", 876],
   ["/poster-card-19.jpeg", 1280],
   ["/poster-card-20.jpeg", 1024],
   ["/poster-card-21.jpeg", 1280],
