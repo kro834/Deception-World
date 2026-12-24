@@ -557,9 +557,12 @@ html:is(:not([data-mode="world"]), [data-mode-origin]) .wm-page .wm-canvas svg,
 }
 
 /* The press feedback also eases `transform`, which is a record's place here:
-   a pressed record would slide on top of its own flight. */
+   a pressed record would slide on top of its own flight. Its sink is measured
+   from the graph's middle and would pull the record out from under the finger,
+   so the record keeps its place and only its disc sinks (below). */
 html body .wm-page .wm-node[data-press][data-press] {
-  transition-property: scale, filter;
+  scale: none;
+  transition-property: filter;
 }
 
 .wm-page .wm-node :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
@@ -2351,6 +2354,14 @@ html body .wm-page .wm-node[data-press][data-press] {
     .wm-node
     :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
     transition: scale 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html:not([data-world-effects="economy"])
+    .wm-page
+    .wm-node[data-press][data-press]:not([data-press="out"])
+    :is(circle.wm-node-disc, .wm-node-glyph, .wm-node-art) {
+    scale: 0.94;
+    transition: scale var(--dw-dur-press) var(--dw-ease-press) 45ms;
   }
 }
 
