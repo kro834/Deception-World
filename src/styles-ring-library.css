@@ -2064,6 +2064,7 @@ html[data-family="library"] body
 .library-page:not(#w#w#w#w#w#w) .library-facets > div {
   display: flex !important;
   flex: none !important;
+  overflow: visible !important;
   flex-wrap: nowrap !important;
   align-items: stretch !important;
   gap: 0 20px !important;
@@ -4991,10 +4992,29 @@ html[data-family="library"] body
 }
 
 :is(.library-page, .search-page):not(#w#w#w#w#w#w)
-  :is(main, footer)
-  :is(a, button):not(.ring-cast-node):focus-visible {
+  :where(main, footer)
+  :where(a, button):where(:not(.ring-cast-node)):focus-visible {
   outline: 3px solid var(--rp-text) !important;
   outline-offset: -1px !important;
+}
+
+/* A row that scrolls cuts what stands above or below it: the ring keeps to the
+   row's height, clear of the word at its sides. */
+:is(.library-page, .search-page):not(#w#w#w#w#w#w)
+  :is(.library-facets, .search-ring, .search-suggestions, .search-section-nav)
+  :is(a, button):focus-visible {
+  position: relative !important;
+  outline-color: transparent !important;
+}
+
+:is(.library-page, .search-page):not(#w#w#w#w#w#w)
+  :is(.library-facets, .search-ring, .search-suggestions, .search-section-nav)
+  :is(a, button):focus-visible::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 -6px !important;
+  border: 3px solid var(--rp-text) !important;
+  pointer-events: none !important;
 }
 
 .library-page:not(#w#w#w#w#w#w) .library-browse-submit:focus-visible,
@@ -5008,12 +5028,16 @@ html[data-family="library"] body
   outline-offset: 2px !important;
 }
 
-/* The ring stands on the picture, inside its edge. */
-.library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible {
+/* The ring stands on the picture, inside its edge, between two dark lines:
+   some pictures are white. */
+.library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible,
+.search-page:not(#w#w#w#w#w#w) .search-result-card:focus-visible {
+  position: relative !important;
   outline-color: transparent !important;
 }
 
-.library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible::after {
+.library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible::after,
+.search-page:not(#w#w#w#w#w#w) .search-result-card:focus-visible::after {
   content: "" !important;
   position: absolute !important;
   inset: 3px !important;
@@ -5060,7 +5084,11 @@ html[data-family="library"] body
     background: Field !important;
   }
 
-  .library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible::after {
+  .library-page:not(#w#w#w#w#w#w) .library-card-picture:focus-visible::after,
+  .search-page:not(#w#w#w#w#w#w) .search-result-card:focus-visible::after,
+  :is(.library-page, .search-page):not(#w#w#w#w#w#w)
+    :is(.library-facets, .search-ring, .search-suggestions, .search-section-nav)
+    :is(a, button):focus-visible::after {
     border-color: Highlight !important;
   }
 }
