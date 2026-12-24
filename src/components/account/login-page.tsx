@@ -167,6 +167,7 @@ export function Login() {
             // centred, so it would otherwise grow and move when they arrive.
             <div
               className="dw-account-checking"
+              data-login-mode={loginMode}
               style={
                 loginMode === "broker"
                   ? ({ "--dw-acc-choices": GROK_PROVIDERS.length } as CSSProperties)
