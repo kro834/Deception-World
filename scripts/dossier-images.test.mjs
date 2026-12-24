@@ -125,7 +125,9 @@ test("D1 sizes follow the person in the ring and the form at the end of the file
   const tablet = "(min-width: 900px) and (min-height: 600px) and (orientation: landscape)";
   assert.equal(
     RIDER_PORTRAIT_SIZES,
-    `${phone(213)}, ${wide} max(412px, calc(68vh - 52px)), ${tablet} 412px, 384px`,
+    // On a phone the door is as wide as the screen: 320px sends a 2x phone the 640
+    // and a 3x phone the full file, the same one to the ring and to the door.
+    `(max-width: 560px) 320px, ${wide} max(412px, calc(68vh - 52px)), ${tablet} 412px, 384px`,
   );
   assert.equal(
     RIDER_CIVILIAN_SIZES,
@@ -230,4 +232,12 @@ test("the little hero and orbit share responsive warmups while the identity and 
   assert.match(hero, /id="identity-records"[\s\S]*?dossierImage\(rider\.civilianImg\)\.srcSet/);
   assert.match(orbit, /\.\.\.riderPortraitImage\(src\)/);
   assert.match(loader, /\.\.\.riderPortraitImage\(url\)/);
+  // The door at the end of the file is the ring's picture: a string of its own
+  // sent it twice, and a form without a rider set lost its delivery file.
+  const door = readFileSync(
+    new URL("../src/components/world/file-end.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(door, /\{\.\.\.dossierImage\(src\)\}\s+\{\.\.\.riderPortraitImage\(src\)\}\s+\{\.\.\.given\}/);
+  assert.doesNotMatch(door, /\b(?:srcSet|sizes)=/);
 });
