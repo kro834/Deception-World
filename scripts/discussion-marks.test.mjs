@@ -27,6 +27,7 @@ function fixture(photos) {
   let observedChrome;
   let imageReads = 0;
   let positionWrites = 0;
+  let arrivals = 0;
   const style = {
     visibility: "visible",
     opacity: "1",
@@ -117,7 +118,7 @@ function fixture(photos) {
       disconnect() {}
     },
   });
-  const dispose = exports.mountDiscussionMarks(layer, images, "[inert]");
+  const dispose = exports.mountDiscussionMarks(layer, images, "[inert]", () => arrivals++);
   function flush() {
     for (const [id, run] of frameQueue) {
       frameQueue.delete(id);
@@ -130,6 +131,7 @@ function fixture(photos) {
     images, buttons, dispose, flush,
     get imageReads() { return imageReads; },
     get positionWrites() { return positionWrites; },
+    get arrivals() { return arrivals; },
     scroll(amount, nested = false) {
       if (nested) nestedTop += amount;
       else documentTop += amount;
@@ -234,4 +236,27 @@ test("artwork with a decorative seal can reserve the usual corner without moving
   assert.equal(mark.hidden, false);
   assert.equal(page.positionWrites, positionWrites);
   page.dispose();
+});
+
+test("a mark that comes into view is reported once, so the round button can make room", () => {
+  // 2026-12-24: on the first episode's first phone screen the button had
+  // chosen its place before the mark came, and the two lay 10px over each other.
+  const page = fixture([{ bottom: 175 }]);
+  assert.equal(page.arrivals, 1);
+  page.scroll(40);
+  assert.equal(page.arrivals, 1, "a mark that stays in view is not news");
+  page.setBlocked(true);
+  assert.equal(page.arrivals, 1, "nor is one that leaves");
+  page.setBlocked(false);
+  assert.equal(page.arrivals, 2);
+  page.dispose();
+
+  const site = readFileSync(
+    new URL("../src/components/discussion/site-discussion.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    site,
+    /mountDiscussionMarks\([^;]*document\.dispatchEvent\(new Event\(ZEUS_SURFACE_EVENT\)\)/,
+  );
 });
