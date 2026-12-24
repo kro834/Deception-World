@@ -5,7 +5,7 @@ import { useRouter } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { useWorldMode } from "./use-world-mode";
 import { DossierNav, RIKUEI_NAV, NameText } from "./dossier-nav";
-import { FileEnd } from "./file-end";
+import { FileEnd, type FormDoor } from "./file-end";
 import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { keepOpenerPlace, resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
@@ -18,6 +18,7 @@ import { nameWords } from "@/lib/name-breaks";
 import { compoundSeams, isPhrase } from "@/lib/compound-seams";
 import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 import { PagePeak } from "@/components/peak/page-peak";
+import { PlateSheet } from "@/components/peak/plate-sheet";
 import { plateTone } from "@/lib/plate-tone";
 import { plateStyle } from "@/lib/print-plates";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
@@ -753,6 +754,16 @@ function WeaponName({ value }: { value: string }) {
   );
 }
 
+/** ゼウス has no form: his file ends on his own wide close-up, a picture and no
+ * way into 変身記録. The original only where the picture is wider than 960. */
+const CLOSE_UP: FormDoor = {
+  src: "/manager-zeus.jpeg",
+  srcSet:
+    "/manager-zeus-thumb-480.webp 480w, /manager-zeus-thumb-960.webp 960w, /manager-zeus.jpeg 1424w",
+  sizes: "(max-width: 899px) 320px, min(1062px, calc(100vw - 360px))",
+  still: true,
+};
+
 function ManagerDossier({ profile }: { profile: Profile }) {
   useWorldMode();
   return (
@@ -944,10 +955,10 @@ function ManagerDossier({ profile }: { profile: Profile }) {
           <FormPickup rider={profile.rider} />
         </div>
       ) : null}
-      <FileEnd door={profile.rider ? { src: profile.rider.img } : undefined}>
+      <FileEnd door={profile.sovereign ? CLOSE_UP : profile.rider && { src: profile.rider.img }}>
         <DossierNav items={RIKUEI_NAV} currentHref={`/managers/${profile.id}`} />
       </FileEnd>
-      <PagePeak />
+      {profile.sovereign ? <PlateSheet /> : <PagePeak />}
     </main>
   );
 }

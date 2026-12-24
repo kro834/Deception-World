@@ -1,6 +1,3 @@
-            </div>
-          ) : null}
-          <div className="form-pickup-heading">
             <small>
               {rider.system?.includes("エクスサーガドライバー") ? (
                 <GuardedLink to="/ex-saga-driver" assets={[]}>
@@ -250,6 +247,16 @@ function WeaponName({ value }: { value: string }) {
   );
 }
 
+/** ゼウス has no form: his file ends on his own wide close-up, a picture and no
+ * way into 変身記録. The original only where the picture is wider than 960. */
+const CLOSE_UP: FormDoor = {
+  src: "/manager-zeus.jpeg",
+  srcSet:
+    "/manager-zeus-thumb-480.webp 480w, /manager-zeus-thumb-960.webp 960w, /manager-zeus.jpeg 1424w",
+  sizes: "(max-width: 899px) 320px, min(1062px, calc(100vw - 360px))",
+  still: true,
+};
+
 function ManagerDossier({ profile }: { profile: Profile }) {
   useWorldMode();
   return (
@@ -441,10 +448,10 @@ function ManagerDossier({ profile }: { profile: Profile }) {
           <FormPickup rider={profile.rider} />
         </div>
       ) : null}
-      <FileEnd door={profile.rider ? { src: profile.rider.img } : undefined}>
+      <FileEnd door={profile.sovereign ? CLOSE_UP : profile.rider && { src: profile.rider.img }}>
         <DossierNav items={RIKUEI_NAV} currentHref={`/managers/${profile.id}`} />
       </FileEnd>
-      <PagePeak />
+      {profile.sovereign ? <PlateSheet /> : <PagePeak />}
     </main>
   );
 }
@@ -498,6 +505,3 @@ export const REX_LOI: Profile = {
       body: [
         "冷静沈着で慇懃かつ親切。相手の立場や能力を認めながらも自他を対等に捉え、静かな口調と寛容さを崩さない。善意や友情、使命感を軽んじるように振る舞うことはあっても、その力を正確に理解して尊重し、意図的に踏みにじることはない。",
         "戦闘を『儀式』と呼び、他者の選択を奪ってきた絶対者に、自らの誤りと敗北を理解させるために破壊を行う。その際にも人格や尊厳を弄ぶことはない。策略に長け、必要なら正面戦闘や敵対者との一時的な共闘も選び、第一位と同等の行動権を用いて事案の解決へ協力する。",
-        "予測を外す存在は重要な観測対象とするが、脅威か救済の可能性かを見極めるまでは排除しない。提案の拒絶も当然の自衛として尊重し、不利益を与えることはなく、過去に協力を断った者からの救援にも真摯に応じる。",
-      ],
-    },

@@ -158,9 +158,10 @@ main.manager-page.is-sovereign .manager-glow {
     0 0 140px rgb(240 207 134 / 5%);
 }
 
-/* The aura: three still rings (the dashed one turns with the scroll). */
-main.manager-page.is-sovereign .sovereign-aura {
-  opacity: 1;
+/* The aura and the old lattice stand down, as in every file: the picture's
+   own light is the ground, and the rank plate is the one piece of metal. */
+main.manager-page.is-sovereign :is(.sovereign-aura, .manager-ambient) {
+  display: none;
 }
 
 main.manager-page.is-sovereign .sovereign-aura > i {
@@ -191,22 +192,20 @@ main.manager-page.is-sovereign .sovereign-aura > span {
   display: none;
 }
 
-/* The introduction's watermark numeral: a monumental Roman I in sculpted gold
-   outline with subtle celestial resonance behind the sovereign masthead. */
+/* The numeral of the first rank behind his name: an outline, under the header
+   (it stood half behind it). */
 main.manager-page.is-sovereign #dossier-profile .manager-introduction::before {
   content: "I" / "";
-  top: -36px;
+  top: calc(var(--sd-head, 76px) + 12px);
   right: 8px;
-  color: rgb(247 223 162 / 4.5%);
+  color: transparent;
   font-family: var(--sv-roman);
   font-size: clamp(160px, 16.5vw, 256px);
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1;
-  text-shadow:
-    0 0 42px rgb(247 223 162 / 24%),
-    0 0 14px rgb(255 248 232 / 14%);
-  -webkit-text-stroke: 1.25px rgb(247 223 162 / 28%);
+  text-shadow: none;
+  -webkit-text-stroke: 1.25px rgb(243 248 255 / 20%);
 }
 
 @media (max-width: 1099px) {
@@ -215,54 +214,29 @@ main.manager-page.is-sovereign #dossier-profile .manager-introduction::before {
   }
 }
 
+/* The telemetry ticks frame no other file. */
 main.manager-page.is-sovereign::before {
-  opacity: 0.42;
+  content: none;
 }
 
-/* The telemetry ticks rest instead of breathing on a still page. */
 main.manager-page.is-sovereign::after {
-  opacity: 0.3;
+  content: none;
   animation: none;
 }
 
 /* ================================================================
    Header
    ================================================================ */
-/* One opaque ink plate, ruled in gold. The reading-progress hairline
-   (::after, driven by --page-progress) keeps its geometry; it takes gold. */
+/* One opaque ink plate over a hairline, as every file's. */
 html[data-family="dossier"]
   main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign
   > header.manager-topbar,
 main.manager-page.is-sovereign .manager-topbar {
-  border-bottom-color: rgb(247 223 162 / 44%);
-  background:
-    linear-gradient(
-      90deg,
-      rgb(240 207 134 / 20%) 0%,
-      transparent 34%,
-      transparent 66%,
-      rgb(255 248 232 / 9%) 86%,
-      rgb(122 232 255 / 6%) 100%
-    ),
-    #03060c;
+  border-bottom-color: var(--pk-hair, rgb(243 248 255 / 16%));
+  background: #05080f;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 232 / 18%),
-    0 1px 0 rgb(240 207 134 / 26%),
-    0 22px 54px rgb(0 0 0 / 64%),
-    0 8px 28px -8px rgb(240 207 134 / 26%);
-}
-
-main.manager-page.is-sovereign .manager-topbar::after {
-  background: linear-gradient(
-    90deg,
-    var(--sv-ivory),
-    var(--sv-gold-hi) 38%,
-    var(--sv-gold) 68%,
-    transparent 98%
-  );
-  opacity: 0.78;
+  box-shadow: none;
 }
 
 main.manager-page.is-sovereign .manager-topbar .brand-sigil {
@@ -359,73 +333,22 @@ main.manager-page.is-sovereign .manager-topbar .manager-back i {
     line-height: 1.02;
     gap: 14px;
   }
-
-  main.manager-page.is-sovereign #dossier-profile .manager-portrait-frame {
-    border-radius: 4px;
-    outline-offset: 4px;
-  }
 }
 
 /* ================================================================
-   The portrait: a plate on a lit stage, under a crown
+   The portrait on the ground of its own colours
+   (src/styles-people-plate.css)
    ================================================================ */
-main.manager-page.is-sovereign #dossier-profile .manager-portrait-frame {
-  border: 1px solid rgb(247 223 162 / 58%);
-  border-radius: 4px;
-  /* The ground is lit before the plate is unveiled on it. */
-  background:
-    radial-gradient(ellipse 72% 44% at 50% 27%, rgb(255 248 226 / 20%), transparent 72%),
-    radial-gradient(ellipse 90% 60% at 18% 0%, rgb(247 223 162 / 14%), transparent 70%),
-    linear-gradient(180deg, #121520, #05070c);
-  box-shadow:
-    0 34px 86px rgb(0 0 0 / 64%),
-    0 0 72px rgb(247 223 162 / 18%),
-    0 0 24px rgb(255 248 232 / 10%),
-    inset 0 1px 0 rgb(255 252 240 / 22%);
-  outline: 1px solid rgb(247 223 162 / 24%);
-  outline-offset: 6px;
-  animation: none;
-}
 
 main.manager-page.is-sovereign #dossier-profile .manager-portrait-frame > img {
   transform-origin: 50% 27%;
-}
-
-/* The crown of brackets: ivory over gold at the corners, and a jewel on the
-   top edge's centre with a rule to either side. */
-main.manager-page.is-sovereign #dossier-profile .manager-portrait-frame::before {
-  content: "";
-  position: absolute;
-  z-index: 5;
-  inset: 0;
-  width: auto;
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background:
-    linear-gradient(to bottom right, transparent 50%, var(--sv-ivory) 50%) calc(50% - 4px) 12px /
-      8px 8px,
-    linear-gradient(to bottom left, transparent 50%, var(--sv-ivory) 50%) calc(50% + 4px) 12px / 8px
-      8px,
-    linear-gradient(to top right, transparent 50%, var(--sv-ivory) 50%) calc(50% - 4px) 20px / 8px
-      8px,
-    linear-gradient(to top left, transparent 50%, var(--sv-ivory) 50%) calc(50% + 4px) 20px / 8px
-      8px,
-    linear-gradient(90deg, transparent, var(--sv-ivory)) calc(50% - 22px) 19.5px / 28px 1px,
-    linear-gradient(270deg, transparent, var(--sv-ivory)) calc(50% + 22px) 19.5px / 28px 1px,
-    var(--sv-brackets-l);
-  background-repeat: no-repeat;
-  /* A hairline of ink under the lines, so they read on the white art. */
-  filter: drop-shadow(0 0 1px rgb(4 8 15 / 75%));
-  pointer-events: none;
 }
 
 main.manager-page.is-sovereign #dossier-profile .manager-portrait-frame::after {
   content: none;
 }
 
-/* The picture keeps its own light, down to its foot: it stands on the ground
-   of its own colours (src/styles-people-plate.css). */
+/* The picture keeps its own light, down to its foot. */
 main.manager-page.is-sovereign #dossier-profile .sovereign-portrait-effects {
   z-index: 1;
 }
@@ -437,11 +360,6 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-portrait-effects::bef
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-portrait-effects::after {
   content: none;
-}
-
-/* The seal has the right corner, so the comment mark stands at the left foot. */
-main.manager-page.is-sovereign ~ .discussion-mark-layer {
-  --mark-x: -52px;
 }
 
 /* The unveiling's light front: a rim that rides the iris's edge on the
@@ -572,114 +490,48 @@ main.manager-page.is-sovereign #dossier-profile .manager-portrait-frame .manager
 }
 
 /* ================================================================
-   The apex seal: a square hallmark, double-ruled
+   The seal of the first rank, on the floor of the stage
+   (its place and size: src/styles-people-plate.css)
    ================================================================ */
 main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal {
-  right: 16px;
-  bottom: 16px;
   z-index: 3;
   display: grid;
-  width: clamp(132px, 30%, 164px);
   min-height: 0;
-  aspect-ratio: 1;
-  align-content: center;
-  justify-items: center;
-  gap: 2px;
-  padding: 14px 12px 12px;
-  overflow: hidden;
-  border: 1px solid rgb(255 248 224 / 92%);
-  border-radius: 4px;
-  background:
-    radial-gradient(
-      circle at 50% 40%,
-      rgb(255 246 210 / 42%),
-      rgb(240 207 134 / 12%) 42%,
-      transparent 68%
-    ),
-    linear-gradient(155deg, rgb(44 33 14 / 98%) 0%, rgb(11 10 12 / 99%) 58%, rgb(4 6 11 / 99%) 100%);
-  box-shadow:
-    0 28px 66px rgb(0 0 0 / 78%),
-    0 0 42px rgb(247 223 162 / 42%),
-    inset 0 1px 0 rgb(255 252 242 / 52%),
-    inset 0 0 0 4px rgb(4 6 11 / 88%),
-    inset 0 0 0 5px rgb(251 227 161 / 64%);
-  text-align: center;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--pk-hair, rgb(243 248 255 / 16%));
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
   animation: none;
 }
 
-/* A sunburst behind the numeral (the old watermark "I" is gone: the
-   numeral itself is the mark). */
-main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  background: repeating-conic-gradient(
-    from 0deg at 50% 50%,
-    rgb(251 227 161 / 28%) 0 1.1deg,
-    transparent 1.1deg 15deg
-  );
-  -webkit-mask-image: radial-gradient(
-    circle at 50% 50%,
-    transparent 0 18%,
-    #000 30%,
-    transparent 68%
-  );
-  mask-image: radial-gradient(circle at 50% 50%, transparent 0 18%, #000 30%, transparent 68%);
-  font-size: 0;
-}
-
+main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal::before,
 main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  background: var(--sv-brackets-s);
-  background-repeat: no-repeat;
-  pointer-events: none;
+  content: none;
 }
 
-main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal :is(small, span) {
-  position: relative;
-  z-index: 1;
-  font-family: var(--sv-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  line-height: 1.35;
-  text-wrap: balance;
-}
-
-main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal small {
-  color: var(--sv-gold);
-}
-
-main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal span {
-  color: rgb(255 250 238 / 95%);
-  font-weight: 600;
-  letter-spacing: 0.12em;
+/* The seal has left the picture's corner: the comment mark stands at the
+   right of the foot, as in every file (src/styles-discussion.css). */
+main.manager-page.is-sovereign #dossier-profile .manager-portrait-frame > img {
+  --discussion-mark-side: end;
 }
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal strong {
-  position: relative;
-  z-index: 1;
-  margin: 2px 0 4px;
-  color: transparent;
-  background: var(--sv-chrome);
-  -webkit-background-clip: text;
-  background-clip: text;
+  margin: 0;
+  color: var(--pk-text, #f3f8ff);
+  background: none;
   font-family: var(--sv-roman);
-  font-size: clamp(50px, 5.2vw, 70px);
+  font-size: 32px;
   font-weight: 700;
   letter-spacing: 0;
-  line-height: 0.92;
+  line-height: 1;
   text-shadow: none;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(2px 0 rgb(122 232 255 / 28%)) drop-shadow(-2px 0 rgb(240 207 134 / 30%));
+  -webkit-text-fill-color: currentColor;
 }
 
 /* ================================================================
-   Identity: the authority line, the file strip, the name in gold
+   Identity: the authority line, the file strip, the name
    ================================================================ */
 main.manager-page.is-sovereign #dossier-profile .sovereign-dominance {
   display: flex;
@@ -698,54 +550,58 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-dominance span {
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  color: #fae5af;
-  font-family: var(--sv-hud);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  line-height: 1.5;
 }
 
-/* A lit diamond before the label and a prism rule after it. */
+/* A diamond before the word and a hairline after it. */
 main.manager-page.is-sovereign #dossier-profile .sovereign-dominance span::before {
   content: "";
   width: 8px;
   height: 8px;
   flex: none;
-  background: #ffffff;
-  box-shadow:
-    0 0 10px rgb(255 248 232 / 90%),
-    0 0 20px rgb(247 223 162 / 72%);
+  background: currentColor;
+  box-shadow: none;
   transform: rotate(45deg);
 }
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-dominance span::after {
   content: "";
   width: 58px;
-  height: 3px;
+  height: 1px;
   flex: none;
-  background:
-    linear-gradient(#fff8e2 0 0) 0 0 / 100% 1px no-repeat,
-    linear-gradient(#f3d98b 0 0) 0 100% / 100% 1px no-repeat,
-    var(--sv-prism);
-  box-shadow: 0 0 14px rgb(247 223 162 / 46%);
+  background: currentColor;
+  box-shadow: none;
+  opacity: 0.5;
+}
+
+main.manager-page.is-sovereign #dossier-profile .sovereign-dominance,
+main.manager-page.is-sovereign #dossier-profile .sovereign-dominance :is(span, b) {
+  color: var(--pk-text, #f3f8ff);
 }
 
 main.manager-page.is-sovereign #dossier-profile .sovereign-dominance b {
   padding: 0;
   border: 0;
-  color: transparent;
-  background: var(--sv-chrome);
-  -webkit-background-clip: text;
-  background-clip: text;
+  background: none;
   font-family: var(--sv-jp);
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.16em;
   line-height: 1.2;
   text-shadow: none;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 14px rgb(247 223 162 / 34%));
+  -webkit-text-fill-color: currentColor;
+}
+
+/* The split stage: the seal is 72px there, and the word keeps up with it. */
+@media (min-width: 1100px) and (min-height: 540px),
+  (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal strong {
+    font-size: 40px;
+  }
+
+  main.manager-page.is-sovereign #dossier-profile .sovereign-dominance b {
+    font-size: 22px;
+  }
 }
 
 main.manager-page.is-sovereign #dossier-profile .dossier-identity .manager-file-number {
@@ -769,23 +625,18 @@ main.manager-page.is-sovereign #dossier-profile .dossier-identity h1 small {
   letter-spacing: 0.3em;
 }
 
-/* The name: sculpted platinum-to-24K-gold chrome ink with luminous celestial
-   halo and crisp glacial prism offset. It sits on its own width, so the
-   inscription travels over the letters, not the empty column. */
+/* The name, on its own width: the inscription travels over the letters, not
+   the empty column. */
 main.manager-page.is-sovereign #dossier-profile .dossier-identity .manager-display-name {
   position: relative;
   width: fit-content;
   max-width: 100%;
-  color: transparent;
-  background: var(--sv-chrome);
-  background-position: 0 0;
-  background-size: 100% 1lh;
-  -webkit-background-clip: text;
-  background-clip: text;
+  color: var(--pk-text, #f3f8ff);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+  text-shadow: none;
   letter-spacing: -0.025em;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 78%)) drop-shadow(0 0 26px rgb(251 227 161 / 42%))
-    drop-shadow(2px 0 0 rgb(240 207 134 / 36%)) drop-shadow(-1.5px 0 0 rgb(122 232 255 / 26%));
   animation: none;
 }
 
@@ -808,7 +659,7 @@ main.manager-page.is-sovereign #dossier-profile .dossier-identity .manager-displ
 
 main.manager-page.is-sovereign #dossier-profile .dossier-identity .manager-title {
   color: #fffbf2;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.025em;
 }
 
 /* 人物資料を読む: a square plate locked on with ivory and gold corners. */
@@ -1079,66 +930,11 @@ main.manager-page.is-sovereign #dossier-profile .sovereign-scale .is-apex::after
 }
 
 /* ================================================================
-   Quotes and facts: distinct editorial hierarchy (open gold light-beam
-   quotation + architectural 24K-gold-framed obsidian spec ledger)
+   Quotes and facts (src/styles-people-plate.css has their look)
    ================================================================ */
+
 main.manager-page.is-sovereign #dossier-profile .manager-quotes {
-  position: relative;
-  margin: 26px 0 24px;
-  padding: 16px 6px 16px 26px;
-  border: 0;
-  border-radius: 0;
-  background:
-    radial-gradient(ellipse 68% 120% at 0% 34%, rgb(247 223 162 / 12%), transparent 74%),
-    linear-gradient(90deg, rgb(240 207 134 / 8%) 0%, rgb(240 207 134 / 2%) 42%, transparent 92%);
-  box-shadow: none;
-}
-
-/* Luminous left vertical 24K gold light-beam (no closed box or 4-corner brackets). */
-main.manager-page.is-sovereign #dossier-profile .manager-quotes::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    #fff4d2 18%,
-    #f7d989 58%,
-    rgb(198 148 64 / 36%) 100%
-  );
-  box-shadow:
-    0 0 22px rgb(251 227 161 / 62%),
-    0 0 8px rgb(255 252 240 / 48%);
-  pointer-events: none;
-}
-
-/* The first line is the file's voice: a grand editorial pull quote. The rest step down. */
-main.manager-page.is-sovereign #dossier-profile .manager-quotes q:first-child {
-  color: #ffffff;
-  font-size: clamp(19px, 1.58vw, 23px);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1.68;
-  text-shadow:
-    0 2px 16px rgb(0 0 0 / 72%),
-    0 0 26px rgb(247 223 162 / 26%);
-}
-
-main.manager-page.is-sovereign #dossier-profile .manager-quotes q:not(:first-child) {
-  padding-top: 10px;
-  border-top: 0;
-  background: linear-gradient(
-      90deg,
-      rgb(247 223 162 / 42%) 0%,
-      rgb(240 207 134 / 18%) 48%,
-      transparent 92%
-    )
-    0 0 / 100% 1px no-repeat;
-  color: #faf4e8;
-  font-size: clamp(14px, 1.05vw, 15px);
-  line-height: 1.72;
+  margin-bottom: 0;
 }
 
 main.manager-page.is-sovereign #dossier-profile .manager-quotes q::before,
@@ -1146,45 +942,13 @@ main.manager-page.is-sovereign #dossier-profile .manager-quotes q::after {
   color: var(--sv-gold-hi);
 }
 
-/* The facts: one architectural obsidian-and-24K-gold ledger.
-   Outer frame only; interior rows use delicate gold hairlines with zero per-cell corner ticks. */
+/* The facts: two a row between hairlines. */
 main.manager-page.is-sovereign #dossier-profile .manager-facts {
   position: relative;
+  margin-top: 24px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
   overflow: hidden;
-  border: 1px solid rgb(240 207 134 / 30%);
-  border-top: 2px solid rgb(247 223 162 / 78%);
-  border-radius: 3px;
-  background:
-    linear-gradient(
-        90deg,
-        var(--sv-ivory) 0%,
-        var(--sv-gold-hi) 32%,
-        var(--sv-gold) 70%,
-        rgb(185 139 64 / 36%) 100%
-      )
-      top / 100% 1px no-repeat,
-    radial-gradient(ellipse 64% 120px at 14% 0%, rgb(247 223 162 / 11%), transparent 74%),
-    linear-gradient(170deg, #0b0e17 0%, #05070e 100%);
-  box-shadow:
-    0 22px 52px rgb(0 0 0 / 50%),
-    0 0 26px rgb(240 207 134 / 7%),
-    inset 0 1px 0 rgb(255 248 232 / 18%),
-    inset 0 -1px 0 rgb(240 207 134 / 14%);
-}
-
-/* Museum double-fillet inner perimeter frame (tracks the 28px ring-cut card radius). */
-main.manager-page.is-sovereign #dossier-profile .manager-facts::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  inset: 5px;
-  border: 1px solid rgb(247 223 162 / 20%);
-  border-radius: calc(var(--ring-radius-card, 28px) - 5px);
-  background: none;
-  box-shadow: inset 0 1px 0 rgb(255 250 238 / 18%);
-  pointer-events: none;
 }
 
 main.manager-page.is-sovereign #dossier-profile .manager-facts > div {
@@ -1193,7 +957,7 @@ main.manager-page.is-sovereign #dossier-profile .manager-facts > div {
   border: 0;
   border-radius: 0;
   background: none;
-  box-shadow: -1px -1px 0 rgb(247 223 162 / 32%);
+  box-shadow: -1px -1px 0 var(--pk-hair, rgb(243 248 255 / 16%));
 }
 
 main.manager-page.is-sovereign #dossier-profile .manager-facts dt {
@@ -1215,28 +979,8 @@ main.manager-page.is-sovereign #dossier-profile .manager-facts dd {
   text-shadow: 0 1px 10px rgb(0 0 0 / 56%);
 }
 
-/* Narrower plates (phones, tablets, phones on their side): a compact seal
-   that still sets its labels at 12px. */
-@media (max-width: 1099px) {
-  main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal {
-    right: 12px;
-    bottom: 12px;
-    width: 116px;
-    padding: 11px 8px 9px;
-  }
-
-  main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal :is(small, span) {
-    letter-spacing: 0.08em;
-  }
-
-  main.manager-page.is-sovereign #dossier-profile .sovereign-apex-seal strong {
-    font-size: 44px;
-  }
-}
-
-/* Narrow phones (design 1203): the fact cells stay two a row, label over
-   value, as the dossiers set them, with gold hairlines between rows and a
-   fine rule between the pair; an odd last cell takes the row. */
+/* Narrow phones: the fact cells stay two a row, label over value; an odd last
+   cell takes the row. */
 @media (max-width: 440px) {
   main.manager-page.is-sovereign #dossier-profile .manager-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1245,11 +989,11 @@ main.manager-page.is-sovereign #dossier-profile .manager-facts dd {
   main.manager-page.is-sovereign #dossier-profile .manager-facts > div {
     background: none;
     box-shadow: none;
-    border-top: 1px solid rgb(240 207 134 / 28%);
+    border-top: 1px solid var(--pk-hair, rgb(243 248 255 / 16%));
   }
 
   main.manager-page.is-sovereign #dossier-profile .manager-facts > div:nth-child(even) {
-    box-shadow: inset 1px 0 0 rgb(240 207 134 / 24%);
+    box-shadow: inset 1px 0 0 var(--pk-hair, rgb(243 248 255 / 16%));
   }
 
   main.manager-page.is-sovereign #dossier-profile .manager-facts > div:nth-child(-n + 2) {
@@ -1282,11 +1026,6 @@ main.manager-page.is-sovereign #dossier-profile .manager-facts dd {
 }
 
 @media (max-width: 760px) {
-  main.manager-page.is-sovereign #dossier-profile .manager-quotes {
-    margin: 22px 0;
-    padding: 14px 4px 14px 20px;
-  }
-
   main.manager-page.is-sovereign #dossier-profile .manager-facts > div {
     padding: 14px 18px 13px;
   }
@@ -1295,65 +1034,6 @@ main.manager-page.is-sovereign #dossier-profile .manager-facts dd {
     margin: 18px 0 0;
     padding: 18px 16px 16px;
   }
-}
-
-/* ================================================================
-   The reader bar: unified opaque obsidian-gold glass dock
-   ================================================================ */
-/* An opaque plate: at 96% the chapters showed through it. */
-main.manager-page.is-sovereign > .dossier-reader {
-  border-color: rgb(240 207 134 / 20%);
-  border-radius: 3px;
-  background-color: #05070e;
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 232 / 8%),
-    0 16px 40px rgb(0 0 0 / 50%);
-}
-
-main.manager-page.is-sovereign > .dossier-reader::after {
-  content: "";
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  left: -1px;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    var(--sv-ivory),
-    var(--sv-gold-hi) 38%,
-    var(--sv-gold) 74%,
-    transparent 100%
-  );
-  opacity: 0.76;
-  pointer-events: none;
-}
-
-main.manager-page.is-sovereign > .dossier-reader .dossier-reader-name {
-  color: var(--sv-gold-hi);
-  letter-spacing: 0.14em;
-}
-
-main.manager-page.is-sovereign > .dossier-reader .dossier-reader-links a {
-  border: 0;
-  border-radius: 0;
-  color: rgb(252 246 232 / 94%);
-  font-weight: 600;
-}
-
-main.manager-page.is-sovereign > .dossier-reader .dossier-reader-links a[aria-current] {
-  border: 0;
-  background:
-    linear-gradient(
-        90deg,
-        transparent 4%,
-        var(--sv-ivory) 28%,
-        var(--sv-gold-hi) 72%,
-        transparent 96%
-      )
-      50% 100% / 100% 2px no-repeat,
-    radial-gradient(ellipse 84% 72% at 50% 100%, rgb(240 207 134 / 22%), transparent 76%);
-  box-shadow: none;
-  color: #fffdf6;
 }
 
 /* ================================================================
@@ -1432,38 +1112,23 @@ main.manager-page.is-sovereign #dossier-index .manager-section-index > small {
   letter-spacing: 0.16em;
 }
 
-/* The contents: open-sided gold-ruled imperial index folio (no corner brackets). */
+/* The contents and the chapters: ink, one hairline round each. */
 main.manager-page.is-sovereign #dossier-index .dossier-contents {
   position: relative;
-  gap: 0;
+  gap: 12px;
   border: 0;
-  border-top: 1px solid rgb(247 223 162 / 46%);
-  border-bottom: 1px solid rgb(240 207 134 / 24%);
-  border-radius: 0;
-  background:
-    radial-gradient(ellipse 68% 120px at 0% 0%, rgb(247 223 162 / 9%), transparent 74%),
-    linear-gradient(180deg, rgb(12 14 22 / 78%), rgb(5 7 13 / 54%));
+  background: none;
   box-shadow: none;
 }
 
-main.manager-page.is-sovereign #dossier-index .dossier-contents::after {
-  content: "";
-  position: absolute;
-  inset: -1px 0 auto 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--sv-ivory), var(--sv-gold-hi) 34%, transparent 78%);
-  pointer-events: none;
-}
-
 main.manager-page.is-sovereign #dossier-index .dossier-contents > a {
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: 0 -1px 0 rgb(240 207 134 / 26%);
+  border: 1px solid var(--pk-hair, rgb(243 248 255 / 16%));
+  background: #0a101c;
+  box-shadow: none;
 }
 
 main.manager-page.is-sovereign #dossier-index .dossier-contents-number {
-  color: rgb(247 223 162 / 24%);
+  color: transparent;
   font-family: var(--sv-mono);
   font-size: 24px;
   font-weight: 600;
@@ -1488,91 +1153,41 @@ main.manager-page.is-sovereign #dossier-index .dossier-contents-arrow {
 
 @media (hover: hover) and (pointer: fine) {
   main.manager-page.is-sovereign #dossier-index .dossier-contents > a:hover {
-    background: linear-gradient(90deg, rgb(240 207 134 / 9%), transparent 88%);
+    border-color: rgb(243 248 255 / 44%);
   }
 }
 
-/* The chapters: museum-grade imperial monograph folios (double gold crown
-   fillet + vertical left bookbinding spine, zero repetitive 4-corner brackets). */
 main.manager-page.is-sovereign #dossier-index .manager-copy-section {
   position: relative;
-  border: 1px solid rgb(240 207 134 / 20%);
-  border-top: 0;
-  border-radius: 3px;
-  background:
-    linear-gradient(
-        90deg,
-        var(--sv-ivory) 0%,
-        var(--sv-gold-hi) 28%,
-        var(--sv-gold) 64%,
-        transparent 100%
-      )
-      0 0 / 100% 2px no-repeat,
-    linear-gradient(90deg, rgb(247 223 162 / 42%) 0%, rgb(240 207 134 / 16%) 64%, transparent 100%)
-      0 5px / 100% 1px no-repeat,
-    radial-gradient(ellipse 76% 240px at 0% 0%, rgb(247 223 162 / 12%), transparent 72%),
-    radial-gradient(ellipse 46% 180px at 100% 100%, rgb(240 207 134 / 5%), transparent 72%),
-    linear-gradient(172deg, #0b0f18 0%, #05070e 58%, #03050a 100%);
-  box-shadow:
-    0 24px 64px rgb(0 0 0 / 54%),
-    0 0 28px rgb(240 207 134 / 6%),
-    inset 0 -1px 0 rgb(240 207 134 / 12%);
+  padding: clamp(28px, 3.2vw, 42px) clamp(22px, 3vw, 40px);
+  border: 1px solid var(--pk-hair, rgb(243 248 255 / 16%));
+  background: #0a101c;
+  box-shadow: none;
 }
 
-main.manager-page.is-sovereign #dossier-index .manager-copy-section[data-record-role="lead"] {
-  border-color: rgb(247 223 162 / 30%);
-  box-shadow:
-    0 28px 74px rgb(0 0 0 / 60%),
-    0 0 36px rgb(240 207 134 / 10%),
-    inset 0 -1px 0 rgb(240 207 134 / 18%);
-}
-
-/* Bookbinding vertical gold spine along the left edge of each chapter folio. */
-main.manager-page.is-sovereign #dossier-index .manager-copy-section::before {
-  content: "";
-  position: absolute;
-  z-index: 3;
-  inset: 18px auto 18px 0;
-  width: 3px;
-  background: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    #fff4d0 18%,
-    #f7d989 48%,
-    rgb(240 207 134 / 40%) 74%,
-    transparent 100%
-  );
-  box-shadow:
-    0 0 18px rgb(247 223 162 / 46%),
-    0 0 6px rgb(255 250 238 / 36%);
-  pointer-events: none;
-}
-
+main.manager-page.is-sovereign #dossier-index .manager-copy-section::before,
 main.manager-page.is-sovereign #dossier-index .manager-copy-section::after {
   content: none;
 }
 
-/* Editorial chapter heading ornament & anchor divider. */
+/* The title over its text. */
 main.manager-page.is-sovereign #dossier-index .manager-copy-heading {
   padding-bottom: 20px;
   margin-bottom: 24px;
-  border-bottom: 1px solid rgb(240 207 134 / 28%);
-  background: linear-gradient(90deg, var(--sv-ivory) 0%, var(--sv-gold-hi) 46%, transparent 100%) 0
-    100% / 108px 2px no-repeat;
+  border-bottom: 1px solid var(--pk-hair, rgb(243 248 255 / 16%));
 }
 
-/* Each chapter opens on its number: an outlined gold display numeral with
-   the ice ghost, the prism rule and a jewel under it, then the kicker and
-   the title. */
+/* Each chapter opens on its number, an outline over a hairline, then the
+   kicker and the title. */
 main.manager-page.is-sovereign #dossier-index .manager-copy-heading > span {
   display: block;
-  color: rgb(247 223 162 / 18%);
+  color: transparent;
   font-family: var(--sv-mono);
   font-size: clamp(46px, 4.8vw, 80px);
   font-weight: 400;
   letter-spacing: 0.02em;
   line-height: 1;
-  text-shadow: 0.06em 0.06em 0 rgb(122 232 255 / 22%);
+  text-shadow: none;
   /* It steps in from its own left edge, inside the plate. */
   transform-origin: 0 50%;
   -webkit-text-stroke: 1.6px var(--sv-gold-hi);
@@ -1582,11 +1197,9 @@ main.manager-page.is-sovereign #dossier-index .manager-copy-heading > span::afte
   content: "";
   display: block;
   width: 84px;
-  height: 7px;
+  height: 1px;
   margin: 16px 0 0;
-  background:
-    linear-gradient(var(--sv-gold-hi) 0 0) 100% 50% / 5px 5px no-repeat,
-    var(--sv-prism) 0 50% / 70px 1px no-repeat;
+  background: rgb(243 248 255 / 40%);
   transform-origin: 0 50%;
 }
 
@@ -1618,15 +1231,12 @@ main.manager-page.is-sovereign #dossier-index .manager-copy-body p {
   line-height: 2.04;
 }
 
-/* Each chapter's opening thesis leads with a golden left fillet and subtle folio divider. */
+/* Each chapter's first paragraph leads. */
 main.manager-page.is-sovereign #dossier-index .manager-copy-body p:first-child {
-  padding: 6px 0 18px 22px;
+  padding: 0 0 18px;
   border-left: 0;
-  border-bottom: 1px solid rgb(247 223 162 / 20%);
-  background:
-    linear-gradient(180deg, #ffffff 0%, #fff2c6 26%, #f0cf86 64%, rgb(185 139 64 / 36%) 100%) 0 0 /
-      2.5px 100% no-repeat,
-    linear-gradient(90deg, rgb(247 223 162 / 12%), transparent 80%);
+  border-bottom: 1px solid var(--pk-hair, rgb(243 248 255 / 16%));
+  background: none;
   color: #ffffff;
   font-size: clamp(16.5px, 1.28vw, 18.5px);
   font-weight: 500;
@@ -1650,11 +1260,6 @@ main.manager-page.is-sovereign #dossier-index .manager-copy-body p:first-child {
 /* ================================================================
    Pagination
    ================================================================ */
-main.manager-page.is-sovereign > .manager-pagination {
-  border-top: 0;
-  border-bottom-color: rgb(240 207 134 / 14%);
-}
-
 /* The file ends on this deck, 1px above <main>'s bottom edge, and <main>
    clipped both ways (overflow: clip, the World base), so the end plates'
    warm ring lost its bottom side. Only the sideways clip is needed: the
@@ -1663,104 +1268,10 @@ main.manager-page.is-sovereign {
   overflow-y: visible;
 }
 
-/* The hero and the end of the file meet on a gold glow that fades at
-   both ends (design 1203), not a 1px rule. */
-main.manager-page.is-sovereign > .manager-pagination::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  right: 0;
-  left: 0;
-  height: 28px;
-  background:
-    linear-gradient(90deg, transparent 6%, rgb(240 207 134 / 34%) 50%, transparent 94%) 50% 0 / 100%
-      1px no-repeat,
-    radial-gradient(50% 100% at 50% 0%, rgb(240 207 134 / 14%), transparent 100%);
-  opacity: 1;
-  pointer-events: none;
-}
-
-html[data-family="dossier"]:not(#p3):not(#p3) main.manager-page.is-sovereign > .manager-pagination {
-  border-top-color: transparent;
-  box-shadow: 0 20px 58px rgb(0 0 0 / 32%);
-}
-
-main.manager-page.is-sovereign > .manager-pagination > a {
-  border-color: rgb(240 207 134 / 14%);
-  border-radius: 0;
-  background: linear-gradient(135deg, rgb(240 207 134 / 6%), transparent 55%), rgb(8 10 15 / 84%);
-}
-
-main.manager-page.is-sovereign > .manager-pagination > a > small {
-  color: #fae5af;
-  font-family: var(--sv-hud);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-}
-
-main.manager-page.is-sovereign > .manager-pagination > a > b {
-  color: var(--sv-text);
-  font-family: var(--sv-jp);
-}
-
-main.manager-page.is-sovereign > .manager-pagination > a > span:last-child {
-  color: var(--sv-gold);
-}
-
 @media (hover: hover) and (pointer: fine) {
-  main.manager-page.is-sovereign > .manager-pagination > a:hover {
-    background-color: rgb(20 17 12 / 92%);
-  }
-
-  /* The list return answered nothing while PREV / NEXT did (the dossiers'
-     own hover is in the reader sheet, which this file does not load): the
-     same colour step, in gold. */
-  main.manager-page.is-sovereign > .manager-pagination .dossier-index-return {
-    transition:
-      background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
-      border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
   main.manager-page.is-sovereign > .manager-pagination .dossier-index-return:hover {
-    border-color: rgb(240 207 134 / 72%);
-    background-color: #1a160e;
+    color: #ffffff;
   }
-}
-
-main.manager-page.is-sovereign > .manager-pagination .dossier-index-return {
-  position: relative;
-  border-color: rgb(240 207 134 / 40%);
-  border-radius: 2px;
-  background-color: #0d0f15;
-  background-image: linear-gradient(135deg, rgb(240 207 134 / 12%), rgb(240 207 134 / 3%));
-}
-
-main.manager-page.is-sovereign > .manager-pagination .dossier-index-return::before {
-  color: var(--sv-gold);
-}
-
-main.manager-page.is-sovereign > .manager-pagination .dossier-index-return::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  background: var(--sv-brackets-s);
-  background-repeat: no-repeat;
-  pointer-events: none;
-}
-
-main.manager-page.is-sovereign > .manager-pagination .dossier-index-return > span {
-  color: #fae5af;
-  font-family: var(--sv-hud);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-}
-
-main.manager-page.is-sovereign > .manager-pagination .dossier-index-return > i {
-  color: var(--sv-gold);
-  font-family: var(--sv-mono);
-  font-size: 12px;
 }
 
 /* ================================================================
@@ -1842,82 +1353,6 @@ html[data-family="dossier"]
 html[data-family="dossier"]
   main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
   #dossier-profile
-  .manager-portrait-column {
-  background:
-    radial-gradient(54% 38% at 50% -2%, rgb(255 252 240 / 48%), transparent 70%),
-    conic-gradient(
-      from 158deg at 50% -10%,
-      transparent 0deg,
-      rgb(247 223 162 / 18%) 14deg,
-      rgb(255 252 242 / 34%) 22deg,
-      rgb(247 223 162 / 18%) 30deg,
-      transparent 44deg
-    ),
-    radial-gradient(58% 46% at 50% 42%, rgb(251 227 161 / 28%), transparent 72%),
-    radial-gradient(
-      84% 22% at 50% 100%,
-      rgb(247 223 162 / 54%),
-      rgb(196 144 58 / 18%) 48%,
-      transparent 74%
-    ),
-    linear-gradient(180deg, #090c16 0%, #03050b 58%, #020308 100%);
-  box-shadow:
-    inset 0 28px 76px rgb(0 0 0 / 68%),
-    inset 0 1px 0 rgb(255 252 240 / 28%),
-    inset 0 -2px 0 rgb(251 227 161 / 68%);
-}
-
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-profile
-  .dossier-identity {
-  padding-bottom: 16px;
-  border: 0;
-  border-bottom: 1px solid rgb(240 207 134 / 22%);
-  background: linear-gradient(
-      90deg,
-      #ffffff 0%,
-      #fff8e2 16%,
-      #f9dc8c 44%,
-      rgb(240 207 134 / 42%) 74%,
-      rgb(122 232 255 / 16%) 90%,
-      transparent 100%
-    )
-    0 100% / 100% 2px no-repeat;
-}
-
-/* Imperial 24K gold-trimmed obsidian jewel capsule (harmonized with Ring System pills). */
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-profile
-  .dossier-identity
-  :is(.manager-title, #sv-stage-boost) {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  max-width: 100%;
-  margin: 14px 0 0;
-  padding: 5px 20px;
-  border: 1px solid rgb(255 238 188 / 60%);
-  border-radius: var(--ring-radius-pill, 999px);
-  color: #ffffff;
-  background:
-    linear-gradient(90deg, transparent 6%, #ffffff 28%, #fbe3a1 58%, #f0cf86 84%, transparent 96%)
-      50% 0 / 100% 1.5px no-repeat,
-    radial-gradient(86% 145% at 14% 50%, rgb(251 227 161 / 36%), transparent 68%),
-    linear-gradient(104deg, rgb(48 35 12 / 94%) 0%, rgb(13 13 18 / 96%) 58%, #05060c 100%);
-  box-shadow:
-    0 14px 32px rgb(0 0 0 / 58%),
-    0 0 28px -4px rgb(247 223 162 / 42%),
-    inset 0 1px 0 rgb(255 252 242 / 46%),
-    inset 0 -1px 0 rgb(247 223 162 / 36%);
-  letter-spacing: 0.11em;
-  text-shadow: 0 1px 10px rgb(0 0 0 / 60%);
-}
-
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-profile
   :is(.sovereign-status, #sv-stage-boost) {
   margin-top: clamp(18px, 2.2svh, 24px);
   padding: 18px 22px 17px;
@@ -1963,468 +1398,20 @@ html[data-family="dossier"]
     inset 0 1px 0 #ffffff;
 }
 
-/* Tier 2: Heavy obsidian-crystal editorial quotation with incandescent 24K gold light blade. */
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-profile
-  :is(.manager-quotes, #sv-stage-boost) {
-  margin: 22px 0 20px;
-  padding: 14px 18px 14px 24px;
-  border: 0;
-  border-radius: 0 22px 22px 0;
-  background:
-    linear-gradient(
-        90deg,
-        #ffffff 0%,
-        rgb(255 244 214 / 68%) 16%,
-        rgb(240 207 134 / 30%) 54%,
-        transparent 92%
-      )
-      0 0 / 100% 1.5px no-repeat,
-    linear-gradient(90deg, rgb(247 223 162 / 38%) 0%, transparent 78%) 0 100% / 100% 1px no-repeat,
-    radial-gradient(ellipse 72% 124% at 0% 26%, rgb(251 227 161 / 28%), transparent 72%),
-    linear-gradient(
-      104deg,
-      rgb(28 21 10 / 92%) 0%,
-      rgb(10 12 20 / 82%) 56%,
-      rgb(5 7 14 / 44%) 100%
-    );
-  box-shadow:
-    -4px 0 28px -3px rgb(247 223 162 / 52%),
-    0 18px 44px rgb(0 0 0 / 54%),
-    inset 1px 0 0 rgb(255 252 242 / 30%);
-}
-
-/* Tier 3: High-contrast 24K-gold-framed obsidian crystal spec ledger (curved 28px Ring System glass). */
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-profile
-  :is(.manager-facts, #sv-stage-boost) {
-  border: 1px solid rgb(247 223 162 / 46%);
-  border-top: 1px solid rgb(255 250 236 / 74%);
-  border-radius: var(--ring-radius-card, 28px);
-  overflow: clip;
-  background:
-    linear-gradient(
-        90deg,
-        transparent 4%,
-        #ffffff 22%,
-        #fbe3a1 52%,
-        rgb(240 207 134 / 42%) 84%,
-        transparent 98%
-      )
-      50% 0 / 100% 1.5px no-repeat,
-    radial-gradient(ellipse 70% 136px at 14% 0%, rgb(251 227 161 / 26%), transparent 72%),
-    radial-gradient(ellipse 52% 116px at 92% 100%, rgb(247 223 162 / 18%), transparent 72%),
-    linear-gradient(128deg, rgb(255 250 236 / 7.5%) 0%, transparent 38%),
-    linear-gradient(168deg, #0d1220 0%, #05070f 58%, #03050a 100%);
-  box-shadow:
-    0 28px 66px rgb(0 0 0 / 68%),
-    0 0 42px -4px rgb(247 223 162 / 20%),
-    inset 0 1px 0 rgb(255 252 242 / 46%),
-    inset 0 -1px 0 rgb(247 223 162 / 32%);
-}
-
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-profile
-  .manager-facts
-  > div {
-  background: none;
-  transition: background-color 180ms ease;
-}
-
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-profile
-  .manager-facts
-  dt {
-  transition: color 180ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html[data-family="dossier"]
-    main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-    #dossier-profile
-    .manager-facts
-    > div:hover {
-    background-color: rgb(247 223 162 / 13%);
-  }
-
-  html[data-family="dossier"]
-    main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-    #dossier-profile
-    .manager-facts
-    > div:hover
-    dt {
-    color: #fff6dc;
-  }
-}
-
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-profile
-  .manager-facts
-  > div::before,
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-profile
-  .manager-facts
-  > div::after {
-  content: none;
-}
-
-@media (max-width: 440px) {
-  html[data-family="dossier"]
-    main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-    #dossier-profile
-    .manager-facts
-    > div {
-    background: none;
-    box-shadow: none;
-    border-top: 1px solid rgb(240 207 134 / 28%);
-  }
-
-  html[data-family="dossier"]
-    main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-    #dossier-profile
-    .manager-facts
-    > div:first-child {
-    border-top: 0;
-  }
-}
-
-/* Imperial 24K Gold Optical Pill-Track Reader Dock (harmonized with Ring System
-   pill tracks + gated all-pointer spring hover & press bounce). */
-html[data-family="dossier"]:not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r)
-  main.manager-page.is-sovereign
-  > :is(.dossier-reader, #sv-stage-boost) {
-  border-radius: 0;
-  border-top: 1px solid rgb(247 223 162 / 44%);
-  border-bottom: 1px solid rgb(247 223 162 / 54%);
-  background:
-    linear-gradient(
-        90deg,
-        transparent 3%,
-        #ffffff 20%,
-        #fbe3a1 52%,
-        rgb(240 207 134 / 44%) 82%,
-        transparent 97%
-      )
-      50% 0 / 100% 1.5px no-repeat,
-    linear-gradient(
-      90deg,
-      rgb(247 223 162 / 22%) 0%,
-      transparent 34%,
-      transparent 68%,
-      rgb(255 248 232 / 12%) 100%
-    ),
-    linear-gradient(180deg, rgb(255 250 238 / 6%) 0%, transparent 56%),
-    #04060d;
-  background-color: #04060d;
-  box-shadow:
-    0 22px 52px rgb(0 0 0 / 74%),
-    0 2px 26px rgb(247 223 162 / 20%),
-    inset 0 1px 0 rgb(255 252 242 / 30%);
-}
-
-html[data-family="dossier"]:not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r)
-  main.manager-page.is-sovereign
-  > .dossier-reader
-  .dossier-reader-links {
-  gap: 4px;
-  margin-block: 5px;
-  padding: 3px;
-  border: 1px solid rgb(247 223 162 / 46%);
-  border-radius: var(--ring-radius-pill, 999px);
-  background:
-    linear-gradient(
-        90deg,
-        transparent 5%,
-        #ffffff 22%,
-        #fbe3a1 54%,
-        rgb(240 207 134 / 42%) 82%,
-        transparent 95%
-      )
-      50% 0 / 100% 1px no-repeat,
-    linear-gradient(180deg, #03050a 0%, #0d0a06 100%);
-  box-shadow:
-    inset 0 2px 6px rgb(0 0 0 / 84%),
-    inset 0 -1px 0 rgb(247 223 162 / 26%),
-    0 4px 18px rgb(0 0 0 / 50%);
-}
-
-html[data-family="dossier"]:not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r)
-  main.manager-page.is-sovereign
-  > .dossier-reader
-  .dossier-reader-links
-  :is(a, #sv-stage-boost) {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: var(--ring-radius-pill, 999px);
-  color: rgb(252 246 234 / 94%);
-  font-weight: 600;
-  background: transparent;
-  box-shadow: none;
-}
-
-html[data-family="dossier"]:not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r)
-  main.manager-page.is-sovereign
-  > .dossier-reader
-  .dossier-reader-links
-  :is(
-    a[aria-current],
-    a[aria-current="location"],
-    a[aria-current="page"],
-    a[aria-current="true"],
-    #sv-stage-boost
-  ) {
-  border: 1px solid rgb(255 246 218 / 80%);
-  border-radius: var(--ring-radius-pill, 999px);
-  color: #ffffff;
-  background:
-    radial-gradient(66% 52% at 50% 0%, rgb(255 252 242 / 44%), transparent 68%),
-    radial-gradient(
-      84% 110% at 50% 100%,
-      rgb(255 232 164 / 66%) 0%,
-      rgb(240 207 134 / 30%) 56%,
-      transparent 78%
-    ),
-    linear-gradient(180deg, #271e0d 0%, #110d07 52%, #1d1508 100%);
-  box-shadow:
-    0 10px 26px rgb(0 0 0 / 66%),
-    0 0 30px -3px rgb(247 223 162 / 64%),
-    inset 0 1px 0 rgb(255 252 244 / 62%),
-    inset 0 -2px 0 rgb(255 238 186 / 90%);
-  text-shadow:
-    0 0 16px rgb(255 242 194 / 80%),
-    0 1px 4px rgb(0 0 0 / 64%);
-}
-
-@media (min-width: 761px) {
-  html[data-family="dossier"]:not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r)
-    main.manager-page.is-sovereign
-    > .dossier-reader
-    .dossier-reader-links {
-    gap: 5px;
-    margin-block: 5px;
-    padding: 4px;
-  }
-
-  html[data-family="dossier"]:not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r)
-    main.manager-page.is-sovereign
-    > .dossier-reader
-    .dossier-reader-links
-    :is(a, #sv-stage-boost) {
-    min-height: 44px;
-    padding: 0 20px;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#sv-r):not(#sv-r):not(
-      #sv-r
-    ):not(#sv-r):not(#sv-r)
-    main.manager-page.is-sovereign
-    > .dossier-reader
-    .dossier-reader-links
-    a {
-    transition:
-      scale var(--ring-dur-spring, 620ms) var(--ring-spring, cubic-bezier(0.25, 1.25, 0.4, 1)),
-      translate var(--ring-dur-spring, 620ms) var(--ring-spring, cubic-bezier(0.25, 1.25, 0.4, 1)),
-      color 180ms ease,
-      background-color 180ms ease,
-      border-color 180ms ease,
-      box-shadow 220ms ease;
-  }
-
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#sv-r):not(#sv-r):not(
-      #sv-r
-    ):not(#sv-r):not(#sv-r)
-    main.manager-page.is-sovereign
-    > .dossier-reader
-    .dossier-reader-links
-    a:active {
-    scale: 0.94;
-  }
-
-  html[data-family="dossier"]:not([data-world-effects="economy"])
-    main.manager-page.is-sovereign
-    :is(#dossier-index .dossier-contents > a, .manager-pagination > a) {
-    transition:
-      scale var(--ring-dur-spring, 620ms) var(--ring-spring, cubic-bezier(0.25, 1.25, 0.4, 1)),
-      background-color 180ms ease,
-      border-color 180ms ease;
-  }
-
-  html[data-family="dossier"]:not([data-world-effects="economy"])
-    main.manager-page.is-sovereign
-    :is(#dossier-index .dossier-contents > a, .manager-pagination > a):active {
-    scale: 0.985;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  html[data-family="dossier"]:not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r)
-    main.manager-page.is-sovereign
-    > .dossier-reader
-    .dossier-reader-links
-    a:not([aria-current]):hover {
-    color: #fffbf0;
-    border-color: rgb(240 207 134 / 46%);
-    background-color: rgb(240 207 134 / 15%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 248 232 / 32%),
-      0 8px 18px rgb(0 0 0 / 40%),
-      0 0 16px -4px rgb(240 207 134 / 32%);
-  }
-
-  html[data-family="dossier"]:not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r):not(#sv-r)
-    main.manager-page.is-sovereign
-    > .dossier-reader
-    .dossier-reader-links
-    a[aria-current]:hover {
-    border-color: rgb(255 250 238 / 78%);
-    box-shadow:
-      0 10px 26px rgb(0 0 0 / 60%),
-      0 0 32px -3px rgb(240 207 134 / 64%),
-      inset 0 1px 0 rgb(255 252 244 / 58%),
-      inset 0 -2px 0 rgb(255 234 176 / 86%);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html[data-family="dossier"]:not([data-world-effects="economy"]):not(#sv-r):not(#sv-r):not(
-      #sv-r
-    ):not(#sv-r):not(#sv-r)
-    main.manager-page.is-sovereign
-    > .dossier-reader
-    .dossier-reader-links
-    a:hover {
-    translate: 0 -1.5px;
-  }
-}
-
-/* Imperial monograph chapter spreads (double gold crown fillet + left bookbinding spine). */
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-index
-  :is(.manager-copy-section, #sv-stage-boost) {
-  padding: clamp(28px, 3.2vw, 42px) clamp(22px, 3vw, 40px);
-  border: 1px solid rgb(247 223 162 / 30%);
-  border-top: 0;
-  border-radius: 3px;
-  background:
-    linear-gradient(90deg, #ffffff 0%, #fbe3a1 28%, #f0cf86 64%, transparent 100%) 0 0 / 100% 2px
-      no-repeat,
-    linear-gradient(90deg, rgb(255 244 214 / 52%) 0%, rgb(240 207 134 / 20%) 64%, transparent 100%)
-      0 5px / 100% 1px no-repeat,
-    radial-gradient(ellipse 76% 240px at 0% 0%, rgb(251 227 161 / 20%), transparent 72%),
-    radial-gradient(ellipse 52% 190px at 100% 100%, rgb(247 223 162 / 10%), transparent 72%),
-    linear-gradient(172deg, #0d1220 0%, #05070e 58%, #03050a 100%);
-  box-shadow:
-    0 28px 72px rgb(0 0 0 / 64%),
-    0 0 36px rgb(247 223 162 / 11%),
-    inset 0 -1px 0 rgb(247 223 162 / 22%);
-}
-
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  #dossier-index
-  :is(.manager-copy-section[data-record-role="lead"], #sv-stage-boost) {
-  border-color: rgb(255 240 194 / 44%);
-  box-shadow:
-    0 34px 86px rgb(0 0 0 / 70%),
-    0 0 46px rgb(247 223 162 / 18%),
-    inset 0 -1px 0 rgb(247 223 162 / 28%);
-}
-
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  > nav.manager-pagination
-  .dossier-roster
-  > li {
-  border-color: rgb(247 223 162 / 38%);
-  background: linear-gradient(160deg, #15141e 0%, #05070e 100%);
-  box-shadow:
-    0 12px 28px rgb(0 0 0 / 58%),
-    inset 0 1px 0 rgb(255 250 238 / 22%);
-}
-
-html[data-family="dossier"]
-  main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-  > nav.manager-pagination
-  .dossier-roster
-  > li.is-current {
-  border-color: rgb(255 248 224 / 92%);
-  box-shadow:
-    0 16px 40px rgb(0 0 0 / 68%),
-    0 0 34px rgb(247 223 162 / 48%),
-    inset 0 1px 0 rgb(255 252 242 / 44%);
-}
-
 @supports (grid-template-rows: subgrid) {
   @media (min-width: 1100px) and (min-height: 540px),
     (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
     html[data-family="dossier"]
       main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
       #dossier-profile
-      .manager-portrait-column {
-      box-shadow:
-        32px 0 92px rgb(0 0 0 / 76%),
-        inset -1px 0 0 rgb(255 244 214 / 56%),
-        inset 0 32px 76px rgb(0 0 0 / 62%);
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-      #dossier-profile
-      .manager-portrait-column::after {
-      width: 2px;
-      background: linear-gradient(
-        180deg,
-        transparent 2%,
-        rgb(247 223 162 / 72%) 18%,
-        #fbe3a1 40%,
-        #ffffff 50%,
-        #f7d989 64%,
-        rgb(240 207 134 / 56%) 84%,
-        transparent 98%
-      );
-      box-shadow:
-        -4px 0 34px rgb(251 227 161 / 64%),
-        -1px 0 12px rgb(255 252 240 / 48%);
-    }
-
-    /* Warm celestial gold diagonal spotlighting and calibrated sovereign reading
-       lane atmosphere (preserves --sd-pad-end Zeus clearance). */
-    html[data-family="dossier"]
-      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-      #dossier-profile
       .manager-introduction {
       align-self: start;
       padding: calc(var(--sd-head) + clamp(24px, 3.6svh, 48px)) var(--sd-pad-end) 34px var(--sd-pad);
-      background:
-        radial-gradient(
-          76% 400px at 18% calc(var(--sd-head) + 110px),
-          rgb(251 227 161 / 22%),
-          transparent 72%
-        ),
-        radial-gradient(
-          64% 340px at 88% calc(var(--sd-head) + 60px),
-          rgb(255 246 218 / 15%),
-          transparent 70%
-        ),
-        radial-gradient(54% 280px at 82% 84%, rgb(240 207 134 / 10%), transparent 74%),
-        linear-gradient(90deg, rgb(247 223 162 / 12%) 0%, transparent 112px);
     }
   }
 
-  /* Wide desktop (1440x900 / 1280x800+): 3-column architectural 24K-gold spec
-     ledger and calibrated sovereign vertical cadence so Zeus's sculpted heading,
-     rank-I bar chart, editorial quotes, all 8 specs and the sticky reader dock
-     compose cleanly inside the first screen (preserving --sd-pad-end clearance). */
+  /* Wide desktop: the name, the rank, the quotes and all eight facts on the
+     first screen. */
   @media (min-width: 1180px) and (min-height: 700px) {
     html[data-family="dossier"]
       main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
@@ -2438,33 +1425,6 @@ html[data-family="dossier"]
       #dossier-profile
       .sovereign-dominance {
       margin: 0 0 6px;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-      #dossier-profile
-      .dossier-identity {
-      padding-bottom: 10px;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-      #dossier-profile
-      .dossier-identity
-      .manager-display-name {
-      font-size: clamp(56px, 4.9vw, 80px);
-      line-height: 1.04;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-      #dossier-profile
-      .dossier-identity
-      :is(.manager-title, #sv-stage-boost) {
-      margin-top: 8px;
-      padding: 4px 16px;
-      font-size: 14px;
-      line-height: 1.42;
     }
 
     html[data-family="dossier"]
@@ -2591,37 +1551,8 @@ html[data-family="dossier"]
     html[data-family="dossier"]
       main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
       #dossier-profile
-      :is(.manager-quotes, #sv-stage-boost) {
-      display: grid;
-      gap: 6px;
-      margin: 12px 0;
-      padding: 10px 16px 10px 20px;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-      #dossier-profile
-      .manager-quotes
-      q:first-child {
-      font-size: clamp(16px, 1.28vw, 19px);
-      line-height: 1.52;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-      #dossier-profile
-      .manager-quotes
-      q:not(:first-child) {
-      padding-top: 6px;
-      font-size: 14px;
-      line-height: 1.48;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-      #dossier-profile
-      :is(.manager-facts, #sv-stage-boost) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      .manager-facts {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     html[data-family="dossier"]
@@ -2630,22 +1561,6 @@ html[data-family="dossier"]
       .manager-facts
       > div {
       padding: 9px 15px 8px;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-      #dossier-profile
-      .manager-facts
-      > div:last-child:nth-child(3n + 1) {
-      grid-column: 1 / -1;
-    }
-
-    html[data-family="dossier"]
-      main.manager-page.is-sovereign.is-sovereign.is-sovereign.is-sovereign.is-sovereign
-      #dossier-profile
-      .manager-facts
-      > div:last-child:nth-child(3n + 2) {
-      grid-column: span 2;
     }
 
     html[data-family="dossier"]
@@ -2856,20 +1771,12 @@ html[data-world-effects="economy"]
    The arrival: the seal's continuation, keyed to the hand-over
    ================================================================ */
 @media (prefers-reduced-motion: no-preference) {
-  /* The frame comes up on its lit ground; its crown of brackets locks on as
-     the gate's brackets land on it. */
+  /* The picture comes up on its lit ground. */
   html:not([data-world-effects="economy"]):not([data-loading])
     main.manager-page.is-sovereign
     #dossier-profile
     .manager-portrait-frame {
     animation: sv-fade 200ms linear var(--sv-arrive) both;
-  }
-
-  html:not([data-world-effects="economy"]):not([data-loading])
-    main.manager-page.is-sovereign
-    #dossier-profile
-    .manager-portrait-frame::before {
-    animation: sv-lock 240ms steps(4, jump-end) var(--sv-arrive) both;
   }
 
   /* The gate's rays give way to the crown: it turns into place. */
@@ -2905,13 +1812,6 @@ html[data-world-effects="economy"]
     #dossier-profile
     .sovereign-apex-seal {
     animation: sv-stamp 460ms var(--sv-out) calc(var(--sv-arrive) + 200ms) both;
-  }
-
-  html:not([data-world-effects="economy"]):not([data-loading])
-    main.manager-page.is-sovereign
-    #dossier-profile
-    .sovereign-apex-seal::after {
-    animation: sv-lock 240ms steps(4, jump-end) calc(var(--sv-arrive) + 320ms) both;
   }
 
   html:not([data-world-effects="economy"]):not([data-loading])
@@ -2986,8 +1886,8 @@ html[data-world-effects="economy"]
 
 /* Beside the portrait (tablets and wider) the plates are on the first
    screen: the status locks on, its emblem turns in and the ranks rise to
-   the first; then the quotes and the facts lock on and the facts step in.
-   On phones they are further down and lock on as they enter instead. */
+   the first; then the quotes and the facts come and the facts step in.
+   On phones the status is further down and locks on as it enters. */
 @media (prefers-reduced-motion: no-preference) and (min-width: 761px) {
   html:not([data-world-effects="economy"]):not([data-loading])
     main.manager-page.is-sovereign
@@ -3013,22 +1913,8 @@ html[data-world-effects="economy"]
   html:not([data-world-effects="economy"]):not([data-loading])
     main.manager-page.is-sovereign
     #dossier-profile
-    :is(.sovereign-status, .manager-quotes, .manager-facts)::after {
+    .sovereign-status::after {
     animation: sv-lock 240ms steps(4, jump-end) calc(var(--sv-arrive) + 460ms) both;
-  }
-
-  html:not([data-world-effects="economy"]):not([data-loading])
-    main.manager-page.is-sovereign
-    #dossier-profile
-    .manager-quotes::after {
-    animation-delay: calc(var(--sv-arrive) + 580ms);
-  }
-
-  html:not([data-world-effects="economy"]):not([data-loading])
-    main.manager-page.is-sovereign
-    #dossier-profile
-    .manager-facts::after {
-    animation-delay: calc(var(--sv-arrive) + 660ms);
   }
 
   html:not([data-world-effects="economy"]):not([data-loading])
@@ -3236,16 +2122,6 @@ html[data-world-effects="economy"]
     html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-index
-      .manager-copy-section:not([inert], [inert] *)::before {
-      overflow-anchor: none;
-      animation: sv-lock steps(4, jump-end) both;
-      animation-timeline: --sv-chapter;
-      animation-range: entry 0% entry 60%;
-    }
-
-    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
-      main.manager-page.is-sovereign
-      #dossier-index
       .manager-copy-heading
       > span:not([inert], [inert] *) {
       animation: sv-numeral steps(6, jump-end) both;
@@ -3262,38 +2138,22 @@ html[data-world-effects="economy"]
       animation-timeline: --sv-chapter;
       animation-range: entry 10% entry 100%;
     }
-
-    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
-      main.manager-page.is-sovereign
-      > .manager-pagination
-      .dossier-index-return:not([inert], [inert] *) {
-      view-timeline: --sv-return block;
-    }
-
-    html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
-      main.manager-page.is-sovereign
-      > .manager-pagination
-      .dossier-index-return:not([inert], [inert] *)::after {
-      animation: sv-lock steps(4, jump-end) both;
-      animation-timeline: --sv-return;
-      animation-range: entry 0% entry 60%;
-    }
   }
 
-  /* Phones: the status, the quotes and the facts lie below the portrait;
-     their brackets lock on as each plate enters. */
+  /* Phones: the status lies below the portrait; its rim locks on as it
+     enters. */
   @media (prefers-reduced-motion: no-preference) and (max-width: 760px) {
     html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-profile
-      :is(.sovereign-status, .manager-quotes, .manager-facts):not([inert], [inert] *) {
+      .sovereign-status:not([inert], [inert] *) {
       view-timeline: --sv-plate block;
     }
 
     html:not([data-world-effects="economy"]):not([data-loading]):not([data-dialog-open])
       main.manager-page.is-sovereign
       #dossier-profile
-      :is(.sovereign-status, .manager-quotes, .manager-facts):not([inert], [inert] *)::after {
+      .sovereign-status:not([inert], [inert] *)::after {
       animation: sv-lock steps(4, jump-end) both;
       animation-timeline: --sv-plate;
       animation-range: entry 0% entry 60%;
@@ -3545,77 +2405,6 @@ main.manager-page.is-sovereign .dossier-index-return {
   min-height: 44px;
 }
 
-@media (forced-colors: none) {
-  main.manager-page.is-sovereign .manager-copy-section {
-    background-image:
-      linear-gradient(
-        90deg,
-        rgba(246, 215, 134, 0.92) 0%,
-        rgba(197, 156, 255, 0.86) 52%,
-        rgba(246, 215, 134, 0.18) 100%
-      ),
-      linear-gradient(
-        135deg,
-        rgba(246, 215, 134, 0.1) 0%,
-        rgba(157, 107, 255, 0.09) 38%,
-        rgba(9, 6, 18, 0.96) 100%
-      );
-    background-size:
-      96% 2px,
-      100% 100%;
-    background-position:
-      top center,
-      center;
-    background-repeat: no-repeat;
-    box-shadow:
-      inset 0 1px 0 rgba(250, 232, 178, 0.32),
-      inset 0 -1px 0 rgba(157, 107, 255, 0.24),
-      inset 0 0 0 4px rgba(173, 130, 255, 0.08),
-      0 16px 36px rgba(5, 2, 12, 0.66);
-  }
-
-  main.manager-page.is-sovereign .dossier-contents {
-    background-image: linear-gradient(
-      145deg,
-      rgba(157, 107, 255, 0.13) 0%,
-      rgba(12, 8, 25, 0.95) 58%,
-      rgba(216, 166, 72, 0.1) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgba(246, 215, 134, 0.25),
-      0 12px 28px rgba(4, 2, 10, 0.58);
-  }
-
-  main.manager-page.is-sovereign .dossier-index-return {
-    background-image: linear-gradient(
-      180deg,
-      rgba(246, 215, 134, 0.16) 0%,
-      rgba(26, 17, 51, 0.94) 52%,
-      rgba(12, 8, 25, 0.98) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgba(255, 238, 190, 0.34),
-      0 6px 18px rgba(5, 2, 12, 0.52);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) main.manager-page.is-sovereign .dossier-index-return {
-    transition:
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"])
-    main.manager-page.is-sovereign
-    .dossier-index-return:hover {
-    transform: translateY(-1px);
-  }
-}
-
 @media (prefers-reduced-transparency: reduce) {
   main.manager-page.is-sovereign
     :is(.manager-copy-section, .dossier-contents, .dossier-index-return) {
@@ -3663,7 +2452,7 @@ main.manager-page.is-sovereign
 
 @media (forced-colors: none) {
   main.manager-page.is-sovereign
-    :is(.manager-topbar .manager-back, #dossier-profile .dossier-read-link, .dossier-index-return) {
+    :is(.manager-topbar .manager-back, #dossier-profile .dossier-read-link) {
     border-color: rgb(247 223 162 / 64%);
     background-image:
       linear-gradient(
@@ -3692,31 +2481,12 @@ main.manager-page.is-sovereign
       0 0 24px -6px rgb(247 223 162 / 24%);
   }
 
-  main.manager-page.is-sovereign
-    :is(#dossier-profile .sovereign-status, #dossier-profile .manager-facts) {
+  main.manager-page.is-sovereign #dossier-profile .sovereign-status {
     box-shadow:
       0 28px 66px rgb(0 0 0 / 68%),
       0 0 42px -4px rgb(247 223 162 / 18%),
       inset 0 1px 0 rgb(255 252 240 / 34%),
       inset 0 -1px 0 rgb(186 48 64 / 34%);
-  }
-
-  main.manager-page.is-sovereign > .manager-pagination a {
-    border-color: rgb(247 223 162 / 52%);
-    background-image:
-      linear-gradient(90deg, transparent 8%, #ffffff 28%, #f6d786 64%, transparent 94%),
-      linear-gradient(168deg, rgb(28 19 36 / 94%) 0%, rgb(9 8 16 / 98%) 100%);
-    background-size:
-      100% 1.5px,
-      100% 100%;
-    background-position:
-      top center,
-      center;
-    background-repeat: no-repeat;
-    box-shadow:
-      inset 0 1px 0 rgb(255 250 232 / 32%),
-      inset 0 -1px 0 rgb(186 48 64 / 28%),
-      0 14px 30px -8px rgb(2 3 8 / 72%);
   }
 
   main.manager-page.is-sovereign
@@ -3740,12 +2510,7 @@ main.manager-page.is-sovereign
 
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   main.manager-page.is-sovereign
-    :is(
-      .manager-topbar .manager-back,
-      #dossier-profile .dossier-read-link,
-      .manager-pagination a,
-      .dossier-index-return
-    ):hover {
+    :is(.manager-topbar .manager-back, #dossier-profile .dossier-read-link):hover {
     border-color: rgb(255 248 224 / 90%);
     box-shadow:
       inset 0 1px 0 rgb(255 252 242 / 56%),
@@ -3790,12 +2555,7 @@ main.manager-page.is-sovereign
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"])
     main.manager-page.is-sovereign
-    :is(
-      .manager-topbar .manager-back,
-      #dossier-profile .dossier-read-link,
-      .manager-pagination a,
-      .dossier-index-return
-    ):hover {
+    :is(.manager-topbar .manager-back, #dossier-profile .dossier-read-link):hover {
     transform: translateY(-2px);
   }
 }
@@ -3805,10 +2565,7 @@ main.manager-page.is-sovereign
     :is(
       .manager-topbar .manager-back,
       #dossier-profile .dossier-read-link,
-      #dossier-profile .sovereign-status,
-      #dossier-profile .manager-facts,
-      .manager-pagination a,
-      .dossier-index-return
+      #dossier-profile .sovereign-status
     ) {
     background-color: #090b13;
     background-image: none;
@@ -3847,58 +2604,10 @@ main.manager-page.is-sovereign
     box-shadow: none;
   }
 }
-/* ==========================================================================
-   Wave-13: Sovereign Zeus Imperial Gold & Obsidian Sanctum
-   ========================================================================== */
-
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-  .manager-topbar {
-  border-bottom: 1px solid rgba(238, 194, 98, 0.5);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 192, 0.44),
-    0 16px 36px -12px rgba(0, 0, 0, 0.88),
-    0 0 26px rgba(218, 168, 68, 0.14);
-}
-
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-  #dossier-profile {
-  border: 1px solid rgba(240, 196, 102, 0.52);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 243, 200, 0.48),
-    inset 0 0 0 1px rgba(232, 184, 88, 0.18),
-    0 22px 40px -12px rgba(0, 0, 0, 0.9),
-    0 0 34px rgba(222, 172, 72, 0.2);
-}
-
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-  #dossier-profile
-  .manager-portrait-frame {
-  border: 1px solid rgba(248, 208, 118, 0.66);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 248, 220, 0.56),
-    inset 0 0 0 1px rgba(238, 192, 96, 0.26),
-    0 20px 40px -12px rgba(0, 0, 0, 0.9),
-    0 0 32px rgba(232, 182, 78, 0.26);
-}
-
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-  .manager-copy-section {
-  border: 1px solid rgba(226, 182, 92, 0.36);
-  border-top-color: rgba(250, 214, 130, 0.62);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 242, 198, 0.32),
-    inset 0 0 0 1px rgba(220, 174, 82, 0.12),
-    0 20px 38px -14px rgba(0, 0, 0, 0.86);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"])
     main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-    :is(
-      .dossier-reader .dossier-reader-links a,
-      #dossier-index .dossier-contents > a,
-      .manager-pagination a
-    ) {
+    :is(.dossier-reader .dossier-reader-links a, #dossier-index .dossier-contents > a) {
     transition:
       translate 240ms cubic-bezier(0.22, 1, 0.36, 1),
       border-color 220ms ease,
@@ -3909,11 +2618,7 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"])
     main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-    :is(
-      .dossier-reader .dossier-reader-links a,
-      #dossier-index .dossier-contents > a,
-      .manager-pagination a
-    ):hover {
+    :is(.dossier-reader .dossier-reader-links a, #dossier-index .dossier-contents > a):hover {
     translate: 0 -2.5px;
   }
 }
@@ -3931,11 +2636,45 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
   }
 }
 
-/* ==========================================================================
-   Wave-16: Imperial Gold & Night Museum — Sovereign Sanctum
-   ========================================================================== */
+/* The bar and the chapters lie on ink with one hairline: the shared dressing
+   (src/styles-site-chrome.css) would frame them in his gold. */
+@media (forced-colors: none) {
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    > .dossier-reader {
+    border-color: var(--pk-hair, rgb(243 248 255 / 16%));
+    background: #060b14;
+    box-shadow: none;
+  }
+
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    > .dossier-reader
+    .dossier-reader-links
+    a {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    > .dossier-reader
+    .dossier-reader-links
+    a[aria-current] {
+    box-shadow: inset 0 -2px 0 var(--sv-gold-hi);
+  }
+
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    #dossier-index
+    .manager-copy-section {
+    border: 1px solid var(--pk-hair, rgb(243 248 255 / 16%));
+    background: #0a101c;
+    box-shadow: none;
+  }
+}
+
+/* The one piece of metal in the file: the plate of the first rank. */
 main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-  :is(.sovereign-apex-seal, .sovereign-dominance, .sovereign-status) {
+  .sovereign-status {
   border: 1px solid rgb(247 223 162 / 58%);
   border-top-color: rgb(255 248 224 / 86%);
   background-color: #070a12;
@@ -3952,63 +2691,6 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
     inset 0 0 0 1px rgb(240 207 134 / 18%),
     0 18px 36px -12px rgb(0 0 0 / 88%),
     0 0 28px -6px rgb(240 207 134 / 26%);
-}
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-  :is(#dossier-profile .manager-facts, .dossier-reader, .manager-quotes) {
-  border: 1px solid rgb(240 207 134 / 42%);
-  border-top-color: rgb(255 244 210 / 74%);
-  background-color: #070910;
-  background-image:
-    radial-gradient(108% 72% at 50% 0%, rgb(240 207 134 / 14%) 0%, transparent 72%),
-    linear-gradient(180deg, rgb(18 20 28 / 96%) 0%, rgb(7 9 16 / 99%) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 224 / 40%),
-    inset 0 0 0 1px rgb(240 207 134 / 14%),
-    0 20px 42px -14px rgb(0 0 0 / 90%),
-    0 0 26px -8px rgb(216 168 74 / 20%);
-}
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-  :is(
-    #dossier-index .dossier-contents > a,
-    .manager-pagination a,
-    #dossier-profile .dossier-read-link
-  ) {
-  border-color: rgb(240 207 134 / 48%);
-  border-top-color: rgb(255 246 218 / 80%);
-  background-color: #090b12;
-  background-image:
-    radial-gradient(110% 70% at 50% 0%, rgb(251 227 161 / 16%) 0%, transparent 72%),
-    linear-gradient(180deg, rgb(20 22 31 / 96%) 0%, rgb(9 11 18 / 99%) 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 249 230 / 44%),
-    inset 0 0 0 1px rgb(240 207 134 / 16%),
-    0 16px 34px -12px rgb(0 0 0 / 86%);
-}
-main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-  #dossier-profile
-  .manager-portrait-frame {
-  border-color: rgb(251 227 161 / 74%);
-  border-top-color: rgb(255 250 232 / 92%);
-  box-shadow:
-    inset 0 1.5px 0 rgb(255 252 240 / 64%),
-    inset 0 0 0 1px rgb(240 207 134 / 30%),
-    0 26px 44px -14px rgb(0 0 0 / 92%),
-    0 0 40px -6px rgb(240 207 134 / 32%);
-}
-@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-    :is(
-      #dossier-index .dossier-contents > a,
-      .manager-pagination a,
-      #dossier-profile .dossier-read-link
-    ):hover {
-    border-color: rgb(255 248 224 / 92%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 252 242 / 64%),
-      inset 0 0 0 1px rgb(240 207 134 / 34%),
-      0 20px 42px -10px rgb(0 0 0 / 90%),
-      0 0 34px -4px rgb(251 227 161 / 42%);
-  }
 }
 /* Narrow viewports with the circular dossier orbit: keep the 主権 authority line
    in flow directly above ゼウス (matching desktop) instead of absolute-floating
@@ -4035,7 +2717,6 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
       left: auto;
       max-width: none;
       margin: 0 0 10px;
-      padding: 4px 12px;
       translate: none;
     }
   }
@@ -4049,7 +2730,6 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
     #dossier-profile
     .sovereign-dominance {
     gap: 10px;
-    padding: 3px 10px;
   }
 
   html[data-family="dossier"]
@@ -4085,36 +2765,25 @@ main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):n
 
 html[data-world-effects="economy"]
   main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-  :is(
-    .sovereign-apex-seal,
-    .sovereign-dominance,
-    .sovereign-status,
-    #dossier-profile .manager-facts,
-    .dossier-reader,
-    .manager-quotes,
-    #dossier-index .dossier-contents > a,
-    .manager-pagination a,
-    #dossier-profile .dossier-read-link
-  ) {
+  .sovereign-status {
   background-color: #070910;
   background-image: none;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
-    :is(
-      .sovereign-apex-seal,
-      .sovereign-dominance,
-      .sovereign-status,
-      #dossier-profile .manager-facts,
-      .dossier-reader,
-      .manager-quotes,
-      #dossier-index .dossier-contents > a,
-      .manager-pagination a,
-      #dossier-profile .dossier-read-link
-    ) {
+    .sovereign-status {
     background-color: #070910;
     background-image: none;
     border-color: rgb(251 227 161 / 90%);
+  }
+
+  main.manager-page.is-sovereign:not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r):not(#r)
+    :is(
+      #dossier-profile .manager-facts,
+      #dossier-index .dossier-contents > a,
+      #dossier-index .manager-copy-section
+    ) {
+    border-color: rgb(243 248 255 / 80%);
   }
 }
 @media (forced-colors: active) {

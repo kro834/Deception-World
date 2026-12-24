@@ -5,7 +5,7 @@ import { useRouter } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { useWorldMode } from "./use-world-mode";
 import { DossierNav, RIKUEI_NAV, NameText } from "./dossier-nav";
-import { FileEnd } from "./file-end";
+import { FileEnd, type FormDoor } from "./file-end";
 import { SlideOpenControl } from "./slide-open-control";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { keepOpenerPlace, resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
@@ -18,6 +18,7 @@ import { nameWords } from "@/lib/name-breaks";
 import { compoundSeams, isPhrase } from "@/lib/compound-seams";
 import { dossierImage, formPickupImage } from "@/lib/dossier-images";
 import { PagePeak } from "@/components/peak/page-peak";
+import { PlateSheet } from "@/components/peak/plate-sheet";
 import { plateTone } from "@/lib/plate-tone";
 import { plateStyle } from "@/lib/print-plates";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
@@ -501,3 +502,6 @@ export function FormPickup({
               <i />
               <i />
               <span />
+            </div>
+          ) : null}
+          <div className="form-pickup-heading">
