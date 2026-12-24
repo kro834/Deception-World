@@ -246,6 +246,21 @@ const CORE_SYSTEMS = [
   },
 ] as const;
 
+/** A paragraph as it is, its last word in one line: Safari fills the lines of
+ * long prose in order (styles-future-interface.css), and on a phone one ended
+ * in 「す。」 alone (2026-12-24). */
+const withWholeEnd = (text: string) => {
+  const end = text.search(/[一-龠]+[ぁ-ん]+。$/);
+  return end < 0 ? (
+    text
+  ) : (
+    <>
+      {text.slice(0, end)}
+      <span className="exs-end">{text.slice(end)}</span>
+    </>
+  );
+};
+
 const releaseControlFocus = (control: HTMLElement) => {
   window.requestAnimationFrame(() => {
     if (document.activeElement === control) control.blur();
@@ -979,7 +994,7 @@ export function ExtremeSaga() {
                 <small>{system.code}</small>
               </header>
               <h3>{system.title}</h3>
-              <p>{system.body}</p>
+              <p>{withWholeEnd(system.body)}</p>
             </article>
           ))}
         </div>
