@@ -1262,7 +1262,7 @@ dialog.dream-dossier-dialog[open] .dream-profile-meter > i {
 }
 
 /* On a phone the picture fills its frame, so the arrows have no ground beside
-   it: they stand in a row of their own under its name. The frame is taller by
+   it: they stand in a row of their own between it and its name. The frame is taller by
    that row, and the picture keeps its size. */
 @media (max-width: 760px) and (orientation: portrait) {
   .dream-page.dream-page .dream-poster-stage > figure:not(#d1) {
@@ -1270,12 +1270,16 @@ dialog.dream-dossier-dialog[open] .dream-profile-meter > i {
   }
 
   .dream-page.dream-page .dream-poster-stage > figure.dream-poster-current:not(#d1) {
-    grid-template-rows: minmax(0, 1fr) minmax(64px, auto) auto;
+    grid-template-rows: minmax(0, 1fr) auto minmax(64px, auto);
+  }
+
+  .dream-page.dream-page .dream-poster-stage > figure.dream-poster-current:not(#d1) > figcaption {
+    grid-row: 3;
   }
 
   .dream-page.dream-page .dream-poster-hud.dream-poster-hud {
     position: static;
-    grid-row: 3;
+    grid-row: 2;
     justify-content: center;
     padding: 8px;
   }
