@@ -335,3 +335,10 @@ test("the figure stands whole at rest, and a change of form still drives the sea
     /> figure\[data-exi-impact="true"\] > \.exf-rival \{ --exf-sliver: -0\.24; display: block; \}/,
   );
 });
+
+test("Illusionculum's and Meta Unitas's 詳しく still spring open under the expansion rule", () => {
+  const css = read("src/styles-illusionculum-meta-open.css").replace(/\s+/g, " ");
+  assert.match(css, /\.im-more\[open\] > :not\(summary\) \{ animation: ring-expand-child /);
+  for (const part of ["illusionculum-saga/illusionculum-parts", "meta-unitas-saga/meta-unitas-parts"])
+    assert.match(read(`src/components/${part}.tsx`), /className="[^"]*\bim-more\b/);
+});
