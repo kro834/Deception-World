@@ -1459,7 +1459,7 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
 
 html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster {
   overflow: visible;
-  padding: 0;
+  padding: 0 0 50px;
   border: 0;
   border-radius: 0;
   background: none;
@@ -1474,9 +1474,11 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
   box-shadow: none;
 }
 
-/* The way to the large poster stands at its foot, beside its name. */
+/* The way to the large poster stands at its foot, beside its name: the button
+   goes on under the picture as far as the name's line, for a browser does not
+   pass a press outside a button's own box to it. */
 html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster > .poster-zoom {
-  inset: calc(100% + 6px) 0 auto auto;
+  inset: auto 0 0 auto;
   border: 0;
   border-radius: 0;
   background: none;
@@ -1487,7 +1489,7 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
 
 html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .poster-caption {
   min-height: 44px;
-  margin: 6px 0;
+  margin: -44px 0 6px;
   padding-right: 52px;
 }
 
@@ -1613,11 +1615,11 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
     width: min(100vw, 568px);
     max-width: none;
     /* 6vw is the page's side margin. */
-    margin-inline: max(-6vw, 44vw - 284px) 0;
+    margin-inline: calc(44vw - min(50vw, 284px)) 0;
   }
 
   html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .hero-poster > .poster-zoom {
-    right: max(6vw, 284px - 44vw);
+    right: max(0px, min(50vw, 284px) - 44vw);
   }
 }
 
@@ -1627,4 +1629,31 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+}
+
+/* The first of the four is 200px wide: the comment mark would lie on the last
+   sign of its title. The mark keeps to the foot of its picture's box, so the
+   box goes on under the poster and the mark stands in the line of the name. */
+@media (min-width: 1100px) {
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card:first-child .film-poster {
+    overflow: visible;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card:first-child .film-poster > img {
+    box-sizing: border-box;
+    max-height: none;
+    height: calc(100% + 48px);
+    padding-bottom: 48px;
+  }
+
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) #films .film-programme .film-card:first-child .film-card-top {
+    padding-right: 48px;
+    /* The whole card is the button; the mark asks what lies under it. */
+    pointer-events: none;
+  }
+}
+
+/* The words of that line let a press through to the button under them. */
+html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) .poster-caption {
+  pointer-events: none;
 }
