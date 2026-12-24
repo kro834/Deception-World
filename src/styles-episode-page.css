@@ -77,12 +77,15 @@ html body main.manager-page.episode-page {
    a picture is as large there as on its own page, against the right edge.
    --pl-a is its width divided by its height, --pl-cap the widest it may be
    drawn (plate.ts), --pb-… its place in the field, for the light beside it.
+   Where that would leave a hair of ground, it fills the window all the same:
+   --art-cap is 3.5% past the cap at most (1672px in a window of 1440).
    Phones: an upright picture whole, a wide one in 4:3. */
 .episode-page {
   --art-w: 100vw;
 }
 
 .episode-page :is(.ep-opening, .ep-next) {
+  --art-cap: calc(var(--pl-cap) + clamp(0px, (var(--pl-cap) * 1.035 - 100vw) * 999, 4vw));
   --art-h: calc(var(--art-w) / var(--pl-a));
   --pb-x: calc(100% - var(--art-w));
   --pb-w: var(--art-w);
@@ -117,7 +120,7 @@ html body main.manager-page.episode-page {
 @media (min-width: 720px) {
   .episode-page[data-key="wide"] .ep-opening,
   .episode-page .ep-next[data-key="wide"] {
-    --art-w: min(100vw, var(--pl-cap));
+    --art-w: min(100vw, var(--art-cap));
     --art-h: calc(var(--art-w) / var(--pl-a));
   }
 }
@@ -137,9 +140,9 @@ html body main.manager-page.episode-page {
     --art-tall: min(74svh, 100svh - var(--ep-bar) - 10rem);
     --art-w: min(
       100vw,
-      var(--pl-cap),
+      var(--art-cap),
       var(--art-tall) * var(--pl-a) / 0.72 +
-        clamp(0px, (var(--art-tall) * var(--pl-a) / 0.665 - 100vw) * 999, 8vw)
+        clamp(0px, (var(--art-tall) * var(--pl-a) / 0.65 - 100vw) * 999, 10vw)
     );
     --art-h: min(var(--art-tall), var(--art-w) / var(--pl-a));
   }
@@ -929,11 +932,16 @@ html body .episode-page .ep-cast li > .turn-edge {
 }
 
 /* The picture's box has the picture's own shape: a still stands whole (a
-   window short by a hair takes 2% at most). It reaches both edges of its
-   stage or, where it cannot, leaves at least --ep-keep free beside it. --ep-at
-   is its place there: 0 left, 1 right. */
+   window short by a hair takes 2% at most, or 5.5% where that carries it to
+   both edges). It reaches both edges of its stage or, where it cannot, leaves
+   at least --ep-keep free beside it. --ep-at is its place there: 0 left,
+   1 right. */
 .episode-page .ep-glimpse-stage {
-  --ep-full: min(var(--pl-cap, 200vw), var(--ep-view) * var(--ep-ratio) * 1.02);
+  --ep-near: min(var(--pl-cap, 200vw) * 1.035, var(--ep-view) * var(--ep-ratio) * 1.055);
+  --ep-full: calc(
+    min(var(--pl-cap, 200vw), var(--ep-view) * var(--ep-ratio) * 1.02) +
+      clamp(0px, (var(--ep-near) - 100%) * 999, 6vw)
+  );
   --pb-w: min(
     var(--ep-full),
     100% - clamp(0px, (100% - var(--ep-full)) * 999, var(--ep-keep, 0px))
