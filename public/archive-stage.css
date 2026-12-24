@@ -468,6 +468,20 @@ html[data-embedded-archive]
     overflow-wrap: anywhere !important;
   }
 
+  /* This name fits its column, but not with both its brackets and the particle
+     after them: it may part at its middle dot. */
+  html[data-embedded-archive]
+    [id$="saga-form-compare-ios"]:not(#s7#s7#s7)
+    [id$="detail-far-from"]
+    .ability-cards
+    > li:nth-child(2)
+    > span
+    dw-u:last-of-type {
+    white-space: normal !important;
+    word-break: keep-all !important;
+    overflow-wrap: anywhere !important;
+  }
+
   /* Enlarged text only (the comparison's script says when): a card the browser
      has skipped (content-visibility) is not measured until it is on screen, so
      a name there breaks by itself instead of waiting for the measure. */
