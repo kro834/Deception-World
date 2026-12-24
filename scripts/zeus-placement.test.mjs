@@ -250,6 +250,9 @@ test("a crowded saga page or world map steps aside in place instead of resting o
     ".form-archive-page",
     ".wm-page",
     ".transformation-lab",
+    // 2026-12-24: one picture and the page's controls can take the whole screen.
+    ".app-not-found",
+    ".dw-account",
   ]) {
     assert.ok(park.split(", ").includes(page), page);
   }
@@ -265,4 +268,28 @@ test("a crowded saga page or world map steps aside in place instead of resting o
     );
     assert.equal(depth, 0, `${name} parentheses balance`);
   }
+});
+
+test("the one picture of a still page counts as art, and its bar's link as a control", () => {
+  // 2026-12-24: the button rested on the rider's crest and on オパス's arm.
+  const tiles = zeus.match(/const ZEUS_AVOID_TILE_SELECTOR =\s*"([^"]+)";/)?.[1].split(", ") ?? [];
+  for (const [plate, sheet, ...pages] of [
+    ["app-not-found-plate", "src/styles-not-found.css", "src/lib/error-component.tsx"],
+    [
+      "dw-account-plate",
+      "src/styles-account-login.css",
+      "src/components/account/login-page.tsx",
+      "src/routes/staff-registration.tsx",
+    ],
+    ["export-page-plate", "src/styles-download.css", "src/routes/download.tsx"],
+  ]) {
+    assert.ok(tiles.includes(`.${plate}`), plate);
+    // A picture drawn by ::before has no box the button could read.
+    assert.match(read(sheet), new RegExp(`\\.${plate} \\{[^}]*url\\(`), sheet);
+    for (const page of pages) {
+      assert.ok(read(page).includes(`<i className="${plate}" aria-hidden="true" />`), page);
+    }
+  }
+  const controls = zeus.slice(zeus.indexOf("const ZEUS_AVOID_SELECTOR"), zeus.indexOf('].join(",")'));
+  assert.ok(controls.includes('".still-bar > a"'));
 });

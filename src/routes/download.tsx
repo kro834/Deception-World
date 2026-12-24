@@ -31,6 +31,7 @@ function DownloadPage() {
         <Link to="/world">DECEPTION WORLD</Link>
       </header>
       <main className="export-page" aria-labelledby="export-heading">
+        <i className="export-page-plate" aria-hidden="true" />
         <h1 id="export-heading" tabIndex={-1} data-skip-native-target="">
           Deception World
         </h1>

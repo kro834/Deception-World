@@ -74,8 +74,7 @@ body:has(main.export-page) > .site-discussion {
 
 /* ---- The rider: 1024x1536, whole; on a phone from the horns down ---- */
 
-.export-page::before {
-  content: "";
+.export-page-plate {
   grid-area: rider;
   background: url("/deception-world-poster-delivery-720.webp") 50% 8% / cover no-repeat;
 }
@@ -100,18 +99,30 @@ body:has(main.export-page) > .site-discussion {
   display: grid;
   grid-area: notes;
   gap: 2px;
-  max-width: 37em;
+  /* On a phone the right edge beside the notes stays free: the round button
+     rests there (60px, 12px from the edge), off the rider and off the words. */
+  max-width: min(37em, 100vw - 94px);
   margin-block: 14px 0;
   color: #a5b5c4;
   font-size: 15px;
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1.7;
+  /* Between phrases (Chromium); Safari fills its lines. */
+  word-break: normal;
+  word-break: auto-phrase;
+  line-break: strict;
   overflow-wrap: anywhere;
 }
 
 .export-page > small > span {
   display: block;
+}
+
+/* The list turns after one of its marks in Safari too, not inside 個人設定. */
+.export-page > small > span:nth-child(3) {
+  word-break: keep-all;
+  word-break: auto-phrase;
 }
 
 /* ---- What can be pressed ---- */
@@ -218,7 +229,7 @@ body:has(main.export-page) > .site-discussion {
     padding-bottom: 0;
   }
 
-  .export-page::before {
+  .export-page-plate {
     align-self: end;
     aspect-ratio: 2 / 3;
     background-image: url("/deception-world-poster-delivery.webp");
@@ -232,7 +243,7 @@ body:has(main.export-page) > .site-discussion {
     --dl-title: min(13svh, var(--dl-column) / 9.6);
   }
 
-  .export-page::before {
+  .export-page-plate {
     align-self: start;
   }
 
@@ -277,7 +288,7 @@ body:has(main.export-page) > .site-discussion {
     padding-bottom: 0;
   }
 
-  .export-page::before {
+  .export-page-plate {
     aspect-ratio: 2 / 3;
     background-image: url("/deception-world-poster-delivery.webp");
     background-position: 50% 100%;
@@ -388,7 +399,7 @@ body:has(main.export-page) > .site-discussion {
     color: #000;
   }
 
-  .export-page::before,
+  .export-page-plate,
   .export-page-btn::after {
     display: none;
   }

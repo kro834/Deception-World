@@ -138,6 +138,7 @@ export function Login() {
         <a href="/world">DECEPTION WORLD</a>
       </header>
       <main className="dw-account" id="main-content" tabIndex={-1} data-skip-native-target="">
+        <i className="dw-account-plate" aria-hidden="true" />
         <div className="dw-account-card">
           <div className="dw-account-head">
             <a className="dw-account-back" href={returnTo}>
