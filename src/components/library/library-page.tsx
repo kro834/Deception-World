@@ -630,7 +630,6 @@ export function LibraryPage({
             <section
               className="library-archive-intro"
               aria-labelledby="library-title"
-              data-ring-chain="off"
             >
               <h1 id="library-title">
                 世界を辿る、
@@ -810,7 +809,6 @@ export function LibraryPage({
               id="library-browser"
               tabIndex={-1}
               aria-labelledby="library-browser-title"
-              data-ring-chain="off"
               data-shelves={showShelves ? "" : undefined}
             >
               <h2 id="library-browser-title">資料を探す</h2>
