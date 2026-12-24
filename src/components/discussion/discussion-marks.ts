@@ -216,11 +216,21 @@ export function mountDiscussionMarks(
     resize?.observe(main);
     // Reordering equally sized cards can change position without a resize.
     // Ignore animated inline styles, which may be written each scroll frame.
+    // The last name: a picture that builds itself (page-peak.ts) is clear when
+    // it comes near, and gets its mark when it stands.
     content.observe(main, {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["class", "open", "hidden", "aria-hidden", "inert", "data-layer"],
+      attributeFilter: [
+        "class",
+        "open",
+        "hidden",
+        "aria-hidden",
+        "inert",
+        "data-layer",
+        "data-peak-building",
+      ],
     });
   });
   for (const mark of marks) {

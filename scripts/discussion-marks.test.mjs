@@ -24,6 +24,7 @@ function fixture(photos) {
   let markVisibility;
   let resizeLayout;
   let changedContent;
+  let contentNames;
   let observedChrome;
   let imageReads = 0;
   let positionWrites = 0;
@@ -96,6 +97,7 @@ function fixture(photos) {
     exports, window, document,
     getComputedStyle: (image) => ({
       ...style,
+      opacity: image.opacity ?? style.opacity,
       position: image.position,
       getPropertyValue: (property) => property === "--discussion-mark-side" ? image.side : "",
     }),
@@ -111,9 +113,11 @@ function fixture(photos) {
     },
     MutationObserver: class {
       constructor(fn) { this.fn = fn; }
-      observe(target) {
-        if (target === main) changedContent = this.fn;
-        else observedChrome = this.fn;
+      observe(target, options) {
+        if (target === main) {
+          changedContent = this.fn;
+          contentNames = options.attributeFilter;
+        } else observedChrome = this.fn;
       }
       disconnect() {}
     },
@@ -146,6 +150,11 @@ function fixture(photos) {
     moveWithoutResize(amount) {
       nestedTop += amount;
       changedContent();
+      flush();
+    },
+    setAttribute(image, name, opacity) {
+      image.opacity = opacity;
+      if (contentNames.includes(name)) changedContent();
       flush();
     },
     setViewportOffset(amount) {
@@ -324,6 +333,25 @@ test("the round button is no cover: it makes room for the marks that it sees", (
   assert.match(button, /className="zeus-button ciel-button"/);
   const controls = button.match(/const ZEUS_AVOID_SELECTOR = \[([\s\S]*?)\n\]/)[1];
   assert.match(controls, /"\.discussion-floating-mark"/, "the marks are controls that it avoids");
+});
+
+test("a picture that builds itself gets its mark when it stands", () => {
+  // page-peak.ts draws the page's big still on a canvas while the reader scrolls
+  // to it; the image is clear until then, and nothing else may tell the marks.
+  const sheet = readFileSync(new URL("../src/styles-plates.css", import.meta.url), "utf8");
+  const [, name] = sheet.match(/img\[data-peak\]\[([\w-]+)\] \{[^}]*opacity: 0 !important/);
+  const page = fixture([{ bottom: 175 }]);
+  const [mark] = page.buttons;
+  page.setAttribute(page.images[0], name, "0");
+  assert.equal(mark.hidden, true);
+  page.scroll(10);
+  assert.equal(mark.hidden, true);
+  page.setAttribute(page.images[0], name, "1");
+  assert.equal(mark.hidden, false);
+  const reads = page.imageReads;
+  page.scroll(10);
+  assert.equal(page.imageReads, reads, "it looked when the building began and when it ended; a scroll takes no look");
+  page.dispose();
 });
 
 test("an episode's cover and stills are the pictures with a ground of their own", () => {
