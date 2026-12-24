@@ -550,6 +550,14 @@
   position: relative;
   z-index: 1;
   isolation: isolate;
+  /* What the width below leaves at each side, and no more: a reach of a whole
+     window painted three windows' width. */
+  --discussion-ground-reach: max(
+    1rem,
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px),
+    (100vw - 66rem) / 2
+  );
   box-sizing: border-box;
   /* A sideways iPhone keeps 59px at each side for the island: the comments
      clear it like the page above them (they began 16px in, under it). */
@@ -585,7 +593,8 @@ main .discussion-page.discussion-page::before {
   background: var(--pk-end, #05080f);
   /* On to both edges of the window, sideways only: a shadow spread to all sides
      and cut back again was several screens to paint. */
-  border-image: linear-gradient(var(--pk-end, #05080f) 0 0) fill 0 / 0 / 0 100vw;
+  border-image: linear-gradient(var(--pk-end, #05080f) 0 0) fill 0 / 0 / 0
+    var(--discussion-ground-reach, 100vw);
   /* An episode's own light over its sections (EP.06). */
   box-shadow: none;
   pointer-events: none;
