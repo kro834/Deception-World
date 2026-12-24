@@ -241,6 +241,29 @@ function overflows(width, room) {
 const isFlow = (display) => display === "inline" || display === "contents";
 const isContainer = (display) => /(^|-)(flex|grid)$/.test(display);
 
+const CONTENT_VISIBILITY = { contentVisibilityAuto: true };
+
+/**
+ * Asks whether the browser renders a unit, and asks once for a whole skipped
+ * section: 3,000 of Dream Chapter's units sit in a dozen of them (2026-12-24).
+ * Good for one read phase only. Units come in document order, so the last
+ * section found is the one to try first.
+ * @param {(el: Element) => CSSStyleDeclaration} style
+ */
+function createSkipCheck(style) {
+  let skipped = null;
+  const isSkipped = (el) => el.checkVisibility?.(CONTENT_VISIBILITY) === false;
+  return (unit) => {
+    if (skipped?.contains(unit)) return true;
+    if (!isSkipped(unit)) return false;
+    let top = unit;
+    while (top.parentElement && isSkipped(top.parentElement)) top = top.parentElement;
+    // `display: contents` has no box of its own, yet its children can show.
+    skipped = top !== unit && style(top).display !== "contents" ? top : null;
+    return true;
+  };
+}
+
 /**
  * The units in `units` that are wider than the box they sit in, from layout as
  * it stands. Read-only. A unit in a flex or grid item is also tested against
@@ -281,10 +304,11 @@ function measureOverflow(units, style) {
     rooms.set(el, room);
     return room;
   };
+  const skips = createSkipCheck(styleOf);
   for (const unit of units) {
     // Reading offsets inside skipped content forces its layout and web fonts.
     // Revisit it on the existing contentvisibilityautostatechange event.
-    if (unit.checkVisibility?.({ contentVisibilityAuto: true }) === false) {
+    if (skips(unit)) {
       pending.push(unit);
       continue;
     }
@@ -345,14 +369,23 @@ function watchPhraseFit(doc = typeof document === "undefined" ? undefined : docu
   const run = () => {
     frame = 0;
     if (stopped || !doc.body) return;
+    const was = [...doc.querySelectorAll(FIT_SELECTOR)];
+    if (!full) {
+      // Nothing is fitted and nothing that waited for a box has one yet: this
+      // pass would change nothing. A fitted unit is always decided again, since
+      // larger or smaller text can reach us as a new page height only. The
+      // units of a page that has gone are let go here too.
+      pending = pending.filter((unit) => unit.isConnected);
+      const skips = createSkipCheck(style);
+      if (!was.length && !pending.some((unit) => !skips(unit))) return;
+    }
     // Units already set are measured as the page lays them out (nowrap) too,
     // so they are released first and decided again; all reads then come
     // before the writes, within this one frame.
-    const was = [...doc.querySelectorAll(FIT_SELECTOR)];
     for (const unit of was) unit.removeAttribute(FIT_ATTRIBUTE);
     const candidates = full
       ? [...doc.querySelectorAll("dw-u")]
-      : [...new Set([...pending.filter((unit) => unit.isConnected), ...was.filter((unit) => unit.isConnected)])];
+      : [...new Set([...pending, ...was.filter((unit) => unit.isConnected)])];
     let result = measureOverflow(candidates, style);
     pending = result.pending;
     // A wrapped unit narrows a shrink-to-fit grid or flex track around it, and

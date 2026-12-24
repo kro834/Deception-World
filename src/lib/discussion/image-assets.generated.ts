@@ -1093,6 +1093,7 @@ const paths: Record<string, DiscussionTarget> = {
   "/record-art/saga-rexonance-ultra-20261221-960.webp": "image:asset-rider-rexonance-ultra-20261221-de6b566f859fd3eacf7685edd6d44c31",
   "/record-art/saga-vinculum-480.webp": "image:asset-rider-profile-saga-15e2a14b7b835b6218796df1de8f5370",
   "/record-art/saga-vinculum-960.webp": "image:asset-rider-profile-saga-15e2a14b7b835b6218796df1de8f5370",
+  "/record-art/tile-world-720.webp": "image:asset-record-art--tile-world-720-6d3ddb080cd95135513ea86fe459b8f0",
   "/rexonance-p14-core-delivery-1000.webp": "image:asset-rexonance-p14-core-b86b4fc2991c9a4c81d9424cf8268ab6",
   "/rexonance-p14-core-delivery-640.webp": "image:asset-rexonance-p14-core-b86b4fc2991c9a4c81d9424cf8268ab6",
   "/rexonance-p14-core-delivery-960.webp": "image:asset-rexonance-p14-core-b86b4fc2991c9a4c81d9424cf8268ab6",

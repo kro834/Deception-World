@@ -21,6 +21,7 @@ const TILES = [
   ["map", "/poster-card-16-delivery.webp", 768, 46],
   ["map", "/poster-card-16-delivery.webp", 1200, 78],
   ["world", "/poster-card-03-delivery.webp", 360, 60],
+  ["world", "/poster-card-03-delivery.webp", 720, 80],
   ["dream", "/dream-chapter-poster-01-delivery.webp", 360, 40],
   ["gallery", "/gallery/g01-1024.webp", 360, 40],
   ["far-from", "/far-from-saga-20261022/middle-1280.webp", 360, 40],
@@ -30,6 +31,21 @@ const TILES = [
   ["meta-ultra", "/meta-unitas-saga-20261023/ultra-1280.webp", 360, 40],
   ["s-quasar-max", "/teloboros-saga/max-portrait.webp", 360, 40],
   ["s-quasar-ultra", "/teloboros-saga/ultra-portrait.webp", 360, 40],
+  // The Dream Chapter's people: a row's file and a frame's (record-art.tsx
+  // PEOPLE), at the quality of the index's other steps.
+  ...[
+    ["ciel", 720],
+    ["keiya"],
+    ["kaisaku"],
+    ["lord-knight", 720],
+    ["lord-chaos", 720],
+    ["dread", 720],
+    ["lupin", 960],
+  ].flatMap(([name, card]) =>
+    [480, card]
+      .filter(Boolean)
+      .map((width) => [name, `/dream-chapter-${name}.jpeg`, width, 86]),
+  ),
   // Pictures that had only their full file: 720px serves every other screen.
   ...[
     ["episode-01", "/episodes/01/still-01.webp"],
