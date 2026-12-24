@@ -818,9 +818,18 @@ html body main.manager-page.episode-page {
 }
 
 .episode-page .ep-cast li {
+  --ep-card: calc((100% - (var(--ep-row) - 1) * var(--ep-gap)) / var(--ep-row));
   position: relative;
   flex: none;
-  width: min(280px, (100% - (var(--ep-row) - 1) * var(--ep-gap)) / var(--ep-row));
+  width: min(280px, var(--ep-card));
+}
+
+/* Cards that turn are an odd whole number of px wide: the right half lifts,
+   and Chrome sets a half that begins on a fraction one px beside the still. */
+@supports (width: round(down, 1px, 1px)) {
+  .episode-page .ep-cast:has([data-turn-card]) li {
+    width: min(279px, round(down, var(--ep-card) + 1px, 2px) - 1px);
+  }
 }
 
 /* One person alone: a phone's whole column (turn-face.tsx has its sizes). */
