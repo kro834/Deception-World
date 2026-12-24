@@ -347,7 +347,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         border-radius: 0;
         background: none;
         box-shadow: none;
-        transition: opacity 320ms linear;
+        /* The arrival's fade (src/styles-dossier-cinema.css) holds its last
+           frame, opacity 1, over everything: here it lets go once played. */
+        animation-fill-mode: backwards;
+        transition:
+          opacity 320ms linear,
+          visibility 320ms linear;
 
         &::before,
         &::after {
@@ -361,8 +366,18 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         }
       }
 
+      /* 0s: a file opened on 変身記録 never shows the person arriving. */
       &:has(> .dossier-orbit[data-part="form-records"]) #dossier-profile .manager-portrait-frame {
+        visibility: hidden;
         opacity: 0;
+        animation-duration: 0s;
+      }
+
+      html[data-world-effects="economy"]
+        &:has(> .dossier-orbit[data-part])
+        #dossier-profile
+        .manager-portrait-frame {
+        transition: none;
       }
 
       &:has(> .dossier-orbit[data-part])
