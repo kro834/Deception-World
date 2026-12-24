@@ -26,8 +26,10 @@ export function PhrasedText({ text }: { text: string }) {
 }
 
 /* What somebody says also breaks after its verbs and adjectives (死なないと
-   いけない / 運命って); in a title that would part 言い訳. */
-const SPOKEN_SEAM = /には(?=[\u3041-\u3096])|[いるう](?=[\u4e00-\u9fff])/gu;
+   いけない / 運命って); in a title that would part 言い訳. The last three have
+   no particle or verb to go by (せんでも / ええ, ぜぇんぶ / 見え, ぁぁぁ / めん). */
+const SPOKEN_SEAM =
+  /には(?=[\u3041-\u3096])|[いるう](?=[\u4e00-\u9fff])|でも(?=ええ)|んぶ(?=見)|ぁ(?=めん)/gu;
 
 /** One of a person's lines. Large under their name, it breaks between phrases. */
 export function Quote({ text }: { text: string }) {

@@ -1,3 +1,7 @@
+            </span>
+            <h1 id="main" tabIndex={-1} data-skip-native-target="">
+              <span
+                className="manager-display-name"
                 style={{ ["--name-len" as string]: [...rider.civilian.name].length }}
               >
                 <NameText value={rider.civilian.name} />
@@ -12,7 +16,7 @@
           </div>
           <dl className="manager-facts">
             {rider.facts.map((f) => (
-              <div key={f.dt}>
+              <div key={f.dt} data-wide={f.dd.length > 20 || undefined}>
                 <dt>{f.dt}</dt>
                 <dd>
                   <NameText value={f.dd} seams />
@@ -359,12 +363,7 @@
           </div>
         </section>
       ) : null}
-      {/* ヴァンダール's record is レックス・ロワ's: the door stands in that file. */}
-      <FileEnd
-        door={
-          rider.id !== "vandal" && pickupForms[0]?.img ? { src: pickupForms[0].img } : undefined
-        }
-      >
+      <FileEnd door={pickupForms[0]?.img ? { src: pickupForms[0].img } : undefined}>
         <DossierNav items={RIDER_NAV} currentHref={`/riders/${rider.id}`} />
       </FileEnd>
       <PagePeak />

@@ -32,8 +32,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     --d1-fig-w: min(var(--d1-room-w), var(--d1-room-h) * var(--pl-a), var(--d1-in));
     --d1-fig-h: calc(var(--d1-fig-w) / var(--pl-a));
 
-    /* Three parts: the upper two stand at 30 degrees, so the ring is wider. */
+    /* A phone that shows its browser's bars gives the person more of itself:
+       the name stays on the first screen, their first line may follow. Three
+       parts: the upper two stand at 30 degrees, so the ring is wider. */
     @media (max-width: 560px) {
+      --d1-stage-h: max(62svh, 400px, min(125vw, 480px, 100svh - 184px));
+
       &:has(> .dossier-orbit[data-count="3"]) {
         --d1-r: calc((50vw - 38px) / 0.866);
       }
@@ -175,6 +179,28 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         0 100% / 100% calc((var(--d1-stage-h) - var(--d1-fig-h)) / 2 + 1px) no-repeat;
   }
 
+  /* The person first, then their light: the stage is ink when a page is reached,
+     and while the picture still settles its light opens from behind it to the
+     edges. Lit from the first frame, a light stage would go bright and, as the
+     person covers it, darker again: one flash more than a change of page may
+     have (scripts/verify-route-transitions.mjs). */
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-world-effects="economy"]):not([data-loading])
+      &:has(> .dossier-orbit[data-part])
+      #dossier-profile
+      .manager-portrait-column::after {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      background: var(--pk-ink, #05080f);
+      opacity: 0;
+      pointer-events: none;
+      animation: pl-light 760ms cubic-bezier(0.5, 0, 0.1, 1)
+        calc(var(--dm-arrive-delay, var(--sv-arrive)) + 300ms) backwards;
+    }
+  }
+
   /* ============================================== 3. the picture, unframed */
 
   &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-portrait-frame {
@@ -210,12 +236,30 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
-  /* レジャス's other shot and ゼウス's seal stand off the picture, on the floor
-     of the stage. Each stays the frame's child, so the frame no longer cuts
-     at its own edge but along both boxes. */
+  /* ゼウス's rank stands in his card and in his numeral: the seal says it to a
+     screen reader only. */
+  .manager-portrait-frame > .sovereign-apex-seal {
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    transform: none;
+  }
+
   &:has(> .dossier-orbit[data-part])
     #dossier-profile
-    .manager-portrait-frame:is(button, :has(> .sovereign-apex-seal)) {
+    .manager-portrait-frame
+    > .manager-portrait-shade {
+    display: none;
+  }
+
+  /* レジャス's other shot stands off the picture, on the floor of the stage. It
+     stays the frame's child, so the frame no longer cuts at its own edge but
+     along both boxes. */
+  &:has(> .dossier-orbit[data-part])
+    #dossier-profile
+    .manager-portrait-frame.manager-portrait-frame:is(button) {
     --shot: min(88px, 18vw);
     --shot-x: calc((var(--d1-fig-w) - 100vw) / 2 + 12px);
     --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 12px);
@@ -235,28 +279,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       0 100%
     );
 
-    &:has(> .sovereign-apex-seal) {
-      --shot: 56px;
-    }
-
-    > .manager-portrait-shade {
-      display: none;
-    }
-
-    > .sovereign-apex-seal {
-      bottom: auto;
-      transform: none;
-    }
-
-    > :is(.lejas-shot-inset, .sovereign-apex-seal) {
+    > .lejas-shot-inset {
       top: var(--shot-y);
       right: auto;
       left: var(--shot-x);
       width: var(--shot);
       aspect-ratio: 1;
-    }
-
-    > .lejas-shot-inset {
       border: 0;
       border-radius: 0;
       box-shadow: none;
@@ -277,6 +305,10 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         position: absolute;
         z-index: 6;
         inset: 0;
+        background: none;
+        box-shadow: none;
+        -webkit-mask: none;
+        mask: none;
       }
     }
   }
@@ -326,6 +358,14 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     .dossier-orbit-ring > button {
       box-shadow: inset 0 1px 0 rgb(255 248 228 / 28%);
     }
+  }
+
+  /* A pressed button shrinks where it stands (--d1-s). The property scale would
+     shrink the radius inside its transform as well: with the wide ring of the
+     split stage the button ran 30px towards the centre, from under the finger,
+     and the release fell on the stage. */
+  .dossier-orbit-ring > button:not([aria-selected="true"]):is(:active, [data-press]) {
+    scale: none;
   }
 
   /* The comment mark stands on the ground beside the picture's foot
@@ -382,14 +422,10 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
       &:has(> .dossier-orbit[data-part])
         #dossier-profile
-        .manager-portrait-frame:is(button, :has(> .sovereign-apex-seal)) {
+        .manager-portrait-frame.manager-portrait-frame:is(button) {
         --shot: clamp(64px, 10.6svh, 96px);
         --shot-x: calc((var(--d1-fig-w) + var(--sd-stage-w)) / 2 - var(--shot) - 16px);
         --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 16px);
-
-        &:has(> .sovereign-apex-seal) {
-          --shot: 72px;
-        }
       }
 
       &:has(> .dossier-orbit[data-part]:not([data-part="form-records"]))
@@ -412,11 +448,11 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     &:has(> .dossier-orbit[data-part]:not([data-part="dossier-profile"])) {
       --d1-ground: none;
 
-      #dossier-profile .manager-portrait-frame:is(button, :has(> .sovereign-apex-seal)) {
+      #dossier-profile .manager-portrait-frame.manager-portrait-frame:is(button) {
         overflow: hidden;
         clip-path: none;
 
-        > :is(.lejas-shot-inset, .sovereign-apex-seal) {
+        > .lejas-shot-inset {
           display: none;
         }
       }
@@ -509,43 +545,64 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         dd {
           text-shadow: none;
         }
+
+        /* A sentence among the facts (レックス・ロワ) has a row of its own, and
+           the two last ones share the row that is left. */
+        &:has(> [data-wide]) {
+          grid-auto-flow: row dense;
+        }
+
+        > [data-wide] {
+          grid-column: 1 / -1;
+
+          ~ div:last-child {
+            grid-column: auto;
+          }
+
+          ~ div:nth-last-child(2) {
+            border-bottom: 0;
+          }
+        }
       }
     }
 
     /* The bar scrolls away with the introduction: nothing stands on the
-       picture that follows. Here it is words, not a strip. */
-    > .dossier-reader {
-      position: relative;
-      top: auto;
-      border: 0;
-      background: none;
-      box-shadow: none;
-
-      &::before,
-      &::after {
-        content: none;
-      }
-
-      .dossier-reader-links {
-        padding: 0;
+       picture that follows. Here it is words, not a strip. Without script all
+       parts follow one another, and the bar goes along as their contents. */
+    @media not all and (scripting: none) {
+      > .dossier-reader {
+        position: relative;
+        top: auto;
         border: 0;
         background: none;
         box-shadow: none;
-      }
 
-      .dossier-reader-links > a {
-        justify-content: flex-start;
-        padding-inline: 0;
-        border: 0;
-        border-radius: 0;
-        background: none;
-        box-shadow: none;
-        text-shadow: none;
-      }
+        &::before,
+        &::after {
+          content: none;
+        }
 
-      .dossier-reader-links > a[aria-current] {
-        text-decoration: underline 2px var(--ring-key);
-        text-underline-offset: 12px;
+        .dossier-reader-links {
+          padding: 0;
+          border: 0;
+          background: none;
+          box-shadow: none;
+        }
+
+        .dossier-reader-links > a {
+          justify-content: flex-start;
+          padding-inline: 0;
+          border: 0;
+          border-radius: 0;
+          background: none;
+          box-shadow: none;
+          text-shadow: none;
+        }
+
+        .dossier-reader-links > a[aria-current] {
+          text-decoration: underline 2px var(--ring-key);
+          text-underline-offset: 12px;
+        }
       }
     }
   }
@@ -616,15 +673,62 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
+  /* Three facts to a row (src/styles-dossier-zenith.css): after the row of its
+     own the lines between them stand one place further on. */
+  @media (min-width: 1180px) and (min-height: 700px) {
+    &:has(> .dossier-orbit[data-part="dossier-profile"])
+      #dossier-profile
+      .manager-facts
+      > [data-wide]
+      ~ div {
+      border-left: 1px solid color-mix(in srgb, var(--sd-accent) 22%, rgb(255 255 255 / 10%));
+
+      &:nth-child(3n + 2) {
+        border-left: 0;
+      }
+
+      &:nth-last-child(3) {
+        border-bottom: 1px solid color-mix(in srgb, var(--sd-accent) 26%, rgb(246 222 161 / 14%));
+      }
+
+      &:last-child {
+        grid-column: span 2;
+      }
+    }
+  }
+
+  /* ダンテ's two columns part by their gap, as everybody's do: his line between
+     them touched the words. */
+  &.dante-page:has(> .dossier-orbit[data-part="dossier-profile"])
+    #dossier-profile
+    .manager-facts
+    > div {
+    border-left: 0;
+  }
+
   /* Under a phone's or an upright tablet's stage: air below the chosen
-     button; the numeral stands on the picture's ground. */
+     button. */
   @media (max-width: 899px), (max-width: 1099px) and (orientation: portrait) {
     &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-introduction {
       padding-top: 32px;
     }
+  }
 
-    &[data-plate="light"]:has(> .dossier-orbit[data-part="dossier-profile"]) .dossier-file-numeral {
-      color: var(--d1-dark);
+  /* Where the numeral stands on the stage (src/styles-dossier-zenith.css) it
+     takes the ink that holds on the picture's ground; elsewhere it stands on
+     the page's own, light as it is. */
+  @media (max-width: 899px) and (min-height: 501px),
+    (max-width: 1099px) and (min-height: 501px) and (max-height: 599px),
+    (max-width: 1099px) and (min-height: 501px) and (orientation: portrait) {
+    &:is([data-plate="light"], [data-plate="half"]):has(
+        > .dossier-orbit[data-part="dossier-profile"]
+      )
+      .dossier-file-numeral {
+      color: color-mix(in srgb, var(--ring-key) var(--key, 26%), var(--pl-ink));
+    }
+
+    &[data-plate="half"] {
+      --key: 8%;
     }
   }
 
@@ -642,13 +746,19 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
   /* 夜明護尊 has nobody after them: the file closes on its drawn mark, clear of
      the last link's words. */
   &:not(.is-sovereign):not(:has(.manager-pagination)) .manager-dossier {
-    padding-bottom: 88px;
-
     &::after {
       right: auto;
-      bottom: 32px;
       left: 27.5%;
       width: 45%;
+    }
+
+    /* On a phone the last link has this room already. */
+    @media (min-width: 561px) {
+      padding-bottom: 88px;
+
+      &::after {
+        bottom: 32px;
+      }
     }
   }
 
@@ -780,7 +890,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
     /* The door: a phone shows it from edge to edge, an upright tablet between
        the light of its two sides. */
-    --pl-door: min(100vw, 72svh * var(--pl-a));
+    --pl-door: min(100vw, max(72svh, 100svh - 76px) * var(--pl-a));
 
     @media (min-width: 561px) {
       --pl-door: min(100vw, 60svh * var(--pl-a), var(--pl-cap));
@@ -801,33 +911,36 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       }
     }
 
-    /* The way back, the map, the list: one centred column. */
+    /* The way back and the map side by side, or one under the other where the
+       reader's letters are too large for that; then the list, on its own line. */
     > .manager-pagination-index.manager-pagination-index {
       position: relative;
       z-index: 2;
       grid-row: 3;
       grid-column: 1 / -1;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-rows: auto;
-      align-items: center;
+      display: flex;
+      flex-flow: row wrap;
       align-content: center;
-      gap: 20px 32px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px clamp(20px, 17.1vw - 35px, 32px);
       padding: 32px 16px 48px;
       border: 0;
       background: var(--pk-ink, #05080f);
       color: var(--pk-text, #f3f8ff);
+
+      &:has(> .dossier-roster)::before {
+        content: "";
+        order: 1;
+        flex: 0 0 100%;
+      }
     }
 
     .dossier-index-return.dossier-index-return {
       display: grid;
-      grid-row: 1;
-      grid-column: 1;
       grid-template-columns: auto auto auto;
       grid-template-rows: auto;
       align-content: center;
-      align-self: center;
-      justify-self: end;
       gap: 10px;
       min-height: 48px;
       padding: 0;
@@ -868,9 +981,6 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       }
 
       &.is-world-map {
-        grid-column: 2;
-        justify-self: start;
-
         > b {
           grid-column: 1;
         }
@@ -882,9 +992,8 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
 
     .dossier-roster.dossier-roster {
-      grid-row: 2;
-      grid-column: 1 / -1;
-      justify-self: center;
+      order: 2;
+      flex: none;
       margin: 0;
       background: none;
 
@@ -934,8 +1043,9 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       /* A list of two: two faces side by side, this file's the larger. */
       &:not(:has(> li:nth-child(3))) {
         --face: 104px;
+        --wide: min(156px, (100vw - 56px) / 2);
         display: grid;
-        grid-template-columns: 156px 156px;
+        grid-template-columns: var(--wide) var(--wide);
         align-items: center;
         gap: 24px;
         width: auto;
@@ -948,7 +1058,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         }
 
         > li.is-current {
-          --face: 156px;
+          --face: var(--wide);
         }
 
         > li > :is(a, span) {
@@ -1025,10 +1135,13 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
       > b {
         grid-area: 2 / 1;
+        overflow: visible;
         padding: 0;
         font-size: clamp(28px, 11.4vw - 5.2px, 40px);
         line-height: 1.2;
         letter-spacing: 0;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
       }
 
       > span:last-child {
@@ -1107,7 +1220,13 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
   @supports (grid-template-rows: subgrid) {
     @media (min-width: 1100px) and (min-height: 540px),
       (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
-      > .manager-pagination {
+      /* ダンテ has no list and nobody after him: his form stands in the middle
+         of the window, the two links under it. */
+      > .manager-pagination:not(:has(.dossier-roster)) {
+        --pl-door: min(100vw, (100svh - var(--sd-head)) * var(--pl-a), var(--pl-cap));
+      }
+
+      > .manager-pagination:has(.dossier-roster) {
         --index-column: 2;
         --index-ground: none;
         --pl-view: calc(100svh - var(--sd-head));
@@ -1178,5 +1297,57 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         }
       }
     }
+  }
+
+  /* ================================================== 7. forced colours */
+
+  /* The older sheets' resets, at this sheet's weight. */
+  @media (forced-colors: active) {
+    &:has(> .dossier-orbit[data-part="dossier-profile"]) {
+      #dossier-profile .manager-display-name {
+        color: CanvasText;
+      }
+
+      > .dossier-reader .dossier-reader-links > a[aria-current] {
+        background: Highlight;
+        color: HighlightText;
+      }
+    }
+  }
+}
+
+/* A cloth of ink with a window in it, as large as nothing, then as the stage. */
+@keyframes pl-light {
+  from {
+    opacity: 1;
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      50% 50%,
+      50% 50%,
+      50% 50%,
+      50% 50%,
+      50% 50%
+    );
+  }
+  to {
+    opacity: 1;
+    clip-path: polygon(
+      evenodd,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0,
+      0 0,
+      100% 0,
+      100% 100%,
+      0 100%,
+      0 0
+    );
   }
 }
