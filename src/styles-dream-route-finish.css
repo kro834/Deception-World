@@ -739,3 +739,14 @@ html[data-family="dream"] main#top.dream-page.dream-image-cinema #cases {
     }
   }
 }
+
+/* A reader who reloads in the middle came back near the top in Safari: it
+   follows its scroll anchor while the chapters above are still taking their
+   heights, and gives up. Without anchors there it keeps the place. (Only
+   Safari knows the property asked for here; Chrome keeps its anchors.) */
+@supports (hanging-punctuation: first) {
+  .dream-page.dream-page .dream-annex,
+  .dream-page.dream-page .dream-annex * {
+    overflow-anchor: none;
+  }
+}
