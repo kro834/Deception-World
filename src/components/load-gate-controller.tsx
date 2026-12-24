@@ -3915,8 +3915,14 @@ export function EntryObservers({
       },
       { rootMargin: "200px" },
     );
-    observer.observe(link);
+    // A door that already stands in the first window waits for the page's first
+    // move (/library's wall, 2026-12-24): the first load stays as light as it was.
+    // Hover, focus and touch warm at once (prepareEntry).
+    const watch = () => observer.observe(link);
+    if (panel || window.scrollY > 0) watch();
+    else window.addEventListener("scroll", watch, { once: true, passive: true });
     return () => {
+      window.removeEventListener("scroll", watch);
       observer.disconnect();
       panelWatch?.disconnect();
       cancel?.();

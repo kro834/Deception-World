@@ -130,6 +130,24 @@ test("opening the side menu warms the Rexonance call, and nothing does before", 
   assert.match(doorway, /stopWatch\(\);\s*stopPage\?\.\(\);\s*stopSuit\?\.\(\);/);
 });
 
+// 2026-12-24: /library's new wall puts the FAR FROM card in the first window. Its
+// call (about 98 KB of script) stays out of the first load: the page's first move
+// starts the watch, and a press, a hover or the focus warms it at once.
+test("a FAR FROM door in the first window waits for the page's first move", () => {
+  const gate = readFileSync(new URL("../src/components/load-gate-controller.tsx", import.meta.url), "utf8");
+  const doorway = gate.slice(
+    gate.indexOf("// FAR FROM's entry, speculatively"),
+    gate.indexOf("export function prepareEntry("),
+  );
+  assert.match(
+    doorway,
+    /const watch = \(\) => observer\.observe\(link\);\s*if \(panel \|\| window\.scrollY > 0\) watch\(\);\s*else window\.addEventListener\("scroll", watch, \{ once: true, passive: true \}\);/,
+  );
+  assert.equal(doorway.match(/observer\.observe\(link\)/g)?.length, 1);
+  assert.match(doorway, /window\.removeEventListener\("scroll", watch\);\s*observer\.disconnect\(\);/);
+  assert.match(gate, /if \(to === "\/far-from-saga"\) prefetchFarFromEntry\(\);/);
+});
+
 test("approaching the World doorway can warm the suit at low priority", async (t) => {
   const f = await suitSchedule(t, "/world");
   assert.equal(f.images.length, 0);
