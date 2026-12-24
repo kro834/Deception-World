@@ -95,6 +95,16 @@ html:not([data-family="dream"]) body::before {
   opacity: 0.5;
 }
 
+/* Pages whose words stand on the open ground (2026-12-24): there the fixed trails
+   crossed every paragraph and table. They belong to the first screen and leave
+   with it. */
+html:not([data-family="dream"])
+  body:has(:is(.mus-page, .ics-page, .wm-page, .search-page))::before {
+  position: absolute;
+  bottom: auto;
+  height: 100svh;
+}
+
 /* Print, forced colours and the economy tiers stay plain. */
 @media print, (forced-colors: active) {
   html body::before {
