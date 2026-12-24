@@ -33,7 +33,7 @@ async function visibleTarget(locator) {
   return value;
 }
 
-async function checkTourCover({ width, dpr, expected, fail = false }) {
+async function checkTourCover({ width, dpr, expected, fail = false, dense = false }) {
   const page = await browser.newPage({
     viewport: { width, height: width < 700 ? 844 : 900 },
     deviceScaleFactor: dpr,
@@ -94,7 +94,9 @@ async function checkTourCover({ width, dpr, expected, fail = false }) {
         display: image.getBoundingClientRect().width * devicePixelRatio,
       }));
       assert.equal(selected.source, desired);
-      if (!fail) assert.ok(selected.display <= expected, JSON.stringify(selected));
+      // A 3x phone is deliberately served the 900px file for its whole width.
+      if (dense) assert.ok(expected >= selected.display * 0.75, JSON.stringify(selected));
+      else if (!fail) assert.ok(selected.display <= expected, JSON.stringify(selected));
     }
     assert.ok(requests.includes(desired));
     // The two frames may each ask for the failed file; the fallback loads once.
@@ -157,14 +159,15 @@ try {
   await checkSavedCover();
   for (const config of [
     { width: 320, dpr: 2, expected: 704 },
-    { width: 390, dpr: 3, expected: 900 },
+    { width: 390, dpr: 3, expected: 900, dense: true },
     { width: 430, dpr: 2, expected: 900 },
     { width: 768, dpr: 1, expected: 900 },
     { width: 1440, dpr: 1, expected: 1536 },
     { width: 390, dpr: 2, expected: 900, fail: true },
     { width: 430, dpr: 2, expected: 900, fail: true },
-    // A chosen file that is not the fallback itself.
+    // The two chosen files that are not the fallback itself.
     { width: 320, dpr: 2, expected: 704, fail: true },
+    { width: 1440, dpr: 1, expected: 1536, fail: true },
     { width: 390, dpr: 3, expected: 900, fail: true },
   ])
     await checkTourCover(config);
