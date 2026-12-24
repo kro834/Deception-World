@@ -1,3 +1,6 @@
+    name: "CIPHER",
+    ja: "サイファー",
+    person: "リュシアン・ヴァレール",
     enPerson: "LUCIEN VALÈRE",
     epithet: "SCARS特務情報官",
     tone: "#f05bcf",
@@ -456,7 +459,3 @@ export function RiderPage({ id }: { id: string }) {
                 end card (decorative: the name is the heading). */}
             <span className="dossier-file-numeral" aria-hidden="true">
               {rider.no}
-            </span>
-            <h1 id="main" tabIndex={-1} data-skip-native-target="">
-              <span
-                className="manager-display-name"

@@ -184,7 +184,17 @@ test("what a page writes on its field: a picture's grounds, its measures and its
     "--pl-ls": flat,
     "--pl-rs": flat,
     "--pl-tm": "#f1f1f1",
+    "--pl-ink": "#0b1220",
   });
+  // A sleeve that leaves the picture on the right is not its wall.
+  for (const file of ["/character-terra.jpeg", "/character-james-20260829.jpeg"]) {
+    const style = plateStyle(file);
+    assert.notEqual(plate(file).edges.r, plate(file).edges.l);
+    assert.deepEqual([style["--pl-r"], style["--pl-r4"]], [plate(file).edges.l, plate(file).sides.l[3]]);
+  }
+  // Where a ground changes from top to foot the numeral's ink follows the light at the upper left.
+  const ink = (file) => plateStyle(file)["--pl-ink"];
+  assert.deepEqual(["/character-luna.jpeg", "/civilian-argenome.jpeg"].map(ink), ["#0b1220", "#f3f8ff"]);
   assert.deepEqual(yuma.sides, { l: Array(4).fill("#f2f2f2"), r: Array(4).fill("#f2f2f2") });
 
   // A painted ground: the four samples, evenly down the picture; above it, the mean of its top edge and of

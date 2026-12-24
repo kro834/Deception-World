@@ -893,7 +893,7 @@ function ManagerDossier({ profile }: { profile: Profile }) {
           </div>
           <dl className="manager-facts">
             {profile.facts.map((f) => (
-              <div key={f.dt}>
+              <div key={f.dt} data-wide={f.dd.length > 20 || undefined}>
                 <dt>{f.dt}</dt>
                 <dd>
                   <NameText value={f.dd} seams />

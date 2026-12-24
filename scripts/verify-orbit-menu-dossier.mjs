@@ -650,6 +650,34 @@ try {
     await context.close();
   }
 
+  // ---- A finger on the ring of a tablet's wide stage ----
+  // 2026-12-24: the pressed button ran 30px towards the centre, from under the
+  // finger, and the release opened nothing.
+  {
+    const context = await browser.newContext({
+      viewport: { width: 1180, height: 820 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    const finger = await context.newCDPSession(page);
+    await page.goto(`${base}/riders/saga`, { waitUntil: "networkidle" });
+    await settle(page, 1500);
+    for (const name of ["dossier-index", "identity-records", "form-records", "dossier-profile"]) {
+      await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+      await settle(page);
+      const box = await page.locator(`#dossier-orbit-tab-${name}`).boundingBox();
+      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+      await settle(page, 200);
+      await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await settle(page, 600);
+      const open = await part(page);
+      check(`1180 /riders/saga: a finger on the ring opens ${name}`, open === name, open);
+    }
+    await context.close();
+  }
+
   // ---- S-Quasar's chapters in the menu (2026-12-04: 形態段階 joined the list) ----
   for (const [width, height, touch] of [
     [1440, 900, false],

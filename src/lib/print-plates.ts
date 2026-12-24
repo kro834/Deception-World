@@ -1,4 +1,5 @@
-import { blendVariables, platesOf } from "./plate.ts";
+import type { CSSProperties } from "react";
+import { blendVariables, inkOn, platesOf } from "./plate.ts";
 
 export {
   contrast,
@@ -62,5 +63,20 @@ manager-zeus.jpeg 1424x1105 e0dddb eeecebyyyyyywwwuut 8a8380 eae8e7yyyyyyxxwutt
 /** A person's or rider's picture by any of its file names. */
 export const plate = platesOf(PRINT_PLATE_ROWS);
 
-/** Its grounds and measures as `--pl-*` variables, for `style`. */
-export const plateStyle = (src: string) => blendVariables(plate(src));
+/** テラ's and ジェームズ's sleeves leave their pictures on the right: the light
+ * there is the wall's behind them, as on the left, or it would be a band of
+ * cloth. */
+const SLEEVE_RIGHT = /character-(?:terra|james)/;
+
+/** Its grounds and measures as `--pl-*` variables, for `style`, and the ink for
+ * a numeral at the picture's upper left (`--pl-ink`). */
+export function plateStyle(src: string) {
+  const { edges, sides, ...rest } = plate(src);
+  const wall = SLEEVE_RIGHT.test(src);
+  const found = {
+    ...rest,
+    edges: wall ? { ...edges, r: edges.l } : edges,
+    sides: wall ? { ...sides, r: sides.l } : sides,
+  };
+  return { ...blendVariables(found), "--pl-ink": inkOn(sides.l[0]) } as CSSProperties;
+}

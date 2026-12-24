@@ -1,3 +1,4 @@
+    ],
     forms: [
       {
         img: "/rider-profile-realm.jpeg",
@@ -371,7 +372,7 @@
       name: "無神 千桐",
       enName: "CHIGIRI NAIKAMI",
       image: "/civilian-naikami-chigiri.jpeg",
-      pos: "50% 16%",
+      pos: "50% 0%",
       kicker: "警部 / 華火の相棒",
       tag: "#敏腕コンビ",
       call: "レディック！！！ LETS GO！！！！！！！",
@@ -458,5 +459,3 @@
               body: "炎爪の炎をさらに熱くし、勢いを数倍へ引き上げる。脚部の噴出口からガスとして放ち、移動速度を高めることもできる。",
             },
           ],
-          arsenal: [
-            {

@@ -833,7 +833,7 @@ export const RIDER_DOSSIERS: RiderDossier[] = [
       name: "無神 千桐",
       enName: "CHIGIRI NAIKAMI",
       image: "/civilian-naikami-chigiri.jpeg",
-      pos: "50% 16%",
+      pos: "50% 0%",
       kicker: "警部 / 華火の相棒",
       tag: "#敏腕コンビ",
       call: "レディック！！！ LETS GO！！！！！！！",
@@ -1861,7 +1861,7 @@ export function RiderPage({ id }: { id: string }) {
           </div>
           <dl className="manager-facts">
             {rider.facts.map((f) => (
-              <div key={f.dt}>
+              <div key={f.dt} data-wide={f.dd.length > 20 || undefined}>
                 <dt>{f.dt}</dt>
                 <dd>
                   <NameText value={f.dd} seams />
@@ -2208,12 +2208,7 @@ export function RiderPage({ id }: { id: string }) {
           </div>
         </section>
       ) : null}
-      {/* ヴァンダール's record is レックス・ロワ's: the door stands in that file. */}
-      <FileEnd
-        door={
-          rider.id !== "vandal" && pickupForms[0]?.img ? { src: pickupForms[0].img } : undefined
-        }
-      >
+      <FileEnd door={pickupForms[0]?.img ? { src: pickupForms[0].img } : undefined}>
         <DossierNav items={RIDER_NAV} currentHref={`/riders/${rider.id}`} />
       </FileEnd>
       <PagePeak />
