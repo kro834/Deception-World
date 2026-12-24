@@ -816,9 +816,11 @@ html body .wm-page .wm-node[data-press][data-press] {
   background: 50% 0 / cover no-repeat;
 }
 
+/* The 8px at its sides are for the ring, which stands inside. */
 .wm-page .wm-index-return {
   min-height: 44px;
-  padding: 0;
+  margin-inline-start: -8px;
+  padding: 0 8px;
   border: 0;
   background: none;
   color: var(--pk-muted);
@@ -2030,7 +2032,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 
   .wm-workspace[data-view="map"] > .wm-detail > .wm-plate[data-wide] {
-    width: 50vw;
+    width: min(50vw, 480px * var(--wm-wide));
     height: auto;
   }
 
@@ -2154,9 +2156,10 @@ html body .wm-page .wm-node[data-press][data-press] {
     margin-inline-start: var(--wm-gutter);
   }
 
-  .wm-index-return {
+  .wm-page .wm-index-return {
     order: -1;
     justify-self: start;
+    margin-inline-start: calc(var(--wm-gutter) - 8px);
   }
 
   .wm-page .wm-plate {
