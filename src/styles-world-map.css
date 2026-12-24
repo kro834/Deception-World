@@ -1327,10 +1327,34 @@ html body .wm-page .wm-node[data-press][data-press] {
 }
 
 /* The cast: a face each, its name under it. */
+.wm-index-work[data-run="faces"] {
+  container: wm-faces / inline-size;
+}
+
 .wm-index-work[data-run="faces"] > .wm-index-grid {
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: 18px 12px;
   padding: 8px 0 16px;
+}
+
+/* Of the 21 faces one would stand alone under two, four, five or ten columns:
+   where those would come, the columns are counted. */
+@container wm-faces (width < 608px) {
+  .wm-index-work[data-run="faces"] > .wm-index-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container wm-faces (608px <= width < 732px) {
+  .wm-index-work[data-run="faces"] > .wm-index-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@container wm-faces (1228px <= width < 1352px) {
+  .wm-index-work[data-run="faces"] > .wm-index-grid {
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+  }
 }
 
 .wm-page .wm-index-work[data-run="faces"] > .wm-index-grid > button {
@@ -1344,8 +1368,9 @@ html body .wm-page .wm-node[data-press][data-press] {
 }
 
 .wm-page .wm-index-work[data-run="faces"] > .wm-index-grid > button > .wm-index-sigil {
-  width: 96px;
-  height: 96px;
+  width: min(96px, 100%);
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .wm-index-work[data-run="faces"] > .wm-index-grid > button > span {
