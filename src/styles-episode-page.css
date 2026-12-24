@@ -61,6 +61,17 @@ html body main.manager-page.episode-page {
   outline-offset: 3px;
 }
 
+/* A section a jump puts the focus on says so at its heading: its own edges are
+   the window's. */
+.episode-page .ep-section:not(.discussion-page):focus-visible {
+  outline: 0;
+}
+
+.episode-page .ep-section:not(.discussion-page):focus-visible > h2 {
+  text-decoration: underline 2px #fff0b5;
+  text-underline-offset: 0.35em;
+}
+
 /* ---------- The key visual's size ---------- */
 /* One rule for the page's own first screen and for the next episode's scene:
    a picture is as large there as on its own page, against the right edge.
@@ -962,6 +973,13 @@ html body .episode-page .ep-cast li > .turn-edge {
   }
 }
 
+/* Without scripts nothing switches: the stage takes its one still's height. */
+@media (max-width: 899px) and (scripting: none) {
+  .episode-page .ep-gallery .ep-glimpse-stage {
+    --ep-view: min(100vw / var(--ep-ratio), 69svh);
+  }
+}
+
 @keyframes ep-wait {
   from {
     visibility: hidden;
@@ -1726,12 +1744,22 @@ html body .episode-page .ep-cast li > .turn-edge {
   }
 }
 
+/* Paper: black words, no grounds, no light. */
 @media print {
-  .episode-page .pk-blend {
-    --pk-blend: none;
+  .episode-page.episode-page,
+  .episode-page.episode-page :is(.ep-hero, .ep-next, .ep-footer, .ep-glimpse-stage) {
+    --pk-text: #000 !important;
+    --pk-muted: #333 !important;
+    --pk-hair: #999 !important;
+    background: #fff !important;
   }
 
-  .episode-page .ep-gallery[data-flush] .ep-glimpse-stage.pk-blend {
-    background: none;
+  .episode-page.episode-page :is(.ep-prose, .ep-next-teaser, .ep-index) :is(a, a *) {
+    color: #000 !important;
+    text-shadow: none !important;
+  }
+
+  .episode-page .ep-glimpse-step {
+    display: none;
   }
 }
