@@ -120,6 +120,11 @@ body:has(.dw-account) {
   min-height: calc(var(--dw-acc-choices, 0) * 62px - 12px);
 }
 
+/* The form: two fields of 78px, the button (56) and the way to register (44). */
+.dw-account-checking[data-login-mode="local"] {
+  min-height: 291px;
+}
+
 .dw-account-actions button,
 .dw-account-action-link {
   display: flex;
