@@ -4479,7 +4479,7 @@ html[data-family="library"] body
   }
 
   .search-page:not(#w#w#w#w#w#w) .search-section-nav {
-    gap: 0 14px !important;
+    gap: 0 12px !important;
     padding-left: 0 !important;
   }
 
@@ -4599,6 +4599,11 @@ html[data-family="library"] body
 
   .search-page:not(#w#w#w#w#w#w) .search-form > label {
     padding-top: 0 !important;
+  }
+
+  /* All seven beside the heading, clear of the notch. */
+  .search-page:not(#w#w#w#w#w#w) .search-section-nav a {
+    font-size: 13px !important;
   }
 }
 
