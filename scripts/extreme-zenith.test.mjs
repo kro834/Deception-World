@@ -326,3 +326,12 @@ test("round 2: forced-colour figures and plates, the phone eyebrow, the door rin
   ])
     assert.ok(ring.includes(point), point);
 });
+
+test("the figure stands whole at rest, and a change of form still drives the seam across it", () => {
+  const css = read("src/styles-extreme-zenith.css").replace(/\s+/g, " ");
+  assert.match(css, /> figure > :is\(\.exo-frame, \.exf-rival\) \{ display: none; \}/);
+  assert.match(
+    css,
+    /> figure\[data-exi-impact="true"\] > \.exf-rival \{ --exf-sliver: -0\.24; display: block; \}/,
+  );
+});
