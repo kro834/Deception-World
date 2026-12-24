@@ -194,6 +194,38 @@ function authPopupPlugin(): Plugin {
 // opens a second dev-server port, which breaks the single-port preview.
 // The dev server starts once `src/router.tsx` and `src/routes/` exist — see
 // AGENTS.md § "First scaffold".
+/** Dated pictures of the saga pages that never change under their name. */
+const SAGA_DATED_PICTURES = [
+  "/extreme-suitup-20261111/**",
+  "/far-from-exhibit-20261119/**",
+  "/far-from-fire-20261118/**",
+  "/illusionculum-nanites-20261027/**",
+  "/nanite-forge-20261118/**",
+  "/rexonance-flame-natural-20261019/**",
+  "/rexonance-nanites-20261023/**",
+  "/rexonance-suit-base-20261023/**",
+  "/rexonance-zenith-20261023/**",
+  "/rexonance-prism-arrival-20261221.png",
+  "/rexonance-prism-driver-20261221.webp",
+  "/rexonance-prism-figure-20261221.webp",
+  "/rexonance-prism-max-standing-20261222.webp",
+  "/rexonance-prism-ultra-standing-20261222.webp",
+  "/rider-rexonance-saga-pickup-20261221-delivery-640.webp",
+  "/rider-rexonance-saga-pickup-20261221-delivery-960.webp",
+  "/rider-rexonance-saga-pickup-20261221-delivery-1086.webp",
+  "/rider-rexonance-max-20261221-delivery-640.webp",
+  "/rider-rexonance-max-20261221-delivery-960.webp",
+  "/rider-rexonance-max-20261221-delivery-1086.webp",
+  "/rider-rexonance-ultra-20261221-delivery-640.webp",
+  "/rider-rexonance-ultra-20261221-delivery-960.webp",
+  "/rider-rexonance-ultra-20261221-delivery-1086.webp",
+  "/saga-extreme-middle-20261006.webp",
+  "/saga-extreme-middle-20261006-640.webp",
+  "/saga-extreme-ultra-20261006-delivery.webp",
+  "/far-from-p16-core-20261023.webp",
+  "/far-from-p16-core-20261023-720.webp",
+];
+
 export default defineConfig(({ command }) => ({
   server: {
     host: "0.0.0.0",
@@ -307,6 +339,15 @@ export default defineConfig(({ command }) => ({
               "/ring-glass-20261123/**": {
                 headers: { "cache-control": "public, max-age=31536000, immutable" },
               },
+              // The saga pages' other dated pictures: without a rule the host
+              // answers "max-age=0, must-revalidate", so a phone asked again
+              // for each of them on every visit. New art takes a new name.
+              ...Object.fromEntries(
+                SAGA_DATED_PICTURES.map((path) => [
+                  path,
+                  { headers: { "cache-control": "public, max-age=31536000, immutable" } },
+                ]),
+              ),
               // Tier 2: Long-lived static media directories with SWR.
               // "/gallery/**" also matches the /gallery page itself, which must
               // be fetched fresh after a release (and is never shared-cached).
@@ -335,6 +376,13 @@ export default defineConfig(({ command }) => ({
                 headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
               },
               "/saga-cinema-assets/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              // Dated, but each was once corrected under its own name.
+              "/rexonance-skin-20261111/**": {
+                headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
+              },
+              "/far-from-nanites-20261022/**": {
                 headers: { "cache-control": "public, max-age=604800, stale-while-revalidate=2592000" },
               },
               "/rain-city-materials/**": {
