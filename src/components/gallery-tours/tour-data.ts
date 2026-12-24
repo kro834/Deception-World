@@ -258,7 +258,9 @@ export function tourFrameSources(work: GalleryArtwork, openingId: string | undef
   // The first visit's picture stands 918px wide and more: its whole file.
   if (first) choices.push(`${work.full} ${work.width}w`);
   return {
-    sizes: shared ? opening : `(max-width: 760px) 100vw, min(60vw, ${byHeight})`,
+    sizes: shared
+      ? opening
+      : `(max-width: 760px) 100vw, (max-width: 1099px) and (orientation: portrait) 100vw, min(60vw, ${byHeight})`,
     srcSet: choices.join(", "),
   };
 }

@@ -1786,3 +1786,71 @@ html[data-world-effects="economy"]
     outline: 2px solid Highlight;
   }
 }
+
+/* ================================================================
+   The tour itself on the entrance's ground (2026-12-24, owner: 全体のデザイン
+   を大きく改善): the picture without a frame, the words without a plate, a
+   hairline between them. Controls, order and behaviour are untouched.
+   ================================================================ */
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre { --tour-line: rgb(243 248 255 / 16%); }
+/* As at the entrance, the English line is spoken but not shown. */
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-theatre-kicker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-theatre-heading { padding-bottom: 0; border: 0; box-shadow: none; }
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-theatre-heading::after,
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-stage::before,
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-stage-aperture,
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-stop-caption::before { display: none; }
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre :is(h1, h2) {
+  background: none;
+  color: #f3f8ff;
+  -webkit-text-fill-color: currentColor;
+}
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-stage {
+  padding: 0;
+  border: 0;
+  border-radius: 0 !important;
+  background: none;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre :is(.gallery-tour-reading-column, .gallery-tour-stop-caption, .gallery-tour-playback, .gallery-tour-ending) {
+  padding: 0;
+  border: 0;
+  border-radius: 0 !important;
+  background: none;
+  box-shadow: none;
+}
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre :is(.gallery-tour-playback, .gallery-tour-ending) {
+  padding-top: 18px;
+  border-top: 1px solid var(--tour-line);
+}
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-stop-note { padding: 0; border: 0; color: #f3f8ff; font-size: 16px; line-height: 1.95; }
+
+/* One column: the picture takes the window's whole width, past the page's margin. */
+@media (max-width: 560px), (max-width: 900px) and (min-height: 501px) {
+  .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre { --tour-edge: clamp(20px, 4vw, 56px); }
+  .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-stage {
+    margin-inline: calc(-1 * max(var(--tour-edge), env(safe-area-inset-left, 0px))) calc(-1 * max(var(--tour-edge), env(safe-area-inset-right, 0px)));
+    outline-offset: -3px;
+  }
+}
+@media (max-width: 640px) { .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre { --tour-edge: 14px; } }
+@media (max-width: 360px) { .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre { --tour-edge: 10px; } }
+/* On a phone the way back stands beside the title, which gives its row to the picture. */
+@media (max-width: 560px) {
+  .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-theatre-heading {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-bottom: 10px;
+  }
+  .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre h1 { font-size: 25px; }
+  .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-artwork { height: clamp(230px, min(134vw, 64svh), 640px); }
+}

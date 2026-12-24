@@ -1666,8 +1666,6 @@ html:not([data-world-effects="economy"])
   --tour-r: calc((var(--tour-dial) - var(--tour-item)) / 2);
   margin: 0;
   padding: clamp(28px, 4vw, 48px) var(--tour-gutter) clamp(44px, 6vw, 72px);
-  /* The ground the discs and names carry with them. */
-  background: #05080f;
 }
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring > .gallery-tour-catalogue-heading > div {
   max-width: calc(var(--tour-r) * 2 - var(--tour-item) - 30px);
@@ -1734,6 +1732,8 @@ html:not([data-world-effects="economy"])
   background: var(--tour-ground);
   box-shadow: none;
 }
+/* Three edges are bright middle tones: sunk, so that the picture stays the lightest thing. */
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course:is(:nth-child(1), :nth-child(3), :nth-child(4)) { background: color-mix(in srgb, var(--tour-ground) 42%, #05080f); }
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) :is(.gallery-tour-course-visual, .gallery-tour-course-mat) {
   display: block;
   min-height: 0;
@@ -1787,6 +1787,7 @@ html:not([data-world-effects="economy"])
   color: var(--tour-ink);
   font-size: 16px;
   line-height: 1.95;
+  text-wrap: balance;
 }
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course-previews {
   margin-top: 20px;
@@ -1845,6 +1846,8 @@ html:not([data-world-effects="economy"])
   box-shadow: none;
 }
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition .quote-scene h3 button { padding-inline: 0; }
+/* The row clips what lies outside it, the ring too; the lock-on's last frame would hold it out there. */
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition .quote-scene h3 button:focus-visible { outline-offset: -3px; box-shadow: none; animation: none; }
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition .quote-words { padding: 0; border: 0; }
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-plaque-index { background: none; box-shadow: none; }
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .quote-exhibition .quote-fold { background: none; box-shadow: none; color: #f3f8ff; }
@@ -1870,8 +1873,9 @@ html:not([data-world-effects="economy"])
   .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-ring-node { background-image: var(--tour-cover-large); }
 }
 
-/* A picture and its words stand side by side, sides alternating. */
-@media (min-width: 761px) {
+/* A picture and its words stand side by side, sides alternating; an upright
+   tablet keeps the picture's whole width with the words under it. */
+@media (min-width: 1100px), (min-width: 761px) and (orientation: landscape) {
   .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course { grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); }
   .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course:nth-child(even) { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
   .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-course:nth-child(even) > .gallery-tour-course-visual { order: 1; }
