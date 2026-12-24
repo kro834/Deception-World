@@ -89,7 +89,7 @@ const SMALLER: Record<string, string> = {
   "/archive-media/thumbs/saga-rexonance-ultra-20261221.webp": tile("rexonance-ultra"),
   "/archive-media/thumbs/saga-extreme-ultra.webp": tile("extreme-ultra"),
   "/archive-media/thumbs/realm-royal.webp": tile("realm-royal"),
-  "/poster-card-03-delivery.webp": `${tile("world")}, /poster-card-03-delivery.webp 1086w`,
+  "/poster-card-03-delivery.webp": `${tile("world")}, /record-art/tile-world-720.webp 720w, /poster-card-03-delivery.webp 1086w`,
   "/dream-chapter-poster-thumb-01.jpeg": tile("dream"),
   "/gallery/g01-480.webp": tile("gallery"),
   "/far-from-saga-20261022/middle-640.webp": `${tile("far-from")}, /far-from-saga-20261022/middle-tile-400.webp 400w`,
@@ -109,9 +109,32 @@ const SMALLER: Record<string, string> = {
   "/character-yoake-mamori-delivery-360.webp": "/character-yoake-mamori-delivery-240.webp 240w",
 };
 
+/** The Dream Chapter's people own one full file each (up to 1254 x 1254, 6 MB
+ * decoded) for a phone's 112px row and 169px frame. `row`: the step for a row;
+ * `card`: the step for a frame, where the full file is wider than it needs. */
+const people = (name: string, width: number, card?: number) => ({
+  row: `/record-art/tile-${name}-480.webp 480w`,
+  card: card ? `/record-art/tile-${name}-${card}.webp ${card}w` : "",
+  full: `/dream-chapter-${name}-delivery.webp ${width}w`,
+});
+const PEOPLE: Record<string, ReturnType<typeof people>> = {
+  "/dream-chapter-ciel.jpeg": people("ciel", 1022, 720),
+  "/dream-chapter-keiya.jpeg": people("keiya", 736),
+  "/dream-chapter-kaisaku.jpeg": people("kaisaku", 638),
+  "/dream-chapter-lord-knight.jpeg": people("lord-knight", 1024, 720),
+  "/dream-chapter-lord-chaos.jpeg": people("lord-chaos", 960, 720),
+  "/dream-chapter-dread.jpeg": people("dread", 1024, 720),
+  "/dream-chapter-lupin.jpeg": people("lupin", 1254, 960),
+};
+
 /** A pane's candidates, the smaller file first. It also stands for a 320px file
  * of its own picture: the Dream poster's weighs three times as much. */
-function paneImage({ src, srcSet }: Pane) {
+function paneImage({ src, srcSet }: Pane, shape: keyof typeof PLATE_SIZES) {
+  const person = PEOPLE[src];
+  if (person) {
+    const step = shape === "row" || shape === "peek" ? person.row : person.card;
+    return { src, srcSet: [step, person.full].filter(Boolean).join(", ") };
+  }
   const image = srcSet ? { src, srcSet } : recordImage(src);
   const smaller = SMALLER[src];
   const larger = ("srcSet" in image && image.srcSet) || "";
@@ -197,7 +220,7 @@ export function RecordArtFrame({
         {panes.map((pane, index) => (
           <img
             key={pane.src}
-            {...paneImage(pane)}
+            {...paneImage(pane, shape)}
             sizes={sizesOf(shape, (pane.fill ?? 1) / panes.length)}
             alt=""
             // A phone shows the first of two and never asks for the second.
