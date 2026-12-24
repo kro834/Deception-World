@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { STILL_RIDER_PRELOADS } from "@/lib/still-pictures";
 import { createWorldHead, WORLD_ADDON_STYLESHEET_LINK } from "@/lib/world-head";
 import downloadCssUrl from "@/styles-download.css?url";
 import commandSupportCssUrl from "@/styles-command-support.css?url";
@@ -8,8 +9,8 @@ const MAIN_ARCHIVE_URL = "https://github.com/kro834/Deception-World/archive/refs
 
 export const Route = createFileRoute("/download")({
   component: DownloadPage,
-  head: () =>
-    createWorldHead({
+  head: () => {
+    const head = createWorldHead({
       title: "ソースコードの取得｜Deception World",
       description:
         "Deception WorldのGitHub上の最新mainソースをZIPで取得できます。公開サイトの配信版とは異なる場合があります。",
@@ -21,7 +22,9 @@ export const Route = createFileRoute("/download")({
         // The ring system on this page (2026-11-23), after every older skin.
         { rel: "stylesheet", href: ringArchiveCssUrl },
       ],
-    }),
+    });
+    return { ...head, links: [...head.links, ...STILL_RIDER_PRELOADS] };
+  },
 });
 
 function DownloadPage() {

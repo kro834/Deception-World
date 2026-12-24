@@ -448,10 +448,20 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // The map's colour key (人物 / 組織 / 形態 …), which the button rested on
   // at the foot of the map on a sideways phone.
   ".wm-legend > span",
-  // 2026-12-24: the rebuilt driver page's lead, prose and ledger, line by line.
+  // 2026-12-24: the rebuilt driver page's lead, prose and ledgers, line by line.
   ".exd-hero-lede",
   ".exd-prose",
   ".exd-meta-ledger",
+  ".exd-prose-note",
+  ".exd-section-lead",
+  ".exd-core-desc",
+  ".exd-pullquote-text",
+  ".exd-update-text",
+  ".exd-ledger-item",
+  ".exd-plate-call",
+  ".exd-eval-suite",
+  ".exd-table-meta",
+  ".exd-page :is(th, td, dd)",
   // Its chart's large figures with their names, and the wordmark.
   ".exd-chart-val",
   ".exd-chart-label",

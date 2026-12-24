@@ -1,4 +1,5 @@
 import notFoundCss from "@/styles-not-found.css?url";
+import { STILL_RIDER_PRELOADS } from "@/lib/still-pictures";
 import { RecoveryTiles } from "@/components/library/recovery-tiles";
 
 /* The error page can land after the route's last scroll or toggle: the Zeus
@@ -24,12 +25,17 @@ export function NotFoundComponent() {
     >
       {/* Hoisted by React into <head>, and only where a 404 renders. */}
       <link rel="stylesheet" href={notFoundCss} precedence="default" />
+      {STILL_RIDER_PRELOADS.map((link) => (
+        <link key={link.href} {...link} />
+      ))}
       <i className="app-not-found-plate" aria-hidden="true" />
       <span className="app-not-found-sigil" aria-hidden="true">
         <i>DW</i>
       </span>
       <span aria-hidden="true">404 / LOST RECORD</span>
-      <p>DECEPTION WORLD</p>
+      <p>
+        <a href="/world">DECEPTION WORLD</a>
+      </p>
       <h1 id="not-found-heading">記録が見つかりません。</h1>
       <p id="not-found-description">
         指定された資料は存在しないか、まだ公開されていません。URLを確認するか、下の「全文検索」から検索してください。

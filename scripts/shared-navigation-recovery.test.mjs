@@ -532,6 +532,7 @@ function recoveryMarkup(recent) {
   });
   const { NotFoundComponent } = load("src/lib/error-component.tsx", (name) => {
     if (name === "@/components/library/recovery-tiles") return { RecoveryTiles };
+    if (name === "@/lib/still-pictures") return { STILL_RIDER_PRELOADS: [] };
     if (name === "lucide-react") return { TriangleAlert: () => null };
     if (name.endsWith("?url")) return { default: "sheet.css" };
     return nativeRequire(name);
@@ -546,8 +547,11 @@ for (const [name, recent, expected] of [
 ]) {
   test(`404 offers three native recovery destinations with ${name}`, () => {
     const html = recoveryMarkup(recent);
-    assert.equal((html.match(/<a\b/g) ?? []).length, 3);
-    assert.equal((html.match(/href="\/world"/g) ?? []).length, 1);
+    // The three doors, and the site's name in the header.
+    const doors = html.slice(html.indexOf("<nav"));
+    assert.equal((html.match(/<a\b/g) ?? []).length, 4);
+    assert.equal((doors.match(/<a\b/g) ?? []).length, 3);
+    assert.equal((doors.match(/href="\/world"/g) ?? []).length, 1);
     assert.equal((html.match(/href="\/search"/g) ?? []).length, 1);
     assert.ok(html.includes(`href="${expected}"`));
     assert.match(html, /<h1 id="not-found-heading">記録が見つかりません。<\/h1>/);
@@ -559,7 +563,9 @@ test("download explains source-code scope without changing archive or retry dest
   const { Route } = load("src/routes/download.tsx", (name) => {
     if (name === "@tanstack/react-router")
       return { createFileRoute: () => (options) => options, Link: NativeLink };
-    if (name === "@/lib/world-head") return { createWorldHead: (head) => head };
+    if (name === "@/lib/world-head")
+      return { createWorldHead: (head) => ({ ...head, links: head.stylesheetLinks }) };
+    if (name === "@/lib/still-pictures") return { STILL_RIDER_PRELOADS: [] };
     if (name.endsWith("?url")) return { default: "sheet.css" };
     return nativeRequire(name);
   });

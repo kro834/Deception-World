@@ -30,6 +30,10 @@ const optimizedAssets = [
   ["manager-reemu.webp", 420_000],
   ["manager-zeus-detail.webp", 190_000],
   ["manager-opus.webp", 130_000],
+  // The pages that open on one picture, on a phone (build-still-phone-pictures.mjs).
+  ["manager-opus-phone.webp", 50_000],
+  ["deception-world-poster-delivery-phone.webp", 120_000],
+  ["ex-saga-driver-20261204/state-03-rexonance-1280.webp", 100_000],
   ["manager-lejas.webp", 110_000],
   ["manager-lejas-portrait.webp", 110_000],
   // RISING THE WORLD's burning image: the supplied original (wide screens) and

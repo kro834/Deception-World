@@ -1,7 +1,7 @@
-import { Fragment, type CSSProperties, type KeyboardEvent, type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
+import { Fragment, type CSSProperties, type KeyboardEvent, type RefObject, type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
 import { GuardedLink } from "@/components/load-gate";
 import { PlateSheet } from "@/components/peak/plate-sheet";
-import { imageRetrySource, useImageRecovery } from "@/lib/image-recovery";
+import { imageRetrySource, useImageRecovery, watchImageRecovery } from "@/lib/image-recovery";
 import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import { useWorldMode } from "@/components/world/use-world-mode";
 import { UiVectorIcon } from "@/components/world/ui-vector-icon";
@@ -20,6 +20,11 @@ import {
   type ExSagaDriverStateId,
   type ExSagaEffortLevel,
 } from "./ex-saga-driver-data";
+import {
+  EX_SAGA_DRIVER_HERO_SIZES,
+  EX_SAGA_DRIVER_HERO_SRCSET,
+  EX_SAGA_DRIVER_PHONE,
+} from "./ex-saga-driver-meta";
 
 type StageViewMode = "inspect" | "compare";
 
@@ -153,6 +158,33 @@ function ExSagaAstraEmblem() {
   );
 }
 
+/* The third state's picture, on a phone in a lighter size. The box ends just
+   under the belt, only empty floor is cut. */
+function OpeningPlate({
+  imageRef,
+  src,
+}: {
+  imageRef: RefObject<HTMLImageElement | null>;
+  src: string;
+}) {
+  return (
+    <div className="exd-hero-plate" aria-hidden="true">
+      <img
+        ref={imageRef}
+        src={src}
+        srcSet={src === EX_SAGA_DRIVER_HERO_IMAGE ? EX_SAGA_DRIVER_HERO_SRCSET : undefined}
+        sizes={EX_SAGA_DRIVER_HERO_SIZES}
+        width={1672}
+        height={941}
+        alt=""
+        decoding="sync"
+        fetchPriority="high"
+        draggable={false}
+      />
+    </div>
+  );
+}
+
 export function ExSagaDriverPage() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -184,9 +216,14 @@ export function ExSagaDriverPage() {
   // The opening and the third state are one file, and the opening asks for it.
   // The stage's copy is lazy until the answer is known, then comes from
   // memory. After a failure it begins at the retry address, so one visit never
-  // asks twice for an address that has just failed.
-  const openingRef = useRef<SVGImageElement & { decode?(): Promise<void> }>(null);
+  // asks twice for an address that has just failed. On a phone the opening is
+  // a lighter file of its own: it recovers by itself, and the stage's copy
+  // comes when the reader is near.
+  const openingRef = useRef<HTMLImageElement>(null);
   useEffect(() => {
+    const box = openingRef.current?.parentElement;
+    if (box && window.matchMedia(EX_SAGA_DRIVER_PHONE).matches)
+      return watchImageRecovery(box, "img", window);
     let live = true;
     const settle = (failed: boolean) => {
       const plate = live
@@ -232,11 +269,12 @@ export function ExSagaDriverPage() {
   };
 
   // The opening shows the third state's file. If that file only came on its
-  // automatic retry, the opening takes the address that answered.
+  // automatic retry, an opening without its picture takes the address that
+  // answered.
   const onHeroPlateLoad = (event: SyntheticEvent<HTMLImageElement>) => {
     onPlateChange(event);
     const { src } = event.currentTarget;
-    if (src.includes("retry=")) setHeroImage(src);
+    if (src.includes("retry=") && !openingRef.current?.naturalWidth) setHeroImage(src);
   };
 
   const onStateTabKeyDown = (
@@ -380,15 +418,7 @@ export function ExSagaDriverPage() {
               <h1 className="exd-hero-title">
                 <HeadingPhrases phrases={EX_SAGA_DRIVER_RELEASE.title} />
               </h1>
-              {/* The same file as the third state, asked for once: an svg image
-                  shares the preload while the page is parsed. A background in
-                  the sheet asks again when the first request has failed. The
-                  box ends just under the belt, only empty floor is cut. */}
-              <div className="exd-hero-plate" aria-hidden="true">
-                <svg viewBox="0 0 1672 846" focusable="false">
-                  <image ref={openingRef} href={heroImage} width={1672} height={941} />
-                </svg>
-              </div>
+              <OpeningPlate imageRef={openingRef} src={heroImage} />
               <p className="exd-hero-subtitle">
                 <HeadingPhrases phrases={EX_SAGA_DRIVER_RELEASE.jpTitle} />
               </p>

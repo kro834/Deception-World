@@ -220,7 +220,7 @@ test("the 404 record plate: its own sheet, linked only where it renders", async 
   // The words, unchanged and in order.
   const words = [
     '<span aria-hidden="true">404 / LOST RECORD</span>',
-    "<p>DECEPTION WORLD</p>",
+    '<a href="/world">DECEPTION WORLD</a>',
     '<h1 id="not-found-heading">記録が見つかりません。</h1>',
     '<p id="not-found-description">',
     "<RecoveryTiles />",

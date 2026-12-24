@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ExSagaDriverPage } from "@/components/ex-saga-driver/ex-saga-driver";
-import { EX_SAGA_DRIVER_HERO_IMAGE } from "@/components/ex-saga-driver/ex-saga-driver-meta";
+import {
+  EX_SAGA_DRIVER_HERO_IMAGE,
+  EX_SAGA_DRIVER_HERO_SIZES,
+  EX_SAGA_DRIVER_HERO_SRCSET,
+} from "@/components/ex-saga-driver/ex-saga-driver-meta";
 import exSagaDriverCssUrl from "@/styles-ex-saga-driver.css?url";
 import ringArchiveCssUrl from "@/styles-ring-archive.css?url";
 import { WORLD_CORE_STYLESHEET_LINKS } from "@/lib/world-head";
@@ -25,7 +29,14 @@ export const Route = createFileRoute("/ex-saga-driver")({
       ...WORLD_CORE_STYLESHEET_LINKS,
       { rel: "stylesheet", href: exSagaDriverCssUrl },
       { rel: "stylesheet", href: ringArchiveCssUrl },
-      { rel: "preload", as: "image", href: EX_SAGA_DRIVER_HERO_IMAGE },
+      {
+        rel: "preload",
+        as: "image",
+        href: EX_SAGA_DRIVER_HERO_IMAGE,
+        imageSrcSet: EX_SAGA_DRIVER_HERO_SRCSET,
+        imageSizes: EX_SAGA_DRIVER_HERO_SIZES,
+        fetchPriority: "high",
+      },
     ],
   }),
 });

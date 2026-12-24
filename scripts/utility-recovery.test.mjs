@@ -35,6 +35,7 @@ const router = { Link: NativeLink, createFileRoute: () => (options) => options }
 test("download identifies the same ZIP retry and offers inspection without starting a download", () => {
   const { Route } = load("src/routes/download.tsx", {
     "@tanstack/react-router": router,
+    "@/lib/still-pictures": { STILL_RIDER_PRELOADS: [] },
     "@/lib/world-head": { createWorldHead: (value) => value },
   });
   const html = renderToStaticMarkup(Route.component());
@@ -73,6 +74,7 @@ test("404 continues the actual previous chapter and retains its fragment", () =>
   const RecoveryTiles = recovery([{ id: "world" }, { id: "removed" }, { id: "chapter" }]);
   const { NotFoundComponent } = load("src/lib/error-component.tsx", {
     "@/components/library/recovery-tiles": { RecoveryTiles },
+    "@/lib/still-pictures": { STILL_RIDER_PRELOADS: [] },
     "lucide-react": { TriangleAlert: () => null },
   });
   const html = renderToStaticMarkup(NotFoundComponent());
@@ -82,7 +84,9 @@ test("404 continues the actual previous chapter and retains its fragment", () =>
   assert.match(html, /href="\/dream-chapter#dream-case-2"/);
   assert.match(html, /aria-label="最近読んだ資料：CASE 2 ／ 記録"/);
   assert.match(html, /<small>最近読んだ資料<\/small>/);
-  assert.equal((html.match(/<a\b/g) ?? []).length, 3);
+  // The site's name in the header, then the three doors.
+  assert.match(html, /<p><a href="\/world">DECEPTION WORLD<\/a><\/p>/);
+  assert.equal((html.match(/<a\b/g) ?? []).length, 4);
 });
 
 test("404 keeps library and search usable when saved history has no remaining record", () => {

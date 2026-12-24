@@ -90,22 +90,49 @@
 }
 
 .app-not-found.app-not-found > p:first-of-type {
+  position: relative;
   grid-area: bar;
   place-self: center start;
-  margin: env(safe-area-inset-top, 0px) 0 0
-    calc(var(--nf-left) + var(--dw-header-mark, 44px) + 12px);
+  margin: env(safe-area-inset-top, 0px) 0 0 var(--nf-left);
   color: #f3f8ff;
   font: 700 var(--dw-name-size, 15px) / 1.2 var(--dw-name-face, "DW Relay", "Oxanium", sans-serif);
   letter-spacing: 0.015em;
   white-space: nowrap;
 }
 
-/* ---- The rider: 1024x1536, whole; on a phone from the horns to the belt ---- */
+/* The way home, as in every header: one target, ring and name (the older
+   sheet sets every link of this page as a pill). */
+.app-not-found.app-not-found > p:first-of-type > a {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  min-height: max(44px, var(--dw-header-mark, 44px));
+  margin: 0;
+  padding: 0 0 0 calc(var(--dw-header-mark, 44px) + 12px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  transform: none;
+}
+
+.app-not-found.app-not-found > p:first-of-type > a:focus-visible {
+  outline: 3px solid #f3f8ff;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* ---- The rider: 1024x1536, whole; on a phone from the horns to the belt, in
+   a file that ends there (src/lib/still-pictures.ts asks for it) ---- */
 
 .app-not-found.app-not-found > .app-not-found-plate {
   grid-area: rider;
   min-width: 0;
-  background: #05080f url("/deception-world-poster-delivery-720.webp") 50% 8% / cover no-repeat;
+  background: #05080f url("/deception-world-poster-delivery-phone.webp") 50% 17% / cover no-repeat;
 }
 
 /* ---- The words ---- */

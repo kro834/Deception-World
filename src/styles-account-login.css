@@ -43,9 +43,10 @@ body:has(.dw-account) {
   line-height: 1.7;
 }
 
-/* オパス: 1080x1435, never wider than 720px. On a phone, veil and cross. */
+/* オパス: 1080x1435, never wider than 720px. On a phone, veil and cross, from a
+   lighter file (src/lib/still-pictures.ts asks for it). */
 .dw-account-plate {
-  background: url("/manager-opus.webp") 50% 4% / 100% auto no-repeat;
+  background: url("/manager-opus-phone.webp") 50% 4% / 100% auto no-repeat;
 }
 
 .dw-account-card {
@@ -296,6 +297,7 @@ body:has(.dw-account) {
     align-self: end;
     width: 100%;
     aspect-ratio: 1080 / 1435;
+    background-image: url("/manager-opus.webp");
     background-position: 50% 100%;
     background-size: cover;
   }
