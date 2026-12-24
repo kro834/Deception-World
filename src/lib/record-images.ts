@@ -29,7 +29,7 @@ export const RECORD_ART_SIZES =
 export const RECORD_ART_SLOT_SIZES = {
   card: RECORD_ART_SIZES,
   row: "56px",
-  continue: "(max-width: 719px) 100vw, 55vw",
+  continue: "(max-width: 719px) 100vw, (max-width: 1099px) 55vw, 35vw",
   stop: "(max-width: 899px) 92vw, 30vw",
   peek: "(max-width: 559px) 48vw, (max-width: 899px) 40vw, 32vw",
   strip: "480px",

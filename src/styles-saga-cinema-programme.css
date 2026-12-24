@@ -1398,9 +1398,10 @@ html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2):not(#g2):not(
     grid-template-columns: 200fr 250fr 320fr 490fr;
     gap: 16px;
     align-items: end;
-    /* As wide as its box; on a low window the last, largest poster (490 of
-       1260, two by three) still stands whole in it. */
-    max-width: max(1308px, calc((100svh - 90px) * 1.72 + 48px));
+    /* It grows with a wide window as far as its last, largest poster allows:
+       one and a half source pixels for each of its own, whole under the
+       header with its name, clear of the round button. */
+    max-width: max(1308px, min(1512px, 100vw - 274px, (100svh - 220px) * 1.779));
     margin: 0;
   }
 

@@ -3562,7 +3562,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
   /* The heading stays beside the text while it is read. */
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #story > .rxs-section-heading {
     position: sticky;
-    top: 120px;
+    top: 117px;
     align-self: start;
   }
 
