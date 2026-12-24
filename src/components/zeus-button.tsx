@@ -550,7 +550,7 @@ const ZEUS_AVOID_ART_SELECTOR = ".rxs-hero-visual img";
 // faces in the world map's index. And the large pictures of the same day: an
 // episode's pictures, a record's cover on /library and /search, Meta Unitas.
 const ZEUS_AVOID_TILE_SELECTOR =
-  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .lab-engine, .exd-hero-plate, .app-not-found-plate, .dw-account-plate, .export-page-plate, .wm-index-work[data-run=faces] .wm-index-sigil, .ep-hero-art, .ep-beside, .ep-glimpse-stage, .library-card-picture, .search-result-card .dxl-art, .mus-hero-visual img";
+  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .exs-page #exs-stage-panel > figure, .lab-engine, .exd-hero-plate, .app-not-found-plate, .dw-account-plate, .export-page-plate, .wm-index-work[data-run=faces] .wm-index-sigil, .ep-hero-art, .ep-beside, .ep-glimpse-stage, .library-card-picture, .search-result-card .dxl-art, .mus-hero-visual img";
 const ZEUS_DISPLAY_TEXT_SELECTOR = "strong, b";
 const ZEUS_DISPLAY_TEXT_MIN_PX = 24;
 // At the end of the page nothing more scrolls out from under the button, so

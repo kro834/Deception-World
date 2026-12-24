@@ -1718,7 +1718,19 @@ html body .episode-page .ep-cast li > .turn-edge {
   }
 }
 
+@keyframes ep-glimpse-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* The preview's next still fades in; the gallery's stands at once. */
+  html:not([data-world-effects="economy"]) .episode-page .ep-next .ep-glimpse-stage > img {
+    animation: ep-glimpse-in 360ms ease backwards;
+  }
+
   /* The element names sit in :where() so these lists weigh less than the
      site's press timing (styles-press-feedback.css, a doubled [data-press]).
      With `summary`, `a` and `button` counted they tied with it and, linked
