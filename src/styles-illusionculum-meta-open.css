@@ -1385,10 +1385,18 @@
     margin-top: 26px;
   }
 
+  /* The three details, cut here from the key visuals themselves, which alone
+     have the pixels for them: a square on a phone and in a wide window, a band
+     across an upright tablet. The cut's width, height, left and top are places
+     in the 1280 x 1920 picture. */
   & .im-plate {
+    --im-cut: 1280;
+    --im-cut-h: var(--im-cut);
+    --im-cut-x: 0;
     position: relative;
     width: 100vw;
     max-width: none;
+    aspect-ratio: var(--im-cut) / var(--im-cut-h);
     margin: 0 0 20px calc(var(--im-side) * -1);
     padding: 0;
     overflow: hidden;
@@ -1402,13 +1410,12 @@
       content: none;
     }
 
-    & picture {
-      display: contents;
-    }
-
     & img {
+      position: absolute;
+      inset: calc(var(--im-cut-y) / var(--im-cut-h) * -100%) auto auto
+        calc(var(--im-cut-x) / var(--im-cut) * -100%);
       display: block;
-      width: 100%;
+      width: calc(1280 / var(--im-cut) * 100%);
       max-width: none;
       height: auto;
       margin: 0;
@@ -1418,6 +1425,22 @@
       filter: none;
       mask: none;
     }
+  }
+
+  & [data-art="helm"] .im-plate {
+    --im-cut: 940;
+    --im-cut-x: 170;
+    --im-cut-y: 10;
+  }
+
+  & [data-art="orb"] .im-plate {
+    --im-cut-y: 24;
+  }
+
+  & [data-art="legs"] .im-plate {
+    --im-cut: 940;
+    --im-cut-x: 170;
+    --im-cut-y: 980;
   }
 
   & .im-article[data-art] {
@@ -1746,32 +1769,19 @@
       overflow-x: clip;
     }
 
-    & .im-plate {
-      width: 480px;
-      margin-bottom: 0;
+    & [data-art] .im-plate {
+      --im-cut: 1280;
+      --im-cut-h: 853;
+      --im-cut-x: 0;
+      margin-bottom: 32px;
     }
 
-    & .im-article[data-art="orb"] .im-plate {
-      width: 440px;
+    & [data-art="orb"] .im-plate {
+      --im-cut-y: 40;
     }
 
-    & .im-article[data-art] {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 24px 40px;
-
-      & > .im-article-name {
-        align-self: end;
-        margin: 0;
-      }
-
-      & > :is(.im-lead, .im-diagram) {
-        grid-column: 1 / -1;
-      }
-
-      & > .im-diagram {
-        margin-top: 0;
-      }
+    & [data-art="legs"] .im-plate {
+      --im-cut-y: 1067;
     }
 
     & .im-specs > div[data-wide] {
@@ -2018,18 +2028,30 @@
       padding-top: 10px;
     }
 
-    & .im-plate {
-      width: min(480px, 46vw);
+    /* Whole in the window, and never past the picture's own size. */
+    & [data-art] .im-plate {
+      --im-cut: 940;
+      --im-cut-h: var(--im-cut);
+      --im-cut-x: 170;
+      width: min(45vw, var(--im-first), 783px);
+      margin-bottom: 0;
     }
 
-    & .im-article[data-art="orb"] .im-plate {
-      width: min(440px, 46vw);
+    & [data-art="orb"] .im-plate {
+      --im-cut: 1280;
+      --im-cut-x: 0;
+      --im-cut-y: 24;
+    }
+
+    & [data-art="legs"] .im-plate {
+      --im-cut-y: 980;
     }
 
     & .im-article[data-art] {
+      display: grid;
       grid-template-rows: auto auto 1fr;
       grid-template-columns: auto minmax(0, 1fr);
-      row-gap: 0;
+      gap: 0 40px;
 
       & > .im-plate {
         grid-row: 1 / -1;
@@ -2078,42 +2100,6 @@
     & .im-doors {
       align-self: end;
       margin: 48px var(--im-side) 64px var(--im-script);
-    }
-  }
-
-  /* A wide window, not a phone on its side: the three details stand as squares,
-     nearly half the window wide. They are cut here from the key visuals, whose
-     1280 px hold that size (the small detail files would not): width, left and
-     top are the cut's place in the 1280 x 1920 picture. */
-  @media (min-width: 1100px), (min-width: 1000px) and (orientation: landscape) {
-    & .im-article[data-art] .im-plate {
-      width: min(45vw, 864px);
-      aspect-ratio: 1;
-
-      & img {
-        position: absolute;
-        inset: calc(var(--im-cut-y) / var(--im-cut) * -100%) auto auto
-          calc(var(--im-cut-x) / var(--im-cut) * -100%);
-        width: calc(1280 / var(--im-cut) * 100%);
-      }
-    }
-
-    & [data-art="helm"] .im-plate {
-      --im-cut: 940;
-      --im-cut-x: 170;
-      --im-cut-y: 10;
-    }
-
-    & [data-art="orb"] .im-plate {
-      --im-cut: 1280;
-      --im-cut-x: 0;
-      --im-cut-y: 24;
-    }
-
-    & [data-art="legs"] .im-plate {
-      --im-cut: 880;
-      --im-cut-x: 200;
-      --im-cut-y: 980;
     }
   }
 

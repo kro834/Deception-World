@@ -22,7 +22,6 @@ import {
   ILLUSIONCULUM_HERO_STEM,
   illusionculumHeroImage,
   illusionculumCutout,
-  illusionculumDetail,
   illusionculumImage,
   type IllusionculumFormKey,
 } from "@/lib/illusionculum-saga-artwork";
@@ -115,18 +114,22 @@ function bracketed(title: string) {
   ));
 }
 
-/** The same three details on a wide window, larger: cut from the key visuals
- * themselves (the stylesheet holds the cuts), which have the pixels for it. */
-const WIDE_WINDOW = "(min-width: 1100px), (min-width: 1000px) and (orientation: landscape)";
-const WIDE_DETAIL = {
-  helm: { stem: ILLUSIONCULUM_HERO_STEM, sizes: "62vw" },
-  orb: { stem: ILLUSIONCULUM_FORM_STEMS.more, sizes: "45vw" },
-  legs: { stem: ILLUSIONCULUM_HERO_STEM, sizes: "66vw" },
+/** The three details are cut from the key visuals themselves (the stylesheet
+ * holds the cuts), which alone have the pixels for them. `sizes` is the width
+ * the whole key visual is drawn at: wide window, upright tablet, phone. */
+const CUT_SIZES =
+  "(min-width: 1100px) 62vw, (min-width: 780px) and (orientation: landscape) 62vw, (min-width: 720px) 100vw, 137vw";
+const DETAILS = {
+  helm: { stem: ILLUSIONCULUM_HERO_STEM, sizes: CUT_SIZES },
+  orb: {
+    stem: ILLUSIONCULUM_FORM_STEMS.more,
+    sizes:
+      "(min-width: 1100px) 45vw, (min-width: 780px) and (orientation: landscape) 45vw, 100vw",
+  },
+  legs: { stem: ILLUSIONCULUM_HERO_STEM, sizes: CUT_SIZES },
 } as const;
-const wideDetailSet = (stem: string) =>
-  ILLUSIONCULUM_ARTWORK_WIDTHS.map(
-    (width) => `${ILLUSIONCULUM_ARTWORK_FOLDER}/${stem}-${width}.webp ${width}w`,
-  ).join(", ");
+const visualFile = (stem: string, width: number) =>
+  `${ILLUSIONCULUM_ARTWORK_FOLDER}/${stem}-${width}.webp`;
 
 /** A record's articles (装甲・外観, 専用武装, 能力): the picture where there is
  * one, from the edge of the window; the number and the name; the owner's
@@ -138,13 +141,13 @@ function Articles({
 }: {
   items: readonly IcArticle[];
   label: string;
-  details?: Partial<Record<number, "helm" | "orb" | "legs">>;
+  details?: Partial<Record<number, keyof typeof DETAILS>>;
 }) {
   return (
     <div className="im-articles" role="list" aria-label={label}>
       {items.map((item, index) => {
         const detail = details[index];
-        const art = detail ? illusionculumDetail(detail) : null;
+        const art = detail ? DETAILS[detail] : null;
         return (
           <article
             key={item.title}
@@ -153,23 +156,20 @@ function Articles({
             data-art={detail}
             data-row={!detail && hasIcDiagram(item.title) ? "drawn" : undefined}
           >
-            {detail && art ? (
+            {art ? (
               <figure className="im-plate" aria-hidden="true" data-ring-chain="off">
-                <picture>
-                  <source
-                    media={WIDE_WINDOW}
-                    srcSet={wideDetailSet(WIDE_DETAIL[detail].stem)}
-                    sizes={WIDE_DETAIL[detail].sizes}
-                  />
-                  <img
-                    src={art.src}
-                    alt=""
-                    width={art.width}
-                    height={art.height}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
+                <img
+                  src={visualFile(art.stem, 1280)}
+                  srcSet={ILLUSIONCULUM_ARTWORK_WIDTHS.map(
+                    (width) => `${visualFile(art.stem, width)} ${width}w`,
+                  ).join(", ")}
+                  sizes={art.sizes}
+                  alt=""
+                  width={1280}
+                  height={1920}
+                  loading="lazy"
+                  decoding="async"
+                />
               </figure>
             ) : null}
             <div className="im-article-name">
