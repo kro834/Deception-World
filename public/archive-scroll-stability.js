@@ -137,30 +137,34 @@
     });
   };
 
+  // Only a real difference is written. Writing the same class, hidden or
+  // aria-expanded value again still counts as a mutation: the observer below
+  // answered its own writes once a frame for as long as the archive was open,
+  // and each answer woke the phrase-fit pass over 2,000 words (2026-12-24).
+  const closeSelector = ({ root, selector, scrim }) => {
+    if (["is-selector-sheet-open", "is-selector-sheet-closing"].some((name) => root?.classList.contains(name))) {
+      root.classList.remove("is-selector-sheet-open", "is-selector-sheet-closing");
+    }
+    selector?.removeAttribute("aria-modal");
+    selector?.removeAttribute("role");
+    if (scrim?.hidden === false && scrim instanceof HTMLElement) scrim.hidden = true;
+    const current = root?.querySelector(".mobile-dock .dock-current");
+    if (current && current.getAttribute("aria-expanded") !== "false") {
+      current.setAttribute("aria-expanded", "false");
+    }
+    clearStaleInert(root);
+  };
+
   const releaseStaleScrollLock = () => {
     const states = selectorStates();
     if (states.some(({ open }) => open) || dialogIsOpen()) return false;
     clearDocumentLock();
-    states.forEach(({ root, selector, scrim }) => {
-      root?.classList.remove("is-selector-sheet-open", "is-selector-sheet-closing");
-      selector?.removeAttribute("aria-modal");
-      selector?.removeAttribute("role");
-      if (scrim instanceof HTMLElement) scrim.hidden = true;
-      root?.querySelector(".mobile-dock .dock-current")?.setAttribute("aria-expanded", "false");
-      clearStaleInert(root);
-    });
+    states.forEach(closeSelector);
     return true;
   };
 
   const forceResetTransientUi = () => {
-    selectorStates().forEach(({ root, selector, scrim }) => {
-      root?.classList.remove("is-selector-sheet-open", "is-selector-sheet-closing");
-      selector?.removeAttribute("aria-modal");
-      selector?.removeAttribute("role");
-      if (scrim instanceof HTMLElement) scrim.hidden = true;
-      root?.querySelector(".mobile-dock .dock-current")?.setAttribute("aria-expanded", "false");
-      clearStaleInert(root);
-    });
+    selectorStates().forEach(closeSelector);
     document.querySelectorAll("dialog[open]").forEach((dialog) => {
       if (dialog instanceof HTMLDialogElement) dialog.close("archive-reset");
     });
