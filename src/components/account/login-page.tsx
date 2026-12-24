@@ -11,6 +11,7 @@ import {
 import { authClient, GROK_PROVIDERS, signIn, signOut } from "@/lib/auth/client";
 import { SITE_PASSWORD_MAX, SITE_PASSWORD_MIN } from "@/lib/auth/email-password";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { ZEUS_SURFACE_EVENT } from "@/lib/zeus-surface";
 
 const loginRoute = getRouteApi("/login");
 
@@ -50,6 +51,12 @@ export function Login() {
       target.focus({ preventScroll: true });
     }
   }, [pending]);
+
+  // The card changes in a page that keeps its height, so nothing else tells
+  // the Ciel button to look again: it stayed on a choice that had come late.
+  useEffect(() => {
+    if (!isPending) document.dispatchEvent(new Event(ZEUS_SURFACE_EVENT));
+  }, [isPending, registering, error]);
 
   // Back from the sign-in provider (or from where a sign-out went) restores
   // this page from the back/forward cache with the redirect still pending.
