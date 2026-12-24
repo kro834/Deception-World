@@ -127,11 +127,13 @@ for (const [source, full, width] of [
 export const RIDER_CIVILIAN_SIZES =
   "(max-width: 560px) min(240px, calc(100vw - 140px)), (min-width: 1600px) and (min-height: 540px) min(544px, calc(40vw - 156px)), (min-width: 1280px) and (min-height: 540px) 320px, (min-width: 1101px) and (min-height: 540px) calc(40vw - 156px), (min-width: 1100px) and (min-height: 540px) 213px, (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 213px, 360px";
 // The form in the ring and the same picture at the end of the file (the door
-// to 変身記録) are one file and, from 900px, one string. The door is the larger
-// of the two: as high as the window less its header, and below 900px as wide as
-// the screen (src/components/world/file-end.tsx).
+// to 変身記録) are one file and one string: the door is close enough to the first
+// screen to be read with it, and two strings would send the picture twice. The
+// door is the larger of the two: as high as the window less its header, and on a
+// phone as wide as the screen. 320px there: a 3x phone reads the full file for
+// both, a 2x phone stays with the 640.
 export const RIDER_PORTRAIT_SIZES =
-  "(max-width: 560px) min(213px, calc(100vw - 140px)), (min-width: 1100px) and (min-height: 540px) max(412px, calc(68vh - 52px)), (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 412px, 384px";
+  "(max-width: 560px) 320px, (min-width: 1100px) and (min-height: 540px) max(412px, calc(68vh - 52px)), (min-width: 900px) and (min-height: 600px) and (orientation: landscape) 412px, 384px";
 
 export function riderPortraitImage(source: string): { srcSet?: string; sizes?: string } {
   // James's navigation and cast tile name the WebP, his file the supplied JPG.

@@ -204,7 +204,7 @@ const localProductionChecks = [
   {
     id: "rider-portrait-delivery",
     match:
-      /\/(?:rider-page|dossier-images|thumbnail-images|image-recovery|build-thumbnail-variants)\.(?:mjs|tsx?)$/,
+      /\/(?:rider-page|file-end|dossier-images|thumbnail-images|image-recovery|build-thumbnail-variants)\.(?:mjs|tsx?)$/,
   },
   {
     id: "gallery-dream-preferences",
