@@ -6903,7 +6903,7 @@ html[data-family="special"]
 
 /* ---- the opening on an upright screen: the picture first, the name under the belt ---- */
 @media (max-width: 1099px) and (orientation: portrait), (max-width: 567px) {
-  /* The fists end at 67 % of the picture, whatever its window cuts off: nothing is written above that line. */
+  /* The fists end at 67 % of the picture, whatever its window cuts off: nothing is written above that line, unless a very short window would lose the title. */
   html[data-family="special"]
     body
     #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
@@ -6911,7 +6911,11 @@ html[data-family="special"]
     ):not(#ffv4)
     > .ffs-hero {
     --fc-pic: min(137.36vw, 76svh);
-    grid-template-rows: min(81vw + var(--fc-pic) * 0.08, var(--fc-pic)) auto auto;
+    grid-template-rows: min(
+        81vw + var(--fc-pic) * 0.08,
+        var(--fc-pic),
+        100svh - 22vw - 81px
+      ) auto auto;
   }
   html[data-family="special"]
     body
