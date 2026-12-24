@@ -115,8 +115,10 @@ body:has(main.export-page) > .site-discussion {
   overflow-wrap: anywhere;
 }
 
+/* Even lines: beside the button's place, ます。 stood alone in Safari. */
 .export-page > small > span {
   display: block;
+  text-wrap: balance;
 }
 
 /* The list turns after one of its marks in Safari too, not inside 個人設定. */
