@@ -597,7 +597,7 @@ export function WorldMap({
         }
       }
       setSize({ width, height });
-      setLow(window.matchMedia("(max-height: 500px)").matches);
+      setLow(window.matchMedia("(min-width: 501px) and (max-height: 500px)").matches);
     };
     measure();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
@@ -1213,8 +1213,9 @@ export function WorldMap({
 
   const episodeDirectHref = worldMapEpisodeHref(selected.id);
   const formQuery = new URLSearchParams(defaultStringifySearch({ q })).get("q") ?? "";
-  // Over the dial they turn, away from the kinds under it. In a low window they
-  // stay under it: over it they would push the graph off the first screen.
+  // Over the dial they turn, away from the kinds under it. On a phone on its
+  // side they stay under it: over it they would push the graph off the first
+  // screen. An upright phone is as low while its keyboard is open: nothing moves.
   const groupRow = (compact || early) && (
     <div
       className="wm-neighbor-pages wm-neighbor-groups"
