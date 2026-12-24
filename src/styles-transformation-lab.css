@@ -3445,7 +3445,7 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
   #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-title {
     display: flex;
     margin: 0;
-    padding: 14px 0;
+    padding: 10px 0;
     border: 0;
     background: none;
   }
@@ -3455,7 +3455,8 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
     -webkit-text-fill-color: currentColor;
     filter: none;
     color: #f3f8ff;
-    font-size: 24px;
+    font-size: 36px;
+    line-height: 42px;
     letter-spacing: 0;
     white-space: nowrap;
   }
@@ -3517,9 +3518,9 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
       box-sizing: border-box;
       width: calc(var(--lab-rail) - 24px - var(--lab-bleed-r));
       height: 92px;
-      padding: 18px 0 0;
+      padding: 14px 0 0;
     }
-    #lab-main.transformation-lab:has(.lab-stages[data-compare="false"]):not(#p5t#p5t#p5t) .lab-title h1 { font-size: 28px; line-height: 1.35; }
+    #lab-main.transformation-lab:has(.lab-stages[data-compare="false"]):not(#p5t#p5t#p5t) .lab-title h1 { font-size: min(40px, calc((var(--lab-rail) - 24px - var(--lab-bleed-r)) / 9.6)); line-height: 1.2; }
     #lab-main .lab-workbench:has(> .lab-stages[data-compare="false"]) > .lab-setup { padding-top: 92px; }
     #lab-main .lab-workbench > .lab-setup {
       z-index: 2;
@@ -3552,10 +3553,17 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
       margin: 0 auto;
     }
     #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-controls > .lab-transport:first-child { margin-top: 14px; }
-    /* On a wide window the ring keeps to the rail's left: the round button has its
-       own corner beside it. */
-    @media (min-width: 1400px) {
-      #lab-main .lab-workbench:has(> .lab-stages[data-compare]) > .lab-controls > .lab-ring { --ring-item: 54px; --ring-r: 100px; margin: 0 auto 0 0; }
+    #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-controls > .lab-ring button { font-size: 12px; letter-spacing: 0; }
+    /* The ring keeps to the rail's left: the round button has its own corner beside
+       it. Smaller where the window is, so the rail ends with the stage. */
+    #lab-main .lab-workbench:has(> .lab-stages[data-compare]) > .lab-controls > .lab-ring { --ring-item: 60px; --ring-r: 98px; margin: 0 auto 0 0; }
+    @media (max-width: 1399px), (max-height: 880px) {
+      #lab-main .lab-workbench:has(> .lab-stages[data-compare]) > .lab-controls > .lab-ring { --ring-item: 58px; --ring-r: 84px; }
+    }
+    @media (max-height: 800px) {
+      #lab-main .lab-workbench:has(> .lab-stages[data-compare]) > .lab-controls > .lab-ring { --ring-item: 56px; --ring-r: 78px; }
+      #lab-main.transformation-lab:has(.lab-stages[data-compare="false"]):not(#p5t#p5t#p5t) .lab-title { height: 80px; padding-top: 8px; }
+      #lab-main .lab-workbench:has(> .lab-stages[data-compare="false"]) > .lab-setup { padding-top: 80px; }
     }
     #lab-main .lab-setup-panels { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
     #lab-main .lab-workbench :is(summary, button, input) { scroll-margin-block: 16px; }
