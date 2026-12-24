@@ -249,13 +249,15 @@ test("a crowded saga page or world map steps aside in place instead of resting o
     ".tb-page",
     ".form-archive-page",
     ".wm-page",
-    ".transformation-lab",
     // 2026-12-24: one picture and the page's controls can take the whole screen.
     ".app-not-found",
     ".dw-account",
   ]) {
     assert.ok(park.split(", ").includes(page), page);
   }
+  // The lab's first screen on a phone has no spot clear of its stage, so there
+  // the button would never appear (verify-transformation-lab-comparison).
+  assert.ok(!park.includes(".transformation-lab"), "the lab keeps its button");
   // A typo in a list would make querySelectorAll throw on every placement pass.
   for (const name of [
     "ZEUS_AVOID_SELECTOR",

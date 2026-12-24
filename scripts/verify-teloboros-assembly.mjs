@@ -39,7 +39,22 @@ async function checkPortraitRecovery(browser, profile, name) {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.locator('#assembly[data-enhanced="true"]').waitFor({ state: "attached" });
     const hero = page.locator(".tb-hero");
-    await hero.getByRole("button", { name: "ウルトラ", exact: true }).tap();
+    const ultra = hero.getByRole("button", { name: "ウルトラ", exact: true });
+    // The page's blocks lag behind a scroll and settle after it. On a busy
+    // machine the tap was aimed at the button on its way and landed on the link
+    // beside it (CI 2026-12-24; 2 of 28 on a processor slowed six times, before
+    // the redesign too). Bring it into view and aim once it rests.
+    await ultra.evaluate(async (button) => {
+      button.scrollIntoView({ block: "center", behavior: "instant" });
+      let top = NaN;
+      for (let frames = 0, since = 0; frames < 6 || performance.now() - since < 400; frames++) {
+        await new Promise(requestAnimationFrame);
+        const now = button.getBoundingClientRect().top;
+        if (Math.abs(now - top) <= 0.5) continue;
+        [top, since, frames] = [now, performance.now(), 0];
+      }
+    });
+    await ultra.tap();
     await hero.getByRole("button", { name: "原画を再読み込み" }).waitFor({ timeout: 12000 });
     assert.equal(await hero.getAttribute("data-form"), "max", name + " a stalled portrait leaves the painted Max visible");
     release();

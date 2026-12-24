@@ -516,14 +516,14 @@ function narrowAvoidance(index: ReturnType<typeof avoidanceIndex>, classes: Set<
 
 /* Where no spot is clear of words on a saga page (the .rxs-page family: Rexonance,
    Extreme, Illusionculum, Meta Unitas, Far From), the Form Archive, the world map,
-   the transformation lab, the 404 or the account pages (2026-12-24)
+   the 404 or the account pages (2026-12-24)
    (a full-width instrument table or accordion, the chapter map's rows, the index's
    rows, hero lead on 375, one picture beside a page's controls on a sideways
    phone; 2026-11-23 audit extended it from Rexonance alone),
    the button steps aside in place (fades out) instead of resting on them, and
    comes back at the next settle that finds a clear spot (2026-10-21 sweep F05).
    Elsewhere it keeps the least-covering spot, as before. */
-const ZEUS_PARK_PAGE_SELECTOR = ".rxs-page, .tb-page, .form-archive-page, .wm-page, .transformation-lab, .app-not-found, .dw-account";
+const ZEUS_PARK_PAGE_SELECTOR = ".rxs-page, .tb-page, .form-archive-page, .wm-page, .app-not-found, .dw-account";
 /* Art the button keeps off as it keeps off words (2026-10-21 sweep F05): the
    key visual pinned beside Rexonance's chapters. Its drawn box, cut to the
    screen, counts as covered words, so a step (the far side's above all) does
