@@ -386,7 +386,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   justify-content: center;
   gap: 7px;
   min-width: 44px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 12px;
   border: 0;
   background: none;
