@@ -1832,6 +1832,12 @@ html[data-world-effects="economy"]
   border-top: 1px solid var(--tour-line);
 }
 .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-stop-note { padding: 0; border: 0; color: #f3f8ff; font-size: 16px; line-height: 1.95; }
+/* Lines end at the punctuation or at a phrase's seam (<wbr>), never in a word.
+   Without `anywhere`: with it Safari's `pretty` cuts words to even out the lines. */
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre :is(.gallery-tour-stop-caption h2, .gallery-tour-stop-note, .gallery-tour-focused-title, .gallery-tour-playback-help, .gallery-tour-playback-notice) {
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
 /* The present stop's mark grows in place: `scale` stretched its distance from
    the middle too, and threw it off the ring onto the picture. */
 .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-progress-marks > span[data-current] {

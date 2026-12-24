@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode, Ref } from "react";
 import { watchArtworkStage } from "@/lib/artwork-stage-gestures";
 import { releasePendingImage } from "@/lib/release-pending-images.js";
 import type { GalleryArtwork } from "../gallery/gallery-data";
-import { getTourArtwork } from "./tour-data";
+import { getTourArtwork, phrases } from "./tour-data";
 import type { GalleryTour } from "./tour-data";
 
 type ArtworkStatus = "loading" | "ready" | "error";
@@ -535,9 +535,9 @@ export function GalleryTourTheatre({
             </div>
           </div>
           <div className="gallery-tour-focused-caption" hidden={!focused}>
-            <p className="gallery-tour-focused-title">{artwork.alt}</p>
+            <p className="gallery-tour-focused-title">{phrases(artwork.alt)}</p>
             <p className="gallery-tour-playback-notice" role="status">
-              {playbackNotice}
+              {phrases(playbackNotice)}
             </p>
           </div>
           {lastStop && imageReady && (
@@ -603,8 +603,8 @@ export function GalleryTourTheatre({
 
         <div id="gallery-tour-reading" className="gallery-tour-reading-column" hidden={focused}>
           <div className="gallery-tour-stop-caption">
-            <h2 tabIndex={-1}>{artwork.alt}</h2>
-            <p className="gallery-tour-stop-note">{stop.note}</p>
+            <h2 tabIndex={-1}>{phrases(artwork.alt)}</h2>
+            <p className="gallery-tour-stop-note">{phrases(stop.note)}</p>
           </div>
           <div className="gallery-tour-playback" data-playing={playing || undefined}>
             <div className="gallery-tour-playback-label">
@@ -650,14 +650,16 @@ export function GalleryTourTheatre({
               )}
             </div>
             <p className="gallery-tour-playback-help">
-              {playing
-                ? imageReady
-                  ? `${intervalSeconds}秒ごとに次の作品へ進み、最後の一枚で止まります。`
-                  : "次の作品を読み込んでいます。表示できてから時間を数えます。"
-                : "自動送りはお好みで。作品を選んだり画面を離れたりすると停止します。"}
+              {phrases(
+                playing
+                  ? imageReady
+                    ? `${intervalSeconds}秒ごとに次の作品へ進み、最後の一枚で止まります。`
+                    : "次の作品を読み込んでいます。表示できてから時間を数えます。"
+                  : "自動送りはお好みで。作品を選んだり画面を離れたりすると停止します。",
+              )}
             </p>
             <p className="gallery-tour-playback-notice" role="status">
-              {playbackNotice}
+              {phrases(playbackNotice)}
             </p>
           </div>
           {actions && (

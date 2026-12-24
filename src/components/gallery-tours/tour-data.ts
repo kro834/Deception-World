@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { createElement, type CSSProperties, type ReactNode } from "react";
 import { GALLERY_ARTWORKS, type GalleryArtwork } from "../gallery/gallery-data.ts";
 import { galleryPlate } from "../../lib/gallery-plates.ts";
 import { inkOn, wordsOn } from "../../lib/plate.ts";
@@ -14,6 +14,32 @@ export type GalleryTour = {
   coverId: string;
   stops: readonly GalleryTourStop[];
 };
+
+/* Where a sentence may break besides 、 and 。: after a particle or an ending,
+   before kanji, katakana (RingCopy's rule, turn-card/ring-copy.tsx) or a Latin
+   word. The sheet keeps everything else whole, in Safari too. */
+const PHRASE_SEAM =
+  /(?<=より|から|まで|ので|[のをにへとがはでもやてたずなく])(?=(?![ァィゥェォッャュョヮヵヶ])[ァ-ヺ一-鿿A-Za-z])/u;
+/* Safari breaks after a long vowel even under keep-all (仮面ライダー／サーガ). */
+const LONG_VOWEL_WORD = /([ァ-ヶ][ァ-ヶー]*ー[ァ-ヶ][ァ-ヶー]*)/u;
+export function phrases(text: string): ReactNode[] {
+  return text
+    .split(PHRASE_SEAM)
+    .flatMap((phrase, index) => [
+      index ? createElement("wbr", { key: `seam-${index}` }) : "",
+      ...phrase
+        .split(LONG_VOWEL_WORD)
+        .map((part, at) =>
+          at % 2
+            ? createElement(
+                "span",
+                { key: `word-${index}-${at}`, style: { whiteSpace: "nowrap" } },
+                part,
+              )
+            : part,
+        ),
+    ]);
+}
 
 // These routes connect visible colors and compositions, not events in story canon.
 export const GALLERY_TOURS: readonly GalleryTour[] = [

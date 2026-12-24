@@ -1652,6 +1652,13 @@ html:not([data-world-effects="economy"])
 }
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-actions { gap: 12px; margin-top: 24px; }
 
+/* Lines end at the punctuation or at a phrase's seam (<wbr>), never in a word.
+   Without `anywhere`: with it Safari's `pretty` cuts words to even out the lines. */
+.gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) :is(.gallery-tour-introduction-lead, .gallery-tour-catalogue-heading > p, .gallery-tour-course-observation > p) {
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
 /* 2. The dial: five discs, each its course's cover, numbered on the ground. */
 .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-catalogue {
   margin: 0;

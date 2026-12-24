@@ -6,6 +6,7 @@ import {
   getTourStopIndex,
   tourFrameSources,
   tourGround,
+  phrases,
 } from "./tour-data";
 import type { TourProgress } from "./tour-progress";
 import { QuoteExhibition } from "./quote-exhibition";
@@ -76,7 +77,9 @@ export function GalleryTourEntrance({
             旅する。
           </h1>
           <p className="gallery-tour-introduction-lead">
-            ひとつの光、ひとつの横顔から、次の一枚へ。色や構図でつながる作品を、小さな鑑賞ツアーで巡ります。
+            {phrases(
+              "ひとつの光、ひとつの横顔から、次の一枚へ。色や構図でつながる作品を、小さな鑑賞ツアーで巡ります。",
+            )}
           </p>
           {recentTour && (
             <div className="gallery-tour-recent">
@@ -173,7 +176,11 @@ export function GalleryTourEntrance({
                 景色から。
               </h2>
             </div>
-            <p>気になる光や仕草を入口に、全体を眺めながら一枚ずつ。途中の作品からも巡れます。</p>
+            <p>
+              {phrases(
+                "気になる光や仕草を入口に、全体を眺めながら一枚ずつ。途中の作品からも巡れます。",
+              )}
+            </p>
           </div>
           <nav
             className="gallery-tour-ring-orbit ring-orbit ring-orbit-keep ring-enter"
@@ -314,7 +321,7 @@ export function GalleryTourEntrance({
                   </div>
                   <details className="gallery-tour-course-observation">
                     <summary>最初の一枚の見どころ</summary>
-                    <p>{tour.stops[0]?.note}</p>
+                    <p>{phrases(tour.stops[0]?.note ?? "")}</p>
                   </details>
                   <div className="gallery-tour-course-bottom">
                     <div className="gallery-tour-course-position">
