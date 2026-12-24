@@ -142,13 +142,11 @@ function Specs() {
   );
 }
 
-/** The key visual, whole and from the edge of the window; the form's ring
- * stands behind it as tall as the window, open to the right of the picture. */
+/** The key visual, whole and from the edge of the window. */
 function HeroVisual() {
   const image = metaUnitasImage("middle");
   return (
     <div className="mus-hero-visual" aria-hidden="true" data-ring-chain="off">
-      <i className="im-halo" />
       <img
         className="mus-hero-art"
         src={META_UNITAS_KEY_VISUAL.src}
@@ -563,7 +561,7 @@ export function MetaUnitasSaga() {
           className="im-end-figure"
           src={META_UNITAS_ARTWORK.ultra.src}
           srcSet={metaUnitasImage("ultra").srcSet}
-          sizes="(max-width: 1099px) min(100vw, 62svh), 66svh"
+          sizes="(max-width: 1099px) and (orientation: portrait) min(100vw, 853px), 66svh"
           alt=""
           aria-hidden="true"
           width={META_UNITAS_ARTWORK.ultra.width}

@@ -203,10 +203,6 @@
     display: none;
   }
 
-  & .im-halo {
-    display: none;
-  }
-
   & .im-opening {
     position: relative;
     display: flex;
@@ -1642,6 +1638,20 @@
     opacity: 1;
   }
 
+  /* Meta's is a picture with its own sky: across an upright window up to its
+     own size, and past that its right edge runs out into the ground. */
+  @media (orientation: portrait) {
+    &.mus-page .im-end-figure {
+      width: min(100vw, 853px);
+    }
+  }
+
+  @media (min-width: 854px) and (orientation: portrait) {
+    &.mus-page .im-end-figure {
+      mask: linear-gradient(90deg, #000 84%, transparent);
+    }
+  }
+
   & .im-end-mark {
     margin: 24px var(--im-side) 0;
   }
@@ -1698,30 +1708,6 @@
 
       & > img {
         width: var(--im-stage);
-      }
-    }
-
-    /* The form's ring, as tall as the picture, open to its right. */
-    & .im-halo {
-      position: absolute;
-      top: 0;
-      left: calc(var(--im-stage) * -1 / 6);
-      display: block;
-      box-sizing: border-box;
-      width: calc(var(--im-stage) * 4 / 3);
-      height: calc(var(--im-stage) * 4 / 3);
-      border: 2px solid rgb(255 180 106 / 78%);
-      border-radius: 50%;
-      background: none;
-      box-shadow: none;
-      opacity: 1;
-
-      &::after {
-        content: "";
-        position: absolute;
-        inset: 14px;
-        border: 1px solid rgb(98 238 230 / 60%);
-        border-radius: 50%;
       }
     }
 
@@ -2113,10 +2099,6 @@
       & > img {
         object-position: 50% 0;
       }
-    }
-
-    & .im-halo {
-      display: none;
     }
 
     & .mus-hero .im-opening {
