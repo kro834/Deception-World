@@ -151,6 +151,7 @@ function mountCrescendo(
   art: ((context: CanvasRenderingContext2D, w: number, h: number) => boolean) | null,
   ready: (crescendo: Crescendo) => void,
   host: HTMLElement,
+  onArt?: () => void,
 ) {
   let cancelled = false;
   let timer = 0;
@@ -216,7 +217,10 @@ function mountCrescendo(
         timer = 0;
         if (cancelled || !made.wantsArt) return;
         const lines = lib.buildCrescendoArt(tier, suit, art);
-        if (lines) made.setArt(lines);
+        if (lines) {
+          made.setArt(lines);
+          onArt?.();
+        }
         else if ((tries += 1) < 8) timer = window.setTimeout(idle, 600);
       };
       const idle = () => {
@@ -1406,6 +1410,7 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
             wake();
           },
           layerBox,
+          () => wake(),
         );
       }
       measure();
@@ -1760,8 +1765,8 @@ export function mountScrollSurge(runway: HTMLElement, options: ScrollSurgeOption
       // once nothing more is drawn, unless something that arrives without a
       // call of its own is still on its way.
       const ended = q === 0 || q >= FORM_STRETCH[1];
-      const awaited = !grown?.clasps.current || crescendo?.engine.wantsArt ||
-        finish?.complete === false || driver?.complete === false;
+      const awaited = !grown?.clasps.current || finish?.complete === false ||
+        driver?.complete === false;
       const parked = announced && !due && alike >= 4 && q < FORM_STRETCH[0] && !awaited;
       const settled =
         (!direct || announced) && q === target && ((ended && !flowing) || parked) && !busy && !burst && !leave.active;

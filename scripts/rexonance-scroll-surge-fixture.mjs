@@ -201,7 +201,7 @@ export function mountSurge({
     "rexonance-suit-crescendo": {
       ...crescendo,
       crescendoTier: () => ({ edge: false }),
-      CrescendoEngine: class { governor = { level }; draw() {} dispose() {} },
+      CrescendoEngine: class { governor = { level }; wantsArt = true; draw() {} dispose() {} },
     },
     "rexonance-scroll-swarm": { RexonanceScrollSwarm: class { bindSkin() {} draw() {} } },
     "rexonance-scroll-choreography": choreography,
