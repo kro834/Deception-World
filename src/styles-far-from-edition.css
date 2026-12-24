@@ -3079,44 +3079,29 @@ html[data-family="special"]
   box-shadow: none;
   clip-path: none !important;
 }
+/* The lines and marks that older chapters draw on some of them. */
 html[data-family="special"]
   body
   #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
     #p4c
   ):not(#ffv4)
   :where(
+    .rxs-section:not(.ffs-suitup),
     .ffs-stages-line,
-    .ffs-chapter-map,
-    .ffs-chapter-map > a,
     .ffs-calls,
-    .ffs-calls > b,
     .ffs-specs > div,
     .ffs-console,
     .ffs-panel,
-    .ffs-metric,
-    .ffs-text-row,
-    .ffs-accel-compare,
     .ffs-report,
-    .ffs-p16-overview,
-    .ffs-p16-core,
-    .ffs-p16-functions li,
     .ffs-p16-comparator,
-    .ffs-p16-metric,
-    .ffs-p16-table,
     .ffs-p16-lineage,
-    .ffs-p16-generations article,
     .ffs-p16-main,
-    .ffs-p16-topics > article,
-    .ffs-p16-note,
     .ffs-p16-summary,
     .ffs-stage-panel,
-    .ffs-stage-panel > figure,
     .ffs-comparison-card,
     .ffs-articles > article,
     .ffs-weapons > li,
-    .ffs-finisher,
-    .rxs-section:not(.ffs-suitup),
-    .ffs-stage-copy h3
+    .ffs-finisher
   )::before,
 html[data-family="special"]
   body
@@ -3124,38 +3109,10 @@ html[data-family="special"]
     #p4c
   ):not(#ffv4)
   :where(
-    .ffs-stages-line,
-    .ffs-chapter-map,
-    .ffs-chapter-map > a,
-    .ffs-calls,
-    .ffs-calls > b,
-    .ffs-specs > div,
-    .ffs-console,
-    .ffs-panel,
-    .ffs-metric,
-    .ffs-text-row,
-    .ffs-accel-compare,
-    .ffs-report,
-    .ffs-p16-overview,
-    .ffs-p16-core,
-    .ffs-p16-functions li,
-    .ffs-p16-comparator,
-    .ffs-p16-metric,
-    .ffs-p16-table,
-    .ffs-p16-lineage,
-    .ffs-p16-generations article,
-    .ffs-p16-main,
-    .ffs-p16-topics > article,
-    .ffs-p16-note,
-    .ffs-p16-summary,
-    .ffs-stage-panel,
     .ffs-stage-panel > figure,
     .ffs-comparison-card,
-    .ffs-articles > article,
-    .ffs-weapons > li,
-    .ffs-finisher,
-    .rxs-section:not(.ffs-suitup),
-    .ffs-stage-copy h3
+    .ffs-stage-copy h3,
+    .ffs-articles > article
   )::after {
   content: none;
 }
@@ -5357,6 +5314,17 @@ html[data-family="special"]
     #p4c
   ):not(#ffv4)
   .ffs-p16-table
+  tbody
+  th {
+  width: auto;
+  white-space: nowrap;
+}
+html[data-family="special"]
+  body
+  #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
+    #p4c
+  ):not(#ffv4)
+  .ffs-p16-table
   > p {
   margin: 14px 0 0;
   color: var(--fc-soft);
@@ -6280,7 +6248,7 @@ html[data-family="special"]
   text-shadow: none;
   -webkit-text-fill-color: currentcolor;
   color: var(--fs-ink);
-  font-size: 20px;
+  font-size: min(20px, 5.4vw);
   line-height: 1.4;
 }
 html[data-family="special"]
@@ -6852,9 +6820,9 @@ html[data-family="special"]
   width: auto;
   height: auto;
   margin-left: var(--fc-start);
-  border: 1px solid #fff3cf;
+  border: 0;
   border-radius: 999px;
-  background: linear-gradient(112deg, #fffdf4 0%, #ffe6a6 42%, #f4c663 76%, #ddf7ff 100%);
+  background: linear-gradient(115deg, #fff 0%, #c8faff 58%, #dff6ff 100%);
   opacity: 1;
   transform: none;
 }
@@ -6935,6 +6903,7 @@ html[data-family="special"]
 
 /* ---- the opening on an upright screen: the picture first, the name under the belt ---- */
 @media (max-width: 1099px) and (orientation: portrait), (max-width: 567px) {
+  /* The fists end at 67 % of the picture, whatever its window cuts off: nothing is written above that line. */
   html[data-family="special"]
     body
     #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
@@ -6942,7 +6911,7 @@ html[data-family="special"]
     ):not(#ffv4)
     > .ffs-hero {
     --fc-pic: min(137.36vw, 76svh);
-    grid-template-rows: calc(var(--fc-pic) * 0.62) auto auto;
+    grid-template-rows: min(81vw + var(--fc-pic) * 0.08, var(--fc-pic)) auto auto;
   }
   html[data-family="special"]
     body
@@ -6983,7 +6952,12 @@ html[data-family="special"]
     .rxs-hero-visual
     img {
     filter: none;
-    mask-image: linear-gradient(180deg, #000 0% 58%, rgb(0 0 0 / 46%) 76%, transparent 98%);
+    mask-image: linear-gradient(
+      180deg,
+      #000 0% 79.7vw,
+      rgb(0 0 0 / 46%) min(104.4vw, 88%),
+      transparent min(134.6vw, 100%)
+    );
     mask-composite: add;
   }
   html[data-family="special"]
@@ -6996,6 +6970,16 @@ html[data-family="special"]
     width: 100%;
     max-width: none;
     padding: 0 var(--fc-gutter);
+  }
+  html[data-family="special"]
+    body
+    #top.rxs-page.rxs-page.ffs-page[data-command-special]:not(#ff-e):not(#p4a):not(#p4b):not(
+      #p4c
+    ):not(#ffv4)
+    > .ffs-hero
+    > .rxs-hero-copy
+    > :is(p, div) {
+    margin-top: min(2.6vw, 16px);
   }
   html[data-family="special"]
     body
