@@ -1846,6 +1846,20 @@ html[data-world-effects="economy"]
   margin: -7.5px 0 0 -7.5px !important;
   scale: none;
 }
+/* Size and margin run on one curve, so the middle of the mark never leaves the ring. */
+/* The flat strip's 14px limit cut the 15px mark into an oval and set its middle off the ring. */
+.gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-progress-marks > span { max-width: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) .gallery-tours-page:not(#t6#t6#t6#t6#t6#t6) .gallery-tour-theatre .gallery-tour-progress-marks > span {
+    transition:
+      width var(--ring-dur-elastic) var(--ring-spring-elastic),
+      height var(--ring-dur-elastic) var(--ring-spring-elastic),
+      margin var(--ring-dur-elastic) var(--ring-spring-elastic),
+      background-color 220ms ease,
+      border-color 220ms ease,
+      box-shadow 260ms ease;
+  }
+}
 
 /* One column: the picture takes the window's whole width, past the page's margin. */
 @media (max-width: 560px), (max-width: 900px) and (min-height: 501px) {
