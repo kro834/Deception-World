@@ -6074,7 +6074,7 @@ html[data-family="special"]
   > span {
   color: var(--xc-ivory);
   font-family: var(--exe-forge);
-  font-weight: 500;
+  font-weight: 600;
   text-shadow: none;
 }
 
@@ -6708,7 +6708,7 @@ html[data-family="special"]
   > b {
   color: var(--xc-soft);
   font-size: calc(var(--xc-win) / 2);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.3;
   text-shadow: none;
 }
@@ -6730,7 +6730,7 @@ html[data-family="special"]
   strong
   :is(.exi-real, .exi-tally) {
   color: var(--xc-soft);
-  font-weight: 500;
+  font-weight: 600;
 }
 html[data-family="special"]
   body
