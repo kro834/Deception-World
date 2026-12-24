@@ -856,6 +856,11 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   }
 }
 .tb-page.tb-page .teloboros-archive__chapter summary::after { transition: none; }
+/* The index keeps its low chips; a finger has 44px on each, and no two overlap. */
+.tb-page.tb-page .teloboros-archive__index { row-gap: 8px; }
+.tb-page.tb-page :is(.teloboros-archive__chip, .teloboros-archive__toggle-all) { position: relative; }
+.tb-page.tb-page .teloboros-archive__chip::after { position: absolute; inset: -5px -1px; content: ""; }
+.tb-page.tb-page .teloboros-archive__toggle-all::after { position: absolute; inset: -3px -1px; content: ""; }
 
 /* ---------- Finisher ---------- */
 .tb-page.tb-page .tb-finishers {
