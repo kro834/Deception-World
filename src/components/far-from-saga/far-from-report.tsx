@@ -6,6 +6,7 @@ import {
   type ReportPart,
   type ReportTableKey,
 } from "./far-from-report-data";
+import { withWholeWords } from "./far-from-phrase";
 
 /* #report — the owner's comparison text in full (2026-10-22).
 
@@ -71,7 +72,11 @@ function ReportTableView({ tableKey }: { tableKey: ReportTableKey }) {
   );
 }
 
-function Blocks({ blocks }: { blocks: readonly ReportBlock[] }) {
+function Blocks({ blocks: source }: { blocks: readonly ReportBlock[] }) {
+  // The record's own words; a paragraph only keeps its last one whole.
+  const blocks = source.map((block) =>
+    block.kind === "p" ? { ...block, text: withWholeWords(block.text) } : block,
+  );
   return (
     <>
       {blocks.map((block, index) =>

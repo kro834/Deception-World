@@ -34,7 +34,7 @@ import {
 } from "./far-from-form-ignition";
 import { FarFromInterfaceDeploy } from "./far-from-ultra-deploy";
 import { FarFromAperture, FarFromChapterMap, FarFromHeroRail } from "./far-from-editorial";
-import { withCallBreaks, withSlashBreaks } from "./far-from-phrase";
+import { withCallBreaks, withSlashBreaks, withWholeWords } from "./far-from-phrase";
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
 import { SagaChapterToggle } from "@/components/special/saga-chapter-header";
 
@@ -151,7 +151,7 @@ function Articles({
           </header>
           <h3 className="ffs-phrase">{withSlashBreaks(item.title)}</h3>
           {item.body.map((paragraph, paragraphIndex) => (
-            <p key={paragraphIndex}>{paragraph}</p>
+            <p key={paragraphIndex}>{withWholeWords(paragraph)}</p>
           ))}
         </article>
       ))}
@@ -629,7 +629,7 @@ export function FarFromSaga() {
         <CallOuts calls={FAR_FROM_SAGA.calls} label="ファーフロムサーガ 変身音声" />
         <div className="ffs-copy rxs-reveal">
           {FAR_FROM_SAGA.overview.map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
+            <p key={index}>{withWholeWords(paragraph)}</p>
           ))}
         </div>
       </section>
@@ -788,7 +788,7 @@ export function FarFromSaga() {
             <div key={`${stage}-copy`} className="ffs-stage-copy">
               <h3>{activeStage.label}</h3>
               {activeStage.body.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
+                <p key={index}>{withWholeWords(paragraph)}</p>
               ))}
               {/* The form's name, outlined and huge (decorative; katakana
                   only, as every label naming a form). */}
@@ -898,7 +898,7 @@ export function FarFromSaga() {
               <CallOuts calls={finisher.calls} label={`${finisher.name} 発動音声`} />
               <div className="ffs-copy">
                 {finisher.body.map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
+                  <p key={index}>{withWholeWords(paragraph)}</p>
                 ))}
               </div>
             </article>

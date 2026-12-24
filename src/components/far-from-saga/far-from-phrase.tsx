@@ -50,6 +50,43 @@ export function withSlashBreaks(text: string): ReactNode[] {
   return nodes;
 }
 
+/* The ends a paragraph may keep whole, the longer first: two words (攻撃へ繋げ
+   ます。), one word (統合している。), its kana alone (のではない。). */
+const LAST_WORDS = [
+  /[一-龠々]+[ぁ-ん][一-龠々]+[ぁ-ん]+。$/,
+  /[一-龠々]+[ぁ-ん]*。$/,
+  /[ぁ-ん]{3,7}。$/,
+];
+
+function lastWordAt(text: string) {
+  for (const word of LAST_WORDS) {
+    const at = text.search(word);
+    if (at >= 0 && text.length - at >= 3 && text.length - at <= 10) return at;
+  }
+  return text.length;
+}
+
+/** A paragraph of the record, its words as they are, without two breaks
+ * (2026-12-24). A quoted name of up to fifteen letters, brackets included,
+ * stays in one line: the site's own pass (src/lib/phrase-units.js) lets one of
+ * more than ten part inside (『デュアルエクス/コア』 on a phone). The last word
+ * stays in one line too: Safari fills the lines of long prose in order
+ * (styles-future-interface.css), and a paragraph closed with 「る。」 alone. */
+export function withWholeWords(text: string): ReactNode[] {
+  const end = lastWordAt(text);
+  const parts = text.slice(0, end).split(/(『[^』\n]{9,13}』)/);
+  parts.push(text.slice(end));
+  return parts.map((part, index) =>
+    index % 2 && part ? (
+      <span key={index} className="ffs-phrase-unit">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 /** A call (FAR FROM！FAR FROM！…, SA-GA！DEUS！…) kept in its units: a line
  * may break after a 「！」 (or a run of them) and nowhere else, so a unit
  * with a space in it (FAR FROM！, GRAND FINALE！！) never splits at the

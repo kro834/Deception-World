@@ -30,6 +30,7 @@ import {
   type AccelUnitKey,
   type OfficialMetric,
 } from "./far-from-p16-official";
+import { withWholeWords } from "./far-from-phrase";
 
 /* #p16 — 『P16』, from the owner's comparison text (2026-10-22) and the
    owner's OFFICIAL P14 / P16 setting (公式設定, 2026-10-23).
@@ -321,7 +322,7 @@ function Generations() {
             </header>
             <div className="ffs-p16-generation-copy">
               {item.paragraphs.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
+                <p key={paragraph}>{withWholeWords(paragraph)}</p>
               ))}
             </div>
           </article>
@@ -340,7 +341,7 @@ function MainCompute() {
         <h3 id="ffs-p16-main-title">{P16_MAIN_TITLE}</h3>
       </header>
       {P16_MAIN.lead.map((paragraph) => (
-        <p key={paragraph}>{paragraph}</p>
+        <p key={paragraph}>{withWholeWords(paragraph)}</p>
       ))}
       <table>
         <thead>
@@ -363,7 +364,7 @@ function MainCompute() {
         </tbody>
       </table>
       {P16_MAIN.after.slice(0, -1).map((paragraph) => (
-        <p key={paragraph}>{paragraph}</p>
+        <p key={paragraph}>{withWholeWords(paragraph)}</p>
       ))}
       <p className="ffs-p16-main-caution">{caution}</p>
     </section>
@@ -378,7 +379,7 @@ function Summary() {
         <h3 id="ffs-p16-summary-title" tabIndex={-1}>{P16_SUMMARY_TITLE}</h3>
       </header>
       {P16_SUMMARY.map((paragraph) => (
-        <p key={paragraph}>{paragraph}</p>
+        <p key={paragraph}>{withWholeWords(paragraph)}</p>
       ))}
     </section>
   );
@@ -396,8 +397,8 @@ export function FarFromP16() {
         <P16Core />
         <div className="ffs-p16-copy">
           <h3>第16世代演算加速機構</h3>
-          <p>{P16_INTRO.basis}</p>
-          <p>{P16_INTRO.generations}</p>
+          <p>{withWholeWords(P16_INTRO.basis)}</p>
+          <p>{withWholeWords(P16_INTRO.generations)}</p>
           <ul className="ffs-p16-functions" aria-label="P16が高度化した機能">
             {P16_FUNCTIONS.map((item) => (
               <li key={item}>{item}</li>
@@ -442,7 +443,7 @@ export function FarFromP16() {
             </li>
           ))}
         </ol>
-        <p>{P16_LINEAGE.text}</p>
+        <p>{withWholeWords(P16_LINEAGE.text)}</p>
       </section>
 
       <Generations />
@@ -457,7 +458,7 @@ export function FarFromP16() {
             </header>
             <h3>{topic.title}</h3>
             {topic.body.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+              <p key={paragraph}>{withWholeWords(paragraph)}</p>
             ))}
           </article>
         ))}
@@ -465,7 +466,7 @@ export function FarFromP16() {
 
       <aside className="ffs-p16-note rxs-reveal" aria-labelledby="ffs-p16-note-title">
         <h3 id="ffs-p16-note-title">熱負荷とウルトラの60秒制限</h3>
-        <p>{P16_HEAT_NOTE}</p>
+        <p>{withWholeWords(P16_HEAT_NOTE)}</p>
       </aside>
 
       <Summary />
