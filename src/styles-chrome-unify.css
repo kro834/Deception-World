@@ -798,19 +798,53 @@ html[data-family] body .still-bar > a:focus-visible {
   }
 
   /* The Latin word needs a bar with room: phones never had it on the sister
-     pages, and Illusionculum's long name stays on one line without it. */
-  @media (max-width: 719.98px) {
+     pages. Extreme keeps it above the name there, both at 12px, clear of the
+     chapter's chip. */
+  @media (max-width: 680.98px) {
     html[data-family="special"]
       body
-      .rxs-page:not(.rxs-rexonance-page)
+      .rxs-page:not(.rxs-rexonance-page, .exs-page)
       > header.rxs-local-nav
       .rxs-brand
       > span:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
       display: none;
     }
+
+    html[data-family="special"]
+      body
+      .rxs-page.exs-page
+      > header.rxs-local-nav
+      .rxs-brand
+      > b:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+      font-size: 12px;
+      letter-spacing: 0;
+    }
   }
 
-  @media (min-width: 1100px) and (max-width: 1199.98px) {
+  /* Beside a chapter's chip these two names stay on one line on a phone. */
+  @media (max-width: 430.98px) {
+    html[data-family="special"]
+      body
+      .rxs-page:is(.mus-page, .ffs-page)
+      > header.rxs-local-nav
+      .rxs-brand
+      > b:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+      font-size: 13px;
+      letter-spacing: 0;
+    }
+
+    html[data-family="special"]
+      body
+      .rxs-page.ffs-page
+      > header.rxs-local-nav
+      .rxs-brand
+      > b:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
+      font-size: 12.5px;
+    }
+  }
+
+  /* Illusionculum's long name would break in two beside its word here. */
+  @media (min-width: 1100px) and (max-width: 1119.98px) {
     html[data-family="special"] body .ics-page > header.rxs-local-nav .rxs-brand > span:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
       display: none;
     }
@@ -865,7 +899,7 @@ html[data-family] body .still-bar > a:focus-visible {
     /* Ten Japanese letters keep one line down to 320px, never under 12px. */
     html[data-family="special"]
       body
-      .rxs-page:is(.exs-page, .ffs-page, .fst-page)
+      .rxs-page.fst-page
       > header.rxs-local-nav
       .rxs-brand
       > b:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw) {
