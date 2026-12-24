@@ -2741,3 +2741,9 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2) >
   background: none !important;
   box-shadow: none !important;
 }
+
+/* Square, so that the round corner lets no hair of the picture through beside
+   the names; the shared radius is !important too. */
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"] {
+  border-radius: 0 !important;
+}

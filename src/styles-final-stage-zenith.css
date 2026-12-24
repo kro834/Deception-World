@@ -4257,13 +4257,32 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
 }
 
 @media (forced-colors: active) {
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]::after {
+    content: "";
+    display: block;
+    background: Canvas;
+  }
+
+  /* The names no longer stand on the faces, so the faces can stay. */
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"] > .fst-cast-face {
+    display: block;
+  }
+
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"][aria-selected="true"] {
     outline: 2px solid Highlight;
-    outline-offset: -2px;
+    outline-offset: 2px;
   }
 }
 
-/* A line breaks between phrases, and none ends on one or two signs. */
+/* A line breaks between phrases, and none ends on one or two signs. Chrome
+   finds the phrases; WebKit keeps words whole and breaks at the seams the page
+   marks (RingCopy). */
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy > q {
+  word-break: keep-all;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+
 html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-copy > strong {
   text-wrap: balance;
   word-break: keep-all;

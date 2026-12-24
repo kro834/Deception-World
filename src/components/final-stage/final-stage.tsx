@@ -12,6 +12,7 @@ import { FAR_FROM_SAGA_ENTER_ASSETS, WORLD_ENTER_ASSETS } from "@/lib/asset-load
 import { initRail } from "@/lib/liquid/boot.js";
 import { dossierImage } from "@/lib/dossier-images";
 import { DisplayName } from "@/components/name-text";
+import { RingCopy } from "@/components/turn-card/ring-copy";
 import { rexonanceImage } from "@/lib/rexonance-images";
 import { FORM_RECORD_IMAGES } from "@/lib/record-form-images";
 import { watchImageRecovery } from "@/lib/image-recovery";
@@ -298,7 +299,9 @@ function RiderPickup({
           <em>
             <DisplayName value={sub} />
           </em>
-          <q>{quote}</q>
+          <q>
+            <RingCopy text={quote} />
+          </q>
         </div>
       </article>
       <dialog
@@ -913,7 +916,9 @@ export function FinalStage() {
             <div key={`${activeCast.id}-copy`} className="fst-cast-copy">
               <small>{activeCast.kicker}</small>
               <h3>{activeCast.name}</h3>
-              <strong>{activeCast.role}</strong>
+              <strong>
+                <RingCopy text={activeCast.role} />
+              </strong>
               {activeCast.body.map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
               ))}
