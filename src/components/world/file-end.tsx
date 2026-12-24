@@ -53,7 +53,8 @@ function Door({ src, still, ...given }: FormDoor) {
       {...given}
       alt=""
       loading="lazy"
-      decoding="async"
+      // On a layer of its own, a picture decoded apart can stay unpainted in Chrome.
+      decoding="sync"
     />
   );
   return (
