@@ -447,6 +447,8 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   ".exd-hero-lede",
   ".exd-prose",
   ".exd-meta-ledger",
+  // /download's note, whose line ends the button rested on at 390.
+  ".export-page > small",
 ].join(",");
 
 // Both long selector lists run on every settled placement. Keep the original
