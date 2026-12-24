@@ -4241,6 +4241,7 @@ html[data-family="library"] body
 }
 
 .search-page:not(#w#w#w#w#w#w) .search-group-head > span {
+  font-feature-settings: "kern", "palt" !important;
   color: var(--rp-text) !important;
   font-size: 26px !important;
   font-weight: 800 !important;
@@ -4298,9 +4299,15 @@ html[data-family="library"] body
 
 .search-page:not(#w#w#w#w#w#w) .search-more-peek {
   order: 0;
+  grid-auto-flow: row !important;
   grid-row: 1 / 3 !important;
   grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)) !important;
   gap: 2px !important;
+}
+
+/* The arrow keys bring a record into view: clear of the bar above it. */
+.search-page:not(#w#w#w#w#w#w) :is(.search-result-card, .search-more-option) {
+  scroll-margin-top: calc(var(--sh-bar-h, 74px) + env(safe-area-inset-top, 0px) + 12px) !important;
 }
 
 .search-page:not(#w#w#w#w#w#w) .search-result-body {
