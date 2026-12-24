@@ -148,6 +148,20 @@ try {
     };
   });
   const deep = "/world-map?view=list#wm-selected-record";
+  // The skip link has to lead back from further down the page. On a wide window
+  // the record opens beside the list at the page's top, so nothing scrolls on
+  // arrival there: go down by hand once the record stands under the header.
+  const landOnRecord = async () => {
+    await page.waitForFunction(() => {
+      if (scrollY > 200) return true;
+      const top = document.querySelector("#wm-selected-record")?.getBoundingClientRect().top;
+      return top >= 0 && top <= 120;
+    });
+    await page.evaluate(() => {
+      if (scrollY <= 200) scrollTo({ top: 400, behavior: "instant" });
+    });
+    await page.waitForFunction(() => scrollY > 200);
+  };
   for (const [width, height] of [[390, 844], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     for (const path of ["/world-map", deep]) {
@@ -156,7 +170,7 @@ try {
       await title.waitFor();
       assert.equal(await page.evaluate(hasHydrated), false);
       if (path === deep) {
-        await page.waitForFunction(() => scrollY > 200);
+        await landOnRecord();
         await skip.focus();
       } else {
         await page.keyboard.press("Tab");
@@ -180,7 +194,7 @@ try {
     await page.goto(new URL(deep, base).href, { waitUntil: "commit" });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(hasHydrated);
-    await page.waitForFunction(() => scrollY > 200);
+    await landOnRecord();
     await page.waitForTimeout(250);
     await skip.focus();
     const historyBefore = await page.evaluate(() => history.length);
