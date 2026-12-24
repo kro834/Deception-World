@@ -423,6 +423,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     }
   }
 
+  /* The pinned bar parts from the page by its own line: its black shadow was
+     made for a dark page and lies like soot on a light one. */
+  > .dossier-reader {
+    box-shadow: none;
+  }
+
   /* ==================================================== 5. the introduction */
 
   /* Name, what they say, what is known: large type on ink, no cards. */
