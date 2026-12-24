@@ -715,7 +715,11 @@ html[data-family="gallery"]
   box-shadow: none;
 }
 .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-studio-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-studio-tools button { padding-inline: 2px; letter-spacing: 0; }
+.exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-studio-tools button { padding: 2px 0; letter-spacing: 0; line-height: 1.35; white-space: normal; text-wrap: wrap; }
+/* Room for five letters, so that 「展示空間に戻す」 turns after 「に」. */
+@media (min-width: 361px) and (max-width: 414px) {
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-studio-tools button { padding-inline: 7px; }
+}
 .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-adjacent {
   grid-column: 1 / -1;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -744,13 +748,17 @@ html[data-family="gallery"]
 }
 .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-adjacent > button > span:last-child { font-size: 13px; }
 .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-adjacent-number {
+  /* The ring sheet gives this number a 66px disc with !important; here it is a
+     plain number between the two ways along the wall. */
   display: inline-grid;
+  width: auto !important;
   min-width: 40px;
+  height: auto !important;
   min-height: 0;
   padding: 0;
   border: 0;
-  background: none;
-  box-shadow: none;
+  background: none !important;
+  box-shadow: none !important;
   font-size: 15px;
 }
 

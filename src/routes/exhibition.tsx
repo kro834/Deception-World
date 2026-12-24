@@ -127,7 +127,6 @@ function ExhibitionRoom() {
       <main
         className="exhibition-room exhibition-room-curated dg-focus-scope"
         id="main"
-        data-ring-chain="off"
         tabIndex={-1}
         data-skip-native-target=""
       >
