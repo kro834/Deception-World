@@ -122,17 +122,6 @@ export const ILLUSIONCULUM_DETAIL_CROPS = [
   ["legs", "standard", { left: 300, top: 1180, width: 740, height: 820 }, 720],
 ] as const;
 
-/** A detail crop's delivery file and size. */
-export function illusionculumDetail(name: (typeof ILLUSIONCULUM_DETAIL_CROPS)[number][0]) {
-  const crop = ILLUSIONCULUM_DETAIL_CROPS.find((entry) => entry[0] === name)!;
-  const [, , box, width] = crop;
-  return {
-    src: `${ILLUSIONCULUM_ARTWORK_FOLDER}/detail-${name}-${width}.webp`,
-    width,
-    height: Math.round((box.height * width) / box.width),
-  };
-}
-
 /** srcset / sizes for one form's key visual (shared by the preload, the
  * hero and the forms panel, so they all fetch the same candidate). */
 export function illusionculumImage(key: IllusionculumFormKey, _lazyLayout = false) {

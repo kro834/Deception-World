@@ -439,7 +439,9 @@ export function MetaUnitasSaga() {
                     aria-hidden={band === 0 ? undefined : true}
                     width={activeArt.width}
                     height={activeArt.height}
-                    loading={stage === "middle" ? "eager" : "lazy"}
+                    // Lazy for ミドル too: across an upright tablet it is a larger
+                    // file than the hero's, and eager would fetch it at load.
+                    loading="lazy"
                     decoding="async"
                   />
                 </span>
