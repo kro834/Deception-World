@@ -1144,6 +1144,12 @@ html body .episode-page .ep-cast li > .turn-edge {
       100svh - var(--ep-bar) - var(--ep-foot) - 36px - env(safe-area-inset-bottom, 0px)
     );
   }
+
+  /* A single still needs no foot: it takes the window's height, in its light. */
+  .episode-page .ep-gallery .ep-glimpse-stage:not([role]) {
+    --ep-view: calc(100svh - var(--ep-bar));
+    background: var(--pk-blend, none);
+  }
 }
 
 @media (min-width: 1100px) and (min-height: 600px),
