@@ -16,12 +16,30 @@ const SEAM = "​";
  * bracket's no-break run never cuts 『オーバークリスタルコア』 after 『オ. */
 function withOpening(part: string, cap: number): ReactNode {
   const units = splitPhraseUnits(part.slice(1), cap);
-  const head = units && !units[0] ? part[0] + units[1] : part.slice(0, 2);
+  const word = /^.[A-Za-z0-9]+/u.exec(part)?.[0] ?? part.slice(0, 2);
+  const head = units && !units[0] ? part[0] + units[1] : word;
   return (
     <>
       <span className="ics-nb">{head}</span>
-      {part.slice(head.length)}
+      {withHolds(part.slice(head.length))}
     </>
+  );
+}
+
+/** A percentage with the mark that closes it, and a closing bracket with its
+ * 「・」, each held in one piece: in keep-all WebKit ends a line inside 「18.91%」
+ * and opens the next one with 「、」 or 「・」. */
+function withHolds(text: string): ReactNode {
+  const pieces = text.split(/(\d+(?:\.\d+)?%[、。]?|\S）・)/u);
+  if (pieces.length < 2) return text;
+  return pieces.map((piece, index) =>
+    index % 2 ? (
+      <span key={index} className="ics-nb">
+        {piece}
+      </span>
+    ) : (
+      piece
+    ),
   );
 }
 
@@ -41,9 +59,10 @@ export function phrase(text: string): ReactNode {
 /** The owner's prose with <wbr> at its phrase seams, for keep-all (WebKit has
  * no auto-phrase and otherwise splits 「関係／性」): after a run of kana that
  * closes a phrase (a particle, an ending) before a new word, after 、。and a
- * closing bracket, and before an opening one. The words are unchanged. */
+ * closing bracket (never before 「・」), and before any opening one, also after
+ * a kanji (出入口｜（接続点）). The words are unchanged. */
 const PROSE_SEAM =
-  /(?<=[\p{Script=Hiragana}])(?=[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9『「（《【])|(?<=[、。])(?=[^、。』」）》】])|(?<=[』」）》】])(?=[^\p{Script=Hiragana}、。』」）》】])/gu;
+  /(?<=[\p{Script=Hiragana}])(?=[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9])|(?<=[^\s『「（《【・])(?=[『「（《【])|(?<=[、。])(?=[^、。』」）》】])|(?<=[』」）》】])(?=[^\p{Script=Hiragana}、。』」）》】・])/gu;
 
 export function prose(text: string): ReactNode {
   const parts = text.split(PROSE_SEAM);
@@ -52,7 +71,7 @@ export function prose(text: string): ReactNode {
     <Fragment key={index}>
       {index > 0 ? <wbr /> : null}
       {/* An opening bracket stays with what follows it (WebKit broke after 『). */}
-      {/^[『「（《【]./u.test(part) ? withOpening(part, PROSE_CAP) : part}
+      {/^[『「（《【]./u.test(part) ? withOpening(part, PROSE_CAP) : withHolds(part)}
     </Fragment>
   ));
 }

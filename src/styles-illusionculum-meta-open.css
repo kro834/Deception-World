@@ -845,8 +845,11 @@
       }
     }
 
+    /* One column: the name over its value. Not by the baseline: WebKit
+       draws a value whose first part takes two lines up over the name. */
     & > div[data-wide] {
       grid-template-columns: minmax(0, 1fr);
+      align-items: start;
     }
 
     & > div[data-blow] {
@@ -1253,6 +1256,16 @@
     width: 100%;
     max-width: 620px;
     margin: 28px 0 0;
+  }
+
+  /* Beside the picture the rail is narrow: each part as wide as its form's
+     name, so that every name stands on one line. */
+  @media (min-width: 1100px) and (max-width: 1279px) {
+    & .im-form-switcher > [role="tablist"].rxs-stage-tabs > [role="tab"] {
+      flex: 1 1 auto;
+      font-size: 12px;
+      letter-spacing: 0;
+    }
   }
 
   /* ---------------------------------------------------- 04 – 06, the record */
@@ -1731,6 +1744,7 @@
 
     & .im-specs > div[data-wide] {
       grid-template-columns: var(--im-key) minmax(0, 1fr);
+      align-items: baseline;
     }
 
     & .im-specs-sheet {
