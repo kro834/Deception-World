@@ -264,6 +264,14 @@ export function useCinemaMotion(
     };
   }, [canvasRef, chapter, calm, ready]);
 
+  // The removed page can outlive the visit: its screen-sized bitmap does not.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    return () => {
+      if (canvas) canvas.width = canvas.height = 0;
+    };
+  }, [canvasRef]);
+
   // Apply visibility after attaching the chapter's canvas. Keep its elapsed
   // time and particles for a return to the same chapter.
   useEffect(() => {
