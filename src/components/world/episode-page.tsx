@@ -209,7 +209,8 @@ function GlimpseSwitcher({
     // The server cannot see the window and sends the wide one's still. The
     // place is kept as it was on arrival (a tablet turns): a leaving reader's
     // still is compared with it (EpisodePage, episodeReadingHistory.save).
-    const first = window.matchMedia("(max-width: 899px)").matches ? start.upright : start.wide;
+    const upright = window.matchMedia("(max-width: 899px) and (orientation: portrait)").matches;
+    const first = upright ? start.upright : start.wide;
     rootRef.current.dataset.start = String(first);
     if (initialIndex === undefined && !STILL_HASH.test(window.location.hash)) setIndex(first);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival: a later run would undo the reader's choice.
@@ -319,7 +320,12 @@ function GlimpseSwitcher({
   };
 
   return (
-    <div className="ep-glimpse" ref={rootRef} data-ring-chain="off">
+    <div
+      className="ep-glimpse"
+      ref={rootRef}
+      data-waits={start && start.wide !== start.upright ? "" : undefined}
+      data-ring-chain="off"
+    >
       {showTabs ? (
         <div
           ref={stripRef}

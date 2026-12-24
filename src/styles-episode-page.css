@@ -14,7 +14,7 @@
    stacking context: no z-index, transform, filter or opacity on a section. */
 
 html body main.manager-page.episode-page {
-  --ep-bar: 64px;
+  --ep-bar: calc(64px + env(safe-area-inset-top, 0px));
   --ep-gutter: 16px;
   --ep-air: 76px;
   --ep-gold: #f7e2ae;
@@ -28,7 +28,7 @@ html body main.manager-page.episode-page {
 
 @media (min-width: 720px) {
   html body main.manager-page.episode-page {
-    --ep-bar: 76px;
+    --ep-bar: calc(76px + env(safe-area-inset-top, 0px));
     --ep-gutter: 24px;
     --ep-air: 112px;
   }
@@ -112,7 +112,8 @@ html body main.manager-page.episode-page {
 }
 
 /* Wide windows: an upright picture fills the height beside its words; a wide
-   one leaves its words a row in the same screen and shows 72% of its height. */
+   one leaves its words a row in the same screen and shows 72% of its height,
+   or two thirds where that carries it to both edges of the window. */
 @media (min-width: 1100px) and (min-height: 600px),
   (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
   .episode-page[data-key="upright"] .ep-opening,
@@ -123,17 +124,23 @@ html body main.manager-page.episode-page {
   .episode-page[data-key="wide"] .ep-opening,
   .episode-page .ep-next[data-key="wide"] {
     --art-tall: min(74svh, 100svh - var(--ep-bar) - 9.6rem);
-    --art-w: min(100vw, var(--pl-cap), var(--art-tall) * var(--pl-a) / 0.72);
+    --art-w: min(
+      100vw,
+      var(--pl-cap),
+      var(--art-tall) * var(--pl-a) / 0.72 +
+        clamp(0px, (var(--art-tall) * var(--pl-a) / 0.665 - 100vw) * 999, 8vw)
+    );
     --art-h: min(var(--art-tall), var(--art-w) / var(--pl-a));
   }
 }
 
-/* A phone on its side: picture and words side by side, whatever the shape. */
+/* A phone on its side: picture and words side by side, whatever the shape. A
+   wide picture gives up its sides, down to 4:3, for the window's height. */
 @media (orientation: landscape) and (min-width: 540px) and (max-height: 599.98px) {
   .episode-page:is([data-key="upright"], [data-key="wide"]) .ep-opening,
   .episode-page .ep-next[data-key] {
     --art-w: min((100svh - var(--ep-bar)) * var(--pl-a), 52vw);
-    --art-h: calc(var(--art-w) / var(--pl-a));
+    --art-h: max(var(--art-w) / var(--pl-a), min(100svh - var(--ep-bar), var(--art-w) * 0.75));
   }
 }
 
@@ -322,6 +329,10 @@ html body main.manager-page.episode-page {
 }
 
 @media (orientation: landscape) and (min-width: 540px) and (max-height: 599.98px) {
+  .episode-page .ep-hero {
+    min-height: 100svh;
+  }
+
   /* The sides of a wide one may be too light for words. */
   .episode-page[data-key="wide"] .ep-hero {
     background: var(--pk-ground, #05080f);
@@ -392,7 +403,13 @@ html body main.manager-page.episode-page {
   position: relative;
   margin-top: var(--ep-air);
   padding-inline: var(--ep-gutter);
-  scroll-margin-top: calc(88px + env(safe-area-inset-top));
+  /* On top of the World's 96px (styles-world/21.css): a jump sets a heading a
+     line under the bar, and a scene on its own ground right at the bar. */
+  scroll-margin-top: 16px;
+}
+
+.episode-page .ep-next {
+  scroll-margin-top: calc(var(--ep-bar) - 95px - env(safe-area-inset-top, 0px));
 }
 
 .episode-page .ep-section:not(.discussion-page) > h2 {
@@ -937,6 +954,20 @@ html body .episode-page .ep-cast li > .turn-edge {
   opacity: 0;
 }
 
+/* The server sends the wide window's still. An upright window that opens on
+   another one shows none until the page is awake, three seconds at most. */
+@media (max-width: 899px) and (orientation: portrait) and (scripting: enabled) {
+  .episode-page .ep-glimpse[data-waits]:not([data-start]) .ep-glimpse-stage > img {
+    animation: ep-wait 1ms 3s backwards;
+  }
+}
+
+@keyframes ep-wait {
+  from {
+    visibility: hidden;
+  }
+}
+
 /* The counter between the steps, then the name. */
 .episode-page .ep-glimpse-caption {
   grid-area: 2 / 1;
@@ -1092,8 +1123,7 @@ html body .episode-page .ep-cast li > .turn-edge {
     --ep-foot: 2.75rem;
     --ep-view: max(
       150px,
-      100svh - var(--ep-bar) - var(--ep-foot) - 36px - env(safe-area-inset-top) -
-        env(safe-area-inset-bottom)
+      100svh - var(--ep-bar) - var(--ep-foot) - 36px - env(safe-area-inset-bottom, 0px)
     );
   }
 }
@@ -1123,7 +1153,7 @@ html body .episode-page .ep-cast li > .turn-edge {
     --ep-under: 40px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    scroll-margin-top: var(--ep-bar);
+    scroll-margin-top: calc(var(--ep-bar) - 95px - env(safe-area-inset-top, 0px));
   }
 
   .episode-page .ep-gallery[data-flush="start"] > :is(h2, .ep-glimpse) {
@@ -1624,6 +1654,33 @@ html body .episode-page .ep-cast li > .turn-edge {
   }
 }
 
+/* An iPhone on its side: the page steps in by the cut-outs' width
+   (styles-viewport-chrome.css), its grounds and their light run on under them. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+  .episode-page {
+    --ep-left: env(safe-area-inset-left, 0px);
+    --ep-right: env(safe-area-inset-right, 0px);
+  }
+
+  .episode-page :is(.ep-hero, .ep-next, .ep-footer) {
+    --pb-x: calc(100% - var(--art-w) - var(--ep-right));
+    margin-inline: calc(-1 * var(--ep-left)) calc(-1 * var(--ep-right));
+    padding-inline: var(--ep-left) var(--ep-right);
+  }
+
+  .episode-page .ep-footer {
+    padding-inline: calc(var(--ep-gutter) + var(--ep-left)) calc(var(--ep-gutter) + var(--ep-right));
+  }
+
+  .episode-page .ep-gallery .ep-glimpse-stage {
+    margin-inline-start: calc(-1 * var(--ep-left));
+  }
+
+  .episode-page .ep-gallery .ep-glimpse-caption {
+    padding-inline-start: calc(var(--ep-gutter) + var(--ep-left));
+  }
+}
+
 /* ---------- Contrast, forced colours, print ---------- */
 @media (prefers-contrast: more) {
   .episode-page {
@@ -1639,6 +1696,12 @@ html body .episode-page .ep-cast li > .turn-edge {
 
   .episode-page .ep-gallery[data-flush] .ep-glimpse-stage.pk-blend {
     background: none;
+  }
+
+  /* The plate the browser lays behind a title would cover the number over it. */
+  .episode-page :is(.ep-hero-no, .ep-next-no) {
+    position: relative;
+    z-index: 1;
   }
 
   .episode-page .ep-glimpse-step,
