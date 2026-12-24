@@ -293,3 +293,16 @@ test("the one picture of a still page counts as art, and its bar's link as a con
   const controls = zeus.slice(zeus.indexOf("const ZEUS_AVOID_SELECTOR"), zeus.indexOf('].join(",")'));
   assert.ok(controls.includes('".still-bar > a"'));
 });
+
+test("the choices of /login that come late are not left under the button", () => {
+  // 2026-12-24: with a slow session answer it rested on the end of the first
+  // one for good, in a page that neither scrolls nor changes its height.
+  const login = read("src/components/account/login-page.tsx");
+  const controls = zeus.slice(zeus.indexOf("const ZEUS_AVOID_SELECTOR"), zeus.indexOf('].join(",")'));
+  assert.ok(controls.includes('".dw-account-checking"'));
+  assert.ok(login.includes('className="dw-account-checking"'));
+  assert.match(
+    login,
+    /if \(!isPending\) document\.dispatchEvent\(new Event\(ZEUS_SURFACE_EVENT\)\);\s*\}, \[isPending, registering, error\]\);/,
+  );
+});
