@@ -667,8 +667,27 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       animation: none;
     }
 
+    /* A card's own outline lies under its portrait, so the ring stands on top
+       (as `.pk-door`'s in src/styles-plates.css). */
     > a:focus-visible {
+      outline-color: transparent;
       outline-offset: -6px;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        z-index: 2;
+        border: 3px solid var(--pk-text, #f3f8ff);
+        background: none;
+        box-shadow:
+          0 0 0 1px var(--pk-counter, #05080f),
+          inset 0 0 0 1px var(--pk-counter, #05080f);
+        opacity: 1;
+        translate: none;
+        animation: none;
+        pointer-events: none;
+      }
     }
 
     > a {
