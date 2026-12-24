@@ -333,6 +333,15 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     font: 400 13px/1.45 var(--type);
   }
   & .gallery-browse-panel { padding: 0 0 20px; gap: 14px; }
+  /* The summary and the settings are lines of the panel, not boxes in it. */
+  & .gallery-browse-panel :is(.gallery-filter-summary, .gallery-display-settings) {
+    padding-inline: 0;
+    border: 0;
+    border-radius: 0 !important;
+    background: none;
+    box-shadow: none;
+  }
+  & .gallery-browse-panel :is(.gallery-filter-summary, .gallery-display-settings)::before { content: none; }
   & .gallery-filters {
     gap: 7px;
     background: var(--ground);
@@ -471,6 +480,10 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     & [data-format="landscape"] .gallery-feature-open .gallery-feature-zoom { inset-inline-start: calc(var(--gutter) + 76px); }
     & [data-format="landscape"] .artwork-stage__aperture .discussion-trigger--viewer { inset-inline-end: var(--gutter); }
   }
+  /* A landscape tablet: the title in one column needs this much for both links to stand whole. */
+  @media (min-width: 701px) and (max-width: 1099px) and (orientation: landscape) {
+    & .gallery-artwork-intro { --stage-foot: 296px; }
+  }
   @media (max-width: 700px) {
     --gutter: 16px;
     /* One line beside the ring. */
@@ -490,7 +503,7 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     & .gallery-print-arrows { gap: 4px; }
     & .gallery-feature-settings.gallery-feature-settings :is(button, a) { padding-inline: 10px; font-size: 13px; letter-spacing: 0; white-space: nowrap; }
     & .gallery-feature-settings.gallery-feature-settings > .exhibition-room-entry { flex: 0 0 auto; gap: 4px; width: auto; }
-    & .gallery-search input { font-size: 16px; }
+    & .gallery-collection .gallery-search input { font-size: 16px; }
   }
   & :is(.gallery-filters, .gallery-browse-panel, .gallery-artwork-intro) :is(a, button, input, select, summary):focus-visible {
     outline: 3px dashed #fff;
@@ -499,7 +512,8 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
   }
   & .gallery-filters button[aria-pressed="true"] > span { color: #111; }
   & .gallery-search input::placeholder { color: var(--muted); }
-  & .gallery-search input { border-color: #73787f; }
+  /* One class more than the controls' shared rule above, which clears the line. */
+  & .gallery-collection .gallery-search input { border-color: #73787f; }
   & .gallery-work-number, & .gallery-work > figcaption > h3 { font-size: 15px; }
   @media (forced-colors: active) {
     & :is(button, a, select, input) { border-color: ButtonText; }
