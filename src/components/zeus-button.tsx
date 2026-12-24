@@ -252,6 +252,8 @@ const ZEUS_AVOID_SELECTOR = [
   ".wm-detail",
   // Keep shelf controls clear even where native field values have no measurable glyphs.
   ".exhibition-shelf-filters :is(input, select, button)",
+  // 2026-12-24: the room's own choice of a work (it rested on the select's arrow).
+  ".exhibition-room-choose :is(select, a)",
   ".exhibition-shelf-work",
   ".search-results-heading p",
   ".search-map-link",

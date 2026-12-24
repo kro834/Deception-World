@@ -12,7 +12,7 @@ const stabilityStylesheet =
 const stabilityScript = '<script src="/archive-scroll-stability.js?v=20261215-history" defer></script>';
 // Reports the archive's titles and controls to the page, so the
 // floating Zeus button keeps off them inside this sandboxed frame too.
-const zeusBridgeScript = '<script src="/archive-zeus-bridge.js?v=20261126-compare" defer></script>';
+const zeusBridgeScript = '<script src="/archive-zeus-bridge.js?v=20261224-marks" defer></script>';
 // Carries the reader's form and compared pair between the page URL and this
 // sandboxed frame (the page passes them in the frame's #fragment).
 const stateBridgeScript = '<script src="/archive-state-bridge.js?v=20261220-fonts" defer></script>';
@@ -20,7 +20,7 @@ const artRecoveryAssets =
   '<link rel="stylesheet" href="/archive-art-recovery.css?v=1">\n<script src="/archive-art-recovery.js?v=1" defer></script>';
 const discussionBridgeAssets =
   '<link rel="stylesheet" href="/archive-discussion.css?v=1">\n<script src="/archive-discussion.js?v=1" defer></script>';
-const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261126-fit">\n<script src="/archive-name-words.generated.js?v=20261219-fit" defer></script>';
+const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261224-seams">\n<script src="/archive-name-words.generated.js?v=20261219-fit" defer></script>';
 // Owner (2026-11-20): the archives without their English HUD captions (the
 // 2026-10-23 no-secondary-labels plan). Linked last, after every archive
 // sheet, so it takes the captions out over all of them.

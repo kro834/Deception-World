@@ -31,6 +31,8 @@
     ".compare-native-select",
     ".compare-range",
     ".compare-swap",
+    // A picture's comment mark has no words of its own (2026-12-24).
+    ".archive-discussion-mark",
   ].join(",");
   const MAX_BOXES = 480;
 
