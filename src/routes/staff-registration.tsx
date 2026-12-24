@@ -90,6 +90,7 @@ function StaffRegistration() {
         <a href="/world">DECEPTION WORLD</a>
       </header>
       <main className="dw-account">
+        <i className="dw-account-plate" aria-hidden="true" />
         <section className="dw-account-card" aria-labelledby="staff-registration-title">
           <div className="dw-account-head">
             <a className="dw-account-back" href="/">

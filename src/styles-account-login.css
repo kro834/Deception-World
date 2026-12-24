@@ -44,8 +44,7 @@ body:has(.dw-account) {
 }
 
 /* オパス: 1080x1435, never wider than 720px. On a phone, veil and cross. */
-.dw-account::before {
-  content: "";
+.dw-account-plate {
   background: url("/manager-opus.webp") 50% 4% / 100% auto no-repeat;
 }
 
@@ -292,7 +291,7 @@ body:has(.dw-account) {
     padding-bottom: 0;
   }
 
-  .dw-account::before {
+  .dw-account-plate {
     grid-area: 1 / 2;
     align-self: end;
     width: 100%;
@@ -341,7 +340,7 @@ body:has(.dw-account) {
     align-content: space-between;
   }
 
-  .dw-account::before {
+  .dw-account-plate {
     grid-area: 2 / 1;
     justify-self: end;
     width: var(--acc-art);
