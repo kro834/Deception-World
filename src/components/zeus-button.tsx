@@ -445,9 +445,14 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   // 30x19px); its label is an SVG text beside it that the box does not
   // include in WebKit, so the button could rest on the words.
   ".wm-node text",
-  // The map's colour key (人物 / 組織 / 形態 …), which the button rested on
-  // at the foot of the map on a sideways phone.
-  ".wm-legend > span",
+  // 2026-12-24: the map's open words (its key now stands among the filters), the
+  // library's names and links, and the gallery's title, introduction and foot.
+  ".wm-page :is(.wm-lead, .wm-footer > p, .wm-event-excerpt, .wm-timeline-summary, .wm-links-relation, .wm-link-group > h5, .wm-index-work-head)",
+  ".library-result-links a",
+  ".library-card h3",
+  ".gallery-horizon-title",
+  ".gallery-intro-description",
+  ".gallery-footer > p",
   // 2026-12-24: the rebuilt driver page's lead, prose and ledger, line by line.
   ".exd-hero-lede",
   ".exd-prose",
@@ -518,9 +523,10 @@ const ZEUS_AVOID_ART_SELECTOR = ".rxs-hero-visual img";
    and pin the button home on a tile; as art the least-covering spot wins. */
 // Include the form portrait itself, including while its fire layer is visible.
 // 2026-12-24: and the driver that opens its own page (taller than a control may
-// be), and the one picture of a still page (404, login, staff, download).
+// be), the one picture of a still page (404, login, staff, download), and the
+// faces in the world map's index.
 const ZEUS_AVOID_TILE_SELECTOR =
-  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .lab-engine, .exd-hero-plate, .app-not-found-plate, .dw-account-plate, .export-page-plate";
+  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .lab-engine, .exd-hero-plate, .app-not-found-plate, .dw-account-plate, .export-page-plate, .wm-index-work[data-run=faces] .wm-index-sigil";
 const ZEUS_DISPLAY_TEXT_SELECTOR = "strong, b";
 const ZEUS_DISPLAY_TEXT_MIN_PX = 24;
 // At the end of the page nothing more scrolls out from under the button, so
