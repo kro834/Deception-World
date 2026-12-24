@@ -232,8 +232,27 @@ html body main.manager-page.episode-page {
   font-size: clamp(34px, 100cqi / var(--ep-ems, 8), 74px);
 }
 
+/* That is Oxanium's width, and Oxanium comes after the page. Until then the
+   title stands in a face as wide, and nothing under it moves when it comes.
+   Roboto needs no help (97%); any other face is drawn together by what its
+   figure 0 is wider than Oxanium's, 0.58em. A word is never broken. */
+@font-face {
+  font-family: "Episode Title";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold"),
+    local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 92%;
+  ascent-override: 91.8%;
+  descent-override: 16.8%;
+  line-gap-override: 0%;
+}
+
 .episode-page :is(.ep-hero-title, .ep-next-copy h3) > [lang="en"] {
-  font-family: var(--dossier-font-display);
+  font-family: "Oxanium", "Episode Title", var(--dossier-font-display);
+  letter-spacing: min(0px, (0.58em - 1ch) * 0.9);
+  overflow-wrap: normal;
 }
 
 .episode-page .ep-hero-facts {
