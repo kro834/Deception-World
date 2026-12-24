@@ -272,7 +272,7 @@ function RiderPickup({
               width={imageWidth}
               height={imageHeight}
               loading="lazy"
-              decoding="async"
+              decoding="sync"
             />
           </div>
           <SlideOpenControl
