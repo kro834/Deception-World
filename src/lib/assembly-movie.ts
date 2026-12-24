@@ -25,7 +25,7 @@
  * the scroll is the reader's again; nothing fights.
  *
  * The control shows while the runway's frame is pinned (MOVIE_SHOW_AT of
- * what of it fits the window in view), or while it holds focus. It is live
+ * what of it fits the window in view), or while the keyboard's focus is on it. It is live
  * as soon as this controller mounts (owner, 2026-10-23: 「自動変身再生が必ず
  * 読み込まれ、正常に動作する様にして。」): a 再生 pressed before the scene's
  * assets are ready is queued — the control reads 読み込み中 (aria-busy), the

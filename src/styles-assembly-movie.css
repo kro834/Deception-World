@@ -100,7 +100,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie[data-sit
 }
 
 html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie[data-shown],
-html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie:focus-within {
+html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie:has(:focus-visible) {
   visibility: visible;
   opacity: 1;
   transition-delay: 0s;

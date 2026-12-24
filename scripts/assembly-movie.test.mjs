@@ -1460,8 +1460,9 @@ test("placement rules: a click-through fixed layer; the sheet docked beside the 
   assert.equal(layer["pointer-events"], "none");
   assert.equal(layer.visibility, "hidden");
   assert.equal(ruleFor(rules, ".rzn-movie > *")["pointer-events"], "auto");
-  // Shown while the frame is pinned or the control holds focus.
-  assert.ok(rules.some((rule) => rule.selectors.some((s) => s.endsWith(".rzn-movie[data-shown]")) && rule.selectors.some((s) => s.endsWith(".rzn-movie:focus-within")) && rule.decls.visibility === "visible"));
+  // Shown while the frame is pinned or the control holds the keyboard's focus:
+  // a click or a tap on it must not keep it over the page further down.
+  assert.ok(rules.some((rule) => rule.selectors.some((s) => s.endsWith(".rzn-movie[data-shown]")) && rule.selectors.some((s) => s.endsWith(".rzn-movie:has(:focus-visible)")) && rule.decls.visibility === "visible"));
   // Docked by default: the column left of the figure, the foot of the screen.
   const docked = ruleFor(rules, ".rzn-movie .rzn-movie-sheet");
   assert.equal(docked.position, "absolute");
