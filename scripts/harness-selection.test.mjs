@@ -1107,6 +1107,7 @@ test("shared CSS, special-site components, DB boundaries, domain utilities and b
     ["src/lib/perf-hud-gate.js", "shared"],
     ["src/lib/perf-hud-gate.d.ts", "shared"],
     ["src/lib/dialog-open-flag.js", "shared"],
+    ["src/lib/page-zoom.js", "shared"],
     ["src/lib/name-break-rules.js", "shared"],
     ["src/lib/release-pending-images.js", "shared"],
     ["src/lib/retired-ultra-mode.ts", "shared"],

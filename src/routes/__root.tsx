@@ -106,6 +106,7 @@ const LazyPhoneLandscapeMenu = optionalLazy(
 import { RETIRED_ULTRA_MODE_SCRIPT } from "@/lib/retired-ultra-mode";
 import { REXONANCE_LAYOUT_BOOT_SCRIPT } from "@/lib/rexonance-layout-gate.js";
 import { watchOpenDialogs } from "@/lib/dialog-open-flag.js";
+import { watchPageZoom } from "@/lib/page-zoom.js";
 import { watchPresses } from "@/lib/press-feedback.js";
 import { keepReadContent } from "@/lib/keep-read-content.js";
 import { watchDynamicGui } from "@/lib/dynamic-gui.js";
@@ -221,6 +222,13 @@ const AppGuards = droppable(RouteAppGuards);
 const RepeatedSectionLinks = droppable(function RepeatedSectionLinks() {
   const { history } = useRouter();
   useEffect(() => watchShownEntryPops(history), [history]);
+  return null;
+});
+
+/* html[data-page-zoomed]: a page enlarged with two fingers also moves sideways
+   (src/lib/page-zoom.js). */
+const PageZoomFlag = droppable(function PageZoomFlag() {
+  useEffect(() => watchPageZoom(), []);
   return null;
 });
 
@@ -917,6 +925,7 @@ function RootDocument() {
             <ReleaseLeavingPage />
             <ZeusButtonProvider>
               <RepeatedSectionLinks />
+              <PageZoomFlag />
               <KeepReadContent />
               <AppGuards />
               <DialogOpenFlag />

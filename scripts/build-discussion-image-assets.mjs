@@ -129,6 +129,9 @@ for (const sets of [
 ])
   relatedImageSets(sets);
 
+// The one index tile the pages name in full (record-art.tsx UPRIGHT).
+sameArtwork("/poster-card-03-delivery.webp", "/record-art/tile-world-720.webp");
+
 // Login returns match a missing teaser by its tab before mounting the panel.
 for (const [source, print] of EPISODE_TEASER_PRINTS) sameArtwork(source, print);
 

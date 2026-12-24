@@ -278,6 +278,37 @@ html body .film-edition .topbar,
 html body .film-edition .topbar * {
   touch-action: pan-y pinch-zoom;
 }
+/* A page enlarged with two fingers can also be moved sideways (page-zoom.js).
+   Only the page's own surfaces: rails, sliders and panels keep their gestures,
+   and a held page (loading, menu, dialog) stays held. */
+html[data-page-zoomed]:not(
+    [data-loading],
+    [data-rail-lock],
+    [data-side-menu-open],
+    [data-dialog-open]
+  ),
+html[data-page-zoomed]:not(
+    [data-loading],
+    [data-rail-lock],
+    [data-side-menu-open],
+    [data-dialog-open]
+  )
+  body:not([data-gallery-viewer-lock]),
+html[data-page-zoomed]
+  body
+  :is(
+    .gallery-page,
+    .exhibition-room,
+    .command-deck a,
+    .command-deck button,
+    .command-deck-artwork-stage .artwork-stage__aperture,
+    .wm-canvas svg[data-page-scroll="true"]
+  ) {
+  touch-action: pan-x pan-y pinch-zoom !important;
+}
+html[data-page-zoomed] body .film-edition :is(.hero, .hero *, .topbar, .topbar *) {
+  touch-action: pan-x pan-y pinch-zoom;
+}
 /* Decorative clipping must not create nested scrolling boxes on WebKit.
    The document remains the scroll owner even when panning over the poster. */
 @supports (overflow: clip) {
