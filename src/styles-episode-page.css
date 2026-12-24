@@ -1051,7 +1051,6 @@ html body .episode-page .ep-cast li > .turn-edge {
   width: var(--ep-thumb);
   aspect-ratio: 1;
   padding: 0;
-  overflow: hidden;
   border: 0;
   border-radius: 0;
   background: none;
@@ -1059,21 +1058,34 @@ html body .episode-page .ep-cast li > .turn-edge {
   opacity: 0.62;
 }
 
-/* Gold means selected. */
-.episode-page .ep-glimpse-strip > button.is-active {
-  outline: 2px solid var(--ep-gold);
-  outline-offset: 2px;
+/* Gold means selected. The frame is always there and only shows or hides: in
+   Safari an outline that comes or goes lays out the whole page. */
+.episode-page .ep-glimpse-strip > button::after {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--ep-gold);
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.episode-page .ep-glimpse-strip > button.is-active,
+.episode-page .ep-glimpse-strip > button.is-active::after {
   opacity: 1;
 }
 
 .episode-page .ep-glimpse-strip > button.is-active:focus-visible {
   outline: 3px solid #fff0b5;
+  outline-offset: 2px;
 }
 
+/* A ratio of its own: with height: 100% Safari laid both strips out again and
+   repainted the next episode whenever a still changed. */
 .episode-page .ep-glimpse-strip img {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 1;
   object-fit: cover;
 }
 
@@ -1737,8 +1749,8 @@ html body .episode-page .ep-cast li > .turn-edge {
     opacity: 1;
   }
 
-  .episode-page .ep-glimpse-strip > button.is-active {
-    outline-color: Highlight;
+  .episode-page .ep-glimpse-strip > button::after {
+    border-color: Highlight;
   }
 
   .episode-page .ep-index a.is-current {
