@@ -459,15 +459,9 @@ html[data-embedded-archive]
     .compare-form-card
     :is(
       dw-u[data-dw-fit],
-      li > dw-u:first-child,
-      li > dw-t > dw-u:first-child,
-      .detail-lead dw-u,
-      .source-note dw-u,
-      [id*="detail-royal"] section:last-child > p dw-u,
-      .realm-finisher-list li dw-u,
-      [id$="detail-extreme"] li dw-u,
-      [id*="detail-illusionculum"] :is(p, li > span) dw-u,
-      [id*="detail-meta-unitas"] p dw-u
+      [id$="detail-royal"] .detail-lead dw-u,
+      [id*="detail-illusionculum"] .ability-cards li > span dw-u,
+      [id$="detail-meta-unitas"] .operation-panel p dw-u
     ) {
     white-space: normal !important;
     overflow-wrap: anywhere !important;
@@ -592,19 +586,7 @@ html[data-embedded-archive]
   }
 }
 
-/* The same for a weapon's name that ends in a bracket, a finisher's name before
-   a full stop, and the longest Latin name on the narrowest phones. */
-@media (max-width: 620px) {
-  html[data-embedded-archive]
-    :is([id$="saga-form-compare-ios"], [id*="saga-detail-"]):not(#s7#s7#s7)
-    :is([id*="detail-meta-unitas"] li, [id$="detail-far-from"] li, .realm-finisher-list li)
-    dw-u {
-    white-space: normal !important;
-    overflow-wrap: anywhere !important;
-    line-break: strict !important;
-  }
-}
-
+/* The longest Latin name on the narrowest phones. */
 @media (max-width: 350px) {
   html[data-embedded-archive]
     [id$="saga-form-compare-ios"]:not(#s7#s7#s7)
@@ -612,5 +594,49 @@ html[data-embedded-archive]
     .ability-cards
     strong {
     font-size: 12px !important;
+  }
+}
+
+/* The two columns are as wide as the window allows: a name that fits its column
+   stays whole, and its bracket or comma still finds room beside it. */
+@media (max-width: 620px) {
+  html[data-embedded-archive] [id$="saga-form-compare-ios"]:not(#s7#s7#s7) .compare-layout {
+    column-gap: 2px !important;
+    margin-inline: -8px !important;
+  }
+
+  html[data-embedded-archive]
+    [id$="saga-form-compare-ios"]:not(#s7#s7#s7)
+    :is(.compare-side, .compare-form-card) {
+    padding-inline: 1px !important;
+  }
+
+  html[data-embedded-archive]
+    [id$="saga-form-compare-ios"]:not(#s7#s7#s7)
+    .compare-form-card
+    :is(p, li) {
+    letter-spacing: -0.02em !important;
+  }
+}
+
+@media (max-width: 350px) {
+  html[data-embedded-archive]
+    [id$="saga-form-compare-ios"]:not(#s7#s7#s7)
+    .compare-form-card
+    .detail-head
+    h3 {
+    font-size: 13px !important;
+  }
+}
+
+/* The chosen form's finishers: a name keeps the full stop that follows it. */
+@media (max-width: 620px) {
+  html[data-embedded-archive]
+    [id*="saga-detail-"]:not(#s7#s7#s7)
+    .realm-finisher-list
+    li
+    dw-u:not([data-dw-fit]) {
+    display: inline !important;
+    line-break: strict !important;
   }
 }
