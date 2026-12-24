@@ -1,7 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { PlateSheet } from "@/components/peak/plate-sheet";
+import { PlateSheet, PlateSheetAhead } from "@/components/peak/plate-sheet";
 import type { DiscussionTarget } from "@/lib/discussion/contract";
 import {
   discussionImageTarget,
@@ -424,10 +424,11 @@ function SiteDiscussion({ pathname }: { pathname: string }) {
 
   // This part follows every page, a moment after its first paint: with it the
   // shared sheet is in the document before a link leads on to a page that needs it.
-  if (!target) return <PlateSheet />;
+  const sheet = pathname === "/" ? <PlateSheetAhead /> : <PlateSheet />;
+  if (!target) return sheet;
   return (
     <>
-      <PlateSheet />
+      {sheet}
       {!nativePage && <link rel="stylesheet" href={discussionStyles} precedence="discussion" />}
       <PictureMarks pictures={pictures} open={open} />
       {(!nativePage || pictures.length > 0) && (
