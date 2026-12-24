@@ -705,6 +705,8 @@ html[data-family="dream"] main#top.dream-page.dream-image-cinema #cases {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       column-gap: clamp(28px, 3.4vw, 48px);
+      /* The round button rests beside the third place, not on its letters. */
+      padding-inline-end: 28px;
     }
 
     /* An opened chapter is still read in one column: its picture as wide as
