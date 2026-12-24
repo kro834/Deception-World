@@ -134,7 +134,7 @@ html body main.manager-page.episode-page {
 
   .episode-page[data-key="wide"] .ep-opening,
   .episode-page .ep-next[data-key="wide"] {
-    --art-tall: min(74svh, 100svh - var(--ep-bar) - 9.6rem);
+    --art-tall: min(74svh, 100svh - var(--ep-bar) - 10rem);
     --art-w: min(
       100vw,
       var(--pl-cap),
