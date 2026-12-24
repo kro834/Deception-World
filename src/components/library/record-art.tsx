@@ -122,10 +122,10 @@ function paneImage({ src, srcSet }: Pane) {
 /** The width a frame's picture is decoded at: near two source pixels for each
  * of a phone's CSS pixels, 1.2 to 1.5 elsewhere. The panes share their frame. */
 const PLATE_SIZES = {
-  // Four in the row of a window: 236px at 1440, 355px at 1919, more beyond.
+  // Three, four, then six in a row: 216 to 365px wide up to a window of 2600px.
   tile: [
     "(max-width: 719px) 27vw",
-    "(min-width: 1920px) 24vw",
+    "(min-width: 2600px) 15vw",
     "(min-resolution: 1.5dppx) 240px",
     "360px",
   ],
