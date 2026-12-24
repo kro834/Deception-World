@@ -1940,3 +1940,20 @@ html:not([data-world-effects="economy"])
   width: auto;
   padding-inline: 20px;
 }
+
+/* A phone held sideways: the whole picture on one side, the title and the first
+   lines beside it, both above the fold of 290px. */
+@media (max-height: 480px) and (min-width: 640px) and (max-width: 1099.98px) and (orientation: landscape) {
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 0 env(safe-area-inset-right, 0px) 24px env(safe-area-inset-left, 0px);
+  }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-opening-mat img {
+    width: min(48vw, calc(var(--tour-h) * var(--tour-a, 1.5)));
+    margin-inline: 0;
+  }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-copy { padding: 14px 16px 0 20px; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction h1 { margin-bottom: 6px; font-size: clamp(30px, 4.4vw, 40px); }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-lead { line-height: 1.75; }
+  .gallery-tours-page:not(#t5#t5#t5#t5#t5#t5) .gallery-tour-introduction-actions { display: flex; flex-wrap: wrap; margin-top: 16px; }
+}
