@@ -139,9 +139,10 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   outline-offset: 2px;
 }
 
-/* The door is as wide as the window and a number's square starts left of its
-   column: their ring stands inside. */
-.wm-page :is(.wm-door, .wm-links[data-scenes] li > button):focus-visible {
+/* The door is as wide as the window, a number's square starts left of its
+   column and the way back can be the first line of a panel that scrolls:
+   their ring stands inside. */
+.wm-page :is(.wm-door, .wm-index-return, .wm-links[data-scenes] li > button):focus-visible {
   outline-offset: -3px;
 }
 
@@ -294,7 +295,7 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   display: none;
 }
 
-.wm-search-clear {
+.wm-page .wm-search-clear {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -815,7 +816,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   background: 50% 0 / cover no-repeat;
 }
 
-.wm-index-return {
+.wm-page .wm-index-return {
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -1054,7 +1055,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 }
 
-.wm-detail li > a {
+.wm-page .wm-detail li > a {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -1603,7 +1604,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   margin-top: 10px;
 }
 
-:is(.wm-timeline-era-links, .wm-timeline-front-links) > a {
+.wm-page :is(.wm-timeline-era-links, .wm-timeline-front-links) > a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2269,7 +2270,7 @@ html body .wm-page .wm-node[data-press][data-press] {
 
   /* Let a reader pick another era without scrolling through the intervening
      chapters. The first era already touches the index. */
-  .wm-page .wm-timeline-up {
+  .wm-page a.wm-timeline-up {
     display: inline-flex;
     align-items: center;
     gap: 6px;
