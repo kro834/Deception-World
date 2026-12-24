@@ -1951,11 +1951,25 @@ function ZeusButton({
       const viewport = getViewport();
       const size = restingSize(button);
       const bounds = readBounds(viewport, size);
-      const { x: centerX, y: centerY } = clampZeusCenter(
-        viewport.offsetLeft + next.x * viewport.width,
-        viewport.offsetTop + next.y * viewport.height,
-        bounds,
-      );
+      // The desktop World poster carries the title in its pixels. Follow
+      // the stationary control row instead of the changing print, so a
+      // shuffle never drags Ciel across the picture. Keep manual positions.
+      let homeX = viewport.offsetLeft + next.x * viewport.width;
+      const homeY = viewport.offsetTop + next.y * viewport.height;
+      if (
+        next === DEFAULT_POSITION &&
+        document.getElementById?.("poster-stage") &&
+        !button.closest("dialog") &&
+        (window.visualViewport?.scale ?? 1) === 1 &&
+        window.matchMedia?.("(pointer: fine) and (min-width: 1000px) and (min-aspect-ratio: 3/2)").matches
+      ) {
+        const row = document.querySelector(".world-stage-controls")?.getBoundingClientRect();
+        if (row && row.bottom >= homeY && row.top < viewport.height) {
+          const lead = document.querySelector(".world-stage-lead")?.getBoundingClientRect();
+          homeX = Math.max(row.right, lead?.right ?? 0) + ZEUS_TEXT_GAP + size.width / 2;
+        }
+      }
+      const { x: centerX, y: centerY } = clampZeusCenter(homeX, homeY, bounds);
       // Only a hand-off waits for words still arriving (below), so only a
       // hand-off looks for them: an arrival, a resize or a resume places at
       // once and does not walk the page's animations for nothing.

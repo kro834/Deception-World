@@ -415,6 +415,26 @@ img[data-build][data-building] {
   }
 }
 
+/* With a trackpad the window can be wide but short. Budget for the
+   introduction and shuffle row before giving the headline its height. */
+@media (pointer: fine) and (min-width: 960px) and (min-height: 501px) and (max-height: 800px) {
+  .mirage-edition:is(*, #w#w#w#w#w#w) > #top {
+    & .artwork-stage.world-poster-stage {
+      padding-block: clamp(12px, 4svh - 9px, 24px);
+    }
+    & .world-stage-copy h1 {
+      font-size: calc(clamp(30px, (93vw - (100svh - 76px) * 0.667) / 9.5, min(108px, 30svh - 114px)) * var(--wall-text));
+    }
+    & .world-stage-identity .anime-work-title > b {
+      font-size: calc(clamp(20px, 3.1vw, min(50px, 6svh)) * var(--wall-text));
+    }
+    & .world-stage-front,
+    & .world-stage-context {
+      padding-block-end: clamp(6px, 4svh - 16px, 16px);
+    }
+  }
+}
+
 /* A narrow row of controls: the keys, the shuffle button first, grow into the
    room that is left and never ask for it, so a wider fallback font does not
    break the row in two. */

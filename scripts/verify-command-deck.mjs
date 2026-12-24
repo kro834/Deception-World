@@ -380,6 +380,8 @@ for (const engine of engines) {
       [768, 1024],
       [1024, 768],
       [1366, 1024],
+      // A laptop with the tab and bookmarks bars open still needs all three works.
+      [1440, 620],
       [1440, 900],
       [1440, 1000],
     ]) {

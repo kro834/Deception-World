@@ -750,3 +750,17 @@ html[data-family="dream"] main#top.dream-page.dream-image-cinema #cases {
     overflow-anchor: none;
   }
 }
+
+/* Fit both leaves on the first screen of a short desktop window. The
+   illustration is 4:3 and owns 1.36 of the spread's 2.36 columns. */
+@media (pointer: fine) and (min-width: 1000px) and (orientation: landscape) and (min-height: 540px) and (max-height: 760px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema > #dream-cover {
+    margin-top: 16px;
+    max-width: calc((100svh - 140px) * 2.36 / 1.36 * 4 / 3);
+    & > .dream-hero-copy { padding: 12px clamp(18px, 3svh, 32px); }
+    & .dream-title-logo { max-width: min(305px, 43svh); }
+    & .dream-hero-catch { font-size: clamp(20px, min(2.25vw, 4.1svh), 30px); }
+    & .dream-hero-actions { margin-block-start: 12px; }
+    & .dream-hero-footer { margin-block-start: 10px; }
+  }
+}

@@ -736,7 +736,7 @@ body:has(.command-deck) {
   }
 }
 
-@media (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) {
+@media (min-width: 1000px) and (orientation: landscape) and ((min-height: 660px) or ((pointer: fine) and (min-height: 560px))) {
   .command-deck {
     --orbit-x: 78%;
     --orbit-y: 50svh;

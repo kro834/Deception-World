@@ -5814,3 +5814,46 @@ html[data-press-ready]
     line-break: strict;
   }
 }
+
+/* The cast fills two columns. Reserve the same opening for every portrait
+   and trade the gaps between rows for room under a laptop's toolbar. */
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 540px) and (max-height: 740px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region="riders"] {
+    --cast-space: clamp(2px, 3svh - 15px, 6px);
+    grid-template-rows: minmax(8px, 1fr) auto auto auto minmax(8px, 1fr);
+    row-gap: calc(2 * var(--cast-space));
+
+    & > .side-panel-group > p { margin-block-end: var(--cast-space); }
+    & .side-panel-links { gap: var(--cast-space); }
+    & .side-panel-links > :is(a, button) {
+      min-height: clamp(44px, 5svh + 14px, 50px);
+      padding-block: 2px;
+    }
+
+    /* Two-line name and badge share the height of their portrait. */
+    @media (1020px <= width < 1280px) {
+      & .side-panel-links > a:has(> img):has(> i) {
+        padding-block: 2px;
+        row-gap: 0;
+        & > i { padding-block: 0; line-height: 1.25; }
+      }
+    }
+  }
+}
+
+/* Give names and portraits a little more of the available space on
+   wide, high-density desktop displays. Keep the dial's hit areas intact. */
+@media (pointer: fine) and (min-width: 1450px) and (min-height: 820px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    grid-template-columns: repeat(2, minmax(0, 384px));
+
+    & > .side-panel-group:is([data-atlas-group="system"], [data-atlas-group="information"], [data-atlas-group="sections"]) { max-width: 480px; }
+    & > .side-panel-group > p { font-size: 13px; }
+    & .side-panel-links > :is(a, button) > span { font-size: clamp(16px, 1vw, 18px); }
+
+    &[data-orbit-region="riders"] .side-panel-links > :is(a, button) > img {
+      width: clamp(40px, 4.8svh, 50px);
+      height: clamp(40px, 4.8svh, 50px);
+    }
+  }
+}

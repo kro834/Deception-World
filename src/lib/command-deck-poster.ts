@@ -152,6 +152,7 @@ export function commandDeckArtworkSizes(width: number, height: number) {
   return [
     `(min-width: 560px) and (orientation: landscape) and (max-height: 500px) min(44vw, clamp(${px(96)}, ${svh(32)}, ${px(150)}))`,
     `(min-width: 1000px) and (orientation: landscape) and (min-height: 660px) ${wide}`,
+    `(min-width: 1000px) and (orientation: landscape) and (pointer: fine) and (min-height: 560px) ${wide}`,
     `(min-width: 660px) and (orientation: portrait) ${upright}`,
     `(max-width: 359px) ${phone("calc(100vw - 24px)", 504, `min(${withReserve(212)}, ${px(234)})`, 60)}`,
     `(max-width: 659px) ${phone("92vw", 382, `min(${withReserve(162)}, calc(${px(595)} - ${svh(14)}))`)}`,

@@ -1427,7 +1427,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
    on one base line. The stage keeps to the bar's gutters (up to 1920px).
    commandDeckArtworkSizes() repeats --bay-column and --stage-art-height.
    ========================================================================== */
-@media (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) {
+@media (min-width: 1000px) and (orientation: landscape) and ((min-height: 660px) or ((pointer: fine) and (min-height: 560px))) {
   .command-deck .command-deck-main {
     width: min(100%, 1792px);
   }
@@ -1603,6 +1603,57 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 }
 
+/* A laptop window can lose a full row to the tab and bookmarks bars.
+   Keep a single baseline across the three works. The print and its controls
+   retain their original dimensions, the copy gives back space first. */
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 560px) and (orientation: landscape) {
+  .command-deck:not(#d) .command-deck-works {
+    min-block-size: calc(100svh - 101px);
+  }
+}
+
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 560px) and (max-height: 800px) {
+  .command-deck:not(#d) .command-deck-works .command-deck-select {
+    row-gap: clamp(6px, 5svh - 22px, 18px);
+  }
+
+  .command-deck-works .command-deck-stage-lead {
+    margin-block-start: clamp(6px, 2svh - 5px, 12px);
+    font-size: clamp(14px, min(1.25vw, 2.2svh), 18px);
+    line-height: 1.6;
+  }
+
+  .command-deck-works .command-deck-chronology-kicker {
+    margin-block-end: 6px;
+  }
+
+  .command-deck:not([data-scene="world"]) .command-deck-works .command-deck-title h1 {
+    font-size: min(7.4vw, clamp(48px, 21svh - 67px, 12.2svh));
+  }
+
+  .command-deck[data-scene="dream"] .command-deck-works .command-deck-select {
+    grid-template-rows: minmax(min-content, 1fr) auto auto auto;
+  }
+
+  @media (max-height: 600px) {
+    .command-deck .command-deck-works .command-deck-scene-buttons > a:is([data-work]) {
+      min-height: 0;
+      padding-block: 5px;
+      row-gap: 2px;
+    }
+  }
+
+  @media (max-height: 670px) {
+    .command-deck[data-scene="world"] .command-deck-works .command-deck-title h1 {
+      font-size: min(8.7vw, 18svh - 26px);
+    }
+
+    .command-deck:not(#d) .command-deck-works .command-deck-chapter-links > a {
+      min-block-size: 44px;
+    }
+  }
+}
+
 /* An upright tablet keeps the pair, with the same base line under both. A
    wide print (Dream, Final Stage) takes the full measure instead, and its
    title and links stand below it side by side. */
@@ -1698,7 +1749,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
 
 /* The tabs stand in the left column there: marks, names, edition, with the
    work's logo beside its names. */
-@media (min-width: 1081px) and (orientation: landscape) and (min-height: 660px) {
+@media (min-width: 1081px) and (orientation: landscape) and ((min-height: 660px) or ((pointer: fine) and (min-height: 560px))) {
   .command-deck-works .command-deck-scene-buttons > a:is([data-work]) {
     grid-template: 20px auto 24px / auto minmax(0, 1fr) minmax(0, auto);
     align-content: space-between;
@@ -1750,7 +1801,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
 
 /* Narrower tabs: the names take the full width and the logo stands at the end
    of the edition's row. */
-@media (min-width: 1081px) and (max-width: 1320px) and (orientation: landscape) and (min-height: 660px) {
+@media (min-width: 1081px) and (max-width: 1320px) and (orientation: landscape) and ((min-height: 660px) or ((pointer: fine) and (min-height: 560px))) {
   .command-deck-works .command-deck-work-caption {
     grid-column: 1 / -1;
   }
@@ -1787,7 +1838,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
    ========================================================================== */
 
 /* The switcher stands on the foot of World's print, over a shade. */
-@media (min-width: 660px) and (orientation: portrait), (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) {
+@media (min-width: 660px) and (orientation: portrait), (min-width: 1000px) and (orientation: landscape) and ((min-height: 660px) or ((pointer: fine) and (min-height: 560px))) {
   .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
     grid-template-rows: var(--stage-art-height);
     place-items: center end;
@@ -1827,7 +1878,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
    the turning picture, its number and the comment button all sat in the page's
    grid, and the controls' container query had every line beside them styled
    anew. The box keeps the size it had. */
-@media (min-width: 660px) and (orientation: portrait), (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) {
+@media (min-width: 660px) and (orientation: portrait), (min-width: 1000px) and (orientation: landscape) and ((min-height: 660px) or ((pointer: fine) and (min-height: 560px))) {
   .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
     contain: size layout;
     min-block-size: var(--stage-art-height);
@@ -1844,7 +1895,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
    the part already rests on a layer of its own. (Only Safari knows the
    property asked for here.) */
 @supports (hanging-punctuation: first) {
-  @media (min-width: 660px) and (orientation: portrait) and (prefers-reduced-motion: no-preference), (min-width: 1000px) and (orientation: landscape) and (min-height: 660px) and (prefers-reduced-motion: no-preference) {
+  @media (min-width: 660px) and (orientation: portrait) and (prefers-reduced-motion: no-preference), (min-width: 1000px) and (orientation: landscape) and ((min-height: 660px) or ((pointer: fine) and (min-height: 560px))) and (prefers-reduced-motion: no-preference) {
     .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage :is(.artwork-stage__information, .artwork-stage__halo) {
       transform: translateY(0);
       will-change: opacity, transform;
@@ -2110,5 +2161,28 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
 @media (forced-colors: active) and (min-width: 660px) {
   .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
     background: Canvas content-box;
+  }
+}
+
+/* The comment key belongs on the same baseline as the poster arrows.
+   The bay can borrow a little of the gutter on the shortest desktop. */
+@media (pointer: fine) and (min-width: 1000px) and (min-height: 560px) and (max-height: 739.98px) {
+  .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
+    min-width: 334px;
+    padding-inline: clamp(6px, (var(--bay-print) - 322px) / 2, var(--deck-gutter) - 14px);
+  }
+}
+
+@media (pointer: fine) and (min-width: 1440px) and (min-height: 820px) {
+  .command-deck-works .command-deck-scene-ja {
+    font-size: clamp(13px, 0.86vw, 15px);
+    line-height: 1.35;
+  }
+  .command-deck .command-deck-works .command-deck-work-index,
+  .command-deck-works .screening-ended-badge {
+    font-size: 13px;
+  }
+  .command-deck-works .command-deck-scene-buttons strong {
+    font-size: clamp(23px, 1.55vw, 28px);
   }
 }

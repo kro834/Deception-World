@@ -3628,3 +3628,71 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
     box-shadow: none;
   }
 }
+
+/* A short laptop window has room beside the dial, but not below it.
+   Keep the entire figure in the left pane, with the eight stages beside
+   zoom and playback speed. An open setup still grows in document flow. */
+@supports (grid-template-rows: subgrid) {
+  @media screen and (pointer: fine) and (min-width: 1000px) and (min-height: 560px) and (max-height: 800px) {
+    #lab-main.transformation-lab:has(.lab-stages[data-compare="false"]) {
+      /* Dial, gap, four zoom keys and the two outer insets. */
+      --lab-rail: calc(212px + 20px + 306px + 24px + var(--lab-bleed-r));
+    }
+
+    #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-workbench:has(> .lab-stages[data-compare="false"]) {
+      & > .lab-controls {
+        grid-template-columns: 212px minmax(0, 1fr);
+        column-gap: 20px;
+        padding-bottom: 10px;
+      }
+
+      & > .lab-controls > :is(.lab-transport:first-child, .lab-seek, [role="status"]) {
+        grid-column: 1 / -1;
+      }
+
+      & > .lab-controls > .lab-ring {
+        grid-area: 5 / 1 / -1 / 2;
+        --ring-item: 56px;
+        --ring-r: 78px;
+      }
+
+      & > .lab-controls > :is(.lab-zoom, .lab-transport-more) {
+        grid-column: 2;
+      }
+
+      & > .lab-controls > .lab-zoom {
+        margin-block-start: 14px;
+      }
+
+      & > .lab-controls > .lab-transport-more > button {
+        margin-inline: 0 auto;
+      }
+    }
+
+    @media (max-width: 1120px) {
+      #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-stages[data-compare="false"] .lab-stage > h2 {
+        font-size: 16px;
+        padding-inline-start: 12px;
+      }
+    }
+
+    @media (max-height: 640px) {
+      #lab-main.transformation-lab:has(.lab-stages[data-compare="false"]):not(#p5t#p5t#p5t) {
+        & .lab-title {
+          height: 68px;
+          padding-top: 4px;
+        }
+        & .lab-title h1 { font-size: 28px; }
+        & .lab-setup { padding-top: 68px; }
+        & .lab-setup summary { min-height: 44px; }
+        & .lab-controls > .lab-transport:first-child { margin-top: 6px; }
+        & .lab-controls > .lab-seek { margin: 2px 0 6px; }
+        & .lab-seek :is(.lab-seek-milestone, output) { font-size: 20px; line-height: 1.25; }
+        & .lab-workbench > .lab-controls > .lab-ring {
+          --ring-item: 52px;
+          --ring-r: 73px;
+        }
+      }
+    }
+  }
+}

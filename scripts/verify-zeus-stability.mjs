@@ -70,6 +70,30 @@ try {
     console.log(`PASS Zeus drag, interruption, persistence: ${viewport.width}x${viewport.height}`);
     await page.close();
   }
+
+  // The World wordmark is part of the image. A desktop has room for the
+  // default position between that image and the copy, even at 2x density.
+  const desktop = await browser.newPage({
+    viewport: { width: 1440, height: 780 },
+    deviceScaleFactor: 2,
+  });
+  await desktop.goto(`${process.env.BASE_URL || "http://localhost:8082"}/world`);
+  await desktop.locator(".zeus-button").waitFor({ state: "visible" });
+  await desktop.waitForFunction(() => document.documentElement.dataset.scrollMotionReady === "true");
+  await desktop.evaluate(() => document.fonts.ready);
+  await desktop.waitForFunction(() => {
+    const button = document.querySelector(".zeus-button").getBoundingClientRect();
+    const poster = document.querySelector(".world-stage-image-current").getBoundingClientRect();
+    const lead = document.querySelector(".world-stage-lead").getBoundingClientRect();
+    return button.left >= lead.right && button.right <= poster.left;
+  });
+  const hit = await desktop.locator(".zeus-button").evaluate((button) => {
+    const r = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  });
+  assert.ok(hit, "Ciel must remain clickable beside the poster");
+  await desktop.close();
+  console.log("PASS desktop: Ciel clears the World copy and poster");
 } finally {
   await browser.close();
 }
