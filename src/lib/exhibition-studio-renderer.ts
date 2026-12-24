@@ -329,6 +329,7 @@ export async function createExhibitionStudio(
     try {
       // PMREM is a GPU-generated target; its pixels must be regenerated after context loss.
       rebuildEnvironment();
+      renderer.shadowMap.needsUpdate = true;
       scheduleRender();
     } catch (error) {
       notify("error");
@@ -733,6 +734,10 @@ export async function createExhibitionStudio(
       spotlight.target.position.set(x * 0.35, dimensions.centreHeight, 0);
       scene.add(spotlight, spotlight.target);
     }
+    // Only the camera moves after this: one shadow map serves every angle, and a
+    // turn of the view need not draw the same 2048px map again in each frame.
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     resize();
     // A completed first draw, not merely a loaded image, is the readiness boundary.
     if (frameId) cancelAnimationFrame(frameId);

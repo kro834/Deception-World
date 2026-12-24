@@ -98,6 +98,9 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     letter-spacing: 5px;
     white-space: nowrap;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    & .gallery-horizon-title { animation: gallery-uncover 700ms cubic-bezier(.22,1,.36,1) backwards; }
+  }
   & .gallery-intro-description {
     margin: 2px 0 12px;
     color: var(--paper);
@@ -539,4 +542,13 @@ html[data-family="gallery"] body #gallery-top.gallery-page[data-gallery-page]:no
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+@keyframes gallery-uncover {
+  from { transform: translateY(105%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+html[data-world-effects="economy"] #gallery-top .gallery-horizon-title {
+  animation: none !important;
 }

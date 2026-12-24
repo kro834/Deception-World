@@ -99,6 +99,7 @@ import {
   type GalleryViewerOpener,
 } from "./gallery-viewer-state";
 import { GALLERY_TITLES_KEY, readGalleryTitles, type GalleryTitles } from "./gallery-titles";
+import { galleryWallSources } from "./gallery-wall-print";
 import { GalleryEntryPrint } from "./gallery-entry-print";
 import { createGalleryEntryPrintOwner } from "./gallery-entry-print-owner";
 import { galleryStageSizes, rememberGalleryNativeLoad } from "./gallery-image-delivery";
@@ -187,6 +188,10 @@ const GalleryGridCard = memo(function GalleryGridCard({
     srcSet: work.fullSrcSet,
     "data-peak": peak ? "ice" : undefined,
   };
+  const wallImage = work.category !== "community" && {
+    srcSet: galleryWallSources(work),
+    ...peakImage,
+  };
   const artwork = (
     <a
       className="gallery-work-open"
@@ -216,7 +221,7 @@ const GalleryGridCard = memo(function GalleryGridCard({
             src={work.thumb}
             srcSet={work.srcSet}
             {...galleryGridImage(density, work.width, work.height)}
-            {...peakImage}
+            {...wallImage}
             alt={work.alt}
             width={work.width}
             height={work.height}

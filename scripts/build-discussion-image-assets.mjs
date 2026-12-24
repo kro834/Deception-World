@@ -26,6 +26,8 @@ import { META_UNITAS_ARTWORK } from "../src/lib/meta-unitas-saga-artwork.ts";
 import { INDEX_ART_IMAGES } from "../src/lib/record-images.ts";
 import { FORM_RECORD_IMAGES } from "../src/lib/record-form-images.ts";
 import { GALLERY_WORK_IDS } from "../src/lib/gallery-route-search.ts";
+import { GALLERY_ARTWORKS } from "../src/components/gallery/gallery-data.ts";
+import { galleryWallPrint } from "../src/components/gallery/gallery-wall-print.ts";
 import { tourCoverPrints } from "../src/components/gallery-tours/tour-data.ts";
 import { discussionEpisodeImage } from "../src/lib/discussion/contract.ts";
 import { discussionGalleryTarget } from "../src/lib/discussion/registry.ts";
@@ -152,6 +154,9 @@ for (const item of gallery.items) {
   for (const print of tourCoverPrints(item.id)) {
     if (isPublishedFile(print.path)) explicitTargets.set(print.path, target);
   }
+  const wall = GALLERY_ARTWORKS.find((work) => work.id === item.id);
+  const wallPrint = wall && galleryWallPrint(wall);
+  if (wallPrint && isPublishedFile(wallPrint.path)) explicitTargets.set(wallPrint.path, target);
   if (!galleryHashes.has(item.sourceSha256)) galleryHashes.set(item.sourceSha256, target);
   for (const { path, sha256 } of item.variants) {
     if (!isPublishedFile(path)) continue;
