@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { WORLD_MAP_NODES, mapNeighbors } from "../src/lib/world-map-data.ts";
 import {
@@ -172,4 +173,17 @@ test("an event's opening is the owner's text, cut where a phrase ends", () => {
         assert.doesNotMatch(line, /^[、。」』”）ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/u, where);
     }
   assert.ok(openings > 100);
+});
+
+// 2026-12-24: on a tablet held upright the record's panel kept one height and
+// hid what ran over it: the end of 121 of the 192 records could not be reached.
+test("the record's panel scrolls wherever it has one height", () => {
+  const css = readFileSync(new URL("../src/styles-world-map.css", import.meta.url), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const panels = [...css.matchAll(/([^{}]*\.wm-detail(?::not\([^{}]*\))?)\s*\{([^{}]*)\}/g)];
+  assert.ok(panels.some(([, , body]) => /overflow: hidden auto;/.test(body)));
+  assert.ok(panels.some(([, , body]) => /\n\s*height: \d+px;/.test(body)));
+  for (const [, selector, body] of panels)
+    assert.doesNotMatch(body, /overflow(?:-y)?: (?:hidden|clip);/, selector.trim());
+  assert.doesNotMatch(css, /\.wm-connections \{[^{}]*overflow/);
 });

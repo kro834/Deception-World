@@ -1976,17 +1976,17 @@ html body .wm-page .wm-node[data-press][data-press] {
     margin-inline: calc(var(--wm-side) - 8px);
   }
 
-  /* The picture stands whole at the window's edge; the connections scroll in
-     the rest of its height. */
+  /* The picture stands whole at the window's edge and stays there while the
+     record scrolls beside it: a scene's text can be longer than the panel, and
+     the panel's one height keeps the page still from choice to choice. */
   .wm-workspace[data-view="map"] > .wm-detail {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
     column-gap: 32px;
     height: 480px;
     margin: 24px 0 0;
     padding: 0 var(--wm-gutter) 0 0;
-    overflow: hidden;
   }
 
   .wm-workspace[data-view="map"] > .wm-detail > * {
@@ -1994,7 +1994,10 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 
   .wm-workspace[data-view="map"] > .wm-detail > .wm-plate {
+    position: sticky;
+    top: 0;
     grid-area: 1 / 1 / span 4;
+    align-self: start;
     width: auto;
     height: 480px;
     margin: 0;
@@ -2011,11 +2014,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 
   .wm-workspace[data-view="map"] .wm-connections {
-    margin-inline: -8px;
-    padding-inline: 8px;
-    overflow: hidden auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgb(243 248 255 / 30%) transparent;
+    padding-bottom: 24px;
   }
 }
 

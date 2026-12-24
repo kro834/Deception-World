@@ -530,6 +530,8 @@ export function WorldMap({
     // earlier unmounts its focused node before React can move it to the centre.
     if (shelf.page > 0 && graph.current.node !== selected.id && shelf.node !== selected.id)
       setShelf({ node: selected.id, q, kind, page: 0 });
+    // A record opens at its beginning, also when the last one was read to its end.
+    if (graph.current.node !== selected.id && detail.current) detail.current.scrollTop = 0;
     graph.current = { node: selected.id, q, kind, page, view, size, recordOrigin };
   }, [selected.id, q, kind, page, view, size, recordOrigin, shelf.node, shelf.page]);
   useLayoutEffect(
