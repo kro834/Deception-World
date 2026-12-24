@@ -328,6 +328,11 @@ function describeCrash() {
     const { stdout } = spawnSync(command, args, { encoding: "utf8" });
     console.error((stdout ?? "").split("\n").slice(0, 14).join("\n"));
   }
+  // The kernel's own line names the library a killed page process died in.
+  if (!process.env.CI) return;
+  const { stdout } = spawnSync("sudo", ["-n", "dmesg"], { encoding: "utf8", timeout: 5000 });
+  const died = (stdout ?? "").split("\n").filter((line) => /segfault|trap |oom|killed/i.test(line));
+  console.error("Kernel:\n" + (died.slice(-8).join("\n") || "no line about a killed process"));
 }
 
 // A wait that ran out names no cause either: the page's script, its clock and
