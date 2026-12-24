@@ -123,7 +123,8 @@ html[data-mode="world"] .form-pickup-dialog > .form-pickup-panel {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  touch-action: pan-y pinch-zoom;
+  /* pan-x: a record enlarged with two fingers can also be moved sideways. */
+  touch-action: pan-x pan-y pinch-zoom;
   padding-top: 76px;
   padding-bottom: max(32px, env(safe-area-inset-bottom));
   scroll-padding-top: 76px;
