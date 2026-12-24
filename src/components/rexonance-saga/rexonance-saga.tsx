@@ -5,7 +5,7 @@ import { RexonanceCallSequence } from "./rexonance-call-sequence";
 import { RexonanceAperture } from "./rexonance-aperture";
 import { REXONANCE_MOVIE_CLIPS } from "@/lib/rexonance-movie-clips";
 import { movieRate } from "@/lib/rexonance-movie-rate";
-import { RunwayDriver as RexonanceDriver } from "./rexonance-driver";
+import { RexonanceDriver } from "./rexonance-driver";
 import { AssemblyMovie } from "./rexonance-assembly-movie";
 import { REXONANCE_CHAPTER_EVENT, requestAssemblyRestart } from "@/lib/rexonance-assembly-replay";
 import { ScrollSkinCanvas, ScrollSurgeCanvas, useScrollSurge } from "./rexonance-suit-surge";

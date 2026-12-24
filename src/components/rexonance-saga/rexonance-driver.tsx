@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "react";
-import { flushSync } from "react-dom";
+import { useEffect } from "react";
 import {
   PRISM_CLASP,
   REXONANCE_PRISM_ARRIVAL,
@@ -73,38 +72,4 @@ export function RexonanceDriver({ hidden }: { hidden?: boolean }) {
       />
     </>
   );
-}
-
-/** The driver and the finished painting on the page's runway (1.6 MB with the
- * arrival art), from the reader's first scroll on. The runway stands about ten
- * phone screens down, and its other sheets already wait for a scroll past the
- * hero. The first scroll event comes before that one: this listener captures
- * on the window and commits at once, so the scene always finds the painting
- * and its canvas in place when its preparation begins. A page restored or
- * linked further down, or a view that already reaches near the runway, has
- * them from the start. */
-export function RunwayDriver() {
-  const [wanted, setWanted] = useState(false);
-  useLayoutEffect(() => {
-    const runway = document.getElementById("assembly-runway");
-    if (wanted || !runway) return;
-    if (window.scrollY > 0 || typeof IntersectionObserver !== "function") {
-      setWanted(true);
-      return;
-    }
-    const want = () => flushSync(() => setWanted(true));
-    const onScroll = () => { if (window.scrollY > 0) want(); };
-    // Wider than the engine's own warm-up (3.5 screens), and observed first.
-    const near = new IntersectionObserver(
-      (entries) => { if (entries.some((entry) => entry.isIntersecting)) want(); },
-      { rootMargin: `${window.innerHeight * 4}px 0px` },
-    );
-    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    near.observe(runway);
-    return () => {
-      window.removeEventListener("scroll", onScroll, { capture: true });
-      near.disconnect();
-    };
-  }, [wanted]);
-  return wanted ? <RexonanceDriver /> : null;
 }
