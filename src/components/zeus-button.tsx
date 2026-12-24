@@ -188,6 +188,8 @@ const ZEUS_AVOID_SELECTOR = [
   // Keep both the single diagram and its comparison readable on phones.
   ".exd-stage .exd-canvas-16x9",
   ".exd-mini-pill",
+  ".exd-effort-pill",
+  ".exd-row-link",
   ".exd-range-bar input",
   // 2026-12-24: the rebuilt driver page's two rows of controls.
   ".exd-hero-actions",
@@ -302,7 +304,8 @@ const ZEUS_AVOID_SELECTOR = [
   ".discussion-picture-index > summary",
   ".discussion-history > summary",
   ".dw-account-action-link",
-  ".dw-account-card :is(button, a)",
+  // The fields too: their right end was the button's place on every phone.
+  ".dw-account-card :is(button, a, input)",
   ".account-login-card :is(button, a)",
   ".exhibition-studio-tools button",
   ".rzn-movie",
