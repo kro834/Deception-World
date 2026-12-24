@@ -12,14 +12,13 @@ import { QuoteExhibition } from "./quote-exhibition";
 
 // Keep the regular gallery image as the fallback, including a failed
 // server-rendered selection whose error event arrived before hydration.
+// First only the choices go, so that both frames ask for the one plain address
+// together. WebKit keeps a failure for an address as long as the page lives:
+// if the plain one fails as well, it gets a single request of its own.
 function restoreGalleryPrint(image: HTMLImageElement | null) {
-  if (image?.isConnected && image.complete && !image.naturalWidth && image.srcset) {
-    const failed = image.currentSrc;
-    image.removeAttribute("srcset");
-    // The regular image itself failed: WebKit keeps that failure for the
-    // address as long as the page lives, so the one retry needs its own.
-    if (failed === image.src) image.src = `${image.src}?tour-retry=1`;
-  }
+  if (!image?.isConnected || !image.complete || image.naturalWidth) return;
+  if (image.srcset) image.removeAttribute("srcset");
+  else if (!image.src.includes("?tour-retry=")) image.src = `${image.src}?tour-retry=1`;
 }
 
 type GalleryTourEntranceProps = {
