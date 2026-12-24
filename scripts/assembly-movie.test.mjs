@@ -2156,7 +2156,7 @@ test("the control's chunk: retried, imported early on approach or intent, never 
   // the dialog) may hold restoration first; the first-render rule is unchanged.
   assert.match(
     router,
-    /\? !dreamDialogHoldsScroll\(\) && !readerScrolledBeforeFirstRender\(\)\s*: false,/,
+    /\? !dreamDialogHoldsScroll\(\) && !readerScrolledBeforeFirstRender\(\) && !poppedOntoShownEntry\(\)\s*: false,/,
   );
   assert.match(router, /\(navigation\?\.type \?\? "navigate"\) === "navigate" && window\.scrollY > 0/);
   assert.match(router, /if \(window\.location\.hash\.length > 1\) return false;/);
