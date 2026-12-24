@@ -162,6 +162,17 @@ export function TeloborosSpecs({ form }: { form: TeloborosForm }) {
   );
 }
 
+/** A narrow row parts a chapter's name after its ・, never inside a word. */
+function ChapterName({ name }: { name: string }) {
+  return (
+    <h3>
+      {name.split("・").map((part, at, parts) => (
+        <dw-u key={part}>{at < parts.length - 1 ? `${part}・` : part}</dw-u>
+      ))}
+    </h3>
+  );
+}
+
 export function TeloborosArchive() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [allExpanded, setAllExpanded] = useState(false);
@@ -227,7 +238,7 @@ export function TeloborosArchive() {
               <span className="teloboros-archive__chapter-num" lang="en" aria-hidden="true">
                 0{idx + 1}
               </span>
-              <h3>{section.heading}</h3>
+              <ChapterName name={section.heading} />
               <span className="teloboros-archive__chapter-count">{section.entries.length}項目</span>
             </summary>
             <div className="teloboros-archive__body">

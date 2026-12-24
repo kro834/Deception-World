@@ -1757,7 +1757,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   }
 }
 
-/* ---------- The end: the chosen form inside its disk, and the next door ----------
+/* ---------- The end: the chosen form before its disk, and the next door ----------
    (2026-12-24) The whole figure at the window's edge and the name beside it
    are one link; the two ways back stand under the name. The ground is the
    one the comments below stand on. */
@@ -1803,25 +1803,21 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   height: var(--fh);
   pointer-events: none;
 }
-/* The disk: its far half goes behind the figure, its near half before it. */
-.tb-page.tb-page .tb-footer-figure::before,
-.tb-page.tb-page .tb-footer-figure::after {
+/* The disk, behind the figure: no line crosses the armour. */
+.tb-page.tb-page .tb-footer-figure::before {
   --disk: 2.5;
-  --disk-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 276'%3E%3ClinearGradient id='s'%3E%3Cstop offset='0' stop-color='%236fcff2' stop-opacity='0'/%3E%3Cstop offset='.22' stop-color='%236fcff2'/%3E%3Cstop offset='.46' stop-color='%23eafaff'/%3E%3Cstop offset='.66' stop-color='%23a58bff'/%3E%3Cstop offset='.86' stop-color='%23e03a66'/%3E%3Cstop offset='1' stop-color='%23e03a66' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cg fill='none' stroke='url(%23s)'%3E%3Cellipse cx='500' cy='138' rx='498' ry='137' opacity='.8'/%3E%3Cellipse cx='500' cy='138' rx='372' ry='102.5' opacity='.6'/%3E%3Cellipse cx='500' cy='138' rx='262' ry='72.2' opacity='.95'/%3E%3C/g%3E%3C/svg%3E");
   position: absolute;
   left: 50%;
   top: 46%;
+  z-index: -1;
   width: calc(var(--fw) * var(--disk));
   height: calc(var(--fw) * var(--disk) * .276);
-  background: var(--disk-art) center / 100% 100% no-repeat;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 276'%3E%3ClinearGradient id='s'%3E%3Cstop offset='0' stop-color='%236fcff2' stop-opacity='0'/%3E%3Cstop offset='.22' stop-color='%236fcff2'/%3E%3Cstop offset='.46' stop-color='%23eafaff'/%3E%3Cstop offset='.66' stop-color='%23a58bff'/%3E%3Cstop offset='.86' stop-color='%23e03a66'/%3E%3Cstop offset='1' stop-color='%23e03a66' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cg fill='none' stroke='url(%23s)'%3E%3Cellipse cx='500' cy='138' rx='498' ry='137' opacity='.8'/%3E%3Cellipse cx='500' cy='138' rx='372' ry='102.5' opacity='.6'/%3E%3Cellipse cx='500' cy='138' rx='262' ry='72.2' opacity='.95'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    radial-gradient(closest-side, rgb(120 200 255 / 20%), transparent) center / 64% 100% no-repeat;
   transform: translate(-50%, -50%) rotate(-14deg);
   content: "";
 }
-.tb-page.tb-page .tb-footer-figure::before {
-  z-index: -1;
-  background: var(--disk-art) center / 100% 100% no-repeat, radial-gradient(closest-side, rgb(120 200 255 / 20%), transparent) center / 64% 100% no-repeat;
-}
-.tb-page.tb-page .tb-footer-figure::after { z-index: 1; clip-path: inset(50% 0 0 0); }
 .tb-page.tb-page .tb-footer-art { display: block; width: 100%; height: 100%; object-fit: contain; }
 .tb-page.tb-page .tb-footer .pk-text {
   color: var(--tbt-text-2);
@@ -1848,8 +1844,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
     font-size: min((100vw - var(--fw) - var(--gap) - var(--edge)) / 11.8, 64px);
   }
   .tb-page.tb-page .tb-footer-figure { position: absolute; left: 0; bottom: 0; }
-  .tb-page.tb-page .tb-footer-figure::before,
-  .tb-page.tb-page .tb-footer-figure::after { --disk: 3.9; }
+  .tb-page.tb-page .tb-footer-figure::before { --disk: 3.9; }
   .tb-page.tb-page .tb-footer .pk-text { z-index: 1; grid-area: 2 / 2; }
   .tb-page.tb-page .tb-footer .pk-text + .pk-text { grid-row: 3; }
 }
@@ -1859,8 +1854,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 }
 @media (forced-colors: active) {
   .tb-page.tb-page :is(.tb-helix, .tb-runner) { display: none; }
-  .tb-page.tb-page .tb-footer-figure::before,
-  .tb-page.tb-page .tb-footer-figure::after { display: none; }
+  .tb-page.tb-page .tb-footer-figure::before { display: none; }
 }
 
 /* A limb settles into its curve when its section arrives (once; the cover's
@@ -1902,8 +1896,6 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
-/* Safari keeps the blank half of 】 and put it on a second line. */
-@media (min-width: 861px) { .tb-page.tb-page .tb-forms h2 { white-space: nowrap; } }
 .tb-page.tb-page .tb-forms__stage {
   position: relative;
   grid-area: stage;
@@ -2274,8 +2266,8 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
    No frame, no tint, no ring round a value: the heading, the chosen form's
    走力 beside it as the section's one large figure, and the table across the
    whole measure. Every row stands on a hairline, and a value's streak runs
-   along that line to its length. The chosen form's column is at full
-   strength, the other one quieter. */
+   along that line to its length. Both forms' values are equally white; the
+   chosen form is told by its heading and its stronger streaks. */
 .tb-page.tb-page .tb-instrument-band { padding-top: calc(var(--tb-sag) * .5); }
 .tb-page.tb-page .teloboros-specs__dial { display: grid; gap: 2px; margin: 0; }
 .tb-page.tb-page .teloboros-specs__dial span {
@@ -2341,7 +2333,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   overflow-wrap: anywhere;
 }
 .tb-page.tb-page .teloboros-specs tbody td:not(:empty) {
-  color: #e3f6ff;
+  color: var(--tbt-text-1);
   -webkit-background-clip: border-box;
   background-clip: border-box;
   font: 600 var(--tb-value)/1.2 var(--tbt-forge);
@@ -2353,18 +2345,16 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 .tb-page.tb-page .teloboros-specs tbody td[data-gauge]:not(:has(dw-u + dw-u)) { font-size: var(--tb-value-short); }
 .tb-page.tb-page .teloboros-specs tbody td[data-gauge] {
   --tb-streak: linear-gradient(90deg, #6fcff2, #eafaff);
+  --tb-line: 1px;
   background-image: var(--tb-streak), linear-gradient(var(--tb-rule), var(--tb-rule));
-  background-size: calc((100% - var(--tb-gap)) * var(--tb-gauge, 1)) 2px, 100% 1px;
+  background-size: calc((100% - var(--tb-gap)) * var(--tb-gauge, 1)) var(--tb-line), 100% 1px;
 }
-.tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge] {
-  --tb-streak: linear-gradient(90deg, #a58bff, #ef5a80);
-  color: #e8e0ff;
-}
+.tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge] { --tb-streak: linear-gradient(90deg, #a58bff, #ef5a80); }
 /* Beyond the scale: the streak runs out. */
 .tb-page.tb-page .teloboros-specs tbody td[data-gauge="open"] { --tb-streak: linear-gradient(90deg, #6fcff2, rgb(165 139 255 / 70%) 55%, transparent); }
 .tb-page.tb-page .teloboros-specs tbody td:nth-child(3)[data-gauge="open"] { --tb-streak: linear-gradient(90deg, #a58bff, rgb(239 90 128 / 70%) 55%, transparent); }
-.tb-page.tb-page .teloboros-specs[data-form="ultra"] tbody td:nth-child(2)[data-gauge] { color: rgb(227 246 255 / 60%); }
-.tb-page.tb-page .teloboros-specs[data-form="max"] tbody td:nth-child(3)[data-gauge] { color: rgb(232 224 255 / 60%); }
+.tb-page.tb-page .teloboros-specs[data-form="max"] tbody td:nth-child(2)[data-gauge],
+.tb-page.tb-page .teloboros-specs[data-form="ultra"] tbody td:nth-child(3)[data-gauge] { --tb-line: 3px; }
 .tb-page.tb-page .teloboros-specs tbody td[colspan] {
   color: var(--tbt-text-2);
   font-size: clamp(14px, .7vw + 10px, 20px);
@@ -2471,6 +2461,15 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
   text-shadow: none;
 }
 .tb-page.tb-page.tb-page :is(.tb-overview h2, .teloboros-archive__header h2) { color: var(--tb-reading-ink); }
+/* 【 形態段階 】 keeps to one line: 8.35em with its two spaces, so it is a
+   little smaller where its column is narrower than that. */
+.tb-page.tb-page.tb-page .tb-forms h2 {
+  font-size: min(var(--tbt-step-5), (100vw - 2 * var(--tb-gutter)) / 8.4);
+  white-space: nowrap;
+}
+@media (min-width: 861px) {
+  .tb-page.tb-page.tb-page .tb-forms h2 { font-size: min(var(--tbt-step-5), (100vw - 2 * var(--tb-gutter)) / 17); }
+}
 .tb-page.tb-page.tb-page.tb-page :is(.tb-overview h2, .tb-forms h2, .teloboros-specs__header h2, .tb-finishers h2, .teloboros-archive__header h2)::before { content: none; animation: none; }
 /* (One class more than the glints' own rule, whose :is() list counts as its
    heaviest member: the accent must not inherit a held glint's keyframes.) */
