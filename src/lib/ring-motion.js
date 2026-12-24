@@ -1348,8 +1348,27 @@ export function watchRingMotion(doc = document) {
       }
   };
 
+  // Safari gives what enters the page no box while a style sheet is still on
+  // its way, and the first measure after that lays all of it out. In the middle
+  // of the resize report that changes the very heights being reported
+  // ("ResizeObserver loop"), so while a sheet is awaited the threads are seen
+  // to right after the frame. Layout is clean in every other report: measured
+  // at once, before the gate above looks at the parts.
+  let linkLate = 0;
+  const onLinkSize = () => {
+    if (linkLate) return;
+    for (const sheet of doc.querySelectorAll('link[rel="stylesheet"]')) {
+      if (/** @type {HTMLLinkElement} */ (sheet).sheet) continue;
+      linkLate = view.setTimeout(() => {
+        linkLate = 0;
+        onLinkLayout();
+      }, 0);
+      return;
+    }
+    onLinkLayout();
+  };
   const linkSizes =
-    typeof view.ResizeObserver === "function" ? new view.ResizeObserver(onLinkLayout) : null;
+    typeof view.ResizeObserver === "function" ? new view.ResizeObserver(onLinkSize) : null;
 
   const mo = new view.MutationObserver((records) => {
     let ring = false;
@@ -1449,6 +1468,7 @@ export function watchRingMotion(doc = document) {
     view.clearTimeout(safety);
     view.clearTimeout(linkSafety);
     view.clearTimeout(linkScan);
+    view.clearTimeout(linkLate);
     if (poolIdle) {
       if (typeof view.cancelIdleCallback === "function") view.cancelIdleCallback(poolIdle);
       else view.clearTimeout(poolIdle);

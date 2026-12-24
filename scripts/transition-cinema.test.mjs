@@ -272,7 +272,16 @@ test("the covered page keeps its scrollbar gutter and the Zeus button waits for 
   );
   assert.match(root, /useEffect\(\(\) => watchRootScrollbar\(\), \[\]\);/);
   const watcher = read("src/lib/root-scrollbar.js");
-  assert.match(watcher, /if \(window\.innerWidth - root\.clientWidth < 1\) return;/);
+  // The width is the report's own: a layout read inside the resize callback makes
+  // Safari lay out what still waits for a style sheet, in the middle of the report.
+  assert.match(
+    watcher,
+    /new ResizeObserver\(\(entries\) => \{\s*if \(window\.innerWidth - entries\[entries\.length - 1\]\.contentRect\.width < 1\) return;/,
+  );
+  assert.doesNotMatch(
+    watcher.replace(/^\s*\/\/.*$/gm, ""),
+    /clientWidth|offsetWidth|scrollWidth|getBoundingClientRect|getComputedStyle/,
+  );
   // The flag moves layout, so it never lands inside the resize callback.
   assert.match(
     watcher,

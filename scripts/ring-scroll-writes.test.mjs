@@ -303,3 +303,88 @@ test("the route cover waits for intent, overtakes idle work once and releases li
   rings.dispose();
   for (const name of ["pointerdown", "focusin"]) assert.equal(doc.listeners.get(name).size, 0);
 });
+
+// 2026-12-24: Safari gives what enters the page no box while a style sheet is on
+// its way; the first measure after that lays all of it out. Inside the resize
+// report that changed the heights being reported: "ResizeObserver loop completed
+// with undelivered notifications" on /dream-chapter.
+test("the threads' layout is not measured inside a resize report while a style sheet is awaited", () => {
+  let measured = 0;
+  let clientReads = 0;
+  let report;
+  let handle = 0;
+  const timers = new Map();
+  const sheets = [{ sheet: {} }, { sheet: null }];
+  const root = new Element();
+  const body = new Element();
+  Object.defineProperties(root, {
+    scrollTop: { get: () => 0 },
+    scrollHeight: { value: 1800 },
+    clientHeight: { value: 800 },
+    clientWidth: { get() { clientReads += 1; return 390; } },
+  });
+  const view = Object.assign(new Events(), {
+    Element,
+    HTMLElement: Element,
+    Event: class {},
+    IntersectionObserver: class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+    MutationObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+    ResizeObserver: class {
+      constructor(callback) { report = callback; }
+      observe() {}
+      disconnect() {}
+    },
+    performance: { now: () => 0 },
+    requestAnimationFrame: () => ++handle,
+    cancelAnimationFrame() {},
+    setTimeout(callback, wait) {
+      timers.set(++handle, { callback, wait });
+      return handle;
+    },
+    clearTimeout(id) { timers.delete(id); },
+    matchMedia: () => Object.assign(new Events(), { matches: false }),
+  });
+  // The first thing the pass asks for is the fold.
+  Object.defineProperty(view, "innerHeight", { get() { measured += 1; return 844; } });
+  const doc = Object.assign(new Events(), {
+    defaultView: view,
+    documentElement: root,
+    body,
+    readyState: "loading",
+    visibilityState: "visible",
+    querySelectorAll: (query) => (query === 'link[rel="stylesheet"]' ? sheets : []),
+  });
+  const dispose = watchRingMotion(doc);
+  const late = () => [...timers].filter(([, timer]) => timer.wait === 0);
+  measured = 0;
+  clientReads = 0;
+
+  report([]);
+  report([]);
+  assert.equal(measured + clientReads, 0, "nothing is measured inside the report");
+  assert.equal(late().length, 1, "one pass waits for the frame to be over");
+  const [[id, timer]] = late();
+  timers.delete(id);
+  timer.callback();
+  assert.equal(measured, 1);
+
+  // No sheet awaited: at once, before the gate looks at the parts.
+  sheets[1].sheet = {};
+  report([]);
+  assert.equal(measured, 2);
+  assert.equal(late().length, 0);
+
+  // A pass that still waits leaves with the page.
+  sheets[1].sheet = null;
+  report([]);
+  assert.equal(late().length, 1);
+  dispose();
+  assert.equal(late().length, 0);
+});
