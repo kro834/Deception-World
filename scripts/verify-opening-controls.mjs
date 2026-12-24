@@ -34,7 +34,7 @@ function dirnameOfScript() {
 }
 
 const home = new URL("/?opening=1", base).href;
-const enterName = "ディセプションワールドへ入る";
+const enterName = "ENTER THE WORLD（ディセプションワールドへ入る）";
 
 function collectErrors(page, errors, diagnostics) {
   page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
@@ -268,6 +268,14 @@ async function checkPlayingGeometry(page, profileName) {
 }
 
 async function checkActionRow(page, profileName, reducedMotion = false) {
+  // Speech input should be able to address the primary button by the words on screen.
+  // Keep the Japanese destination in its name as well.
+  const primary = page.locator(".cine-btn-primary");
+  const visible = (await primary.innerText()).trim();
+  assert.equal(visible, "ENTER THE WORLD", profileName);
+  assert.equal(await primary.and(page.getByRole("button", {
+    name: `${visible}（ディセプションワールドへ入る）`, exact: true,
+  })).count(), 1, `${profileName}: visible entry label is part of its accessible name`);
   const data = await page.locator(".cine-replay-slot").evaluate((row) => {
     const enter = row.querySelector(".cine-btn-primary");
     const replay = row.querySelector(".cine-btn-secondary");
