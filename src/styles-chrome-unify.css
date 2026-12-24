@@ -394,6 +394,13 @@ html[data-family] body .still-bar {
   border-bottom: 1px solid transparent;
 }
 
+/* In every mode a full-size target; forced colours take the paint below away. */
+html[data-family] body .still-bar > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* The same ring as the page's own controls. */
 html[data-family] body .still-bar > a:focus-visible {
   outline: 3px solid #f3f8ff;
