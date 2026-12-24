@@ -715,7 +715,9 @@
     }
 
     &[open] > summary > i {
-      background: linear-gradient(var(--im-lit), var(--im-lit)) 50% 50% / 100% 1.5px no-repeat;
+      background-size:
+        100% 1.5px,
+        1.5px 0;
     }
   }
 
@@ -2214,5 +2216,31 @@
       color: HighlightText;
       forced-color-adjust: none;
     }
+  }
+}
+
+/* The expansion rule (styles-ring-special.css, which knows these parts by their
+   former names): the body springs open under its bar, and its plus turns into
+   the minus; closing is the element's own (instant). */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="special"]:not([data-world-effects="economy"])
+    body
+    #top.rxs-page[data-command-special]:not(#ring-b)
+    .im-more[open]
+    > :not(summary) {
+    animation: ring-expand-child var(--ring-dur-bounce) var(--ring-spring-bounce) backwards;
+    transform-origin: 50% 0%;
+  }
+
+  html[data-family="special"]:not([data-world-effects="economy"])
+    body
+    #top.rxs-page[data-command-special]:not(#ring-b)
+    .im-more[open]
+    > summary
+    > i {
+    rotate: 180deg;
+    transition:
+      rotate var(--ring-dur-spring) var(--ring-spring),
+      background-size 240ms ease-out;
   }
 }

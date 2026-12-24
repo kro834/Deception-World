@@ -7341,6 +7341,29 @@ html[data-family="special"]
   > :is(.exo-frame, .exf-rival) {
   display: none;
 }
+
+/* A change of form still drives the seam across the whole body. It comes to
+   rest beyond the edge (past its own slant), so the figure then stands whole. */
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+  > #stages
+  #exs-stage-panel
+  > figure[data-exi-impact="true"]
+  > .exf-rival {
+  --exf-sliver: -0.24;
+  display: block;
+}
+html[data-family="special"]
+  body
+  .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+  > #stages
+  #exs-stage-panel
+  > figure[data-exi-impact="true"]
+  > .exf-rival
+  > span::after {
+  content: none;
+}
 html[data-family="special"]
   body
   .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
