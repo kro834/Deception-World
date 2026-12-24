@@ -44,6 +44,14 @@ html {
   scrollbar-color: rgba(103, 216, 255, 0.38) #05070b;
 }
 
+/* A link to a section lands at once while the page is still the server's: Safari
+   cut its glide short when the fonts arrived, or never began it, and the reader
+   stood short of the section until the app had attached (src/lib/press-feedback.js
+   sets the mark). */
+html:not([data-press-ready]) {
+  scroll-behavior: auto !important;
+}
+
 html[data-site-motion-disabled] {
   scroll-behavior: auto;
 }
