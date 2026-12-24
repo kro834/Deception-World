@@ -292,6 +292,15 @@ body:has(.dw-account) {
   word-break: auto-phrase;
 }
 
+/* Safari has no auto-phrase: there a message breaks after 、 and 。 and at the
+   seams that RingCopy marks, not inside a word. */
+@supports not (word-break: auto-phrase) {
+  .dw-account-status,
+  .dw-account-error {
+    word-break: keep-all;
+  }
+}
+
 .dw-account-status {
   color: #cfdbe7;
 }

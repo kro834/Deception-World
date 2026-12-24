@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { RingCopy } from "@/components/turn-card/ring-copy";
 import { STILL_OPUS_PRELOADS } from "@/lib/still-pictures";
 import loginStyles from "@/styles-account-login.css?url";
 
@@ -105,7 +106,7 @@ function StaffRegistration() {
           {initialState.status === "signed-out" && (
             <div className="dw-account-actions">
               <p className="dw-account-status">
-                スタッフ登録には会員アカウントでのログインが必要です。
+                <RingCopy text="スタッフ登録には会員アカウントでのログインが必要です。" />
               </p>
               <a
                 className="dw-account-action-link is-primary"
@@ -155,7 +156,7 @@ function StaffRegistration() {
           </p>
           {message && (
             <p className="dw-account-error" role="alert">
-              {message}
+              <RingCopy text={message} />
             </p>
           )}
           <nav className="dw-account-destinations" aria-label="サイト内の移動">

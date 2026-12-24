@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type FormEvent,
 } from "react";
+import { RingCopy } from "@/components/turn-card/ring-copy";
 import { authClient, GROK_PROVIDERS, signIn, signOut } from "@/lib/auth/client";
 import { SITE_PASSWORD_MAX, SITE_PASSWORD_MIN } from "@/lib/auth/email-password";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -155,7 +156,7 @@ export function Login() {
           <h1>{signedIn ? "アカウント" : registering ? "会員登録" : "ログイン"}</h1>
           {error && (
             <p className="dw-account-error" role="alert">
-              {error}
+              <RingCopy text={error} />
             </p>
           )}
           {loginMode === "unavailable" ? (
