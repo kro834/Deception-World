@@ -1822,7 +1822,8 @@ export function WorldMap({
                   } as CSSProperties
                 }
               >
-                <img src={plate.file} alt="" decoding="async" draggable={false} />
+                {/* Decoded with its frame: on a layer of its own it could stay unpainted in Chrome. */}
+                <img src={plate.file} alt="" decoding="sync" draggable={false} />
               </div>
             )}
             {(isList || isTimeline) && (
