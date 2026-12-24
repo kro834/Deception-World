@@ -3438,42 +3438,27 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
   text-decoration: none;
 }
 
-/* From here up the page's own title stands on the stage's empty side, broken
-   between its words. Its size is what the figure leaves free. */
+/* From here up the page's title is one line above the stage, never in the scene;
+   beside each other (below) it heads the rail. */
 @media screen and (min-width: 681px) and (height > 450px) {
   #lab-main:not(#p5t#p5t#p5t) .lab-header { position: relative; z-index: 5; margin: 0; }
   #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-title {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    display: block;
-    width: min-content;
+    display: flex;
     margin: 0;
-    padding: clamp(18px, 3.4svh, 34px) 0 0;
+    padding: 14px 0;
     border: 0;
     background: none;
-    pointer-events: none;
   }
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-title :is(h1, p) { margin: 0; }
   #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-title h1 {
-    width: min-content;
     background: none;
     -webkit-text-fill-color: currentColor;
     filter: none;
     color: #f3f8ff;
-    font-size: clamp(30px, calc(((100vw - var(--lab-rail)) / 2 - var(--lab-pad) - var(--lab-frame-h) * 0.27) / 4.1), 88px);
-    line-height: 1.16;
+    font-size: 24px;
     letter-spacing: 0;
-    word-break: keep-all;
-    text-wrap: initial;
+    white-space: nowrap;
   }
-  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-title p {
-    width: 9.6em;
-    margin-top: 12px;
-    max-width: none;
-    word-break: keep-all;
-  }
-  /* A close-up fills the stage: nothing stands on it. */
-  #lab-main:has(.lab-engine:not([data-zoom="full"])) .lab-title { opacity: 0; }
 
   #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-stage > h2 {
     top: auto;
@@ -3490,15 +3475,11 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
   #lab-main .lab-workbench .lab-stages[data-compare="false"] .lab-stage[data-fallback] > .lab-engine { height: calc(var(--lab-frame-h) - 44px); }
   #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-stages[data-compare="false"] .lab-stage[data-fallback] > h2 { bottom: calc(44px + clamp(14px, 3svh, 30px)); }
 
-  /* Two figures leave no empty side: the title goes back to one line above. */
-  #lab-main.transformation-lab:has(.lab-stages[data-compare="true"]):not(#p5t#p5t#p5t) .lab-title {
-    position: static;
-    display: flex;
-    width: auto;
-    padding: 14px 0;
+  /* While the material is on its way: the notice above the name, clear of it. */
+  #lab-main .lab-stages[data-compare="false"] .lab-stage:not([data-fallback]) > .lab-stage-status {
+    inset: auto auto calc(clamp(14px, 3svh, 30px) + 82px) var(--lab-bleed-l);
+    max-width: 34%;
   }
-  #lab-main.transformation-lab:has(.lab-stages[data-compare="true"]):not(#p5t#p5t#p5t) .lab-title :is(h1, p) { width: auto; margin: 0; }
-  #lab-main.transformation-lab:has(.lab-stages[data-compare="true"]):not(#p5t#p5t#p5t) .lab-title h1 { font-size: 24px; }
 }
 
 /* Beside each other: the figure as high as the window, the rail at its right.
@@ -3528,6 +3509,18 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
       grid-area: 1 / 1 / -1 / 2;
       width: 100%;
     }
+    #lab-main.transformation-lab:has(.lab-stages[data-compare="false"]):not(#p5t#p5t#p5t) .lab-title {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      display: block;
+      box-sizing: border-box;
+      width: calc(var(--lab-rail) - 24px - var(--lab-bleed-r));
+      height: 92px;
+      padding: 18px 0 0;
+    }
+    #lab-main.transformation-lab:has(.lab-stages[data-compare="false"]):not(#p5t#p5t#p5t) .lab-title h1 { font-size: 28px; line-height: 1.35; }
+    #lab-main .lab-workbench:has(> .lab-stages[data-compare="false"]) > .lab-setup { padding-top: 92px; }
     #lab-main .lab-workbench > .lab-setup {
       z-index: 2;
       grid-area: 1 / 2;
@@ -3559,6 +3552,11 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
       margin: 0 auto;
     }
     #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-controls > .lab-transport:first-child { margin-top: 14px; }
+    /* On a wide window the ring keeps to the rail's left: the round button has its
+       own corner beside it. */
+    @media (min-width: 1400px) {
+      #lab-main .lab-workbench:has(> .lab-stages[data-compare]) > .lab-controls > .lab-ring { --ring-item: 54px; --ring-r: 100px; margin: 0 auto 0 0; }
+    }
     #lab-main .lab-setup-panels { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
     #lab-main .lab-workbench :is(summary, button, input) { scroll-margin-block: 16px; }
   }
@@ -3610,5 +3608,15 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
   #lab-main .lab-controls .lab-transport-more .lab-field {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
+  }
+}
+
+/* The views, the speeds and the choices are words in a row, as in the exhibition
+   room: only the chosen one is filled. Every one keeps its 44px. */
+@media (forced-colors: none) {
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) :is(.lab-controls :is(.lab-transport:first-child, .lab-zoom, .lab-field), .lab-chips) button:not([aria-pressed="true"]) {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
   }
 }
