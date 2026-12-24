@@ -196,19 +196,31 @@ async function checkFarFromChapterLinks() {
       if (hash === "#ffs-p16-benchmarks-title")
         await page.locator("#probe-late-font-growth").evaluate((element) => element.remove());
     }
-    for (const [id, artwork] of [
-      ["suitup", ".ffs-armour-section"],
-      ["stages", ".ffs-exhibit-forms"],
-      ["theories", ".ffs-exhibit-core"],
+    // A chapter's picture stands wholly above or wholly below its title. Only the
+    // suit-up shows none (its stage is the picture, 2026-12-24): it is named here,
+    // so any other picture that goes missing fails.
+    for (const [id, artwork, shown] of [
+      ["suitup", ".ffs-armour-section", false],
+      ["stages", ".ffs-exhibit-forms", true],
+      ["theories", ".ffs-exhibit-core", true],
     ]) {
       const heading = page.locator(`#${id} > .rxs-section-heading`);
       await heading.scrollIntoViewIfNeeded();
-      const clearance = await heading.evaluate((header, artwork) => {
-        const picture = header.querySelector(artwork).getBoundingClientRect();
+      const { visible, clearance } = await heading.evaluate((header, artwork) => {
+        const element = header.querySelector(artwork);
+        const picture = element.getBoundingClientRect();
         const title = header.querySelector("h2").getBoundingClientRect();
-        return picture.top - title.bottom;
+        return {
+          visible:
+            element.checkVisibility({ visibilityProperty: true }) &&
+            picture.width > 0 &&
+            picture.height > 0,
+          clearance: Math.max(picture.top - title.bottom, title.top - picture.bottom),
+        };
       }, artwork);
-      assert.ok(clearance >= 0, `${id}: 320px artwork overlaps its title by ${-clearance}px`);
+      assert.equal(visible, shown, `${id}: 320px artwork is ${visible ? "shown" : "missing"}`);
+      if (shown)
+        assert.ok(clearance >= 0, `${id}: 320px artwork overlaps its title by ${-clearance}px`);
     }
   } finally {
     await page.close();
