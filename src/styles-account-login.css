@@ -429,7 +429,9 @@ body:has(.dw-account) {
     color: HighlightText;
   }
 
-  :is(.dw-account-actions button.is-primary, .dw-account-action-link.is-primary) > svg {
+  :is(.dw-account-actions button.is-primary, .dw-account-action-link.is-primary) > svg,
+  .dw-account-actions button.is-primary ~ button.is-primary > svg,
+  :is(.dw-account-back, .dw-account-destinations .dw-account-action-link:not(.is-primary)) > svg {
     background: none;
     color: inherit;
   }
