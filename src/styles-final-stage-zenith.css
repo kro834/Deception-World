@@ -4133,3 +4133,145 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
     inset: calc(100vw * var(--fst-art-h) + 98px) auto auto var(--fsp-gutter);
   }
 }
+
+/* The eight at the chapter's door: the face, and under it the number and the
+   name, without a frame. The old veil is now the ground those two stand on. */
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs {
+  --fsp-tag: 54px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 20px 8px;
+  padding: 0;
+  border: 0;
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs::after {
+  display: none;
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > :is(.rail-track-fill, .rail-indicator) {
+  opacity: 0;
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"],
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"][aria-selected="true"] {
+  display: block;
+  min-height: 0;
+  height: auto;
+  padding: 125% 0 calc(var(--fsp-tag) - 26px);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not(:focus-visible) {
+  box-shadow: none;
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"] > .fst-cast-face {
+  inset: 0 0 auto;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  opacity: 1;
+  filter: none;
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]::after,
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"][aria-selected="true"]::after {
+  /* Past the cell, so that no corner of the picture shows at its foot. */
+  inset: auto -4px -4px;
+  height: calc(var(--fsp-tag) + 4px);
+  border: 0;
+  background: var(--pk-ink);
+  box-shadow: none;
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"][aria-selected="true"]::after {
+  background: linear-gradient(var(--liquid-accent) 0 0) 0 0 / 100% 3px no-repeat, var(--pk-ink);
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"] > span,
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"][aria-selected="true"] > span {
+  display: block;
+  height: 26px;
+  padding: 10px 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pk-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: left;
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"] > small,
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"][aria-selected="true"] > small {
+  position: absolute;
+  inset: auto 0 0;
+  display: block;
+  width: auto;
+  max-width: none;
+  height: calc(var(--fsp-tag) - 26px);
+  margin: 0;
+  padding: 0;
+  transform: none;
+  color: #dfe8f2;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-align: left;
+  text-shadow: none;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  writing-mode: horizontal-tb;
+  font-feature-settings: "palt";
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"][aria-selected="true"] > small {
+  color: #fff;
+}
+
+@media (max-width: 1023.98px) {
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"] > small,
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"][aria-selected="true"] > small {
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: -0.04em;
+  }
+}
+
+@media (max-width: 719.98px) {
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Where seven signs are wider than the picture the name takes two lines. */
+@media (max-width: 374.98px), (min-width: 720px) and (max-width: 767.98px) {
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs {
+    --fsp-tag: 64px;
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"][aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* A line breaks between phrases, and none ends on one or two signs. */
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-copy > strong {
+  text-wrap: balance;
+  word-break: keep-all;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #story .fst-story-copy p,
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #characters .fst-cast-copy > p {
+  text-wrap: pretty;
+}

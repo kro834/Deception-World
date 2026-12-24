@@ -2733,3 +2733,11 @@ html[data-world-effects="economy"][data-family="special"] body #top.rxs-page.fst
     outline-offset: 3px;
   }
 }
+
+/* The eight at the cast's door stand without the shared rail. Its paint is set
+   with !important here and in styles-stage-special.css, so it is taken off the
+   same way; the rest of their look is in styles-final-stage-zenith.css. */
+html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2) > #characters .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs {
+  background: none !important;
+  box-shadow: none !important;
+}
