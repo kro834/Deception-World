@@ -50,7 +50,7 @@ test("new library/search cards use the existing page artwork instead of anonymou
     ["/meta-unitas-saga", "/meta-unitas-saga-20261023/middle-640.webp"],
     ["/rexonance-saga-s-quasar", "/teloboros-saga/menu.webp?v=20261205"],
     ["/saga-cinema", "/saga-cinema-assets/chapter-4.jpg"],
-    ["/gallery-tours", "/gallery/g113-480.webp"],
+    ["/gallery-tours", "/gallery/g84-480.webp"],
     ["/exhibition", "/gallery/g01-480.webp"],
     // 2026-11-23: owner removed the DOGS archive (「DOGS archiveは消して」)
   ]) {
