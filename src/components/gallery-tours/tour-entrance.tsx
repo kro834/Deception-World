@@ -14,7 +14,11 @@ import { QuoteExhibition } from "./quote-exhibition";
 // server-rendered selection whose error event arrived before hydration.
 function restoreGalleryPrint(image: HTMLImageElement | null) {
   if (image?.isConnected && image.complete && !image.naturalWidth && image.srcset) {
+    const failed = image.currentSrc;
     image.removeAttribute("srcset");
+    // The regular image itself failed: WebKit keeps that failure for the
+    // address as long as the page lives, so the one retry needs its own.
+    if (failed === image.src) image.src = `${image.src}?tour-retry=1`;
   }
 }
 
