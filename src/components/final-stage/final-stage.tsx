@@ -162,6 +162,7 @@ function RiderPickup({
   image,
   imageWidth,
   imageHeight,
+  artHeight = imageHeight / imageWidth,
   imagePos,
   imageSet,
   peak,
@@ -177,6 +178,8 @@ function RiderPickup({
   image: string;
   imageWidth: number;
   imageHeight: number;
+  /* The room the picture keeps on a phone, in widths; its own when left out. */
+  artHeight?: number;
   imagePos: string;
   /* The picture's candidates when they are not the Rexonance cuts. */
   imageSet?: { srcSet?: string; sizes?: string };
@@ -251,7 +254,7 @@ function RiderPickup({
         ["--fst-accent" as string]: accent,
         ["--manager-accent" as string]: accent,
         ["--pk-ground" as string]: ground,
-        ["--fst-art-foot" as string]: `${((imageHeight / imageWidth) * 100).toFixed(3)}%`,
+        ["--fst-art-h" as string]: artHeight.toFixed(5),
         ...filmPlateStyle(image),
       }}
     >
@@ -375,6 +378,11 @@ const CAST_FACE_SIZES = "(max-width: 1099.98px) 25vw, 150px";
    itself. The card, the closing pair and the record's figure list the same
    set and sizes, so the figure paints the candidate the card already fetched. */
 const ROYAL_ART = new Map(Object.values(FORM_RECORD_IMAGES).map((art) => [art.source, art]));
+/* The five forms keep the room of the tallest, so the way into the record stays
+   where the reader pressed it whichever form was chosen. */
+const ROYAL_ART_HEIGHT = Math.max(
+  ...REALM_ROYAL.visuals.map((visual) => visual.height / visual.width),
+);
 const royalVisualImage = (source: string, width: number) => {
   const art = ROYAL_ART.get(source);
   if (!art) return rexonanceImage(source);
@@ -1087,6 +1095,7 @@ export function FinalStage() {
           image={activeVisual.image}
           imageWidth={activeVisual.width}
           imageHeight={activeVisual.height}
+          artHeight={ROYAL_ART_HEIGHT}
           imagePos="50% 10%"
           imageSet={royalVisualImage(activeVisual.image, activeVisual.width)}
           name={REALM_ROYAL.name}

@@ -3745,8 +3745,9 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
 }
 
 html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders > .fst-pickup {
-  /* The picture's foot, for what stands under it. */
-  --fsp-foot: var(--fst-art-foot);
+  /* The picture's foot, for what stands under it: that of the tallest form,
+     so that nothing moves when another form is chosen in the record. */
+  --fsp-foot: calc(var(--fst-art-h) * 100%);
   width: 100%;
   max-width: none;
   margin: 0;
@@ -4099,7 +4100,7 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
    stands in the same screen as the picture; the lines follow it. */
 @media (max-width: 719.98px) {
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy {
-    padding: calc(var(--fsp-foot) + 16px) var(--fsp-gutter) 36px;
+    padding: calc(var(--fsp-foot) + 10px) var(--fsp-gutter) 36px;
   }
 
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-copy > h3 > span {
@@ -4121,6 +4122,6 @@ html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):n
   }
 
   html[data-family="special"] body .rxs-page.rxs-page.fst-page:not(#g2):not(#g2):not(#g2):not(#g2):not(#g2):not(#g2) > #riders .fst-pickup-visual > .fst-pickup-plus {
-    inset: calc(100vw / (var(--pl-a)) + 104px) auto auto var(--fsp-gutter);
+    inset: calc(100vw * var(--fst-art-h) + 98px) auto auto var(--fsp-gutter);
   }
 }
