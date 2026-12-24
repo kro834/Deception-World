@@ -2561,6 +2561,10 @@
     color: CanvasText;
   }
 
+  .exd-next-arrow {
+    color: inherit;
+  }
+
   .exd-pill,
   .exd-tool-btn,
   .exd-mini-pill,
