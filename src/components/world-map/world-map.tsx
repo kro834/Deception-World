@@ -376,6 +376,15 @@ function renderNodeGlyph(kind: MapKind, radius: number) {
   );
 }
 
+/** A record's connections among the matches: group by group, in the archive's
+ * order inside each, even when a search ranks its results differently. */
+function groupsAround(neighbors: ReadonlySet<string>, matches: readonly MapNode[]) {
+  const ids = new Set(matches.map((item) => item.id));
+  return groupRecords(
+    WORLD_MAP_NODES.filter((item) => neighbors.has(item.id) && ids.has(item.id)),
+  );
+}
+
 function focusRecord(panel: HTMLElement | null) {
   if (!panel) return;
   // The desktop panel scrolls independently. On a phone the record itself
@@ -500,18 +509,18 @@ export function WorldMap({
     for (const item of queryMatches) counts[item.kind] = (counts[item.kind] ?? 0) + 1;
     return counts;
   }, [queryMatches]);
-  // Group by group, in the archive's order inside each, even when a search
-  // ranks its results differently.
-  const groups = useMemo(() => {
-    const matches = new Set(results.map((item) => item.id));
-    return groupRecords(
-      WORLD_MAP_NODES.filter((item) => neighbors.has(item.id) && matches.has(item.id)),
-    );
-  }, [neighbors, results]);
+  const groups = useMemo(() => groupsAround(neighbors, results), [neighbors, results]);
   const neighborhood = useMemo(() => groups.flatMap((group) => group.nodes), [groups]);
+  // A kind empties places in the dial's row of groups and closes none of them.
+  const places = useMemo(
+    () => (kind === "all" ? groups : groupsAround(neighbors, queryMatches)),
+    [kind, groups, neighbors, queryMatches],
+  );
+  const placed = places.reduce((sum, group) => sum + group.nodes.length, 0);
   const [camera, setCamera] = useState({ node: selected.id, view: CENTER });
   const view = camera.node === selected.id ? camera.view : CENTER;
   const [size, setSize] = useState(FIRST_SIZE);
+  const [low, setLow] = useState(false);
   const compact = compactMap(size);
   const early = size === FIRST_SIZE;
   // `page` is how far the phone's dial is turned: the first record on it.
@@ -588,6 +597,7 @@ export function WorldMap({
         }
       }
       setSize({ width, height });
+      setLow(window.matchMedia("(max-height: 500px)").matches);
     };
     measure();
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
@@ -1203,6 +1213,38 @@ export function WorldMap({
 
   const episodeDirectHref = worldMapEpisodeHref(selected.id);
   const formQuery = new URLSearchParams(defaultStringifySearch({ q })).get("q") ?? "";
+  // Over the dial they turn, away from the kinds under it. In a low window they
+  // stay under it: over it they would push the graph off the first screen.
+  const groupRow = (compact || early) && (
+    <div
+      className="wm-neighbor-pages wm-neighbor-groups"
+      role="group"
+      aria-label="直接の接続"
+      data-early={early ? "" : undefined}
+      data-out={lastPage > 0 && groups.length > 1 ? undefined : ""}
+    >
+      {places.length > 1 &&
+        placed > slots &&
+        places.map((group) => {
+          const first = neighborhood.indexOf(group.nodes[0]);
+          return (
+            <button
+              key={group.key}
+              type="button"
+              data-kind={group.kind}
+              data-out={first < 0 ? "" : undefined}
+              aria-pressed={
+                first >= 0 && first < page + slots && first + group.nodes.length > page
+              }
+              onClick={() => changePage(first)}
+            >
+              <i aria-hidden="true" />
+              {group.title}
+            </button>
+          );
+        })}
+    </div>
+  );
   // The kinds are the graph's own legend: they stand at its foot, and over the
   // two lists.
   const filters = (
@@ -1378,6 +1420,7 @@ export function WorldMap({
               data-compact={compact}
               aria-label={`${selected.title}を中心とした相関図`}
             >
+              {!low && groupRow}
               <svg
                 ref={svgRef}
                 viewBox={`${-size.width / 2 - origin.x} ${-size.height / 2 - origin.y} ${size.width} ${size.height}`}
@@ -1712,62 +1755,35 @@ export function WorldMap({
                 </g>
               </svg>
               {(compact || early) && lastPage > 0 && (
-                <>
-                  <div
-                    className="wm-neighbor-pages"
-                    role="group"
-                    aria-label="図に表示する接続"
-                    data-early={early ? "" : undefined}
-                    data-turning={turning ? "" : undefined}
+                <div
+                  className="wm-neighbor-pages"
+                  role="group"
+                  aria-label="図に表示する接続"
+                  data-early={early ? "" : undefined}
+                  data-turning={turning ? "" : undefined}
+                >
+                  <button
+                    type="button"
+                    aria-label="前の接続"
+                    aria-disabled={page === 0}
+                    onClick={() => changePage((turning?.to ?? page) - slots)}
                   >
-                    <button
-                      type="button"
-                      aria-label="前の接続"
-                      aria-disabled={page === 0}
-                      onClick={() => changePage((turning?.to ?? page) - slots)}
-                    >
-                      ‹
-                    </button>
-                    <span role="status">
-                      接続 {page + 1}–{page + slots} / {neighborhood.length}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="次の接続"
-                      aria-disabled={page === lastPage}
-                      onClick={() => changePage((turning?.to ?? page) + slots)}
-                    >
-                      ›
-                    </button>
-                  </div>
-                  {groups.length > 1 && (
-                    <div
-                      className="wm-neighbor-pages wm-neighbor-groups"
-                      role="group"
-                      aria-label="直接の接続"
-                      data-early={early ? "" : undefined}
-                    >
-                      {groups.map((group) => {
-                        const first = neighborhood.indexOf(group.nodes[0]);
-                        return (
-                          <button
-                            key={group.key}
-                            type="button"
-                            data-kind={group.kind}
-                            aria-pressed={
-                              first < page + slots && first + group.nodes.length > page
-                            }
-                            onClick={() => changePage(first)}
-                          >
-                            <i aria-hidden="true" />
-                            {group.title}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
+                    ‹
+                  </button>
+                  <span role="status">
+                    接続 {page + 1}–{page + slots} / {neighborhood.length}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="次の接続"
+                    aria-disabled={page === lastPage}
+                    onClick={() => changePage((turning?.to ?? page) + slots)}
+                  >
+                    ›
+                  </button>
+                </div>
               )}
+              {low && groupRow}
               <div className="wm-map-toolbar">
                 {filters}
                 <a className="wm-detail-jump" href="#wm-selected-record" onClick={prepareRecordJump}>

@@ -661,7 +661,8 @@ html body .wm-page .wm-node[data-press][data-press] {
   stroke: var(--pk-ink);
 }
 
-/* The dial's buttons stand in the open foot of its horseshoe. */
+/* The dial's buttons stand in the open foot of its horseshoe and take no room
+   of their own: with them or without, what stands under it stays. */
 .wm-neighbor-pages {
   position: relative;
   z-index: 2;
@@ -669,7 +670,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   grid-template-columns: 44px 44px;
   gap: 2px 8px;
   justify-content: center;
-  margin-top: -72px;
+  margin-block: -72px 8px;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -703,13 +704,36 @@ html body .wm-page .wm-node[data-press][data-press] {
   cursor: default;
 }
 
-/* The dial's groups: each turns it to that group's first record. */
+/* The dial's groups: each turns it to that group's first record. A kind empties
+   their places and closes none, so the dial and the kinds under it stay where a
+   finger pressed them. */
 .wm-page .wm-neighbor-groups {
   display: flex;
   flex-wrap: wrap;
+  align-content: end;
   justify-content: center;
   gap: 0 4px;
-  margin: 6px 0 0;
+  margin: 0;
+}
+
+/* They stand over an upright dial, with two lines of room for every record: a
+   tapped one does not lift the graph. */
+@media (max-width: 707px) and (min-height: 501px) {
+  .wm-page .wm-neighbor-groups {
+    min-height: 88px;
+  }
+}
+
+/* The three lines of a 320px phone reach into the empty top of the graph. */
+@media (max-width: 374px) and (min-height: 501px) {
+  .wm-page .wm-neighbor-groups {
+    margin-bottom: -6px;
+  }
+}
+
+.wm-neighbor-groups[data-out],
+.wm-neighbor-groups > [data-out] {
+  visibility: hidden;
 }
 
 .wm-page .wm-neighbor-groups > button {
@@ -726,12 +750,13 @@ html body .wm-page .wm-node[data-press][data-press] {
   color: var(--pk-text);
 }
 
-/* Until the canvas is measured a phone keeps the room of the dial's buttons. */
+/* Until the canvas is measured a window that will take the dial keeps the
+   room of its buttons. */
 .wm-neighbor-pages[data-early] {
   visibility: hidden;
 }
 
-@media (min-width: 651px), (scripting: none) {
+@media (min-width: 708px), (max-height: 500px), (scripting: none) {
   .wm-page .wm-neighbor-pages[data-early] {
     display: none;
   }
@@ -2103,6 +2128,11 @@ html body .wm-page .wm-node[data-press][data-press] {
 
   .wm-map-toolbar {
     margin: 6px calc(var(--wm-gutter) - 8px) 0;
+  }
+
+  /* 6px under the graph with the dial's buttons too, whose 8px it takes in. */
+  .wm-neighbor-pages:not(.wm-neighbor-groups) + .wm-map-toolbar {
+    margin-top: 14px;
   }
 
   .wm-detail-jump {
