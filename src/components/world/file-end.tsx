@@ -37,16 +37,19 @@ function groundOf(src: string, style?: CSSProperties) {
   return { "data-quiet": ground === r ? undefined : "", ...fieldOn(ground, style) };
 }
 
-/** The file, its candidates and its `sizes` are those of the ring's form
- * (dossier-orbit.tsx), so the picture is already here. The bar and the ring
- * hold the same way into 変身記録 for the keyboard. */
+/** The file and its candidates are those of the ring's form (dossier-orbit.tsx),
+ * so on a desktop the picture is already here; a phone's door is as wide as the
+ * screen, where the ring's 640px file is soft, and asks for the larger one. The
+ * bar and the ring hold the same way into 変身記録 for the keyboard. */
 function Door({ src, still, ...given }: FormDoor) {
+  const { srcSet, sizes } = riderPortraitImage(src);
   const picture = (
     <img
       data-peak={still ? undefined : (FORM_LIGHT[src] ?? "ice")}
       src={src}
       {...dossierImage(src)}
-      {...riderPortraitImage(src)}
+      srcSet={srcSet}
+      sizes={sizes && `(max-width: 899px) 100vw, ${sizes}`}
       {...given}
       alt=""
       loading="lazy"
