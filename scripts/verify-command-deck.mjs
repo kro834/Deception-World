@@ -177,6 +177,8 @@ async function checkWork(page, name, cycleArt) {
   await currentPrint(page, name);
   await choices.first().click();
   await waitForArtwork(page, name, 0);
+  // Finish setup before the deliberate rapid 1 → 3 → 1 reversal below.
+  await waitForPosterRest(page, name, 0);
   if (!cycleArt) return;
   console.log("Cycling posters", name, await page.locator(".command-deck-engine").getAttribute("data-renderer"));
   await choices.nth(2).tap();
