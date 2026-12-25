@@ -9,6 +9,10 @@ const work = GALLERY_ARTWORKS[0];
 const navigationWork = GALLERY_ARTWORKS[19];
 const nextNavigationWork = GALLERY_ARTWORKS[20];
 const results = [];
+// WebKit can stop drawing a page for seconds while its pictures arrive. The
+// artwork is ready meanwhile, but a wait that looks once per frame never
+// learns of it. Look by the clock; the conditions are the same.
+const byClock = { polling: 100 };
 await mkdir(output, { recursive: true });
 
 // At 320px the selected file is 480w, but both the fallback src and the
@@ -88,6 +92,8 @@ for (const engine of ["chromium", "webkit"]) {
       await page.locator(".gallery-search input").fill("020-022");
       await page.waitForFunction(
         () => document.querySelectorAll(".gallery-work-open").length === 3,
+        null,
+        byClock,
       );
       const opener = page.locator(
         `[data-gallery-artwork="${navigationWork.id}"] .gallery-work-open`,
@@ -99,8 +105,10 @@ for (const engine of ["chromium", "webkit"]) {
       const dialog = page.locator(".gallery-viewer[open]");
       const image = dialog.locator(".gallery-image-full");
       const viewport = dialog.locator(".gallery-image-viewport");
-      await page.waitForFunction(() =>
-        document.querySelector('.gallery-image-full[data-ready="true"]'),
+      await page.waitForFunction(
+        () => document.querySelector('.gallery-image-full[data-ready="true"]'),
+        null,
+        byClock,
       );
       // A closed disclosure can expose rectangles for descendants the browser
       // refuses to focus. Check actual sequential keyboard navigation both ways.
@@ -119,6 +127,9 @@ for (const engine of ["chromium", "webkit"]) {
         "closed artwork settings trapped reverse Tab",
       );
       // Wait for the dialog entrance to settle before measuring touch targets.
+      // That wait counts frames, and a pointer's move gets a stopped page drawn.
+      await page.mouse.move(0, 0);
+      await page.mouse.move(1, 1);
       await page.getByRole("button", { name: "2倍で鑑賞", exact: true }).click({ trial: true });
       // 2026-11-28: the fitted viewer shows the artwork's display-size source
       // (work.medium) and only fetches the full one when zoomed (2026-11-07,
@@ -249,7 +260,11 @@ for (const engine of ["chromium", "webkit"]) {
       );
       await page.screenshot({ path: `${output}/${engine}-${width}-viewer.png` });
       await page.getByRole("button", { name: "閉じる", exact: true }).click();
-      await page.waitForFunction(() => !document.body.hasAttribute("data-gallery-viewer-lock"));
+      await page.waitForFunction(
+        () => !document.body.hasAttribute("data-gallery-viewer-lock"),
+        null,
+        byClock,
+      );
       assert.ok(await opener.evaluate((node) => node === document.activeElement));
       assert.ok(Math.abs((await page.evaluate(() => scrollY)) - readingPosition) <= 2);
       assert.deepEqual(errors, []);
@@ -346,8 +361,10 @@ for (const engine of ["chromium", "webkit"]) {
           });
         }
         release();
-        await recoveryPage.waitForFunction(() =>
-          document.querySelector('.gallery-image-full[data-ready="true"]'),
+        await recoveryPage.waitForFunction(
+          () => document.querySelector('.gallery-image-full[data-ready="true"]'),
+          null,
+          byClock,
         );
         assert.equal(
           await recoveryPage.locator(".gallery-image-viewport img").count(),
