@@ -1080,3 +1080,22 @@ test("only a cross-document traversal from the library browser freezes scroll an
   start();
   assert.equal(attributes.has(flag), false);
 });
+
+test("a delayed shelf focus must not steal a newer edit or a history return", () => {
+  for (const source of ["kind", "saved"]) {
+    for (const action of ["input", "back", "unmount"]) {
+      const h = mount();
+      h.attachResults();
+      let frame;
+      h.window.requestAnimationFrame = (fn) => { frame = fn; };
+      if (source === "saved") nodes(h.tree(), (n) => n.type.description === "Hub")[0].props.onBrowseSaved();
+      else nodes(h.tree(), (n) => n.props?.["data-kind"] === "person")[0].props.onClick();
+      assert.equal(typeof frame, "function");
+      if (action === "input") h.input("シエル");
+      if (action === "back") h.events.get("popstate")();
+      if (action === "unmount") h.unmount();
+      frame();
+      assert.deepEqual(h.focused, [], source + " / " + action);
+    }
+  }
+});

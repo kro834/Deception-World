@@ -531,16 +531,21 @@ export function LibraryPage({
     inputRef.current?.focus({ preventScroll: true });
     inputRef.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   };
+  const focusResultsAfterLayout = () => {
+    const sequence = openSequenceRef.current;
+    const from = document.activeElement;
+    window.requestAnimationFrame(() => {
+      // An edit, Back, or a deliberate move elsewhere supersedes this jump.
+      if (!mountedRef.current || sequence !== openSequenceRef.current ||
+          (document.activeElement !== from && document.activeElement !== document.body)) return;
+      resultsRef.current?.focus({ preventScroll: true });
+      resultsRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    });
+  };
   const changeKind = (next: LibraryKind | "all", revealResults = false) => {
     openSequenceRef.current += 1;
     void writeBrowse({ ...selection(), kind: next }, false).catch(() => undefined);
-    if (revealResults && resultsRef.current) {
-      window.requestAnimationFrame(() => {
-        resultsRef.current?.focus({ preventScroll: true });
-        // The results stand right under the kinds: nothing moves while they show.
-        resultsRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
-      });
-    }
+    if (revealResults && resultsRef.current) focusResultsAfterLayout();
   };
   const changeScope = (next: LibraryBrowseScope) => {
     openSequenceRef.current += 1;
@@ -1016,10 +1021,7 @@ export function LibraryPage({
             onInPageJump={quietFlush}
             onBrowseSaved={() => {
               changeScope("saved");
-              window.requestAnimationFrame(() => {
-                resultsRef.current?.scrollIntoView({ block: "nearest" });
-                resultsRef.current?.focus({ preventScroll: true });
-              });
+              focusResultsAfterLayout();
             }}
           />
           {showShelves
