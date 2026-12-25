@@ -411,10 +411,17 @@ html .command-deck .command-deck-works .command-deck-select :is(h1 > span, .comm
 }
 .command-deck-works .command-deck-art-strip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(44px, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: max(44px, calc(100% / 3));
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
   gap: 0;
 }
 .command-deck-works .command-deck-art-strip button {
+  scroll-snap-align: start;
   position: relative;
   height: 44px;
   min-height: 44px;

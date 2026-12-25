@@ -117,16 +117,13 @@ export function observeCommandDeckLead(image: HTMLImageElement) {
   };
 }
 
-// World's three prints, by their pixel size: that scene has a bay of its own.
-const WORLD_PRINTS = ["1024x1536", "1672x941", "960x1280"];
-
 // The aperture is bounded by the column and by the height of the bay, branch
 // for branch with the last blocks of styles-command-deck-works.css
 // (--stage-art-height). Account for both, so a portrait on a phone does not
 // request the same width as a landscape print.
-export function commandDeckArtworkSizes(width: number, height: number) {
+// The document preload is always World. Other scenes can share its pixel dimensions.
+export function commandDeckArtworkSizes(width: number, height: number, worldPrint = true) {
   const ratio = width / height;
-  const worldPrint = WORLD_PRINTS.includes(`${width}x${height}`);
   const px = (value: number) => `${Math.ceil(value * ratio)}px`;
   // Chromium's mobile preload scanner can overestimate svh before layout and
   // fetch a larger candidate too. Once laid out, svh is already at most vh.

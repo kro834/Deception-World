@@ -83,6 +83,34 @@ async function checkFirstScreen(page, label) {
       "[role=tab], .command-deck-enter, .command-deck-featured-jump a, " +
       ".command-deck-chapter-links a, .command-deck-art-controls button",
     )];
+    const miss = (target) => {
+      const box = target.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      if (box.width >= 44 && box.height >= 44 && inViewport(box) && target.contains(hit)) {
+        return [];
+      }
+      return [{
+        name: target.getAttribute("aria-label") || target.textContent.trim(),
+        width: box.width,
+        height: box.height,
+        top: box.top,
+        bottom: box.bottom,
+        receivesPointer: target.contains(hit),
+      }];
+    };
+    // Keep the initial three previews and all original controls on screen.
+    // Check each additional group at the same document position, moving
+    // only the thumbnail rail. A Playwright tap would scroll the whole page.
+    const strip = work.querySelector(".command-deck-art-strip");
+    const thumbnails = [...strip.querySelectorAll("button")];
+    const later = thumbnails.slice(3);
+    const missedTargets = targets.filter((target) => !later.includes(target)).flatMap(miss);
+    const originalOffset = strip.scrollLeft;
+    for (let start = 0; start < later.length; start += 3) {
+      strip.scrollLeft = (1 + start / 3) * strip.clientWidth;
+      missedTargets.push(...later.slice(start, start + 3).flatMap(miss));
+    }
+    strip.scrollLeft = originalOffset;
     return {
       width: innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
@@ -96,21 +124,7 @@ async function checkFirstScreen(page, label) {
       headerHeight: header.getBoundingClientRect().height,
       artworkInViewport: inViewport(aperture.getBoundingClientRect()),
       countInViewport: inViewport(work.querySelector(".command-deck-art-count").getBoundingClientRect()),
-      missedTargets: targets.flatMap((target) => {
-        const box = target.getBoundingClientRect();
-        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-        if (box.width >= 44 && box.height >= 44 && inViewport(box) && target.contains(hit)) {
-          return [];
-        }
-        return [{
-          name: target.getAttribute("aria-label") || target.textContent.trim(),
-          width: box.width,
-          height: box.height,
-          top: box.top,
-          bottom: box.bottom,
-          receivesPointer: target.contains(hit),
-        }];
-      }),
+      missedTargets,
     };
   });
   assert.equal(geometry.scrollY, 0, `${label}: the document starts at the top`);
@@ -143,22 +157,24 @@ function waitForPosterRest(page, name, index) {
 async function checkWork(page, name, cycleArt) {
   const panel = await checkWorkLinks(page, name);
   const choices = panel.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
-  assert.equal(await choices.count(), 3);
+  const total = name === "world" ? 12 : 3;
+  assert.equal(await choices.count(), total);
   await waitForArtwork(page, name, 0);
   if (!cycleArt) return;
   console.log("Cycling posters", name, await page.locator(".command-deck-engine").getAttribute("data-renderer"));
   await choices.nth(2).tap();
   await waitForArtwork(page, name, 2);
   await choices.first().tap();
-  for (let n = 0; n < 3; n++) {
+  for (let n = 0; n < total; n++) {
     const image = await waitForArtwork(page, name, n);
     const choice = choices.nth(n);
+    await waitForPosterRest(page, name, n);
     assert.ok(await choice.evaluate((button) => {
-      const { width, height } = button.getBoundingClientRect();
-      return width >= 44 && height >= 44;
+      const { width, height, left, right } = button.getBoundingClientRect();
+      const strip = button.parentElement.getBoundingClientRect();
+      return width >= 44 && height >= 44 && left >= strip.left - 1 && right <= strip.right + 1;
     }), `${name} poster ${n + 1}: the thumbnail has a full-size touch target`);
     assert.match(await choice.locator("img").getAttribute("src"), /-112\.webp$/);
-    await waitForPosterRest(page, name, n);
     assert.ok(
       await image.evaluate((image) => {
         const box = image.getBoundingClientRect();
