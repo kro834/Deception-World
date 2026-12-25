@@ -277,7 +277,8 @@ test("December 22 preserves the original Case 6 entries and follows each front t
   assert.match(updates[9], /ガンシャドウ.*撃ち落として回収.*紫の蝶.*怪作自身に戻る/);
   assert.match(updates[11], /ラストディルクルム.*ディルクルムフィニッシャー.*ロードナイトを打ち破る/);
   assert.match(updates[12], /ワンは.*ムツキも本物の『ゼロ』ではないと語った.*計画の全容は分からない.*最奥へ歩き出す/);
-  assert.match(updates[13], /慶弥.*ロードケイオス.*ロードインヴォーカーへ向かう.*決着も、まだ分からない/);
+  assert.match(updates[13], /慶弥.*ロードケイオス.*雷電.*ロードインヴォーカーへ向かう/);
+  assert.doesNotMatch(updates[13], /勝利|撃破|打ち破/);
   assert.equal(DREAM_CHRONICLE[118], december22.at(-1));
   assert.equal(december22.at(-1).lines, "70722,70726");
 });
@@ -297,34 +298,67 @@ test("December 22 Dream chronology quotes match the supplied export", { skip: !s
   }
 });
 
-const december23 = DREAM_CHRONICLE.filter(({ sourceRevision }) => sourceRevision === "2026-12-23");
+const december25 = DREAM_CHRONICLE.filter(({ sourceRevision }) => sourceRevision === "2026-12-25");
 
-test("December 23 settles three fronts and leaves Keiya and Lord Chaos before the impact", () => {
-  assert.deepEqual(december23.map(({ no, place }) => [no, place]), [
-    [120, "永遠亭"], [121, "永遠亭"], [122, "ドルミネンス本部・最深部"],
-    [123, "ドルミネンス本部・最深部"], [124, "博麗神社"],
+test("the December 25 revision places the shrine before the two simultaneous exchanges at headquarters", () => {
+  assert.deepEqual(december25.map(({ no, place }) => [no, place]), [
+    [120, "永遠亭"], [121, "永遠亭"], [122, "博麗神社"], [123, "博麗神社"],
+    [124, "ドルミネンス本部・最深部"], [125, "ドルミネンス本部・最深部"],
   ]);
-  assert.ok(december23.every((event) => event.case === "6"));
-  assert.equal(DREAM_CHRONICLE.at(-1), december23.at(-1));
+  assert.ok(december25.every((event) => event.case === "6"));
+  assert.equal(DREAM_CHRONICLE.at(-1), december25.at(-1));
   const updates = DREAM_CASES[6].paragraphs.slice(17);
-  assert.equal(updates.length, december23.length);
+  assert.equal(updates.length, december25.length);
   assert.match(updates[0], /狐川流壱.*『擬態』.*『欺無切』.*スリー.*塵となって消える/);
-  assert.match(updates[1], /『オーバードライブ』.*『鳴神』.*最高の『夢』.*息を引き取る.*手を合わせ/);
-  assert.match(updates[2], /シャドウカプセム.*ゲムデウスクロノス.*撃破した/);
-  assert.match(updates[3], /ロードケイオスが慶弥.*『ナイトメアエクスキューション』.*ぶつかる寸前まで.*決着はまだ分からない/);
-  assert.doesNotMatch(updates[3], /勝利|撃破|打ち破/);
-  assert.match(updates[4], /Dyna・Mite.*最後の核.*如月は消滅する.*青空が戻った/);
+  assert.match(updates[1], /『オーバードライブ』.*『鳴神』.*黄金の軌跡.*最高の『夢』.*息を引き取る.*手を合わせ/);
+  assert.match(updates[2], /Dyna・Mite.*大輪拳・徒桜.*封魔陣.*誘爆・スターマイン.*最後の核/);
+  assert.match(updates[3], /夢想天生.*ファイナルスパーク.*如月は消滅する.*陽が差した/);
+  assert.match(updates[4], /シャドウカプセム.*ゲムデウスクロノス.*撃破した/);
+  assert.match(updates[5], /慶弥の拳.*ロードケイオス.*『ナイトメアエクスキューション』.*ぶつかろうとしていた/);
+  assert.doesNotMatch(updates[5], /勝利|撃破|打ち破|決着がついた/);
+  assert.equal(december25.at(-1).title.text, "混沌に沈めッ");
+  assert.match(december25.at(-1).segments.at(-1).text, /激突せんとしていた。$/);
 });
 
+// Preserve the old source check for the five records that were reordered or
+// expanded. The new export also revises the colour of Remnon's blade.
 const sourceDec23 = process.env.DREAM_DEC23_SOURCE;
-test("December 23 Dream chronology quotes match the supplied export", { skip: !sourceDec23 }, () => {
-  const lines = readFileSync(sourceDec23, "utf8").split(/\r?\n/);
-  if (lines.at(-1) === "") lines.pop();
+test("unchanged excerpts still correspond to the December 23 edition", { skip: !sourceDec23 }, () => {
+  const lines = readFileSync(sourceDec23, "utf8").trimEnd().split(/\r?\n/);
   assert.equal(lines.length, 71460);
-  for (const event of december23) {
-    assert.ok(lines[Number(event.title.lines) - 1].includes(event.title.text), String(event.no));
-    const refs = event.lines.split(",").map(Number);
-    assert.ok(refs.every((line) => line > 70726 && line <= lines.length), event.lines);
-    assert.deepEqual(event.segments.map(({ text }) => text), refs.map((line) => lines[line - 1].trim()), String(event.no));
+  for (const [index, titleLine, refs] of [
+    [0, 70847, [70792, 70886, 70909]],
+    [1, 71030, [70963, 71004, 71030, 71042]],
+    [4, 71124, [71095, 71124]],
+    [5, 71170, [71170, 71173]],
+    [3, 71414, [71409, 71414, 71423]],
+  ]) {
+    const event = december25[index];
+    assert.ok(lines[titleLine - 1].includes(event.title.text));
+    const previous = refs.map(line => lines[line - 1].trim());
+    if (index === 1) {
+      assert.match(previous[0], /オーバードライブの白銀の軌跡/);
+      previous[0] = previous[0].replace("白銀の軌跡", "黄金の軌跡");
+    }
+    assert.deepEqual(event.segments.slice(0, refs.length).map(({ text }) => text), previous);
   }
+});
+
+const sourceDec25 = process.env.DREAM_DEC25_SOURCE;
+test("December 25 chronicle headings and excerpts match their original lines in order", { skip: !sourceDec25 }, () => {
+  const lines = readFileSync(sourceDec25, "utf8").trimEnd().split(/\r?\n/);
+  assert.equal(lines.length, 71497);
+  let previous = 70734;
+  for (const event of december25) {
+    const refs = event.lines.split(",").map(Number);
+    const title = Number(event.title.lines);
+    assert.ok(title >= refs[0] && title <= refs.at(-1));
+    assert.ok(lines[title - 1].includes(event.title.text), String(event.no));
+    for (const line of refs) {
+      assert.ok(line > previous && line <= lines.length, event.lines);
+      previous = line;
+    }
+    assert.deepEqual(event.segments.map(({ text }) => text), refs.map(line => lines[line - 1].trim()), String(event.no));
+  }
+  assert.equal(previous, 71496);
 });

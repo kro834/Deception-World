@@ -268,7 +268,7 @@ const EP06_SCENE_11_MENTIONS = [
   { from: "dossier:cipher", quote: "リュシアンが戦いの行方を見届けていた" },
 ] as const;
 
-// EP.07, reviewed against the December 15 and 22 exports. Bind witnesses to specific passages.
+// EP.07, reviewed against the December 15, 22 and 25 exports. Bind witnesses to specific passages.
 const episodeSevenCast: Readonly<Record<string, readonly string[]>> = {
   "『赤い血の海』で、悠真を引き止めかけた": ["person:yuma", "person:james", "person:mamoru"],
   "真守は、たとえ結末が同じでも": ["person:mamoru", "person:yuma"],
@@ -279,18 +279,18 @@ const episodeSevenCast: Readonly<Record<string, readonly string[]>> = {
   "同じ頃、南極のスカーズ本拠地では": ["dossier:cipher"],
   "故郷を喰らったはずの『第五の犬』": ["dossier:cipher"],
   "『光の間』でアルケオンの気配に触れた": ["person:rex", "dossier:lejas", "dossier:opus", "person:reemu"],
-  "悠真は赤い海に五人を休ませ": ["person:yuma", "dream-person:ciel", "dream-person:machiavel"],
-  "南極から潮見坂まで追ってきた": ["person:yuma", "dossier:cipher"],
-  "潮見坂に第三の“犬”アガサが姿を現す": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
-  "港と坂を巻き込むアガサに": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
-  "戦いのあと、悠真とリュシアンは": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
-  "窓硝子に映る姿を通して": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
-  "翌朝、悠真とシエルは": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
-  "悠真はマキャベルを通じて研究室に連絡": ["person:yuma", "dream-person:ciel", "dream-person:machiavel", "dossier:cipher"],
-  "潮見坂の上映会では": ["person:yuma", "dossier:cipher"],
-  "リュシアンは結晶から拾った二つの音": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
-  "潮見坂で悠真の声がふたたび聞こえる": ["person:yuma", "dream-person:machiavel"],
-  "悠真とリュシアンは、町から持ち帰る箱": ["person:yuma", "dossier:cipher"],
+  "和歌山県紀南の港町、潮見坂": ["person:yuma", "dream-person:ciel", "dream-person:machiavel"],
+  "南極のスカーズ本部から潮見坂へ": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "誰かを死なせまいとするときの声": ["person:yuma", "dossier:cipher", "dream-person:ciel"],
+  "舟を何艘も繋いだまま": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "助けた少年の背をさすりながら": ["person:yuma", "dossier:cipher", "dream-person:ciel"],
+  "看板のガラス越しに": ["dossier:cipher", "person:yuma", "dream-person:ciel"],
+  "町の男たちと折れた柱を": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "坂の途中のフランス料理店": ["dossier:cipher", "person:yuma", "dream-person:ciel"],
+  "妹を抱き上げたとき": ["dossier:cipher", "person:yuma"],
+  "家族の話を聞いた今も": ["dossier:cipher", "person:yuma", "dream-person:ciel"],
+  "天守閣の梁の上から": ["dossier:cipher", "person:yuma"],
+  "ソネットと向き合う間": ["person:yuma", "dossier:cipher"],
 };
 
 export const WORLD_MAP_EDGES: readonly MapEdge[] = [
@@ -676,7 +676,7 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
         c.no === "5"
           ? "サードアイ授与と十二神将・悪夢軍勢の一斉降下。人里の万津莫（ゼッツ オルデルム）、命蓮寺の音澄宙（マイス）、永遠亭・博麗神社の死闘と並行し、本部ではシエルがアグノストゴアナイトメアを宿すロードナイトと激突、最深部では慶弥・夕夏・サヨがクロク（クロノス）の時間停止に立ち向かう。サヨが培養ポッドを破り、怪作を救い出す。"
           : c.no === "6"
-            ? "怪作はノクスとして奪われた悪夢を取り戻し、ゲムデウスクロノスを撃破する。幻想郷では十二神将の最後の一体が倒され、永遠亭では流壱と狗瓦がそれぞれの戦いに決着をつける。博麗神社では花火師と霊夢、魔理沙が如月を討ち、青空を取り戻す。本部でワンを破ったシエルは最奥へ向かい、慶弥の拳はロードケイオスの大鎌とぶつかろうとしている。"
+            ? "十二神将が倒れ、ワンを破ったシエルは本部最奥へ向かう。永遠亭では流壱と狗瓦がそれぞれの戦いを終えた。博麗神社では三人の連携で最後の核が露わになり、霊夢と魔理沙が如月を討つ。最深部で怪作はノクスとしてゲムデウスクロノスを撃破。慶弥の拳とロードケイオスの大鎌が、今まさにぶつかろうとしている。"
             : `ドリームチャプター 第${c.no}幕の公開記録と登場人物の接続。`,
       sourceHref: `/dream-chapter#dream-case-${c.no}`,
       nodeIds: [
@@ -857,7 +857,7 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
       period: label,
       title: `${latest ? "" : "続章 "}${label}：${ep.stage}`,
       summary: ep.no === "07"
-        ? "死者の研究室では、仲間のための量産仕様が設計される。光の間ではレックスがレジャスとオパスの離反に遭う。潮見坂で悠真とシエルはリュシアンと出会い、第三の“犬”アガサから町の人々を守る。重なった境界を調べ、ヤンとロザを迎えた悠真とリュシアンは赤い海へ戻って名を交わす。"
+        ? "光の間でレックスがレジャスとオパスの離反に遭う。潮見坂では、悠真とシエルがリュシアンとともに第三の“犬”アガサから町を守った。妹ニナの声がシエルの中に残っていないかと尋ねたリュシアンに、悠真はソネットと対峙する間、背中を任せたいと告げる。リュシアンは右手を差し出し、ローアを撃ったことを詫びて協力を申し出た。"
         : (ep.synopsis[0] ?? ""),
       sourceHref: `/world#wa-episode-${ep.no}`,
       sourceLabel: `EP${ep.no}「${ep.title}」全${ep.synopsis.length}記録を読む`,

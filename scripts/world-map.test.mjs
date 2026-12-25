@@ -1121,26 +1121,30 @@ test("the prior resolution cannot cancel a newer timeline render with the same h
   await timelineVisit("index", "newer-render-same-key", "touch");
 });
 
-test("December 22 map links preserve chapter identities and show the reviewed EP7 witnesses", () => {
+test("December 25 map links preserve chapter identities and show the reviewed EP7 witnesses", () => {
   const cast = (target) =>
     graph.WORLD_MAP_EDGES.filter(({ to, label }) => to === target && label === "場面に登場")
       .map(({ from }) => from).sort();
   assert.deepEqual(cast("event:07:8"), [], "the researchers have no person node here");
   assert.deepEqual(cast("event:07:9"), ["dossier:lejas", "dossier:opus", "person:reemu", "person:rex"]);
   assert.deepEqual(cast("event:07:10"), ["dream-person:ciel", "dream-person:machiavel", "person:yuma"]);
-  assert.deepEqual(cast("event:07:11"), ["dossier:cipher", "person:yuma"]);
-  assert.deepEqual(cast("event:07:12"), ["dossier:cipher", "dream-person:ciel", "person:yuma"]);
-  assert.deepEqual(cast("event:07:21"), ["dossier:cipher", "person:yuma"]);
+  for (const i of [11, 12, 13, 14, 15, 16, 17, 19]) {
+    assert.deepEqual(cast(`event:07:${i}`), ["dossier:cipher", "dream-person:ciel", "person:yuma"]);
+  }
+  for (const i of [18, 20, 21]) {
+    assert.deepEqual(cast(`event:07:${i}`), ["dossier:cipher", "person:yuma"]);
+  }
   assert.deepEqual(
     graph.filterMapNodes("潮見坂 アガサ", "event").map(({ id }) => id),
-    ["event:07:12", "event:07:13"],
+    ["event:07:13", "event:07:14", "event:07:15", "event:07:16"],
   );
   assert.ok(graph.WORLD_MAP_TIMELINE_ERAS.at(-1).nodeIds.includes("event:07:21"));
-  assert.match(graph.WORLD_MAP_TIMELINE_ERAS.at(-1).summary, /潮見坂.*アガサ.*赤い海へ戻って名を交わす/);
+  assert.match(graph.WORLD_MAP_TIMELINE_ERAS.at(-1).summary, /潮見坂.*アガサ.*妹ニナ.*ソネット.*右手.*ローア.*協力を申し出た/);
+  assert.deepEqual(graph.filterMapNodes("ニナ エレーヌ", "event").map(n => n.href), ["/world#wa-event-07-18"]);
 
   const case6 = graph.WORLD_MAP_TIMELINE_ERAS.find(({ id }) => id === "era-dream-saku").fronts.at(-1);
   assert.equal(case6.sourceHref, "/dream-chapter#dream-case-6");
-  assert.match(case6.summary, /怪作はノクス.*ゲムデウスクロノスを撃破.*十二神将.*流壱と狗瓦.*如月を討ち.*ワンを破ったシエル.*慶弥の拳はロードケイオスの大鎌とぶつかろうとしている/);
+  assert.match(case6.summary, /十二神将.*ワンを破ったシエル.*流壱と狗瓦.*三人の連携.*如月を討つ.*怪作はノクス.*ゲムデウスクロノスを撃破.*慶弥の拳とロードケイオスの大鎌.*ぶつかろうとしている/);
   for (const id of ["dream-person:ciel", "dream-person:sora", "dream-person:baku", "dream-dolminence:lord-knight", "dream-dolminence:lord-chaos"]) {
     assert.ok(case6.nodeIds.includes(id), id);
     assert.ok(graph.WORLD_MAP_EDGES.some(({ from, to, evidence }) =>

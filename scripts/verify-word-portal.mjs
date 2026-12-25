@@ -227,7 +227,7 @@ async function readSurface(page, selector) {
 }
 
 /** Independently pinned in word-portal.test.mjs, including EP.07. */
-const SYNOPSIS_MARKS = { person: 26, place: 11, term: 15, form: 1 };
+const SYNOPSIS_MARKS = { person: 29, place: 12, term: 15, form: 1 };
 const kindCount = (paragraphs) => {
   const out = { person: 0, place: 0, term: 0, form: 0 };
   for (const p of paragraphs) for (const kind of p.kinds) out[kind] += 1;

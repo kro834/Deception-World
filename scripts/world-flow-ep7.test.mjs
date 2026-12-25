@@ -64,22 +64,25 @@ test("EP7 evidence in the December 15 export spans the new title through the Ant
   }
 });
 
-test("EP7 appends the Shiomizaka arc and keeps the last record at the Red Sea", () => {
+test("EP7 follows the revised Shiomizaka arc as far as Lucien's outstretched hand", () => {
   const scenes = ep7.synopsis.slice(8);
   assert.equal(scenes.length, 14);
   assert.match(scenes[0], /フェイブル.*量産仕様.*専用の機構は複製せず.*ヴィンクルム.*調整を進める/);
   assert.match(scenes[1], /光の間.*レジャスとオパス.*レックスを無力化.*リームー.*意識を失った/);
-  assert.match(scenes[2], /マキャベル.*和歌山県紀南.*潮見坂.*悠真の声.*赤い海の扉/);
-  assert.match(scenes[3], /リュシアン・ヴァレール.*悠真に手錠/);
-  assert.match(scenes[4], /第三の“犬”アガサ.*悠真とリュシアン.*店先へ降ろす.*レクソナンスサーガへ変身/);
-  assert.match(scenes[5], /遡及終焉.*デウスシフト・レクソナンスパーク.*アガサは、沖から界外へ退く/);
-  assert.match(scenes[7], /シエルがリュシアンに答える.*故郷と家族を喰ったのは自分だと認める/);
-  assert.match(scenes[9], /調整中の『クリスタルコア』.*ヤンをリュシアンが受け取り.*ロザにも手を伸ばす/);
-  assert.match(scenes[10], /上映会.*八ミリの映像.*フィルムの一齣/);
-  assert.match(scenes[11], /結晶から拾った二つの音.*誰のものかは断定しない/);
-  assert.match(scenes[12], /北米の幹線道路.*戻れた道を緑.*見ただけの道を青.*紀南の経路は、まだ開けない/);
-  assert.match(scenes.at(-1), /赤い海.*ソネットを呼ぶのはここを出てから.*名を告げて握手.*今度、昼を見に行かないか/);
+  assert.match(scenes[2], /潮見坂.*水面.*マキャベル.*扉.*薔薇の蔓.*悠真とシエル.*昼/);
+  assert.match(scenes[3], /リュシアン・ヴァレール.*影が一つ.*月城悠真.*ユーフォニアム.*手錠/);
+  assert.match(scenes[4], /ローア.*庇った.*右手の錠.*手水鉢.*左手の錠/);
+  assert.match(scenes[5], /第三の“犬”アガサ.*シエル.*三人.*襟.*爪.*動くな.*小旗/);
+  assert.match(scenes[6], /少年.*リュシアン.*原圧.*シエル.*レクソナンスサーガ.*梢/);
+  assert.match(scenes[7], /駅の真上.*レール.*上下の傷.*アクシスレイカー・マークⅦ/);
+  assert.match(scenes[8], /四人.*シャッター.*空腹.*シエル.*アガサ.*界外へ沈んだ/);
+  assert.match(scenes[9], /カモメ.*妹ニナ.*母エレーヌ.*黄色い舟.*釘.*ニナの声は聞こえなかった/);
+  assert.match(scenes[10], /上着のボタン.*少年.*慶弥.*助けに来てほしかった/);
+  assert.match(scenes[11], /シエルは許さない.*月城悠真.*被害者.*よかったね、悠真/);
+  assert.match(scenes[12], /天守閣の梁.*初めからローアを狙った.*危険を知らせてほしかった/);
+  assert.match(scenes[13], /ソネット.*背中を任せて.*隣の椅子.*名乗り.*右手.*ためら.*責任.*協力を申し出た/);
   assert.doesNotMatch(scenes.join(""), /アガサを討伐|太陽が戻った|レックスが死亡|再調律が完了|ソネットを討った/);
+  assert.doesNotMatch(scenes.slice(2).join(""), /デウスシフト・レクソナンスパーク|八ミリ|上映会|ヤンとロザ|握手|赤い海へ戻った|ニナの声を取り戻/);
 });
 
 const sourceDec22 = process.env.WORLD_TIMELINE_20261222_SOURCE;
@@ -113,4 +116,24 @@ test("EP7 December 22 story anchors match the supplied export", { skip: !sourceD
   ]) {
     assert.match(lines[line - 1] ?? "", pattern, "EP7 line " + line);
   }
+});
+
+const sourceDec25 = process.env.WORLD_TIMELINE_20261225_SOURCE;
+test("the revised EP7 keeps the opening, then follows the December 25 account through the apology", { skip: !sourceDec25 }, () => {
+  const lines = readFileSync(sourceDec25, "utf8").trimEnd().split(/\r?\n/);
+  assert.equal(lines.length, 23797);
+  for (const [line, pattern] of [
+    [21226, /𝐸𝑃𝟕「𝓡𝓐𝓖𝓝𝓐𝓡𝓞𝓚」/], [21987, /計画に乗ってやる/],
+    [22021, /エクスサーガドライバー.*量産仕様/], [22356, /巨大な“目”/],
+    [22408, /手を出す.*掴んでほしい/], [22425, /薔薇の蔓.*赤い海/], [22427, /和歌山県紀南.*潮見坂/],
+    [22503, /昼/], [22517, /悠真って/], [22532, /一つしかない/], [22585, /ユーフォニアム/],
+    [22639, /手錠/], [22725, /庇う/], [22795, /右の輪が外れた/], [22811, /両手が自由/],
+    [22828, /第三の“犬”アガサ/], [22937, /襟を歯で/], [22951, /月城、動くな/],
+    [23029, /アガサの【原圧】/], [23108, /レクソナンスサーガ/], [23245, /上と下の傷/],
+    [23255, /アクシスレイカー・マークⅦ/], [23326, /アガサは界外へ/], [23356, /『カモメ』/],
+    [23386, /ニナ/], [23439, /母のエレーヌ/], [23473, /黄色い舟/], [23483, /釘.*あの子の声/],
+    [23540, /ボタン/], [23656, /貴方に来てほしかった/], [23660, /シエルは許さない.*被害者/],
+    [23673, /よかったね、悠真/], [23717, /初めからローア/], [23729, /死んだわけじゃない/],
+    [23763, /俺の後ろ/], [23786, /リュシアン・ヴァレール/], [23794, /躊躇/], [23796, /俺の責任.*手を貸させてもらう/],
+  ]) assert.match(lines[line - 1], pattern, "EP7 line " + line);
 });

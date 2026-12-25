@@ -220,3 +220,12 @@ test("the added chronology terms lead to the existing episode and case records",
   assert.deepEqual(searchLibrary("潮見坂").map(({ id }) => id), ["world-ep-07"]);
   assert.deepEqual(searchLibrary("オムニアムカプセム").map(({ id }) => id), ["dream-case-6"]);
 });
+
+test("December 25 episode and case searches open the correct story", () => {
+  for (const term of ["ニナ", "エレーヌ", "ユーフォニアム", "カモメ"]) {
+    assert.ok(searchLibrary(term).some(entry => entry.id === "world-ep-07" && entry.path === "/world/ep/07"), term);
+  }
+  for (const term of ["鳴神", "誘爆・スターマイン", "ナイトメアエクスキューション"]) {
+    assert.ok(searchLibrary(term).some(entry => entry.id === "dream-case-6" && entry.hash === "dream-case-6"), term);
+  }
+});
