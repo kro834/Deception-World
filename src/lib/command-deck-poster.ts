@@ -203,6 +203,9 @@ export function buildWorldPosterScript(prints: WorldPrint[]) {
       if (!image) return;
       observer.disconnect();
       if (image.hasAttribute("src")) return;
+      // Give the frame the selected aspect ratio before the first paint.
+      var panel = image.closest(".command-deck-work-panel");
+      if (panel) panel.style.setProperty("--deck-art-ratio", (print.width / print.height).toFixed(4));
       image.width = print.width;
       image.height = print.height;
       image.alt = print.alt;

@@ -187,7 +187,11 @@ test("a shared document preloads and paints just the drawn print before hydratio
   ];
   const code = poster.buildWorldPosterScript(prints);
   for (const [previous, type, expected] of [[null,"navigate",0],[0,"reload",1],[1,"reload",0],[1,"back_forward",1]]) {
-    const links = [], image = { hasAttribute: () => false };
+    const links = [], properties = new Map();
+    const image = {
+      hasAttribute: () => false,
+      closest: () => ({ style: { setProperty: (key, value) => properties.set(key, value) } }),
+    };
     const scope = {
       Math: { random: () => 0, floor: Math.floor }, window: {},
       sessionStorage: { getItem: () => JSON.stringify({ scene: 0, artwork: previous }) },
@@ -203,6 +207,7 @@ test("a shared document preloads and paints just the drawn print before hydratio
     assert.equal(links[0].href, undefined);
     assert.equal(links[0].imageSrcset, prints[expected].srcSet);
     assert.equal(links[0].imageSizes, prints[expected].sizes);
+    assert.equal(properties.get("--deck-art-ratio"), (prints[expected].width / prints[expected].height).toFixed(4));
     assert.equal(image.src, prints[expected].src);
     assert.equal(image.srcset, links[0].imageSrcset);
     assert.equal(image.sizes, links[0].imageSizes);
