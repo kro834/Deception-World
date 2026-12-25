@@ -33,14 +33,14 @@ async function waitForArtwork(page, name, index) {
   return image;
 }
 
-async function currentWorldPrint(page) {
+async function currentPrint(page, name = "world") {
   // A rapid Final → World turn may still show the last decoded World print.
   // Sample its number only after the new selection has finished decoding.
-  const number = page.locator('.command-deck[data-scene="world"] [role=tabpanel] .command-deck-art-count[aria-busy="false"] b');
-  await page.locator('.command-deck[data-scene="world"] .command-deck-art-strip button[aria-pressed="true"]:enabled').waitFor();
+  const number = page.locator(`.command-deck[data-scene="${name}"] [role=tabpanel] .command-deck-art-count[aria-busy="false"] b`);
+  await page.locator(`.command-deck[data-scene="${name}"] .command-deck-art-strip button[aria-pressed="true"]:enabled`).waitFor();
   const n = Number(await number.textContent());
-  assert.ok(Number.isInteger(n) && n >= 1 && n <= 12);
-  await waitForArtwork(page, "world", n - 1);
+  assert.ok(Number.isInteger(n) && n >= 1 && n <= (name === "world" ? 12 : 3));
+  await waitForArtwork(page, name, n - 1);
   return n;
 }
 
@@ -174,10 +174,8 @@ async function checkWork(page, name, cycleArt) {
   const choices = panel.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
   const total = name === "world" ? 12 : 3;
   assert.equal(await choices.count(), total);
-  if (name === "world") {
-    await currentWorldPrint(page);
-    await choices.first().click();
-  }
+  await currentPrint(page, name);
+  await choices.first().click();
   await waitForArtwork(page, name, 0);
   if (!cycleArt) return;
   console.log("Cycling posters", name, await page.locator(".command-deck-engine").getAttribute("data-renderer"));
@@ -332,7 +330,15 @@ async function checkArtworkRecovery(page) {
   await waitForArtwork(page, "world", 0);
   await recovery.waitFor({ state: "detached" });
 
-  // Hold whichever delivery size this viewport selects for the first Dream print.
+  // Keep the recovery fixture on the same first print, independent of the
+  // real random draws exercised by the work-tab and reload tests.
+  await page.locator("#command-deck-tab-dream").evaluate((tab) => {
+    tab.addEventListener("click", () => {
+      const random = Math.random;
+      Math.random = () => 0;
+      setTimeout(() => { Math.random = random; }, 0);
+    }, { once: true, capture: true });
+  });
   const dreamPrint = /\/(?:work-posters\/dream-1-384|dream-chapter-poster-05-(?:768|1088|delivery))\.webp(?:\?|$)/;
   const unavailable = holdUntilReleased(page, dreamPrint, { fail: true });
   await unavailable.armed;
@@ -350,9 +356,13 @@ async function checkArtworkRecovery(page) {
   await recovery.waitFor();
   const dream = await checkWorkLinks(page, "dream");
   assert.equal(await dream.locator(".artwork-stage__image--current:visible img").count(), 0);
+  const failed = await page.evaluate(() => JSON.parse(sessionStorage.getItem("dw-command-deck-selection-v1")).artwork);
+  assert.equal(failed, 0);
   await page.reload();
   await checkWorkLinks(page, "dream");
-  await waitForArtwork(page, "dream", 0);
+  assert.notEqual(await currentPrint(page, "dream"), failed + 1);
+  await choices.nth(failed).click();
+  await waitForArtwork(page, "dream", failed);
 }
 
 // What the browser itself said last, and what the machine had left: printed
@@ -467,12 +477,12 @@ for (const engine of engines) {
           await page.getByRole("link", { name: "オープニング", exact: true }).count(),
           1,
         );
-        const first = await currentWorldPrint(page);
+        const first = await currentPrint(page);
         if (width === 390) {
           await page.reload();
           await page.getByRole("tabpanel").waitFor();
           await page.evaluate(() => document.fonts.ready);
-          assert.notEqual(await currentWorldPrint(page), first, "reload draws a different World print");
+          assert.notEqual(await currentPrint(page), first, "reload draws a different World print");
         }
         const geometry = { world: await checkFirstScreen(page, `${profile} World`) };
         if (engine === "chromium" && width === 1440 && height === 900) {
@@ -503,14 +513,14 @@ for (const engine of engines) {
         await page.locator('.command-deck-scene-buttons a[href="/dream-chapter"]').click();
         await page.locator('.command-deck[data-scene="dream"]').waitFor();
         assert.equal(new URL(page.url()).pathname, "/", "scene selection remains on the deck");
-        await waitForArtwork(page, "dream", 0);
+        await currentPrint(page, "dream");
         geometry.dream = await checkFirstScreen(page, `${profile} Dream`);
         await checkWork(page, "dream", cycleArt);
         await page.getByRole("button", { name: "次のビジュアル" }).click();
         await waitForArtwork(page, "dream", 1);
         await page.locator('.command-deck-scene-buttons a[href="/final-stage"]').click();
         await page.locator('.command-deck[data-scene="final"]').waitFor();
-        await waitForArtwork(page, "final", 0);
+        await currentPrint(page, "final");
         geometry.final = await checkFirstScreen(page, `${profile} Final`);
         assert.equal(
           await page.locator(".command-deck-enter").getAttribute("href"),
@@ -638,25 +648,33 @@ for (const engine of engines) {
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await openCommandDeck(page, base);
-      await currentWorldPrint(page);
+      await currentPrint(page);
       await page.goto(new URL("/?view=works", base).href);
-      const beforeReload = await currentWorldPrint(page);
+      const beforeReload = await currentPrint(page);
       await page.reload();
-      const reloaded = await currentWorldPrint(page);
+      const reloaded = await currentPrint(page);
       assert.notEqual(reloaded, beforeReload, "the works link also refreshes the World print");
-      await page.getByRole("tab", { name: /Dream/ }).click();
-      await waitForArtwork(page, "dream", 0);
-      await page.reload();
-      await waitForArtwork(page, "dream", 0);
+      const last = {};
+      for (const name of ["dream", "final"]) {
+        await page.locator("#command-deck-tab-" + name).click();
+        const first = await currentPrint(page, name);
+        await page.reload();
+        last[name] = await currentPrint(page, name);
+        assert.notEqual(last[name], first, name + " reload draws a new poster");
+      }
+      for (const name of ["dream", "final"]) {
+        await page.locator("#command-deck-tab-" + name).click();
+        assert.notEqual(await currentPrint(page, name), last[name], name + " remembers its own previous print");
+      }
       await page.locator("#command-deck-tab-world").click();
-      const reopened = await currentWorldPrint(page);
+      const reopened = await currentPrint(page);
       assert.notEqual(reopened, reloaded, "reopening World selects another print");
       await page.getByRole("link", { name: "オープニング", exact: true }).click();
       await page.locator(".cine-stage.is-complete").waitFor();
       assert.equal(await page.locator(".command-deck").count(), 0);
       await page.goBack();
       await page.locator(".command-deck").waitFor();
-      assert.equal(await currentWorldPrint(page), reopened, "Back restores the same World print");
+      assert.equal(await currentPrint(page), reopened, "Back restores the same World print");
       assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflowY), "auto");
       await page.locator(".command-deck-enter").click();
       await page.waitForURL("**/world");

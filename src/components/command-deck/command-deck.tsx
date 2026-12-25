@@ -744,17 +744,20 @@ function initialDeckSelection(): DeckSelection {
   const entry = window.history?.state?.__TSR_key;
   const previous = entry && historyPosters.get(entry);
   if (previous) return previous;
-  const documentChoice = (window as Window & { __dwPoster?: number }).__dwPoster;
-  if (documentChoice !== undefined && Number.isInteger(documentChoice) &&
-      documentChoice >= 0 && documentChoice < SCENES[0].artwork.length) {
-    return { scene: 0, artwork: documentChoice };
-  }
   let saved = null;
   try {
     saved = readDeckSelection(window.sessionStorage, SCENES.map((item) => item.artwork.length));
   } catch { /* Storage is optional. */ }
-  if (documentChoice === -1 && saved) return saved;
-  return { scene: 0, artwork: drawWorldPoster(SCENES[0].artwork.length, saved?.scene === 0 ? saved.artwork : saved?.lastWorld) };
+  const documentChoice = (window as Window & { __dwPoster?: number }).__dwPoster;
+  if (documentChoice !== undefined && Number.isInteger(documentChoice) &&
+      documentChoice >= 0 && documentChoice < SCENES[0].artwork.length) {
+    return { ...saved, scene: 0, artwork: documentChoice };
+  }
+  if (documentChoice === -1 && saved) {
+    if (window.performance?.getEntriesByType("navigation")[0]?.type === "back_forward") return saved;
+    return { ...saved, artwork: drawWorldPoster(SCENES[saved.scene].artwork.length, saved.artwork) };
+  }
+  return { ...saved, scene: 0, artwork: drawWorldPoster(SCENES[0].artwork.length, saved?.scene === 0 ? saved.artwork : saved?.lastWorld) };
 }
 
 function deckKeyIndex(event: KeyboardEvent, index: number, total: number) {
@@ -797,7 +800,7 @@ export function CommandDeck({
   const assembly = useRef<Assembly | null>(null);
   const currentScene = useRef(initial.scene);
   const requestedArtwork = useRef(initialIndex);
-  const lastWorld = useRef(initial.scene === 0 ? initial.artwork : initial.lastWorld ?? -1);
+  const lastPrint = useRef([initial.lastWorld, initial.lastDream, initial.lastFinal]);
   const artworkRequest = useRef(0);
   const activeArtworkRef = useRef<HTMLImageElement>(null);
   const artworkChoicesRef = useRef<HTMLDivElement>(null);
@@ -841,11 +844,13 @@ export function CommandDeck({
   }, [sceneIndex, artIndex]);
 
   const rememberSelection = useCallback((selectedScene: number, selectedArtwork: number) => {
-    if (selectedScene === 0) lastWorld.current = selectedArtwork;
+    lastPrint.current[selectedScene] = selectedArtwork;
     const choice = {
       scene: selectedScene,
       artwork: selectedArtwork,
-      ...(selectedScene !== 0 && lastWorld.current >= 0 ? { lastWorld: lastWorld.current } : {}),
+      lastWorld: lastPrint.current[0],
+      lastDream: lastPrint.current[1],
+      lastFinal: lastPrint.current[2],
     };
     const entry = window.history?.state?.__TSR_key;
     if (entry) {
@@ -1064,7 +1069,7 @@ export function CommandDeck({
     swipe.current = null;
     currentScene.current = index;
     setSceneIndex(index);
-    const nextArt = index === 0 ? drawWorldPoster(SCENES[0].artwork.length, lastWorld.current) : 0;
+    const nextArt = drawWorldPoster(SCENES[index].artwork.length, lastPrint.current[index]);
     rememberSelection(index, nextArt);
     const retry = frames.current.index === deckArtworkIndex(index, nextArt) &&
       brokenArtworkKey === frames.current.key;

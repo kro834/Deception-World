@@ -28,3 +28,14 @@ test("a reload on another work preserves only a valid previous World index", () 
     assert.equal(saved.lastWorld, lastWorld === 0 || lastWorld === 11 ? lastWorld : undefined);
   }
 });
+
+test("Dream and Final remember independent selections, rejecting stale indices", () => {
+  let raw;
+  const storage = { getItem: () => raw, setItem: (_, value) => { raw = value; } };
+  for (const [lastDream, lastFinal] of [[0, 2], [2, 1], [3, -1], [null, "1"]]) {
+    exports.saveDeckSelection(storage, { scene: 0, artwork: 9, lastDream, lastFinal });
+    const saved = exports.readDeckSelection(storage, [12, 3, 3]);
+    assert.equal(saved.lastDream, [0, 2].includes(lastDream) ? lastDream : undefined);
+    assert.equal(saved.lastFinal, [1, 2].includes(lastFinal) ? lastFinal : undefined);
+  }
+});

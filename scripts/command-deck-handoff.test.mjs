@@ -59,7 +59,7 @@ function testPosterFrames(index = 0) {
   };
 }
 
-function runtime({ draw = 0, reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage, documentLead = false } = {}) {
+function runtime({ draw = 0, random = () => 0, reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage, documentLead = false } = {}) {
   const mounted = [], deadlines = new Map();
   const paint = deferred(), route = deferred(), cleanups = [], starts = [], navigations = [], warmups = [], cancellations = [];
   const saved = [], backgroundImages = [], priorities = [], promoted = [];
@@ -147,7 +147,9 @@ function runtime({ draw = 0, reduced = false, economy = false, scene = 0, viewpo
       };
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
       if (name === "./world-posters") return worldPosters;
-      if (name === "@/lib/command-deck-poster") return poster;
+      if (name === "@/lib/command-deck-poster") return {
+        ...poster, drawWorldPoster: (count, previous) => poster.drawWorldPoster(count, previous, random),
+      };
       if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), episodeThumbnail: () => ({}), LAUNCHER_TILE_IMAGES: launcherTiles };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
       if (name === "@/lib/local-history-return") return { readLocalHistoryReturn: () => null, rememberLocalHistoryReturn() {} };
@@ -1443,4 +1445,22 @@ test("a non-default World first print keeps its own timeout and retry", async ()
   await flush();
   assert.equal(artworkControls(ui).number, "12");
   ui.unmount();
+});
+
+test("Dream and Final draw independently and skip only their own last print", async () => {
+  for (const [random, first] of [[0, 0], [0.5, 1], [0.99, 2]]) {
+    const ui = runtime({ random: () => random });
+    const select = async (scene) => {
+      const tabs = find(ui.render(), (node) => node.props?.className === "command-deck-scene-buttons");
+      tabs.props.children[scene].props.onClick({ button: 0, preventDefault() {} });
+      ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
+      await flush();
+      return ui.saved.at(-1).artwork;
+    };
+    assert.equal(await select(1), first);
+    assert.equal(await select(2), first);
+    assert.notEqual(await select(1), first);
+    assert.notEqual(await select(2), first);
+    ui.unmount();
+  }
 });

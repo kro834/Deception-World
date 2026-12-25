@@ -180,7 +180,7 @@ export function buildWorldPosterScript(prints: WorldPrint[]) {
     var navigation = performance.getEntriesByType("navigation")[0];
     var back = navigation && navigation.type === "back_forward";
     if (last && (last.scene === 1 || last.scene === 2) &&
-        (back || new URL(location.href).searchParams.get("view") === "works")) {
+        (back || navigation?.type === "reload" || new URL(location.href).searchParams.get("view") === "works")) {
       window.__dwPoster = -1;
       return;
     }
