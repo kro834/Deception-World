@@ -1044,7 +1044,7 @@ export function GalleryPage() {
     let active = true;
     let previous = router.history.location;
     let stopWaiting: (() => void) | undefined;
-    const restore = (replacing = false, viewerStylesSettled = false) => {
+    const restore = (replacing = false, viewerStylesSettled = false, resubscribed = false) => {
       stopWaiting?.();
       stopWaiting = undefined;
       const from = previous;
@@ -1083,6 +1083,10 @@ export function GalleryPage() {
           }
           visitedGalleryEntries.add(entry);
         }
+        // The entrance ending or the listing loading runs this again without
+        // any navigation. A card pressed at that moment is selected but not yet
+        // shown, with no entry of its own: there is nothing to close.
+        if (resubscribed && !viewerEntryRef.current && !dialogRef.current?.open) return;
         // Back closes the viewer; its cleanup still needs the opener's focus policy.
         viewerEntryRef.current = false;
         setSelectedId(null);
@@ -1221,7 +1225,7 @@ export function GalleryPage() {
       setTitleConflict(null);
       setSelectedId(record.id);
     };
-    restore();
+    restore(false, false, true);
     const unsubscribe = router.history.subscribe(({ action }) => restore(action.type === "REPLACE"));
     return () => {
       active = false;

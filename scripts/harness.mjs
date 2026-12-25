@@ -15,6 +15,7 @@ import {
   changedFiles,
   acquireLock,
   browserChannel,
+  checkArgs,
   launch,
   freePort,
   waitForPreview,
@@ -258,9 +259,10 @@ async function runHarness(options, handles, signal) {
   async function execute(check, cwd = root, env = {}) {
     signal.throwIfAborted();
     const log = `logs/${String(++sequence).padStart(3, "0")}-${check.id.replace(/[^\w-]/g, "_")}.log`;
+    const args = checkArgs(check, cwd);
     const row = {
       ...timedCheck(check),
-      command: [check.command, ...check.args],
+      command: [check.command, ...args],
       env: undefined,
       log,
       status: "running",
@@ -271,7 +273,7 @@ async function runHarness(options, handles, signal) {
     const start = Date.now();
     let handle;
     try {
-      handle = launch(check.command, check.args, {
+      handle = launch(check.command, args, {
         cwd,
         env: { ...check.env, ...env },
         log: join(output, log),
