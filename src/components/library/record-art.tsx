@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { plateRunStyle, plateWords, type RecordArt } from "@/lib/record-art";
 import { recordImage, type RecordArtSlot } from "@/lib/record-images";
 import { withWordBreaks } from "@/lib/name-breaks";
@@ -181,6 +182,19 @@ function slotOf(className?: string): RecordArtSlot {
   return "card";
 }
 
+/** Where /search's sheet sets a picture that names no place of its own. */
+const GROUND_POSITION = "50% 18%";
+
+/** A picture's place and, where the page gives one, the small copy of itself
+ * that stands in its box until the file is there. */
+function paneStyle(pos?: string, ground?: string): CSSProperties | undefined {
+  if (!ground) return pos ? { objectPosition: pos } : undefined;
+  return {
+    objectPosition: pos,
+    background: `url("data:image/webp;base64,${ground}") ${pos ?? GROUND_POSITION} / cover no-repeat`,
+  };
+}
+
 /** The index card's art window (rx10 STAGE): the record's picture, or a
  * typographic plate of its name when it has none, with its HUD code.
  * Decorative: the card's own title and link carry the words. `slot` names
@@ -194,6 +208,7 @@ export function RecordArtFrame({
   sigil,
   of,
   shape = "tile",
+  grounds,
 }: {
   art: RecordArt;
   title: string;
@@ -206,6 +221,8 @@ export function RecordArtFrame({
   /** The record's address, where a page shows its picture bare. */
   of?: string;
   shape?: keyof typeof PLATE_SIZES;
+  /** Small copies of the pictures, by address (search-art-grounds.generated.ts). */
+  grounds?: Readonly<Record<string, string>>;
 }) {
   const own = of && ((LYING.has(shape) && WIDE[of]) || (UPRIGHT[of] && [UPRIGHT[of]]));
   const panes: Pane[] = own || (of && art.src ? [{ src: art.src, pos: art.pos }] : []);
@@ -217,20 +234,23 @@ export function RecordArtFrame({
         data-panes={panes.length}
         aria-hidden="true"
       >
-        {panes.map((pane, index) => (
-          <img
-            key={pane.src}
-            {...paneImage(pane, shape)}
-            sizes={sizesOf(shape, (pane.fill ?? 1) / panes.length)}
-            alt=""
-            // A phone shows the first of two and never asks for the second.
-            loading={eager && !index ? "eager" : "lazy"}
-            fetchPriority={eager && !index ? "high" : undefined}
-            decoding="async"
-            draggable={false}
-            style={pane.pos ? { objectPosition: pane.pos } : undefined}
-          />
-        ))}
+        {panes.map((pane, index) => {
+          const image = paneImage(pane, shape);
+          return (
+            <img
+              key={pane.src}
+              {...image}
+              sizes={sizesOf(shape, (pane.fill ?? 1) / panes.length)}
+              alt=""
+              // A phone shows the first of two and never asks for the second.
+              loading={eager && !index ? "eager" : "lazy"}
+              fetchPriority={eager && !index ? "high" : undefined}
+              decoding="async"
+              draggable={false}
+              style={paneStyle(pane.pos, grounds?.[image.src])}
+            />
+          );
+        })}
         <i>{art.code}</i>
       </span>
     );

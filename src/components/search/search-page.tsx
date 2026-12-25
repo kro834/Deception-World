@@ -15,6 +15,7 @@ import { RecordArtFrame } from "@/components/library/record-art";
 import { documentArt, pathArt, titleRunStyle } from "@/lib/record-art";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
+import { SEARCH_ART_GROUNDS } from "./search-art-grounds.generated";
 import { SEARCH_CATEGORIES, SEARCH_DOCUMENTS } from "./search-data";
 import {
   groupSearchResults,
@@ -641,6 +642,7 @@ export function SearchPage({
                               sigil={recordSigil(document.to, RECORD_NUMBER.get(document.id) ?? 0)}
                               of={document.to}
                               shape="peek"
+                              grounds={SEARCH_ART_GROUNDS}
                             />
                           ))}
                         </span>
@@ -704,7 +706,12 @@ export function SearchPage({
           公開資料の見出し・紹介文・本文・用語を検索しています。ギャラリーの公開タイトルは、展示室内の検索から探せます。
         </p>
         <div className="search-map-door">
-          <RecordArtFrame art={{ ...pathArt("/world-map"), code: "" }} title="" of="/world-map" />
+          <RecordArtFrame
+            art={{ ...pathArt("/world-map"), code: "" }}
+            title=""
+            of="/world-map"
+            grounds={SEARCH_ART_GROUNDS}
+          />
           <GuardedLink
             className="search-map-link"
             to="/world-map"
@@ -756,6 +763,7 @@ const ResultCard = memo(function ResultCard({
         of={document.to}
         shape={lead ? "lead" : "row"}
         eager={eager}
+        grounds={SEARCH_ART_GROUNDS}
       />
       <span className="search-result-body">
         <span className="search-result-meta">
