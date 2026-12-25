@@ -34,7 +34,9 @@ async function waitForArtwork(page, name, index) {
 }
 
 async function currentWorldPrint(page) {
-  const number = page.locator('.command-deck[data-scene="world"] [role=tabpanel] .command-deck-art-controls b');
+  // A rapid Final → World turn may still show the last decoded World print.
+  // Sample its number only after the new selection has finished decoding.
+  const number = page.locator('.command-deck[data-scene="world"] [role=tabpanel] .command-deck-art-count[aria-busy="false"] b');
   await page.locator('.command-deck[data-scene="world"] .command-deck-art-strip button[aria-pressed="true"]:enabled').waitFor();
   const n = Number(await number.textContent());
   assert.ok(Number.isInteger(n) && n >= 1 && n <= 12);
