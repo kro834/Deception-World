@@ -506,6 +506,23 @@ for (const engine of engines) {
         await page.screenshot({ path: `${output}/${engine}-${width}x${height}.png`, fullPage: true });
         const tabs = page.getByRole("tablist", { name: "作品を切り替える" }).getByRole("tab");
         assert.equal(await tabs.count(), 3);
+        if (width === 1024) {
+          const rail = page.locator("#command-deck-work-panel .command-deck-art-strip");
+          await rail.getByRole("button").last().click();
+          await waitForArtwork(page, "world", 11);
+          await waitForPosterRest(page, "world", 11);
+          for (const viewport of [{ width: 320, height: 740 }, { width, height }]) {
+            await page.setViewportSize(viewport);
+            await page.waitForFunction(({ width, height }) => {
+              if (innerWidth !== width || innerHeight !== height) return false;
+              const strip = document.querySelector("#command-deck-work-panel .command-deck-art-strip");
+              const bounds = strip.getBoundingClientRect();
+              const current = strip.lastElementChild.getBoundingClientRect();
+              return current.left >= bounds.left - 1 && current.right <= bounds.right + 1;
+            }, viewport, { timeout: 3000 });
+            await waitForArtwork(page, "world", 11);
+          }
+        }
         await tabs.nth(0).press("End");
         assert.equal(await tabs.nth(2).evaluate((tab) => tab === document.activeElement), true);
         await tabs.nth(2).press("ArrowRight");

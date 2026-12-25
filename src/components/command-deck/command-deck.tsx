@@ -837,11 +837,22 @@ export function CommandDeck({
   // Keep arrow, swipe and restored selections in view without scrolling the page.
   useEffect(() => {
     const strip = artworkChoicesRef.current;
-    if (!strip || artIndex === null || strip.scrollWidth <= strip.clientWidth) return;
-    const selected = strip.children[artIndex].getBoundingClientRect();
-    const bounds = strip.getBoundingClientRect();
-    if (selected.left < bounds.left) strip.scrollLeft += selected.left - bounds.left;
-    else if (selected.right > bounds.right) strip.scrollLeft += selected.right - bounds.right;
+    if (!strip || artIndex === null || sceneIndex !== 0) return;
+    const reveal = () => {
+      const button = strip.children[artIndex];
+      if (!button || strip.scrollWidth <= strip.clientWidth) return;
+      const selected = button.getBoundingClientRect();
+      const bounds = strip.getBoundingClientRect();
+      if (selected.left < bounds.left) strip.scrollLeft += selected.left - bounds.left;
+      else if (selected.right > bounds.right) strip.scrollLeft += selected.right - bounds.right;
+    };
+    reveal();
+    // Resizing the rail changes each snap point. WebKit can retain the old
+    // pixel offset. Follow layout changes only, never a manual horizontal swipe.
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    return () => observer.disconnect();
   }, [sceneIndex, artIndex]);
 
   const rememberSelection = useCallback((selectedScene: number, selectedArtwork: number) => {
