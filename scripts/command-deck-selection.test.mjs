@@ -16,3 +16,15 @@ test("deck selection survives a remount and rejects stale or malformed indices",
   assert.equal(exports.readDeckSelection({ getItem() { throw Error("blocked"); } }, [3]), null);
   assert.doesNotThrow(() => exports.saveDeckSelection({ setItem() { throw Error("blocked"); } }, { scene: 0, artwork: 0 }));
 });
+
+test("a reload on another work preserves only a valid previous World index", () => {
+  let raw;
+  const storage = { getItem: () => raw, setItem: (_, value) => { raw = value; } };
+  for (const lastWorld of [0, 11, 12, -1, null, "4", 1.1]) {
+    exports.saveDeckSelection(storage, { scene: 1, artwork: 2, lastWorld });
+    const saved = exports.readDeckSelection(storage, [12, 3, 3]);
+    assert.equal(saved.scene, 1);
+    assert.equal(saved.artwork, 2);
+    assert.equal(saved.lastWorld, lastWorld === 0 || lastWorld === 11 ? lastWorld : undefined);
+  }
+});

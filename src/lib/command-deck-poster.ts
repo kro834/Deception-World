@@ -184,7 +184,7 @@ export function buildWorldPosterScript(prints: WorldPrint[]) {
       window.__dwPoster = -1;
       return;
     }
-    var previous = last && last.scene === 0 ? last.artwork : -1;
+    var previous = last && last.scene === 0 ? last.artwork : last && last.lastWorld;
     var count = data.candidates.length;
     var index = back && Number.isInteger(previous) && previous >= 0 && previous < count
       ? previous : draw(count, previous);

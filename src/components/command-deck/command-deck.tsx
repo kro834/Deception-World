@@ -25,7 +25,7 @@ import {
   Shield,
 } from "lucide-react";
 import { readLocalHistoryReturn, rememberLocalHistoryReturn } from "@/lib/local-history-return";
-import { readDeckSelection, saveDeckSelection } from "@/lib/command-deck-selection";
+import { readDeckSelection, saveDeckSelection, type DeckSelection } from "@/lib/command-deck-selection";
 import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import {
   COMMAND_DECK_LEAD_POSTER,
@@ -736,9 +736,9 @@ function RiderWall({ children }: { children: ReactNode }) {
 
 // A document draw is shared with the streamed image. For client-side visits
 // a history key distinguishes a new entrance from Back/Forward.
-const historyPosters = new Map<string, { scene: number; artwork: number }>();
+const historyPosters = new Map<string, DeckSelection>();
 
-function initialDeckSelection() {
+function initialDeckSelection(): DeckSelection {
   const first = { scene: 0, artwork: 0 };
   if (typeof window === "undefined") return first;
   const entry = window.history?.state?.__TSR_key;
@@ -754,7 +754,7 @@ function initialDeckSelection() {
     saved = readDeckSelection(window.sessionStorage, SCENES.map((item) => item.artwork.length));
   } catch { /* Storage is optional. */ }
   if (documentChoice === -1 && saved) return saved;
-  return { scene: 0, artwork: drawWorldPoster(SCENES[0].artwork.length, saved?.scene === 0 ? saved.artwork : -1) };
+  return { scene: 0, artwork: drawWorldPoster(SCENES[0].artwork.length, saved?.scene === 0 ? saved.artwork : saved?.lastWorld) };
 }
 
 function deckKeyIndex(event: KeyboardEvent, index: number, total: number) {
@@ -797,7 +797,7 @@ export function CommandDeck({
   const assembly = useRef<Assembly | null>(null);
   const currentScene = useRef(initial.scene);
   const requestedArtwork = useRef(initialIndex);
-  const lastWorld = useRef(initial.scene === 0 ? initial.artwork : -1);
+  const lastWorld = useRef(initial.scene === 0 ? initial.artwork : initial.lastWorld ?? -1);
   const artworkRequest = useRef(0);
   const activeArtworkRef = useRef<HTMLImageElement>(null);
   const artworkChoicesRef = useRef<HTMLDivElement>(null);
@@ -842,13 +842,18 @@ export function CommandDeck({
 
   const rememberSelection = useCallback((selectedScene: number, selectedArtwork: number) => {
     if (selectedScene === 0) lastWorld.current = selectedArtwork;
+    const choice = {
+      scene: selectedScene,
+      artwork: selectedArtwork,
+      ...(selectedScene !== 0 && lastWorld.current >= 0 ? { lastWorld: lastWorld.current } : {}),
+    };
     const entry = window.history?.state?.__TSR_key;
     if (entry) {
-      historyPosters.set(entry, { scene: selectedScene, artwork: selectedArtwork });
+      historyPosters.set(entry, choice);
       if (historyPosters.size > 40) historyPosters.delete(historyPosters.keys().next().value!);
     }
     try {
-      saveDeckSelection(window.sessionStorage, { scene: selectedScene, artwork: selectedArtwork });
+      saveDeckSelection(window.sessionStorage, choice);
     } catch {
       /* Storage may be blocked by browser policy. */
     }

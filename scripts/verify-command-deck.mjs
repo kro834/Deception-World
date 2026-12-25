@@ -644,6 +644,8 @@ for (const engine of engines) {
       assert.notEqual(reloaded, beforeReload, "the works link also refreshes the World print");
       await page.getByRole("tab", { name: /Dream/ }).click();
       await waitForArtwork(page, "dream", 0);
+      await page.reload();
+      await waitForArtwork(page, "dream", 0);
       await page.locator("#command-deck-tab-world").click();
       const reopened = await currentWorldPrint(page);
       assert.notEqual(reopened, reloaded, "reopening World selects another print");
