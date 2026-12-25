@@ -754,7 +754,8 @@ function initialDeckSelection(): DeckSelection {
     return { ...saved, scene: 0, artwork: documentChoice };
   }
   if (documentChoice === -1 && saved) {
-    if (window.performance?.getEntriesByType("navigation")[0]?.type === "back_forward") return saved;
+    const navigation = window.performance?.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (navigation?.type === "back_forward") return saved;
     return { ...saved, artwork: drawWorldPoster(SCENES[saved.scene].artwork.length, saved.artwork) };
   }
   return { ...saved, scene: 0, artwork: drawWorldPoster(SCENES[0].artwork.length, saved?.scene === 0 ? saved.artwork : saved?.lastWorld) };
