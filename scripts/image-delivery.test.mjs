@@ -155,7 +155,9 @@ test("World preload matches its frame and the transition warmup matches the full
   assert.match(route, /imageSrcSet: poster\.srcSet/);
   assert.match(route, /imageSizes: poster\.sizes/);
   const frames = readSource("../src/components/artwork-stage/use-decoded-artwork-frames.ts");
-  assert.match(frames, /current: \{ index: 0, key: 0 \}/);
+  assert.match(home, /posterFrames,?[\s\S]*?= useDecodedArtworkFrames\(\);/);
+  assert.match(frames, /useDecodedArtworkFrames\(followExitAnimation = false, initialIndex = 0\)/);
+  assert.match(frames, /current: \{ index: initialIndex, key: 0 \}/);
   assert.match(home, /const POSTERS = \[\s*\{\s*src: "\/deception-world-poster-delivery\.webp"/);
   assert.match(
     home,

@@ -12,7 +12,7 @@ const { outputText } = ts.transpileModule(
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
 );
 
-function mount() {
+function mount(...options) {
   const values = [];
   const effects = [];
   const timers = new Map();
@@ -48,7 +48,7 @@ function mount() {
   });
   const render = () => {
     position = 0;
-    return exports.useDecodedArtworkFrames();
+    return exports.useDecodedArtworkFrames(...options);
   };
   return { render, timers, dispose: () => effects[0]() };
 }
@@ -220,4 +220,16 @@ test("an outgoing dashboard poster cannot retire a newer frame after a quick rev
   assert.equal(stage.render().frames.previous, null);
   assert.equal(stage.render().frames.current.index, 0);
   stage.dispose();
+});
+
+test("the World chapter always starts at zero and only the dashboard chooses an initial index", () => {
+  for (const [options, expected] of [[[], 0], [[true, 11], 11], [[true, 5], 5]]) {
+    const stage = mount(...options);
+    const { current, previous, pending } = stage.render().frames;
+    assert.equal(current.index, expected);
+    assert.equal(current.key, 0);
+    assert.equal(previous, null);
+    assert.equal(pending, null);
+    assert.strictEqual(stage.render().frames.current, current);
+  }
 });

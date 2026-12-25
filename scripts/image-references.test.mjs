@@ -162,7 +162,9 @@ test("the World's server-rendered first print still reports a failure that settl
   const home = read("src/components/world/world-home.tsx");
   const frames = read("src/components/artwork-stage/use-decoded-artwork-frames.ts");
   // The server HTML always holds poster 0 as the current layer.
-  assert.match(frames, /current: \{ index: 0, key: 0 \}/);
+  assert.match(home, /posterFrames,?[\s\S]*?= useDecodedArtworkFrames\(\);/);
+  assert.match(frames, /useDecodedArtworkFrames\(followExitAnimation = false, initialIndex = 0\)/);
+  assert.match(frames, /current: \{ index: initialIndex, key: 0 \}/);
   // React only hears an onError fired after hydration, so the element is read once on mount.
   assert.match(
     home,
