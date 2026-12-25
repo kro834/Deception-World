@@ -219,6 +219,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
       if (name === "@/lib/record-art") return { documentArt: () => ({}), pathArt: () => ({}) };
       if (
         name === "./search-ui" ||
+        name === "./search-art-grounds.generated" ||
         name === "@/lib/record-images" ||
         name === "@/components/library/record-art" ||
         name === "@/components/world/world-chrome" ||

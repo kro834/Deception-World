@@ -71,6 +71,9 @@ function scan(directory) {
   for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
     const file = join(directory, entry.name);
     if (entry.isDirectory()) scan(file);
+    // Addresses worked out from the libraries below: other sizes of artworks
+    // that have their targets, never artworks of their own.
+    else if (entry.name === "search-art-grounds.generated.ts") continue;
     else if (/\.(?:tsx?|jsx?|css)$/.test(file) && !/\.d\.ts$/.test(file))
       references(readFileSync(join(root, file), "utf8"));
   }
