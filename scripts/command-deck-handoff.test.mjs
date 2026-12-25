@@ -79,7 +79,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
   const link = new TestElement("a[href]");
   const menuTrigger = new TestElement(".command-deck-menu button.side-panel-trigger");
   const values = [], refs = [];
-  const posterFrames = testPosterFrames(3 * scene);
+  const posterFrames = testPosterFrames([0, 12, 15][scene]);
   let allow = true, failure = false, warmThrows = false, decoded = true, constrained = false, stateIndex, refIndex, effectIndex;
   let matches = [{ status: "success" }];
   let tree;
@@ -265,14 +265,14 @@ test("the three illustrated work selectors retain native destinations and name t
   }
 });
 
-test("each work has three directly selectable posters and names its own entrance", () => {
+test("each work exposes all its directly selectable posters and names its own entrance", () => {
   for (const scene of [0, 1, 2]) {
     const ui = runtime({ scene });
     const stage = find(ui.tree, (node) => node.props?.variant === "home");
     const strip = find(stage.props.controls, (node) => node.props?.className === "command-deck-art-strip");
     assert.ok(strip, "a reader can choose a poster without cycling through earlier images");
     const choices = strip.props.children;
-    assert.equal(choices.length, 3);
+    assert.equal(choices.length, [12, 3, 3][scene]);
     assert.equal(choices.filter((choice) => choice.props["aria-pressed"]).length, 1);
     for (const [index, choice] of choices.entries()) {
       assert.equal(choice.type, "button");
@@ -282,7 +282,7 @@ test("each work has three directly selectable posters and names its own entrance
         (node) =>
           (node.type === "img" || node.type?.name === "CommittedImage") && node.props.alt === "",
       );
-      assert.match(preview.props.src, new RegExp(`^/work-posters/(world|dream|final)-${index + 1}-112\\.webp$`));
+      assert.match(preview.props.src, new RegExp(`^/work-posters/${["world", "dream", "final"][scene]}-${index + 1}-112\\.webp$`));
       assert.ok(readFileSync(new URL(`../public${preview.props.src}`, import.meta.url)).length < 12_000);
     }
     assert.deepEqual(ui.backgroundImages, [], "a work loads its full artwork only when selected");
@@ -291,6 +291,38 @@ test("each work has three directly selectable posters and names its own entrance
     assert.equal(text, ["世界に入る", "ドリームチャプターへ", "ファイナルステージへ"][scene]);
     ui.unmount();
   }
+});
+
+test("each new World print keeps its aspect ratio and comment thread at every delivered size", async () => {
+  const { default: sharp } = await import("sharp");
+  const { default: threads } = await import("../src/lib/discussion/image-assets.generated.ts");
+  const ui = runtime();
+  const targets = new Set();
+  for (let index = 3; index < 12; index++) {
+    const button = artworkControls(ui).choices[index];
+    button.props.onClick();
+    const { src, srcSet, width, height, onLoad } = artworkControls(ui).pending.props.children.props;
+    const stem = `/work-posters/world-${index + 1}`;
+    assert.equal(src, stem + ".webp");
+    assert.ok(threads[src]);
+    targets.add(threads[src]);
+    const candidates = srcSet.split(", ");
+    assert.equal(candidates[0], stem + "-640.webp 640w");
+    assert.equal(candidates.at(-1), `${src} ${width}w`);
+    for (const entry of [stem + "-112.webp 112w", ...candidates]) {
+      const [path, size] = entry.split(" ");
+      const image = await sharp(readFileSync(new URL("../public" + path, import.meta.url))).metadata();
+      assert.equal(image.width + "w", size);
+      assert.equal(image.height, Math.round(image.width * height / width));
+      assert.equal(threads[path], threads[src]);
+    }
+    onLoad({ currentTarget: {} });
+    await flush();
+    assert.equal(artworkControls(ui).number, String(index + 1).padStart(2, "0"));
+    assert.equal(ui.saved.at(-1).artwork, index);
+  }
+  assert.equal(targets.size, 9);
+  ui.unmount();
 });
 
 test("poster swipes accept deliberate horizontal touches and leave vertical gestures to the page", async () => {
