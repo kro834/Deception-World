@@ -101,7 +101,10 @@ export function ArtworkStage({
   const information = useRef<HTMLDivElement>(null);
   const [reduced, setReduced] = useState(false);
   if (frames.current.id !== artwork.id) {
-    setFrames({ current: artwork, previous: media ? frames.current : loadedArtwork.current });
+    // Resolving a document's initial print has no outgoing image. Don't
+    // move the adjacent links until the deck actually switches posters.
+    const outgoing = mediaMoving === false ? null : frames.current;
+    setFrames({ current: artwork, previous: media ? outgoing : loadedArtwork.current });
     if (variant === "gallery") setFailedId(null);
   } else if (
     variant === "gallery" &&

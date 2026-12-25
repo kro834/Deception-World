@@ -138,8 +138,8 @@ function harness({ reduced = false, economy = false, media, image, variant = "ho
     failed: () => tree.props["data-failed"],
     alerts: () => nodes(tree).filter((node) => node.props?.role === "alert").length,
     render,
-    updateMedia(media) {
-      props = { ...props, media };
+    updateMedia(media, mediaMoving) {
+      props = { ...props, media, mediaMoving };
       return render();
     },
     select(id, sources = {}) {
@@ -534,4 +534,15 @@ test("an unknown failed candidate can exhaust the regular and smaller prints onl
   assert.equal(stage.alerts(), 1);
   assert.equal(stage.failed(), true);
   stage.dispose();
+});
+
+test("the initial World draw has no outgoing frame, but a real poster turn still animates", () => {
+  const media = { type: "img", props: { src: "/owned.webp" } };
+  const stage = harness({ media });
+  stage.updateMedia(media, false);
+  assert.equal(stage.select("world-9").props["data-moving"], false);
+  assert.equal(stage.timers.size, 0);
+  stage.updateMedia(media, true);
+  assert.equal(stage.select("world-10").props["data-moving"], true);
+  assert.equal(stage.timers.size, 1);
 });
