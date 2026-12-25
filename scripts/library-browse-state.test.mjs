@@ -117,6 +117,7 @@ function mount(initial = {}, savedState = {}, browser = {}) {
   const timers = new Map();
   const events = new Map();
   const writes = [];
+  const guideChanges = [];
   const captures = [];
   const arrivals = [];
   const toggles = [];
@@ -302,7 +303,7 @@ function mount(initial = {}, savedState = {}, browser = {}) {
           );
           return writePromise ?? Promise.resolve();
         },
-        onGuideChange() {},
+        onGuideChange: (id) => guideChanges.push(id),
       });
       for (const effect of pendingEffects) effect();
       if (!dirty) return tree;
@@ -352,6 +353,7 @@ function mount(initial = {}, savedState = {}, browser = {}) {
     button,
     cards,
     writes,
+    guideChanges,
     captures,
     arrivals,
     toggles,
@@ -706,6 +708,57 @@ test("kind and saved facets write the latest draft atomically and reset explicit
   );
   h.button("条件をリセット").props.onClick();
   assert.deepEqual(plain(h.writes.at(-1).selection), { q: "", kind: "all", scope: "all" });
+});
+
+test("clearing text before a kind acknowledgement keeps the selected kind", () => {
+  const h = mount({ query: "saga" });
+  const facets = nodes(h.tree(), (node) => node.props?.className === "library-filter-row")[0];
+  nodes(facets, (node) => node.props?.["data-kind"] === "person")[0].props.onClick();
+  nodes(h.tree(), (node) => node.props?.className === "library-query-clear")[0].props.onClick();
+  assert.deepEqual(plain(h.writes.at(-1).selection), {
+    q: "",
+    kind: "person",
+    scope: "all",
+  });
+});
+
+test("typing while a facet is loading cannot restore an older set of filters", () => {
+  const h = mount({ scope: "saved" });
+  h.button("すべての資料").props.onClick();
+  h.input("saga");
+  h.flush();
+  assert.deepEqual(plain(h.writes.at(-1).selection), {
+    q: "saga",
+    kind: "all",
+    scope: "all",
+  });
+});
+
+test("a delayed guide activation respects Back and the latest guide choice", async () => {
+  for (const action of ["back", "choose another guide"]) {
+    const h = mount();
+    let finish;
+    h.holdWrites(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    h.input("saga");
+    const inquiry = nodes(h.tree(), (node) => node.type.description === "Inquiry")[0];
+    inquiry.props.onGuideChange("forms");
+    if (action === "back") {
+      // TanStack can leave the page mounted while the restored location loads.
+      h.window.location.search = "?q=CASE%202&guide=keepers";
+      h.events.get("popstate")();
+    } else {
+      inquiry.props.onGuideChange("chronology");
+    }
+    finish();
+    await settle();
+    assert.deepEqual(h.guideChanges, action === "back" ? [] : ["chronology"], action);
+    assert.equal(h.writes.length, 1, "the outgoing library entry retains the draft");
+    assert.equal(h.writes[0].selection.q, "saga");
+  }
 });
 
 test("both filter resets reveal the library field below the bar without scrolling on edits", () => {

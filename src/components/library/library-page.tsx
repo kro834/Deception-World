@@ -288,7 +288,9 @@ export function LibraryPage({
   const bookmarkFocusRef = useRef<{ id: string; candidates: string[] } | undefined>(undefined);
   const bookmarkScrollCommitRef = useRef(false);
   const onBrowseChangeRef = useRef(onBrowseChange);
-  const committedRef = useRef(libraryBrowseKey({ q: query, kind, scope }));
+  // Route matches can lag behind input and facets. Compose the next action
+  // with the most recent requested filters until history replaces them.
+  const requestedBrowseRef = useRef<LibraryBrowseSelection>({ q: query, kind, scope });
   const ownWritesRef = useRef(new Set<string>());
   const pendingWriteRef = useRef<{ key: string; promise: Promise<void> } | undefined>(undefined);
   const openSequenceRef = useRef(0);
@@ -363,20 +365,22 @@ export function LibraryPage({
     window.clearTimeout(timerRef.current);
     timerRef.current = undefined;
     const key = libraryBrowseKey(next);
-    if (key === committedRef.current)
+    const previous = requestedBrowseRef.current;
+    if (key === libraryBrowseKey(previous))
       return pendingWriteRef.current?.key === key
         ? pendingWriteRef.current.promise
         : Promise.resolve();
-    const previous = committedRef.current;
-    committedRef.current = key;
+    requestedBrowseRef.current = next;
     ownWritesRef.current.add(key);
     setBrowseError("");
     const promise = Promise.resolve(onBrowseChangeRef.current(next, { replace }))
       .catch((reason: unknown) => {
-        if (committedRef.current === key) committedRef.current = previous;
-        ownWritesRef.current.delete(key);
-        if (mountedRef.current)
-          setBrowseError("検索条件を保存できませんでした。もう一度お試しください。");
+        if (pendingWriteRef.current?.promise === promise) {
+          requestedBrowseRef.current = previous;
+          ownWritesRef.current.delete(key);
+          if (mountedRef.current)
+            setBrowseError("検索条件を保存できませんでした。もう一度お試しください。");
+        }
         throw reason;
       })
       .finally(() => {
@@ -393,12 +397,9 @@ export function LibraryPage({
     if (sourceRef.current === sourceKey) return;
     sourceRef.current = sourceKey;
     const key = libraryBrowseKey({ q: query, kind, scope });
-    committedRef.current = key;
-    const ownWrite = ownWritesRef.current.has(key);
-    if (ownWrite) {
-      ownWritesRef.current.delete(key);
-      return;
-    }
+    if (ownWritesRef.current.delete(key)) return;
+    requestedBrowseRef.current = { q: query, kind, scope };
+    pendingWriteRef.current = undefined;
     ownWritesRef.current.clear();
     openSequenceRef.current += 1;
     window.clearTimeout(timerRef.current);
@@ -415,14 +416,11 @@ export function LibraryPage({
       window.clearTimeout(timerRef.current);
       timerRef.current = undefined;
       ownWritesRef.current.clear();
+      pendingWriteRef.current = undefined;
       if (window.location.pathname !== "/library") return;
       const next = validateLibraryBrowseSearch(defaultParseSearch(window.location.search));
       const q = next.q ?? "";
-      committedRef.current = libraryBrowseKey({
-        q,
-        kind: next.kind ?? "all",
-        scope: next.scope ?? "all",
-      });
+      requestedBrowseRef.current = { q, kind: next.kind ?? "all", scope: next.scope ?? "all" };
       composingRef.current = false;
       setComposing(false);
       draftRef.current = q;
@@ -436,16 +434,16 @@ export function LibraryPage({
   }, []);
 
   useEffect(() => {
-    const next = { q: draft, kind, scope };
-    if (composing || libraryBrowseKey(next) === committedRef.current) return;
+    const requested = requestedBrowseRef.current;
+    if (composing || libraryBrowseKey({ ...requested, q: draft }) === libraryBrowseKey(requested))
+      return;
     const timer = window.setTimeout(() => {
-      const latest = { q: draftRef.current, kind, scope };
       if (composingRef.current) return;
-      void writeBrowse(latest).catch(() => undefined);
+      void writeBrowse({ ...requestedBrowseRef.current, q: draftRef.current }).catch(() => undefined);
     }, URL_COMMIT_MS);
     timerRef.current = timer;
     return () => window.clearTimeout(timer);
-  }, [draft, composing, kind, scope, writeBrowse]);
+  }, [draft, composing, writeBrowse]);
 
   const { counts, entries: visible } = useMemo(
     () => filterLibraryBrowse({ q: draft, kind, scope }, saved.bookmarks),
@@ -464,7 +462,7 @@ export function LibraryPage({
   const savedKnown = ready && (!error || saved.bookmarks.length > 0);
   const savedUnavailable = scope === "saved" && !savedKnown;
   const filtersActive = Boolean(draft.trim()) || kind !== "all" || scope !== "all";
-  const selection = () => ({ q: draftRef.current, kind, scope });
+  const selection = () => ({ ...requestedBrowseRef.current, q: draftRef.current });
   const flushQuery = () => writeBrowse(selection());
   const quietFlush = () => {
     openSequenceRef.current += 1;
@@ -1049,8 +1047,16 @@ export function LibraryPage({
           <LibraryInquiry
             guide={guide}
             onGuideChange={(id) => {
+              const request = ++openSequenceRef.current;
               void flushQuery()
-                .then(() => onGuideChange(id))
+                .then(() => {
+                  if (
+                    mountedRef.current &&
+                    request === openSequenceRef.current &&
+                    window.location.pathname === "/library"
+                  )
+                    onGuideChange(id);
+                })
                 .catch(() => undefined);
             }}
             onInPageJump={quietFlush}
