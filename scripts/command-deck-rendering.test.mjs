@@ -718,3 +718,36 @@ test("a hidden stage releases HDR even if the media change event never arrives",
   assert.equal(env.host.children[0].dataset.range, undefined);
   control.dispose();
 });
+
+test("a touch-only P3 screen keeps its gamut on rotation and enables HDR only with headroom", async () => {
+  for (const hdr of [true, false]) {
+    const gpu = fakeGpu(), env = environment({ gpu: gpu.api });
+    const { configs } = display(env, { hdr });
+    const screen = env.win.matchMedia;
+    env.win.matchMedia = (query) =>
+      /(?:pointer:\s*fine|hover:\s*hover)/.test(query) ? { matches: false } : screen(query);
+    let bounds = { width: 390, height: 844 };
+    env.host.getBoundingClientRect = () => bounds;
+    let frame;
+    gpu.device.queue.writeBuffer = (_, offset, data) => { frame = [...data]; };
+    const deck = env.mount(env.host);
+    await flush();
+    const surface = env.host.children[0];
+    assert.equal(configs.at(-1).colorSpace, "display-p3");
+    assert.equal(frame[7], Number(hdr));
+    assert.ok(frame[0] < frame[1]);
+    deck.setScene(2);
+    bounds = { width: 1194, height: 834 };
+    env.win.emit("resize");
+    env.step();
+    assert.ok(frame[0] > frame[1]);
+    assert.equal(frame[3], 2);
+    assert.equal(frame[7], Number(hdr));
+    assert.ok(frame[0] * frame[1] <= 1_505_000);
+    assert.equal(gpu.state.requested, 1);
+    assert.deepEqual(env.host.children, [surface]);
+    deck.dispose();
+    assert.equal(surface.width, 0);
+    assert.equal(env.frames.size + env.countListeners(), 0);
+  }
+});

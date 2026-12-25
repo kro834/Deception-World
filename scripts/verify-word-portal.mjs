@@ -111,16 +111,62 @@ const check = async (label, work) => {
   }
 };
 
+const isReady = () =>
+  document.documentElement.dataset.scrollMotionReady === "true" &&
+  !document.documentElement.hasAttribute("data-loading") &&
+  !document.documentElement.hasAttribute("data-route-scroll-settling");
+
 async function ready(page) {
-  await page.waitForFunction(
-    () =>
-      document.documentElement.dataset.scrollMotionReady === "true" &&
-      !document.documentElement.hasAttribute("data-loading") &&
-      !document.documentElement.hasAttribute("data-route-scroll-settling"),
-    null,
-    { timeout: 30000 },
-  );
+  if (engine === "webkit") await readyInWebKit(page);
+  else await page.waitForFunction(isReady, null, { timeout: 30000 });
   await page.waitForTimeout(250);
+}
+
+// Playwright's WebKit can stop drawing a visible page for seconds. A direct
+// link's alignment counts frames, so the page then stays "settling" and a wait
+// by the clock alone would not end either. A mouse's move (no button: not a
+// reader's gesture to the page) gets it drawn again. Move only when no frame
+// came at all, so a page that never settles still fails. Same conditions, 30 s.
+async function readyInWebKit(page) {
+  const started = Date.now();
+  const deadline = started + 30000;
+  const stops = [];
+  for (let look = started + 3000; ; look = Date.now() + 1000) {
+    const until = Math.min(look, deadline);
+    try {
+      await page.waitForFunction(isReady, null, {
+        timeout: Math.max(1, until - Date.now()),
+        polling: 100,
+      });
+      if (stops.length)
+        console.log(`webkit: frames had stopped on ${page.url()} (looked at ${stops.join(", ")} ms)`);
+      return;
+    } catch (error) {
+      if (error.name !== "TimeoutError") throw error;
+    }
+    const state = await page.evaluate(async () => {
+      const root = document.documentElement;
+      const drawn = await new Promise((resolve) => {
+        requestAnimationFrame(() => resolve(true));
+        setTimeout(() => resolve(false), 500);
+      });
+      return {
+        drawn,
+        motionReady: root.dataset.scrollMotionReady === "true",
+        loading: root.hasAttribute("data-loading"),
+        settling: root.hasAttribute("data-route-scroll-settling"),
+      };
+    });
+    if (Date.now() >= deadline)
+      throw new Error(
+        `not ready in 30 s: ${JSON.stringify(state)}, frames stopped at [${stops.join(", ")}] ms`,
+      );
+    if (!state.drawn) {
+      stops.push(Date.now() - started);
+      await page.mouse.move(0, 0);
+      await page.mouse.move(1, 1);
+    }
+  }
 }
 
 const episodeNumbers = EPISODE_ROUTE_META.map(({ no }) => no);

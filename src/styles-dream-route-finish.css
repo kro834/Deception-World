@@ -33,7 +33,7 @@ html[data-family="dream"] body main#top.dream-page.dream-image-cinema > #dream-c
 
   & > .dream-hero-lamplight {
     background:
-      radial-gradient(ellipse at 88% 90%, rgb(155 58 56 / 35%), transparent 72%),
+      radial-gradient(ellipse at 88% 90%, var(--dream-lamp-glow, rgb(155 58 56 / 35%)), transparent 72%),
       linear-gradient(150deg, #16111f, #2a1929);
   }
 
@@ -766,10 +766,10 @@ html[data-family="dream"] main#top.dream-page.dream-image-cinema #cases {
 }
 
 /* The cover art and the warm light on the facing page are separate. */
-@media screen and (color-gamut: p3) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+@media screen and (color-gamut: p3) and (forced-colors: none) and (prefers-contrast: no-preference) {
   @supports (color: color(display-p3 1 1 1)) {
     html[data-family="dream"]:not([data-world-effects="economy"]) body main#top.dream-page.dream-image-cinema > #dream-cover {
-      --dream-lamp-glow: color(display-p3 .76 .22 .1 / .46);
+      --dream-lamp-glow: color(display-p3 .64 .25 .18 / .35);
       --dream-door-light: color(display-p3 1 .78 .48);
       & .dream-hero-catch > span:last-child { color: var(--dream-door-light); }
     }

@@ -4083,10 +4083,20 @@ html[data-family="special"]
 
 /* Separate the blue halo from the unlit edge of the armour. The artwork
    and the scene's exposure remain independent of the surrounding light. */
-@media screen and (color-gamut: p3) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
-  html[data-family="special"]:not([data-world-effects="economy"]) body #top.rxs-rexonance-page[data-command-special] > .rxs-hero {
-    background:
-      radial-gradient(ellipse 45% 510px at 70% 320px, color(display-p3 .05 .22 .38 / .52), transparent 95%),
-      linear-gradient(115deg, #030812, #010207 60%, #030810);
+@media screen and (color-gamut: p3) and (forced-colors: none) and (prefers-contrast: no-preference) {
+  @supports (color: color(display-p3 1 1 1)) {
+    html[data-family="special"]:not([data-world-effects="economy"]) body #top.rxs-rexonance-page[data-command-special] > .rxs-hero {
+      --rxs-halo-shape: ellipse 45% 510px at 70% 320px;
+      background:
+        radial-gradient(var(--rxs-halo-shape), color(display-p3 .05 .22 .38 / .52), transparent 95%),
+        linear-gradient(115deg, #030812, #010207 60%, #030810);
+
+      @media (max-width: 1099.98px) {
+        --rxs-halo-shape: ellipse 64% 380px at 50% min(210px, 48vw);
+      }
+      @media (orientation: landscape) and (min-width: 568px) and (max-width: 1099.98px) {
+        --rxs-halo-shape: ellipse 43% 62% at 23% 44%;
+      }
+    }
   }
 }

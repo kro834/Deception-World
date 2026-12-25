@@ -1,8 +1,7 @@
-/* Built-in Retina XDR, including the 1736 × 1133 desktop. Gate by the
-   actual output rather than the browser name. No extra motion or exposure
-   adjustment to the owner's art. The same rule works after a screen change. */
-@media screen and (min-width: 1024px) and (min-resolution: 2dppx) and (hover: hover) and (pointer: fine) and (color-gamut: p3) and (forced-colors: none) {
-  html[data-family]:not([data-family="gallery"]) body {
+/* Colour capability follows the connected screen, including touch displays.
+   Keep fixed chrome at ordinary luminance except for the thin PQ reflection. */
+@media screen and (color-gamut: p3) and (forced-colors: none) and (prefers-contrast: no-preference) {
+  html[data-family]:not([data-family="gallery"], [data-world-effects="economy"]) body {
     --xdr-ice: color(display-p3 0.36 0.91 1);
     --xdr-rim: color(display-p3 0.55 0.88 1 / 0.49);
     --xdr-deep: color(display-p3 0.025 0.035 0.055);
@@ -18,12 +17,13 @@
       outline: 2px solid var(--xdr-ice);
       outline-offset: 2px;
     }
-    @media (dynamic-range: high) {
+    @media (dynamic-range: high) and (min-resolution: 2dppx) and (prefers-reduced-motion: no-preference) {
       /* 512 × 1 Rec.2100 PQ, cICP 9/16/0/1. Restrict the specular peak
          to the existing separator. Body copy stays at ordinary white. */
       & :is(header.command-deck-header, header.topbar, header.manager-topbar,
             header.library-topbar, header.search-topbar, header.dream-site-header,
             header.wm-header, header.lab-topbar, header.still-bar, .rxs-local-nav) {
+        dynamic-range-limit: constrained;
         border-image: url("./future-spectrum-edge.png") 0 0 1 / 0 0 1px stretch;
       }
       & :is(.world-stage-copy h1, .manager-display-name, .command-deck-title h1,
