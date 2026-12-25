@@ -386,6 +386,15 @@ test("Rexonance's movie is over with MAX's or ULTRA's change, and can be paused 
         continue;
       }
       assert.equal(t.control.dataset.state, "playing");
+      t.document.hidden = true;
+      t.documentListeners.get("visibilitychange")();
+      assert.equal(t.control.dataset.state, "paused");
+      t.document.hidden = false;
+      t.documentListeners.get("visibilitychange")();
+      assert.equal(t.control.dataset.state, "playing", "the form is still changing at 100%");
+      t.windowListeners.get("pagehide")({ type: "pagehide", persisted: true });
+      t.windowListeners.get("pageshow")({ type: "pageshow", persisted: true });
+      assert.equal(t.control.dataset.state, "playing", "a cached return resumes too");
       t.play.fire("click");
       assert.equal(t.control.dataset.state, "paused");
       assert.equal(t.frames.size, 0);

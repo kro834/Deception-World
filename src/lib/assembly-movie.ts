@@ -1006,8 +1006,8 @@ export function mountAssemblyMovie(
   const hold = () => {
     if (state !== "playing") return;
     pause();
-    // (At the end there is nothing to resume.)
-    resumeOnShow = progress < 1;
+    // The scroll can be complete while a Rexonance form is still changing.
+    resumeOnShow = progress < 1 || changing();
   };
   const resume = () => {
     if (!resumeOnShow || disposed) return;
