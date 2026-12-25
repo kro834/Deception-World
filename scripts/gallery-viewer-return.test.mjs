@@ -272,7 +272,7 @@ function pendingLink(kind = "direct", hash = "#gallery-collection", communityLoa
     discussionGalleryTarget: (id) => "image:gallery-" + id,
     discussionAnchor: (target) => "discussion-" + target.split(":")[1],
     galleryViewerOpenerSelector: () => "", setSelectedId: (id) => { if (id) selected.push(id); },
-    visitedGalleryEntries: new Set(), readGalleryStagePreview() {}, setPreviewId() {},
+    visitedGalleryEntries: new Set(), readGalleryStagePreview() {}, rememberGalleryStagePreview() {}, setPreviewId() {},
     setLinkNotice(next) { notice = typeof next === "function" ? next(notice) : next; },
     setEditing() {}, setTitleSaveFeedback() {}, setSaveError() {},
     setConfirmDelete() {}, setTitleConflict() {}, setResumeDiscussion() {}, setDiscussionHash() {},
@@ -317,6 +317,31 @@ function pendingLink(kind = "direct", hash = "#gallery-collection", communityLoa
       await Promise.resolve();
     },
   };
+}
+
+// The entrance's end and the listing's arrival rerun the effect with no navigation.
+for (const [label, open, entry, cleared] of [
+  ["a card pressed just before", false, false, false],
+  ["a viewer with its own entry", true, true, true],
+  ["an open viewer whose entry is gone", true, false, true],
+]) {
+  test("the rerun gallery entry effect and " + label, () => {
+    const ui = pendingLink("restored", "#gallery-collection", false);
+    ui.history.replace(ui.base);
+    const seen = [];
+    ui.context.setSelectedId = (id) => seen.push(id);
+    ui.context.dialogRef.current = { open };
+    ui.context.viewerEntryRef.current = entry;
+    ui.postsArrive();
+    assert.deepEqual(seen, cleared ? [null] : []);
+    // A real navigation still closes whatever was selected.
+    ui.context.viewerEntryRef.current = false;
+    ui.context.dialogRef.current = { open: false };
+    seen.length = 0;
+    ui.history.push(ui.base + "-next");
+    assert.deepEqual(seen, [null]);
+    ui.cleanup();
+  });
 }
 
 for (const kind of ["direct", "restored", "index zero", "invalid position", "different work"]) {
