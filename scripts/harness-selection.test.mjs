@@ -1093,6 +1093,8 @@ test("shared CSS, special-site components, DB boundaries, domain utilities and b
     ["src/styles-ios27-enhancements.css", "shared"],
     ["src/styles-inner-interface.css", "shared"],
     ["src/styles-future-spectrum.css", "shared"],
+    ["src/styles-future-spectrum-xdr.css", "shared"],
+    ["src/future-spectrum-edge.png", "shared"],
     ["src/components/name-text.tsx", "shared"],
     ["src/components/optional-part-boundary.tsx", "shared"],
     ["src/components/legacy-data-retirement.tsx", "shared"],

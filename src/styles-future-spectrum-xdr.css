@@ -1,0 +1,35 @@
+/* Built-in Retina XDR, including the 1736 × 1133 desktop. Gate by the
+   actual output rather than the browser name. No extra motion or exposure
+   adjustment to the owner's art. The same rule works after a screen change. */
+@media screen and (min-width: 1024px) and (min-resolution: 2dppx) and (hover: hover) and (pointer: fine) and (color-gamut: p3) and (forced-colors: none) {
+  html[data-family]:not([data-family="gallery"]) body {
+    --xdr-ice: color(display-p3 0.36 0.91 1);
+    --xdr-rim: color(display-p3 0.55 0.88 1 / 0.49);
+    --xdr-deep: color(display-p3 0.025 0.035 0.055);
+    & :is(.command-deck-header, .topbar, .manager-topbar, .library-topbar, .search-topbar,
+          .dream-site-header, .rxs-local-nav, .wm-header, .lab-topbar, .still-bar) {
+      border-bottom-color: var(--xdr-rim);
+    }
+    & :is(.wm-search-shell, .search-input-row, .library-query-row):focus-within {
+      box-shadow: 0 0 0 1px var(--xdr-ice), 0 0 16px color(display-p3 0 0.72 1 / 0.18);
+    }
+    & :is(.world-artwork-hero, .command-deck-main, #dream-cover, .rxs-hero, .manager-hero)
+       :is(a, button):focus-visible {
+      outline: 2px solid var(--xdr-ice);
+      outline-offset: 2px;
+    }
+    @media (dynamic-range: high) {
+      /* 512 × 1 Rec.2100 PQ, cICP 9/16/0/1. Restrict the specular peak
+         to the existing separator. Body copy stays at ordinary white. */
+      & :is(header.command-deck-header, header.topbar, header.manager-topbar,
+            header.library-topbar, header.search-topbar, header.dream-site-header,
+            header.wm-header, header.lab-topbar, header.still-bar, .rxs-local-nav) {
+        border-image: url("./future-spectrum-edge.png") 0 0 1 / 0 0 1px stretch;
+      }
+      & :is(.world-stage-copy h1, .manager-display-name, .command-deck-title h1,
+            .dream-hero-catch, .rxs-hero-lede) {
+        text-shadow: 0 2px 8px var(--xdr-deep);
+      }
+    }
+  }
+}

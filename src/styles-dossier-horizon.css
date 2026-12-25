@@ -1,0 +1,300 @@
+/* Graphite reading and control surfaces for the individual dossiers, their
+   two World lists and the outer archive toolbar. Artwork still supplies its
+   own stage ground. The rails and orbit retain their existing geometry. */
+@media (forced-colors: none) {
+  html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body > main.manager-page,
+  html[data-family="world"]:not(#w#w#w#w#w#w#w) main.mirage-edition :is(#manager-archive, #riders),
+  html[data-family="archive"] body > main#form-archive-main.form-archive-page {
+    --hz-file-ink: #0d1116;
+    --hz-file-plate: #181e26;
+    --hz-file-control: #252e38;
+    --hz-file-text: #f4f8fd;
+    --hz-file-muted: #c7d4df;
+    --hz-file-edge: #536477;
+    --hz-file-ice: #b8e8ff;
+  }
+
+  /* The orbital controls use one opaque material on both light and dark
+     illustrations. The selected disc takes its own file's hue. */
+  html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body > main.manager-page {
+    --hz-file-key: color-mix(in srgb, var(--ring-key, #7ae8ff) 62%, var(--hz-file-ice));
+
+    .dossier-orbit-ring > button {
+      border-color: var(--hz-file-edge);
+      background: linear-gradient(155deg, var(--hz-file-control), var(--hz-file-ink));
+      color: var(--hz-file-text);
+      text-shadow: none;
+      box-shadow:
+        inset 0 1px 0 rgb(236 246 255 / 18%),
+        0 5px 18px rgb(0 0 0 / 48%);
+    }
+
+    .dossier-orbit-ring > button[aria-selected="true"] {
+      border-color: var(--hz-file-key);
+      background: linear-gradient(
+        155deg,
+        color-mix(in srgb, var(--ring-key, #7ae8ff) 30%, var(--hz-file-control)),
+        var(--hz-file-ink) 82%
+      );
+      color: #fff;
+      box-shadow:
+        inset 0 -2px 0 var(--hz-file-key),
+        inset 0 1px 0 rgb(242 248 255 / 38%),
+        0 0 0 2px var(--hz-file-ink),
+        0 8px 18px rgb(0 0 0 / 46%);
+    }
+
+    .dossier-orbit-ring > button:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+
+    #dossier-profile .manager-introduction {
+      .manager-display-name {
+        color: var(--hz-file-text);
+        text-shadow: 0 5px 30px rgb(148 202 255 / 16%);
+      }
+      .dossier-file-numeral { color: var(--hz-file-key); }
+      .manager-facts {
+        background:
+          linear-gradient(90deg, var(--hz-file-key), transparent 80%) 0 0 / 100% 1px no-repeat,
+          linear-gradient(110deg, var(--hz-file-plate), var(--hz-file-ink));
+        color: var(--hz-file-text);
+      }
+    }
+
+    #dossier-profile .manager-introduction .manager-title {
+      color: var(--hz-file-muted);
+      text-shadow: none;
+    }
+
+    #dossier-profile .manager-introduction .manager-facts {
+      border-color: color-mix(in srgb, var(--hz-file-edge) 66%, transparent);
+    }
+
+    #dossier-profile .manager-introduction .manager-facts dt {
+      color: var(--hz-file-muted);
+    }
+
+    > .dossier-reader .dossier-reader-links > a {
+      min-block-size: 48px;
+      font-size: clamp(13px, 1.4vw, 15px);
+    }
+
+    > .dossier-reader .dossier-reader-links > a[aria-current] {
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.38em;
+    }
+
+    #dossier-index .manager-sections > .manager-copy-section[id^="character-section-"] {
+      --record-ink: var(--hz-file-text);
+      --record-copy: var(--hz-file-muted);
+      --record-accent: var(--hz-file-key);
+      --dossier-copy: var(--hz-file-muted);
+      border-color: color-mix(in srgb, var(--hz-file-edge) 74%, transparent);
+      background:
+        linear-gradient(90deg, var(--hz-file-key), transparent 88%) 0 0 / 100% 1px no-repeat,
+        linear-gradient(148deg, var(--hz-file-plate), var(--hz-file-ink) 72%);
+      color: var(--hz-file-text);
+      box-shadow: none;
+    }
+
+    #dossier-index .manager-sections > .manager-copy-section[id^="character-section-"]:target {
+      border-color: var(--hz-file-key);
+    }
+
+    #dossier-index .manager-copy-section .manager-copy-heading {
+      background: linear-gradient(90deg, var(--hz-file-key), transparent) 0 100% / 100% 1px
+        no-repeat;
+    }
+
+    #dossier-index .manager-copy-section .manager-copy-heading h2 {
+      text-shadow: none;
+    }
+
+    #dossier-index .manager-copy-section .manager-copy-body > p {
+      color: var(--hz-file-muted);
+    }
+
+    #dossier-index .dossier-contents > a {
+      min-block-size: 44px;
+      border-color: var(--hz-file-edge);
+      background: linear-gradient(160deg, var(--hz-file-plate), var(--hz-file-ink));
+      color: var(--hz-file-text);
+      box-shadow: none;
+    }
+
+    #dossier-index .dossier-contents > a[aria-current] {
+      border-color: var(--hz-file-key);
+      background: color-mix(in srgb, var(--hz-file-key) 13%, var(--hz-file-plate));
+      box-shadow: inset 3px 0 0 var(--hz-file-key);
+    }
+
+    #dossier-index .dossier-contents :is(.dossier-contents-number, .dossier-contents-arrow) {
+      color: var(--hz-file-key);
+    }
+
+    :is(
+      .dossier-reader-links > a,
+      .dossier-contents > a,
+      .dossier-chapter-index > summary,
+      .manager-copy-section a
+    ):focus-visible {
+      outline: 2px solid var(--hz-file-key);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      :is(.dossier-orbit-ring > button, #dossier-index .dossier-contents > a):hover {
+        border-color: var(--hz-file-key);
+      }
+    }
+  }
+
+  /* /characters, /managers and /riders share these two World destinations. */
+  html[data-family="world"]:not(#w#w#w#w#w#w#w) main.mirage-edition :is(#manager-archive, #riders) {
+    :is(.manager-archive-tabs, .rider-tabs).liquid-swipe-tabs {
+      border-color: var(--hz-file-edge) !important;
+      background: var(--hz-file-ink) !important;
+      box-shadow: none !important;
+    }
+
+    :is(.manager-archive-tabs, .rider-tabs) .rail-indicator-fill {
+      --hz-rail-key: color-mix(
+        in srgb,
+        var(--liquid-current-accent, #7ae8ff) 56%,
+        var(--hz-file-ice)
+      );
+      border-color: var(--hz-rail-key) !important;
+      background:
+        linear-gradient(var(--hz-rail-key), var(--hz-rail-key)) 0 100% / 100% 2px no-repeat,
+        color-mix(in srgb, var(--hz-rail-key) 17%, var(--hz-file-plate)) !important;
+      box-shadow: inset 0 0 0 1px var(--hz-rail-key) !important;
+    }
+
+    :is(.manager-archive-tabs, .rider-tabs) > button[role="tab"] {
+      min-block-size: 44px;
+      color: var(--hz-file-muted);
+    }
+
+    :is(.manager-archive-tabs, .rider-tabs) > button[aria-selected="true"] {
+      color: var(--hz-file-text);
+    }
+
+    :is(.manager-archive-tabs, .rider-tabs) > button[role="tab"]:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: -3px;
+    }
+  }
+
+  html[data-family="world"]:not(#w#w#w#w#w#w#w) main.mirage-edition #manager-archive {
+    .threat-copy > h3 {
+      color: var(--hz-file-text);
+      text-shadow: none;
+    }
+
+    .manager-slot-grid > :is(.signal, .dante-archive, .other-archive-card)[href] {
+      border-color: color-mix(in srgb, var(--hz-file-edge) 80%, transparent);
+      box-shadow: none;
+    }
+
+    .manager-slot-grid > .signal::after {
+      background: linear-gradient(
+        180deg,
+        rgb(7 9 13 / 36%),
+        transparent 24%,
+        transparent 44%,
+        rgb(7 9 13 / 96%) 100%
+      );
+    }
+
+    .manager-slot-grid > .signal > b,
+    .manager-slot-grid :is(.dante-copy, .other-card-copy) > b {
+      color: var(--hz-file-text);
+      font-weight: 700;
+    }
+
+    .manager-slot-grid > .signal > small {
+      color: var(--hz-file-muted);
+    }
+
+    .manager-slot-grid > a:focus-visible {
+      outline: 3px solid var(--hz-file-ice);
+      outline-offset: 2px;
+    }
+  }
+
+  html[data-family="world"]:not(#w#w#w#w#w#w#w) main.mirage-edition > #riders {
+    .rider-copy-block h3 {
+      color: var(--hz-file-text);
+      text-shadow: none;
+    }
+
+    .rider-copy-block .rider-description {
+      color: var(--hz-file-muted);
+      line-height: 1.85;
+    }
+
+    .world-rider-browse > button {
+      min-block-size: 44px;
+      min-inline-size: 44px;
+      border-color: var(--hz-file-edge);
+      background: var(--hz-file-plate);
+      color: var(--hz-file-text);
+      text-shadow: none;
+    }
+
+    :is(.world-rider-browse > button, .rider-dossier-open):focus-visible {
+      outline: 2px solid var(--hz-file-ice);
+      outline-offset: 3px;
+    }
+  }
+
+  /* The frame uses its own stylesheet. Feather the top of the toolbar into
+     the archive's existing ground so there is no artificial frame seam. */
+  html[data-family="archive"]:not(#a#a#a#a) body > main#form-archive-main.form-archive-page {
+    --hz-archive-key: color-mix(in srgb, var(--fa-accent) 54%, var(--hz-file-ice));
+
+    > .form-archive-toolbar {
+      background: linear-gradient(180deg, var(--hz-file-plate), #0b151e);
+    }
+
+    #archive-switcher.form-archive-switcher > .rail-track-fill {
+      border: 1px solid var(--hz-file-edge) !important;
+      background: var(--hz-file-ink) !important;
+      box-shadow: none !important;
+    }
+
+    #archive-switcher.form-archive-switcher .rail-indicator-fill {
+      border-color: var(--hz-archive-key) !important;
+      background: linear-gradient(
+        150deg,
+        color-mix(in srgb, var(--hz-archive-key) 26%, var(--hz-file-control)),
+        var(--hz-file-ink)
+      ) !important;
+      box-shadow: inset 0 -2px 0 var(--hz-archive-key) !important;
+    }
+
+    #archive-switcher.form-archive-switcher > button[role="tab"] {
+      min-block-size: 44px;
+    }
+
+    #archive-switcher.form-archive-switcher > button[role="tab"] > b {
+      color: var(--hz-file-text);
+      font-size: clamp(13px, 1.6vw, 16px);
+      text-shadow: none;
+    }
+
+    .form-archive-retry {
+      min-block-size: 44px;
+      border-color: var(--hz-archive-key);
+      background: var(--hz-file-plate);
+      color: var(--hz-file-text);
+    }
+
+    :is(#archive-switcher > button[role="tab"], .form-archive-retry):focus-visible {
+      outline: 2px solid var(--hz-file-ice);
+      outline-offset: 2px;
+    }
+  }
+}

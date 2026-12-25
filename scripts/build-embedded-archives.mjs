@@ -26,7 +26,7 @@ const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261224-
 // sheet, so it takes the captions out over all of them.
 // 2026-12-24: the archive on one ground, in the page's own header (paint, and the
 // selected form's name under its picture on phones). It goes right before the labels sheet.
-const stageStylesheet = '<link rel="stylesheet" href="/archive-stage.css?v=20261224-stage1">';
+const stageStylesheet = '<link rel="stylesheet" href="/archive-stage.css?v=20261225-horizon">';
 const labelsStylesheet = '<link rel="stylesheet" href="/archive-labels.css?v=20261120-labels1">';
 // Owner (2026-11-23): the ring system inside the archives (round material,
 // the selected form's ring, bouncing expansion) and the scroll report that

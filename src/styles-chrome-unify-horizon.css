@@ -1,0 +1,80 @@
+/* Keep the route's illustrations and the colour key on the map intact.
+   These rules only paint the surfaces a visitor reads or operates. */
+@media screen and (forced-colors: none) {
+  html[data-family]:not([data-family="gallery"]) body {
+    --hz-light: #f8fafc;
+    --hz-copy: #d0dbe5;
+    --hz-beam: #bceaff;
+    --hz-seam: rgb(190 225 245 / 30%);
+    --hz-metal: linear-gradient(110deg, #101317, #191f26 60%, #101317);
+
+    & :is(.topbar, .manager-topbar, .library-topbar, .search-topbar, .wm-header, .still-bar):is(header) {
+      background-color: #101317;
+      border-bottom-color: var(--hz-seam);
+      color: var(--hz-light);
+    }
+
+    & .side-panel .side-panel-links > :is(a, button)[aria-current="page"] {
+      box-shadow: inset 3px 0 var(--hz-beam);
+    }
+
+    & :is(.side-panel, .wm-page, .dw-account, .export-page, .app-not-found)
+       :is(a, button, input, select, summary):focus-visible {
+      outline: 3px solid var(--hz-beam);
+      outline-offset: -3px;
+      box-shadow: inset 0 0 0 5px #08111c;
+    }
+
+    & main#world-map-main.wm-page {
+      --pk-ink: #0c0f13;
+      --pk-text: var(--hz-light);
+      --pk-muted: var(--hz-copy);
+      --wm-gold: #ffe1a3;
+      background: linear-gradient(#151c24, #0c0f13 38rem);
+
+      & .wm-canvas {
+        background: radial-gradient(ellipse at center, #1b303e 0%, #111b24 48%, transparent 74%);
+      }
+      & .wm-search-shell {
+        background: #242c35;
+        border-color: #798b9a;
+        border-radius: 24px;
+      }
+      & .wm-search input { color: var(--hz-light); }
+      & .wm-search input::placeholder { color: var(--hz-copy); opacity: 1; }
+      & :is(.wm-display-mode, .wm-filters, .wm-chrono-presets) > button[aria-pressed="true"] {
+        background-color: #292720;
+        box-shadow: inset 0 -3px var(--wm-gold);
+      }
+      & :is(.wm-event-excerpt, .wm-detail-subtitle, .wm-links-relation) {
+        color: var(--hz-copy);
+        text-wrap: pretty;
+      }
+      & .wm-detail-head { border-color: var(--hz-seam); }
+    }
+
+    & :is(main.dw-account, main.export-page, main.app-not-found) {
+      --pk-muted: var(--hz-copy);
+      --acc-muted: var(--hz-copy);
+      --acc-ink: var(--hz-light);
+      --acc-line: var(--hz-seam);
+      --dl-hair: var(--hz-seam);
+
+      & h1 { color: var(--hz-light); text-shadow: 0 2px 12px #060810; }
+      & :is(#export-scope, #not-found-description, .dw-account-status) {
+        color: var(--hz-copy);
+        text-wrap: pretty;
+      }
+      & :is(.export-page-btn, .dw-account-actions .is-primary):not(:disabled) {
+        background: linear-gradient(115deg, #fff, #caecff);
+        color: #0b131e;
+        border-radius: 100px;
+        box-shadow: 0 6px 24px -12px #8adfff80;
+      }
+      & :is(.export-page-navigation, .dw-account-destinations) a {
+        color: var(--hz-beam);
+      }
+      & input { color: var(--hz-light); background: var(--hz-metal); }
+    }
+  }
+}

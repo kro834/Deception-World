@@ -1,0 +1,265 @@
+/* Match the gallery's graphite and cold white on the reading surfaces. Each
+   route keeps its own artwork lighting and the layout of its reading tools. */
+@media screen and (forced-colors: none) {
+  :is(main.dream-page, main.episode-page, .library-page, .search-page) {
+    --horizon-ink: #0b0b0c;
+    --horizon-panel: #17191c;
+    --horizon-input: #232529;
+    --horizon-active: #25363e;
+    --horizon-text: #f8fafc;
+    --horizon-muted: #c7cfd8;
+    --horizon-ice: #bceeff;
+    --horizon-rule: rgb(212 232 246 / 22%);
+    --horizon-edge: rgb(190 229 248 / 48%);
+    --horizon-sans: "Roboto", "Noto Sans JP", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  /* The cover, chapter stamps and dossiers keep Dream's own tones. Its
+     navigation and open folios use the same edge and surface as the archive. */
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#r#r#r#r) {
+    --dc-ink: var(--horizon-text);
+    --dc-muted: var(--horizon-muted);
+    --dream-hair: var(--horizon-rule);
+    background: linear-gradient(180deg, #17141b 0, var(--horizon-ink) 760px);
+
+    & > :is(.dream-site-header, .dream-chapter-nav) {
+      background-color: var(--horizon-ink);
+      box-shadow: inset 0 -1px var(--horizon-rule);
+    }
+
+    & > .dream-site-header > p {
+      color: var(--horizon-text);
+    }
+
+    /* Retain the theatre's amber lamp and the vertical poem. */
+    & > #dream-cover .dream-hero-lamplight {
+      background:
+        radial-gradient(ellipse at 85% 95%, rgb(152 82 72 / 38%), transparent 60%),
+        radial-gradient(ellipse at 48% 0%, #253343, transparent 65%),
+        linear-gradient(128deg, #0c1016, #211927);
+    }
+    & > #dream-cover .dream-hero-catch {
+      color: #fff;
+      text-shadow: 0 2px 8px #0c0913;
+    }
+    & > #dream-cover .dream-hero-billing { color: #f3edf8; }
+    & > #dream-cover .dream-hero-actions a {
+      background: #2a2c38;
+      color: #fff;
+      border-radius: 99px;
+      box-shadow: inset 0 0 0 1px #818695;
+      font-family: var(--horizon-sans);
+      font-weight: 600;
+    }
+    & > #dream-cover .dream-hero-actions a.dream-cinema-primary {
+      background: linear-gradient(110deg, #fff, #dbe7ff);
+      color: #141420;
+      box-shadow: none;
+    }
+    & > #dream-cover .dream-hero-actions a:focus-visible {
+      outline: 3px solid #a8eaff;
+      outline-offset: 2px;
+    }
+
+    & .dream-back-link {
+      border-color: var(--horizon-rule);
+      background: var(--horizon-input);
+      color: var(--horizon-text);
+    }
+
+    & > .dream-chapter-nav a,
+    & .dream-opening-tools :is(summary, .dream-contents a),
+    & .dream-reader-pagination > a {
+      color: var(--horizon-text);
+      font-family: var(--horizon-sans);
+      letter-spacing: 0.025em;
+    }
+
+    & > .dream-chapter-nav a[aria-current] {
+      background: var(--horizon-active);
+      color: var(--horizon-ice);
+      box-shadow: inset 0 -2px var(--horizon-ice);
+    }
+
+    & .dream-opening-tools :is(.dream-contents, .dream-cinema-console) {
+      border-block-end-color: var(--horizon-rule);
+      background: var(--horizon-panel);
+    }
+
+    & .dream-opening-tools .dream-contents li {
+      border-color: var(--horizon-rule);
+    }
+
+    & .dream-opening-tools .dream-contents li > a {
+      text-decoration-color: var(--horizon-edge);
+    }
+
+    & #cases :is(.dream-story-case-body, .dream-reader-support, #dream-chapter-index.dream-reader-index) {
+      background: var(--horizon-panel);
+    }
+
+    & #cases .dream-story-case[open] > summary {
+      box-shadow: inset 0 -1px var(--horizon-edge);
+    }
+
+    & #cases .dream-reading-entry#dream-reading-room-entry {
+      background: linear-gradient(115deg, #29232e, var(--horizon-panel) 80%);
+      box-shadow: inset 0 1px var(--horizon-rule);
+    }
+
+    & #cases .dream-reader-pagination > a:not(.dream-reader-return) {
+      box-shadow: inset 0 -1px var(--horizon-rule);
+    }
+
+    & .dream-record-card[data-saved="true"] {
+      --dream-hair: var(--horizon-ice);
+    }
+
+    & :is(
+      .dream-back-link,
+      .dream-chapter-nav a,
+      .dream-opening-tools :is(summary, a, button, input),
+      #cases :is(summary, .dream-reader-pagination a, .dream-reading-entry :is(a, button)),
+      .dream-poster-thumbnails button
+    ):focus-visible {
+      outline-color: var(--horizon-ice);
+      outline-offset: -3px;
+    }
+  }
+
+  /* Art continues to provide the surround for the opening, stills and the
+     next episode. Only the ground between those displays uses graphite. */
+  html body main.manager-page.episode-page {
+    --pk-ink: var(--horizon-ink);
+    --pk-text: var(--horizon-text);
+    --pk-muted: var(--horizon-muted);
+    --pk-hair: var(--horizon-rule);
+    --ep-gold: var(--horizon-ice);
+
+    & .ep-prose,
+    & .ep-guide-block > h3 {
+      color: var(--horizon-text);
+      font-family: var(--horizon-sans);
+    }
+
+    & :is(.ep-story-more, .ep-scene-index, .ep-scene-references) > summary,
+    & .ep-index a {
+      font-family: var(--horizon-sans);
+    }
+
+    & .ep-story-more > summary {
+      color: var(--horizon-ice);
+    }
+
+    & :is(.ep-story-more-open, .ep-story-more-close) {
+      text-decoration-color: var(--horizon-edge);
+    }
+
+    & .ep-section:not(.discussion-page):focus-visible > h2 {
+      text-decoration-color: var(--horizon-ice);
+    }
+
+    & :is(
+      .ep-hero-steps a,
+      .ep-section:not(.discussion-page) :is(a, button, summary, [id^="ep-scene-"]),
+      .ep-footer :is(a, button)
+    ):focus-visible {
+      outline-color: var(--horizon-ice);
+    }
+
+    & .ep-glimpse-step {
+      border-color: var(--horizon-edge);
+      background: var(--horizon-panel);
+      color: var(--horizon-text);
+    }
+  }
+
+  html[data-family="library"] body :is(.library-page, .search-page) {
+    --rp-ink: var(--horizon-ink);
+    --rp-text: var(--horizon-text);
+    --rp-muted: var(--horizon-muted);
+    --rp-hair: var(--horizon-rule);
+    --rp-line: var(--horizon-edge);
+  }
+
+  /* Match the existing catalogue's high-specificity paint rules. Layout,
+     art crops and keyboard scrolling remain owned by styles-ring-library. */
+  html[data-family="library"] body :is(.library-page, .search-page):not(#w#w#w#w#w#w) {
+    & > main {
+      font-family: var(--horizon-sans) !important;
+    }
+
+    & .library-archive-intro h1 {
+      color: var(--horizon-text);
+      text-shadow: 0 4px 22px rgb(149 214 255 / 18%);
+    }
+    & .library-card .library-card-description {
+      color: var(--horizon-muted) !important;
+    }
+    & .library-card .library-card-picture {
+      border-radius: 8px;
+      overflow: clip;
+    }
+    & .library-card:focus-within .library-card-picture {
+      outline: 3px solid var(--horizon-ice);
+      outline-offset: -3px;
+    }
+    & .library-facets button[aria-pressed="true"] {
+      background-color: var(--horizon-active) !important;
+      border-radius: 6px 6px 0 0;
+    }
+    & :is(.library-query-row, .search-input-row) {
+      background: var(--horizon-input) !important;
+      box-shadow: inset 0 1px 0 rgb(240 248 255 / 8%) !important;
+    }
+
+    & :is(.library-query-row, .search-input-row):focus-within {
+      border-color: var(--horizon-ice) !important;
+      outline-color: var(--horizon-ice) !important;
+    }
+
+    & :is(.library-facets, .search-ring) button[aria-pressed="true"] {
+      color: var(--horizon-ice) !important;
+      box-shadow: inset 0 -2px var(--horizon-ice) !important;
+    }
+
+    & :is(.search-result-card, .search-more-option)[data-active="true"] {
+      outline-color: var(--horizon-ice) !important;
+      background: var(--horizon-active) !important;
+    }
+
+    & .search-result-card mark {
+      color: var(--horizon-ice) !important;
+      text-decoration: underline 1px !important;
+      text-underline-offset: 0.16em !important;
+    }
+
+    & :where(main, footer) :where(a, button):not(.ring-cast-node):focus-visible {
+      outline-color: var(--horizon-ice) !important;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      & :is(.search-result-card, .search-more-option):not([data-active="true"]):hover {
+        background: var(--horizon-panel) !important;
+      }
+
+      & :is(.library-facets, .search-ring) button:hover {
+        background: var(--horizon-panel) !important;
+      }
+    }
+
+    @media (min-width: 720px) {
+      & .search-result-body {
+        padding-block: 10px !important;
+      }
+    }
+  }
+}
+
+@media screen and (forced-colors: none) and (prefers-contrast: more) {
+  :is(main.dream-page, main.episode-page, .library-page, .search-page) {
+    --horizon-muted: var(--horizon-text);
+    --horizon-rule: rgb(228 243 255 / 64%);
+    --horizon-edge: var(--horizon-ice);
+  }
+}

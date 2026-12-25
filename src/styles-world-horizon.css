@@ -1,0 +1,150 @@
+@media screen and (forced-colors: none) {
+  html[data-family="world"] main.mirage-edition:has(> #top.world-artwork-hero) {
+    --hw-paper: #f8fafc;
+    --hw-copy: #e4e9ef;
+    --hw-ice: #bdeaff;
+    --hw-base: #0b0c0e;
+    --hw-shade: linear-gradient(transparent, rgb(9 11 15 / 80%) 54%, #090b0f 100%);
+    --hw-focus: #bceeff;
+  }
+
+  /* The same specificity weight as styles-world-wall. #w is never matched.
+     Scope the overrides to the landing page and leave /world/ep untouched. */
+  html[data-family="world"] main.mirage-edition:has(> #top.world-artwork-hero):is(*, #w#w#w#w#w#w) {
+    & > #top {
+      --wall-ground: var(--hw-base);
+      background:
+        radial-gradient(ellipse 80% 90% at 6% 104%, #19232c, transparent 80%),
+        linear-gradient(112deg, #0b0c0e 20%, #16191d 62%, #090a0c);
+    }
+    & > #top .world-artwork-light {
+      background:
+        radial-gradient(ellipse 85% 42% at 43% 100%, #1e3b4a, transparent 86%),
+        radial-gradient(ellipse 54% 110% at 66% 34%, #2d3044, transparent 85%),
+        linear-gradient(126deg, #0b0d10 24%, #141b23 75%, #0b0e13);
+    }
+    & > #top .world-stage-identity .anime-work-title > b {
+      text-shadow: 0 2px 12px #06090e;
+    }
+    & > #top .world-stage-actions .primary-action {
+      background: linear-gradient(108deg, #fff 30%, #c2eeff);
+      color: #091319;
+      box-shadow: inset 0 1px #fff, 0 8px 28px -14px #83dfff;
+    }
+    & > #top .world-stage-copy h1 {
+      color: var(--hw-paper);
+    }
+    & > #top .world-stage-lead {
+      color: var(--hw-copy);
+      text-shadow: 0 1px 5px #080a0d;
+    }
+    & > #top .world-stage-actions .text-action {
+      color: var(--hw-paper);
+      background: #20252b;
+      border-color: #667885;
+    }
+    & > #top .world-stage-control-cluster > button:not([aria-disabled="true"]) {
+      color: var(--hw-paper);
+    }
+    & > #top .world-stage-control-cluster > .poster-lock[aria-pressed="true"] {
+      /* The older control surface paints its state with !important. */
+      background: #213d4b !important;
+      box-shadow: inset 0 0 0 1px var(--hw-ice) !important;
+    }
+    & > #top .world-stage-controls output {
+      color: var(--hw-ice);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Keep the original story and chapter reveal timelines. Only the
+       paragraph owns ink, never the individual animated characters. */
+    & > #story.story-section {
+      background: linear-gradient(#111216, #0d1015 68rem, #0b0c0e 62%, #121419);
+    }
+    & > #story > .story-layout {
+      background: radial-gradient(ellipse 80% 90% at 100% 0, #212931, transparent 86%);
+    }
+    & > #story .story-heading .world-story-paths a,
+    & > #story .story-copy > .story-lead {
+      color: var(--hw-ice);
+    }
+    & > #story .story-copy > p:not(.story-lead),
+    & > #story .world-column-summary-pane p,
+    & > .world-annex .wa-prose {
+      color: var(--hw-copy);
+    }
+    & .ws-contents > h2,
+    & .world-assembly-heading h2 > a,
+    & > .world-annex .wa-heading h2,
+    & > #story .world-column-heading-stack h3 {
+      color: var(--hw-paper);
+      text-shadow: none;
+    }
+    & > .world-annex .wa-heading h2 {
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      filter: none;
+    }
+    & .world-assembly-heading h2 > a > span,
+    & .ws-map .ws-map-label > b,
+    & > .world-annex .wa-episode-head small,
+    & > .world-annex .wa-quote figcaption {
+      color: var(--hw-ice);
+    }
+
+    /* The labels remain above the assembly canvas at their own z-index.
+       Do not isolate, filter, mask or transform any of their ancestors. */
+    & .ws-map .ws-map-label,
+    & .ws-doors > a > span,
+    & .world-exploration-card > span,
+    & .world-assembly-scene > span {
+      color: var(--hw-paper);
+      background: var(--hw-shade);
+    }
+    & .world-exploration-card small { color: var(--hw-copy); }
+    & > #records .episode-card:not(.is-sealed) .episode-card-copy h4 {
+      color: var(--hw-paper);
+    }
+    & > #records .episode-page-link {
+      color: var(--hw-paper);
+      background: #181d23;
+      border-color: #7e97a7;
+      box-shadow: none;
+    }
+    & > #records .episode-card.is-active .episode-page-link {
+      background: #1b3241;
+      border-color: var(--hw-ice);
+    }
+    & > :is(#top, #records, .world-annex, .finale-section, footer) :is(a, button):focus-visible,
+    & > #story > :is(.story-layout, .world-story-navigation, .world-column) :is(a, button):focus-visible {
+      outline: 3px solid var(--hw-focus);
+      outline-offset: -3px;
+    }
+    & > :is(#top, .finale-section) .primary-action:focus-visible {
+      outline-color: #0b131c;
+      outline-offset: -5px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      & > #top .world-stage-actions .text-action:hover,
+      & > #records .episode-card .episode-page-link:hover {
+        color: white;
+        background: #294454;
+        border-color: var(--hw-ice);
+      }
+      & > #story .world-story-paths a:hover,
+      & .world-assembly-heading h2 > a:hover {
+        color: white;
+        text-decoration: underline;
+        text-underline-offset: 0.23em;
+      }
+    }
+  }
+
+  /* Keyboard controls only. The opening's burn, dive and replay choreography
+     own the logo, timing and visibility of the controls. */
+  main.cine-stage[data-opening-entry] :is(.cine-toolbar, .cine-replay-slot) :is(a, button):focus-visible {
+    outline: 3px solid white;
+    outline-offset: 3px;
+  }
+}

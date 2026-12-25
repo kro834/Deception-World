@@ -43,7 +43,7 @@ test("both archive detail and comparison cards use the replacement for all three
     readSource("../public/saga-form-archive-embedded.html"),
   ]) {
     assert.ok(html.includes("/rexonance-archive-update.css?v=20261221-portraits"));
-    assert.ok(html.includes("/rexonance-archive-update.js?v=20261221-portraits"));
+    assert.ok(html.includes("/rexonance-archive-update.js?v=20261225-swap"));
   }
 
   const forms = archiveForms();

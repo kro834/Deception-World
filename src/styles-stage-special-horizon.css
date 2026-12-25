@@ -1,0 +1,253 @@
+/* Gallery materials for the reading and control surfaces of the special sites. */
+html[data-family] body :where(
+  #top.rxs-page,
+  #top.tb-page,
+  .saga-cinema,
+  #lab-main.transformation-lab,
+  .exd-page
+) {
+  --hs-graphite: #0b0d11;
+  --hs-deck: #161b23;
+  --hs-control: #222a35;
+  --hs-hover: #2c3a47;
+  --hs-white: #f5f9fc;
+  --hs-copy: #d5dfe8;
+  --hs-muted: #bac8d5;
+  --hs-ice: #d9f1ff;
+  --hs-dark-ink: #101820;
+  --hs-edge: #4e6273;
+  --hs-line: rgb(197 221 241 / 23%);
+}
+
+@media (forced-colors: none) {
+  /* Opaque navigation surfaces keep chapter names readable as the artwork scrolls. */
+  html[data-family="special"] body
+    #top.rxs-page:is(.rxs-rexonance-page, .exs-page, .ffs-page, .ics-page, .mus-page, .fst-page)
+    > .rxs-local-nav:not(#horizon),
+  html[data-family="special"] body #top.tb-page .tb-nav-bar,
+  html[data-family="special"] body .saga-cinema #site-shell > .site-header,
+  html[data-family="utility"] body #lab-main.transformation-lab .lab-topbar,
+  html[data-family="utility"] body .exd-page > .exd-topbar {
+    background: var(--hs-graphite);
+    border-bottom: 1px solid var(--hs-line);
+    box-shadow: 0 1px 0 rgb(0 0 0 / 52%);
+    color: var(--hs-white);
+  }
+
+  html[data-family="special"] body
+    #top.rxs-page:is(.rxs-rexonance-page, .exs-page, .ffs-page, .ics-page, .mus-page, .fst-page)
+    > .rxs-local-nav:not(#horizon) nav a,
+  html[data-family="special"] body #top.tb-page .tb-chapters a,
+  html[data-family="special"] body .saga-cinema .site-header .desktop-nav a,
+  html[data-family="utility"] body .exd-page .exd-nav-link {
+    color: var(--hs-copy);
+    text-shadow: none;
+
+    &:hover {
+      color: var(--hs-white);
+      background-color: var(--hs-hover);
+    }
+
+    &[aria-current="location"] {
+      color: var(--hs-white);
+      border-color: var(--hs-edge);
+      background: var(--hs-control);
+      box-shadow: inset 0 -2px var(--cs-key, var(--hs-ice));
+    }
+  }
+
+  /* The selection gets a defined edge, including when colour alone is hard to distinguish. */
+  html[data-family="special"] body
+    #top.rxs-page:is(.rxs-rexonance-page, .exs-page, .ffs-page, .ics-page, .mus-page, .fst-page)
+    .rxs-stage-tabs:not(#suitup *) > button[role="tab"],
+  html[data-family="special"] body #top.tb-page
+    :is(.tb-form-pick, .tb-forms) :is(button[aria-pressed], button[role="tab"]),
+  html[data-family="utility"] body #lab-main.transformation-lab
+    :is(.lab-selectors, .lab-mobile-switch, .lab-zoom) button[aria-pressed] {
+    border-color: var(--hs-edge);
+
+    &:is([aria-selected="true"], [aria-pressed="true"]) {
+      border-color: var(--hs-ice);
+      outline: 1px solid var(--hs-ice);
+      outline-offset: -2px;
+    }
+  }
+
+  /* Contrast belongs to the text column. The illustrated fields keep their own light. */
+  html[data-family="special"] body #top.rxs-page:is(.rxs-rexonance-page, .exs-page, .ffs-page, .fst-page) {
+    --dx-text: var(--hs-white);
+    --dx-text-2: var(--hs-copy);
+    --dx-text-3: var(--hs-muted);
+
+    & :is(.rxs-section-heading, .fst-subheading) > :is(h2, h3) {
+      text-wrap: pretty;
+    }
+
+    & :is(.rxs-p14-copy, .fst-story-copy, .fst-cast-copy, .fst-form-copy, .ffs-copy) > p {
+      max-inline-size: 64ch;
+      text-wrap: pretty;
+    }
+
+    & :is(.rxs-p14-copy, .fst-form-copy, .ffs-copy) > p {
+      color: var(--hs-copy);
+    }
+
+    & :is(.rxs-comparison, .ffs-console, .exs-p14-comparison) {
+      border-color: var(--hs-line);
+    }
+  }
+
+  /* Illusionculum and Meta Unitas share a reading grid and each retains its section tones. */
+  #top.rxs-page:is(.ics-page, .mus-page):not(#i#m#s#x#horizon) {
+    --im-ink: var(--hs-graphite);
+    --im-text: var(--hs-white);
+    --im-muted: var(--hs-muted);
+    --im-hair: var(--hs-line);
+
+    & :is(.ics-heading, .mus-head) > h2 {
+      text-wrap: pretty;
+    }
+
+    &.mus-page {
+      --im-second: #eef3f6;
+    }
+  }
+
+  html[data-family="special"] body #top.tb-page.tb-page {
+    --tbt-text-1: var(--hs-white);
+    --tbt-text-2: var(--hs-copy);
+    --tb-reading-ink: #162230;
+
+    & :is(.tb-lead, .tb-forms__panel p, .tb-overview-intro p, .teloboros-archive__body p) {
+      max-inline-size: 64ch;
+      text-wrap: pretty;
+    }
+
+    & .tb-chapters a[aria-current="location"] {
+      border-radius: 6px;
+    }
+  }
+
+  /* The programme's posters and the lab's playback canvas keep their measured frames. */
+  html[data-family="special"] body .saga-cinema.saga-cinema:not(#g2#g2#g2#g2#g2#horizon) {
+    --pk-ink: var(--hs-graphite);
+    --pk-text: var(--hs-white);
+    --pk-muted: var(--hs-muted);
+    --pk-hair: var(--hs-line);
+    --saga-muted: var(--hs-muted);
+    --saga-line: var(--hs-line);
+
+    & .film-programme {
+      --programme-rule: var(--hs-line);
+
+      & .film-card:is(:hover, :focus-visible) .film-poster {
+        outline: 1px solid var(--hs-ice);
+        outline-offset: 3px;
+      }
+    }
+
+    & #films .film-programme .film-name h4 {
+      white-space: normal;
+      text-wrap: pretty;
+      overflow-wrap: anywhere;
+    }
+
+    & :is(.intro-paragraphs, .visual-copy) p {
+      color: var(--hs-copy);
+      text-wrap: pretty;
+    }
+  }
+
+  html[data-family="utility"] body #lab-main.transformation-lab:not(#p5t#p5t#p5t#p5t#horizon) {
+    background: var(--hs-graphite);
+    color: var(--hs-white);
+
+    & .lab-title p,
+    & .tl-part-record p {
+      color: var(--hs-copy);
+    }
+
+    & .lab-controls {
+      background: var(--hs-deck);
+      box-shadow: inset 0 1px var(--hs-line), inset 0 -1px var(--hs-line);
+    }
+
+    & .lab-setup > summary {
+      min-block-size: 44px;
+      color: var(--hs-white);
+    }
+  }
+
+  /* Driver evidence remains a cool, light reading surface. Preview colours follow the state. */
+  html[data-family="utility"] body .exd-page {
+    --exd-sheet: #eef3f6;
+    --exd-ink-primary: var(--hs-white);
+    --exd-ink-body: var(--hs-copy);
+    --exd-ink-muted: var(--hs-muted);
+    --exd-hairline: var(--hs-line);
+    --exd-hairline-strong: var(--hs-edge);
+    --exd-focus: var(--hs-ice);
+
+    & .exd-section-lead {
+      max-inline-size: 64ch;
+      text-wrap: pretty;
+    }
+
+    & .exd-stage-toolbar .exd-pill {
+      border-color: var(--hs-edge);
+
+      &[aria-selected="true"] {
+        border-color: var(--hs-ice);
+        box-shadow: inset 0 -2px var(--hs-ice);
+      }
+    }
+  }
+}
+
+/* Keyboard indicators remain distinguishable on both graphite and paper. */
+html[data-family="special"] body :is(#top.rxs-page, #top.tb-page, .saga-cinema)
+  :is(nav, .rxs-stage-tabs, .tb-forms, .film-programme)
+  :is(a, button):focus-visible:not([data-pointer-focus="true"]),
+html[data-family="utility"] body #lab-main.transformation-lab
+  :is(.lab-selectors, .lab-setup, .lab-controls) :is(button, summary):focus-visible,
+html[data-family="utility"] body .exd-page
+  :is(nav, main) :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--hs-ice);
+  outline-offset: 3px;
+}
+
+html[data-family="special"] body #top.tb-page .tb-reading-band :is(a, summary):focus-visible,
+html[data-family="utility"] body .exd-page .exd-paper :is(a, button, summary):focus-visible {
+  outline-color: var(--hs-dark-ink);
+}
+
+@media (forced-colors: active) {
+  html[data-family] body :where(#top.rxs-page, #top.tb-page, .saga-cinema, #lab-main.transformation-lab, .exd-page) {
+    --hs-ice: Highlight;
+    --hs-dark-ink: Highlight;
+  }
+}
+
+@media screen and (forced-colors: none) {
+  html[data-family="special"] body #top.rxs-page.rxs-rexonance-page[data-command-special]:not(#rx#rx#rx) > .rxs-hero {
+    & .rxs-hero-lede {
+      color: var(--hs-white);
+      text-shadow: 0 1px 5px #03080f;
+    }
+    & .rxe-hero-primary {
+      background: linear-gradient(112deg, #fff, #cef1ff);
+      color: var(--hs-dark-ink);
+      border-color: var(--hs-white);
+      box-shadow: 0 6px 28px -12px #73cdff99;
+    }
+    & .rxe-hero-secondary {
+      background: var(--hs-control);
+      border-color: #718490;
+      color: var(--hs-white);
+    }
+    & .rxe-hero-rail a:is(:hover, :focus-visible) {
+      outline: 2px solid var(--hs-ice);
+      outline-offset: 3px;
+    }
+  }
+}
