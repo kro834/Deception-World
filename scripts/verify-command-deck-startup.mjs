@@ -239,6 +239,8 @@ async function checkDelayedMenu(action) {
     };
     assert.equal(await opener.getAttribute("aria-label"), "メニューを開く");
     const inputs = () => page.evaluate(() => window.menuInputs);
+    const initial = Number(await page.locator(".command-deck-art-controls b").textContent());
+    assert.ok(initial >= 1 && initial <= 12);
     if (cancel || transfer) await opener.press("Enter");
     else await opener.tap();
     if (cancel) await page.keyboard.press("Escape");
@@ -249,7 +251,7 @@ async function checkDelayedMenu(action) {
     if (action === "contact") {
       await page.locator(".command-deck-works .artwork-stage__aperture").tap();
       if (engine !== "webkit") await dragPoster(page, false);
-      assert.equal(await page.locator(".command-deck-art-controls b").textContent(), "01");
+      assert.equal(Number(await page.locator(".command-deck-art-controls b").textContent()), initial);
     }
     if (transfer || poster) {
       if (action === "tab") await checkBadge("準備中");
@@ -261,7 +263,7 @@ async function checkDelayedMenu(action) {
         const tab = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
         await page.keyboard.press(action === "tab" ? "Shift+" + tab : "Control+k");
       }
-      const target = page.locator(poster ? '.command-deck-art-strip button:nth-of-type(2)[aria-pressed="true"]'
+      const target = page.locator(poster ? `.command-deck-art-strip button:nth-of-type(${initial % 12 + 1})[aria-pressed="true"]`
         : action === "tab" ? ".command-deck-replay:focus" : "dialog.quick-search[open] input:focus");
       await target.waitFor();
       sheet.resolve();

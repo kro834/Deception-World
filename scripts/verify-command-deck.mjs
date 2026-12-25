@@ -33,6 +33,15 @@ async function waitForArtwork(page, name, index) {
   return image;
 }
 
+async function currentWorldPrint(page) {
+  const number = page.locator('.command-deck[data-scene="world"] .command-deck-art-controls b');
+  await page.locator('.command-deck[data-scene="world"] .command-deck-art-strip button[aria-pressed="true"]').waitFor();
+  const n = Number(await number.textContent());
+  assert.ok(Number.isInteger(n) && n >= 1 && n <= 12);
+  await waitForArtwork(page, "world", n - 1);
+  return n;
+}
+
 async function checkWorkLinks(page, name) {
   const [path, chapters] = works[name];
   const selected = page.getByRole("tab", { selected: true });
@@ -98,17 +107,21 @@ async function checkFirstScreen(page, label) {
         receivesPointer: target.contains(hit),
       }];
     };
-    // Keep the initial three previews and all original controls on screen.
+    // Check the three initially visible previews, including the chosen one.
     // Check each additional group at the same document position, moving
     // only the thumbnail rail. A Playwright tap would scroll the whole page.
     const strip = work.querySelector(".command-deck-art-strip");
     const thumbnails = [...strip.querySelectorAll("button")];
-    const later = thumbnails.slice(3);
-    const missedTargets = targets.filter((target) => !later.includes(target)).flatMap(miss);
     const originalOffset = strip.scrollLeft;
-    for (let start = 0; start < later.length; start += 3) {
-      strip.scrollLeft = (1 + start / 3) * strip.clientWidth;
-      missedTargets.push(...later.slice(start, start + 3).flatMap(miss));
+    const startIndex = Math.round(originalOffset / (strip.clientWidth / 3));
+    const visible = thumbnails.slice(startIndex, startIndex + 3);
+    const missedTargets = targets.filter((target) => !thumbnails.includes(target)).flatMap(miss);
+    missedTargets.push(...visible.flatMap(miss));
+    if (visible.length !== 3 || !visible.some((button) => button.getAttribute("aria-pressed") === "true"))
+      missedTargets.push({ name: "selected poster must be among the three visible previews" });
+    for (let start = 0; start < thumbnails.length; start += 3) {
+      strip.scrollLeft = (start / 3) * strip.clientWidth;
+      missedTargets.push(...thumbnails.slice(start, start + 3).flatMap(miss));
     }
     strip.scrollLeft = originalOffset;
     return {
@@ -159,6 +172,10 @@ async function checkWork(page, name, cycleArt) {
   const choices = panel.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
   const total = name === "world" ? 12 : 3;
   assert.equal(await choices.count(), total);
+  if (name === "world") {
+    await currentWorldPrint(page);
+    await choices.first().click();
+  }
   await waitForArtwork(page, name, 0);
   if (!cycleArt) return;
   console.log("Cycling posters", name, await page.locator(".command-deck-engine").getAttribute("data-renderer"));
@@ -254,7 +271,16 @@ function holdUntilReleased(page, pattern, { fail = false } = {}) {
   return { armed, release, handled };
 }
 
+// The recovery and transfer cases need a known start so images 2/3 are cold.
+async function startWithFirstPrint(page) {
+  await page.addInitScript(() => {
+    const random = Math.random;
+    Math.random = () => document.currentScript?.textContent.includes("window.__dwPoster") ? 0 : random();
+  });
+}
+
 async function checkArtworkRecovery(page) {
+  await startWithFirstPrint(page);
   await page.goto(new URL("/?view=works", base).href);
   const choices = page.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
   const recovery = page.locator(".command-deck-poster-recovery");
@@ -439,7 +465,13 @@ for (const engine of engines) {
           await page.getByRole("link", { name: "オープニング", exact: true }).count(),
           1,
         );
-        await waitForArtwork(page, "world", 0);
+        const first = await currentWorldPrint(page);
+        if (width === 390) {
+          await page.reload();
+          await page.getByRole("tabpanel").waitFor();
+          await page.evaluate(() => document.fonts.ready);
+          assert.notEqual(await currentWorldPrint(page), first, "reload draws a different World print");
+        }
         const geometry = { world: await checkFirstScreen(page, `${profile} World`) };
         if (engine === "chromium" && width === 1440 && height === 900) {
           // A full-screen laptop may reserve space above the toolbar.
@@ -515,6 +547,7 @@ for (const engine of engines) {
         deviceScaleFactor: 3,
       });
       try {
+        await startWithFirstPrint(page);
         const prints = [];
         page.on("request", (request) => {
           const path = new URL(request.url()).pathname;
@@ -603,11 +636,23 @@ for (const engine of engines) {
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await openCommandDeck(page, base);
+      await currentWorldPrint(page);
+      await page.goto(new URL("/?view=works", base).href);
+      const beforeReload = await currentWorldPrint(page);
+      await page.reload();
+      const reloaded = await currentWorldPrint(page);
+      assert.notEqual(reloaded, beforeReload, "the works link also refreshes the World print");
+      await page.getByRole("tab", { name: /Dream/ }).click();
+      await waitForArtwork(page, "dream", 0);
+      await page.locator("#command-deck-tab-world").click();
+      const reopened = await currentWorldPrint(page);
+      assert.notEqual(reopened, reloaded, "reopening World selects another print");
       await page.getByRole("link", { name: "オープニング", exact: true }).click();
       await page.locator(".cine-stage.is-complete").waitFor();
       assert.equal(await page.locator(".command-deck").count(), 0);
       await page.goBack();
       await page.locator(".command-deck").waitFor();
+      assert.equal(await currentWorldPrint(page), reopened, "Back restores the same World print");
       assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflowY), "auto");
       await page.locator(".command-deck-enter").click();
       await page.waitForURL("**/world");

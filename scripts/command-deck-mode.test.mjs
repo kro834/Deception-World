@@ -47,6 +47,8 @@ test("dashboard head is always served on /; replay head retains its exact cinema
       if (name === "@tanstack/react-router") return { createFileRoute: () => (config) => config };
       if (name === "@/components/command-deck/command-deck-loader")
         return { loadDashboard: async () => { dashboardRequests++; } };
+      if (name === "@/components/command-deck/command-deck-ssr")
+        return { serverDashboard: { posterScript: "select-world-print" } };
       if (name === "@/lib/command-deck-mode") return mode;
       if (name === "@/lib/command-deck-poster") return poster;
       if (name === "@/lib/opening-logo")
@@ -81,10 +83,10 @@ test("dashboard head is always served on /; replay head retains its exact cinema
     expectedDashboardLinks,
   );
   const preload = head({}).links.filter((link) => link.rel === "preload");
-  assert.equal(preload.length, 1, "only the lead print is preloaded for the dashboard");
-  assert.equal(preload[0].imageSrcSet, poster.COMMAND_DECK_LEAD_POSTER.srcSet);
-  assert.equal(preload[0].imageSizes, poster.commandDeckArtworkSizes(1024, 1536));
-  assert.equal(preload[0].href, undefined, "legacy browsers must not also fetch a different candidate");
+  assert.equal(preload.length, 0, "the cacheable HTML must not preload the wrong print");
+  assert.deepEqual(Array.from(head({}).scripts, (item) => item.children),
+    [mode.RETURNING_WORLD_ENTRY_SCRIPT, "select-world-print"]);
+  assert.equal(head({ opening: 1 }).scripts, undefined);
   exports.Route.beforeLoad({ search: {} });
   assert.equal(dashboardRequests, 0, "the server renders the selected view directly");
   environment.document = {};
@@ -165,4 +167,44 @@ test("dashboard route warmup joins the lazy view and a failed attempt can be ret
   assert.equal(await retry, view);
   assert.equal(await exports.loadDashboard(), view);
   assert.equal(attempts.length, 2);
+});
+
+test("World draws every poster, excluding only the previous print, even at the two ends", () => {
+  const ids = Array.from({ length: 12 }, (_, i) => i);
+  for (const previous of [-1, ...ids, 12, 1.5, "2", null]) {
+    const expected = ids.filter((id) => id !== previous);
+    const draws = expected.map((_, i) => poster.drawWorldPoster(12, previous, () => i / expected.length));
+    assert.deepEqual(draws, expected);
+  }
+  assert.equal(poster.drawWorldPoster(1, 0), 0);
+});
+
+test("a shared document preloads and paints just the drawn print before hydration", () => {
+  const lead = poster.COMMAND_DECK_LEAD_POSTER;
+  const prints = [
+    { ...lead, src: lead.fallbackSrc, alt: "World", sizes: poster.commandDeckArtworkSizes(lead.width, lead.height) },
+    { src: "/other.webp", srcSet: "/other.webp 720w", width: 720, height: 480, sizes: "40vw", alt: "another" },
+  ];
+  const code = poster.buildWorldPosterScript(prints);
+  for (const [previous, type, expected] of [[null,"navigate",0],[0,"reload",1],[1,"reload",0],[1,"back_forward",1]]) {
+    const links = [], image = { hasAttribute: () => false };
+    const scope = {
+      Math: { random: () => 0, floor: Math.floor }, window: {},
+      sessionStorage: { getItem: () => JSON.stringify({ scene: 0, artwork: previous }) },
+      performance: { getEntriesByType: () => [{ type }] },
+      document: { readyState: "loading", createElement: () => ({}), head: { appendChild: (node) => links.push(node) },
+        addEventListener() {}, querySelector: () => image },
+      MutationObserver: class { observe() {} disconnect() {} },
+    };
+    runInNewContext(code, scope);
+    runInNewContext(code, scope);
+    assert.equal(links.length, 1);
+    assert.equal(scope.window.__dwPoster, expected);
+    assert.equal(links[0].href, undefined);
+    assert.equal(links[0].imageSrcset, prints[expected].srcSet);
+    assert.equal(links[0].imageSizes, prints[expected].sizes);
+    assert.equal(image.src, prints[expected].src);
+    assert.equal(image.srcset, links[0].imageSrcset);
+    assert.equal(image.sizes, links[0].imageSizes);
+  }
 });

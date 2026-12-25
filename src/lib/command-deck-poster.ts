@@ -56,7 +56,7 @@ export function shareCommandDeckDocumentLead(document: Document) {
 
   const share = () => {
     const lead = document.querySelector<HTMLImageElement>(
-      '[data-artwork-id="world-0"] .artwork-stage__image--current:not([aria-hidden]) img',
+      'img[data-world-entry]',
     );
     if (!lead?.complete || !lead.naturalWidth || !lead.currentSrc) return;
     const cover = document.querySelector<HTMLImageElement>("#command-deck-tab-world .command-deck-work-cover");
@@ -155,4 +155,64 @@ export function commandDeckArtworkSizes(width: number, height: number, worldPrin
     `(max-width: 659px) ${phone("92vw", 382, `min(${withReserve(162)}, calc(${px(595)} - ${svh(14)}))`)}`,
     `min(46vw, clamp(${px(240)}, ${svh(56)}, ${px(570)}))`,
   ].join(", ");
+}
+
+// Also embedded in the cacheable document. Keep this function self-contained.
+export function drawWorldPoster(count: number, previous = -1, random = Math.random) {
+  const skip = count > 1 && Number.isInteger(previous) && previous >= 0 && previous < count;
+  const index = Math.floor(random() * (skip ? count - 1 : count));
+  return skip && index >= previous ? index + 1 : index;
+}
+
+type WorldPrint = { alt: string; width: number; height: number; src: string; srcSet?: string; sizes: string };
+
+// Run once in the document head, before the dashboard chunk is available.
+// The CDN can serve the same public HTML to everyone. Neither a cookie nor
+// a second request for the default print is needed for a fresh draw.
+export function buildWorldPosterScript(prints: WorldPrint[]) {
+  const sizes = [...new Set(prints.map((print) => print.sizes))];
+  const candidates = prints.map((print) => ({ ...print, sizes: sizes.indexOf(print.sizes) }));
+  const data = JSON.stringify({ candidates, sizes }).replaceAll("<", "\\u003c");
+  return `(function (data, draw) {
+    if (document.readyState !== "loading" || window.__dwPoster !== undefined) return;
+    var last;
+    try { last = JSON.parse(sessionStorage.getItem("dw-command-deck-selection-v1")); } catch {}
+    var navigation = performance.getEntriesByType("navigation")[0];
+    var back = navigation && navigation.type === "back_forward";
+    if (last && (last.scene === 1 || last.scene === 2) &&
+        (back || new URL(location.href).searchParams.get("view") === "works")) {
+      window.__dwPoster = -1;
+      return;
+    }
+    var previous = last && last.scene === 0 ? last.artwork : -1;
+    var count = data.candidates.length;
+    var index = back && Number.isInteger(previous) && previous >= 0 && previous < count
+      ? previous : draw(count, previous);
+    window.__dwPoster = index;
+    var print = data.candidates[index];
+    var sizes = data.sizes[print.sizes];
+    var preload = document.createElement("link");
+    preload.rel = "preload";
+    preload.as = "image";
+    preload.fetchPriority = "low";
+    preload.imageSizes = sizes;
+    preload.imageSrcset = print.srcSet || print.src;
+    document.head.appendChild(preload);
+    function paint() {
+      var image = document.querySelector("img[data-world-entry]");
+      if (!image) return;
+      observer.disconnect();
+      if (image.hasAttribute("src")) return;
+      image.width = print.width;
+      image.height = print.height;
+      image.alt = print.alt;
+      image.sizes = sizes;
+      image.srcset = print.srcSet || print.src;
+      image.src = print.src;
+    }
+    var observer = new MutationObserver(paint);
+    observer.observe(document, { childList: true, subtree: true });
+    document.addEventListener("DOMContentLoaded", function () { observer.disconnect(); }, { once: true });
+    paint();
+  })(${data}, ${drawWorldPoster.toString()});`;
 }

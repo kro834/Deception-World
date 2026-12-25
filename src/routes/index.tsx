@@ -5,7 +5,6 @@ import { HomeSideMenu } from "@/components/command-deck/home-side-menu";
 import { serverDashboard } from "@/components/command-deck/command-deck-ssr";
 import { DeferredDisplayFonts } from "@/components/site-display-fonts";
 import { importWithRetry } from "@/lib/chunk-retry.js";
-import { COMMAND_DECK_LEAD_POSTER, commandDeckArtworkSizes } from "@/lib/command-deck-poster";
 
 import {
   endDocumentEntryOpening,
@@ -74,7 +73,10 @@ export const Route = createFileRoute("/")({
           ],
         }
       : {
-          scripts: [{ children: RETURNING_WORLD_ENTRY_SCRIPT }],
+          scripts: [
+            { children: RETURNING_WORLD_ENTRY_SCRIPT },
+            ...(serverDashboard ? [{ children: serverDashboard.posterScript }] : []),
+          ],
           meta: [
             { title: "Deception World｜仮面ライダーサーガ" },
             {
@@ -84,25 +86,6 @@ export const Route = createFileRoute("/")({
             },
           ],
           links: [
-            // The document lead uses these exact candidates before hydration.
-            // Let a cold document fetch it while the dashboard code downloads.
-            // In-app returns and explicit works URLs can restore a saved poster.
-            ...(typeof document === "undefined" && match.search.view !== "works"
-              ? [
-                  {
-                    rel: "preload",
-                    as: "image",
-                    type: "image/webp",
-                    imageSrcSet: COMMAND_DECK_LEAD_POSTER.srcSet,
-                    imageSizes: commandDeckArtworkSizes(
-                      COMMAND_DECK_LEAD_POSTER.width,
-                      COMMAND_DECK_LEAD_POSTER.height,
-                    ),
-                    // Below the stylesheets: the first paint waits for them.
-                    fetchPriority: "low" as const,
-                  },
-                ]
-              : []),
             { rel: "stylesheet", href: nameWordsCssUrl },
             { rel: "stylesheet", href: fontSubsetsDisplayCssUrl },
             { rel: "stylesheet", href: artworkStageCssUrl },
@@ -136,7 +119,7 @@ function Home() {
         <TitleSequence />
       ) : (
         <Dashboard
-          documentLead={search.view !== "works"}
+          documentLead
           onReplay={() => {
             try {
               window.sessionStorage.setItem("dw-opening-replay", "1");

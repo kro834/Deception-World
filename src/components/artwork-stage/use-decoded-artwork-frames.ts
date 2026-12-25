@@ -16,9 +16,9 @@ type PosterRequest = {
 };
 
 /** Keep the actual decoded element mounted when it moves into view. */
-export function useDecodedArtworkFrames(followExitAnimation = false) {
+export function useDecodedArtworkFrames(followExitAnimation = false, initialIndex = 0) {
   const [frames, setFrames] = useState<PosterFrames>({
-    current: { index: 0, key: 0 },
+    current: { index: initialIndex, key: 0 },
     previous: null,
     pending: null,
   });

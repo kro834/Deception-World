@@ -49,6 +49,6 @@ test("storage being blocked must not break either page", () => {
 test("returning check is attached to the dashboard head; successful World mount saves the marker", () => {
   const home = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
   const world = readFileSync(new URL("../src/components/world/world-home.tsx", import.meta.url), "utf8");
-  assert.match(home, /scripts:\s*\[\{\s*children:\s*RETURNING_WORLD_ENTRY_SCRIPT\s*\}\]/u);
+  assert.match(home, /scripts:\s*\[\s*\{\s*children:\s*RETURNING_WORLD_ENTRY_SCRIPT\s*\},/u);
   assert.match(world, /useEffect\(\(\) => rememberWorldEntry\(\), \[\]\)/u);
 });

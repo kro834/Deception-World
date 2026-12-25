@@ -208,6 +208,14 @@ async function check(browser, profile, probe) {
     serviceWorkers: "block",
   });
   try {
+    // Keep the exact same 2:3 calibration print for cold, warm and rotated
+    // measurements without touching the HTTP cache or the served document.
+    await context.addInitScript(() => {
+      if (location.protocol !== "http:") return;
+      sessionStorage.removeItem("dw-command-deck-selection-v1");
+      const random = Math.random;
+      Math.random = () => document.currentScript?.textContent.includes("window.__dwPoster") ? 0 : random();
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     const requests = [];

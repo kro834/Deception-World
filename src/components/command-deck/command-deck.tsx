@@ -29,10 +29,12 @@ import { readDeckSelection, saveDeckSelection } from "@/lib/command-deck-selecti
 import { watchRemovedImages } from "@/lib/release-pending-images.js";
 import {
   COMMAND_DECK_LEAD_POSTER,
+  drawWorldPoster,
   commandDeckArtworkSizes,
   observeCommandDeckLead,
   retainCommandDeckLead,
 } from "@/lib/command-deck-poster";
+import { WORLD_POSTERS, worldPosterImage } from "./world-posters";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
 import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
@@ -79,80 +81,7 @@ const SCENES = [
       { label: "ライダー", href: "/world#riders", icon: Shield },
       { label: "六詠", href: "/world#manager-archive", icon: UsersRound },
     ],
-    artwork: [
-      {
-        src: COMMAND_DECK_LEAD_POSTER.src,
-        alt: "仮面ライダーサーガ Deception World のキービジュアル",
-        width: COMMAND_DECK_LEAD_POSTER.width,
-        height: COMMAND_DECK_LEAD_POSTER.height,
-      },
-      {
-        src: "/poster-card-16.jpeg",
-        alt: "二人のライダーが並ぶ Deception World のキービジュアル",
-        width: 1672,
-        height: 941,
-      },
-      {
-        src: "/poster-card-17.jpeg",
-        alt: "夜空の下で佇む青と金の仮面ライダーサーガ",
-        width: 960,
-        height: 1280,
-      },
-      {
-        src: "/work-posters/world-4.webp",
-        alt: "金環を背に、光の剣を頭上に掲げる青と緑のライダー",
-        width: 1024,
-        height: 1536,
-      },
-      {
-        src: "/work-posters/world-5.webp",
-        alt: "浅瀬で拳を交える白と金のライダーと赤い棘の巨人",
-        width: 1774,
-        height: 887,
-      },
-      {
-        src: "/work-posters/world-6.webp",
-        alt: "教室で二人のライダーが交差させる虹色と赤金の剣",
-        width: 1536,
-        height: 1024,
-      },
-      {
-        src: "/work-posters/world-7.webp",
-        alt: "通路で背中合わせに戦う二人と壁に打ちつけられる紅のライダー",
-        width: 1672,
-        height: 941,
-      },
-      {
-        src: "/work-posters/world-8.webp",
-        alt: "赤いリボンの青年と桃色に輝く装甲が額を突き合わせる瞬間",
-        width: 1672,
-        height: 941,
-      },
-      {
-        src: "/work-posters/world-9.webp",
-        alt: "星雲の下、二人を背に双剣を構える銀と青のライダー",
-        width: 1672,
-        height: 941,
-      },
-      {
-        src: "/work-posters/world-10.webp",
-        alt: "光の差す廃屋で手を取り合う金の装甲の騎士とレクソナンス",
-        width: 1536,
-        height: 1024,
-      },
-      {
-        src: "/work-posters/world-11.webp",
-        alt: "十字に分かれた画面に並ぶ角のある人物と白い仮面、二人の青年",
-        width: 1254,
-        height: 1254,
-      },
-      {
-        src: "/work-posters/world-12.webp",
-        alt: "廃屋で白い異形に喉をつかまれながら剣を向けるレクソナンス",
-        width: 1122,
-        height: 1402,
-      },
-    ] satisfies Artwork[],
+    artwork: WORLD_POSTERS,
   },
   {
     id: "dream",
@@ -383,21 +312,8 @@ const loadDeckHtmlCanvas = retriedEngine(() => import("@/lib/command-deck-html-c
 const loadDeckAssembly = retriedEngine(() => import("@/lib/command-deck-assembly"));
 
 function imageProps(art: Artwork, worldPrint: boolean) {
-  const sizes = commandDeckArtworkSizes(art.width, art.height, worldPrint);
-  if (art.src.startsWith("/work-posters/world-")) {
-    const stem = art.src.slice(0, -".webp".length);
-    const prints = [`${stem}-640.webp 640w`];
-    if (art.width > 1500) prints.push(`${stem}-960.webp 960w`);
-    prints.push(`${art.src} ${art.width}w`);
-    return { src: art.src, srcSet: prints.join(", "), sizes };
-  }
-  if (art.src === COMMAND_DECK_LEAD_POSTER.src) {
-    return {
-      src: COMMAND_DECK_LEAD_POSTER.fallbackSrc,
-      srcSet: COMMAND_DECK_LEAD_POSTER.srcSet,
-      sizes,
-    };
-  }
+  if (worldPrint) return worldPosterImage(art);
+  const sizes = commandDeckArtworkSizes(art.width, art.height, false);
   return art.kind === "final"
     ? {
         src: art.src,
@@ -440,6 +356,13 @@ function CommittedImage({
       // Initial document images already have their sources. The lead can
       // retain its selected source before hydration; leave the DOM intact.
       if (documentLead && node.hasAttribute("src")) return;
+      if (documentLead && imageRef) {
+        // A restored non-World tab has no preloaded image. Its original
+        // server attributes describe the no-script fallback.
+        node.alt = props.alt ?? "";
+        node.width = Number(props.width);
+        node.height = Number(props.height);
+      }
       const set = (name: string, value: string | undefined) => {
         if (value === undefined) node.removeAttribute(name);
         else if (node.getAttribute(name) !== value) node.setAttribute(name, value);
@@ -464,18 +387,23 @@ function CommittedImage({
       set("srcset", srcSet);
       set("src", src);
     },
-    [src, srcSet, sizes, imageRef, deferCoverPin, documentLead],
+    [src, srcSet, sizes, imageRef, deferCoverPin, documentLead, props.alt, props.width, props.height],
   );
-  // A server-rendered lead is already in the document. Let the browser paint
-  // the preloaded print even while JS is in flight. Client-only renders still
-  // attach sources in the ref, so abandoned React trees never own a request.
-  // It asks at the priority of the document's preload: React would otherwise
-  // hoist a second one above the stylesheets.
+  // Only small previews have static sources. The head script sets the main
+  // image before hydration and the ref can still start it if that script failed.
   const initial =
-    documentLead && typeof document === "undefined"
+    documentLead && !imageRef && typeof document === "undefined"
       ? { sizes, srcSet, src, fetchPriority: "low" as const }
       : {};
-  return <img {...props} {...initial} suppressHydrationWarning={documentLead} ref={attach} />;
+  return (
+    <img
+      {...props}
+      {...initial}
+      data-world-entry={documentLead && imageRef ? "" : undefined}
+      suppressHydrationWarning={documentLead}
+      ref={attach}
+    />
+  );
 }
 
 type DeckIntent = { to: string; priority: "low" | "auto" | "high" };
@@ -806,24 +734,27 @@ function RiderWall({ children }: { children: ReactNode }) {
   );
 }
 
-let initialRootDocumentConsumed = false;
-function consumeInitialRootDocumentEntry(): boolean {
-  if (initialRootDocumentConsumed) return false;
-  initialRootDocumentConsumed = true;
-  try {
-    const entry = window.performance?.getEntriesByType?.("navigation")?.[0] as
-      | PerformanceNavigationTiming
-      | undefined;
-    if (!entry) return false;
-    const opened = new URL(entry.name);
-    return (
-      opened.pathname === "/" &&
-      !opened.searchParams.has("view") &&
-      (entry.type === "navigate" || entry.type === "reload")
-    );
-  } catch {
-    return false;
+// A document draw is shared with the streamed image. For client-side visits
+// a history key distinguishes a new entrance from Back/Forward.
+const historyPosters = new Map<string, { scene: number; artwork: number }>();
+
+function initialDeckSelection() {
+  const first = { scene: 0, artwork: 0 };
+  if (typeof window === "undefined") return first;
+  const entry = window.history?.state?.__TSR_key;
+  const previous = entry && historyPosters.get(entry);
+  if (previous) return previous;
+  const documentChoice = (window as Window & { __dwPoster?: number }).__dwPoster;
+  if (documentChoice !== undefined && Number.isInteger(documentChoice) &&
+      documentChoice >= 0 && documentChoice < SCENES[0].artwork.length) {
+    return { scene: 0, artwork: documentChoice };
   }
+  let saved = null;
+  try {
+    saved = readDeckSelection(window.sessionStorage, SCENES.map((item) => item.artwork.length));
+  } catch { /* Storage is optional. */ }
+  if (documentChoice === -1 && saved) return saved;
+  return { scene: 0, artwork: drawWorldPoster(SCENES[0].artwork.length, saved?.scene === 0 ? saved.artwork : -1) };
 }
 
 function deckKeyIndex(event: KeyboardEvent, index: number, total: number) {
@@ -851,8 +782,11 @@ export function CommandDeck({
   /** The site menu's trigger, last in the bar (owner 2026-12-17, O3). */
   menuTrigger?: ReactNode;
 }) {
-  const [sceneIndex, setSceneIndex] = useState(0);
+  const [initial] = useState(initialDeckSelection);
+  const [activeSceneIndex, setSceneIndex] = useState(initial.scene);
+  const initialIndex = deckArtworkIndex(initial.scene, initial.artwork);
   const [interactive, setInteractive] = useState(false);
+  const sceneIndex = documentLead && !interactive ? 0 : activeSceneIndex;
   const swipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLImageElement>(null);
@@ -861,17 +795,18 @@ export function CommandDeck({
   const renderer = useRef<Renderer | null>(null);
   const htmlCanvas = useRef<HtmlCanvas | null>(null);
   const assembly = useRef<Assembly | null>(null);
-  const currentScene = useRef(0);
-  const requestedArtwork = useRef(0);
+  const currentScene = useRef(initial.scene);
+  const requestedArtwork = useRef(initialIndex);
+  const lastWorld = useRef(initial.scene === 0 ? initial.artwork : -1);
   const artworkRequest = useRef(0);
   const activeArtworkRef = useRef<HTMLImageElement>(null);
   const artworkChoicesRef = useRef<HTMLDivElement>(null);
-  const { frames, show, load, settle, cancel, finishPrevious } = useDecodedArtworkFrames(true);
+  const { frames, show, load, settle, cancel, finishPrevious } = useDecodedArtworkFrames(true, initialIndex);
   const [posterFailure, setPosterFailure] = useState<number | null>(null);
   const [brokenArtworkKey, setBrokenArtworkKey] = useState<number | null>(null);
   const [leadSource, setLeadSource] = useState<string | null>(null);
   const [failedCover, setFailedCover] = useState<string | null>(null);
-  const firstArtworkReady = !!leadSource;
+  const firstArtworkReady = !!leadSource || initial.scene !== 0;
   const scene = SCENES[sceneIndex];
   const activeFrame = frames.current;
   const shown = DECK_ARTWORK[activeFrame.index];
@@ -879,15 +814,18 @@ export function CommandDeck({
     shown.sceneIndex === sceneIndex && brokenArtworkKey !== frames.current.key
       ? shown.artIndex
       : null;
-  const artwork = scene.artwork[artIndex ?? 0];
+  const readyForControls = interactive || !documentLead;
+  const presentedIndex = readyForControls ? artIndex : 0;
+  const artwork = scene.artwork[presentedIndex ?? 0];
   const pending = frames.pending ? DECK_ARTWORK[frames.pending.index] : null;
 
   const waitingForLead = activeFrame.key === 0 && artIndex !== null && !firstArtworkReady;
   // The active World tab can share the smallest responsive print until
   // the lead changes. Other works keep the last loaded World file pinned.
+  const sharingLead = activeFrame.index === 0 || (activeFrame.key === 0 && initial.scene === 0);
   const worldCover =
     leadSource ??
-    (activeFrame.index === 0 && brokenArtworkKey !== activeFrame.key
+    (sharingLead && brokenArtworkKey !== activeFrame.key
       ? COMMAND_DECK_LEAD_POSTER.previewSrc
       : null);
   const previewIndex = artIndex ?? pending?.artIndex ?? (posterFailure === null ? 0 : DECK_ARTWORK[posterFailure].artIndex);
@@ -903,6 +841,12 @@ export function CommandDeck({
   }, [sceneIndex, artIndex]);
 
   const rememberSelection = useCallback((selectedScene: number, selectedArtwork: number) => {
+    if (selectedScene === 0) lastWorld.current = selectedArtwork;
+    const entry = window.history?.state?.__TSR_key;
+    if (entry) {
+      historyPosters.set(entry, { scene: selectedScene, artwork: selectedArtwork });
+      if (historyPosters.size > 40) historyPosters.delete(historyPosters.keys().next().value!);
+    }
     try {
       saveDeckSelection(window.sessionStorage, { scene: selectedScene, artwork: selectedArtwork });
     } catch {
@@ -944,29 +888,12 @@ export function CommandDeck({
         ?.querySelector<HTMLElement>("#command-deck-main")
         ?.focus({ preventScroll: true });
     }
-    try {
-      if (consumeInitialRootDocumentEntry()) {
-        saveDeckSelection(window.sessionStorage, { scene: 0, artwork: 0 });
-      } else {
-        const saved = readDeckSelection(
-          window.sessionStorage,
-          SCENES.map((item) => item.artwork.length),
-        );
-        if (saved) {
-          currentScene.current = saved.scene;
-          setSceneIndex(saved.scene);
-          if (saved.scene !== 0 || saved.artwork !== 0) {
-            void requestArtwork(saved.scene, saved.artwork);
-          }
-        }
-      }
-    } catch {
-      /* Storage is optional; keep the first available artwork. */
-    }
+    delete (window as Window & { __dwPoster?: number }).__dwPoster;
+    rememberSelection(initial.scene, initial.artwork);
     return () => {
       artworkRequest.current += 1;
     };
-  }, [requestArtwork]);
+  }, [initial, rememberSelection]);
 
   useEffect(() => {
     const image = activeArtworkRef.current;
@@ -975,14 +902,14 @@ export function CommandDeck({
 
   useEffect(() => {
     const image = activeArtworkRef.current;
-    if (activeFrame.index === 0 && image?.complete && image.naturalWidth > 0) {
+    if (sharingLead && image?.complete && image.naturalWidth > 0) {
       setFailedCover(null);
-      setLeadSource(retainCommandDeckLead(image));
+      setLeadSource(activeFrame.index === 0 ? retainCommandDeckLead(image) : image.currentSrc || image.src);
     } else if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) {
       setBrokenArtworkKey(activeFrame.key);
       setPosterFailure((failed) => failed ?? activeFrame.index);
     }
-  }, [activeFrame]);
+  }, [activeFrame, sharingLead]);
 
   // Unlike switched posters the document lead has no pending frame to
   // time out. Offer the same retry while still accepting a late load.
@@ -1132,10 +1059,11 @@ export function CommandDeck({
     swipe.current = null;
     currentScene.current = index;
     setSceneIndex(index);
-    rememberSelection(index, 0);
-    const retry = frames.current.index === deckArtworkIndex(index, 0) &&
+    const nextArt = index === 0 ? drawWorldPoster(SCENES[0].artwork.length, lastWorld.current) : 0;
+    rememberSelection(index, nextArt);
+    const retry = frames.current.index === deckArtworkIndex(index, nextArt) &&
       brokenArtworkKey === frames.current.key;
-    void requestArtwork(index, 0, retry);
+    void requestArtwork(index, nextArt, retry);
     const next = SCENES[index];
     renderer.current?.setScene(index);
     renderer.current?.pulse();
@@ -1391,13 +1319,20 @@ export function CommandDeck({
               variant="home"
               className="command-deck-artwork-stage"
               mediaMoving={!!frames.previous}
-              artwork={{ ...artwork, id: `${scene.id}-${artIndex ?? 0}` }}
+              artwork={{ ...artwork, id: `${scene.id}-${presentedIndex ?? 0}` }}
               media={
                 <>
+                  {documentLead && !interactive && (
+                    <noscript>
+                      <div className="artwork-stage__image artwork-stage__image--current">
+                        <img {...imageProps(SCENES[0].artwork[0], true)} alt={SCENES[0].artwork[0].alt} />
+                      </div>
+                    </noscript>
+                  )}
                   {[frames.previous, frames.current, frames.pending].map((frame) => {
                     if (!frame) return null;
                     const item = DECK_ARTWORK[frame.index];
-                    const inScene = item.sceneIndex === sceneIndex;
+                    const inScene = item.sceneIndex === sceneIndex || !readyForControls;
                     const staged = frame === frames.pending;
                     const active = frame === frames.current;
                     const broken = brokenArtworkKey === frame.key;
@@ -1415,7 +1350,7 @@ export function CommandDeck({
                             finishPrevious(frame);
                           }
                         } : undefined}
-                        aria-hidden={!active || !inScene || broken || waiting || undefined}
+                        aria-hidden={!readyForControls || !active || !inScene || broken || waiting || undefined}
                         inert={!active || !inScene}
                         style={staged || !inScene || broken || waiting ? { visibility: "hidden" } : undefined}
                       >
@@ -1428,10 +1363,10 @@ export function CommandDeck({
                           alt={active ? item.artwork.alt : ""}
                           decoding="async"
                           onLoad={(event) => {
-                            if (active && frame.index === 0) {
+                            if (active && (sharingLead || (failedCover && item.sceneIndex === 0))) {
                               const image = event.currentTarget;
                               setFailedCover(null);
-                              setLeadSource(retainCommandDeckLead(image));
+                              setLeadSource(frame.index === 0 ? retainCommandDeckLead(image) : image.currentSrc || image.src);
                             }
                             if (staged) void load(frame, event.currentTarget);
                             else if (active && broken) {
@@ -1462,7 +1397,7 @@ export function CommandDeck({
                       </div>
                     );
                   })}
-                  {(waitingForLead || artIndex === null) && (
+                  {readyForControls && (waitingForLead || artIndex === null) && (
                     <div
                       className="command-deck-poster-placeholder"
                       aria-hidden="true"
@@ -1494,7 +1429,7 @@ export function CommandDeck({
                           type="button"
                           key={item.src}
                           aria-label={`${index + 1}枚目、${item.alt}`}
-                          aria-pressed={artIndex === index}
+                          aria-pressed={presentedIndex === index}
                           data-pending={pending?.artIndex === index || undefined}
                           disabled={!interactive}
                           onKeyDown={(event) => movePoster(event, index)}
@@ -1502,6 +1437,7 @@ export function CommandDeck({
                         >
                           <CommittedImage
                             src={`/work-posters/${scene.id}-${index + 1}-112.webp`}
+                            documentLead={documentLead && !interactive}
                             fetchPriority={index >= 3 ? "low" : undefined}
                             alt=""
                             width={item.width}
@@ -1520,7 +1456,7 @@ export function CommandDeck({
                       aria-atomic="true"
                       aria-busy={pending !== null}
                     >
-                      <b>{artIndex == null ? "–" : String(artIndex + 1).padStart(2, "0")}</b>
+                      <b>{presentedIndex == null ? "–" : String(presentedIndex + 1).padStart(2, "0")}</b>
                       <span aria-hidden="true">/</span>
                       <span className="command-deck-sr">枚目、全</span>
                       {String(scene.artwork.length).padStart(2, "0")}

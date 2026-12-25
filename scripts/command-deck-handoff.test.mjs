@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
+import * as worldPosters from "../src/components/command-deck/world-posters.ts";
 import * as poster from "../src/lib/command-deck-poster.ts";
 import * as pendingImages from "../src/lib/release-pending-images.js";
 import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
@@ -58,7 +59,7 @@ function testPosterFrames(index = 0) {
   };
 }
 
-function runtime({ reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage, documentLead = false } = {}) {
+function runtime({ draw = 0, reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage, documentLead = false } = {}) {
   const mounted = [], deadlines = new Map();
   const paint = deferred(), route = deferred(), cleanups = [], starts = [], navigations = [], warmups = [], cancellations = [];
   const saved = [], backgroundImages = [], priorities = [], promoted = [];
@@ -79,7 +80,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
   const link = new TestElement("a[href]");
   const menuTrigger = new TestElement(".command-deck-menu button.side-panel-trigger");
   const values = [], refs = [];
-  const posterFrames = testPosterFrames([0, 12, 15][scene]);
+  const posterFrames = testPosterFrames([draw, 12, 15][scene]);
   let allow = true, failure = false, warmThrows = false, decoded = true, constrained = false, stateIndex, refIndex, effectIndex;
   let matches = [{ status: "success" }];
   let tree;
@@ -94,7 +95,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
     exports, CustomEvent, Element: TestElement,
     Image: class { constructor() { backgroundImages.push(this); } },
     window: {
-      innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }),
+      __dwPoster: draw, innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }),
       setTimeout: (fn, delay) => { deadlines.set(fn, delay); return fn; },
       clearTimeout: (fn) => deadlines.delete(fn),
       location: { href: "http://local.test/", assign: (href) => assigned.push(href) },
@@ -114,7 +115,8 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
         useRef: (current) => (refs[refIndex++] ??= { current }),
         useState(initial) {
           const index = stateIndex++;
-          if (!(index in values)) values[index] = index === 0 ? scene : initial;
+          if (!(index in values)) values[index] = index === 0 && scene ? { scene, artwork: draw }
+            : typeof initial === "function" ? initial() : initial;
           return [
             values[index],
             (value) => { values[index] = typeof value === "function" ? value(values[index]) : value; },
@@ -144,6 +146,7 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
         },
       };
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
+      if (name === "./world-posters") return worldPosters;
       if (name === "@/lib/command-deck-poster") return poster;
       if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), episodeThumbnail: () => ({}), LAUNCHER_TILE_IMAGES: launcherTiles };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
@@ -157,7 +160,10 @@ function runtime({ reduced = false, economy = false, scene = 0, viewport, measur
         return { PosterDiscussionSlot() {} };
       }
       if (name === "@/components/artwork-stage/use-decoded-artwork-frames") {
-        return { useDecodedArtworkFrames: () => posterFrames };
+        return { useDecodedArtworkFrames: (_, initialIndex) => {
+          assert.equal(initialIndex, [draw, 12, 15][scene]);
+          return posterFrames;
+        } };
       }
       if (name === "@/components/screening-ended") return { ScreeningEndedBadge() {}, isScreeningEnded: () => false };
       if (name === "lucide-react") return {};
@@ -348,7 +354,7 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
   ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
   await flush();
   panel = findPanel();
-  assert.deepEqual(ui.saved.map((selection) => [selection.scene, selection.artwork]), [[0, 1], [0, 0]]);
+  assert.deepEqual(ui.saved.map((selection) => [selection.scene, selection.artwork]), [[0, 0], [0, 1], [0, 0]]);
   swipe(pointer(120, 120), pointer(92, 120));
   swipe(pointer(120, 120), pointer(70, 180));
   swipe(pointer(120, 120, { pointerType: "mouse" }), pointer(35, 120));
@@ -359,7 +365,7 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
   panel.props.onPointerDown(pointer(120, 120));
   panel.props.onPointerDown(pointer(121, 125, { isPrimary: false, pointerId: 10 }));
   panel.props.onPointerUp(pointer(35, 120));
-  assert.equal(ui.saved.length, 2);
+  assert.equal(ui.saved.length, 3);
   assert.deepEqual(ui.cancellations, Array(2).fill("deception-world:deck-poster-swipe"),
     "only completed horizontal swipes take over a pending menu");
   const strip = find(find(ui.tree, (node) => node.props?.variant === "home").props.controls, (node) => node.props?.className === "command-deck-art-strip");
@@ -541,7 +547,7 @@ function deckPauseRuntime({ hidden = false, reduced = false, economy = false, dr
     window: { matchMedia: () => motion, setTimeout: (callback) => callbacks.push(callback), clearTimeout() {} },
     require(name) {
       if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
-      if (name === "react") return { useRef: (current) => ({ current }), useState: (value) => [value, () => {}], useEffect: (effect) => effects.push(effect), useCallback: (fn) => fn };
+      if (name === "react") return { useRef: (current) => ({ current }), useState: (value) => [typeof value === "function" ? value() : value, () => {}], useEffect: (effect) => effects.push(effect), useCallback: (fn) => fn };
       if (name === "@/components/artwork-stage/use-decoded-artwork-frames") {
         const posterFrames = testPosterFrames();
         return { useDecodedArtworkFrames: () => posterFrames };
@@ -556,8 +562,10 @@ function deckPauseRuntime({ hidden = false, reduced = false, economy = false, dr
         return block?.kind === kind ? block.promise.then(() => module) : module;
       }
       if (name === "@/lib/opening-logo") return { OPENING_LOGO_FIRST: { src: "/logo.webp" } };
+      if (name === "./world-posters") return worldPosters;
       if (name === "@/lib/command-deck-poster") return poster;
       if (name === "@/lib/release-pending-images.js") return pendingImages;
+      if (name === "@/lib/command-deck-selection") return { readDeckSelection: () => null, saveDeckSelection() {} };
       if (name === "@/lib/thumbnail-images") return { posterImage: () => ({}), episodeThumbnail: () => ({}), LAUNCHER_TILE_IMAGES: launcherTiles };
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
       if (name === "@/components/screening-ended") return { ScreeningEndedBadge() {}, isScreeningEnded: () => false };
@@ -1062,7 +1070,7 @@ test("a slow or failed poster keeps the decoded print, thumbnail and count align
   assert.equal(waiting.choices[0].props["aria-pressed"], true);
   assert.equal(waiting.choices[1].props["data-pending"], true);
   assert.equal(waiting.number, "01");
-  assert.deepEqual(ui.saved, []);
+  assert.deepEqual(ui.saved.map(({ scene, artwork }) => [scene, artwork]), [[0, 0]]);
   waiting.pending.props.children.props.onError();
   await flush();
 
@@ -1160,7 +1168,7 @@ test("late poster completion cannot overwrite a newer thumbnail choice", async (
   stale.props.children.props.onLoad({ currentTarget: {} });
   await flush();
   assert.equal(artworkControls(ui).number, "01");
-  assert.deepEqual(ui.saved, []);
+  assert.deepEqual(ui.saved.map(({ scene, artwork }) => [scene, artwork]), [[0, 0]]);
   latest.props.children.props.onLoad({ currentTarget: {} });
   await flush();
   assert.equal(artworkControls(ui).number, "03");
@@ -1405,4 +1413,34 @@ test("late lead recovery supersedes its own retry, never the reader's next choic
     assert.equal(artworkControls(ui).pending, null);
     ui.unmount();
   }
+});
+
+test("each World draw starts on the matching thumbnail and advances from that exact print", async () => {
+  for (let draw = 0; draw < 12; draw++) {
+    const ui = runtime({ draw });
+    const initial = artworkControls(ui);
+    assert.equal(initial.number, String(draw + 1).padStart(2, "0"));
+    assert.equal(initial.choices[draw].props["aria-pressed"], true);
+    assert.equal(ui.saved.at(-1).artwork, draw);
+    const next = find(initial.stage.props.controls, (node) => node.props?.["aria-label"] === "次のビジュアル");
+    next.props.onClick();
+    const expected = (draw + 1) % 12;
+    assert.equal(ui.posterFrames.frames.pending.index, expected);
+    assert.equal(ui.saved.at(-1).artwork, draw);
+    ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
+    await flush();
+    assert.equal(ui.saved.at(-1).artwork, expected);
+    ui.unmount();
+  }
+});
+
+test("a non-default World first print keeps its own timeout and retry", async () => {
+  const ui = runtime({ draw: 11, leadImage: pendingLead() });
+  for (const [fn, delay] of ui.deadlines) if (delay === 8000) fn();
+  artworkControls(ui).recovery.props.children[1].props.onClick();
+  assert.equal(ui.posterFrames.frames.pending.index, 11);
+  artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
+  await flush();
+  assert.equal(artworkControls(ui).number, "12");
+  ui.unmount();
 });
