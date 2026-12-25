@@ -409,6 +409,13 @@ html .command-deck .command-deck-works .command-deck-select :is(h1 > span, .comm
   padding: 3px 0;
   color: #eaf0f7;
 }
+/* The shared document has the no-script cover's count. Reserve its space
+   until the controls agree with the print selected by this browser. */
+@media (scripting: enabled) {
+  .command-deck[data-scene="world"] .command-deck-art-controls:has(> button:disabled) {
+    visibility: hidden;
+  }
+}
 .command-deck-works .command-deck-art-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(44px, 1fr));

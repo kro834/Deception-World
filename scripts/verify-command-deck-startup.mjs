@@ -239,7 +239,7 @@ async function checkDelayedMenu(action) {
     };
     assert.equal(await opener.getAttribute("aria-label"), "メニューを開く");
     const inputs = () => page.evaluate(() => window.menuInputs);
-    const initial = Number(await page.locator(".command-deck-art-controls b").textContent());
+    const initial = Number(await page.getByRole("tabpanel").locator(".command-deck-art-controls b").textContent());
     assert.ok(initial >= 1 && initial <= 12);
     if (cancel || transfer) await opener.press("Enter");
     else await opener.tap();
