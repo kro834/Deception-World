@@ -151,16 +151,24 @@ try {
   // The skip link has to lead back from further down the page. On a wide window
   // the record opens beside the list at the page's top, so nothing scrolls on
   // arrival there: go down by hand once the record stands under the header.
-  const landOnRecord = async () => {
-    await page.waitForFunction(() => {
+  const landOnRecord = () =>
+    page.waitForFunction(() => {
       if (scrollY > 200) return true;
       const top = document.querySelector("#wm-selected-record")?.getBoundingClientRect().top;
       return top >= 0 && top <= 120;
     });
-    await page.evaluate(() => {
+  // Once hydrated, the page aligns the record again for about a second and
+  // takes back a scroll that no reader's gesture made. Scroll, measure and
+  // focus in one step: a later look can find the page at its top again.
+  const focusSkipFromBelow = async () => {
+    const y = await skip.evaluate((element) => {
       if (scrollY <= 200) scrollTo({ top: 400, behavior: "instant" });
+      const reached = scrollY;
+      element.focus();
+      return reached;
     });
-    await page.waitForFunction(() => scrollY > 200);
+    assert.ok(y > 200, `the page can be read from below its top: ${y}px`);
+    assert.ok(await skip.evaluate((element) => element === document.activeElement));
   };
   for (const [width, height] of [[390, 844], [1440, 900]]) {
     await page.setViewportSize({ width, height });
@@ -171,7 +179,7 @@ try {
       assert.equal(await page.evaluate(hasHydrated), false);
       if (path === deep) {
         await landOnRecord();
-        await skip.focus();
+        await focusSkipFromBelow();
       } else {
         await page.keyboard.press("Tab");
         assert.ok(await skip.evaluate((element) => document.activeElement === element));
@@ -196,7 +204,7 @@ try {
     await page.waitForFunction(hasHydrated);
     await landOnRecord();
     await page.waitForTimeout(250);
-    await skip.focus();
+    await focusSkipFromBelow();
     const historyBefore = await page.evaluate(() => history.length);
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.activeElement?.id === "world-map-title" && scrollY < 100);
