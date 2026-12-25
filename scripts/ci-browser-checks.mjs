@@ -4,7 +4,7 @@ import { dreamStageProfiles, metaEntryCases } from "./browser-case-groups.mjs";
 import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { acquireLock, launch, localUrl, waitForPreview, revision } from "./harness/runtime.mjs";
+import { acquireLock, checkArgs, launch, localUrl, waitForPreview, revision } from "./harness/runtime.mjs";
 
 const [planFile, index, count] = process.argv.slice(2);
 const plan = JSON.parse(readFileSync(planFile, "utf8"));
@@ -74,14 +74,14 @@ try {
     if (check === rx) env.PW_PROFILE = profiles[shard];
     console.log("Running", check.id, env.PW_PROFILE || "");
     const start = Date.now();
-    const result = await launch(check.command, check.args, {
+    const result = await launch(check.command, checkArgs(check, cwd), {
       cwd, env, log, timeoutMs: check.timeoutMs,
     }).done;
     if (result.code !== 0 || result.error || result.timedOut || result.signal) {
       failed.push(check.id);
       console.error("Failure", check.id, result);
       const outputText = readFileSync(log, "utf8");
-      for (const match of outputText.matchAll(/^FAIL .+|^Site health stall .+|"status": "fail",\s*"error": .+/gm))
+      for (const match of outputText.matchAll(/^FAIL .+|^Site health stall .+|^webkit wait ran out: .+|"status": "fail",\s*"error": .+/gm))
         console.error("  |", match[0].slice(0, 1000));
       const tail = outputText.slice(-4000);
       for (const line of tail.split(/[\r\n]/)) console.error("  |", line);

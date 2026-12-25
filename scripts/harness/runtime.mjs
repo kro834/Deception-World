@@ -15,6 +15,7 @@ import {
 import { join, resolve } from "node:path";
 import { finished } from "node:stream/promises";
 import { setTimeout as delay } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
 
 export function localUrl(value) {
   const url = new URL(value);
@@ -195,6 +196,13 @@ export function acquireLock(root, { scope = "repository" } = {}) {
       releaseWorktree();
     }
   };
+}
+
+/** The verify-*.mjs checks share one way of waiting in WebKit. Measurements stay untouched. */
+export function checkArgs(check, root) {
+  if (!check.args[0]?.startsWith("scripts/verify-")) return check.args;
+  const waits = pathToFileURL(join(root, "scripts/helpers/webkit-waits.mjs")).href;
+  return ["--import", waits, ...check.args];
 }
 
 export function launch(command, args, { cwd, env = {}, log, timeoutMs = 600000 } = {}) {
