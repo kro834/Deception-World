@@ -141,13 +141,31 @@ fn hash(p: vec2f) -> f32 { return fract(sin(dot(p,vec2f(127.1,311.7)))*43758.545
   let alpha=clamp(max(color.r,max(color.g,color.b)),0.,.7);
   let layer=vec4f(min(color,vec3f(alpha)),alpha);
   if (u.extended < .5) { return layer; }
-  // Keep the existing layer at its CSS opacity. Only the steady pinpoints
-  // in the space beside the title may exceed reference white. No strobe,
-  // no boost to text, artwork, or the expanding selection wave.
-  let windowWeight=smoothstep(.35,.51,uv.x)*smoothstep(.12,.26,uv.y)*(1.-smoothstep(.55,.72,uv.y));
-  let point=step(.994,seed)*windowWeight*(1.-smoothstep(.025,.115,distanceToStar));
-  let glint=mix(vec3f(1.22),accent,.13);
-  return mix(layer*.38,vec4f(glint,1.),point);
+  // The tall print hides most of the sky on a phone. Keep its few
+  // specular cores in the margins, away from the reader and the controls.
+  // Use backing pixels for their falloff so they stay round on rotation.
+  let portrait=1.-smoothstep(.62,.94,aspect);
+  let sky=smoothstep(.35,.51,uv.x)*smoothstep(.12,.26,uv.y)*(1.-smoothstep(.55,.72,uv.y));
+  let dist=length((fract(field)-.5)*u.size/vec2f(95.,65.));
+  let skyLight=(1.-portrait)*step(.994,seed)*sky*(1.-smoothstep(.47,1.65,dist));
+  let margin=min(uv.x,1.-uv.x);
+  var rim=0.;
+  var penumbra=0.;
+  if (margin<.065 && uv.y>.18 && uv.y<.7) {
+    let side=step(.5,uv.x);
+    let row=(uv.y-.18)*6.+side*.31;
+    let offset=.022+drift+fract(floor(row)*.618+side*.42)*.012;
+    let radial=length(vec2f(margin-offset,(fract(row)-.5)/6.)*u.size);
+    let mask=mix(side,1.,portrait)*smoothstep(.18,.205,uv.y)*(1.-smoothstep(.645,.7,uv.y));
+    rim=mask*(1.-smoothstep(.50,1.62,radial));
+    penumbra=mask*.1*(1.-smoothstep(.8,5.,radial));
+  }
+  // No global exposure adjustment. Only the core can exceed SDR white,
+  // with a gentler shoulder at phone viewing distances.
+  let glint=mix(vec3f(1.22-.06*portrait),accent,.13);
+  let base=layer*.38;
+  let halo=vec4f(accent,1.)*penumbra;
+  return mix(base+halo*(1.-base.a),vec4f(glint,1.),max(skyLight,rim));
 }`;
 
 export function mountCommandDeckRenderer(
@@ -159,7 +177,7 @@ export function mountCommandDeckRenderer(
   const win = defaultView;
   const doc = host.ownerDocument;
   const media = win.matchMedia?.("(prefers-reduced-motion: reduce)");
-  const gamut = win.matchMedia?.("(color-gamut: p3) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference)");
+  const gamut = win.matchMedia?.("(color-gamut: p3) and (forced-colors: none) and (prefers-contrast: no-preference)");
   const range = win.matchMedia?.("(dynamic-range: high)");
   const output = (): DeckOutput =>
     options.economy || !gamut?.matches ? "srgb" : range?.matches && !media?.matches ? "extended" : "p3";

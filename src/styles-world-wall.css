@@ -1680,10 +1680,13 @@ img[data-build][data-building] {
 
 /* Preserve the exposure of the print. Give the headline its own dark
    ground and keep the colour split inside the two redacted characters. */
-@media screen and (color-gamut: p3) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+@media screen and (color-gamut: p3) and (forced-colors: none) and (prefers-contrast: no-preference) {
   @supports (color: color(display-p3 1 1 1)) {
     html[data-family="world"]:not([data-world-effects="economy"]) body main.site-shell.film-edition.mirage-edition > #top.world-artwork-hero {
       --hw-base: #010309;
+      @media (any-pointer: coarse) {
+        --hw-base: #060910;
+      }
       & .world-stage-copy h1 .mr-redact {
         background-image: linear-gradient(100deg, color(display-p3 .72 .96 1), color(display-p3 .12 .88 1) 26%, color(display-p3 1 .47 .81) 60%, color(display-p3 1 .81 .38));
       }
