@@ -912,3 +912,31 @@ test("a Dream dialog's own history entry preserves the reader's manually closed 
     h.cleanup();
   }
 });
+
+test("an exact chronicle link measures the full list, including a repeated visit after closing", () => {
+  const h = setup();
+  const hash = "#dream-chronicle-event-25";
+  const target = h.targets[hash.slice(1)];
+  const finished = [];
+  const list = {
+    getAnimations() {
+      assert.ok(h.chronicle.open, "the list must be open before we can measure it");
+      return ["ring-expand-child", "ts-archive-spine"].map(animationName => ({
+        animationName,
+        playState: "running",
+        finish: () => finished.push(animationName),
+      }));
+    },
+  };
+  target.closest = selector => selector === ".dream-chronicle-list" ? list : h.chronicle;
+  h.click("#dream-chronicle-case-3");
+  assert.deepEqual(finished, [], "a chapter heading still animates normally");
+  for (const detail of [0, 1]) {
+    h.chronicle.open = false;
+    h.click(hash, { detail });
+    assert.deepEqual(finished.splice(0), ["ring-expand-child"], "settle only the scale before native scroll");
+    h.flush();
+    h.environment.location.hash = hash;
+  }
+  h.cleanup();
+});

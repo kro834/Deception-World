@@ -344,6 +344,29 @@ try {
       await checkChapterHistoryFocus(page);
     }
     if (viewport.width <= 390) await checkBulkChapterFocus(page);
+    if (viewport.width === 390) {
+      // With motion on, a list opened at 90% scale can move the final
+      // entry a screen below the fragment after the entrance settles.
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto("about:blank");
+      await page.goto(`${base}/dream-chapter#dream-case-6`, { waitUntil: "domcontentloaded" });
+      await landed(page, "dream-case-6");
+      await latest.scrollIntoViewIfNeeded();
+      assert.equal(await closed.getAttribute("open"), null);
+      await latest.press("Enter");
+      await checkEvent();
+      await eventItem.evaluate(async (item) => {
+        const list = item.closest(".dream-chronicle-list");
+        for (const a of list.getAnimations()) {
+          if (a.animationName === "ring-expand-child") await a.finished;
+        }
+        await new Promise(requestAnimationFrame);
+      });
+      const rect = await eventItem.boundingBox();
+      const bar = await page.locator(".dream-chapter-nav").boundingBox();
+      assert.ok(rect && bar && rect.y >= bar.y + bar.height - 1 && rect.y < viewport.height - 44,
+        "the latest event must stay in view after the archive opens");
+    }
     assert.deepEqual(errors, []);
     console.log(
       `${viewport.width}×${viewport.height}: chapter links, keyboard, related records and history passed`,

@@ -1,10 +1,9 @@
 import { parseDreamReaderHash } from "./dream-reader-hash.js";
 
-// A 90% opening scale can put the last paragraph over a screen away from
-// where the browser measures it. Finish only the paper's entrance when
-// jumping to a paragraph. Manual chapter openings keep the full spring.
-function settleParagraphPaper(target) {
-  const paper = target.closest(".dream-story-case-body");
+// A 90% opening scale can put the last paragraph or chronicle entry a
+// screen away from the browser's fragment position. Only settle the sheet
+// containing a precise destination. Manual chapter openings keep the spring.
+function settleReadingPaper(paper) {
   for (const animation of paper?.getAnimations?.() ?? []) {
     if (animation.animationName !== "ring-expand-child" && animation.animationName !== "dream-case-open")
       continue;
@@ -98,7 +97,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
         ? /^dream-chronicle-case-([0-6])$/.exec(target.closest("details")?.id || "")?.[1]
         : null;
     if (event && !eventCase) return null;
-    return { target, paragraph, no: match?.[1] ?? paragraph?.caseNo ?? eventCase ?? null };
+    return { target, paragraph, event, no: match?.[1] ?? paragraph?.caseNo ?? eventCase ?? null };
   };
   const sync = (hash = environment.location.hash, openTarget = true) => {
     if (openTarget) syncedHash = hash;
@@ -109,7 +108,8 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
         fold.open = true;
         // Also runs for a second search for the same URL after manual close,
         // where the hash-dependent layout effect does not run again.
-        if (location.paragraph) settleParagraphPaper(location.target);
+        if (location.paragraph) settleReadingPaper(location.target.closest(".dream-story-case-body"));
+        else if (location.event) settleReadingPaper(location.target.closest(".dream-chronicle-list"));
       }
     }
     onChange(
