@@ -1,0 +1,106 @@
+/* The entrance. Keep the projector, top bars, picture assembly and all
+   measured rails independent of the material underneath the text. */
+@media screen and (forced-colors: none) {
+  .command-deck[data-scene] > #command-deck-main {
+    --hw-paper: #f8fafc;
+    --hw-copy: #e4e9ef;
+    --hw-ice: #bdeaff;
+    --hw-base: #0b0c0e;
+    --hw-shade: linear-gradient(transparent, rgb(9 11 15 / 80%) 54%, #090b0f 100%);
+    --hw-focus: #bceeff;
+  }
+
+  /* A luminous edge on the selected print. The light comes from the
+     selected film, including the other two works on the same shelf. */
+  .command-deck[data-scene] > #command-deck-main {
+    row-gap: clamp(44px, 6.5vw, 104px);
+    --hw-light: color-mix(in srgb, var(--deck-accent) 38%, white);
+
+    & .command-deck-scene-buttons > a {
+      background-color: var(--hw-base);
+      color: var(--hw-copy);
+    }
+    & .command-deck-scene-buttons > a.is-selected {
+      box-shadow: inset 0 2px var(--work-accent);
+    }
+    & .command-deck-work-caption {
+      text-shadow: 0 1px 3px black, 0 2px 12px #07090d;
+    }
+    & .command-deck-title h1 > span:first-child {
+      color: var(--hw-paper);
+    }
+    & .command-deck-title h1 > span + span,
+    & .command-deck-chronology-kicker,
+    & .command-deck-chapter-links svg {
+      color: var(--hw-light);
+    }
+    & .command-deck-stage-lead {
+      color: var(--hw-copy);
+    }
+    & .command-deck-select .command-deck-enter {
+      color: #0b1118;
+      border-color: var(--hw-light);
+      background: linear-gradient(106deg, var(--hw-paper) 22%, var(--hw-light));
+      box-shadow: inset 0 1px white, 0 6px 20px -12px var(--deck-accent);
+    }
+    & .command-deck-chapter-links {
+      background: linear-gradient(105deg, rgb(17 20 25 / 92%), rgb(29 34 39 / 72%));
+      border-block-start-color: rgb(212 238 255 / 38%);
+    }
+    & .command-deck-chapter-links > a {
+      color: var(--hw-paper);
+    }
+    & .command-deck-art-count {
+      color: var(--hw-copy);
+      font-variant-numeric: tabular-nums;
+    }
+    & .command-deck-art-strip button[aria-pressed="true"] img {
+      border-color: var(--hw-light);
+    }
+
+    /* Only shade the foot of each print. Saga's name sits in black on
+       white beside the horns, and the chronology has its own three tones. */
+    & :is(.command-deck-riders, .command-deck-discover) > h2 {
+      color: var(--hw-paper);
+      font-size: clamp(1.8rem, 3.9vw, 4rem);
+      letter-spacing: 0;
+      text-shadow: none;
+    }
+    & .command-deck-chrono-head > span { color: var(--hw-ice); }
+    & .command-deck-chrono-card > span { color: var(--hw-copy); }
+    & .command-deck-rider:not(:first-child) > strong,
+    & .command-deck-destinations a > span {
+      background: var(--hw-shade);
+      color: var(--hw-paper);
+    }
+    & .command-deck-destinations svg { color: var(--hw-ice); }
+    & :is(a, button):focus-visible {
+      outline: 3px solid var(--hw-focus);
+      outline-offset: -3px;
+    }
+    & .command-deck-enter:focus-visible {
+      outline-color: #12212b;
+      outline-offset: -5px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      & .command-deck-chapter-links > a:hover,
+      & .command-deck-featured-jump > a:hover {
+        background: #28313a;
+        color: white;
+        box-shadow: inset 0 -2px var(--hw-light);
+      }
+      & .command-deck-scene-buttons > a:not(.is-selected):hover {
+        box-shadow: inset 0 2px var(--hw-paper);
+      }
+    }
+  }
+}
+
+/* The full-height print has 0.75% clearance per edge at 98.5% scale.
+   Keep the rise inside the window while retaining its timing. */
+@media (min-width: 1000px) and (orientation: landscape) {
+  .command-deck[data-scene="world"] .artwork-stage__aperture {
+    --deck-rise: min(12px, 0.7%);
+  }
+}

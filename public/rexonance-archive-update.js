@@ -279,7 +279,6 @@
     button.addEventListener("click", function (event) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (busy) return;
       var left = compare.querySelector('input[name="saga-compare-a"]:checked');
       var right = compare.querySelector('input[name="saga-compare-b"]:checked');
       if (!left || !right) return;
@@ -287,6 +286,9 @@
       var nextRight = document.getElementById("saga-compare-b-" + left.value);
       if (!nextLeft || !nextRight) return;
 
+      // A second swap owns the current selection, even while the previous
+      // visual transition is settling. Retire only its pending callbacks.
+      if (busy) cleanup();
       busy = true;
       button.setAttribute("aria-busy", "true");
       nextLeft.checked = true;

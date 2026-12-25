@@ -95,6 +95,7 @@ const areaRoutes = {
 // Some files live under another section's name. Keep its related checks
 // and probe a page that actually loads the changed module or stylesheet.
 const pageSources = new Map([
+  ["src/future-spectrum-edge.png", { area: "shared", routes: ["/", "/world", "/dream-chapter", "/library"] }],
   ["src/components/world/lejas-page.tsx", { area: "dossiers", routes: ["/managers/lejas"] }],
   [
     "src/components/world/yoake-mamori-page.tsx",

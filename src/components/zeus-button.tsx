@@ -459,6 +459,7 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   ".wm-page :is(.wm-lead, .wm-footer > p, .wm-event-excerpt, .wm-timeline-summary, .wm-links-relation, .wm-link-group > h5, .wm-index-work-head)",
   ".library-result-links a",
   ".library-card h3",
+  ".library-card-description",
   ".gallery-horizon-title",
   ".gallery-intro-description",
   ".gallery-footer > p",
@@ -1750,6 +1751,20 @@ function ZeusButton({
           candidates.push(
             clampZeusCenter(bounds.minX, row.bottom + ZEUS_STACK_GAP + rect.height / 2, bounds),
           );
+        }
+      }
+      // Two catalogue columns can have unequal copy. A spare space beside
+      // the shorter card's bookmark is usable only if the whole disc fits.
+      if (controlRoot === document && viewport.width <= 600 && !droppedHere.current &&
+          classes?.has("library-card-actions")) {
+        for (const { control, rect: mark } of controls) {
+          if (!control.matches(".library-card-actions button")) continue;
+          if (Math.abs(mark.bottom - preferred.y) > lift * 2) continue;
+          candidates.push(clampZeusCenter(
+            mark.right + ZEUS_STACK_GAP + rect.width / 2,
+            mark.bottom - rect.height / 2 - ZEUS_TEXT_GAP,
+            bounds,
+          ));
         }
       }
       const candidateRects = candidates.map((candidate) => ({

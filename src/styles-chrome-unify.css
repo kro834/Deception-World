@@ -1,3 +1,9 @@
+@import "./styles-future-spectrum-xdr.css";
+@import "./styles-reading-astra-horizon.css";
+@import "./styles-stage-special-horizon.css";
+@import "./styles-dossier-horizon.css";
+@import "./styles-chrome-unify-horizon.css";
+
 /* ================================================================
    One header grammar (2026-11-26 brush-up, package G).
    Owner: every page shares one header layout and one menu button; the
