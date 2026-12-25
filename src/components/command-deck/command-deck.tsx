@@ -808,9 +808,9 @@ export function CommandDeck({
   const { frames, show, load, settle, cancel, finishPrevious } = useDecodedArtworkFrames(true, initialIndex);
   const [posterFailure, setPosterFailure] = useState<number | null>(null);
   const [brokenArtworkKey, setBrokenArtworkKey] = useState<number | null>(null);
+  const [firstArtworkReady, setFirstArtworkReady] = useState(false);
   const [leadSource, setLeadSource] = useState<string | null>(null);
   const [failedCover, setFailedCover] = useState<string | null>(null);
-  const firstArtworkReady = !!leadSource || initial.scene !== 0;
   const scene = SCENES[sceneIndex];
   const activeFrame = frames.current;
   const shown = DECK_ARTWORK[activeFrame.index];
@@ -823,7 +823,7 @@ export function CommandDeck({
   const artwork = scene.artwork[presentedIndex ?? 0];
   const pending = frames.pending ? DECK_ARTWORK[frames.pending.index] : null;
 
-  const waitingForLead = activeFrame.key === 0 && artIndex !== null && !firstArtworkReady;
+  const waitingForInitialArtwork = activeFrame.key === 0 && artIndex !== null && !firstArtworkReady;
   // The active World tab can share the smallest responsive print until
   // the lead changes. Other works keep the last loaded World file pinned.
   const sharingLead = activeFrame.index === 0 || (activeFrame.key === 0 && initial.scene === 0);
@@ -913,27 +913,33 @@ export function CommandDeck({
 
   useEffect(() => {
     const image = activeArtworkRef.current;
-    if (sharingLead && image?.complete && image.naturalWidth > 0) {
-      setFailedCover(null);
-      setLeadSource(activeFrame.index === 0 ? retainCommandDeckLead(image) : image.currentSrc || image.src);
-    } else if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) {
+    if (!image?.complete) return;
+    if (image.naturalWidth > 0) {
+      if (activeFrame.key === 0) setFirstArtworkReady(true);
+      if (sharingLead) {
+        setFailedCover(null);
+        setLeadSource(activeFrame.index === 0 ? retainCommandDeckLead(image) : image.currentSrc || image.src);
+      }
+    } else if (image.getAttribute("src")) {
       setBrokenArtworkKey(activeFrame.key);
       setPosterFailure((failed) => failed ?? activeFrame.index);
     }
   }, [activeFrame, sharingLead]);
 
-  // Unlike switched posters the document lead has no pending frame to
+  // Unlike switched posters the first image has no pending frame to
   // time out. Offer the same retry while still accepting a late load.
   useEffect(() => {
     const image = activeArtworkRef.current;
-    if (!waitingForLead || pending || !image || image.complete) return;
+    if (!waitingForInitialArtwork || pending || !image || image.complete) return;
     const deadline = window.setTimeout(() => {
       if (activeArtworkRef.current !== image || (image.complete && image.naturalWidth > 0)) return;
       setBrokenArtworkKey(activeFrame.key);
-      setPosterFailure((failed) => failed ?? activeFrame.index);
+      if (requestedArtwork.current === activeFrame.index) {
+        setPosterFailure((failed) => failed ?? activeFrame.index);
+      }
     }, 8000);
     return () => window.clearTimeout(deadline);
-  }, [activeFrame, pending, waitingForLead]);
+  }, [activeFrame, pending, waitingForInitialArtwork]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -1347,7 +1353,8 @@ export function CommandDeck({
                     const staged = frame === frames.pending;
                     const active = frame === frames.current;
                     const broken = brokenArtworkKey === frame.key;
-                    const waiting = active && frame.key === 0 && !firstArtworkReady && !documentLead;
+                    const waiting = active && waitingForInitialArtwork &&
+                      (!documentLead || (interactive && item.sceneIndex !== 0));
                     const layer = staged ? "pending" : active ? "current" : "out";
                     return (
                       <div
@@ -1374,26 +1381,29 @@ export function CommandDeck({
                           alt={active ? item.artwork.alt : ""}
                           decoding="async"
                           onLoad={(event) => {
+                            if (active && frame.key === 0) setFirstArtworkReady(true);
                             if (active && (sharingLead || (failedCover && item.sceneIndex === 0))) {
                               const image = event.currentTarget;
                               setFailedCover(null);
                               setLeadSource(frame.index === 0 ? retainCommandDeckLead(image) : image.currentSrc || image.src);
                             }
                             if (staged) void load(frame, event.currentTarget);
-                            else if (active && broken) {
-                              // The original may recover while a duplicate retry is decoding.
-                              // Retire only that retry, never a newer poster selection.
-                              if (frames.pending?.index === frame.index && requestedArtwork.current === frame.index) {
-                                ++artworkRequest.current;
-                                cancel();
+                            else if (active && (broken || frame.key === 0)) {
+                              if (requestedArtwork.current === frame.index) {
+                                // The original may recover while a duplicate retry is decoding.
+                                if (frames.pending?.index === frame.index) {
+                                  ++artworkRequest.current;
+                                  cancel();
+                                }
+                                if (inScene && posterFailure === frame.index &&
+                                  document.activeElement?.closest(".command-deck-poster-recovery")) {
+                                  artworkChoicesRef.current?.querySelectorAll("button")[item.artIndex]?.focus({
+                                    preventScroll: true,
+                                  });
+                                }
                               }
-                              if (inScene && posterFailure === frame.index &&
-                                document.activeElement?.closest(".command-deck-poster-recovery")) {
-                                artworkChoicesRef.current?.querySelectorAll("button")[item.artIndex]?.focus({
-                                  preventScroll: true,
-                                });
-                              }
-                              setBrokenArtworkKey(null);
+                              // A deadline may have queued failure before this render sees it.
+                              setBrokenArtworkKey((key) => (key === frame.key ? null : key));
                               setPosterFailure((failed) => (failed === frame.index ? null : failed));
                             }
                           }}
@@ -1401,20 +1411,22 @@ export function CommandDeck({
                             if (staged) settle(frame, false);
                             else if (active) {
                               setBrokenArtworkKey(frame.key);
-                              if (inScene) setPosterFailure((failed) => failed ?? frame.index);
+                              if (inScene && (frame.key !== 0 || requestedArtwork.current === frame.index)) {
+                                setPosterFailure((failed) => failed ?? frame.index);
+                              }
                             }
                           }}
                         />
                       </div>
                     );
                   })}
-                  {readyForControls && (waitingForLead || artIndex === null) && (
+                  {readyForControls && (waitingForInitialArtwork || artIndex === null) && (
                     <div
                       className="command-deck-poster-placeholder"
                       aria-hidden="true"
                       style={{ backgroundImage: `url("/work-posters/${scene.id}-${previewIndex + 1}-112.webp")` }}
                     >
-                      {(waitingForLead || pending) && <span>読み込み中…</span>}
+                      {(waitingForInitialArtwork || pending) && <span>読み込み中…</span>}
                     </div>
                   )}
                 </>

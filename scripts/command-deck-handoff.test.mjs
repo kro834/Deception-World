@@ -59,8 +59,9 @@ function testPosterFrames(index = 0) {
   };
 }
 
-function runtime({ draw = 0, random = () => 0, reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage, documentLead = false } = {}) {
+function runtime({ draw = 0, random = () => 0, reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage, reloadFrom, documentLead = false } = {}) {
   const mounted = [], deadlines = new Map();
+  const effectDependencies = [];
   const paint = deferred(), route = deferred(), cleanups = [], starts = [], navigations = [], warmups = [], cancellations = [];
   const saved = [], backgroundImages = [], priorities = [], promoted = [];
   let assetWork;
@@ -80,7 +81,8 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
   const link = new TestElement("a[href]");
   const menuTrigger = new TestElement(".command-deck-menu button.side-panel-trigger");
   const values = [], refs = [];
-  const posterFrames = testPosterFrames([draw, 12, 15][scene]);
+  const expectedInitialIndex = [0, 12, 15][scene] + draw;
+  const posterFrames = testPosterFrames(expectedInitialIndex);
   let allow = true, failure = false, warmThrows = false, decoded = true, constrained = false, stateIndex, refIndex, effectIndex;
   let matches = [{ status: "success" }];
   let tree;
@@ -95,7 +97,8 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
     exports, CustomEvent, Element: TestElement,
     Image: class { constructor() { backgroundImages.push(this); } },
     window: {
-      __dwPoster: draw, innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }),
+      __dwPoster: reloadFrom ? -1 : draw, innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }),
+      performance: { getEntriesByType: () => [{ type: "reload" }] },
       setTimeout: (fn, delay) => { deadlines.set(fn, delay); return fn; },
       clearTimeout: (fn) => deadlines.delete(fn),
       location: { href: "http://local.test/", assign: (href) => assigned.push(href) },
@@ -115,18 +118,29 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
         useRef: (current) => (refs[refIndex++] ??= { current }),
         useState(initial) {
           const index = stateIndex++;
-          if (!(index in values)) values[index] = index === 0 && scene ? { scene, artwork: draw }
+          if (!(index in values)) values[index] = index === 0 && scene && !reloadFrom ? { scene, artwork: draw }
             : typeof initial === "function" ? initial() : initial;
           return [
             values[index],
             (value) => { values[index] = typeof value === "function" ? value(values[index]) : value; },
           ];
         },
-        useCallback: (fn) => fn,
-        useEffect(effect) {
+        useCallback(fn, dependencies) {
+          if (!reloadFrom) return fn;
+          const index = refIndex++;
+          const memo = refs[index];
+          if (memo && dependencies.every((value, i) => Object.is(value, memo.dependencies[i]))) return memo.fn;
+          refs[index] = { fn, dependencies };
+          return fn;
+        },
+        useEffect(effect, dependencies) {
           const index = effectIndex++;
-          if (index in cleanups) return;
-          if (leadImage && !tree) mounted.push(() => { cleanups[index] = effect(); });
+          if (index in cleanups) {
+            if (!reloadFrom || dependencies.every((value, i) => Object.is(value, effectDependencies[index][i]))) return;
+            cleanups[index]?.();
+          }
+          effectDependencies[index] = dependencies;
+          if (leadImage && (!tree || reloadFrom)) mounted.push(() => { cleanups[index] = effect(); });
           else cleanups[index] = effect();
         },
       };
@@ -154,7 +168,7 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
       if (name === "@/lib/rexonance-images") return { rexonanceImage: () => ({}) };
       if (name === "@/lib/local-history-return") return { readLocalHistoryReturn: () => null, rememberLocalHistoryReturn() {} };
       if (name === "@/lib/command-deck-selection") return {
-        readDeckSelection: () => null,
+        readDeckSelection: () => reloadFrom ?? null,
         saveDeckSelection: (_, selection) => saved.push(selection),
       };
       if (name === "@/components/artwork-stage/artwork-stage") return { ArtworkStage() {} };
@@ -163,7 +177,7 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
       }
       if (name === "@/components/artwork-stage/use-decoded-artwork-frames") {
         return { useDecodedArtworkFrames: (_, initialIndex) => {
-          assert.equal(initialIndex, [draw, 12, 15][scene]);
+          assert.equal(initialIndex, expectedInitialIndex);
           return posterFrames;
         } };
       }
@@ -177,15 +191,17 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
     refIndex = 0;
     effectIndex = 0;
     tree = exports.CommandDeck({ documentLead });
+    if (leadImage && (reloadFrom || mounted.length)) {
+      const stage = find(tree, (node) => node.props?.variant === "home");
+      const lead = find(stage.props.media, (node) => node.props?.imageRef);
+      if (lead) {
+        lead.props.imageRef.current = posterFrames.frames.current.key === 0 ? leadImage : null;
+      }
+      mounted.splice(0).forEach((mount) => mount());
+    }
     return tree;
   };
   render();
-  if (leadImage) {
-    const stage = find(tree, (node) => node.props?.variant === "home");
-    const lead = find(stage.props.media, (node) => node.props?.imageRef);
-    lead.props.imageRef.current = leadImage;
-    mounted.forEach((mount) => mount());
-  }
   const entry = find(tree, (node) => node.type?.name === "DeckWorldEntry");
   const logoRect = measured ?? { left: 650, top: 220, width: 250, height: 167 };
   if (entry) entry.props.logoRef.current = {
@@ -1445,6 +1461,88 @@ test("a non-default World first print keeps its own timeout and retry", async ()
   await flush();
   assert.equal(artworkControls(ui).number, "12");
   ui.unmount();
+});
+
+test("a stalled Dream or Final reload offers retry for the exact restored print", async () => {
+  for (const scene of [1, 2]) {
+    const ui = runtime({ scene, draw: 1, reloadFrom: { scene, artwork: 0 }, leadImage: pendingLead(), documentLead: true });
+    const initial = artworkControls(ui);
+    assert.equal(initial.recovery, null, `scene ${scene}`);
+    const timeout = [...ui.deadlines].find(([, delay]) => delay === 8000)?.[0];
+    assert.equal(typeof timeout, "function", `scene ${scene} must have an 8s deadline`);
+    assert.equal(initial.shown, null);
+    timeout();
+    const failed = artworkControls(ui);
+    assert.equal(failed.number, "–");
+    assert.equal(failed.recovery.props.children[1].props.children, "再試行");
+    failed.recovery.props.children[1].props.onClick();
+    assert.equal(ui.posterFrames.frames.pending.index, ui.posterFrames.frames.current.index);
+    artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
+    await flush();
+    const recovered = artworkControls(ui);
+    assert.equal(recovered.number, "02");
+    assert.ok(recovered.shown);
+    assert.equal(recovered.recovery, null);
+    ui.unmount();
+    assert.equal(ui.deadlines.size, 0);
+  }
+});
+
+test("late Dream or Final reload images recover without superseding a newer choice", async () => {
+  for (const scene of [1, 2]) {
+    for (const action of ["before commit", "retry", "new choice", "late error"]) {
+      const image = pendingLead();
+      const ui = runtime({ scene, draw: 1, reloadFrom: { scene, artwork: 0 }, leadImage: image, documentLead: true });
+      const initial = artworkControls(ui);
+      const timeout = [...ui.deadlines].find(([, delay]) => delay === 8000)?.[0];
+      assert.equal(typeof timeout, "function", `scene ${scene} must have an 8s deadline`);
+      timeout();
+      // A load can arrive after the timeout queues failure but before React commits it.
+      let original = initial.current;
+      let pending;
+      if (action !== "before commit") {
+        const failed = artworkControls(ui);
+        if (action === "retry") failed.recovery.props.children[1].props.onClick();
+        else failed.choices[2].props.onClick();
+        ({ current: original, pending } = artworkControls(ui));
+      }
+      if (action === "late error") {
+        original.props.children.props.onError();
+      } else {
+        image.complete = true;
+        image.naturalWidth = 640;
+        original.props.children.props.onLoad({ currentTarget: image });
+      }
+      if (action === "retry") pending.props.children.props.onError();
+      const choiceChanged = action === "new choice" || action === "late error";
+      if (choiceChanged) {
+        const { pending: next, recovery } = artworkControls(ui);
+        assert.ok(next, "late initial load must keep the newer print staged");
+        assert.equal(recovery, null, "late initial error must not offer a retry for the older print");
+        next.props.children.props.onLoad({ currentTarget: {} });
+      }
+      await flush();
+      const recovered = artworkControls(ui);
+      assert.equal(recovered.number, choiceChanged ? "03" : "02");
+      assert.ok(recovered.shown);
+      assert.equal(recovered.recovery, null);
+      assert.equal(recovered.pending, null);
+      ui.unmount();
+    }
+  }
+});
+
+test("a cached Dream or Final reload is visible without another load event", () => {
+  for (const scene of [1, 2]) {
+    const leadImage = { ...pendingLead(), complete: true, naturalWidth: 640 };
+    const ui = runtime({ scene, draw: 1, reloadFrom: { scene, artwork: 0 }, leadImage, documentLead: true });
+    const ready = artworkControls(ui);
+    assert.ok(ready.shown);
+    assert.equal(ready.number, "02");
+    assert.equal(ready.recovery, null);
+    assert.equal(ui.deadlines.size, 0);
+    ui.unmount();
+  }
 });
 
 test("Dream and Final draw independently and skip only their own last print", async () => {
