@@ -70,7 +70,7 @@ import {
 import { autoSizedImageRef } from "@/lib/auto-sized-image";
 import { REXONANCE_PRISM_FIGURE } from "@/lib/rexonance-prism-driver.js";
 import { REXONANCE_SITE_ARTWORK } from "@/lib/rexonance-site-artwork";
-import { supportsIOS27Enhancements } from "@/lib/rendering-profile";
+import { hasHybridMacInput, supportsIOS27Enhancements } from "@/lib/rendering-profile";
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
 import { mountLocalNavCurrent } from "@/lib/local-nav-current";
 import { mountRexonanceAnchorNavigation } from "@/lib/rexonance-anchor-navigation.js";
@@ -1867,7 +1867,7 @@ export function RexonanceSaga() {
   useEffect(() => {
     const isIOSDevice =
       /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1 && !hasHybridMacInput(navigator));
     setNativeIOSSelection(isIOSDevice);
   }, []);
 

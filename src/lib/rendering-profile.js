@@ -1,3 +1,12 @@
+/** Keep this in sync with HYBRID_MAC_RULE, which also runs before hydration.
+ * @param {{userAgent?: string}} device
+ */
+export function hasHybridMacInput(device) {
+  return !/Mobile\//.test(device.userAgent || "") &&
+    typeof window !== "undefined" &&
+    Boolean(window.matchMedia?.("(pointer: fine) and (any-pointer: coarse)").matches);
+}
+
 /** Safari 26+ freezes the OS token to 18.x. Prefer its browser version on
  * Apple touch devices; never classify a desktop Mac as an iPad by UA alone.
  * @param {{userAgent?: string, maxTouchPoints?: number}} device
@@ -5,7 +14,7 @@
 function appleRenderingMajor(device) {
   const ua = device.userAgent || "";
   const mobile = /iPhone|iPad|iPod/.test(ua);
-  if (!mobile && !(/Macintosh/.test(ua) && (device.maxTouchPoints || 0) > 1)) return undefined;
+  if (!mobile && !(/Macintosh/.test(ua) && (device.maxTouchPoints || 0) > 1 && !hasHybridMacInput(device))) return undefined;
   const safari = ua.match(/Version\/(\d+)(?:\.|\s|$)/);
   if (safari) return Number(safari[1]);
   // Other iOS browsers may report the real OS, without Safari's Version token.

@@ -1,9 +1,11 @@
+import { HYBRID_MAC_RULE } from "./device-profile-gate.js";
+
 /** Reserve the native status area on iPad before first paint, in Safari tabs
  * as well as installed apps. iPhone/Android retain their edge-to-edge layout. */
 export const IPAD_STANDALONE_VIEWPORT_SCRIPT = `(function () {
   var n = window.navigator;
   var ipad = /iPad/.test(n.userAgent || "") ||
-    (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1);
+    (/Macintosh/.test(n.userAgent || "") && n.maxTouchPoints > 1 && !(${HYBRID_MAC_RULE}));
   var installed = n.standalone === true ||
     Boolean(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
   if (!ipad) return;

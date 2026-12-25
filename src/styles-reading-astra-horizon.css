@@ -34,7 +34,7 @@
     /* Retain the theatre's amber lamp and the vertical poem. */
     & > #dream-cover .dream-hero-lamplight {
       background:
-        radial-gradient(ellipse at 85% 95%, rgb(152 82 72 / 38%), transparent 60%),
+        radial-gradient(ellipse at 85% 95%, var(--dream-lamp-glow, rgb(152 82 72 / 38%)), transparent 60%),
         radial-gradient(ellipse at 48% 0%, #253343, transparent 65%),
         linear-gradient(128deg, #0c1016, #211927);
     }
@@ -52,7 +52,7 @@
       font-weight: 600;
     }
     & > #dream-cover .dream-hero-actions a.dream-cinema-primary {
-      background: linear-gradient(110deg, #fff, #dbe7ff);
+      background: linear-gradient(110deg, #fff, var(--dream-door-light, #dbe7ff));
       color: #141420;
       box-shadow: none;
     }

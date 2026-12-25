@@ -11,6 +11,7 @@ type GpuBuffer = { destroy(): void };
 type GpuTexture = { createView(): unknown };
 type GpuContext = {
   configure(options: object): void;
+  getConfiguration?(): { format?: string; colorSpace?: string; toneMapping?: { mode?: string } } | null;
   unconfigure(): void;
   getCurrentTexture(): GpuTexture;
 };
@@ -56,14 +57,47 @@ const PAINTS = COLORS.map((color) => {
     grid: `rgba(${rgb},.055)`,
     ribbon: `rgba(${rgb},0.16)`,
     brightRibbon: `rgba(${rgb},0.38)`,
+    p3Ribbon: `color(display-p3 ${color.join(" ")} / .38)`,
   };
 });
+// A display's colour gamut and luminance range are independent. Only
+// use extended samples if the actual surface accepted both settings.
+type DeckOutput = "srgb" | "p3" | "extended";
+function configureDeck(
+  context: GpuContext,
+  device: GpuDevice,
+  preferred: string,
+  requested: DeckOutput,
+) {
+  const base = { device, format: preferred, alphaMode: "premultiplied" };
+  if (requested === "extended" && context.getConfiguration) {
+    try {
+      context.configure({
+        ...base, format: "rgba16float", colorSpace: "display-p3", toneMapping: { mode: "extended" },
+      });
+      const config = context.getConfiguration();
+      if (config?.format === "rgba16float" && config.colorSpace === "display-p3" &&
+          config.toneMapping?.mode === "extended") {
+        return { format: config.format, extended: true };
+      }
+    } catch { /* Older contexts may reject half-float canvases. */ }
+  }
+  if (requested !== "srgb") {
+    try {
+      context.configure({ ...base, colorSpace: "display-p3" });
+      return { format: preferred, extended: false };
+    } catch { /* Keep the ordinary canvas format available. */ }
+  }
+  context.configure(base);
+  return { format: preferred, extended: false };
+}
+
 const MAX_PIXELS = 1_500_000;
 const GPU_DEADLINE = 1800;
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 
 const SHADER = /* wgsl */ `
-struct Uniforms { size: vec2f, time: f32, scene: f32, pulse: vec2f, age: f32, pad: f32 };
+struct Uniforms { size: vec2f, time: f32, scene: f32, pulse: vec2f, age: f32, extended: f32 };
 @group(0) @binding(0) var<uniform> u: Uniforms;
 struct Vertex { @builtin(position) position: vec4f };
 @vertex fn vertex(@builtin(vertex_index) i: u32) -> Vertex {
@@ -90,7 +124,9 @@ fn hash(p: vec2f) -> f32 { return fract(sin(dot(p,vec2f(127.1,311.7)))*43758.545
   // A sparse, slow star flow; fixed intensity avoids flashing.
   let field=vec2f(uv.x*95.+u.time*.32,uv.y*65.);
   let cell=floor(field);
-  let star=pow(max(0.,1.-length(fract(field)-.5)*2.),9.)*step(.991,hash(cell))*.52;
+  let distanceToStar=length(fract(field)-.5);
+  let seed=hash(cell);
+  let star=pow(max(0.,1.-distanceToStar*2.),9.)*step(.991,seed)*.52;
   let floorDepth=uv.y-.48;
   let depth=max(.08,floorDepth);
   let gridUV=vec2f(q.x/depth*2.,1./depth*.8-u.time*.018);
@@ -103,7 +139,15 @@ fn hash(p: vec2f) -> f32 { return fract(sin(dot(p,vec2f(127.1,311.7)))*43758.545
   let silver=vec3f(.58,.76,.9);
   let color=(accent*(ribbon+ribbon2+convergence)+silver*(edge+glass+reflection)+vec3f(horizon+star+grid))*vignette;
   let alpha=clamp(max(color.r,max(color.g,color.b)),0.,.7);
-  return vec4f(min(color,vec3f(alpha)),alpha);
+  let layer=vec4f(min(color,vec3f(alpha)),alpha);
+  if (u.extended < .5) { return layer; }
+  // Keep the existing layer at its CSS opacity. Only the steady pinpoints
+  // in the space beside the title may exceed reference white. No strobe,
+  // no boost to text, artwork, or the expanding selection wave.
+  let windowWeight=smoothstep(.35,.51,uv.x)*smoothstep(.12,.26,uv.y)*(1.-smoothstep(.55,.72,uv.y));
+  let point=step(.994,seed)*windowWeight*(1.-smoothstep(.025,.115,distanceToStar));
+  let glint=mix(vec3f(1.22),accent,.13);
+  return mix(layer*.38,vec4f(glint,1.),point);
 }`;
 
 export function mountCommandDeckRenderer(
@@ -115,6 +159,11 @@ export function mountCommandDeckRenderer(
   const win = defaultView;
   const doc = host.ownerDocument;
   const media = win.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const gamut = win.matchMedia?.("(color-gamut: p3) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference)");
+  const range = win.matchMedia?.("(dynamic-range: high)");
+  const output = (): DeckOutput =>
+    options.economy || !gamut?.matches ? "srgb" : range?.matches && !media?.matches ? "extended" : "p3";
+  let profile = output();
   let disposed = false,
     paused = false,
     intersecting = true,
@@ -183,6 +232,17 @@ export function mountCommandDeckRenderer(
   }
   function refresh() {
     stop();
+    if (disposed) return;
+    // The element can disappear before a motion preference event reaches
+    // this listener. Also reconcile on pause, resize and resume, never in
+    // the draw loop. Only a live GPU can request a replacement device.
+    const next = output();
+    if (profile !== next) {
+      profile = next;
+      if (rendererMode === "webgpu") gpuRequested = false;
+      fallback();
+      return;
+    }
     if (!active()) return;
     if (backend) frame = win.requestAnimationFrame(draw);
     if (!gpuRequested && !isStill()) {
@@ -210,7 +270,11 @@ export function mountCommandDeckRenderer(
     const canvas = makeCanvas();
     let ctx: CanvasRenderingContext2D | null = null;
     try {
-      ctx = canvas.getContext("2d", { alpha: true });
+      if (profile !== "srgb") {
+        try { ctx = canvas.getContext("2d", { alpha: true, colorSpace: "display-p3" }); }
+        catch { /* Fall through to the portable canvas. */ }
+      }
+      ctx ??= canvas.getContext("2d", { alpha: true });
     } catch {
       /* Static CSS remains. */
     }
@@ -222,6 +286,7 @@ export function mountCommandDeckRenderer(
       return;
     }
     const context = ctx;
+    const wide = context.getContextAttributes?.().colorSpace === "display-p3";
     // The glass only changes on a new selection or backing-store resize.
     // Retain just one gradient; never allocate a second full-size surface.
     let glass: CanvasGradient | undefined;
@@ -282,7 +347,7 @@ export function mountCommandDeckRenderer(
               if (n) context.lineTo(x, y);
               else context.moveTo(x, y);
             }
-            context.strokeStyle = band === 1 ? paint.brightRibbon : paint.ribbon;
+            context.strokeStyle = band === 1 ? (wide ? paint.p3Ribbon : paint.brightRibbon) : paint.ribbon;
             context.lineWidth = Math.max(1, width / 1200);
             context.stroke();
           }
@@ -345,7 +410,7 @@ export function mountCommandDeckRenderer(
   intersectionObserver?.observe(host);
   win.addEventListener("resize", resize, { passive: true });
   doc.addEventListener("visibilitychange", refresh);
-  media?.addEventListener?.("change", refresh);
+  for (const query of [gamut, range, media]) query?.addEventListener?.("change", refresh);
   resize();
   fallback();
 
@@ -408,8 +473,9 @@ export function mountCommandDeckRenderer(
       candidate = makeCanvas();
       context = candidate.getContext("webgpu") as unknown as GpuContext | null;
       if (!context) throw new Error("No GPU canvas context");
-      const format = gpu.getPreferredCanvasFormat();
-      context.configure({ device, format, alphaMode: "premultiplied" });
+      const requested = profile;
+      const { format, extended } = configureDeck(context, device, gpu.getPreferredCanvasFormat(), requested);
+      if (extended) candidate.dataset.range = "extended";
       buffer = device.createBuffer({ size: 32, usage: 0x40 | 0x08 }); // UNIFORM | COPY_DST
       const module = device.createShaderModule({ code: SHADER });
       const pipeline = await device.createRenderPipelineAsync({
@@ -422,6 +488,12 @@ export function mountCommandDeckRenderer(
         cleanup();
         return;
       }
+      if (profile !== requested) {
+        cleanup();
+        gpuRequested = false;
+        refresh();
+        return;
+      }
       const group = device.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
         entries: [{ binding: 0, resource: { buffer } }],
@@ -430,6 +502,7 @@ export function mountCommandDeckRenderer(
         gpuContext = context,
         uniforms = buffer;
       const data = new Float32Array(8);
+      data[7] = extended ? 1 : 0;
       const gpuBackend: Backend = {
         canvas: candidate,
         draw(time) {
@@ -513,7 +586,7 @@ export function mountCommandDeckRenderer(
       intersectionObserver?.disconnect();
       win.removeEventListener("resize", resize);
       doc.removeEventListener("visibilitychange", refresh);
-      media?.removeEventListener?.("change", refresh);
+      for (const query of [gamut, range, media]) query?.removeEventListener?.("change", refresh);
       delete host.dataset.renderer;
     },
   };

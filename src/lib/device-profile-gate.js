@@ -21,11 +21,18 @@
  * rendering-profile.js; scripts/samsung-internet-profile.test.mjs runs both
  * scripts against them. Keep it ES5: it runs before any polyfill.
  */
+// An iPad may request desktop pages. A Mac with both a primary trackpad
+// and a touch digitizer can also report multiple touches. Preserve the
+// mobile token and the legacy path when pointer information is absent.
+// Use the same test before both viewport setup and renderer selection.
+export const HYBRID_MAC_RULE = `!/Mobile\\//.test(n.userAgent || "") &&
+      window.matchMedia && window.matchMedia("(pointer: fine) and (any-pointer: coarse)").matches`;
+
 export const DEVICE_RULES = `var u = n.userAgent || "";
     var touch = n.maxTouchPoints || 0;
     var mobile = /iPhone|iPad|iPod/.test(u);
     var apple = 0;
-    if (mobile || (/Macintosh/.test(u) && touch > 1)) {
+    if (mobile || (/Macintosh/.test(u) && touch > 1 && !(${HYBRID_MAC_RULE}))) {
       var safari = u.match(/Version\\/(\\d+)(?:\\.|\\s|$)/);
       var os = mobile ? u.match(/OS (\\d+)(?:_|\\s|;|$)/) : null;
       apple = safari ? Number(safari[1]) : os ? Number(os[1]) : 0;

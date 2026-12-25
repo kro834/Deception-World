@@ -13,6 +13,7 @@ function run(
   initialContents = [
     "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
   ],
+  hybrid = false,
 ) {
   let viewports = initialContents.map((content) => ({ content }));
   const attributes = {};
@@ -33,7 +34,10 @@ function run(
         if (preference === "denied") throw new Error("Storage denied");
         return { getItem: () => preference };
       },
-      matchMedia: () => ({ matches: displayMode }),
+      matchMedia: (query) => ({
+        matches: query === "(display-mode: standalone)"
+          ? displayMode : hybrid && query === "(pointer: fine) and (any-pointer: coarse)",
+      }),
       MutationObserver: class {
         constructor(callback) {
           onHeadChange = callback;
@@ -159,4 +163,17 @@ test("the prepaint compact default preserves explicit OFF and tolerates denied s
 test("the correction runs in the shared head before route hydration", () => {
   const root = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
   assert.match(root, /scripts:\s*\[\s*\{ children: IPAD_STANDALONE_VIEWPORT_SCRIPT \}/);
+});
+
+test("a Mac with a touch display and trackpad retains the desktop viewport and menu", () => {
+  for (const installed of [false, true]) {
+    const mac = run("Macintosh Intel Mac OS X", 5, false, installed, "1", undefined, true);
+    assert.match(mac.content, /viewport-fit=cover/);
+    assert.deepEqual(mac.attributes, {});
+    for (const ua of ["iPad OS 27", "Macintosh Version/27.0 Mobile/15E148 Safari/604.1"]) {
+      const ipad = run(ua, 5, false, installed, "1", undefined, true);
+      assert.match(ipad.content, /viewport-fit=contain/);
+      assert.equal(ipad.attributes["data-ipad-menu"], "compact");
+    }
+  }
 });

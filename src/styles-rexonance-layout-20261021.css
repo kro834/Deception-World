@@ -4080,3 +4080,13 @@ html[data-family="special"]
     text-shadow: none;
   }
 }
+
+/* Separate the blue halo from the unlit edge of the armour. The artwork
+   and the scene's exposure remain independent of the surrounding light. */
+@media screen and (color-gamut: p3) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+  html[data-family="special"]:not([data-world-effects="economy"]) body #top.rxs-rexonance-page[data-command-special] > .rxs-hero {
+    background:
+      radial-gradient(ellipse 45% 510px at 70% 320px, color(display-p3 .05 .22 .38 / .52), transparent 95%),
+      linear-gradient(115deg, #030812, #010207 60%, #030810);
+  }
+}

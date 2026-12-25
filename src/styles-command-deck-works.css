@@ -1449,8 +1449,14 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   .command-deck:not(#d) .command-deck-works {
     /* World's print runs from the bar to the fold and out to the window's
        edge; its column in the grid stops at the gutter. */
+    /* The deck already reserves the top inset. Size both columns from
+       the usable height, including when a full-screen window changes. */
+    --bay-height: 100svh;
+    @media (pointer: fine) {
+      --bay-height: calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    }
     --bay-bleed: max(var(--deck-gutter), (100vw - 1792px) / 2);
-    --bay-print: min(44vw, (100svh - 77px) * 2 / 3);
+    --bay-print: min(44vw, (var(--bay-height) - 77px) * 2 / 3);
     --bay-column: calc(var(--bay-print) - var(--bay-bleed));
     --bay-gap: clamp(28px, 3.9vw, 76px);
     grid-template:
@@ -1458,7 +1464,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
       max(0px, min(52.8vw, 1028px) - var(--bay-column) - var(--bay-gap)) var(--bay-column);
     column-gap: var(--bay-gap);
     /* One height for every work, so the base line stays put on a change. */
-    min-block-size: calc(100svh - 134px);
+    min-block-size: calc(var(--bay-height) - 134px);
     margin-block-start: 24px;
   }
 
@@ -1476,13 +1482,13 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
 
   .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: calc(100svh - 336px);
+    --stage-art-height: calc(var(--bay-height) - 336px);
     gap: inherit;
     align-items: stretch;
   }
 
   .command-deck[data-scene="world"] .command-deck-works .artwork-stage.command-deck-artwork-stage[data-format] {
-    --stage-art-height: min(66vw, 100svh - 77px);
+    --stage-art-height: min(66vw, var(--bay-height) - 77px);
   }
 
   .command-deck-works .command-deck-artwork-stage .artwork-stage__visual {
@@ -1622,7 +1628,7 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
    retain their original dimensions, the copy gives back space first. */
 @media (pointer: fine) and (min-width: 1000px) and (min-height: 560px) and (orientation: landscape) {
   .command-deck:not(#d) .command-deck-works {
-    min-block-size: calc(100svh - 101px);
+    min-block-size: calc(var(--bay-height) - 101px);
   }
 }
 

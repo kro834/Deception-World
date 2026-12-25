@@ -19,9 +19,8 @@ const readProgressLines = () => {
     .filter(Boolean);
 };
 
-// Headless Chrome reports the host's cores, and Android with 4 or fewer (every
-// device with 2 or fewer) is economy: pin a capable device. configurable, so a
-// later override in the same page does not throw.
+// Keep hardware hints constant across hosts. Rendering quality follows
+// an explicit choice, independently of the number of cores.
 const CAPABLE = () => {
   for (const [key, value] of [
     ["hardwareConcurrency", 8],
@@ -33,8 +32,8 @@ const CAPABLE = () => {
 
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
 try {
-  for (const mode of ["android", "android-economy", "unsupported", "iphone", "iphone27"]) {
-    const native = mode === "android" || mode === "android-economy" || mode === "iphone27";
+  for (const mode of ["android", "android-four-cores", "android-economy", "unsupported", "iphone", "iphone27"]) {
+    const native = mode.startsWith("android") || mode === "iphone27";
     const page = await browser.newPage({
       viewport: { width: 412, height: 915 },
       userAgent: mode.startsWith("iphone")
@@ -45,12 +44,14 @@ try {
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    if (mode !== "android-economy") await page.addInitScript(CAPABLE);
-    // A weak Android (4 cores) gets economy: no Motion prism, native hairline.
-    if (mode === "android-economy")
-      await page.addInitScript(() =>
-        Object.defineProperty(Navigator.prototype, "hardwareConcurrency", { get: () => 4 }),
-      );
+    if (mode === "android-four-cores" || mode === "android-economy") {
+      await page.addInitScript((lightweight) => {
+        Object.defineProperty(Navigator.prototype, "hardwareConcurrency", { get: () => 4 });
+        if (lightweight) localStorage.setItem("deception-world:render-quality:v1", "lightweight");
+      }, mode === "android-economy");
+    } else {
+      await page.addInitScript(CAPABLE);
+    }
     if (mode === "unsupported")
       await page.addInitScript(() => {
         const supports = CSS.supports.bind(CSS);

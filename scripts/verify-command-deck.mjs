@@ -441,6 +441,22 @@ for (const engine of engines) {
         );
         await waitForArtwork(page, "world", 0);
         const geometry = { world: await checkFirstScreen(page, `${profile} World`) };
+        if (engine === "chromium" && width === 1440 && height === 900) {
+          // A full-screen laptop may reserve space above the toolbar.
+          const session = await context.newCDPSession(page);
+          try {
+            for (const top of [40, 0]) {
+              await session.send("Emulation.setSafeAreaInsetsOverride", { insets: { top, topMax: top } });
+              await page.waitForFunction(
+                (y) => document.querySelector(".command-deck-header").getBoundingClientRect().top === y,
+                top,
+              );
+              await checkFirstScreen(page, `${profile} with ${top}px top inset`);
+            }
+          } finally {
+            await session.detach();
+          }
+        }
         await page.screenshot({ path: `${output}/${engine}-${width}x${height}.png`, fullPage: true });
         const tabs = page.getByRole("tablist", { name: "作品を切り替える" }).getByRole("tab");
         assert.equal(await tabs.count(), 3);

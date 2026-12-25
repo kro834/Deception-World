@@ -3696,3 +3696,25 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
     }
   }
 }
+
+/* Keep the suit, plate colours and registration untouched. Separate the
+   black stage from the controls and give each rider a reflected floor. */
+@media screen and (color-gamut: p3) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+  @supports (color: oklch(from red l calc(c * 1.2) h)) {
+    html:not([data-world-effects="economy"]) #lab-main.transformation-lab:not(#p5t#p5t#p5t) {
+      & .lab-stage {
+        --floor-light: oklch(from rgb(var(--lab-stage-key-rgb)) l calc(c * 1.3) h);
+        background:
+          radial-gradient(ellipse 29% 4% at 50% 94%, rgb(228 247 255 / 35%), transparent 74%),
+          radial-gradient(ellipse 60% 13% at 50% 95%, color-mix(in display-p3, var(--floor-light) 23%, transparent), transparent 73%),
+          radial-gradient(ellipse 43% 80% at 50% -8%, rgb(210 228 255 / 15%), transparent 74%),
+          #010207;
+      }
+      & .lab-seek-fill {
+        --light: oklch(from rgb(var(--lab-gauge-rgb)) l calc(c * 1.3) h);
+        --return: oklch(from rgb(var(--lab-gauge-sub-rgb)) l calc(c * 1.25) h);
+        background: linear-gradient(90deg, var(--light), var(--return) 62%, var(--light) 92%, #fff);
+      }
+    }
+  }
+}

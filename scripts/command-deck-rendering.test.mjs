@@ -180,6 +180,7 @@ function environment({
     media,
     connection,
     context,
+    gpuContext,
     frames,
     timers,
     observers,
@@ -568,4 +569,152 @@ test("a suspended pipeline finishes without submitting or replacing the 2D surfa
   control.dispose();
   assert.equal(env.timers.size, 0);
   assert.equal(env.frames.size, 0);
+});
+
+function display(env, { wide = true, hdr = true, reject = "", ignored = false } = {}) {
+  function capability(matches) {
+    const listeners = new Set();
+    return {
+      matches,
+      addEventListener: (_, listener) => listeners.add(listener),
+      removeEventListener: (_, listener) => listeners.delete(listener),
+      change(next) {
+        this.matches = next;
+        for (const listener of listeners) listener();
+      },
+      listeners,
+    };
+  }
+  const p3 = capability(wide), high = capability(hdr);
+  env.win.matchMedia = (query) =>
+    query.includes("color-gamut") ? p3 : query.includes("dynamic-range") ? high : env.media;
+  const configs = [];
+  env.gpuContext.configure = (config) => {
+    if (config.format === reject || config.colorSpace === reject) throw Error("unsupported surface");
+    configs.push(config);
+  };
+  env.gpuContext.getConfiguration = () =>
+    ignored ? { ...configs.at(-1), toneMapping: { mode: "standard" } } : configs.at(-1);
+  return { p3, high, configs };
+}
+
+test("the deck submits extended highlights only on a confirmed P3 half-float surface", async () => {
+  for (const [caps, expected, space] of [
+    [{}, "rgba16float", "display-p3"],
+    [{ hdr: false }, "bgra8unorm", "display-p3"],
+    [{ wide: false }, "bgra8unorm", undefined],
+    [{ ignored: true }, "bgra8unorm", "display-p3"],
+    [{ reject: "rgba16float" }, "bgra8unorm", "display-p3"],
+    [{ reject: "display-p3" }, "bgra8unorm", undefined],
+  ]) {
+    const gpu = fakeGpu(), env = environment({ gpu: gpu.api });
+    const { p3, high, configs } = display(env, caps);
+    let light;
+    gpu.device.queue.writeBuffer = (_, offset, data) => { light = data[7]; };
+    const control = env.mount(env.host);
+    await flush();
+    const extended = expected === "rgba16float";
+    assert.equal(env.host.dataset.renderer, "webgpu");
+    assert.equal(configs.at(-1).format, expected);
+    assert.equal(configs.at(-1).colorSpace, space);
+    assert.equal(light, Number(extended));
+    assert.equal(env.host.children[0].dataset.range, extended ? "extended" : undefined);
+    assert.equal(env.host.children.length, 1);
+    control.dispose();
+    assert.equal(p3.listeners.size + high.listeners.size + env.countListeners(), 0);
+  }
+});
+
+test("moving between screens preserves the scene and releases the old display surface", async () => {
+  const first = fakeGpu(), env = environment({ gpu: first.api });
+  const { p3, high, configs } = display(env);
+  const control = env.mount(env.host);
+  control.setScene(2);
+  await flush();
+  const old = env.host.children[0], sdr = fakeGpu();
+  let scene;
+  sdr.device.queue.writeBuffer = (_, offset, data) => { scene = data[3]; };
+  env.win.navigator.gpu = sdr.api;
+  high.change(false);
+  p3.change(false);
+  await flush();
+  assert.equal(scene, 2);
+  assert.equal(configs.at(-1).format, "bgra8unorm");
+  assert.equal(old.width, 0);
+  assert.equal(first.state.destroyed, 1);
+  assert.equal(env.host.children.length, 1);
+  sdr.lost.resolve({ reason: "unknown" });
+  await flush();
+  p3.change(true);
+  high.change(true);
+  await flush();
+  assert.equal(env.host.dataset.renderer, "2d");
+  assert.equal(sdr.state.requested, 1);
+  control.dispose();
+  assert.equal(env.frames.size + p3.listeners.size + high.listeners.size, 0);
+});
+
+test("a screen change during shader preparation cannot attach a stale HDR canvas", async () => {
+  const old = fakeGpu(), next = fakeGpu(), compile = deferred();
+  const env = environment({ gpu: old.api });
+  const { high, configs } = display(env);
+  const complete = old.device.createRenderPipelineAsync;
+  old.device.createRenderPipelineAsync = () => compile.promise;
+  const control = env.mount(env.host);
+  await flush();
+  assert.equal(configs[0].format, "rgba16float");
+  env.win.navigator.gpu = next.api;
+  high.change(false);
+  compile.resolve(await complete());
+  await flush();
+  assert.equal(old.state.submits, 0);
+  assert.equal(old.state.destroyed, 1);
+  assert.equal(old.state.buffersDestroyed, 1);
+  assert.equal(configs.at(-1).format, "bgra8unorm");
+  assert.equal(next.state.submits, 1);
+  assert.equal(env.host.children.length, 1);
+  assert.equal(env.host.children[0].dataset.range, undefined);
+  control.dispose();
+  assert.equal(env.timers.size + env.frames.size, 0);
+});
+
+test("a live motion reduction releases the extended surface and resumes at the same work", async () => {
+  const old = fakeGpu(), next = fakeGpu(), env = environment({ gpu: old.api });
+  display(env);
+  const control = env.mount(env.host);
+  control.setScene(1);
+  await flush();
+  const surface = env.host.children[0];
+  assert.equal(surface.dataset.range, "extended");
+  suspendDeck(env, control, "reduced", true);
+  env.step();
+  assert.equal(surface.width, 0);
+  assert.equal(old.state.destroyed, 1);
+  assert.equal(env.frames.size, 0);
+  let scene;
+  next.device.queue.writeBuffer = (_, offset, data) => { scene = data[3]; };
+  env.win.navigator.gpu = next.api;
+  suspendDeck(env, control, "reduced", false);
+  await flush();
+  assert.equal(scene, 1);
+  assert.equal(env.host.children.length, 1);
+  assert.equal(env.host.children[0].dataset.range, "extended");
+  control.dispose();
+});
+
+test("a hidden stage releases HDR even if the media change event never arrives", async () => {
+  const gpu = fakeGpu(), env = environment({ gpu: gpu.api });
+  display(env);
+  const control = env.mount(env.host);
+  await flush();
+  const surface = env.host.children[0];
+  assert.equal(surface.dataset.range, "extended");
+  env.media.matches = true;
+  control.setPaused(true);
+  assert.equal(surface.width, 0);
+  assert.equal(gpu.state.destroyed, 1);
+  assert.equal(env.frames.size, 0);
+  assert.equal(env.host.children.length, 1);
+  assert.equal(env.host.children[0].dataset.range, undefined);
+  control.dispose();
 });

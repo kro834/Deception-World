@@ -101,7 +101,7 @@ test("native progress: Android renderers and iOS 27, with timelines and motion a
   assert.equal(prefersNativeScrollProgress({ userAgent: MAC, hardwareConcurrency: 8 }, on), false);
 });
 
-const runScript = (script, device, { supports = true, views = true, reduced = false, storage = {}, hash = "", quality = "high" } = {}) => {
+const runScript = (script, device, { supports = true, views = true, reduced = false, storage = {}, hash = "", quality = "high", hybrid = false } = {}) => {
   const attributes = new Map();
   const documentStub = {
     documentElement: {
@@ -121,7 +121,10 @@ const runScript = (script, device, { supports = true, views = true, reduced = fa
             ? views
             : false,
     },
-    matchMedia: (query) => ({ matches: reduced && query === "(prefers-reduced-motion: reduce)" }),
+    matchMedia: (query) => ({
+      matches: (reduced && query === "(prefers-reduced-motion: reduce)") ||
+        (hybrid && query === "(pointer: fine) and (any-pointer: coarse)"),
+    }),
     sessionStorage: { getItem: (key) => storage[key] ?? null },
     location: { hash },
   };
@@ -245,4 +248,34 @@ test("the root installs the profile; the World hook no longer writes device attr
   );
   // The first scroll and layout read waits for the next frame.
   assert.match(mode, /progressFrame = window\.requestAnimationFrame\(syncPageProgress\);\s*\};/);
+});
+
+test("the pre-paint and mounted paths agree on touch Macs and desktop-site iPads", () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "window");
+  try {
+    for (const hybrid of [true, false]) {
+      globalThis.window = {
+        matchMedia: (q) => ({ matches: hybrid && q === "(pointer: fine) and (any-pointer: coarse)" }),
+      };
+      for (const version of [18, 27]) {
+        for (const mobile of ["", " Mobile/15E148"]) {
+          const device = {
+            userAgent: `Macintosh Version/${version}.0${mobile} Safari/605.1.15`,
+            maxTouchPoints: 5,
+          };
+          const ipad = !hybrid || Boolean(mobile);
+          const attrs = runScript(DEVICE_PROFILE_SCRIPT, device, { hybrid });
+          assert.equal(attrs.has("data-ios18-renderer"), ipad && version === 18);
+          assert.equal(attrs.has("data-native-scroll-progress"), ipad && version === 27);
+          assert.equal(prefersIOS18Rendering(device), ipad && version === 18);
+          assert.equal(prefersNativeScrollProgress(device, {
+            scrollTimeline: true, viewTimeline: true, reducedMotion: false,
+          }), ipad && version === 27);
+        }
+      }
+    }
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "window", previous);
+    else delete globalThis.window;
+  }
 });

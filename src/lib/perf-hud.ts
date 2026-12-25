@@ -8,6 +8,8 @@
    root so page CSS and the document-level hooks (press feedback)
    neither style nor target it. */
 
+import { hasHybridMacInput } from "./rendering-profile";
+
 type RouteStat = {
   route: string;
   startedAt: number;
@@ -45,7 +47,7 @@ function shortUa(): string {
   const ua = navigator.userAgent;
   const ver = /Version\/([\d.]+)/.exec(ua)?.[1];
   const ios = /OS (\d+)[_.](\d+)/.exec(ua);
-  const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 && !hasHybridMacInput(navigator);
   if (/iPhone/.test(ua)) return `iPhone iOS ${ios ? `${ios[1]}.${ios[2]}` : "?"} Safari ${ver ?? "?"}`;
   if (/iPad/.test(ua) || touchMac) return `iPad ${ios ? `iOS ${ios[1]}.${ios[2]} ` : ""}Safari ${ver ?? "?"}`;
   const chrome = /(?:Chrome|CriOS)\/(\d+)/.exec(ua)?.[1];
