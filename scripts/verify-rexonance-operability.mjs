@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,8 +10,50 @@ const base = process.env.BASE_URL || "http://127.0.0.1:8082";
 const engine = process.env.PW_ENGINE || "chromium";
 const outputDir = process.env.OUTPUT_DIR || tmpdir();
 await mkdir(outputDir, { recursive: true });
+const started = Date.now();
+const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)}s`;
+
+// A crashed page names no cause by itself. Keep the last steps and the
+// browser's own last words, and print them only when a page is lost: the CI
+// log shows the final 4000 characters of a failed check, so this stays short.
+const steps = [];
+const browserSaid = [];
+const keep = (list, line, limit) => {
+  list.push(`${seconds()} ${String(line).replace(/\s+/g, " ").slice(0, 150)}`);
+  if (list.length > limit) list.shift();
+};
+const logger = {
+  isEnabled: (name) => name === "api" || name === "browser",
+  log: (name, _severity, message) => {
+    if (name === "api") keep(steps, message, 6);
+    else if (!/MESA|libEGL/.test(message)) keep(browserSaid, message, 5);
+  },
+};
+function describeCrash(profile) {
+  const report = [
+    `Page crashed in ${profile} at ${seconds()}`,
+    "Last steps:",
+    ...steps,
+    "Browser:",
+    ...browserSaid,
+  ];
+  if (process.platform === "linux") {
+    const run = (command, ...args) =>
+      (spawnSync(command, args, { encoding: "utf8", timeout: 5000 }).stdout ?? "").split("\n");
+    report.push(...run("free", "-m").slice(0, 2));
+    report.push(...run("ps", "-eo", "rss,comm", "--sort=-rss").slice(0, 5));
+    // The kernel's own line names the library a killed page process died in.
+    if (process.env.CI) {
+      const died = run("sudo", "-n", "dmesg").filter((line) => /segfault|trap |oom|killed/i.test(line));
+      report.push("Kernel:", ...died.slice(-3).map((line) => line.slice(0, 220)));
+      if (!died.length) report.push("no line about a killed process");
+    }
+  }
+  console.error(report.join("\n"));
+}
+
 const browser = await (engine === "webkit" ? webkit : chromium).launch(
-  engine === "webkit" ? {} : { channel: "chrome" },
+  engine === "webkit" ? { logger } : { channel: "chrome" },
 );
 const profiles = [
   { name: "desktop", viewport: { width: 1440, height: 900 } },
@@ -310,6 +353,13 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    const began = seconds();
+    // A key press sent to a crashed page never answers. Report at once and
+    // close the context: whatever is waiting then rejects, and the check fails.
+    page.on("crash", () => {
+      describeCrash(profile.name);
+      context.close().catch(() => {});
+    });
     try {
       await page.bringToFront();
       await page.goto(`${base}/rexonance-saga`, { waitUntil: "networkidle" });
@@ -475,6 +525,7 @@ try {
       assert.deepEqual(errors, []);
       console.log(
         `PASS ${engine}/${profile.name}: keyboard, lens, selectors, anchors, orientation`,
+        `(${began}-${seconds()})`,
       );
     } catch (error) {
       failures.push({ profile: profile.name, message: error.message });
