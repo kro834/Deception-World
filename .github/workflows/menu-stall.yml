@@ -1,0 +1,88 @@
+# Comparison only, on compare/menu-stall-1226. Never merge into main.
+# Reads the repository: no secrets, no environment, no Vercel, no write access.
+name: Repeat the side menu tap
+
+on:
+  push:
+    branches: [compare/menu-stall-1226]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: menu-stall
+  cancel-in-progress: true
+
+jobs:
+  runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # The release needs 13 runners at once and a free account has 20.
+      max-parallel: 6
+      matrix:
+        # The step alone, with and without a trace; the whole check as released.
+        include:
+          - { id: loop-0, script: loop, trace: "1" }
+          - { id: loop-1, script: loop, trace: "0" }
+          - { id: loop-2, script: loop, trace: "1" }
+          - { id: loop-3, script: loop, trace: "0" }
+          - { id: whole-0, script: whole, trace: "0" }
+          - { id: whole-1, script: whole, trace: "0" }
+          - { id: loop-4, script: loop, trace: "1" }
+          - { id: loop-5, script: loop, trace: "0" }
+          - { id: loop-6, script: loop, trace: "1" }
+          - { id: loop-7, script: loop, trace: "0" }
+          - { id: whole-2, script: whole, trace: "0" }
+          - { id: whole-3, script: whole, trace: "0" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install the same browser dependencies as the release
+        timeout-minutes: 20
+        run: bash scripts/ci-install-webkit.sh
+      - run: npm run prebuild
+      - run: node_modules/.bin/vite build
+      - name: Ten minutes on this machine
+        shell: bash
+        env:
+          BASE_URL: http://127.0.0.1:4597
+          STALL_ID: ${{ matrix.id }}
+          STALL_TRACE: ${{ matrix.trace }}
+        run: |
+          set -euo pipefail
+          export STALL_OUT="$RUNNER_TEMP/results"; mkdir -p "$STALL_OUT"
+          google-chrome --version | tee "$STALL_OUT/chrome.txt"
+          PREVIEW_PORT=4597 node scripts/preview-production.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 30); do curl -fs "$BASE_URL/release-identity.json" > /dev/null && break; sleep 1; done
+          node ".github/menu-stall/${{ matrix.script }}.mjs" 600
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stall-${{ matrix.id }}
+          path: ${{ runner.temp }}/results
+          retention-days: 7
+
+  table:
+    needs: runs
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stall-*
+          path: results
+      - run: node .github/menu-stall/table.mjs results | tee -a "$GITHUB_STEP_SUMMARY"
