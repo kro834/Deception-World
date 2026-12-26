@@ -272,16 +272,32 @@ async function verifySceneReading(page, synopsis) {
   await verifyWorldTextZoom(page, ["#ep-story .ep-prose > p", ".ep-scene-number + span"]);
 }
 
-async function verifySceneHistory(page) {
-  const entry = new URL("/world/ep/03#ep-scene-01", base).href;
+async function verifySceneHistory(page, number) {
+  const hash = `#ep-scene-${number}`;
+  const entry = new URL(`/world/ep/03${hash}`, base).href;
   await page.goto(entry);
   await waitForEpisode(page, "03");
-  await expect(page.locator("#ep-scene-01")).toBeInViewport();
-  await expect(page.locator(".ep-story-more")).toHaveJSProperty("open", false);
+  const scene = page.locator(hash);
+  const fold = page.locator(".ep-story-more");
+  await expect(scene).toBeInViewport();
+  if (number === "09") {
+    // Only the URL distinguishes this closed story from a default visit.
+    await expect(fold).toHaveJSProperty("open", true);
+    await fold.locator(":scope > summary").click();
+  }
+  await expect(fold).toHaveJSProperty("open", false);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const next = page.locator("#ep-next").getByRole("link", { name: "EP.04を見る" });
   await next.evaluate((link) => link.scrollIntoView({ block: "center", behavior: "instant" }));
+  const position = () => next.evaluate(link => ({
+    key: history.state.__TSR_key, y: scrollY, top: link.getBoundingClientRect().top,
+  }));
+  const before = await position();
+  assert.ok(before.key);
   for (let visit = 0; visit < 2; visit += 1) {
-    if (visit === 0) await next.click();
+    // Keep the measured position even if WebKit retries the click. Playwright
+    // can otherwise align the link to the bottom before following it.
+    if (visit === 0) await next.click({ scroll: "none" });
     else await page.goForward({ waitUntil: "commit" });
     await waitForEpisode(page, "04");
     await page.goBack({ waitUntil: "commit" });
@@ -292,8 +308,20 @@ async function verifySceneHistory(page) {
     await page.evaluate(() => new Promise((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await expect(next).toBeInViewport();
-    await expect(page.locator("#ep-scene-01")).not.toBeInViewport();
-    await expect(page.locator(".ep-story-more")).toHaveJSProperty("open", false);
+    await expect(scene).not.toBeInViewport();
+    await expect(fold).toHaveJSProperty("open", false);
+    const after = await position();
+    assert.equal(after.key, before.key);
+    assert.ok(Math.abs(after.y - before.y) <= 4 && Math.abs(after.top - before.top) <= 4,
+      JSON.stringify({ hash, visit, before, after }));
+  }
+  if (number === "09") {
+    // Selecting the same fragment is a new request to read the scene.
+    await page.locator(".ep-scene-index > summary").press("Enter");
+    await page.locator(`.ep-scene-index a[href="${hash}"]`).press("Enter");
+    await expect(fold).toHaveJSProperty("open", true);
+    await expect(scene).toBeFocused();
+    await expect(scene).toBeInViewport();
   }
 }
 
@@ -615,8 +643,10 @@ for (const [engine, options, widths] of [
         await verifyEpisodeReading(page);
         await verifyEpisodeGalleryKeyboard(page, nextControlKey);
         if (width === 320) {
+          await verifySceneHistory(page, "01");
+          // Visit EP.05 between EP.03 checks so both fragments load fresh.
           await verifyEnlargedStory(page);
-          await verifySceneHistory(page);
+          await verifySceneHistory(page, "09");
         }
         console.log(`${engine.name()} ${width}px: contents, keyboard, teaser, synopsis, scene index, Back`);
       } finally {

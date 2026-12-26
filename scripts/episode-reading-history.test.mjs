@@ -58,6 +58,9 @@ function episodeArrival({
   folded = false,
   focus = false,
   savedWindowY,
+  history = createEpisodeReadingHistory(),
+  entry = "entry",
+  hash = "ep-scene-09",
   preHydrationRead = false,
   replacedEntry = false,
 } = {}) {
@@ -73,13 +76,12 @@ function episodeArrival({
     focus: () => calls.push("focus"),
   };
   const path = "/world/ep/03";
-  const hash = "ep-scene-09";
-  const state = { __TSR_key: "entry", episodeSceneFocus: focus };
+  const state = { __TSR_key: entry, episodeSceneFocus: focus };
   const window = { location: { pathname: path, hash: `#${hash}` }, history: { state } };
   let nextFrame;
   runInNewContext(source.slice(first, last), {
     document: { getElementById: () => target },
-    hash, isWorldEpisodeSceneId, path, savedWindowY, state, window,
+    episodeReadingHistory: history, hash, isWorldEpisodeSceneId, no: "03", path, savedWindowY, state, window,
     openEpisodeSceneReferences: () => calls.push("open references"),
     preserveInitialHashScroll: () => preHydrationRead,
     requestAnimationFrame: (callback) => { nextFrame = callback; return 1; },
@@ -90,6 +92,28 @@ function episodeArrival({
   nextFrame?.();
   return { calls, open: fold.open };
 }
+
+test("Back keeps a manually closed scene even when everything else was left at the default", () => {
+  const history = createEpisodeReadingHistory();
+  const closed = { ...empty, closedScene: "ep-scene-09" };
+  const returning = { folded: true, history, savedWindowY: 4200 };
+  for (const sceneIndexOpen of [false, true]) {
+    history.save("03", "entry", { ...closed, sceneIndexOpen });
+    history.save("04", "next", empty);
+    for (const savedWindowY of [0, 4200]) {
+      assert.deepEqual(episodeArrival({ ...returning, savedWindowY }), { calls: [], open: false });
+    }
+    assert.equal(history.read("03", "entry").sceneIndexOpen, sceneIndexOpen);
+    assert.equal(episodeArrival({ ...returning, entry: "another" }).open, true);
+    assert.equal(episodeArrival({ ...returning, hash: "ep-scene-08" }).open, true);
+    // A new jump without a saved scroll position still opens its destination.
+    assert.deepEqual(episodeArrival({ folded: true, history, focus: true }), {
+      calls: ["open references", "align", "focus"], open: true,
+    });
+    history.save("03", "entry", open);
+    assert.equal(episodeArrival(returning).open, true);
+  }
+});
 
 test("scene arrivals preserve the router's history offset and manual reading before hydration", () => {
   for (const savedWindowY of [0, 1800]) {

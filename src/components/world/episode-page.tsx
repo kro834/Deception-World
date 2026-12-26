@@ -512,6 +512,12 @@ function EpisodeStory({
     // explicit return from a scene's record needs help from the story.
     if (!wasFolded && !state.episodeSceneFocus) return;
     if (preserveInitialHashScroll()) return;
+    // Back can restore a position below a story the reader closed after
+    // following this fragment. Reopening it would move that passage away.
+    if (
+      wasFolded && Number.isFinite(savedWindowY) &&
+      episodeReadingHistory.read(no, state.__TSR_key)?.closedScene === hash
+    ) return;
     if (wasFolded) fold.open = true;
     // Keep the router's window offset even when the story was left in its
     // default layout and there is no disclosure snapshot for the entry.
@@ -526,7 +532,7 @@ function EpisodeStory({
       if (state.episodeSceneFocus) target.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [hash, path, savedWindowY, state.__TSR_key, state.episodeSceneFocus]);
+  }, [hash, no, path, savedWindowY, state.__TSR_key, state.episodeSceneFocus]);
 
   const renderScene = (scene: (typeof scenes)[number]) => (
     <Fragment key={scene.id}>
@@ -679,8 +685,12 @@ export function EpisodePage({ no }: { no: string }) {
     const openReferences = [...root.querySelectorAll<HTMLElement>("[data-episode-scene-references][open]")]
       .map((reference) => reference.dataset.episodeSceneReferences!);
     const sceneIndexOpen = root.querySelector<HTMLDetailsElement>(".ep-scene-index")?.open === true;
+    const fold = root.querySelector<HTMLDetailsElement>(".ep-story-more");
+    const { hash } = fromLocation;
+    const closedScene = fold && !fold.open && isWorldEpisodeSceneId(hash) && fold.querySelector(`#${hash}`);
     episodeReadingHistory.save(no, fromLocation.state.__TSR_key, {
-      storyOpen: root.querySelector<HTMLDetailsElement>(".ep-story-more")?.open === true,
+      storyOpen: fold?.open === true,
+      ...(closedScene ? { closedScene: hash } : {}),
       galleryIndex: currentStill("ep-gallery"),
       galleryStart: Number(root.querySelector<HTMLElement>("#ep-gallery .ep-glimpse")?.dataset.start ?? 0),
       previewIndex: currentStill("ep-next"),
