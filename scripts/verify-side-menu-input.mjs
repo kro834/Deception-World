@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
 import { localUrl } from "./harness/runtime.mjs";
+import { describeStall, setSettledSize } from "./helpers/settled-size.mjs";
 
 const base = localUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
 const panel = '#site-side-panel[data-open="true"]';
@@ -244,7 +245,7 @@ async function verifyShortWindow(browser, engine) {
     await page.locator(`${panel}:focus`).waitFor();
     // A tall, narrow window without a touch pointer used to give a flexible
     // first row all the free height, leaving a blank sheet below the title.
-    await page.setViewportSize({ width: 390, height: 844 });
+    await setSettledSize(page, { width: 390, height: 844 });
     const sections = page.locator("#command-atlas-tab-sections");
     await sections.click();
     const cover = page.locator("#command-atlas-sections .command-atlas-scene");
@@ -256,7 +257,7 @@ async function verifyShortWindow(browser, engine) {
     assert.ok(coverBox.height >= 96, "the current page artwork occupies the top of the menu");
     await page.keyboard.press("Escape");
     await page.locator(panel).waitFor({ state: "hidden" });
-    await page.setViewportSize({ width: 390, height: 700 });
+    await setSettledSize(page, { width: 390, height: 700 });
     await opener.click();
     await page.locator(`${panel}:focus`).waitFor();
     const current = `${panel} a[aria-current="page"]`;
@@ -358,7 +359,7 @@ async function verify(browser, engine) {
   await restored();
   console.log(`PASS ${engine} wheel from a tab and a row, Enter, Escape and opener focus`);
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  await setSettledSize(page, { width: 390, height: 844 });
   const dismissNotice = async () => {
     await page.locator(trigger).tap();
     await page.locator(`${panel}:focus`).waitFor();
@@ -387,7 +388,7 @@ async function verify(browser, engine) {
   await hold("Enter", () => page.locator(`${panel} .side-panel-close:focus`).waitFor());
   await hold("Enter", restored);
   // Use a short window so the last announcement is below the fold.
-  await page.setViewportSize({ width: 1280, height: 650 });
+  await setSettledSize(page, { width: 1280, height: 650 });
   await page.keyboard.press("Enter");
   await page.locator(`${panel} .side-panel-close:focus`).waitFor();
   await openNotice();
@@ -429,7 +430,7 @@ async function verify(browser, engine) {
   await page.keyboard.press("Escape");
   await restored();
   console.log(`PASS ${engine} held Enter and Escape activate once until released`);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await setSettledSize(page, { width: 390, height: 844 });
   // A browser watcher must not mask an Escape that missed the panel. This
   // override is confined to the current document and ends at the next visit.
   if (hasWatcher) {
@@ -554,6 +555,9 @@ for (const engine of (process.env.MENU_ENGINES || "chrome").split(",")) {
   try {
     await verify(browser, engine);
     await verifyShortWindow(browser, engine);
+  } catch (error) {
+    for (const page of browser.contexts().flatMap((context) => context.pages())) await describeStall(page);
+    throw error;
   } finally {
     await browser.close();
   }
