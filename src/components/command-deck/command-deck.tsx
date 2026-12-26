@@ -45,6 +45,7 @@ import { rexonanceImage } from "@/lib/rexonance-images";
 import { useLoadGate } from "@/components/shared-navigation-context";
 import { useRouter } from "@tanstack/react-router";
 import { waitForVisualPaint } from "@/lib/visual-paint";
+import { watchSideMenuSwipeLifecycle } from "@/lib/side-menu-swipe-lifecycle.js";
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
 import {
   DREAM_CHAPTER_ENTER_ASSETS,
@@ -779,6 +780,28 @@ function deckKeyIndex(event: KeyboardEvent, index: number, total: number) {
   }
 }
 
+type PosterSwipe = {
+  pointerId: number;
+  x: number;
+  y: number;
+  scrollX: number;
+  scrollY: number;
+  href: string;
+};
+const POSTER_SWIPE_EDGE = 32;
+const MENU_OPEN_INPUT = "deception-world:side-menu-open-input";
+const posterPageZoomed = () => {
+  const scale = window.visualViewport?.scale ?? 1;
+  return scale < 0.99 || scale > 1.01;
+};
+const posterSwipeAvailable = () => {
+  const page = document.documentElement.dataset;
+  return !document.hidden && !posterPageZoomed() && !(
+    page.sideMenuOpen || page.dialogOpen || page.loading ||
+    page.routeCover || page.openingHandoffActive || page.routeRestoring
+  );
+};
+
 /** All navigation and artwork are server-rendered; the canvas layers only add light and depth. */
 export function CommandDeck({
   onReplay,
@@ -795,7 +818,8 @@ export function CommandDeck({
   const initialIndex = deckArtworkIndex(initial.scene, initial.artwork);
   const [interactive, setInteractive] = useState(false);
   const sceneIndex = documentLead && !interactive ? 0 : activeSceneIndex;
-  const swipe = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const swipe = useRef<PosterSwipe | null>(null);
+  const posterContacts = useRef(new Map<number, string>());
   const rootRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLImageElement>(null);
   const rendererHost = useRef<HTMLDivElement>(null);
@@ -905,6 +929,65 @@ export function CommandDeck({
   // A newer selection can supersede a poster whose request has never settled.
   // Stop only the discarded print, keeping the visible and fading frames live.
   useEffect(() => watchRemovedImages(rootRef.current), []);
+
+  useEffect(() => {
+    const contacts = posterContacts.current;
+    const cancel = () => { swipe.current = null; };
+    const reset = () => {
+      cancel();
+      contacts.clear();
+    };
+    const onDown = (event: globalThis.PointerEvent) => {
+      if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+      // A primary contact starts a new sequence for its pointer type.
+      // The previous up may have gone to another document. A pen and a
+      // finger can both be primary, so never evict the other type here.
+      if (event.isPrimary && contacts.size) {
+        for (const [id, type] of contacts) {
+          if (type === event.pointerType) contacts.delete(id);
+        }
+      }
+      contacts.set(event.pointerId, event.pointerType);
+      cancel();
+    };
+    const onEnd = (event: globalThis.PointerEvent) => {
+      contacts.delete(event.pointerId);
+      if (event.type === "pointercancel" && event.pointerId === swipe.current?.pointerId) cancel();
+    };
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length > 1) cancel();
+    };
+    const onZoom = () => { if (posterPageZoomed()) cancel(); };
+    const onClick = (event: globalThis.MouseEvent) => {
+      if (event.button === 0 && event.target instanceof Element &&
+          event.target.closest(".command-deck-menu button.side-panel-trigger")) cancel();
+    };
+    const stopLifecycle = watchSideMenuSwipeLifecycle(reset, window, document);
+    const capture = { capture: true, passive: true };
+    const viewport = window.visualViewport;
+    // An extra contact can arrive on any element, including controls outside the panel.
+    window.addEventListener("pointerdown", onDown, capture);
+    window.addEventListener("pointerup", onEnd, capture);
+    window.addEventListener("pointercancel", onEnd, capture);
+    window.addEventListener("touchstart", onTouchStart, capture);
+    window.addEventListener("contextmenu", cancel, capture);
+    window.addEventListener("popstate", reset);
+    window.addEventListener(MENU_OPEN_INPUT, cancel);
+    document.addEventListener("click", onClick, capture);
+    viewport?.addEventListener("resize", onZoom);
+    return () => {
+      stopLifecycle();
+      window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("pointerup", onEnd, true);
+      window.removeEventListener("pointercancel", onEnd, true);
+      window.removeEventListener("touchstart", onTouchStart, true);
+      window.removeEventListener("contextmenu", cancel, true);
+      window.removeEventListener("popstate", reset);
+      window.removeEventListener(MENU_OPEN_INPUT, cancel);
+      document.removeEventListener("click", onClick, true);
+      viewport?.removeEventListener("resize", onZoom);
+    };
+  }, []);
 
   useEffect(() => {
     setInteractive(true);
@@ -1122,17 +1205,41 @@ export function CommandDeck({
     selectArt((requested + direction + total) % total);
   };
   const startArtSwipe = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
     swipe.current = null;
-    if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
+    if (event.defaultPrevented || !event.isPrimary ||
+        posterContacts.current.size > 1 || !posterSwipeAvailable()) return;
     if (!(event.target as Element).closest(".artwork-stage__aperture")) return;
-    // Pinch-zoomed by the reader: a one-finger move pans, it does not turn the art.
-    if ((window.visualViewport?.scale ?? 1) > 1.01) return;
-    swipe.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    if (event.pointerType === "touch") {
+      // Match the iPhone menu's 32px edge and leave the opposite edge to Back.
+      const viewport = window.visualViewport;
+      const left = viewport?.offsetLeft ?? 0;
+      const right = left + (viewport?.width ?? window.innerWidth);
+      if (event.clientX <= left + POSTER_SWIPE_EDGE || event.clientX >= right - POSTER_SWIPE_EDGE) return;
+    }
+    swipe.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      scrollX: window.scrollX,
+      scrollY: window.scrollY,
+      href: window.location.href,
+    };
+  };
+  const cancelArtSwipe = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerId === swipe.current?.pointerId) swipe.current = null;
   };
   const finishArtSwipe = (event: PointerEvent<HTMLDivElement>) => {
     const start = swipe.current;
-    swipe.current = null;
     if (!start || start.pointerId !== event.pointerId) return;
+    swipe.current = null;
+    if (
+      event.defaultPrevented ||
+      !posterSwipeAvailable() ||
+      start.href !== window.location.href ||
+      start.scrollX !== window.scrollX ||
+      start.scrollY !== window.scrollY
+    ) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (Math.abs(dx) >= 36 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
@@ -1345,7 +1452,9 @@ export function CommandDeck({
             aria-labelledby={`command-deck-tab-${scene.id}`}
             onPointerDown={startArtSwipe}
             onPointerUp={finishArtSwipe}
-            onPointerCancel={() => { swipe.current = null; }}
+            onPointerCancel={cancelArtSwipe}
+            onPointerLeave={cancelArtSwipe}
+            onLostPointerCapture={cancelArtSwipe}
           >
             <ArtworkStage
               variant="home"

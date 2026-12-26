@@ -121,7 +121,7 @@ test("a touch swipe to the right closes the menu, and only a clear one", () => {
   );
   assert.match(
     chrome,
-    /const speed =\s*\(event\.clientX - swipe\.sampleX\) \/ Math\.max\(1, event\.timeStamp - swipe\.sampleTime\);/,
+    /const canFlick =\s*event\.timeStamp - swipe\.lastTime <= SIDE_MENU_SWIPE_SAMPLE_MS &&\s*event\.clientX >= swipe\.lastX &&\s*event\.clientX - swipe\.runStartX > SIDE_MENU_SWIPE_SLOP_PX;\s*const speed = canFlick\s*\? \(event\.clientX - swipe\.sampleX\) \/ Math\.max\(1, event\.timeStamp - swipe\.sampleTime\)\s*: 0;/,
   );
   assert.match(
     chrome,

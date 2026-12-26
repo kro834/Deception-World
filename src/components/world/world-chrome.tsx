@@ -812,8 +812,9 @@ export function SideMenuLayer({
     x: number;
     y: number;
     dragging: boolean;
-    // The release speed is read from sample to release: a point on the path
-    // that trails the finger by up to SIDE_MENU_SWIPE_SAMPLE_MS.
+    // Keep the motion's origin separate from the rolling speed sample:
+    // a few noisy pixels after a pause or reversal are not a new flick.
+    runStartX: number;
     sampleX: number;
     sampleTime: number;
     lastX: number;
@@ -1872,6 +1873,7 @@ export function SideMenuLayer({
       x: event.clientX,
       y: event.clientY,
       dragging: false,
+      runStartX: event.clientX,
       sampleX: event.clientX,
       sampleTime: event.timeStamp,
       lastX: event.clientX,
@@ -1883,12 +1885,22 @@ export function SideMenuLayer({
     const swipe = swipeRef.current;
     const panel = panelRef.current;
     if (!swipe || !panel || event.pointerId !== swipe.id) return;
-    if (event.timeStamp - swipe.sampleTime > SIDE_MENU_SWIPE_SAMPLE_MS) {
-      swipe.sampleX = swipe.lastX;
-      swipe.sampleTime = swipe.lastTime;
+    if (event.clientX !== swipe.lastX) {
+      // A pause or reversal ends the previous run of rightward motion.
+      if (
+        event.timeStamp - swipe.lastTime > SIDE_MENU_SWIPE_SAMPLE_MS ||
+        event.clientX < swipe.lastX
+      ) {
+        swipe.runStartX = event.clientX;
+        swipe.sampleX = event.clientX;
+        swipe.sampleTime = event.timeStamp;
+      } else if (event.timeStamp - swipe.sampleTime > SIDE_MENU_SWIPE_SAMPLE_MS) {
+        swipe.sampleX = swipe.lastX;
+        swipe.sampleTime = swipe.lastTime;
+      }
+      swipe.lastX = event.clientX;
+      swipe.lastTime = event.timeStamp;
     }
-    swipe.lastX = event.clientX;
-    swipe.lastTime = event.timeStamp;
     const dx = event.clientX - swipe.x;
     const dy = event.clientY - swipe.y;
     if (!swipe.dragging) {
@@ -1916,7 +1928,13 @@ export function SideMenuLayer({
     releaseSwipe();
     if (!swipe.dragging) return;
     const dx = event.clientX - swipe.x;
-    const speed = (event.clientX - swipe.sampleX) / Math.max(1, event.timeStamp - swipe.sampleTime);
+    const canFlick =
+      event.timeStamp - swipe.lastTime <= SIDE_MENU_SWIPE_SAMPLE_MS &&
+      event.clientX >= swipe.lastX &&
+      event.clientX - swipe.runStartX > SIDE_MENU_SWIPE_SLOP_PX;
+    const speed = canFlick
+      ? (event.clientX - swipe.sampleX) / Math.max(1, event.timeStamp - swipe.sampleTime)
+      : 0;
     if (
       dx > SIDE_MENU_SWIPE_CLOSE_PX ||
       (dx > SIDE_MENU_SWIPE_FLICK_MIN_PX && speed > SIDE_MENU_SWIPE_CLOSE_PX_PER_MS)

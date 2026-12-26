@@ -89,7 +89,7 @@ test("a remembered cast is retired when the entry is left for anything but that 
   assert.equal(readLocalHistoryReturn(environment), null, "a later Back starts from the saved place");
 });
 
-function chapterIndex() {
+function chapterIndex({ world = false } = {}) {
   const { mountChapterHistoryReturn } = loadHelper();
   const browser = historyWindow();
   const calls = [];
@@ -106,7 +106,8 @@ function chapterIndex() {
     browser.environment.scrollY = options.top;
     calls.push(["scroll to", options.top]);
   };
-  const makeLinks = (fixed) => ["#p14", "#stages"].map((hash) => ({
+  const hashes = world ? ["#wa-episode-06", "#wa-episode-05"] : ["#p14", "#stages"];
+  const makeLinks = (fixed) => hashes.map((hash) => ({
     get href() { return new URL(hash, browser.environment.location).href; },
     getAttribute: () => hash,
     getBoundingClientRect: () => fixed
@@ -116,19 +117,43 @@ function chapterIndex() {
   }));
   const links = makeLinks(false);
   const barLinks = makeLinks(true);
+  const header = {
+    bottom: 64, height: 64, landscape: false,
+    hasAttribute(name) { return name === "data-phone-landscape-header" && this.landscape; },
+    getBoundingClientRect() { return { bottom: this.bottom, height: this.height }; },
+  };
   const bar = new EventTarget();
   bar.querySelectorAll = () => barLinks;
+  bar.closest = (selector) => selector === "header" ? header : null;
   const nav = new EventTarget();
   nav.querySelectorAll = () => links;
+  nav.closest = (selector) => world && selector === ".site-shell"
+    ? { querySelector: (name) => name === ".topbar" ? header : null }
+    : null;
   nav.ownerDocument = {
     activeElement: null,
     getElementById: (id) => ({ focus: (options) => calls.push([id, options.preventScroll]) }),
   };
-  const cleanup = mountChapterHistoryReturn(nav, bar, browser.environment);
+  const cleanup = mountChapterHistoryReturn(nav, world ? null : bar, browser.environment);
   return {
     ...browser,
     calls,
     cleanup,
+    header,
+    document: nav.ownerDocument,
+    returnToIndex(restoredTop, savedTop = 125) {
+      const start = world ? "/world#episode-notes" : "/extreme-saga";
+      browser.enter(start, "index");
+      indexTop = savedTop;
+      this.activate(0);
+      browser.enter(links[0].href, "chapter");
+      browser.pop();
+      browser.paint();
+      indexTop = restoredTop;
+      browser.enter(start, "index");
+      browser.pop();
+      browser.paint();
+    },
     setIndexTop(value) {
       indexTop = value;
     },
@@ -212,6 +237,69 @@ test("Extreme Back returns to the saved index position when native scrolling lea
   index.paint();
   assert.deepEqual(index.calls, [["scroll", -2616], ["#p14", true]]);
   index.cleanup();
+});
+
+test("Extreme Back reveals the whole P14 link if only one pixel remains at either edge", () => {
+  for (const top of [-123, 374]) {
+    const index = chapterIndex();
+    index.returnToIndex(top);
+    assert.deepEqual(index.calls, [["scroll", top - 125], ["#p14", true]]);
+    index.cleanup();
+  }
+});
+
+test("Extreme and World Back respect the current header and keep a fully visible opener still", () => {
+  for (const world of [false, true]) {
+    const hash = world ? "#wa-episode-06" : "#p14";
+    for (const [headerBottom, top, correction] of [[90, 44, -46], [90, 100, 0], [0, 44, 0]]) {
+      const index = chapterIndex({ world });
+      index.header.bottom = headerBottom;
+      index.returnToIndex(top, 16);
+      assert.deepEqual(index.calls, [...(correction ? [["scroll", correction]] : []), [hash, true]]);
+      index.cleanup();
+    }
+  }
+});
+
+test("reserve the full landscape header as it slides back over the restored link", () => {
+  for (const world of [false, true]) {
+    for (const bottom of [-2, 20, 62]) {
+      const index = chapterIndex({ world });
+      Object.assign(index.header, { bottom, height: 62, landscape: true });
+      index.returnToIndex(16, 16);
+      assert.deepEqual(index.calls, [["scroll", -46], [world ? "#wa-episode-06" : "#p14", true]]);
+      index.cleanup();
+    }
+  }
+});
+
+test("Back uses the zoomed viewport and leaves a taller link filling it in place", () => {
+  for (const [height, top, correction] of [[160, 210, 54], [80, 100, 0], [80, 190, 70]]) {
+    const index = chapterIndex();
+    index.environment.visualViewport = { offsetTop: 120, height };
+    index.returnToIndex(top, 298);
+    assert.deepEqual(index.calls, [...(correction ? [["scroll", correction]] : []), ["#p14", true]]);
+    index.cleanup();
+  }
+});
+
+test("a late font shift can reveal the opener once without refocusing or undoing reader input", async () => {
+  for (const interrupt of [null, "wheel", "keydown", "focusin", "pagehide", "cleanup", "new visit"]) {
+    const index = chapterIndex();
+    const fonts = Promise.withResolvers();
+    index.document.fonts = { status: "loading", ready: fonts.promise };
+    index.returnToIndex(100);
+    index.focusIndexLink(0);
+    index.setIndexTop(32);
+    if (interrupt === "cleanup") index.cleanup();
+    else if (interrupt === "new visit") index.enter("/extreme-saga", "fresh");
+    else if (interrupt) index.environment.dispatchEvent(new Event(interrupt));
+    fonts.resolve();
+    await fonts.promise;
+    index.paint();
+    assert.deepEqual(index.calls, [["#p14", true], ...(interrupt ? [] : [["scroll", -93]])], interrupt);
+    index.cleanup();
+  }
 });
 
 test("Extreme ignores modified links, new visits, and a return interrupted by leaving the page", () => {

@@ -1096,6 +1096,8 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
       box-shadow 320ms ease;
   }
 
+  /* Lift the whole print. An aspect change can put it under the cursor
+     without a mouse move; scaling its image again would crop the edges. */
   html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture:hover {
     translate: 0 -4px;
     scale: 1.012;
@@ -1104,14 +1106,6 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
       inset 0 0 0 1.5px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.62),
       0 26px 42px -14px rgb(0 0 0 / 0.92),
       0 0 40px -8px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.54);
-  }
-
-  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture .artwork-stage__image--current img {
-    transition: scale 640ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1));
-  }
-
-  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture:hover .artwork-stage__image--current img {
-    scale: 1.022;
   }
 
   html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture:hover .artwork-stage__sheen {
