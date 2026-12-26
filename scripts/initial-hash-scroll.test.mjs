@@ -30,10 +30,11 @@ exports.mount = AppGuards;
 exports.restore = () => !readerScrolledBeforeFirstRender();
 `);
 
-function landing(type = "navigate", hash = "#library-main", hiddenCopy = false) {
+function landing(type = "navigate", hash = "#library-main", hiddenCopy = false, key) {
   const listeners = new Map();
   const window = {
     location: new URL("https://example.org/library?view=works" + hash),
+    history: key ? { state: { __TSR_key: key } } : undefined,
     performance: { getEntriesByType: () => [{ type }] },
     scrollY: 0,
     setTimeout: (fn) => fn(),
@@ -208,7 +209,29 @@ test("a fragment jump, unrelated input or a scroll that never moved still lands 
   await automatic.check();
 });
 
-test("reloads, Back/Forward and a changed entry never inherit the reading exception", async () => {
+test("on a rebuilt history entry only a new scroll by this reader supersedes the saved place", async () => {
+  for (const type of ["reload", "back_forward"]) {
+    for (const hash of ["", "#library-main"]) {
+      for (const gateFirst of [false, true]) {
+        const ui = landing(type, hash, false, "read");
+        ui.scroll(3200, 450); // automatic browser restoration
+        ui.emit("wheel", { deltaY: -660 });
+        ui.scroll(2540);
+        await ui.check({ restore: false, align: false, gateFirst });
+        const untouched = landing(type, hash, false, "saved");
+        untouched.scroll(3200, 450);
+        await untouched.check({ restore: true, align: !!hash, gateFirst });
+      }
+      const replaced = landing(type, hash, false, "first");
+      replaced.emit("touchmove", { touches: [{}] });
+      replaced.scroll(430);
+      replaced.window.history.state.__TSR_key = "second";
+      await replaced.check({ restore: true, align: !!hash });
+    }
+  }
+});
+
+test("unkeyed reloads, Back/Forward and a changed entry never inherit the reading exception", async () => {
   for (const type of ["reload", "back_forward", "prerender"]) {
     const ui = landing(type);
     assert.equal(ui.listeners.size, 0);

@@ -264,7 +264,9 @@ test("Illusionculum falls back cleanly on a stalled import and can play on the n
   const result = await fallback;
   assert.equal(result.playback, undefined);
   assert.equal(result.startedAt, 50);
-  assert.equal(context.illusionculumTransition.current, null);
+  assert.equal(context.illusionculumEntrySequence.cached, null);
+  assert.equal(context.illusionculumTransition.current, context.requestId,
+    "the fallback still owns visibility cancellation until the route settles");
   assert.equal(context.rexonanceCoverCancel.current, null);
   assert.match(source, /needsIllusionculumSequence && !illusionculumPlayback\)\s*\? CALM_TIMINGS/);
 

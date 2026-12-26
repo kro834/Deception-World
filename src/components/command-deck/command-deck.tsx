@@ -517,7 +517,7 @@ function DeckWorldEntry({
 }) {
   const { beginOpeningHandoff, go, prepare } = useLoadGate();
   const warmDestination = useDeckWarmup("/world", WORLD_ENTER_ASSETS, prepare);
-  const pending = useRef(false);
+  const pending = useRef<symbol | null>(null);
   const mounted = useRef(true);
   const navigating = useRef(false);
   useEffect(() => {
@@ -541,13 +541,17 @@ function DeckWorldEntry({
       );
       return;
     }
-    pending.current = true;
+    const request = Symbol();
+    pending.current = request;
     navigating.current = false;
-    const preparation = prepare?.();
+    const preparation = prepare?.("enter-world");
     if (preparation && preparation !== true) {
       const href = window.location.href;
-      let cancelled = false;
-      const cancel = () => { cancelled = true; };
+      // Releasing a cancelled press must not wait for the module. A second
+      // press can own the same link by the time the first promise resolves.
+      const cancel = () => {
+        if (pending.current === request) pending.current = null;
+      };
       const cancelOtherActivation = (event: globalThis.MouseEvent) => {
         if (event.button !== 0 || !(event.target instanceof Element)) return;
         // A menu request supersedes entry even if the menu module is still loading.
@@ -567,13 +571,13 @@ function DeckWorldEntry({
         window.removeEventListener("pagehide", cancel);
         document.removeEventListener("click", cancelOtherActivation, true);
       });
-      if (!mounted.current || cancelled || window.location.href !== href) {
-        pending.current = false;
+      if (!mounted.current || pending.current !== request || window.location.href !== href) {
+        cancel();
         return;
       }
       if (!ready) {
-        pending.current = false;
-        window.location.assign("/world");
+        pending.current = null;
+        if (window.navigator.onLine !== false) window.location.assign("/world");
         return;
       }
     }
@@ -621,7 +625,7 @@ function DeckWorldEntry({
       economy: document.documentElement.dataset.worldEffects === "economy",
     });
     if (!started) {
-      pending.current = false;
+      pending.current = null;
       return;
     }
     try {
@@ -639,7 +643,7 @@ function DeckWorldEntry({
       // LoadGate owns cancellation and releases the cover. A failed entry may
       // be retried from the same dashboard without a local disabled state.
     } finally {
-      pending.current = false;
+      pending.current = null;
     }
   };
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {

@@ -18,6 +18,7 @@ import {
   type LabZoom,
 } from "@/lib/transformation-lab-state.js";
 import { LAB_LEAVE_FROM, createLabLeave } from "@/lib/transformation-lab-leave";
+import { readLocalHistoryReturn, rememberLocalHistoryReturn } from "@/lib/local-history-return";
 import { LabPartRecord } from "./lab-part-record";
 import { LabStage } from "./lab-stage";
 
@@ -195,6 +196,7 @@ export function TransformationLab() {
     const writer = createLabUrlWriter(window.history);
     labPath.current = location.pathname;
     urlWriter.current = writer;
+    const selectedSearch = () => readLocalHistoryReturn()?.value ?? location.search;
     const restore = () => {
       writer.cancel();
       stopPlayback.current?.();
@@ -202,10 +204,10 @@ export function TransformationLab() {
       opening.current = false;
       setPlaying(false);
       // Back/Forward to another page: stop here, keep the lab as it stands.
-      if (atLab()) setState(parseLabState(location.search));
+      if (atLab()) setState(parseLabState(selectedSearch()));
     };
     restore();
-    const asked = new URLSearchParams(location.search);
+    const asked = new URLSearchParams(selectedSearch());
     const root = document.documentElement;
     opening.current =
       !asked.has("at") &&
@@ -255,6 +257,9 @@ export function TransformationLab() {
     if (!hydrated || playing || !atLab()) return;
     const url = new URL(location.href);
     url.search = labSearch(state);
+    // Back can leave before the throttled write. Keep the selection for this
+    // exact history entry until the URL catches up, without writing to Back's target.
+    rememberLocalHistoryReturn({ value: url.search });
     urlWriter.current?.write(url.href);
   }, [state, hydrated, playing, atLab]);
   useEffect(() => {

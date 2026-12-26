@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
+import ts from "typescript";
+import { createArchiveHistoryBudget } from "../src/lib/archive-history-budget.ts";
 import { createRealmArchiveMotion } from "./build-realm-archive-motion.mjs";
 
 /* The form archive keeps the reader's form and compared pair in the page URL
@@ -13,6 +15,13 @@ const route = read("src/routes/form-archive.tsx");
 const bridge = read("public/archive-state-bridge.js");
 const saga = read("archives/saga-form-archive-standalone.html");
 const build = read("scripts/build-embedded-archives.mjs");
+const keepArchiveState = route.slice(
+  route.indexOf("const keepArchiveState"),
+  route.indexOf('window.addEventListener("message", keepArchiveState)'),
+);
+const archivedReport = ts.transpileModule(`{\n${keepArchiveState}\nkeepArchiveState(event);\n}`, {
+  compilerOptions: { target: ts.ScriptTarget.ESNext },
+}).outputText;
 
 test("the route validates form and pair ids and keeps them in its own URL", () => {
   assert.match(route, /const ARCHIVE_FORM_ID = \/\^\[a-z0-9-\]\{1,40\}\$\/;/);
@@ -28,10 +37,7 @@ test("the route validates form and pair ids and keeps them in its own URL", () =
   assert.match(route, /src=\{`\$\{archiveDocument\}\$\{archiveFrameHash\(frameState\)\}`\}/);
   assert.doesNotMatch(route, /src=\{`\$\{archiveDocument\}\$\{archiveFrameHash\(\{/);
   // Reports replace this entry, as the archive switch does (b770d11).
-  const keep = route.slice(
-    route.indexOf("const keepArchiveState"),
-    route.indexOf('window.addEventListener("message", keepArchiveState)'),
-  );
+  const keep = keepArchiveState;
   assert.match(keep, /data\?\.type !== ARCHIVE_STATE_MESSAGE/);
   assert.match(keep, /event\.source === null \|\| event\.source !== frame\.contentWindow/);
   assert.match(keep, /data\.kind !== activeTransitionRef\.current\.archive/);
@@ -51,11 +57,11 @@ test("the route validates form and pair ids and keeps them in its own URL", () =
   // After the failure notice the traversal is applied too (no frame to wait for).
   assert.match(
     route,
-    /if \(\(!loaded && !archiveLoadFailed\) \|\| reportsInFlightRef\.current > 0\) return;/,
+    /if \(\(!loaded && !archiveLoadFailed\) \|\| reportsInFlight > 0\) return;/,
   );
   assert.match(
     route,
-    /\}, \[archiveLoadFailed, loaded, requestedArchive, requestedForm, requestedCompare\]\);/,
+    /\}, \[archiveLoadFailed, entryIndex, loaded, reportsInFlight, requestedArchive, requestedForm, requestedCompare\]\);/,
   );
   // The pre-load watchdog ends at the frame's load: the ready handshake has its own timer.
   assert.match(
@@ -63,6 +69,120 @@ test("the route validates form and pair ids and keeps them in its own URL", () =
     /loadedFrameTransitionRef\.current = activeTransition;\s*if \(loadWatchdogRef\.current !== null\) window\.clearTimeout\(loadWatchdogRef\.current\);/,
   );
   assert.match(route, /requestedForm !== known\.form \|\| requestedCompare !== known\.compare/);
+});
+
+test("a loading frame cannot erase the record from a Back destination", async () => {
+  const writes = [];
+  const frame = { contentWindow: {}, dataset: { archiveGeneration: "1" } };
+  const location = { pathname: "/form-archive", search: "?form=vertex&compare=rock.vertex" };
+  const knownStateRef = { current: { form: "bogus", compare: "multi.nothing" } };
+  let reportsInFlight = 0;
+  const scope = {
+    event: {
+      source: frame.contentWindow,
+      data: { type: "state", kind: "saga", form: null, compare: null },
+    },
+    ARCHIVE_STATE_MESSAGE: "state",
+    frameRef: { current: frame },
+    activeTransitionRef: { current: { archive: "saga", generation: 1 } },
+    archiveFormId: (value) => value ?? undefined,
+    archiveComparePair: (value) => value ?? undefined,
+    archiveHistoryBudget: { schedule: (write) => write() },
+    window: { history: { state: { __TSR_index: 0 } }, location },
+    knownStateRef,
+    frameEntryIndexRef: { current: 0 },
+    pendingFrameStateRef: { current: null },
+    setReportsInFlight: (change) => { reportsInFlight = change(reportsInFlight); },
+    router: { options: { parseSearch: (search) => Object.fromEntries(new URLSearchParams(search)) } },
+    navigate: ({ search }) => {
+      writes.push(search({}));
+      return Promise.resolve();
+    },
+  };
+
+  vm.runInNewContext(archivedReport, scope);
+  assert.deepEqual(writes, [], "the mounted frame is still answering for the page we left");
+  assert.equal(knownStateRef.current.form, "bogus");
+
+  location.search = "?form=bogus&compare=multi.nothing";
+  vm.runInNewContext(archivedReport, scope);
+  assert.equal(writes.length, 1, "the same frame can normalize its own entry");
+  assert.equal(writes[0].form, undefined);
+  assert.equal(writes[0].compare, undefined);
+  assert.equal(reportsInFlight, 1);
+  await Promise.resolve();
+  assert.equal(reportsInFlight, 0, "settling the report allows another restoration pass");
+});
+
+test("Back restores a matching URL after the frame exhausts the real history budget", async () => {
+  const restoreStart = route.indexOf("  useEffect(() => {", route.indexOf("  // A same-page history traversal"));
+  const restoreEnd = route.indexOf("  // The current frame reports", restoreStart);
+  const restore = route.slice(restoreStart, restoreEnd);
+  const previous = { form: "vertex", compare: "rock.vertex" };
+  const frame = { contentWindow: {}, dataset: { archiveGeneration: "1" } };
+  const location = { pathname: "/form-archive", search: "?form=vertex&compare=rock.vertex", hash: "" };
+  const history = { state: { __TSR_index: 1 } };
+  const writes = [], reopened = [];
+  let now = 0;
+  let timer, previousDependencies;
+  const budget = createArchiveHistoryBudget({
+    now: () => now,
+    setTimer(callback, delay) { timer = { callback, delay }; return 1; },
+    clearTimer() { timer = undefined; },
+  });
+  const scope = {
+    loaded: true, archiveLoadFailed: false, requestedArchive: "saga",
+    requestedForm: previous.form, requestedCompare: previous.compare, entryIndex: 1,
+    ARCHIVE_STATE_MESSAGE: "state",
+    frameRef: { current: frame },
+    activeTransitionRef: { current: { archive: "saga", generation: 1 } },
+    archiveFormId: (value) => value ?? undefined,
+    archiveComparePair: (value) => value ?? undefined,
+    archiveHistoryBudget: budget,
+    window: { history, location },
+    knownStateRef: { current: previous },
+    frameEntryIndexRef: { current: 1 }, pendingFrameStateRef: { current: null },
+    reportsInFlight: 0,
+    setReportsInFlight: (change) => { scope.reportsInFlight = change(scope.reportsInFlight); },
+    router: { options: { parseSearch: (search) => Object.fromEntries(new URLSearchParams(search)) } },
+    navigate: ({ search }) => {
+      const next = search({});
+      writes.push(next);
+      location.search = `?${new URLSearchParams(next)}`;
+      return Promise.resolve();
+    },
+    selectArchiveRef: { current(kind, selection, reopen) { reopened.push({ kind, selection, reopen }); } },
+    useEffect(callback, dependencies) {
+      if (dependencies.some((value, index) => value !== previousDependencies?.[index])) callback();
+      previousDependencies = dependencies;
+    },
+  };
+  const report = async ({ form, compare }) => {
+    scope.event = { source: frame.contentWindow, data: { type: "state", kind: "saga", form, compare } };
+    vm.runInNewContext(archivedReport, scope);
+    await Promise.resolve();
+  };
+
+  vm.runInNewContext(restore, scope);
+  for (let index = 0; index < 6; index += 1) {
+    await report({ ...previous, form: index % 2 === 0 ? "rock" : "vertex" });
+  }
+  await report({ ...previous, form: "integral", compare: "rock.extreme" });
+  assert.equal(writes.length, 6);
+  assert.equal(timer.delay, 400);
+  assert.equal(location.search, "?form=vertex&compare=rock.vertex");
+
+  history.state = { __TSR_index: 0 };
+  location.hash = "#archive-switcher";
+  // A second message can arrive before React has restored the destination.
+  await report({ ...previous, form: "integral", compare: "rock.extreme" });
+  scope.entryIndex = 0;
+  vm.runInNewContext(restore, scope);
+  assert.deepEqual(reopened.map(({ kind, selection, reopen }) => [kind, selection.form, selection.compare, reopen]),
+    [["saga", "vertex", "rock.vertex", true]], "the frame must display the Back destination immediately");
+  now += 400;
+  timer?.callback();
+  assert.equal(writes.length, 6, "the old frame's report never replaces the Back entry");
 });
 
 test("both embedded archives load the state bridge once, before the controllers", () => {

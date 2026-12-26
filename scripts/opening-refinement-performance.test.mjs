@@ -79,6 +79,7 @@ function entryRuntime({
   runtime.requestAnimationFrame = (callback) => runtime.setTimeout(() => callback(now), 16);
   runtime.cancelAnimationFrame = runtime.clearTimeout;
   const navigator = { hardwareConcurrency: 8, ...profileDevice };
+  runtime.navigator = navigator;
   if (prepaintProfile) {
     const profile = {};
     runInNewContext(ts.transpileModule(read("src/lib/device-profile-gate.js"), {
@@ -1086,6 +1087,28 @@ test("late rejection and expiry of an old print leave its replacement alive", as
   requests[1].reject(new Error("active failed"));
   await flush();
   assert.equal(ui.coverPrint(), undefined);
+  ui.unmount();
+});
+
+test("a cold offline World press keeps the title usable for a later online retry", async () => {
+  const f = worldDelivery();
+  const ui = f.mount(f.engine, () => Promise.resolve(false));
+  const assigned = [];
+  ui.runtime.location.assign = (href) => assigned.push(href);
+  ui.runtime.navigator.onLine = false;
+  ui.render();
+  ui.advance(650);
+  await deliveryTurn();
+  await focusEnter(ui);
+  ui.render().enter.onClick();
+  await flush();
+  assert.deepEqual(assigned, []);
+  assert.equal(ui.coverPrint(), undefined);
+  assert.equal(coverTimer(ui, f).length, 0);
+  ui.runtime.navigator.onLine = true;
+  ui.render().enter.onClick();
+  await flush();
+  assert.deepEqual(assigned, ["/world"]);
   ui.unmount();
 });
 

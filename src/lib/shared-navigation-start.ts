@@ -6,6 +6,21 @@ import { waitForVisualPaint } from "./visual-paint.ts";
 // actual activation starts this deadline, never a speculative focus/hover.
 export const NAVIGATION_START_MS = 2500;
 
+// These entry sequences are cancelled on backgrounding by the controller.
+// The same rule must apply while that controller itself is still in flight.
+function needsVisibleEntry(to: string) {
+  const from = window.location.pathname;
+  if (from === to) return false;
+  if (to === "/rexonance-saga" || to === "/rexonance-saga-s-quasar") return true;
+  if (from === "/form-archive") return false;
+  if (to === "/far-from-saga") return true;
+  return (
+    (to === "/meta-unitas-saga" || to === "/illusionculum-saga") &&
+    window.document?.documentElement?.dataset.worldEffects !== "economy" &&
+    !window.matchMedia?.("(prefers-reduced-motion: reduce), (forced-colors: active)").matches
+  );
+}
+
 export function createNavigationStart(
   prepare: () => void,
   showPending: (active: boolean) => void,
@@ -36,7 +51,11 @@ export function createNavigationStart(
   }
 
   const api: LoadGateApi = {
-    prepare() {
+    prepare(intent) {
+      // A click owns the choice before the cover can mount. Otherwise the
+      // old native fallback may fire while the new document is still loading.
+      // Hover, focus and menu warm-up do not make a choice.
+      if (intent === "enter-world" && waiting) cancel();
       if (controller) return true;
       if (controller === null) return Promise.resolve(false);
       // A loaded module cannot accept an opening handoff until Connect mounts.
@@ -76,7 +95,13 @@ export function createNavigationStart(
       const from = window.location.href;
       const gate = controller === undefined
         ? await new Promise<LoadGateApi | null | undefined>((resolve) => {
+            const tab = needsVisibleEntry(options.to) ? window.document : undefined;
+            if (tab?.hidden) return resolve(undefined);
+            const onVisibility = () => {
+              if (tab?.hidden) cancel();
+            };
             const finish = (value?: LoadGateApi | null) => {
+              tab?.removeEventListener("visibilitychange", onVisibility);
               window.clearTimeout(deadline);
               waiting = undefined;
               showPending(false);
@@ -84,6 +109,7 @@ export function createNavigationStart(
             };
             const deadline = window.setTimeout(() => finish(null), NAVIGATION_START_MS);
             waiting = { href, finish };
+            tab?.addEventListener("visibilitychange", onVisibility);
             showPending(true);
             prepare();
           })

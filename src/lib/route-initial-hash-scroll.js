@@ -1,11 +1,12 @@
-// Runs in the head on a fresh fragment landing. A browser's own fragment
-// jump also scrolls the document, so count only a change in its vertical
-// offset just after a real scrolling gesture. Nothing here moves the page.
+// Runs before hydration on a fresh fragment landing or a rebuilt history entry.
+// Native jumps and automatic restoration also scroll the document, so count
+// only movement just after a real gesture. Nothing here moves the page.
 function installInitialHashScroll(environment) {
   const { hash, href } = environment.location;
-  if (hash.length < 2) return;
   const [entry] = environment.performance?.getEntriesByType?.("navigation") ?? [];
-  if (entry?.type !== "navigate") return;
+  const returning = entry?.type === "reload" || entry?.type === "back_forward";
+  const savedKey = returning && environment.history?.state?.__TSR_key;
+  if (!savedKey && (entry?.type !== "navigate" || hash.length < 2)) return;
 
   let y = environment.scrollY;
   // The gestures since the last scroll event, first and latest. A scroll event
@@ -53,6 +54,7 @@ function installInitialHashScroll(environment) {
     if (!read) stopInput();
     for (const name of exits) environment.removeEventListener(name, take);
     delete environment.__dwTakeInitialHashScroll;
+    if (savedKey && savedKey !== environment.history?.state?.__TSR_key) return "";
     return read && environment.location.href === href ? href : "";
   };
   environment.__dwTakeInitialHashScroll = take;
@@ -89,6 +91,9 @@ export function watchShownEntryPops(history) {
   let shown = history.location;
   const stop = history.subscribe(({ action, location }) => {
     const key = location.state.__TSR_key;
+    // A later Back can return to this exact key and address after a new
+    // visit to a rider. Only the original document arrival owns the gesture.
+    if (readHref && (key !== readEntryKey || location.href !== shown.href)) readHref = "";
     popOntoShown =
       action.type !== "PUSH" &&
       action.type !== "REPLACE" &&

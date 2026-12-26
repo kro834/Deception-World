@@ -10,6 +10,9 @@ import {
   ROUTE_WARMUP_DEADLINE_MS,
 } from "../src/lib/route-warmup-deadline.ts";
 import { createTransitionDecorationClock } from "../src/lib/transition-decoration-clock.ts";
+import { createEntryPlayback } from "../src/lib/entry-playback.ts";
+import { ILLUSIONCULUM_ENTRY_TIMINGS } from "../src/lib/illusionculum-entry.ts";
+import * as sagaFormSelection from "../src/lib/saga-form-selection.ts";
 import { failedChunkUrl, loaderChunkUrl } from "../src/lib/chunk-retry.js";
 import { guardedHref } from "../src/lib/guarded-href.ts";
 import { isWorldReadingSection } from "../src/lib/world-reading-section.ts";
@@ -171,6 +174,7 @@ function mount(
     initialScrollY,
     preload, prepareCalls, suitReady = false, warmSuit, preparePlan, loadPlan, navigate, warmAssets,
     getRexonanceStage = () => "standard",
+    illusionculumLayer,
   } = {},
 ) {
   class KeyboardEvent extends Event {
@@ -225,6 +229,15 @@ function mount(
     signals = [];
   let serial = 0;
   let suitWarmHolds = 0;
+  const pauseWarmup = () => {
+    suitWarmHolds += 1;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      suitWarmHolds -= 1;
+    };
+  };
   let releaseWarmup;
   const warmup = new Promise((resolve) => {
     releaseWarmup = resolve;
@@ -340,7 +353,15 @@ function mount(
     PointerEvent,
   });
   const riderReturn = {};
-  runInNewContext(riderReturnCode, { exports: riderReturn, window: win, URL });
+  runInNewContext(riderReturnCode, {
+    exports: riderReturn,
+    window: win,
+    URL,
+    require(name) {
+      assert.equal(name, "../../lib/route-initial-hash-scroll.js");
+      return { preserveInitialHashScroll: () => false };
+    },
+  });
   runInNewContext(entryPreparationCode, { exports: entryPreparation, window: win });
   const scroll = {};
   const context = {
@@ -447,6 +468,23 @@ function mount(
           REXONANCE_SUIT_LATE_MS: 300,
         };
       if (name === "@/lib/rexonance-form-selection") return { getRexonanceStage };
+      if (name === "@/lib/saga-form-selection") return sagaFormSelection;
+      // A missing renderer still opens its route under the ordinary cover.
+      if (name === "@/lib/far-from-entry-gate")
+        return {
+          prepareFarFromTransition: () => ({ promise: Promise.resolve(null), cancel() {} }),
+          warmFarFromEntry: async () => false,
+          releaseFarFromEntry() {},
+        };
+      if (name === "@/lib/meta-unitas-entry-gate")
+        return {
+          prepareMetaUnitasTransition: () => ({ promise: Promise.resolve(null), cancel() {} }),
+          warmMetaUnitasEntry: async () => false,
+        };
+      if (name === "@/lib/entry-playback") return { createEntryPlayback: () => createEntryPlayback(win) };
+      if (name === "@/lib/illusionculum-entry") return { ILLUSIONCULUM_ENTRY_TIMINGS };
+      if (name === "@/components/illusionculum-saga/illusionculum-entry-sequence")
+        return illusionculumLayer;
       if (name === "@/lib/rexonance-route-cover")
         return { syncRexonanceRouteCover: () => undefined };
       if (name === "@/lib/rexonance-entry-preparation") return entryPreparation;
@@ -458,15 +496,8 @@ function mount(
           isRexonanceSuitReady: () => suitReady,
           // rx13: the idle warm-up never runs here.
           scheduleRexonanceSuitWarm: () => () => {},
-          pauseRexonanceSuitWarmup: () => {
-            suitWarmHolds += 1;
-            let released = false;
-            return () => {
-              if (released) return;
-              released = true;
-              suitWarmHolds -= 1;
-            };
-          },
+          pauseRexonanceSuitWarmup: pauseWarmup,
+          suspendRexonancePreparationForIllusionculum: pauseWarmup,
           // The page preload (owner, 2026-10-11) never runs here either.
           scheduleRexonancePagePreload: () => () => {},
         };
@@ -780,6 +811,149 @@ test("hiding Rexonance before its first painted cover cancels the queued navigat
     }
     await settleGo(ui, pending);
     assert.equal(ui.navigations.length, 0, "returning to the tab must not revive a cancelled call");
+  } finally {
+    ui.cleanup();
+  }
+});
+
+for (const result of ["late layer", "timeout"]) {
+  test(`hiding during Illusionculum preparation cancels the entry before its ${result}`, async () => {
+    const { promise, resolve } = Promise.withResolvers();
+    const ui = mount("/world", { illusionculumLayer: promise });
+    try {
+      const pending = ui.go({ to: "/illusionculum-saga" });
+      await ui.flushFrames();
+      assert.ok(ui.pendingTimerDelays().includes(1800));
+      assert.equal(ui.gates.some((gate) => gate.active), false);
+      ui.visibility(true);
+      const scrollLock = ui.root.dataset.routeScrollSettling;
+      const warmHolds = ui.suitWarmHolds();
+      ui.visibility(false);
+      if (result === "timeout") ui.fireDelay(1800);
+      resolve({ IllusionculumEntrySequence: () => null });
+      ui.releaseWarmup();
+      await settleGo(ui, pending);
+      assert.equal(ui.navigations.length, 0);
+      assert.equal(ui.delayAlert(), undefined);
+      assert.equal(ui.gates.some((gate) => gate.active), false);
+      assert.equal(scrollLock, undefined);
+      assert.equal(warmHolds, 0);
+      await settleGo(ui, ui.go({ to: "/library" }));
+      assert.deepEqual(ui.navigations.map(({ to }) => to), ["/library"]);
+    } finally {
+      ui.cleanup();
+    }
+  });
+}
+
+for (const mode of ["full", "economy", "reduced"]) {
+  for (const to of [
+    "/rexonance-saga", "/far-from-saga", "/meta-unitas-saga",
+    "/illusionculum-saga", "/rexonance-saga-s-quasar",
+  ]) {
+    test(`controller connecting in a hidden tab respects the ${mode} entry policy for ${to}`, async () => {
+      const ui = mount("/world");
+      try {
+        if (mode === "economy") ui.economy();
+        if (mode === "reduced") ui.reduceMotion();
+        ui.visibility(true);
+        const pending = ui.go({ to, hash: "top" });
+        ui.releaseWarmup();
+        await settleGo(ui, pending);
+        ui.visibility(false);
+        const still = mode !== "full" && (to === "/meta-unitas-saga" || to === "/illusionculum-saga");
+        assert.deepEqual(ui.navigations.map(({ to }) => to), still ? [to] : []);
+        assert.equal(ui.gates.some((gate) => gate.active), still);
+        assert.equal(ui.routePreloads.length, still ? 1 : 0);
+        assert.equal(ui.root.dataset.loading, undefined);
+        if (still) await ui.flushTimers(); // The completed cover releases scroll motion after 360 ms.
+        assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+        assert.equal(ui.suitWarmHolds(), 0);
+        assert.equal(ui.delayAlert(), undefined);
+        await settleGo(ui, ui.go({ to: "/library" }));
+        assert.equal(ui.navigations.at(-1).to, "/library");
+      } finally {
+        ui.cleanup();
+      }
+    });
+  }
+}
+
+for (const to of ["/far-from-saga", "/meta-unitas-saga", "/illusionculum-saga", "/library"]) {
+  test(`the archive's own entry to ${to} remains available when the controller connects hidden`, async () => {
+    const ui = mount("/form-archive");
+    try {
+      ui.visibility(true);
+      const pending = ui.go({ to });
+      ui.releaseWarmup();
+      await settleGo(ui, pending);
+      assert.deepEqual(ui.navigations.map(({ to }) => to), [to]);
+      assert.equal(ui.gates.find((gate) => gate.active)?.variant, "archive");
+      assert.equal(ui.root.dataset.loading, undefined);
+    } finally {
+      ui.cleanup();
+    }
+  });
+}
+
+for (const [from, to] of [["/world", "/library"], ["/rexonance-saga", "/rexonance-saga"]]) {
+  test(`a hidden controller keeps the ordinary link from ${from} to ${to}#top`, async () => {
+    const ui = mount(from);
+    try {
+      ui.visibility(true);
+      ui.releaseWarmup();
+      await settleGo(ui, ui.go({ to, hash: "top" }));
+      assert.deepEqual(ui.navigations.map(({ to, hash }) => [to, hash]), [[to, "top"]]);
+      assert.equal(ui.gates.some((gate) => gate.active), false);
+    } finally {
+      ui.cleanup();
+    }
+  });
+}
+
+for (const phase of ["controller arrival", "fallback warmup"]) {
+  test(`Illusionculum never opens a hidden document during ${phase}`, async () => {
+    const ui = mount("/world", { illusionculumLayer: new Promise(() => {}) });
+    try {
+      if (phase === "controller arrival") ui.visibility(true);
+      const pending = ui.go({ to: "/illusionculum-saga", hash: "top" });
+      if (phase === "fallback warmup") {
+        ui.fireDelay(1800);
+        await flushUntil(ui, () => ui.routePreloads.length === 1, "the fallback starts warming");
+        assert.ok(ui.gates.at(-1).active);
+        ui.visibility(true);
+      }
+      ui.releaseWarmup();
+      await settleGo(ui, pending);
+      ui.visibility(false);
+      assert.equal(ui.navigations.length, 0);
+      assert.equal(ui.root.dataset.routeScrollSettling, undefined);
+      assert.equal(ui.root.dataset.routeCover, undefined);
+      assert.equal(ui.root.dataset.loading, undefined);
+      assert.equal(ui.suitWarmHolds(), 0);
+      assert.equal(ui.delayAlert(), undefined);
+    } finally {
+      ui.cleanup();
+    }
+  });
+}
+
+test("a visible Illusionculum fallback completes and releases its visibility policy", async () => {
+  const ui = mount("/world", { illusionculumLayer: new Promise(() => {}) });
+  try {
+    const pending = ui.go({ to: "/illusionculum-saga" });
+    ui.fireDelay(1800);
+    ui.releaseWarmup();
+    await settleGo(ui, pending);
+    assert.equal(ui.navigations.at(-1).to, "/illusionculum-saga");
+    assert.equal(ui.delayAlert(), undefined);
+    assert.equal(ui.gates.find((gate) => gate.active)?.illusionculumPlayback, undefined);
+    const next = ui.go({ to: "/riders/leddic" });
+    ui.visibility(true);
+    assert.equal(ui.root.dataset.loading, "true");
+    ui.visibility(false);
+    await settleGo(ui, next);
+    assert.deepEqual(ui.navigations.map(({ to }) => to), ["/illusionculum-saga", "/riders/leddic"]);
   } finally {
     ui.cleanup();
   }
@@ -1454,6 +1628,37 @@ for (const action of ["PUSH", "REPLACE"]) {
     assert.equal(ui.root.dataset.openingHandoffActive, undefined);
     assert.equal(ui.root.dataset.loading, undefined);
     ui.cleanup();
+  });
+}
+
+for (const to of ["/library", "/gallery"]) {
+  test(`the World button supersedes a pending deck link to ${to} without duplicate entry`, async () => {
+    const ui = mount("/");
+    try {
+      const stale = ui.go({ to });
+      await flushUntil(ui, () => ui.routePreloads.length === 1, "the first link starts warming");
+      if (to === "/gallery") {
+        await ui.flushFrames();
+        await ui.flushFrames();
+        ui.skipDecoration();
+      } else {
+        ui.fireDelay(1000);
+      }
+      assert.ok(ui.pendingStatus());
+      const started = ui.beginOpeningHandoff({});
+      if (started) assert.equal(ui.beginOpeningHandoff({}), false);
+      const world = started && ui.go({ to: "/world", transitionCovered: true });
+      ui.releaseWarmup();
+      await settleGo(ui, Promise.all([stale, world]));
+      assert.deepEqual(ui.navigations.map(({ to }) => to), ["/world"]);
+      assert.equal(ui.pendingStatus(), undefined);
+      assert.equal(ui.delayAlert(), undefined);
+      assert.equal(ui.root.dataset.loading, undefined);
+      assert.equal(ui.root.dataset.openingHandoffActive, undefined);
+      assert.equal(ui.suitWarmHolds(), 0);
+    } finally {
+      ui.cleanup();
+    }
   });
 }
 

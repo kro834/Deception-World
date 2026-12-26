@@ -14,7 +14,7 @@ export type GoOptions = {
 };
 
 export type LoadGateApi = {
-  prepare?: () => true | Promise<boolean>;
+  prepare?: (intent?: "enter-world") => true | Promise<boolean>;
   go: (opts: GoOptions) => Promise<void>;
   beginOpeningHandoff: (source: OpeningHandoffSource) => boolean;
   notifyOpeningDestination: (destination: OpeningHandoffDestination) => void;

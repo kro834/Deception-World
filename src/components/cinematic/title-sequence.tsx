@@ -1016,7 +1016,7 @@ export function TitleSequence() {
       }
       if (!mountedRef.current || phaseRef.current !== "complete") return;
       if (!ready) {
-        window.location.assign("/world");
+        if (window.navigator.onLine !== false) window.location.assign("/world");
         return;
       }
     }

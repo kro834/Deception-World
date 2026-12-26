@@ -3,6 +3,7 @@ import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import { preserveInitialHashScroll } from "../src/lib/route-initial-hash-scroll.js";
 
 const source = readFileSync("src/components/route-scroll-guards.ts", "utf8");
 const compile = (text) => ts.transpileModule(text, {
@@ -74,6 +75,7 @@ function mount(path = map, width = 390, beforeMount) {
   };
   const cleanups = [];
   const mocks = {
+    "@/lib/route-initial-hash-scroll.js": { preserveInitialHashScroll: () => preserveInitialHashScroll(window) },
     react: {
       useState: (value) => [typeof value === "function" ? value() : value, () => {}],
       useRef: (current) => ({ current }),

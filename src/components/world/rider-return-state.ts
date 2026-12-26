@@ -1,3 +1,5 @@
+import { preserveInitialHashScroll } from "../../lib/route-initial-hash-scroll.js";
+
 type RiderSelection = {
   id: string;
   poster?: number;
@@ -93,6 +95,7 @@ function retireRiderPosition(value: RiderReturn) {
   delete selection.partialAtHeight;
   delete selection.keyboard;
   captureRiderReturn(selection);
+  return selection;
 }
 
 export function restoreRiderControl(
@@ -100,6 +103,11 @@ export function restoreRiderControl(
   control: HTMLButtonElement,
   getSelection: () => RiderSelection,
 ) {
+  // The dossier opener is a more precise landmark than the page offset,
+  // but it too must yield when the reader has already moved before hydration.
+  if (value.viewportFraction != null && preserveInitialHashScroll()) {
+    value = retireRiderPosition(value);
+  }
   const key = window.history.state?.__TSR_key;
   const copy = control.closest(".rider-copy-block");
   const stop = restoreReadingControl(value, control, key, () => {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
 
 const route = readFileSync(new URL("../src/routes/form-archive.tsx", import.meta.url), "utf8");
 const mobileStyles = readFileSync(
@@ -97,6 +98,51 @@ test("embedded archives externalize base64 images and load the mobile stability 
       );
     }
   }
+});
+
+test("an archive picture stalled past its deadline retries once when the connection returns", () => {
+  const source = readFileSync(new URL("../public/archive-art-recovery.js", import.meta.url), "utf8");
+  const setup = source.slice(source.indexOf("  const loadingHintDelay"), source.indexOf("  function start()"));
+  const attributes = new Map([["src", "/archive-media/saga-art.webp"]]);
+  const requests = [];
+  const handlers = new Map();
+  const timers = new Map();
+  const button = { setAttribute() {}, addEventListener() {}, remove() {} };
+  const surface = { append() {}, setAttribute() {}, removeAttribute() {} };
+  const image = {
+    currentSrc: "http://127.0.0.1:8157/archive-media/saga-art.webp",
+    complete: false, naturalWidth: 0, dataset: {},
+    getAttribute: (name) => attributes.get(name),
+    setAttribute(name, value) { attributes.set(name, value); requests.push(value); },
+    closest: () => surface,
+    addEventListener: (type, handler) => handlers.set(type, handler),
+  };
+  const watcher = vm.runInNewContext(`${setup}\nwatchArtwork(image, surface, null, new Set());`, {
+    URL, image, surface, performance: { timeOrigin: 1 }, navigator: { onLine: true },
+    document: { baseURI: "http://127.0.0.1:8157/", createElement: () => button },
+    window: {
+      setTimeout(callback, delay) { timers.set(delay, callback); return delay; },
+      clearTimeout: (timer) => timers.delete(timer),
+    },
+  });
+
+  watcher.reconnect(new Map());
+  assert.deepEqual(requests, [], "a request within its normal wait is allowed to finish");
+  timers.get(8_000)();
+  assert.equal(button.hidden, false, "the original request is still pending, but retry is now offered");
+  watcher.reconnect(new Map());
+  assert.equal(requests.length, 1, "an online event recovers a request that never returned");
+  assert.match(requests[0], /saga-art\.webp\?dw-image-retry=/);
+  assert.equal(attributes.get("src"), "/archive-media/saga-art.webp");
+
+  timers.get(8_000)();
+  watcher.reconnect(new Map());
+  assert.equal(requests.length, 1, "further online events will honor the single automatic retry");
+  image.currentSrc = requests[0];
+  image.complete = true;
+  image.naturalWidth = 1200;
+  handlers.get("load")();
+  assert.equal(button.hidden, true, "a late recovery still clears retry UI");
 });
 
 test("coarse-pointer devices trim continuous GPU effects without removing interactions", () => {

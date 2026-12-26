@@ -65,7 +65,7 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
   const paint = deferred(), route = deferred(), cleanups = [], starts = [], navigations = [], warmups = [], cancellations = [];
   const saved = [], backgroundImages = [], priorities = [], promoted = [];
   let assetWork;
-  const readiness = deferred(), assigned = [];
+  const readiness = deferred(), assigned = [], connectivity = { onLine: true };
   const windowHandlers = new Map(), documentHandlers = new Map();
   class TestElement {
     constructor(selector, parent = null) {
@@ -101,6 +101,7 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
       performance: { getEntriesByType: () => [{ type: "reload" }] },
       setTimeout: (fn, delay) => { deadlines.set(fn, delay); return fn; },
       clearTimeout: (fn) => deadlines.delete(fn),
+      navigator: connectivity,
       location: { href: "http://local.test/", assign: (href) => assigned.push(href) },
       addEventListener: (name, fn) => windowHandlers.set(name, fn),
       removeEventListener: (name) => windowHandlers.delete(name),
@@ -212,7 +213,7 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
     get tree() { return tree; }, deadlines, priorities, promoted,
     set assets(value) { assetWork = value; },
     render, posterFrames, anchor, entry, starts, navigations, warmups,
-    paint, route, logoRect, cancellations, saved, backgroundImages, readiness, assigned,
+    paint, route, logoRect, cancellations, saved, backgroundImages, readiness, assigned, connectivity,
     fire: (name) => windowHandlers.get(name)?.({ type: name }),
     otherLink: (extra = {}) => documentHandlers.get("click")?.({
       target: new TestElement("a[href]"), button: 0, ...extra,
@@ -1221,6 +1222,27 @@ test("cancelled cold clicks do not enter World after the runtime arrives", async
   }
 });
 
+test("World may be chosen again before a cancelled cold press settles", async () => {
+  for (const loaded of [true, false]) {
+    const ui = runtime({ cold: true });
+    ui.click();
+    ui.otherLink();
+    ui.click({ detail: 0 });
+    ui.click({ detail: 0 });
+    ui.readiness.resolve(loaded);
+    await flush();
+    assert.equal(ui.starts.length, loaded ? 1 : 0);
+    assert.deepEqual(ui.assigned, loaded ? [] : ["/world"]);
+    ui.paint.resolve();
+    await flush();
+    assert.equal(ui.navigations.length, loaded ? 1 : 0);
+    if (loaded) assert.equal(ui.navigations[0].focusDestination, true);
+    ui.route.resolve();
+    await flush();
+    ui.unmount();
+  }
+});
+
 test("a newer menu activation cancels cold World entry on readiness or fallback", async () => {
   for (const [detail, input] of [[1, "pointer"], [0, "keyboard"]]) {
     for (const ready of [true, false]) {
@@ -1269,6 +1291,21 @@ test("a modified link activation leaves a pending World entry alone", async () =
   assert.equal(ui.navigations.length, 1);
   ui.route.resolve();
   await flush();
+  ui.unmount();
+});
+
+test("World stays on the deck offline and its native fallback can be retried when online", async () => {
+  const ui = runtime({ cold: true });
+  ui.connectivity.onLine = false;
+  ui.click();
+  ui.readiness.resolve(false);
+  await flush();
+  assert.deepEqual(ui.assigned, []);
+  assert.equal(ui.starts.length, 0);
+  ui.connectivity.onLine = true;
+  ui.click();
+  await flush();
+  assert.deepEqual(ui.assigned, ["/world"]);
   ui.unmount();
 });
 

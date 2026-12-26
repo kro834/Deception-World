@@ -2249,6 +2249,24 @@ export function SideMenuLayer({
           id="command-atlas-sections"
           role="tabpanel"
           aria-labelledby="command-atlas-tab-sections"
+          onClickCapture={(event) => {
+            // WebKit can keep routing PageDown to the hidden panel after a
+            // row blurs. Return quietly to the opener on a local tap, before
+            // either kind of link closes the panel. A keyboard jump still
+            // hands focus to the destination itself.
+            if (
+              event.detail === 0 || event.button !== 0 || event.defaultPrevented ||
+              event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+            ) return;
+            const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+            if (
+              link instanceof HTMLAnchorElement && link.hash &&
+              link.origin === window.location.origin && link.pathname === window.location.pathname
+            ) {
+              sideMenuRestoreFocusRef.current = false;
+              sideMenuQuietReturnRef.current = true;
+            }
+          }}
         >
           <figure className="command-atlas-scene">
             {isOpen && orbitRegion === "sections" ? <AtlasSceneBadge src={atlasScene.image} /> : null}

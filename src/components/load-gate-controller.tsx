@@ -1647,6 +1647,11 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
 
   const beginOpeningHandoff = useCallback(
     (source: OpeningHandoffSource) => {
+      // The deck's World button starts its cover two paints before go().
+      // Honour that choice now, while another link may still be warming.
+      if (!openingHandoff.current && pendingIntent.current && pendingIntent.current.href !== "/world") {
+        document.dispatchEvent(new Event("deception-world:cancel-route-transition"));
+      }
       if (busy.current || openingHandoff.current || pendingIntent.current) return false;
       busy.current = true;
       const token = ++transitionId.current;
@@ -2180,7 +2185,6 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           }
           return;
         }
-        busy.current = true;
         let startedAt = performance.now();
         const reduceMotion = window.matchMedia(
           diveVariant === "teloboros" || selectedStill
@@ -2188,6 +2192,22 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
             : "(prefers-reduced-motion: reduce)",
         ).matches;
         const tier = cineTier(reduceMotion);
+        const needsIllusionculumSequence = diveVariant === "illusionculum" && tier === "full";
+        // The shared controller can connect after the tab has already hidden.
+        // Match the active entries cancelled by visibilitychange. The archive
+        // uses its own cover and S-Quasar checks at the start of its branch.
+        if (
+          document.hidden &&
+          !isArchiveTransition &&
+          (diveVariant === "rexonance" ||
+            diveVariant === "far-from" ||
+            (diveVariant === "meta-unitas" && tier === "full") ||
+            needsIllusionculumSequence)
+        ) {
+          document.dispatchEvent(new Event("deception-world:cancel-route-transition"));
+          return;
+        }
+        busy.current = true;
 
         if (isGalleryTransition || isCinemaTransition) {
           const releaseScrollMotion = holdManagedScrollMotion();
@@ -2396,12 +2416,13 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
               rexonanceCoverCancel.current = metaUnitasPlayback.cancel;
             }
           }
-          const needsIllusionculumSequence = diveVariant === "illusionculum" && tier === "full";
           if (needsIllusionculumSequence) {
+            // Visibility cancellation belongs to the request, including the
+            // cold import and the ordinary cover if its renderer times out.
+            illusionculumTransition.current = requestId;
             const sequence = await clock.wait(illusionculumEntrySequence.load());
             if (!isCurrent()) return;
             if (sequence) {
-              illusionculumTransition.current = requestId;
               illusionculumPlayback = Object.assign(createEntryPlayback(), { form: illusionculumForm ?? "standard" });
               rexonanceCoverCancel.current = illusionculumPlayback.cancel;
             } else {

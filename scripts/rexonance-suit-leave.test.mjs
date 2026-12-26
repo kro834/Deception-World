@@ -566,7 +566,8 @@ test("the lab's replays over the finished suit: 最初へ, 再生 from the end, 
   // The reader's hand on the playhead or the stage calls it off first.
   assert.match(lab, /const change = \(patch: Partial<LabState>\) => \{\s*\/\/[^\n]+\s*opening\.current = false;\s*stopPlayback\.current\?\.\(\);\s*cancelLeave\(\);\s*setPlaying\(false\);\s*setCopyResult\(null\);\s*setState\(/);
   assert.match(lab, /const cancelLeave = useCallback\(\(\) => \{\s*clearLeave\(\);\s*leave\.cancel\(\);/);
-  assert.match(lab, /const restore = \(\) => \{\s*writer\.cancel\(\);\s*stopPlayback\.current\?\.\(\);\s*cancelLeave\(\);[\s\S]*?if \(atLab\(\)\) setState\(parseLabState\(location\.search\)\);\s*\};/);
+  assert.match(lab, /const selectedSearch = \(\) => readLocalHistoryReturn\(\)\?\.value \?\? location\.search;/);
+  assert.match(lab, /const restore = \(\) => \{\s*writer\.cancel\(\);\s*stopPlayback\.current\?\.\(\);\s*cancelLeave\(\);[\s\S]*?if \(atLab\(\)\) setState\(parseLabState\(selectedSearch\(\)\)\);\s*\};/);
   assert.match(lab, /useEffect\(\(\) => \(\) => leave\.cancel\(\), \[leave\]\);/);
 });
 

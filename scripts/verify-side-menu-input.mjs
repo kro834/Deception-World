@@ -519,6 +519,26 @@ async function verify(browser, engine) {
   await page.keyboard.press("Escape");
   await restored(button);
   console.log(`PASS ${engine} keyboard focus stays visible on rotation and a short tablet`);
+
+  // A closed menu must not retain keyboard scrolling on WebKit. Start
+  // with touch, so the keyboard-only section focus cannot hide this bug.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sectionOpener = await visit("/world");
+  await sectionOpener.tap();
+  await page.locator(`${panel}:focus`).waitFor();
+  await page.locator("#command-atlas-tab-sections").tap();
+  const story = page.locator('#command-atlas-sections .side-panel-links a[href$="#story"]:visible').first();
+  await story.tap();
+  await page.waitForURL(base + "/world#story");
+  await page.waitForFunction(() => {
+    const node = document.getElementById("story");
+    return node && !document.documentElement.matches("[data-side-menu-open],[data-route-scroll-settling]") &&
+      Math.abs(node.getBoundingClientRect().top - parseFloat(getComputedStyle(node).scrollMarginTop)) <= 4;
+  });
+  const before = await page.evaluate(() => scrollY);
+  await page.keyboard.press("PageDown");
+  await page.waitForFunction((start) => scrollY > start + 40, before);
+  console.log(`PASS ${engine} PageDown scrolls the page after a section tap`);
   assert.deepEqual(errors, [], "uncaught browser errors");
 }
 

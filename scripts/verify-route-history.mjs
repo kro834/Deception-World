@@ -210,6 +210,61 @@ async function backToColdPage(page, path, y) {
   return { path, read: left.y, left: away.y, returned: back.y, line: away.top, now: top };
 }
 
+/** A native restore can finish before the app arrives. A real scroll made
+ * afterwards is the place to keep, not a second request for the old offset. */
+async function readDuringReload(page) {
+  const path = "/world";
+  await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded" });
+  await quiet(page);
+  await typeset(page);
+  await page.waitForFunction(() => document.documentElement.dataset.scrollMotionReady === "true");
+  await page.evaluate(() => window.scrollTo({ top: 3200, behavior: "instant" }));
+  await page.waitForTimeout(400);
+  const left = await page.evaluate(() => ({ key: history.state.__TSR_key, y: scrollY }));
+  assert.ok(left.key && left.y > 2000);
+  const app = Promise.withResolvers();
+  const entry = /\/assets\/index-[\w-]+\.js$/;
+  const pending = [];
+  const delayEntry = (route) => {
+    const transfer = app.promise.then(() => route.continue());
+    pending.push(transfer);
+    return transfer;
+  };
+  const location = () => page.evaluate(() => ({
+    y: scrollY, key: history.state?.__TSR_key, ready: document.documentElement.dataset.scrollMotionReady,
+  }));
+  await page.route(entry, delayEntry);
+  let reading;
+  try {
+    await page.reload({ waitUntil: "commit" });
+    await page.waitForFunction(
+      (y) => Math.abs(window.scrollY - y) <= 4 && document.fonts.status === "loaded",
+      left.y,
+    );
+    await page.mouse.move(184, 487);
+    await page.mouse.wheel(0, -660);
+    await page.waitForFunction((y) => window.scrollY < y - 300, left.y);
+    await page.waitForTimeout(300);
+    reading = await location();
+    assert.ok(pending.length && reading.ready !== "true", "read the new document before hydration");
+    assert.equal(reading.key, left.key);
+  } finally {
+    app.resolve();
+    // Unrouting a still-intercepted module would continue the request twice.
+    await Promise.all(pending);
+    await page.unroute(entry, delayEntry);
+  }
+  await page.waitForLoadState("domcontentloaded");
+  await page.waitForFunction(() => document.documentElement.dataset.scrollMotionReady === "true");
+  await quiet(page);
+  await typeset(page);
+  await page.waitForTimeout(600);
+  const after = await location();
+  assert.equal(after.key, left.key);
+  assert.ok(Math.abs(after.y - reading.y) <= 4, `saved ${left.y}, now reading ${reading.y}, hydrated ${after.y}`);
+  return { path, saved: left.y, reading: reading.y, hydrated: after.y };
+}
+
 /** 2026-12-17: the router files an offset only for a page that scrolled after its
  * own first render. Scrolled while the app was still loading, the first page of a
  * visit on a phone, it came back to its top, on Back and on a reload alike. */
@@ -479,6 +534,11 @@ try {
         ...(await backToColdPage(page, path, y)),
       });
     }
+    results.push({
+      viewport: viewport.name,
+      check: "a new scroll during a reload supersedes the saved position",
+      ...(await readDuringReload(page)),
+    });
     for (const how of ["Back", "reload"]) {
       results.push({
         viewport: viewport.name,

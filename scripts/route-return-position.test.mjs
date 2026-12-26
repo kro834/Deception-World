@@ -15,7 +15,7 @@ import {
 const COMMENTS = 334; // on a phone: 218 as the section mounts, 116 once its thread is on screen
 
 let closeTab;
-function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a", reloaded } = {}) {
+function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a", reloaded, alreadyRead } = {}) {
   closeTab?.(); // one document at a time
   const routes = new Map();
   const listeners = new Map();
@@ -114,6 +114,7 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
         },
         skip: () => skip,
         reloaded,
+        alreadyRead,
       },
     );
   const clamp = () => (window.scrollY = Math.min(window.scrollY, reach()));
@@ -293,6 +294,24 @@ test("a page scrolled only while the app was loading is not given back at its to
   assert.equal(ui.window.scrollY, 2400);
   assert.equal(ui.scrolls.length, 1);
   assert.ok(ui.settled(), "once, and nothing is left watching");
+});
+
+test("manual reading before hydration beats the saved offset only for this visit", () => {
+  const storage = new Map();
+  const before = tab(storage);
+  before.read(42_109, 3200);
+  before.pagehide();
+  const ui = tab(storage, { reloaded: true, alreadyRead: true });
+  ui.read(42_109, 2540);
+  ui.rendered("a");
+  ui.grow({ contents: 42_110 });
+  assert.equal(ui.window.scrollY, 2540);
+  assert.equal(ui.scrolls.length, 0);
+  assert.ok(ui.settled());
+  ui.go("a", "b", { contents: 900 });
+  ui.go("b", "a", { contents: 42_110, restored: 3200 });
+  assert.equal(ui.window.scrollY, 2540);
+  assert.ok(ui.settled());
 });
 
 test("a reload finds the same place, also when the router's first render goes to the top", () => {

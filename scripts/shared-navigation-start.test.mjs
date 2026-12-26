@@ -242,3 +242,82 @@ test("deck intent releases the caller on failure or after 1500ms", async (t) => 
   assert.equal(state.timers.size, 0);
   assert.deepEqual(state.native, []);
 });
+
+for (const to of [
+  "/rexonance-saga", "/rexonance-saga-s-quasar", "/far-from-saga",
+  "/meta-unitas-saga", "/illusionculum-saga",
+]) {
+  test("a cold entry does not reappear after a hidden tab returns: " + to, async (t) => {
+    const f = setup(t);
+    const tab = Object.assign(new EventTarget(), { hidden: false });
+    window.document = tab;
+    const request = f.api.go({ to, hash: "top" });
+    assert.deepEqual(f.pending, [true]);
+    tab.hidden = true;
+    tab.dispatchEvent(new Event("visibilitychange"));
+    tab.hidden = false;
+    tab.dispatchEvent(new Event("visibilitychange"));
+    f.ready();
+    await request;
+    assert.deepEqual(f.calls, []);
+    assert.deepEqual(f.native, []);
+    assert.deepEqual(f.pending, [true, false]);
+    assert.equal(f.timers.size, 0);
+    await f.api.go(story);
+    assert.deepEqual(f.calls, [["go", story]]);
+  });
+}
+
+test("a newer ordinary link keeps its native fallback when the earlier call is hidden", async (t) => {
+  const f = setup(t);
+  const tab = Object.assign(new EventTarget(), { hidden: false });
+  window.document = tab;
+  const call = f.api.go({ to: "/rexonance-saga" });
+  const article = f.api.go(story);
+  tab.hidden = true;
+  tab.dispatchEvent(new Event("visibilitychange"));
+  f.expire();
+  await Promise.all([call, article]);
+  assert.deepEqual(f.native, ["/world#story"]);
+  assert.equal(f.timers.size, 0);
+});
+
+test("preparing a World activation retires the old link's deadline, unlike hover", async (t) => {
+  const f = setup(t);
+  const old = f.api.go(query);
+  const hover = f.api.prepare();
+  assert.deepEqual(f.pending, [true]);
+  assert.equal(f.timers.size, 2);
+  const activate = f.api.prepare("enter-world");
+  assert.deepEqual(f.pending, [true, false]);
+  assert.equal(f.timers.size, 2, "only the two readiness requests remain");
+  f.connect(null);
+  assert.deepEqual(await Promise.all([hover, activate]), [false, false]);
+  await old;
+  assert.deepEqual(f.native, []);
+  assert.deepEqual(f.calls, []);
+  assert.equal(f.timers.size, 0);
+});
+
+for (const [label, from, to, light, still] of [
+  ["the same page", "/rexonance-saga", "/rexonance-saga", false, false],
+  ["an archive cover", "/form-archive", "/far-from-saga", false, false],
+  ["a lightweight Illusionculum visit", "/world", "/illusionculum-saga", true, false],
+  ["a still Meta Unitas visit", "/world", "/meta-unitas-saga", false, true],
+]) {
+  test("waiting for the controller preserves " + label + " across hiding", async (t) => {
+    const f = setup(t);
+    f.location.pathname = from;
+    window.document = Object.assign(new EventTarget(), {
+      hidden: false, documentElement: { dataset: { worldEffects: light ? "economy" : undefined } },
+    });
+    window.matchMedia = () => ({ matches: still });
+    const request = f.api.go({ to, hash: "top" });
+    window.document.hidden = true;
+    window.document.dispatchEvent(new Event("visibilitychange"));
+    window.document.hidden = false;
+    f.ready();
+    await request;
+    assert.deepEqual(f.calls, [["go", { to, hash: "top" }]]);
+  });
+}

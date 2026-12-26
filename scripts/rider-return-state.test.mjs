@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import { watchShownEntryPops } from "../src/lib/route-initial-hash-scroll.js";
 import {
   captureRiderReturn,
   riderNavigationState,
@@ -199,6 +200,34 @@ function mountRider(t) {
     window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted }));
   return { window, history, document, control, frames, timers, selection, ticket, restore, runFrame, hide };
 }
+
+test("an early read cancels the old rider coordinates but keeps the selection and future returns", (t) => {
+  const { window, control, ticket, selection, restore, frames, timers, document, runFrame, hide } = mountRider(t);
+  // The head script confirmed a gesture and a real scroll on this reload.
+  window.__dwTakeInitialHashScroll = () => window.location.href;
+  let notify;
+  const stop = watchShownEntryPops({
+    location: { href: "/world#riders", hash: "#riders", state: window.history.state },
+    subscribe(fn) { notify = fn; return () => {}; },
+  });
+  const done = restore();
+  assert.deepEqual(readRiderReturn(), selection);
+  assert.equal(frames.size + timers.size, 0);
+  assert.equal(document.activeElement, null);
+  hide(false);
+  assert.deepEqual(readRiderReturn(), selection);
+  done();
+  // A later deliberate visit to the very same file still returns to its button.
+  captureRiderReturn(ticket);
+  notify({ action: { type: "PUSH" }, location: { href: "/riders/realm", hash: "", state: { __TSR_key: "file" } } });
+  notify({ action: { type: "BACK" }, location: { href: "/world#riders", hash: "#riders", state: window.history.state } });
+  const again = restore();
+  runFrame();
+  assert.equal(control.top, 190);
+  assert.equal(document.activeElement, control);
+  again();
+  stop();
+});
 
 test("returning to a rider follows the layout underneath its entrance animation", (t) => {
   const { window, control, frames, restore, runFrame } = mountRider(t);

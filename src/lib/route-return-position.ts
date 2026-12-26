@@ -124,6 +124,8 @@ export function watchReturnedPages(
     skip: () => boolean;
     /** This document's first entry was reloaded, and keeps its place. */
     reloaded?: boolean;
+    /** The reader moved in the newly loaded document before hydration. */
+    alreadyRead?: boolean;
   },
 ) {
   // Ends the head script's pause, unless the return below still needs it.
@@ -136,6 +138,9 @@ export function watchReturnedPages(
   const root = document.documentElement;
   const places = readLeftPlaces();
   let current: string | undefined = window.history.state?.__TSR_key;
+  // Drop the old offset before both the immediate and the onRendered restore.
+  // A later departure records the new position under the same entry key.
+  if (current && options.alreadyRead) places.delete(current);
   let traversal: (() => void) | undefined;
   let pending: { key: string; following: boolean; top?: number; stop: () => void } | undefined;
 

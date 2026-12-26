@@ -659,6 +659,8 @@ export function AppGuards() {
   }, [router]);
 
   useEffect(() => {
+    // The reader may already have moved on the server-rendered page.
+    if (preserveInitialHashScroll()) return;
     if (!reloadTarget) return;
     return restoreReloadPosition(reloadTarget, DETAIL_ROUTE.test(window.location.pathname));
   }, [reloadTarget]);
@@ -674,6 +676,7 @@ export function AppGuards() {
         },
         skip: () => readRiderReturn()?.viewportFraction != null,
         reloaded: reloadTarget !== null,
+        alreadyRead: preserveInitialHashScroll(),
       }),
     [router, reloadTarget],
   );

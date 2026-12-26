@@ -71,7 +71,7 @@ test("the title starts its handoff before visual and route work, with a bounded 
   assert.notEqual(beginIndex, -1, "enterWorld must begin the handoff");
   assert.notEqual(visualAwaitIndex, -1, "enterWorld must still await its visual work");
   assert.match(enterWorld, /const preparation = prepare\?\.\(\);\s*if \(preparation && preparation !== true\) \{/);
-  assert.match(enterWorld, /if \(!ready\) \{\s*window\.location\.assign\("\/world"\);\s*return;/);
+  assert.match(enterWorld, /if \(!ready\) \{\s*if \(window\.navigator\.onLine !== false\) window\.location\.assign\("\/world"\);\s*return;/);
   assert.notEqual(goIndex, -1, "enterWorld must await LoadGate.go");
   assert.deepEqual(
     enterWorld.slice(0, beginIndex).match(/\bawait\s+[^;]+/g),

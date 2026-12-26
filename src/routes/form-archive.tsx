@@ -1,5 +1,5 @@
 import cinemaArchiveAstraCssUrl from "@/styles-cinema-archive-astra.css?url";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation, useRouter } from "@tanstack/react-router";
 import { validateInquirySearch } from "@/lib/inquiry-guides";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
@@ -176,7 +176,9 @@ function FormArchive() {
     form: requestedForm,
     compare: requestedCompare,
   } = Route.useSearch();
+  const router = useRouter();
   const navigate = Route.useNavigate();
+  const entryIndex = useLocation({ select: (location) => location.state.__TSR_index });
   const [archive, setArchive] = useState<ArchiveKind>(requestedArchive);
   // Fixed for each frame: a new src would reload the archive and add a frame
   // history entry, so later choices travel up by message, not down by src.
@@ -185,7 +187,9 @@ function FormArchive() {
     compare: requestedCompare,
   }));
   const knownStateRef = useRef<ArchiveFrameState>(frameState);
-  const reportsInFlightRef = useRef(0);
+  const frameEntryIndexRef = useRef(entryIndex);
+  const pendingFrameStateRef = useRef<(ArchiveFrameState & { entryIndex?: number }) | null>(null);
+  const [reportsInFlight, setReportsInFlight] = useState(0);
   const [transitionGeneration, setTransitionGeneration] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -319,6 +323,8 @@ function FormArchive() {
         return;
       }
       archiveHistoryBudget.cancel();
+      frameEntryIndexRef.current = window.history.state?.__TSR_index;
+      pendingFrameStateRef.current = null;
       const generation = transitionGenerationRef.current + 1;
       transitionGenerationRef.current = generation;
       activeTransitionRef.current = { archive: next, generation };
@@ -368,18 +374,24 @@ function FormArchive() {
   // After the failure notice there is no frame to wait for: the new target
   // is opened at once, as the retry button would.
   useEffect(() => {
-    if ((!loaded && !archiveLoadFailed) || reportsInFlightRef.current > 0) return;
+    if ((!loaded && !archiveLoadFailed) || reportsInFlight > 0) return;
     const known = knownStateRef.current;
     const archiveChanged = requestedArchive !== activeTransitionRef.current.archive;
     const recordChanged = requestedForm !== known.form || requestedCompare !== known.compare;
-    if (archiveChanged || recordChanged) {
+    // A queued choice is already visible in the old frame even though both
+    // entries can still have the same URL search. Back must restore its record.
+    const pending = pendingFrameStateRef.current;
+    const previousEntryChoice = pending && pending.entryIndex !== entryIndex &&
+      (requestedForm !== pending.form || requestedCompare !== pending.compare);
+    if (archiveChanged || recordChanged || previousEntryChoice) {
       selectArchiveRef.current(
         requestedArchive,
         { form: requestedForm, compare: requestedCompare },
         !archiveChanged,
       );
     }
-  }, [archiveLoadFailed, loaded, requestedArchive, requestedForm, requestedCompare]);
+    frameEntryIndexRef.current = entryIndex;
+  }, [archiveLoadFailed, entryIndex, loaded, reportsInFlight, requestedArchive, requestedForm, requestedCompare]);
 
   // The current frame reports the reader's form and pair; this entry's URL
   // keeps them (replaced, like the archive switch, so Back keeps its meaning).
@@ -397,9 +409,10 @@ function FormArchive() {
       if (data.kind !== activeTransitionRef.current.archive) return;
       const generation = activeTransitionRef.current.generation;
       if (frame.dataset.archiveGeneration !== String(generation)) return;
-      const entryIndex = window.history.state?.__TSR_index;
+      const entryIndex = frameEntryIndexRef.current;
       const form = archiveFormId(data.form);
       const compare = archiveComparePair(data.compare);
+      pendingFrameStateRef.current = { entryIndex, form, compare };
       archiveHistoryBudget.schedule(() => {
         // A delayed repeat must never replace a newer frame's history entry.
         if (
@@ -410,15 +423,28 @@ function FormArchive() {
         ) {
           return;
         }
+        // Back can reach a different record while this frame is still loading.
+        // Compare the address now: the message may have arrived after Back.
+        const search = router.options.parseSearch(window.location.search);
+        const urlArchive = search.archive === "realm" ? "realm" : "saga";
+        const known = knownStateRef.current;
+        if (
+          urlArchive !== data.kind ||
+          archiveFormId(search.form) !== known.form ||
+          archiveComparePair(search.compare) !== known.compare
+        ) {
+          return;
+        }
+        pendingFrameStateRef.current = null;
         knownStateRef.current = { form, compare };
-        reportsInFlightRef.current += 1;
+        setReportsInFlight((count) => count + 1);
         void navigate({
           search: (previous) => ({ ...previous, form, compare }),
           hash: true,
           replace: true,
           resetScroll: false,
         }).finally(() => {
-          reportsInFlightRef.current -= 1;
+          setReportsInFlight((count) => count - 1);
         });
       });
     };
@@ -427,7 +453,7 @@ function FormArchive() {
       window.removeEventListener("message", keepArchiveState);
       archiveHistoryBudget.cancel();
     };
-  }, [navigate]);
+  }, [navigate, router]);
 
   // The current frame's scroll progress lights the topbar's ring. Written on
   // the toolbar (the trigger's parent), so only the toolbar restyles; a new

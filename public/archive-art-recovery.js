@@ -81,6 +81,7 @@
       retryTimer = window.setTimeout(() => {
         if (!current() || !pending) return;
         clearTimers();
+        pending = false;
         canRetry = true;
         setBusy(false);
         showRetry();

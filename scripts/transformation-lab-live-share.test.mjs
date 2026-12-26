@@ -3,9 +3,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
-import { advanceLab, labSearch, parseLabState } from "../src/lib/transformation-lab-state.js";
+import { advanceLab, createLabUrlWriter, labSearch, parseLabState } from "../src/lib/transformation-lab-state.js";
 import { createLabLeave, LAB_LEAVE_EVENT, LAB_LEAVE_FROM } from "../src/lib/transformation-lab-leave.ts";
 import { SuitLeave } from "../src/lib/rexonance-suit-leave.ts";
+import { readLocalHistoryReturn, rememberLocalHistoryReturn } from "../src/lib/local-history-return.ts";
 
 const filename = new URL(
   "../src/components/transformation-lab/transformation-lab.tsx",
@@ -40,6 +41,61 @@ const evaluate = (fn, scope) =>
     }).outputText,
     scope,
   );
+
+test("Back and Forward preserve a selection made within the URL write delay", () => {
+  const effect = (expression) => findBody(source, (node) => {
+    if (!ts.isCallExpression(node) || node.expression.getText(source) !== "useEffect") return null;
+    return node.arguments[0]?.getText(source).includes(expression) ? node.arguments[0] : null;
+  });
+  const initialUrl = "http://127.0.0.1:8157/transformation-lab?at=0.62&compare=far-from&zoom=head";
+  const handlers = new Map();
+  const history = { state: { __TSR_key: "lab-pending-selection" }, replaceState: assert.fail };
+  const view = {
+    history, location: new URL(initialUrl),
+    addEventListener(type, handler) { handlers.set(type, handler); },
+    removeEventListener(type) { handlers.delete(type); },
+  };
+  const scope = {
+    URL, URLSearchParams, labSearch, parseLabState, window: view, location: view.location,
+    atLab: () => view.location.pathname === "/transformation-lab",
+    document: { documentElement: { dataset: {} }, addEventListener() {}, removeEventListener() {} },
+    matchMedia: () => ({ matches: false }),
+    labPath: { current: null }, urlWriter: { current: null }, current: { current: null },
+    stopPlayback: { current: null }, opening: { current: false }, cancelLeave() {},
+    setHydrated(value) { scope.hydrated = value; },
+    setPlaying(value) { scope.playing = value; },
+    setState(value) { scope.state = value; scope.current.current = value; },
+    createLabUrlWriter: (history, options) => createLabUrlWriter(history, {
+      ...options, schedule: () => 1, cancel() {},
+    }),
+    rememberLocalHistoryReturn: (value) => rememberLocalHistoryReturn(value, view),
+    readLocalHistoryReturn: () => readLocalHistoryReturn(view),
+  };
+  const mount = evaluate(effect("createLabUrlWriter(window.history"), scope);
+  const queueWrite = evaluate(effect("urlWriter.current?.write"), scope);
+  const unmount = mount();
+  assert.equal(scope.state.progress, 0.62);
+  const next = { ...scope.state, progress: 0.945 };
+  scope.setState(next);
+  queueWrite();
+  assert.equal(view.location.href, initialUrl);
+
+  scope.location = view.location = new URL("http://127.0.0.1:8157/world");
+  history.state = { __TSR_key: "lab-pending-selection-world" };
+  handlers.get("popstate")();
+  unmount();
+
+  scope.location = view.location = new URL(initialUrl);
+  history.state = { __TSR_key: "lab-fresh-entry" };
+  const unmountFresh = mount();
+  assert.equal(scope.state.progress, 0.62, "a fresh visit to the same URL uses that URL");
+  unmountFresh();
+
+  history.state = { __TSR_key: "lab-pending-selection" };
+  const unmountForward = mount();
+  assert.deepEqual(scope.state, next);
+  unmountForward();
+});
 
 test("copying live freezes the pending rendered moment, link and confirmation together", async () => {
   assert.ok(clock && copy, "use the lab's real scheduler and copy handler");
