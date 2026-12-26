@@ -6,6 +6,7 @@ import ts from "typescript";
 import * as worldPosters from "../src/components/command-deck/world-posters.ts";
 import * as poster from "../src/lib/command-deck-poster.ts";
 import * as pendingImages from "../src/lib/release-pending-images.js";
+import * as swipeLifecycle from "../src/lib/side-menu-swipe-lifecycle.js";
 import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
 
 const source = readFileSync(new URL("../src/components/command-deck/command-deck.tsx", import.meta.url), "utf8");
@@ -59,6 +60,21 @@ function testPosterFrames(index = 0) {
   };
 }
 
+function listenerHub() {
+  const handlers = new Map();
+  return {
+    addEventListener(name, fn) {
+      if (!handlers.has(name)) handlers.set(name, new Set());
+      handlers.get(name).add(fn);
+    },
+    removeEventListener(name, fn) { handlers.get(name)?.delete(fn); },
+    fire(name, event = {}) {
+      event.type ??= name;
+      for (const fn of handlers.get(name) ?? []) fn(event);
+    },
+  };
+}
+
 function runtime({ draw = 0, random = () => 0, reduced = false, economy = false, scene = 0, viewport, measured, cold = false, leadImage, reloadFrom, documentLead = false } = {}) {
   const mounted = [], deadlines = new Map();
   const effectDependencies = [];
@@ -66,7 +82,23 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
   const saved = [], backgroundImages = [], priorities = [], promoted = [];
   let assetWork;
   const readiness = deferred(), assigned = [];
-  const windowHandlers = new Map(), documentHandlers = new Map();
+  const windowEvents = listenerHub(), documentEvents = listenerHub();
+  const visualViewport = viewport && { ...listenerHub(), ...viewport };
+  const window = {
+    ...windowEvents,
+    __dwPoster: reloadFrom ? -1 : draw, innerWidth: 1000, innerHeight: 800, scrollX: 0, scrollY: 0,
+    performance: { getEntriesByType: () => [{ type: "reload" }] },
+    visualViewport, matchMedia: () => ({ matches: reduced }),
+    setTimeout: (fn, delay) => { deadlines.set(fn, delay); return fn; },
+    clearTimeout: (fn) => deadlines.delete(fn),
+    location: { href: "http://local.test/", assign: (href) => assigned.push(href) },
+  };
+  const document = {
+    ...documentEvents,
+    hidden: false,
+    documentElement: { dataset: economy ? { worldEffects: "economy" } : {} },
+    dispatchEvent: (event) => { cancellations.push(event.type); },
+  };
   class TestElement {
     constructor(selector, parent = null) {
       this.selector = selector;
@@ -96,23 +128,10 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
   runInNewContext(code, {
     exports, CustomEvent, Element: TestElement,
     Image: class { constructor() { backgroundImages.push(this); } },
-    window: {
-      __dwPoster: reloadFrom ? -1 : draw, innerWidth: 1000, innerHeight: 800, visualViewport: viewport, matchMedia: () => ({ matches: reduced }),
-      performance: { getEntriesByType: () => [{ type: "reload" }] },
-      setTimeout: (fn, delay) => { deadlines.set(fn, delay); return fn; },
-      clearTimeout: (fn) => deadlines.delete(fn),
-      location: { href: "http://local.test/", assign: (href) => assigned.push(href) },
-      addEventListener: (name, fn) => windowHandlers.set(name, fn),
-      removeEventListener: (name) => windowHandlers.delete(name),
-    },
-    document: {
-      documentElement: { dataset: economy ? { worldEffects: "economy" } : {} },
-      dispatchEvent: (event) => { cancellations.push(event.type); },
-      addEventListener: (name, fn) => documentHandlers.set(name, fn),
-      removeEventListener: (name) => documentHandlers.delete(name),
-    },
+    window, document,
     require(name) {
       if (name === "@/lib/release-pending-images.js") return pendingImages;
+      if (name === "@/lib/side-menu-swipe-lifecycle.js") return swipeLifecycle;
       if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
       if (name === "react") return {
         useRef: (current) => (refs[refIndex++] ??= { current }),
@@ -213,11 +232,12 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
     set assets(value) { assetWork = value; },
     render, posterFrames, anchor, entry, starts, navigations, warmups,
     paint, route, logoRect, cancellations, saved, backgroundImages, readiness, assigned,
-    fire: (name) => windowHandlers.get(name)?.({ type: name }),
-    otherLink: (extra = {}) => documentHandlers.get("click")?.({
+    window, document,
+    fire: windowEvents.fire,
+    otherLink: (extra = {}) => documentEvents.fire("click", {
       target: new TestElement("a[href]"), button: 0, ...extra,
     }),
-    openMenu: (detail) => documentHandlers.get("click")?.({
+    openMenu: (detail) => documentEvents.fire("click", {
       target: detail === 0 ? menuTrigger : new TestElement("svg", menuTrigger),
       button: 0, detail,
     }),
@@ -228,7 +248,7 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
     click(extra = {}) {
       const event = { defaultPrevented: false, button: 0, detail: 1, currentTarget: link, target: link,
         preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...extra };
-      documentHandlers.get("click")?.(event);
+      documentEvents.fire("click", event);
       anchor.props.onClick(event); return event;
     },
   };
@@ -349,14 +369,25 @@ test("each new World print keeps its aspect ratio and comment thread at every de
   ui.unmount();
 });
 
+const posterPointer = (x, y, extra = {}) => ({
+  isPrimary: true, pointerType: "touch", pointerId: 9, clientX: x, clientY: y,
+  target: { closest: (selector) => selector === ".artwork-stage__aperture" }, ...extra,
+});
+const posterPanel = (ui) => find(ui.tree, (node) => node.props?.id === "command-deck-work-panel");
+const posterPress = (ui, pointer) => {
+  ui.fire("pointerdown", pointer);
+  posterPanel(ui).props.onPointerDown(pointer);
+};
+const posterRelease = (ui, pointer) => {
+  ui.fire("pointerup", pointer);
+  posterPanel(ui).props.onPointerUp(pointer);
+};
+
 test("poster swipes accept deliberate horizontal touches and leave vertical gestures to the page", async () => {
   const ui = runtime();
   const findPanel = () => find(ui.render(), (node) => node.props?.id === "command-deck-work-panel");
   let panel = findPanel();
-  const pointer = (x, y, extra = {}) => ({
-    isPrimary: true, pointerType: "touch", pointerId: 9, clientX: x, clientY: y,
-    target: { closest: (selector) => selector === ".artwork-stage__aperture" }, ...extra,
-  });
+  const pointer = posterPointer;
   const swipe = (start, end) => {
     panel.props.onPointerDown(start);
     panel.props.onPointerUp(end);
@@ -378,7 +409,7 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
   swipe(pointer(120, 120, { pointerType: "mouse" }), pointer(35, 120));
   swipe(pointer(120, 120, { target: { closest: () => null } }), pointer(35, 120));
   panel.props.onPointerDown(pointer(120, 120));
-  panel.props.onPointerCancel();
+  panel.props.onPointerCancel(pointer(120, 120));
   panel.props.onPointerUp(pointer(35, 120));
   panel.props.onPointerDown(pointer(120, 120));
   panel.props.onPointerDown(pointer(121, 125, { isPrimary: false, pointerId: 10 }));
@@ -391,6 +422,112 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
   ui.posterFrames.settle(ui.posterFrames.frames.pending, true);
   await flush();
   assert.equal(ui.saved.at(-1).artwork, 2);
+  ui.unmount();
+});
+
+const posterSwipeInterruptions = {
+  "a second touch lands and lifts outside the work panel": (ui) => {
+    const outside = posterPointer(60, 60, { pointerId: 10, isPrimary: false, target: {} });
+    ui.fire("pointerdown", outside);
+    ui.fire("pointerup", outside);
+  },
+  "the browser reports a second contact through touch events": (ui) => {
+    ui.fire("touchstart", { touches: [{ identifier: 1 }, { identifier: 2 }] });
+  },
+  "the viewport has zoomed by release": ({ window }) => { window.visualViewport.scale = 1.5; },
+  "pinch zoom starts and ends before release": ({ window }) => {
+    window.visualViewport.scale = 1.5;
+    window.visualViewport.fire("resize");
+    window.visualViewport.scale = 1;
+    window.visualViewport.fire("resize");
+  },
+  "the poster loses pointer capture": (_, panel) => {
+    panel.props.onLostPointerCapture?.(posterPointer(90, 120));
+  },
+  "the reader leaves the work panel": (_, panel) => {
+    panel.props.onPointerLeave?.(posterPointer(90, 120));
+  },
+  "the browser hides and restores the page": (ui) => { ui.fire("pagehide"); },
+  "the reader backgrounds the tab": ({ document }) => {
+    document.hidden = true;
+    document.fire("visibilitychange");
+    document.hidden = false;
+  },
+  "the reader traverses history": (ui) => { ui.fire("popstate"); },
+  "the page has already scrolled": ({ window }) => { window.scrollY += 75; },
+  "the viewport rotates": (ui) => { ui.fire("orientationchange"); },
+  "the menu takes over by keyboard while still loading": (ui) => { ui.openMenu(0); },
+  "the pending menu opens between press and lift": (ui) => {
+    ui.fire("deception-world:side-menu-open-input");
+  },
+  "the menu is open at release": ({ document }) => {
+    document.documentElement.dataset.sideMenuOpen = "true";
+  },
+};
+for (const [description, interrupt] of Object.entries(posterSwipeInterruptions)) {
+  test(`poster ignores the original release after ${description}`, () => {
+    const ui = runtime({ viewport: { scale: 1, width: 1000 } });
+    posterPress(ui, posterPointer(180, 120));
+    interrupt(ui, posterPanel(ui));
+    posterRelease(ui, posterPointer(85, 121));
+    assert.equal(ui.posterFrames.frames.pending, null, "the obsolete release requested another poster");
+    assert.deepEqual(ui.cancellations, [], "an interrupted swipe must leave a pending menu alone");
+    ui.unmount();
+  });
+}
+
+test("a new primary touch recovers when the old contact ends outside the document", () => {
+  for (const interrupt of ["onPointerLeave", "onLostPointerCapture"]) {
+    const ui = runtime({ viewport: { scale: 1, width: 390 } });
+    const old = posterPointer(180, 120);
+    posterPress(ui, old);
+    posterPanel(ui).props[interrupt](old);
+    // No pointerup/pointercancel for the old id. A fresh primary touch
+    // establishes that all earlier fingers have already left the screen.
+    posterPress(ui, posterPointer(180, 120, { pointerId: 15 }));
+    posterRelease(ui, posterPointer(85, 121, { pointerId: 15 }));
+    assert.equal(ui.posterFrames.frames.pending?.index, 1, interrupt);
+    assert.deepEqual(ui.cancellations, ["deception-world:deck-poster-swipe"]);
+    ui.unmount();
+  }
+});
+
+test("poster swipes leave both viewport edges to browser and menu gestures", () => {
+  for (const [start, end] of [[24, 100], [976, 900]]) {
+    const ui = runtime({ viewport: { scale: 1, width: 1000 } });
+    posterPress(ui, posterPointer(start, 120));
+    posterRelease(ui, posterPointer(end, 120));
+    assert.equal(ui.posterFrames.frames.pending, null);
+    assert.deepEqual(ui.cancellations, []);
+    ui.unmount();
+  }
+});
+
+test("a fresh pen swipe and a rapid reverse touch still supersede an undecoded poster", async () => {
+  const ui = runtime({ viewport: { scale: 1, width: 1000 } });
+  const pen = { pointerType: "pen", pointerId: 18 };
+  posterPress(ui, posterPointer(180, 120));
+  posterPress(ui, posterPointer(188, 120, pen));
+  posterRelease(ui, posterPointer(85, 120, pen));
+  posterRelease(ui, posterPointer(75, 120));
+  assert.equal(ui.posterFrames.frames.pending, null, "touch and pen cannot take turns owning the same stroke");
+  assert.deepEqual(ui.cancellations, []);
+
+  posterPress(ui, posterPointer(180, 120, pen));
+  ui.window.innerHeight += 10;
+  ui.fire("resize");
+  ui.window.visualViewport.fire("resize");
+  posterRelease(ui, posterPointer(85, 120, pen));
+  assert.equal(ui.posterFrames.frames.pending.index, 1, "browser toolbar height does not invalidate the stroke");
+
+  ui.render();
+  posterPress(ui, posterPointer(85, 120));
+  posterRelease(ui, posterPointer(180, 120));
+  await flush();
+  assert.equal(ui.posterFrames.frames.pending, null);
+  assert.equal(ui.posterFrames.frames.current.index, 0);
+  assert.equal(ui.saved.at(-1).artwork, 0);
+  assert.deepEqual(ui.cancellations, Array(2).fill("deception-world:deck-poster-swipe"));
   ui.unmount();
 });
 
@@ -555,6 +692,12 @@ function deckPauseRuntime({ hidden = false, reduced = false, economy = false, dr
     removeEventListener(type, callback) { super.removeEventListener(type, callback); this.listeners.get(type)?.delete(callback); }
   }
   const document = Object.assign(new Surface(), { hidden, documentElement: { dataset: economy ? { worldEffects: "economy" } : {} } });
+  const window = Object.assign(new Surface(), {
+    innerWidth: 1000, innerHeight: 800,
+    matchMedia: () => motion,
+    setTimeout: (callback) => callbacks.push(callback),
+    clearTimeout() {},
+  });
   const motion = Object.assign(new Surface(), { matches: reduced });
   const exports = {}, jsx = (type, props) => ({ type, props });
   const renderer = (kind) => ({ setPaused: (value) => pauses[kind].push(value), setScene(index) { stages.push(index); }, update() {}, pulse() {}, dispose: () => disposed.push(kind) });
@@ -562,9 +705,10 @@ function deckPauseRuntime({ hidden = false, reduced = false, economy = false, dr
     exports, document, Image: class {},
     IntersectionObserver: observe ? Observer : undefined,
     HTMLCanvasElement: drawable ? class { requestPaint() {} } : class {},
-    window: { matchMedia: () => motion, setTimeout: (callback) => callbacks.push(callback), clearTimeout() {} },
+    window,
     require(name) {
       if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
+      if (name === "@/lib/side-menu-swipe-lifecycle.js") return swipeLifecycle;
       if (name === "react") return { useRef: (current) => ({ current }), useState: (value) => [typeof value === "function" ? value() : value, () => {}], useEffect: (effect) => effects.push(effect), useCallback: (fn) => fn };
       if (name === "@/components/artwork-stage/use-decoded-artwork-frames") {
         const posterFrames = testPosterFrames();

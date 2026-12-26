@@ -40,14 +40,42 @@ export function mountChapterHistoryReturn(
   const indexLinks = [...index.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
   const barLinks = [...(bar?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]') ?? [])];
   const links = [...indexLinks, ...barLinks];
+  // Extreme hides its inner nav on phones, but the header still covers the index.
+  const header = bar ? bar.closest("header") : index.closest(".site-shell")?.querySelector(".topbar");
   const currentKey = (): string | undefined => environment.history.state?.__TSR_key;
   let previousKey = currentKey();
   let previousHref = environment.location.href;
   let pendingChapter: ChapterReturn | null = null;
   let frame = 0;
+  let revision = 0;
   const cancelFocus = () => {
-    environment.cancelAnimationFrame(frame);
+    revision++;
+    if (frame) environment.cancelAnimationFrame(frame);
     frame = 0;
+  };
+
+  const revealIndexLink = (link: HTMLAnchorElement, savedTop: number) => {
+    const rect = link.getBoundingClientRect();
+    const viewport = environment.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = top + (viewport?.height ?? environment.innerHeight);
+    // In iPhone landscape, going back up the page can bring the header
+    // back after this frame. Reserve its resting height throughout the slide.
+    const barRect = header?.getBoundingClientRect();
+    const start = Math.max(
+      top,
+      barRect?.bottom ?? 0,
+      header?.hasAttribute("data-phone-landscape-header") ? (barRect?.height ?? 0) : 0,
+    );
+    if (bottom <= start || rect.height <= 0) return;
+    // A zoomed link may be taller than the reading area. In that case any
+    // placement covering the whole area already shows as much as possible.
+    const end = bottom - rect.height;
+    const min = Math.min(start, end);
+    const max = Math.max(start, end);
+    if (rect.top >= min - 1 && rect.top <= max + 1) return;
+    const target = Math.max(min, Math.min(savedTop, max));
+    environment.scrollBy({ top: rect.top - target, behavior: "instant" });
   };
 
   const remember = (event: MouseEvent) => {
@@ -66,7 +94,7 @@ export function mountChapterHistoryReturn(
         sourceKey,
         destination: link.href,
         controlIndex,
-        linkTop: link.getBoundingClientRect().top,
+        linkTop: barLinks.includes(link) ? 0 : link.getBoundingClientRect().top,
         scrollTop: environment.scrollY,
       };
     }
@@ -95,18 +123,26 @@ export function mountChapterHistoryReturn(
       frame = 0;
       if (environment.location.href !== location || currentKey() !== key) return;
       if (link && source) {
-        const rect = link.getBoundingClientRect();
-        if (barLinks.includes(link)) {
+        const fixed = barLinks.includes(link);
+        if (fixed) {
           // The fixed bar stays visible even when WebKit leaves the reader
           // in the chapter they just left.
           if (Math.abs(environment.scrollY - source.scrollTop) > 4) {
             environment.scrollTo({ top: source.scrollTop, behavior: "instant" });
           }
-        } else if (rect.bottom <= 0 || rect.top >= environment.innerHeight) {
-          const top = Math.max(0, Math.min(source.linkTop, environment.innerHeight - rect.height));
-          environment.scrollBy({ top: rect.top - top, behavior: "instant" });
-        }
+        } else revealIndexLink(link, source.linkTop);
         link.focus({ preventScroll: true });
+        // Focus itself fires focusin. Only a later interruption invalidates
+        // this one recheck after pending fonts have settled the index layout.
+        const fonts = index.ownerDocument.fonts;
+        if (!fixed && fonts?.status === "loading") {
+          const focusedRevision = revision;
+          void fonts.ready.then(() => {
+            if (focusedRevision !== revision || index.ownerDocument.activeElement !== link) return;
+            if (environment.location.href !== location || currentKey() !== key) return;
+            revealIndexLink(link, source.linkTop);
+          });
+        }
       } else if (indexLinks.some((entry) => entry === index.ownerDocument.activeElement)) {
         // Chrome can carry the focused index link forward into a distant chapter.
         index.ownerDocument.getElementById(hash.slice(1))?.focus({ preventScroll: true });

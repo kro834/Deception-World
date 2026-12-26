@@ -169,6 +169,25 @@ function waitForPosterRest(page, name, index) {
   ).waitFor();
 }
 
+async function checkCompletePrint(image, name, n) {
+  assert.ok(
+    await image.evaluate((image) => {
+      const box = image.getBoundingClientRect();
+      const frame = image.closest(".artwork-stage__aperture").getBoundingClientRect();
+      return (
+        box.width > 0 &&
+        box.height > 0 &&
+        box.top >= frame.top - 1 &&
+        box.bottom <= frame.bottom + 1 &&
+        box.left >= frame.left - 1 &&
+        box.right <= frame.right + 1 &&
+        getComputedStyle(image).objectFit === "contain"
+      );
+    }),
+    `${name} artwork ${n + 1}: the complete image fits above its controls`,
+  );
+}
+
 async function checkWork(page, name, cycleArt) {
   const panel = await checkWorkLinks(page, name);
   const choices = panel.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
@@ -194,22 +213,7 @@ async function checkWork(page, name, cycleArt) {
       return width >= 44 && height >= 44 && left >= strip.left - 1 && right <= strip.right + 1;
     }), `${name} poster ${n + 1}: the thumbnail has a full-size touch target`);
     assert.match(await choice.locator("img").getAttribute("src"), /-112\.webp$/);
-    assert.ok(
-      await image.evaluate((image) => {
-        const box = image.getBoundingClientRect();
-        const frame = image.closest(".artwork-stage__aperture").getBoundingClientRect();
-        return (
-          box.width > 0 &&
-          box.height > 0 &&
-          box.top >= frame.top - 1 &&
-          box.bottom <= frame.bottom + 1 &&
-          box.left >= frame.left - 1 &&
-          box.right <= frame.right + 1 &&
-          getComputedStyle(image).objectFit === "contain"
-        );
-      }),
-      `${name} artwork ${n + 1}: the complete image fits above its controls`,
-    );
+    await checkCompletePrint(image, name, n);
     const next = panel.getByRole("button", { name: "次のビジュアル" });
     assert.ok(
       await next.evaluate((button) => {
@@ -535,6 +539,22 @@ for (const engine of engines) {
         await currentPrint(page, "dream");
         geometry.dream = await checkFirstScreen(page, `${profile} Dream`);
         await checkWork(page, "dream", cycleArt);
+        // A change of aspect ratio can leave the cursor over the new image.
+        // Exercise that state even if the first draw didn't land there.
+        if (width === 1440 && height === 900) {
+          const frame = page.locator(".command-deck-works .artwork-stage__aperture");
+          const image = await waitForArtwork(page, "dream", 0);
+          await frame.hover();
+          await frame.evaluate(async (element) => {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            await Promise.all(element.getAnimations({ subtree: true })
+              .filter((animation) => animation.transitionProperty === "scale")
+              .map((animation) => animation.finished));
+          });
+          assert.ok(await frame.evaluate((element) => element.matches(":hover")), "the poster is hovered");
+          await checkCompletePrint(image, "hovered Dream", 0);
+          await page.mouse.move(0, 0);
+        }
         await page.getByRole("button", { name: "次のビジュアル" }).click();
         await waitForArtwork(page, "dream", 1);
         await page.locator('.command-deck-scene-buttons a[href="/final-stage"]').click();
