@@ -222,7 +222,12 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   assert.match(riderControls[0], /aria-controls="rider-active-panel"\s+onClick=\{\(\) => selectRider\(target\)\}/);
   const riderLiveHeading = 'aria-label={`仮面ライダー${rider.ja}`} aria-live="polite" aria-atomic="true"';
   assert.equal(homeView.split(riderLiveHeading).length, 2, "the current rider is announced once");
+  // Pin both optional breaks in the title, then compare the original
+  // characters and every other tag against the unchanged historical view.
+  const wrappedTitle = '<i className="mr-redact">欺瞞</i>で<wbr />できて<wbr />いる。';
+  assert.equal(homeView.split(wrappedTitle).length, 2, "one title with two phrase boundaries");
   const preservedHomeView = homeView
+    .replace(wrappedTitle, wrappedTitle.replaceAll("<wbr />", ""))
     .replace(storyPaths, "")
     .replace(riderBrowse, "")
     .replace(riderLiveHeading, 'aria-label={`仮面ライダー${rider.ja}`}')
