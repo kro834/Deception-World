@@ -3497,6 +3497,13 @@ html[data-press-ready]
 
 @media (min-width: 1100px) and (min-height: 561px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    [data-atlas-group="stories"] .side-panel-links > a {
+    --poster-height: 76px;
+  }
+}
+
+@media (min-width: 1260px) and (min-height: 561px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     [data-atlas-group="special"] .side-panel-links {
     display: grid;
     grid-template: none / repeat(2, minmax(0, 1fr));
@@ -3514,11 +3521,6 @@ html[data-press-ready]
     [data-atlas-group="special"] .side-panel-links > a:is([href^="/rexonance-saga-s-quasar"], [href^="/far-from-saga"]) {
     grid-column: 1 / -1;
     --poster-width: clamp(105px, 10vw, 150px);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    [data-atlas-group="stories"] .side-panel-links > a {
-    --poster-height: 76px;
   }
 }
 
@@ -3711,7 +3713,7 @@ html[data-press-ready]
       padding: 0;
       gap: 0;
       margin-bottom: 14px;
-      border-radius: 10px;
+      border-radius: 16px;
       overflow: hidden;
       background: var(--orbit-face);
       /* The caption's size follows the cover's own width (below). */
@@ -4383,132 +4385,372 @@ html[data-press-ready]
   }
 }
 
-/* === Wave-23 Side Menu Celestial Chronograph Redesign === */
+/* === Wave-23 Side Menu Celestial Chronograph Redesign (Astrolabe Refinement) === */
 
 #site-side-panel[data-orbit-menu] .command-atlas-chrono-step > strong {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 @media (forced-colors: none) {
-  /* 1. Deep-Space Obsidian × Royal Sapphire × Champagne-Gold Sanctuary Chamber */
-  html[data-family]:not([data-family="dream"])
+  /* 1. Chamber Tokens & Three-Worldview Atmospheric Harmony */
+  html[data-family]:not([data-family="dream"]):not([data-family="gallery"])
     body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     --orbit-ink: #04070f;
     --orbit-face: #0c1423;
     --orbit-control-edge: rgb(242 220 176 / 0.5);
     --orbit-selected: #f0d7a4;
-    --orbit-line: rgb(246 218 158 / 0.48);
-    --orbit-rule: rgb(214 232 250 / 0.3);
+    --orbit-line: rgb(246 218 158 / 0.5);
+    --orbit-rule: rgb(214 232 250 / 0.28);
+    --astrolabe-gold: 244 214 152;
+    --astrolabe-key: 118 220 255;
+    --astrolabe-deep: 74 142 238;
+    --astrolabe-ivory: 255 250 238;
+    --astrolabe-shadow: 2 4 10;
+    --astrolabe-focus: #fff0b5;
+    --astrolabe-selected-ink: #09101a;
+    --astrolabe-sign: #c2e4ff;
+    --astrolabe-focus-angle: 90deg;
+    --astrolabe-surf-a: #16243c;
+    --astrolabe-surf-b: #0b1322;
+    --astrolabe-surf-c: #060a14;
+    --astrolabe-plate-a: rgb(20 32 50 / 0.78);
+    --astrolabe-plate-b: rgb(11 19 33 / 0.68);
+    --astrolabe-plate-c: rgb(6 11 21 / 0.58);
+    --astrolabe-unmanaged: 238 188 132;
+    --astrolabe-info-alt: 118 196 255;
     background-color: #03060d !important;
     background-image:
       radial-gradient(
         circle at var(--orbit-cx) var(--orbit-cy),
-        rgb(246 216 150 / 0.115) 0%,
+        rgb(246 216 150 / 0.12) 0%,
         rgb(74 142 238 / 0.095) 24%,
-        rgb(16 32 62 / 0.56) 48%,
+        rgb(16 32 62 / 0.58) 48%,
         transparent 74%
       ),
       radial-gradient(
         ellipse 52% 42% at calc(var(--orbit-cx) * 0.86) 18%,
-        rgb(244 212 146 / 0.06) 0%,
+        rgb(244 212 146 / 0.065) 0%,
         transparent 70%
       ),
       radial-gradient(
         ellipse 68% 80% at 78% 50%,
-        rgb(22 44 82 / 0.5) 0%,
+        rgb(22 44 82 / 0.52) 0%,
         rgb(10 20 40 / 0.34) 50%,
         transparent 78%
       ),
       linear-gradient(158deg, #070d1b 0%, #040710 52%, #02040a 100%) !important;
   }
 
-  html[data-family]:not([data-family="dream"])
+  /* Dream Chapter: Taisho purple-black lacquer × gilt gold × vermilion (zero cyan) */
+  html[data-family="dream"]:root
     body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] {
-    border-left-color: rgb(244 214 152 / 0.4);
-    box-shadow:
-      -28px 0 68px rgb(0 0 0 / 0.88),
-      inset 0 1px 0 rgb(255 251 240 / 0.2),
-      inset 1px 0 0 rgb(244 214 152 / 0.3),
-      inset 2px 0 0 rgb(4 7 15 / 0.94);
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --orbit-ink: #120a17;
+    --orbit-face: #1e1324;
+    --orbit-control-edge: rgb(230 200 138 / 0.54);
+    --orbit-selected: #f2dfb6;
+    --orbit-line: rgb(230 200 138 / 0.5);
+    --orbit-rule: rgb(230 200 138 / 0.28);
+    --astrolabe-gold: 230 200 138;
+    --astrolabe-key: 224 97 79;
+    --astrolabe-deep: 146 68 88;
+    --astrolabe-ivory: 251 241 218;
+    --astrolabe-shadow: 10 4 12;
+    --astrolabe-focus: #f7e4b2;
+    --astrolabe-selected-ink: #170c16;
+    --astrolabe-sign: #edd5a0;
+    --astrolabe-focus-angle: 90deg;
+    --astrolabe-surf-a: #2c192d;
+    --astrolabe-surf-b: #190e1f;
+    --astrolabe-surf-c: #100815;
+    --astrolabe-plate-a: rgb(36 21 40 / 0.84);
+    --astrolabe-plate-b: rgb(22 12 27 / 0.78);
+    --astrolabe-plate-c: rgb(14 8 18 / 0.72);
+    --astrolabe-unmanaged: 224 97 79;
+    --astrolabe-info-alt: 224 97 79;
+    background-color: #120a17 !important;
+    background-image:
+      radial-gradient(
+        circle at var(--orbit-cx) var(--orbit-cy),
+        rgb(230 200 138 / 0.125) 0%,
+        rgb(224 97 79 / 0.09) 25%,
+        rgb(62 28 52 / 0.54) 50%,
+        transparent 75%
+      ),
+      radial-gradient(
+        ellipse 54% 40% at calc(var(--orbit-cx) * 0.88) 18%,
+        rgb(230 200 138 / 0.075) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 68% 78% at 78% 52%,
+        rgb(82 34 52 / 0.34) 0%,
+        rgb(32 16 36 / 0.36) 52%,
+        transparent 78%
+      ),
+      linear-gradient(158deg, #1b0f22 0%, #120a17 54%, #0b060f 100%) !important;
   }
 
-  /* Concentric Astrolabe Depth Rings: engraved horological double luminous halos */
+  /* Gallery: warm night-museum obsidian × forged champagne gold × ivory platinum (zero cyan, zero pink) */
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --orbit-ink: #11100d;
+    --orbit-face: #1d1a14;
+    --orbit-control-edge: rgb(240 207 134 / 0.52);
+    --orbit-selected: #f4dfad;
+    --orbit-line: rgb(240 207 134 / 0.5);
+    --orbit-rule: rgb(240 226 192 / 0.26);
+    --astrolabe-gold: 240 207 134;
+    --astrolabe-key: 255 248 228;
+    --astrolabe-deep: 168 136 82;
+    --astrolabe-ivory: 255 248 228;
+    --astrolabe-shadow: 8 7 5;
+    --astrolabe-focus: #fff3c8;
+    --astrolabe-selected-ink: #14110b;
+    --astrolabe-sign: #f3dfb0;
+    --astrolabe-focus-angle: 90deg;
+    --astrolabe-surf-a: #29241b;
+    --astrolabe-surf-b: #171510;
+    --astrolabe-surf-c: #0f0d0a;
+    --astrolabe-plate-a: rgb(32 29 22 / 0.84);
+    --astrolabe-plate-b: rgb(20 18 14 / 0.78);
+    --astrolabe-plate-c: rgb(13 12 9 / 0.7);
+    --astrolabe-unmanaged: 214 176 112;
+    --astrolabe-info-alt: 255 248 228;
+    background-color: #11100d !important;
+    background-image:
+      radial-gradient(
+        circle at var(--orbit-cx) var(--orbit-cy),
+        rgb(240 207 134 / 0.13) 0%,
+        rgb(255 248 228 / 0.055) 24%,
+        rgb(48 41 28 / 0.52) 50%,
+        transparent 75%
+      ),
+      radial-gradient(
+        ellipse 52% 40% at calc(var(--orbit-cx) * 0.88) 18%,
+        rgb(255 248 228 / 0.055) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 68% 78% at 78% 52%,
+        rgb(52 44 29 / 0.42) 0%,
+        rgb(24 21 15 / 0.34) 52%,
+        transparent 78%
+      ),
+      linear-gradient(158deg, #191611 0%, #11100d 54%, #0a0907 100%) !important;
+  }
+
+  html[data-family]
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] {
+    border-left-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.42);
+    box-shadow:
+      -28px 0 68px rgb(0 0 0 / 0.88),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 250 238) / 0.2),
+      inset 1px 0 0 rgb(var(--astrolabe-gold, 244 214 152) / 0.3),
+      inset 2px 0 0 rgb(var(--astrolabe-shadow, 4 7 15) / 0.94);
+  }
+
+  /* Concentric Astrolabe Depth Rings: 5° fine vernier + 30° major graduation + crosshair hub */
   html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-depth
     > i:nth-child(1) {
-    border: 1px solid rgb(244 214 152 / 0.28);
+    border: 1px solid rgb(var(--astrolabe-gold, 244 214 152) / 0.3);
     background: radial-gradient(
       closest-side,
-      transparent calc(100% - 26px),
-      rgb(82 152 246 / 0.055) calc(100% - 13px),
-      rgb(244 214 152 / 0.095) calc(100% - 2px),
+      transparent calc(100% - 28px),
+      rgb(var(--astrolabe-deep, 82 152 246) / 0.055) calc(100% - 14px),
+      rgb(var(--astrolabe-gold, 244 214 152) / 0.1) calc(100% - 2px),
       transparent 100%
     );
     box-shadow:
-      inset 0 0 28px -10px rgb(244 214 152 / 0.24),
-      0 0 0 1px rgb(88 158 248 / 0.1),
-      0 0 26px -12px rgb(76 148 242 / 0.22);
+      inset 0 0 26px -10px rgb(var(--astrolabe-gold, 244 214 152) / 0.22),
+      0 0 0 1px rgb(var(--astrolabe-deep, 88 158 248) / 0.11),
+      0 0 26px -12px rgb(var(--astrolabe-deep, 76 148 242) / 0.22);
   }
 
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth
+    > i:nth-child(1)::before,
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth
+    > i:nth-child(1)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  /* 5° fine horological vernier degree ticks */
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth
+    > i:nth-child(1)::before {
+    background: repeating-conic-gradient(
+      from -0.22deg,
+      rgb(var(--astrolabe-ivory, 255 250 238) / 0.24) 0deg 0.44deg,
+      transparent 0.44deg 5deg
+    );
+    -webkit-mask-image: radial-gradient(
+      closest-side,
+      transparent calc(100% - 9px),
+      #000 calc(100% - 8.5px) calc(100% - 2.5px),
+      transparent calc(100% - 2px)
+    );
+    mask-image: radial-gradient(
+      closest-side,
+      transparent calc(100% - 9px),
+      #000 calc(100% - 8.5px) calc(100% - 2.5px),
+      transparent calc(100% - 2px)
+    );
+  }
+
+  /* 30° major cardinal/hour graduation ticks */
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth
+    > i:nth-child(1)::after {
+    background: repeating-conic-gradient(
+      from -0.45deg,
+      rgb(var(--astrolabe-gold, 244 214 152) / 0.54) 0deg 0.9deg,
+      transparent 0.9deg 30deg
+    );
+    -webkit-mask-image: radial-gradient(
+      closest-side,
+      transparent calc(100% - 15px),
+      #000 calc(100% - 14.5px) calc(100% - 1.5px),
+      transparent calc(100% - 1px)
+    );
+    mask-image: radial-gradient(
+      closest-side,
+      transparent calc(100% - 15px),
+      #000 calc(100% - 14.5px) calc(100% - 1.5px),
+      transparent calc(100% - 1px)
+    );
+  }
+
+  /* Inner hub dish with optical top highlight & outer-rim-only azimuth crosshair */
   html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-depth
     > i:nth-child(2) {
-    border: 1px solid rgb(236 214 172 / 0.26);
-    border-top-color: rgb(255 251 240 / 0.38);
+    border: 1px solid rgb(var(--astrolabe-gold, 236 214 172) / 0.24);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 251 240) / 0.44);
     background:
-      radial-gradient(circle at 50% 24%, rgb(255 250 236 / 0.085), transparent 56%),
+      radial-gradient(ellipse 68% 36% at 50% 6%, rgb(var(--astrolabe-ivory, 255 250 236) / 0.14), transparent 64%),
       conic-gradient(
         from 0deg,
-        rgb(244 214 152 / 0.05) 0deg,
-        transparent 65deg,
-        rgb(88 158 248 / 0.05) 180deg,
+        rgb(var(--astrolabe-gold, 244 214 152) / 0.045) 0deg,
+        transparent 68deg,
+        rgb(var(--astrolabe-deep, 88 158 248) / 0.045) 180deg,
         transparent 255deg,
-        rgb(244 214 152 / 0.05) 360deg
+        rgb(var(--astrolabe-gold, 244 214 152) / 0.045) 360deg
       ),
-      radial-gradient(circle at 50% 50%, rgb(13 23 42 / 0.78) 0%, rgb(5 9 18 / 0.92) 86%);
+      radial-gradient(
+        circle at 50% 50%,
+        color-mix(in srgb, var(--astrolabe-surf-a, #0d172a) 74%, transparent) 0%,
+        color-mix(in srgb, var(--astrolabe-surf-c, #050912) 94%, transparent) 88%
+      );
     box-shadow:
-      inset 0 1px 0 rgb(255 252 244 / 0.16),
-      inset 0 -3px 12px rgb(0 0 0 / 0.76),
-      0 0 0 1px rgb(96 165 250 / 0.1),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.24),
+      inset 0 -3px 12px rgb(0 0 0 / 0.74),
       0 18px 36px -16px rgb(0 0 0 / 0.9);
   }
 
+  /* Outer-perimeter cardinal azimuth crosshair (keeps central hub calm) */
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-depth
+    > i:nth-child(2)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        90deg,
+        transparent calc(50% - 0.5px),
+        rgb(var(--astrolabe-gold, 244 214 152) / 0.34) calc(50% - 0.5px) calc(50% + 0.5px),
+        transparent calc(50% + 0.5px)
+      ),
+      linear-gradient(
+        180deg,
+        transparent calc(50% - 0.5px),
+        rgb(var(--astrolabe-gold, 244 214 152) / 0.34) calc(50% - 0.5px) calc(50% + 0.5px),
+        transparent calc(50% + 0.5px)
+      );
+    -webkit-mask-image: radial-gradient(
+      closest-side,
+      transparent 0 84%,
+      #000 84.5% 98.5%,
+      transparent 99%
+    );
+    mask-image: radial-gradient(
+      closest-side,
+      transparent 0 84%,
+      #000 84.5% 98.5%,
+      transparent 99%
+    );
+  }
+
+  /* Innermost fine micro-dot calibration ring (α 0.22–0.26, non-intrusive) */
   html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-depth
     > i:nth-child(3) {
-    border: 1px dashed rgb(244 214 152 / 0.34);
-    background: radial-gradient(circle, rgb(244 214 152 / 0.055) 0%, transparent 68%);
-    box-shadow: inset 0 0 16px -8px rgb(244 214 152 / 0.2);
+    border: 0;
+    background: repeating-conic-gradient(
+      from -0.75deg,
+      rgb(var(--astrolabe-gold, 244 214 152) / 0.24) 0deg 1.5deg,
+      transparent 1.5deg 9deg
+    );
+    -webkit-mask-image: radial-gradient(
+      closest-side,
+      transparent calc(100% - 2.5px),
+      #000 calc(100% - 2px) calc(100% - 0.5px),
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      closest-side,
+      transparent calc(100% - 2.5px),
+      #000 calc(100% - 2px) calc(100% - 0.5px),
+      transparent 100%
+    );
+    box-shadow: none;
   }
 
-  /* 2. Central Hub, Quick Search Crystal Capsule & 7-Planet Chronograph Dial */
+  /* 2. Central Hub Title, Search Capsule & 7-Planet Optical Dial */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-heading {
-    letter-spacing: 0.105em;
+    letter-spacing: 0.1em;
     font-weight: 700;
-    background: linear-gradient(180deg, #ffffff 0%, #fbf5e8 46%, #ebd29c 84%, #cca96a 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: rgb(var(--astrolabe-ivory, 255 250 238));
+    text-shadow:
+      0 2px 10px rgb(var(--astrolabe-shadow, 2 4 10) / 0.94),
+      0 0 18px rgb(var(--astrolabe-shadow, 2 4 10) / 0.72);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock
     > * {
-    border: 1px solid rgb(238 214 168 / 0.52);
-    border-top-color: rgb(255 252 244 / 0.74);
+    border: 1px solid rgb(var(--astrolabe-gold, 238 214 168) / 0.48);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.72);
     background:
-      radial-gradient(ellipse 80% 54% at 24% 12%, rgb(255 250 236 / 0.17), transparent 60%),
-      radial-gradient(circle at 82% 88%, rgb(78 150 245 / 0.13), transparent 58%),
-      linear-gradient(162deg, #16243c 0%, #0b1322 58%, #060a14 100%);
+      radial-gradient(ellipse 80% 54% at 24% 12%, rgb(var(--astrolabe-ivory, 255 250 236) / 0.16), transparent 60%),
+      radial-gradient(circle at 82% 88%, rgb(var(--astrolabe-deep, 78 150 245) / 0.14), transparent 58%),
+      linear-gradient(
+        162deg,
+        var(--astrolabe-surf-a, #16243c) 0%,
+        var(--astrolabe-surf-b, #0b1322) 58%,
+        var(--astrolabe-surf-c, #060a14) 100%
+      );
     box-shadow:
-      inset 0 1px 0 rgb(255 253 248 / 0.3),
-      inset 0 0 0 1px rgb(244 214 152 / 0.1),
-      inset 0 -2px 5px rgb(0 0 0 / 0.64),
-      0 12px 26px -12px rgb(0 0 0 / 0.88);
-    color: #f7f9fd;
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 253 248) / 0.28),
+      inset 0 -2px 5px rgb(0 0 0 / 0.62),
+      0 12px 24px -12px rgb(0 0 0 / 0.88);
+    color: #fbfcfe;
     font-weight: 650;
     letter-spacing: 0.04em;
   }
@@ -4517,98 +4759,134 @@ html[data-press-ready]
     .side-panel-search-dock
     > *
     > svg {
-    color: #f6dc9f;
+    color: rgb(var(--astrolabe-gold, 246 220 159));
   }
 
+  /* Optical conic bezel peaking at the focused planet (--astrolabe-focus-angle) */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index::before {
     padding: 1.25px;
     border: 0;
     background: conic-gradient(
-      from 180deg,
-      rgb(246 218 156 / 0.72) 0deg,
-      rgb(98 176 255 / 0.42) 96deg,
-      rgb(255 253 248 / 0.24) 184deg,
-      rgb(98 176 255 / 0.38) 272deg,
-      rgb(246 218 156 / 0.84) 344deg,
-      rgb(246 218 156 / 0.72) 360deg
+      from var(--astrolabe-focus-angle, 90deg),
+      rgb(var(--astrolabe-ivory, 255 250 238) / 0.96) 0deg,
+      rgb(var(--astrolabe-gold, 244 214 152) / 0.84) 22deg,
+      rgb(var(--astrolabe-key, 118 220 255) / 0.56) 64deg,
+      rgb(var(--astrolabe-ivory, 255 250 238) / 0.16) 150deg,
+      rgb(var(--astrolabe-deep, 74 142 238) / 0.2) 210deg,
+      rgb(var(--astrolabe-key, 118 220 255) / 0.56) 296deg,
+      rgb(var(--astrolabe-gold, 244 214 152) / 0.84) 338deg,
+      rgb(var(--astrolabe-ivory, 255 250 238) / 0.96) 360deg
     );
   }
 
+  /* Lock-on sightline with crisp luminous origin bead & smooth taper */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index::after {
     height: 2px;
-    background: linear-gradient(
-      90deg,
-      #fff7df 0%,
-      rgb(246 216 150 / 0.92) 28%,
-      rgb(112 192 255 / 0.5) 68%,
-      transparent 100%
-    );
+    margin-top: -1px;
+    background:
+      radial-gradient(
+        circle 3px at 2px 50%,
+        rgb(var(--astrolabe-ivory, 255 250 238)) 0%,
+        rgb(var(--astrolabe-gold, 244 214 152) / 0.85) 55%,
+        transparent 100%
+      ),
+      linear-gradient(
+        90deg,
+        rgb(var(--astrolabe-ivory, 255 250 238) / 0.95) 0%,
+        rgb(var(--astrolabe-gold, 244 214 152) / 0.88) 20%,
+        rgb(var(--astrolabe-key, 118 220 255) / 0.52) 60%,
+        transparent 100%
+      );
     box-shadow:
-      0 0 14px rgb(244 214 152 / 0.46),
-      0 0 4px rgb(255 251 240 / 0.38);
+      0 0 12px rgb(var(--astrolabe-gold, 244 214 152) / 0.44),
+      0 0 6px rgb(var(--astrolabe-key, 118 220 255) / 0.26);
   }
 
-  /* Keep the signs readable without a reflection on their strokes. */
+  /* Unselected 6 planets: sharp 1px optical dome bezel + 3-layer shadow */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
     > button {
-    border: 1px solid rgb(194 218 250 / 0.36);
-    background: linear-gradient(155deg, #1d304b, #0c172a 72%);
-    box-shadow: 0 7px 18px -7px rgb(0 0 0 / .82);
-    color: #f3f8fe;
+    border: 1px solid rgb(var(--astrolabe-ivory, 255 250 238) / 0.24);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 250 238) / 0.48);
+    background:
+      radial-gradient(ellipse 68% 42% at 36% 14%, rgb(var(--astrolabe-ivory, 255 250 238) / 0.14), transparent 62%),
+      linear-gradient(
+        158deg,
+        var(--astrolabe-surf-a, #1b2c44) 0%,
+        var(--astrolabe-surf-b, #0e1829) 62%,
+        var(--astrolabe-surf-c, #080e19) 100%
+      );
+    box-shadow:
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 250 238) / 0.24),
+      inset 0 -2px 5px rgb(0 0 0 / 0.58),
+      0 9px 20px -8px rgb(0 0 0 / 0.86);
+    color: rgb(var(--astrolabe-ivory, 255 250 238));
   }
 
-  /* Selected focus planet: forged Champagne-Gold × Platinum Core Solar Medallion */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button[aria-selected="false"]
+    .orbit-sign {
+    color: var(--astrolabe-sign, #c2e4ff);
+  }
+
+  /* Selected 1 planet: platinum × champagne crystal lens + crisp inner ring + dual halo */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
     > button[aria-selected="true"] {
-    border-color: #fff9eb;
+    border: 1px solid rgb(var(--astrolabe-ivory, 255 250 238));
     background:
       radial-gradient(
-        circle at 32% 22%,
+        ellipse 72% 44% at 34% 16%,
         #ffffff 0%,
-        #fffdf7 28%,
-        rgb(255 248 228 / 0.72) 52%,
-        transparent 74%
+        rgb(var(--astrolabe-ivory, 255 250 238) / 0.72) 48%,
+        transparent 78%
       ),
-      linear-gradient(148deg, #fffbf0 0%, #f6e3ba 46%, #e4c489 82%, #cfa866 100%);
+      linear-gradient(
+        152deg,
+        #fffdf9 0%,
+        rgb(var(--astrolabe-ivory, 255 250 238)) 38%,
+        rgb(var(--astrolabe-gold, 244 214 152)) 100%
+      );
     box-shadow:
-      inset 0 1.5px 0 #ffffff,
-      inset 0 0 0 2px rgb(255 252 244 / 0.62),
-      inset 0 -2px 4px rgb(104 72 24 / 0.38),
-      0 0 0 2px rgb(6 10 20 / 0.82),
-      0 0 0 4px rgb(244 214 152 / 0.36),
-      0 14px 28px -8px rgb(0 0 0 / 0.92),
-      0 0 28px -4px rgb(244 214 152 / 0.62);
-    color: #090e18;
+      inset 0 0 0 1.5px rgb(var(--astrolabe-selected-ink, 9 16 26) / 0.22),
+      inset 0 1px 0 #ffffff,
+      0 0 0 1px rgb(var(--astrolabe-shadow, 4 7 15) / 0.68),
+      0 0 18px -2px rgb(var(--astrolabe-key, 118 220 255) / 0.56),
+      0 0 28px -6px rgb(var(--astrolabe-gold, 244 214 152) / 0.52);
+    color: var(--astrolabe-selected-ink, #09101a);
   }
 
-  /* Close medallion: jewel-cut obsidian medallion */
+  /* Close medallion: jewel-cut chamber medallion */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-close {
-    border: 1px solid rgb(242 220 176 / 0.54);
-    border-top-color: rgb(255 252 244 / 0.72);
+    border: 1px solid rgb(var(--astrolabe-gold, 242 220 176) / 0.52);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.72);
     background:
-      radial-gradient(ellipse 66% 44% at 32% 18%, rgb(255 252 244 / 0.24), transparent 56%),
-      radial-gradient(circle at 72% 84%, rgb(78 150 245 / 0.14), transparent 56%),
-      linear-gradient(156deg, #1b2942 0%, #0c1424 58%, #060a14 100%) !important;
+      radial-gradient(ellipse 66% 44% at 32% 18%, rgb(var(--astrolabe-ivory, 255 252 244) / 0.22), transparent 56%),
+      radial-gradient(circle at 72% 84%, rgb(var(--astrolabe-deep, 78 150 245) / 0.14), transparent 56%),
+      linear-gradient(
+        156deg,
+        var(--astrolabe-surf-a, #1b2942) 0%,
+        var(--astrolabe-surf-b, #0c1424) 58%,
+        var(--astrolabe-surf-c, #060a14) 100%
+      ) !important;
     box-shadow:
-      inset 0 1px 0 rgb(255 253 246 / 0.34),
-      inset 0 0 0 1px rgb(238 214 168 / 0.14),
-      inset 0 -2px 6px rgb(0 0 0 / 0.68),
-      0 12px 26px -10px rgb(0 0 0 / 0.9) !important;
-    color: #f6f9fd;
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 253 246) / 0.3),
+      inset 0 -2px 6px rgb(0 0 0 / 0.66),
+      0 12px 24px -10px rgb(0 0 0 / 0.9) !important;
+    color: rgb(var(--astrolabe-ivory, 246 249 253));
   }
 
   /* 3. Right-Hand 7-Category Monograph Architecture */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-group
     > p {
-    color: #f7e6be;
+    color: rgb(var(--astrolabe-ivory, 247 230 190));
     letter-spacing: 0.2em;
-    text-shadow: 0 1px 10px rgb(0 0 0 / 0.78);
+    text-shadow: 0 1px 10px rgb(0 0 0 / 0.8);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -4616,47 +4894,58 @@ html[data-press-ready]
     > p::after {
     background: linear-gradient(
       90deg,
-      rgb(246 218 156 / 0.62) 0%,
-      rgb(112 192 255 / 0.26) 48%,
+      rgb(var(--astrolabe-gold, 246 218 156) / 0.64) 0%,
+      rgb(var(--astrolabe-key, 118 220 255) / 0.28) 46%,
       transparent 100%
     );
   }
 
-  /* The cover itself is the page identifier. Leave the edge open to the art. */
+  /* このページ: refined 16px wide banner (no pill capsule) */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-scene {
-    border: 0;
-    background: linear-gradient(112deg, #192c45, #0e1e34 56%, #071326);
-    box-shadow: none;
+    border: 1px solid rgb(var(--astrolabe-gold, 244 214 152) / 0.3);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 250 238) / 0.46);
+    border-radius: 16px;
+    background:
+      linear-gradient(
+        112deg,
+        var(--astrolabe-surf-a, #192c45) 0%,
+        var(--astrolabe-surf-b, #0e1e34) 56%,
+        var(--astrolabe-surf-c, #071326) 100%
+      );
+    box-shadow:
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 250 238) / 0.2),
+      0 14px 28px -14px rgb(0 0 0 / 0.86);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-scene
     > figcaption {
     letter-spacing: 0.035em;
-    line-height: 1.22;
-    background: linear-gradient(180deg, #ffffff 0%, #faf3e4 52%, #e6cda0 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    line-height: 1.24;
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: rgb(var(--astrolabe-ivory, 255 250 238));
+    text-shadow: 0 2px 10px rgb(0 0 0 / 0.78);
   }
 
-  /* Shared Smoked-Obsidian Link Rows (preserving 7-planet / 42-link backdrop translucency) */
+  /* Shared Smoked-Glass Link Rows */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > :is(a, button) {
-    border: 1px solid rgb(212 230 250 / 0.28);
-    border-top-color: rgb(255 252 244 / 0.42);
-    border-bottom-color: rgb(6 10 20 / 0.78);
-    color: #f2f7fc;
+    border: 1px solid var(--orbit-rule, rgb(212 230 250 / 0.28));
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.4);
+    border-bottom-color: rgb(var(--astrolabe-shadow, 6 10 20) / 0.78);
+    color: rgb(var(--astrolabe-ivory, 242 247 252));
     background: linear-gradient(
       106deg,
-      rgb(20 32 50 / 0.78) 0%,
-      rgb(12 20 34 / 0.68) 54%,
-      rgb(7 12 22 / 0.56) 100%
+      var(--astrolabe-plate-a, rgb(20 32 50 / 0.78)) 0%,
+      var(--astrolabe-plate-b, rgb(12 20 34 / 0.68)) 54%,
+      var(--astrolabe-plate-c, rgb(7 12 22 / 0.56)) 100%
     );
     box-shadow:
-      inset 0 1px 0 rgb(255 253 248 / 0.14),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 253 248) / 0.14),
       inset 0 -1px 0 rgb(0 0 0 / 0.48),
       0 8px 20px -12px rgb(0 0 0 / 0.8);
   }
@@ -4670,6 +4959,21 @@ html[data-press-ready]
     box-shadow: none;
   }
 
+  /* Engraved micro-badges follow the active worldview palette */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button):not(.side-panel-zeus-toggle)
+    > i {
+    border-color: rgb(var(--astrolabe-gold, 236 222 192) / 0.36);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--astrolabe-surf-a, #162130) 84%, transparent),
+      color-mix(in srgb, var(--astrolabe-surf-c, #090e17) 92%, transparent)
+    );
+    color: rgb(var(--astrolabe-ivory, 244 228 194));
+  }
+
+  /* Current destination highlight harmonized per worldview */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > :is(a, button)[aria-current],
@@ -4682,22 +4986,19 @@ html[data-press-ready]
     )
     .side-panel-links
     > a[aria-current="page"] {
-    /* One current state on every layout (DESIGN.md: ice edge, wash, filled
-       code). Phones, tablets and desktops drew three: a gold bar, a gold
-       wash under an ice stroke (muddy on phones) and a gold chip. */
-    border-color: rgb(var(--ring-key-rgb, 122 232 255) / 0.5);
-    border-top-color: rgb(226 250 255 / 0.64);
+    border-color: rgb(var(--astrolabe-key, 122 232 255) / 0.52);
+    border-top-color: rgb(var(--astrolabe-ivory, 226 250 255) / 0.68);
     background: linear-gradient(
       104deg,
-      rgb(var(--ring-key-rgb, 122 232 255) / 0.2) 0%,
-      rgb(var(--ring-key-rgb, 122 232 255) / 0.07) 46%,
-      rgb(13 22 36 / 0.8) 100%
+      rgb(var(--astrolabe-key, 122 232 255) / 0.2) 0%,
+      rgb(var(--astrolabe-gold, 244 214 152) / 0.08) 48%,
+      var(--astrolabe-plate-b, rgb(13 22 36 / 0.8)) 100%
     );
     box-shadow:
-      inset 3px 0 0 rgb(var(--ring-key-rgb, 122 232 255) / 0.92),
-      inset 0 1px 0 rgb(240 252 255 / 0.36),
+      inset 3px 0 0 rgb(var(--astrolabe-key, 122 232 255) / 0.92),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 240 252 255) / 0.36),
       0 12px 26px -12px rgb(0 0 0 / 0.88),
-      0 0 22px -8px rgb(var(--ring-key-rgb, 122 232 255) / 0.34);
+      0 0 22px -8px rgb(var(--astrolabe-key, 122 232 255) / 0.32);
     color: #ffffff;
   }
 
@@ -4705,65 +5006,161 @@ html[data-press-ready]
     .side-panel-links
     > :is(a, button)[aria-current]:not(.side-panel-zeus-toggle)
     > i {
-    border-color: rgb(var(--ring-key-rgb, 122 232 255) / 0.9);
-    background: rgb(var(--ring-key-rgb, 122 232 255) / 0.9);
-    color: #07121c;
+    border-color: rgb(var(--astrolabe-key, 122 232 255) / 0.9);
+    background: rgb(var(--astrolabe-key, 122 232 255) / 0.92);
+    color: var(--astrolabe-selected-ink, #07121c);
     text-shadow: none;
   }
 
-  /* Category Signature: STORIES chronology rows (each in its --chrono-tone;
-     its node on the rail carries the tone mark the left edge used to). */
+  /* Category Signature: このページ (sections) light hairline TOC */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="sections"]
+    > .side-panel-links
+    > a:not([aria-current]):not(:hover):not(:focus-visible):not(:active) {
+    border: 0;
+    border-bottom: 1px solid rgb(var(--astrolabe-ivory, 255 250 238) / 0.14);
+    border-radius: 6px !important;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* Category Signature: STORIES chronology rail & jewel nodes */
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[data-chrono-tone="dream"] {
+    --chrono-tone: 230 200 138;
+  }
+
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[data-chrono-tone="azato"] {
+    --chrono-tone: 243 224 176;
+  }
+
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[data-chrono-tone="arrival"] {
+    --chrono-tone: 224 97 79;
+  }
+
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[data-chrono-tone="dream"] {
+    --chrono-tone: 214 182 122;
+  }
+
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[data-chrono-tone="azato"] {
+    --chrono-tone: 240 207 134;
+  }
+
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[data-chrono-tone="arrival"] {
+    --chrono-tone: 255 248 228;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step::before {
+    background: linear-gradient(
+      180deg,
+      rgb(var(--astrolabe-gold, 244 214 152) / 0.24) 0%,
+      rgb(var(--chrono-tone) / 0.62) 50%,
+      rgb(var(--astrolabe-gold, 244 214 152) / 0.24) 100%
+    );
+    box-shadow: 0 0 8px rgb(var(--astrolabe-gold, 244 214 152) / 0.28);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step::after {
+    border-color: rgb(var(--chrono-tone));
+    background:
+      radial-gradient(circle at 38% 34%, rgb(var(--astrolabe-ivory, 255 250 238) / 0.7), transparent 55%),
+      var(--orbit-ink, #0e1622);
+    box-shadow:
+      0 0 0 2px rgb(var(--astrolabe-shadow, 4 7 15) / 0.86),
+      0 0 10px -1px rgb(var(--chrono-tone) / 0.56);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step[aria-current="page"]::after {
+    background:
+      radial-gradient(circle at 36% 32%, #ffffff 0%, rgb(var(--chrono-tone)) 62%);
+    box-shadow:
+      0 0 0 2px rgb(var(--astrolabe-shadow, 4 7 15) / 0.9),
+      0 0 14px rgb(var(--chrono-tone) / 0.78);
+  }
+
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-chrono-step {
-    border: 1px solid rgb(var(--chrono-tone) / 0.32);
-    border-top-color: rgb(255 252 244 / 0.38);
+    border: 1px solid rgb(var(--chrono-tone) / 0.34);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.44);
     background: linear-gradient(
       104deg,
-      rgb(var(--chrono-tone) / 0.11) 0%,
-      rgb(15 24 38 / 0.68) 58%,
-      rgb(9 15 26 / 0.58) 100%
+      rgb(var(--chrono-tone) / 0.12) 0%,
+      var(--astrolabe-plate-b, rgb(15 24 38 / 0.68)) 58%,
+      var(--astrolabe-plate-c, rgb(9 15 26 / 0.58)) 100%
     );
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.12),
-      0 8px 18px -12px rgb(0 0 0 / 0.8);
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 255 255) / 0.18),
+      0 8px 18px -12px rgb(0 0 0 / 0.82);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-chrono-step[aria-current="page"] {
-    border-color: rgb(var(--chrono-tone) / 0.62);
-    border-top-color: rgb(255 252 244 / 0.7);
+    border-color: rgb(var(--chrono-tone) / 0.66);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.74);
     background: linear-gradient(
       104deg,
       rgb(var(--chrono-tone) / 0.22) 0%,
-      rgb(18 28 46 / 0.78) 62%,
-      rgb(10 16 28 / 0.7) 100%
+      var(--astrolabe-plate-a, rgb(18 28 46 / 0.78)) 62%,
+      var(--astrolabe-plate-c, rgb(10 16 28 / 0.7)) 100%
     );
     box-shadow:
-      inset 0 1px 0 rgb(255 252 244 / 0.32),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.34),
       0 10px 22px -12px rgb(0 0 0 / 0.86),
-      0 0 18px -6px rgb(var(--chrono-tone) / 0.34);
+      0 0 18px -6px rgb(var(--chrono-tone) / 0.36);
   }
 
-  /* Category Signature: SPECIAL [data-special-tiles] Saga-Tinted Obsidian Plates */
+  /* Category Signature: SPECIAL [data-special-tiles] Saga-Tinted Optical Plates */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     #command-atlas-special
     [data-special-tiles]
     > a:not([aria-current]) {
     --saga-tone: 240 207 134;
-    border-color: rgb(var(--saga-tone) / 0.32);
-    border-top-color: rgb(255 252 244 / 0.44);
+    border-color: rgb(var(--saga-tone) / 0.34);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.44);
     background:
-      radial-gradient(circle at 0% 50%, rgb(var(--saga-tone) / 0.13) 0%, transparent 62%),
+      radial-gradient(circle at 0% 50%, rgb(var(--saga-tone) / 0.13) 0%, transparent 58%),
+      radial-gradient(circle at 98% 108%, rgb(var(--saga-tone) / 0.17) 0%, transparent 56%),
       linear-gradient(
         108deg,
-        rgb(20 31 48 / 0.8) 0%,
-        rgb(11 18 31 / 0.7) 58%,
-        rgb(7 12 22 / 0.58) 100%
+        var(--astrolabe-plate-a, rgb(20 31 48 / 0.8)) 0%,
+        var(--astrolabe-plate-b, rgb(11 18 31 / 0.7)) 58%,
+        var(--astrolabe-plate-c, rgb(7 12 22 / 0.58)) 100%
       );
     box-shadow:
-      inset 3.5px 0 0 rgb(var(--saga-tone) / 0.84),
-      inset 0 1px 0 rgb(255 253 248 / 0.16),
+      inset 3px 0 0 rgb(var(--saga-tone) / 0.84),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 253 248) / 0.18),
       0 10px 22px -12px rgb(0 0 0 / 0.82);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a > .menu-portrait {
+    border-color: rgb(var(--saga-tone, 240 207 134) / 0.56);
+    box-shadow:
+      0 0 0 1px rgb(var(--saga-tone, 240 207 134) / 0.24),
+      0 0 14px -4px rgb(var(--saga-tone, 240 207 134) / 0.42),
+      0 8px 18px -8px rgb(0 0 0 / 0.88);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -4794,6 +5191,20 @@ html[data-press-ready]
     --saga-tone: 255 124 214;
   }
 
+  /* Final two featured saga plates: elevated prestige framing */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a:is([href^="/rexonance-saga-s-quasar"], [href^="/far-from-saga"]):not([aria-current]) {
+    border-color: rgb(var(--saga-tone) / 0.48);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 250 238) / 0.62);
+    box-shadow:
+      inset 3.5px 0 0 rgb(var(--saga-tone) / 0.94),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 250 238) / 0.28),
+      0 14px 28px -12px rgb(0 0 0 / 0.88),
+      0 0 22px -10px rgb(var(--saga-tone) / 0.34);
+  }
+
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     #command-atlas-special
     [data-special-tiles]
@@ -4806,7 +5217,81 @@ html[data-press-ready]
     [data-special-tiles]
     > a[href^="/far-from-saga"]:not([aria-current]) {
     --saga-tone: 244 212 146;
-    border-color: rgb(244 212 146 / 0.34);
+  }
+
+  /* Dream special tones: lacquer vermilion, gilt, plum, antique brass (zero cyan) */
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a:is(
+      [href="/rexonance-saga"],
+      [href^="/rexonance-saga#"],
+      [href^="/rexonance-saga?"],
+      [href^="/rexonance-saga-s-quasar"]
+    ):not([aria-current]) {
+    --saga-tone: 230 200 138;
+  }
+
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a:is([href^="/extreme-saga"], [href^="/meta-unitas-saga"]):not([aria-current]) {
+    --saga-tone: 224 97 79;
+  }
+
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a[href^="/illusionculum-saga"]:not([aria-current]) {
+    --saga-tone: 196 146 164;
+  }
+
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a[href^="/far-from-saga"]:not([aria-current]) {
+    --saga-tone: 243 224 176;
+  }
+
+  /* Gallery special tones: warm museum brass, ivory, bronze, champagne (zero cyan, zero pink) */
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a:is([href^="/extreme-saga"], [href^="/illusionculum-saga"]):not([aria-current]) {
+    --saga-tone: 214 174 106;
+  }
+
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a:is(
+      [href="/rexonance-saga"],
+      [href^="/rexonance-saga#"],
+      [href^="/rexonance-saga?"],
+      [href^="/meta-unitas-saga"]
+    ):not([aria-current]) {
+    --saga-tone: 240 207 134;
+  }
+
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-special
+    [data-special-tiles]
+    > a:is([href^="/rexonance-saga-s-quasar"], [href^="/far-from-saga"]):not([aria-current]) {
+    --saga-tone: 255 248 228;
   }
 
   /* Category Signature: RIDERS / RIKUEI / RELATED / UNMANAGED Monograph Plates */
@@ -4819,16 +5304,16 @@ html[data-press-ready]
     )
     .side-panel-links
     > a:not([aria-current]) {
-    border-color: rgb(232 214 180 / 0.3);
-    border-top-color: rgb(255 251 240 / 0.42);
+    border-color: rgb(var(--astrolabe-gold, 232 214 180) / 0.28);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 251 240) / 0.42);
     background: linear-gradient(
       110deg,
-      rgb(22 34 52 / 0.78) 0%,
-      rgb(13 21 35 / 0.68) 54%,
-      rgb(8 13 23 / 0.56) 100%
+      var(--astrolabe-plate-a, rgb(22 34 52 / 0.78)) 0%,
+      var(--astrolabe-plate-b, rgb(13 21 35 / 0.68)) 54%,
+      var(--astrolabe-plate-c, rgb(8 13 23 / 0.56)) 100%
     );
     box-shadow:
-      inset 0 1px 0 rgb(255 252 244 / 0.15),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.15),
       inset 0 -1px 0 rgb(0 0 0 / 0.46),
       0 8px 20px -12px rgb(0 0 0 / 0.8);
   }
@@ -4837,33 +5322,97 @@ html[data-press-ready]
     #command-atlas-unmanaged
     .side-panel-links
     > a:not([aria-current]) {
-    border-color: rgb(240 198 152 / 0.36);
+    border-color: rgb(var(--astrolabe-unmanaged, 240 198 152) / 0.4);
     box-shadow:
-      inset 3px 0 0 rgb(238 188 132 / 0.68),
-      inset 0 1px 0 rgb(255 250 238 / 0.18),
+      inset 3px 0 0 rgb(var(--astrolabe-unmanaged, 238 188 132) / 0.76),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 250 238) / 0.18),
       0 10px 22px -12px rgb(0 0 0 / 0.82);
   }
 
-  /* Category Signature: FIND Museum Monograph Framing & INFORMATION Salon Rows */
+  /* Category Signature: FIND Lightweight Utility Pills + Top-Lit Bibliographic Monograph Plates */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > :is(a[href="/search"], a[href="/library"]):not([aria-current]) {
+    min-height: 46px;
+    border-radius: 999px !important;
+    border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.3);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 250 238) / 0.48);
+    justify-content: center;
+    padding-inline: clamp(10px, 3vw, 20px);
+    background: linear-gradient(
+      104deg,
+      var(--astrolabe-plate-a, rgb(22 34 52 / 0.74)) 0%,
+      var(--astrolabe-plate-b, rgb(12 20 34 / 0.62)) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 250 238) / 0.2),
+      0 8px 18px -12px rgb(0 0 0 / 0.8);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > .library-current-control
+    > button {
+    border-color: rgb(var(--astrolabe-gold, 240 207 134) / 0.42);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 248 228) / 0.54);
+    border-radius: 12px;
+    background: linear-gradient(
+      106deg,
+      rgb(var(--astrolabe-gold, 240 207 134) / 0.14) 0%,
+      var(--astrolabe-plate-a, rgb(20 30 46 / 0.84)) 56%,
+      var(--astrolabe-plate-c, rgb(12 19 31 / 0.88)) 100%
+    );
+    color: rgb(var(--astrolabe-ivory, 253 246 230));
+    box-shadow:
+      inset 3px 0 0 rgb(var(--astrolabe-gold, 240 207 134) / 0.78),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 242) / 0.24),
+      0 10px 22px -12px rgb(0 0 0 / 0.82);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > a[href="/search"]:not([aria-current]) {
+    border-color: rgb(var(--astrolabe-key, 118 220 255) / 0.34);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > a[href="/library"]:not([aria-current]) {
+    border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.38);
+  }
+
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     #command-atlas-find
     .side-panel-links
     > .command-atlas-record:not([aria-current]) {
     --record-tone: 138 206 255;
-    border-color: rgb(232 214 180 / 0.32);
-    border-top-color: rgb(255 251 240 / 0.46);
+    border-color: rgb(var(--record-tone) / 0.34);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 251 240) / 0.52);
     background:
-      radial-gradient(circle at 0% 50%, rgb(var(--record-tone) / 0.1) 0%, transparent 58%),
+      linear-gradient(180deg, rgb(var(--record-tone) / 0.14) 0%, transparent 32%),
       linear-gradient(
         108deg,
-        rgb(22 34 52 / 0.82) 0%,
-        rgb(13 21 35 / 0.72) 56%,
-        rgb(8 13 23 / 0.6) 100%
+        var(--astrolabe-plate-a, rgb(22 34 52 / 0.82)) 0%,
+        var(--astrolabe-plate-b, rgb(13 21 35 / 0.74)) 56%,
+        var(--astrolabe-plate-c, rgb(8 13 23 / 0.62)) 100%
       );
     box-shadow:
-      inset 3px 0 0 rgb(var(--record-tone) / 0.76),
-      inset 0 1px 0 rgb(255 252 244 / 0.18),
-      0 10px 24px -12px rgb(0 0 0 / 0.84);
+      inset 0 2px 0 rgb(var(--record-tone) / 0.82),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.24),
+      0 12px 24px -12px rgb(0 0 0 / 0.86);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > .command-atlas-record
+    > img {
+    border: 1px solid rgb(var(--record-tone, 244 214 152) / 0.42);
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.86);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -4871,7 +5420,6 @@ html[data-press-ready]
     .side-panel-links
     > a.command-atlas-record[href="/ex-saga-driver"]:not([aria-current]) {
     --record-tone: 244 212 146;
-    border-color: rgb(244 212 146 / 0.32);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -4888,14 +5436,51 @@ html[data-press-ready]
     --record-tone: 236 196 138;
   }
 
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > .command-atlas-record:not([aria-current]) {
+    --record-tone: 230 200 138;
+  }
+
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > a.command-atlas-record[href="/world-map"]:not([aria-current]) {
+    --record-tone: 224 97 79;
+  }
+
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > .command-atlas-record:not([aria-current]) {
+    --record-tone: 240 207 134;
+  }
+
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > a.command-atlas-record[href="/world-map"]:not([aria-current]) {
+    --record-tone: 255 248 228;
+  }
+
+  /* Category Signature: INFORMATION Salon Glass Cards */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     #command-atlas-information
     .side-panel-links
     > a[href="/gallery"]:not([aria-current]) {
     box-shadow:
-      inset 3px 0 0 rgb(244 214 152 / 0.78),
-      inset 0 1px 0 rgb(255 252 244 / 0.18),
-      0 10px 22px -12px rgb(0 0 0 / 0.82);
+      inset 3px 0 0 rgb(var(--astrolabe-gold, 244 214 152) / 0.84),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.22),
+      0 12px 24px -12px rgb(0 0 0 / 0.84);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -4903,24 +5488,30 @@ html[data-press-ready]
     .side-panel-links
     > .side-panel-announcement-trigger {
     box-shadow:
-      inset 3px 0 0 rgb(118 196 255 / 0.74),
-      inset 0 1px 0 rgb(255 252 244 / 0.18),
-      0 10px 22px -12px rgb(0 0 0 / 0.82);
+      inset 3px 0 0 rgb(var(--astrolabe-info-alt, 118 196 255) / 0.82),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.22),
+      0 12px 24px -12px rgb(0 0 0 / 0.84);
   }
 
-  /* Category Signature: SYSTEM / SETTINGS Precision Console & Champagne-Gold Pills */
+  /* Category Signature: SYSTEM / SETTINGS Precision Console */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset {
-    border: 1px solid rgb(232 214 180 / 0.32) !important;
-    border-top-color: rgb(255 251 240 / 0.46) !important;
+    border: 1px solid rgb(var(--astrolabe-gold, 232 214 180) / 0.34) !important;
+    border-top-color: rgb(var(--astrolabe-ivory, 255 251 240) / 0.5) !important;
+    border-radius: 14px !important;
     background:
-      radial-gradient(circle at 14% 0%, rgb(244 214 152 / 0.07), transparent 58%),
-      linear-gradient(155deg, rgb(18 28 45 / 0.86) 0%, rgb(9 15 26 / 0.84) 100%) !important;
+      radial-gradient(circle at 12% 0%, rgb(var(--astrolabe-gold, 244 214 152) / 0.08), transparent 58%),
+      linear-gradient(
+        155deg,
+        var(--astrolabe-plate-a, rgb(18 28 45 / 0.82)) 0%,
+        var(--astrolabe-plate-c, rgb(9 15 26 / 0.78)) 100%
+      ) !important;
     box-shadow:
-      inset 0 1px 0 rgb(255 252 244 / 0.14),
-      0 10px 24px -12px rgb(0 0 0 / 0.82);
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.16),
+      inset 0 -1px 0 rgb(0 0 0 / 0.44),
+      0 12px 26px -14px rgb(0 0 0 / 0.84);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -4928,8 +5519,8 @@ html[data-press-ready]
     .side-panel-links
     > fieldset
     > legend {
-    color: #f6e5bf !important;
-    letter-spacing: 0.11em;
+    color: rgb(var(--astrolabe-ivory, 246 229 191)) !important;
+    letter-spacing: 0.12em;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -4937,65 +5528,166 @@ html[data-press-ready]
     .side-panel-links
     > fieldset
     > button {
-    border: 1px solid rgb(220 236 252 / 0.36) !important;
-    border-top-color: rgb(255 252 244 / 0.48) !important;
-    background: linear-gradient(165deg, rgb(18 28 44 / 0.88) 0%, rgb(9 15 26 / 0.92) 100%) !important;
-    color: #f0f6fd !important;
+    border: 1px solid rgb(var(--astrolabe-ivory, 220 236 252) / 0.32) !important;
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.46) !important;
+    background: linear-gradient(
+      165deg,
+      var(--astrolabe-surf-a, rgb(18 28 44 / 0.88)) 0%,
+      var(--astrolabe-surf-c, rgb(9 15 26 / 0.92)) 100%
+    ) !important;
+    color: rgb(var(--astrolabe-ivory, 240 246 253)) !important;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 255 255) / 0.14),
       0 6px 14px -8px rgb(0 0 0 / 0.8);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
-    > fieldset
-    > button[aria-pressed="true"] {
-    border-color: #fff6df !important;
-    background:
-      radial-gradient(circle at 30% 18%, #ffffff 0%, transparent 56%),
-      linear-gradient(148deg, #fffaf0 0%, #f4dfb4 52%, #dfc084 100%) !important;
-    color: #090f19 !important;
+    > fieldset.side-panel-segmented
+    > .side-panel-segments {
+    background: rgb(var(--astrolabe-shadow, 5 10 18) / 0.72);
     box-shadow:
-      inset 0 1.5px 0 #ffffff,
-      inset 0 -1px 2px rgb(104 72 24 / 0.32),
-      0 8px 18px -8px rgb(0 0 0 / 0.88),
-      0 0 18px -5px rgb(244 214 152 / 0.52);
+      inset 0 0 0 1px rgb(var(--astrolabe-gold, 214 232 250) / 0.24),
+      inset 0 1px 2px rgb(0 0 0 / 0.5);
   }
 
-  /* Unified #fff0b5 Dual Focus Halo across all side-menu controls */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > button[aria-pressed="true"],
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset.side-panel-segmented
+    > .side-panel-segments
+    > button[aria-pressed="true"] {
+    border-color: rgb(var(--astrolabe-ivory, 255 246 223)) !important;
+    background:
+      radial-gradient(circle at 30% 18%, #ffffff 0%, transparent 56%),
+      linear-gradient(
+        148deg,
+        #fffdf9 0%,
+        rgb(var(--astrolabe-ivory, 255 250 238)) 44%,
+        rgb(var(--astrolabe-gold, 244 214 152)) 100%
+      ) !important;
+    color: var(--astrolabe-selected-ink, #090f19) !important;
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      inset 0 -1px 2px rgb(0 0 0 / 0.2),
+      0 8px 18px -8px rgb(0 0 0 / 0.86),
+      0 0 18px -5px rgb(var(--astrolabe-gold, 244 214 152) / 0.5);
+  }
+
+  /* Unified Focus Halo across all side-menu controls */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(.side-panel-head, .command-atlas-index)
     :is(a, button):focus-visible {
-    outline: 2px solid #fff0b5;
+    outline: 2px solid var(--astrolabe-focus, #fff0b5);
     outline-offset: 2px;
     box-shadow:
-      0 0 0 4px rgb(5 9 18 / 0.88),
-      0 0 0 6px rgb(244 214 152 / 0.62),
-      0 0 20px -4px rgb(244 214 152 / 0.48);
+      0 0 0 4px rgb(var(--astrolabe-shadow, 5 9 18) / 0.9),
+      0 0 0 6px rgb(var(--astrolabe-gold, 244 214 152) / 0.62),
+      0 0 20px -4px rgb(var(--astrolabe-gold, 244 214 152) / 0.48);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
     > button[aria-selected="true"]:focus-visible {
-    outline: 2px solid #0b1220;
+    outline: 2px solid var(--astrolabe-selected-ink, #0b1220);
     outline-offset: -4px;
     box-shadow:
       inset 0 1.5px 0 #ffffff,
-      0 0 0 2px rgb(5 9 18 / 0.92),
-      0 0 0 4px #fff0b5,
-      0 0 26px -2px rgb(244 214 152 / 0.7);
+      0 0 0 2px rgb(var(--astrolabe-shadow, 5 9 18) / 0.92),
+      0 0 0 4px var(--astrolabe-focus, #fff0b5),
+      0 0 26px -2px rgb(var(--astrolabe-gold, 244 214 152) / 0.68);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-links
+    :is(.side-panel-links, .command-atlas-chrono-dock)
     :is(a, button):focus-visible {
-    outline: 2px solid #fff0b5;
+    outline: 2px solid var(--astrolabe-focus, #fff0b5);
     outline-offset: -2px;
     box-shadow:
-      inset 0 0 0 4px rgb(5 9 18 / 0.86),
-      inset 0 0 0 5.5px rgb(244 214 152 / 0.82),
-      0 0 20px -4px rgb(244 214 152 / 0.48);
+      inset 0 0 0 4px rgb(var(--astrolabe-shadow, 5 9 18) / 0.88),
+      inset 0 0 0 5.5px rgb(var(--astrolabe-gold, 244 214 152) / 0.82),
+      0 0 20px -4px rgb(var(--astrolabe-gold, 244 214 152) / 0.48);
+  }
+}
+
+/* Bottom layout: peak the optical bezel at 12 o'clock (top focus point) */
+@media (forced-colors: none) and (max-width: 1019px) and (min-height: 561px),
+  (forced-colors: none) and (max-width: 539px),
+  (forced-colors: none) and (max-width: 639px) and (orientation: portrait),
+  (forced-colors: none) and (max-width: 639px) and (pointer: none),
+  (forced-colors: none) and (max-width: 639px) and (pointer: fine) {
+  html[data-family]
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --astrolabe-focus-angle: 0deg;
+  }
+}
+
+/* iPhone portrait 2x2 FIND record cards: unify accent to a crisp top bar */
+@media (forced-colors: none) and (pointer: coarse) and (orientation: portrait) and (min-width: 360px) and (max-width: 600px) and (min-height: 640px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-find
+    .side-panel-links
+    > .command-atlas-record:not([aria-current]) {
+    box-shadow:
+      inset 0 2.5px 0 rgb(var(--record-tone, 244 214 152) / 0.92),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.28),
+      0 10px 22px -12px rgb(0 0 0 / 0.84);
+  }
+}
+
+/* Desktop INFORMATION salon glass cards (compact on narrow/zoom viewports) */
+@media (forced-colors: none) and (min-width: 1020px) and (min-height: 561px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-information
+    .side-panel-links {
+    gap: 12px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-information
+    .side-panel-links
+    > :is(a[href="/gallery"], .side-panel-announcement-trigger) {
+    min-height: 82px;
+    border-radius: 16px !important;
+    padding: 12px 24px 12px 14px;
+    gap: 18px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-information
+    .side-panel-links
+    > .side-panel-announcement-trigger {
+    padding-left: 24px;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-information
+    .side-panel-links
+    > a[href="/gallery"]
+    > img {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    border: 1px solid rgb(var(--astrolabe-gold, 244 214 152) / 0.56);
+    box-shadow:
+      0 0 0 1px rgb(var(--astrolabe-ivory, 255 250 238) / 0.14),
+      0 10px 20px -10px rgb(0 0 0 / 0.88);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-information
+    .side-panel-links
+    > :is(a[href="/gallery"], .side-panel-announcement-trigger)
+    > span {
+    font-size: 16px;
+    letter-spacing: 0.04em;
   }
 }
 
@@ -5006,10 +5698,10 @@ html[data-press-ready]
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-scene
     > img {
-    border: 1.5px solid rgb(252 236 202 / 0.78);
+    border: 1.5px solid rgb(var(--astrolabe-ivory, 252 236 202) / 0.78);
     box-shadow:
-      0 0 0 3px rgb(244 214 152 / 0.2),
-      0 0 18px -2px rgb(244 214 152 / 0.38),
+      0 0 0 3px rgb(var(--astrolabe-gold, 244 214 152) / 0.2),
+      0 0 18px -2px rgb(var(--astrolabe-gold, 244 214 152) / 0.36),
       0 8px 18px -6px rgb(0 0 0 / 0.88);
   }
 }
@@ -5019,87 +5711,115 @@ html[data-press-ready]
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock
     > *:hover:not(:active) {
-    border-color: rgb(246 218 156 / 0.78);
+    border-color: rgb(var(--astrolabe-gold, 246 218 156) / 0.8);
     border-top-color: #fffdf7;
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.36),
-      inset 0 0 14px -6px rgb(246 218 156 / 0.28),
+      inset 0 0 14px -6px rgb(var(--astrolabe-gold, 246 218 156) / 0.28),
       0 12px 26px -10px rgb(0 0 0 / 0.9),
-      0 0 22px -5px rgb(244 212 146 / 0.42);
+      0 0 22px -5px rgb(var(--astrolabe-gold, 244 212 146) / 0.42);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
     > button:not([aria-selected="true"]):hover:not(:active) {
-    border-color: rgb(246 218 156 / 0.74);
+    border-color: rgb(var(--astrolabe-gold, 246 218 156) / 0.76);
     border-top-color: #fffdf7;
     background:
-      radial-gradient(ellipse 68% 44% at 34% 16%, rgb(255 253 246 / 0.32) 0%, transparent 58%),
-      radial-gradient(circle at 72% 84%, rgb(96 172 255 / 0.18) 0%, transparent 56%),
-      linear-gradient(158deg, #233654 0%, #111c32 58%, #080d18 100%);
+      radial-gradient(ellipse 68% 44% at 34% 16%, rgb(var(--astrolabe-ivory, 255 253 246) / 0.28) 0%, transparent 58%),
+      radial-gradient(circle at 72% 84%, rgb(var(--astrolabe-key, 96 172 255) / 0.16) 0%, transparent 56%),
+      linear-gradient(
+        158deg,
+        var(--astrolabe-surf-a, #233654) 0%,
+        var(--astrolabe-surf-b, #111c32) 58%,
+        var(--astrolabe-surf-c, #080d18) 100%
+      );
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.4),
-      inset 0 0 0 1px rgb(246 218 156 / 0.22),
-      0 14px 28px -10px rgb(0 0 0 / 0.92),
-      0 0 22px -5px rgb(244 214 152 / 0.44);
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 255 255) / 0.36),
+      0 12px 24px -10px rgb(0 0 0 / 0.9),
+      0 0 20px -5px rgb(var(--astrolabe-gold, 244 214 152) / 0.42);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-close:hover:not(:active) {
-    border-color: rgb(246 218 156 / 0.8);
+    border-color: rgb(var(--astrolabe-gold, 246 218 156) / 0.8);
     border-top-color: #fffdf7;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.4),
-      inset 0 0 0 1px rgb(246 218 156 / 0.24),
+      inset 0 1px 0 rgb(255 255 255 / 0.38),
+      inset 0 0 0 1px rgb(var(--astrolabe-gold, 246 218 156) / 0.24),
       0 14px 28px -10px rgb(0 0 0 / 0.92),
-      0 0 22px -5px rgb(244 214 152 / 0.46) !important;
+      0 0 22px -5px rgb(var(--astrolabe-gold, 244 214 152) / 0.46) !important;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > :is(a, button):hover:not(:active) {
-    border-color: rgb(244 214 152 / 0.54);
-    border-top-color: rgb(255 252 244 / 0.66);
+    border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.56);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.68);
     background: linear-gradient(
       104deg,
-      rgb(244 214 152 / 0.16) 0%,
-      rgb(96 175 255 / 0.09) 52%,
-      rgb(16 26 42 / 0.8) 100%
+      rgb(var(--astrolabe-gold, 244 214 152) / 0.16) 0%,
+      rgb(var(--astrolabe-key, 96 175 255) / 0.08) 52%,
+      var(--astrolabe-plate-a, rgb(16 26 42 / 0.8)) 100%
     );
     box-shadow:
-      inset 3.5px 0 0 rgb(244 214 152 / 0.92),
-      inset 0 1px 0 rgb(255 255 255 / 0.32),
+      inset 3px 0 0 rgb(var(--astrolabe-gold, 244 214 152) / 0.92),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 255 255) / 0.32),
       0 12px 26px -12px rgb(0 0 0 / 0.88),
-      0 0 22px -8px rgb(244 214 152 / 0.34);
+      0 0 22px -8px rgb(var(--astrolabe-gold, 244 214 152) / 0.34);
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="sections"]
+    > .side-panel-links
+    > a:not([aria-current]):hover:not(:active) {
+    border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.42);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.58);
+    background: linear-gradient(
+      104deg,
+      rgb(var(--astrolabe-gold, 244 214 152) / 0.14) 0%,
+      var(--astrolabe-plate-a, rgb(18 28 46 / 0.72)) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.28),
+      0 10px 22px -12px rgb(0 0 0 / 0.84);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     #command-atlas-special
     [data-special-tiles]
     > a:not([aria-current]):hover:not(:active) {
-    border-color: rgb(var(--saga-tone, 244 214 152) / 0.62);
-    border-top-color: rgb(255 252 244 / 0.7);
+    border-color: rgb(var(--saga-tone, 244 214 152) / 0.68);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.74);
+    background:
+      radial-gradient(circle at 0% 50%, rgb(var(--saga-tone, 244 214 152) / 0.22) 0%, transparent 60%),
+      radial-gradient(circle at 98% 108%, rgb(var(--saga-tone, 244 214 152) / 0.24) 0%, transparent 56%),
+      linear-gradient(
+        108deg,
+        var(--astrolabe-plate-a, rgb(24 36 56 / 0.86)) 0%,
+        var(--astrolabe-plate-b, rgb(13 21 35 / 0.78)) 100%
+      );
     box-shadow:
       inset 3.5px 0 0 rgb(var(--saga-tone, 244 214 152)),
-      inset 0 1px 0 rgb(255 255 255 / 0.34),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 255 255) / 0.36),
       0 14px 28px -12px rgb(0 0 0 / 0.9),
-      0 0 22px -7px rgb(var(--saga-tone, 244 214 152) / 0.38);
+      0 0 24px -6px rgb(var(--saga-tone, 244 214 152) / 0.44);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-chrono-step:hover:not(:active) {
-    border-color: rgb(var(--chrono-tone) / 0.54);
-    border-top-color: rgb(255 252 244 / 0.6);
+    border-color: rgb(var(--chrono-tone) / 0.58);
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.66);
     background: linear-gradient(
       104deg,
-      rgb(var(--chrono-tone) / 0.18) 0%,
-      rgb(20 32 50 / 0.78) 60%,
-      rgb(11 18 31 / 0.68) 100%
+      rgb(var(--chrono-tone) / 0.19) 0%,
+      var(--astrolabe-plate-a, rgb(20 32 50 / 0.78)) 60%,
+      var(--astrolabe-plate-c, rgb(11 18 31 / 0.68)) 100%
     );
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.26),
+      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 255 255) / 0.28),
       0 12px 24px -12px rgb(0 0 0 / 0.88),
-      0 0 20px -8px rgb(var(--chrono-tone) / 0.34);
+      0 0 20px -8px rgb(var(--chrono-tone) / 0.38);
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -5107,12 +5827,12 @@ html[data-press-ready]
     .side-panel-links
     > fieldset
     > button:not([aria-pressed="true"]):hover:not(:active) {
-    border-color: rgb(244 214 152 / 0.56) !important;
-    border-top-color: rgb(255 252 244 / 0.68) !important;
+    border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.58) !important;
+    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.7) !important;
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.28),
       0 8px 18px -8px rgb(0 0 0 / 0.86),
-      0 0 16px -6px rgb(244 214 152 / 0.32);
+      0 0 16px -6px rgb(var(--astrolabe-gold, 244 214 152) / 0.34);
   }
 }
 
@@ -5147,10 +5867,24 @@ html[data-press-ready]
 
 /* 4. Reduced-Transparency / High-Contrast & Forced-Colors Opaque Fallbacks */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  html[data-family]:not([data-family="dream"])
+  html[data-family]:not([data-family="dream"]):not([data-family="gallery"])
     body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     background-color: #070b12 !important;
+    background-image: none !important;
+  }
+
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    background-color: #120a17 !important;
+    background-image: none !important;
+  }
+
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    background-color: #11100d !important;
     background-image: none !important;
   }
 
@@ -5162,8 +5896,9 @@ html[data-press-ready]
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(.command-atlas-heading, .command-atlas-scene > figcaption) {
     background: none;
-    color: #f6f8fc;
-    -webkit-text-fill-color: #f6f8fc;
+    color: #fbf5e8;
+    -webkit-text-fill-color: #fbf5e8;
+    text-shadow: none;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -5172,6 +5907,110 @@ html[data-press-ready]
     background: #0f1724;
     background-image: none;
     box-shadow: none;
+  }
+
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene,
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button):not([aria-current]),
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="sections"]
+    > .side-panel-links
+    > a:not([aria-current]),
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step:not([aria-current="page"]),
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button:not([aria-selected="true"]),
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > *,
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-close,
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset,
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > button:not([aria-pressed="true"]) {
+    border-color: rgb(230 200 138 / 0.58) !important;
+    background: #1d1224 !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene,
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button):not([aria-current]),
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="sections"]
+    > .side-panel-links
+    > a:not([aria-current]),
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-chrono-step:not([aria-current="page"]),
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button:not([aria-selected="true"]),
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > *,
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-close,
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset,
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset
+    > button:not([aria-pressed="true"]) {
+    border-color: rgb(240 207 134 / 0.58) !important;
+    background: #1b1812 !important;
+    background-image: none !important;
+    box-shadow: none !important;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -5225,6 +6064,15 @@ html[data-press-ready]
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > [data-atlas-group="sections"]
+    > .side-panel-links
+    > a:not([aria-current]) {
+    border: 1px solid rgb(224 240 252 / 0.52);
+    background: #101926;
+    box-shadow: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > :is(a, button)[aria-current],
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -5240,6 +6088,26 @@ html[data-press-ready]
     background: #1a2534;
     background-image: none;
     box-shadow: inset 4px 0 0 #f4d590;
+  }
+
+  html[data-family="dream"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)[aria-current] {
+    border-color: #e6c88a;
+    background: #2b1829;
+    box-shadow: inset 4px 0 0 #e0614f;
+  }
+
+  html[data-family="gallery"]:root
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)[aria-current] {
+    border-color: #f0cf86;
+    background: #262116;
+    box-shadow: inset 4px 0 0 #f0cf86;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -5344,6 +6212,17 @@ html[data-press-ready]
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > :is(a, button)[aria-current],
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(#command-atlas-system, #command-atlas-settings)
+    .side-panel-links
+    > fieldset.side-panel-segmented
+    > .side-panel-segments {
+    background: rgb(var(--astrolabe-shadow, 5 10 18) / 0.72);
+    box-shadow:
+      inset 0 0 0 1px rgb(var(--astrolabe-gold, 214 232 250) / 0.24),
+      inset 0 1px 2px rgb(0 0 0 / 0.5);
+  }
+
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links

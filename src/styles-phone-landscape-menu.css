@@ -97,19 +97,19 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
   z-index: 59;
   visibility: visible !important;
   pointer-events: auto !important;
-  border: 1px solid rgb(240 207 134 / 76%) !important;
+  border: 1px solid rgb(240 207 134 / 80%) !important;
   border-radius: 50% !important;
   clip-path: none !important;
   color: #fff6e3 !important;
   background:
-    radial-gradient(circle at 30% 22%, rgb(255 250 238 / 28%) 0%, transparent 52%),
+    radial-gradient(circle at 30% 20%, rgb(255 252 242 / 34%) 0%, transparent 48%),
     radial-gradient(circle at 74% 80%, rgb(106 184 255 / 20%) 0%, transparent 56%),
-    radial-gradient(circle at 24% 84%, rgb(240 207 134 / 16%) 0%, transparent 52%),
-    linear-gradient(155deg, #131f33 0%, #09111e 62%, #050912 100%) !important;
+    radial-gradient(circle at 24% 84%, rgb(240 207 134 / 18%) 0%, transparent 52%),
+    linear-gradient(155deg, #162338 0%, #0a1322 58%, #050912 100%) !important;
   box-shadow:
     0 0 0 1px rgb(4 8 15 / 92%),
-    inset 0 1.5px 1px rgb(255 252 242 / 44%),
-    inset 0 -1.5px 2px rgb(240 207 134 / 32%),
+    inset 0 1.5px 1px rgb(255 252 242 / 48%),
+    inset 0 -1.5px 2px rgb(240 207 134 / 34%),
     0 10px 24px rgb(0 0 0 / 74%),
     0 0 22px rgb(240 207 134 / 36%) !important;
   transform: none !important;
@@ -120,6 +120,42 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   transition: none !important;
+}
+/* Dream family floating 60px medallion: night-plum lacquer x gilt gold x vermilion. */
+html:root[data-family="dream"][data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
+  body
+  .side-panel-trigger[data-phone-landscape-trigger] {
+  border-color: rgb(230 200 138 / 82%) !important;
+  color: #fdf2e3 !important;
+  background:
+    radial-gradient(circle at 30% 20%, rgb(255 246 228 / 30%) 0%, transparent 48%),
+    radial-gradient(circle at 74% 80%, rgb(224 97 79 / 28%) 0%, transparent 56%),
+    radial-gradient(circle at 24% 84%, rgb(230 200 138 / 18%) 0%, transparent 52%),
+    linear-gradient(155deg, #241422 0%, #160c18 60%, #0d070f 100%) !important;
+  box-shadow:
+    0 0 0 1px rgb(15 7 14 / 94%),
+    inset 0 1.5px 1px rgb(255 244 226 / 42%),
+    inset 0 -1.5px 2px rgb(224 97 79 / 36%),
+    0 10px 24px rgb(0 0 0 / 76%),
+    0 0 22px rgb(224 97 79 / 34%) !important;
+}
+/* Gallery family floating 60px medallion: warm charcoal bronze x pure champagne gold (no cyan/blue). */
+html:root[data-family="gallery"][data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
+  body
+  .side-panel-trigger[data-phone-landscape-trigger] {
+  border-color: rgb(240 207 134 / 80%) !important;
+  color: #faf1e2 !important;
+  background:
+    radial-gradient(circle at 30% 20%, rgb(255 250 236 / 30%) 0%, transparent 48%),
+    radial-gradient(circle at 74% 80%, rgb(216 178 122 / 22%) 0%, transparent 56%),
+    radial-gradient(circle at 24% 84%, rgb(179 148 104 / 16%) 0%, transparent 52%),
+    linear-gradient(155deg, #24211b 0%, #171512 60%, #0e0d0b 100%) !important;
+  box-shadow:
+    0 0 0 1px rgb(12 11 9 / 94%),
+    inset 0 1.5px 1px rgb(255 250 236 / 44%),
+    inset 0 -1.5px 2px rgb(216 178 122 / 34%),
+    0 10px 24px rgb(0 0 0 / 76%),
+    0 0 22px rgb(240 207 134 / 34%) !important;
 }
 html:root[data-phone-landscape-menu="true"]
   body
@@ -219,18 +255,52 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-motion]
   inset: 0 auto auto 0;
   display: block;
   overflow: clip;
-  border: 1px solid #d8c7a3;
-  border-radius: 8px;
+  border: 1px solid rgb(240 207 134 / 78%);
+  border-radius: 12px;
   background:
-    linear-gradient(145deg, #ffffff16, transparent 55%), var(--viewport-chrome-color, #101722);
+    radial-gradient(circle at 30% 20%, rgb(255 252 242 / 30%) 0%, transparent 50%),
+    radial-gradient(circle at 74% 80%, rgb(106 184 255 / 18%) 0%, transparent 56%),
+    linear-gradient(155deg, #162338 0%, #0a1322 60%, #050912 100%);
   box-shadow:
-    inset 0 1px #fff3,
-    0 9px 18px #0004;
+    0 0 0 1px rgb(4 8 15 / 90%),
+    inset 0 1.5px 1px rgb(255 252 242 / 44%),
+    inset 0 -1px 2px rgb(240 207 134 / 28%),
+    0 10px 22px rgb(0 0 0 / 70%);
   opacity: 1;
   pointer-events: none;
   transform-origin: center;
   transition: none;
   will-change: transform, width, height;
+}
+html:root[data-family="dream"][data-phone-landscape-menu="true"][data-phone-landscape-motion]
+  body
+  .side-panel-trigger[data-phone-landscape-trigger]
+  .side-panel-trigger-convergence {
+  border-color: rgb(230 200 138 / 80%);
+  background:
+    radial-gradient(circle at 30% 20%, rgb(255 246 228 / 28%) 0%, transparent 50%),
+    radial-gradient(circle at 74% 80%, rgb(224 97 79 / 26%) 0%, transparent 56%),
+    linear-gradient(155deg, #241422 0%, #160c18 60%, #0d070f 100%);
+  box-shadow:
+    0 0 0 1px rgb(15 7 14 / 92%),
+    inset 0 1.5px 1px rgb(255 244 226 / 40%),
+    inset 0 -1px 2px rgb(224 97 79 / 32%),
+    0 10px 22px rgb(0 0 0 / 72%);
+}
+html:root[data-family="gallery"][data-phone-landscape-menu="true"][data-phone-landscape-motion]
+  body
+  .side-panel-trigger[data-phone-landscape-trigger]
+  .side-panel-trigger-convergence {
+  border-color: rgb(240 207 134 / 78%);
+  background:
+    radial-gradient(circle at 30% 20%, rgb(255 250 236 / 28%) 0%, transparent 50%),
+    radial-gradient(circle at 74% 80%, rgb(216 178 122 / 20%) 0%, transparent 56%),
+    linear-gradient(155deg, #24211b 0%, #171512 60%, #0e0d0b 100%);
+  box-shadow:
+    0 0 0 1px rgb(12 11 9 / 92%),
+    inset 0 1.5px 1px rgb(255 250 236 / 42%),
+    inset 0 -1px 2px rgb(216 178 122 / 30%),
+    0 10px 22px rgb(0 0 0 / 72%);
 }
 html:root[data-phone-landscape-menu="true"]
   body
@@ -244,7 +314,7 @@ html:root[data-phone-landscape-menu="true"]
   width: 72%;
   height: 2px;
   border-radius: 999px;
-  background: #f7eedc;
+  background: linear-gradient(90deg, #f3e2be 0%, #fffaf0 50%, #f3e2be 100%);
   transform: translateY(var(--compact-menu-fold-y, 0px));
   pointer-events: none;
 }
@@ -291,6 +361,24 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
   mask: none;
   transition: none;
 }
+html:root[data-family="dream"][data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
+  body
+  .side-panel-trigger[data-phone-landscape-trigger]
+  .side-panel-trigger-ring {
+  border-color: rgb(230 200 138 / 84%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 240 220 / 24%),
+    0 0 12px rgb(224 97 79 / 44%);
+}
+html:root[data-family="gallery"][data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
+  body
+  .side-panel-trigger[data-phone-landscape-trigger]
+  .side-panel-trigger-ring {
+  border-color: rgb(216 178 122 / 84%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 248 228 / 26%),
+    0 0 12px rgb(240 207 134 / 42%);
+}
 html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
   body
   .side-panel-trigger[data-phone-landscape-trigger]::before,
@@ -311,7 +399,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas] {
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu]) {
     --sp-pad-top: calc(env(safe-area-inset-top, 0px) + 2px);
     --sp-pad-inline: max(12px, calc((100vw - 720px) / 2));
     row-gap: 10px;
@@ -325,7 +413,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-head {
     grid-template-columns: minmax(0, 1fr) 44px;
     gap: 5px 10px;
@@ -353,14 +441,14 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-head::before {
     height: 10px;
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-head
     > .side-panel-search-dock {
     display: flex;
@@ -373,7 +461,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .side-panel-quick-search {
     box-sizing: border-box;
     display: flex;
@@ -405,7 +493,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .side-panel-close {
     box-sizing: border-box;
     align-self: center;
@@ -435,7 +523,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
   /* Sculpted 7-column quick index chronograph console dock (compact <= 28% total head height) */
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-index {
     grid-template-columns:
       minmax(0, 0.95fr)
@@ -466,7 +554,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-index
     [aria-controls="command-atlas-information"] {
     grid-column: auto;
@@ -474,7 +562,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-index
     button {
     min-height: 48px;
@@ -498,7 +586,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-index
     button:is([aria-selected="true"], :active) {
     border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 86%);
@@ -517,7 +605,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
   /* Compact kicker & sleek obsidian glass card list so 4+ rows stay above the fold */
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-group
     > p {
     margin: 0 0 6px;
@@ -529,7 +617,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-group
     > .side-panel-links {
     gap: 5px;
@@ -538,7 +626,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
   /* High-visibility current-location obsidian chronograph plate */
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-scene {
     min-height: 54px;
     margin: 0 0 10px;
@@ -572,7 +660,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-group
     > .side-panel-links
     > :is(a, button.side-panel-link-button) {
@@ -604,7 +692,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-group
     > .side-panel-links
     > button.side-panel-link-button {
@@ -629,7 +717,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .side-panel-links
     > :is(.command-atlas-record, a)
     > img {
@@ -639,7 +727,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-group
     > .side-panel-links
     > :is(a, button.side-panel-link-button):is([aria-current="page"], [aria-current="location"]) {
@@ -671,14 +759,14 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-chrono-step {
     min-height: 44px;
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     :is(
       .side-panel-quick-search,
       .side-panel-close,
@@ -712,15 +800,15 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .side-panel-quick-search:hover:not(:active),
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .side-panel-close:hover:not(:active),
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-index
     button:hover:not(:active) {
     border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 76%);
@@ -732,7 +820,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-group
     > .side-panel-links
     > :is(a, button.side-panel-link-button):hover:not(:active) {
@@ -755,24 +843,38 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     background: #0a1220 !important;
     box-shadow: 0 6px 18px rgb(0 0 0 / 88%) !important;
   }
+
+  html:root[data-family="dream"][data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
+    body
+    .side-panel-trigger[data-phone-landscape-trigger] {
+    border-color: #e6c88a !important;
+    background: #160c18 !important;
+  }
+
+  html:root[data-family="gallery"][data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
+    body
+    .side-panel-trigger[data-phone-landscape-trigger] {
+    border-color: #f0cf86 !important;
+    background: #171512 !important;
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse),
   (prefers-contrast: more) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas] {
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu]) {
     background: #050a14;
     background-image: none;
   }
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-head,
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-index {
     background: #0a1220;
     background-image: none;
@@ -782,7 +884,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     :is(
       .side-panel-quick-search,
       .side-panel-close,
@@ -799,12 +901,12 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-index
     button[aria-selected="true"],
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-group
     > .side-panel-links
     > :is(a, button.side-panel-link-button):is([aria-current="page"], [aria-current="location"]) {
@@ -819,35 +921,35 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 @media (forced-colors: active) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas],
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu]),
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-head,
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .side-panel-quick-search,
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .side-panel-close,
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-index,
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-index
     button,
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-scene,
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-group
     > .side-panel-links
     > :is(a, button.side-panel-link-button) {
@@ -860,12 +962,12 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     .command-atlas-index
     button[aria-selected="true"],
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     > .side-panel-group
     > .side-panel-links
     > :is(a, button.side-panel-link-button):is([aria-current="page"], [aria-current="location"]) {
@@ -877,13 +979,517 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
 
   html[data-family]:not([data-ipad-viewport="contained"])
     body
-    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]
+    #site-side-panel#site-side-panel#site-side-panel[data-command-atlas]:not([data-orbit-menu])
     :is(
       .side-panel-quick-search,
       .side-panel-close,
       .command-atlas-index button,
       .side-panel-links > a,
       .side-panel-links > button.side-panel-link-button,
+      .command-atlas-chrono-step
+    ):focus-visible {
+    outline: 2px solid Highlight !important;
+    box-shadow: none !important;
+  }
+}
+
+
+/* ================================================================
+   iPhone Short-Landscape Orbit Menu Resonance
+   Scoped to non-iPad coarse short-landscape phones with [data-orbit-menu].
+   Preserves left/right safe areas, >= 44px touch targets, framed scene
+   banner, 3-family harmony (default / dream / gallery), and solid fallbacks.
+   ================================================================ */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --orbit-safe-left: env(safe-area-inset-left, 0px);
+    --orbit-safe-right: env(safe-area-inset-right, 0px);
+    --orbit-cx: calc(
+      var(--orbit-safe-left) +
+        max(var(--orbit-r) + var(--orbit-disc) * 0.62 + 16px, 24vw)
+    );
+    --orbit-gap: clamp(72px, 8.5vw, 96px);
+    --orbit-list: calc(var(--orbit-cx) + var(--orbit-r) + var(--orbit-gap));
+    row-gap: 6px;
+    column-gap: 10px;
+    padding-right: max(16px, var(--orbit-safe-right));
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-head {
+    margin-right: calc(max(16px, var(--orbit-safe-right)) * -1);
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-close {
+    top: max(10px, env(safe-area-inset-top, 0px));
+    right: max(12px, var(--orbit-safe-right));
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-search-dock
+    > * {
+    min-height: 44px;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    > .side-panel-group
+    > p {
+    margin: 0 0 5px;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links {
+    gap: 5px;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button) {
+    min-height: 44px;
+    padding: 5px 12px 5px 14px;
+    gap: 8px;
+    overflow: clip;
+    line-height: 1.32;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > .side-panel-zeus-toggle {
+    min-height: 48px;
+    padding: 6px 12px 6px 14px;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)
+    > span {
+    font-size: 13px;
+    line-height: 1.28;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      .side-panel-links > .library-current-control > button,
+      .side-panel-links > fieldset > button,
+      .command-atlas-chrono-step
+    ) {
+    min-height: 44px;
+  }
+
+  /* Compact framed current-scene chronograph banner */
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene {
+    min-height: 52px;
+    margin: 0 0 6px;
+    padding: 6px 12px 6px 10px;
+    gap: 10px;
+    border: 1px solid rgb(var(--ring-gold-rgb, 240 207 134) / 40%);
+    border-top-color: rgb(255 250 238 / 44%);
+    border-left: 3px solid var(--ring-gold, #f0cf86);
+    border-radius: 12px;
+    background:
+      linear-gradient(
+          90deg,
+          rgb(var(--ring-gold-rgb, 240 207 134) / 64%) 0%,
+          rgb(255 250 238 / 46%) 38%,
+          rgb(var(--ring-key-rgb, 122 232 255) / 28%) 76%,
+          transparent 96%
+        )
+        0 0 / 100% 1px no-repeat,
+      linear-gradient(
+        104deg,
+        rgb(var(--ring-gold-rgb, 240 207 134) / 14%) 0%,
+        rgb(19 30 48 / 86%) 54%,
+        rgb(10 17 28 / 92%) 100%
+      );
+    box-shadow:
+      inset 0 1px 0 rgb(255 252 242 / 18%),
+      0 6px 16px -8px rgb(0 0 0 / 72%);
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene
+    > img {
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid rgb(var(--ring-gold-rgb, 240 207 134) / 76%);
+    box-shadow:
+      0 0 0 2px rgb(var(--ring-gold-rgb, 240 207 134) / 20%),
+      0 4px 12px rgb(0 0 0 / 68%);
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene
+    > figcaption {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+
+  /* Dream family orbit harmony: night-plum lacquer x gilt gold x vermilion */
+  html[data-family="dream"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --orbit-ink: #160c17;
+    --orbit-face: #211220;
+    --orbit-line: rgb(230 200 138 / 48%);
+    --orbit-control-edge: rgb(230 200 138 / 50%);
+    --orbit-rule: rgb(230 200 138 / 26%);
+    --orbit-selected: #e6c486;
+    background-color: #110812 !important;
+    background-image: radial-gradient(
+      ellipse at var(--orbit-cx) var(--orbit-cy),
+      #291423 0%,
+      #160c17 55%,
+      #0e0710 100%
+    ) !important;
+  }
+
+  html[data-family="dream"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene {
+    border-color: rgb(230 200 138 / 44%);
+    border-top-color: rgb(255 244 226 / 44%);
+    border-left-color: #e0614f;
+    background:
+      linear-gradient(
+          90deg,
+          rgb(224 97 79 / 68%) 0%,
+          rgb(243 230 196 / 52%) 42%,
+          rgb(230 200 138 / 36%) 78%,
+          transparent 96%
+        )
+        0 0 / 100% 1px no-repeat,
+      linear-gradient(
+        104deg,
+        rgb(224 97 79 / 18%) 0%,
+        rgb(36 18 32 / 88%) 54%,
+        rgb(18 10 20 / 94%) 100%
+      );
+  }
+
+  html[data-family="dream"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene
+    > figcaption {
+    background: linear-gradient(180deg, #fffaf2 0%, #f5dfbe 58%, #e6b898 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 10px rgb(224 97 79 / 34%)) drop-shadow(0 1px 3px rgb(0 0 0 / 74%));
+  }
+
+  html[data-family="dream"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button[aria-selected="true"] {
+    background: linear-gradient(145deg, #f8e9ca 0%, #e6c282 64%, #cf825c 100%);
+    border-color: #f6e2bb;
+    color: #180c14;
+  }
+
+  html[data-family="dream"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)[aria-current] {
+    background: linear-gradient(100deg, rgb(224 97 79 / 24%), rgb(38 20 34 / 90%));
+    box-shadow: inset 3px 0 0 #e6c88a;
+    border-bottom-color: rgb(230 200 138 / 58%);
+  }
+
+  /* Gallery family orbit harmony: warm museum charcoal x forged champagne gold (no blue/cyan) */
+  html[data-family="gallery"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    --orbit-ink: #151310;
+    --orbit-face: #1f1c17;
+    --orbit-line: rgb(216 178 122 / 48%);
+    --orbit-control-edge: rgb(216 178 122 / 48%);
+    --orbit-rule: rgb(216 178 122 / 26%);
+    --orbit-selected: #e8c78a;
+    background-color: #11100e !important;
+    background-image: radial-gradient(
+      ellipse at var(--orbit-cx) var(--orbit-cy),
+      #25211a 0%,
+      #151310 56%,
+      #0e0d0b 100%
+    ) !important;
+  }
+
+  html[data-family="gallery"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    [aria-selected="false"]
+    .orbit-sign {
+    color: #d8b27a;
+  }
+
+  html[data-family="gallery"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene {
+    border-color: rgb(216 178 122 / 44%);
+    border-top-color: rgb(255 248 232 / 44%);
+    border-left-color: #f0cf86;
+    background:
+      linear-gradient(
+          90deg,
+          rgb(240 207 134 / 66%) 0%,
+          rgb(255 248 232 / 48%) 40%,
+          rgb(179 148 104 / 34%) 78%,
+          transparent 96%
+        )
+        0 0 / 100% 1px no-repeat,
+      linear-gradient(
+        104deg,
+        rgb(216 178 122 / 16%) 0%,
+        rgb(34 30 24 / 90%) 54%,
+        rgb(20 18 14 / 94%) 100%
+      );
+  }
+
+  html[data-family="gallery"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene
+    > figcaption {
+    background: linear-gradient(180deg, #fffdf7 0%, #f5e6c8 60%, #d8b27a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 10px rgb(216 178 122 / 30%)) drop-shadow(0 1px 3px rgb(0 0 0 / 74%));
+  }
+
+  html[data-family="gallery"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button) {
+    background: linear-gradient(102deg, rgb(216 178 122 / 9%), rgb(20 18 15 / 72%));
+  }
+
+  html[data-family="gallery"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)[aria-current] {
+    background: linear-gradient(100deg, rgb(216 178 122 / 22%), rgb(36 32 25 / 92%));
+    box-shadow: inset 3px 0 0 #f0cf86;
+    border-bottom-color: rgb(240 207 134 / 58%);
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      .side-panel-search-dock > *,
+      .side-panel-close,
+      .command-atlas-index > button,
+      .side-panel-links > a,
+      .side-panel-links > button,
+      .command-atlas-chrono-step
+    ):focus-visible {
+    outline: 2px solid #fff0b5 !important;
+    outline-offset: -2px;
+  }
+}
+
+/* Reduced transparency & high-contrast opaque fallback for iPhone short-landscape orbit */
+@media (prefers-reduced-transparency: reduce) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse),
+  (prefers-contrast: more) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    background-color: #070b12 !important;
+    background-image: none !important;
+  }
+
+  html[data-family="dream"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    background-color: #120912 !important;
+  }
+
+  html[data-family="gallery"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    background-color: #11100e !important;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      .side-panel-search-dock > *,
+      .side-panel-close,
+      .command-atlas-index > button,
+      .command-atlas-scene,
+      .side-panel-links > a,
+      .side-panel-links > button
+    ) {
+    background: #101928;
+    background-image: none;
+    border-color: rgb(236 244 252 / 76%);
+    box-shadow: none;
+  }
+
+  html[data-family="dream"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      .side-panel-search-dock > *,
+      .side-panel-close,
+      .command-atlas-index > button,
+      .command-atlas-scene,
+      .side-panel-links > a,
+      .side-panel-links > button
+    ) {
+    background: #1e111d;
+    border-color: rgb(236 206 150 / 80%);
+  }
+
+  html[data-family="gallery"]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      .side-panel-search-dock > *,
+      .side-panel-close,
+      .command-atlas-index > button,
+      .command-atlas-scene,
+      .side-panel-links > a,
+      .side-panel-links > button
+    ) {
+    background: #1c1915;
+    border-color: rgb(236 208 152 / 80%);
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene
+    > figcaption {
+    background: none;
+    color: #fff9ec;
+    -webkit-text-fill-color: #fff9ec;
+    filter: none;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index
+    > button[aria-selected="true"] {
+    background: #f0cf86;
+    border-color: #fff6dc;
+    color: #0b111c;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .side-panel-links
+    > :is(a, button)[aria-current] {
+    border-color: #fff0b5;
+    background: #1d2b40;
+    color: #ffffff;
+    box-shadow: inset 4px 0 0 #f0cf86;
+  }
+}
+
+/* Forced-colors fallback for iPhone short-landscape orbit */
+@media (forced-colors: active) and (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu],
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      .side-panel-search-dock > *,
+      .side-panel-close,
+      .command-atlas-index > button,
+      .command-atlas-scene,
+      .side-panel-links > a,
+      .side-panel-links > button
+    ) {
+    border-color: ButtonText !important;
+    background: Canvas !important;
+    background-image: none !important;
+    color: CanvasText !important;
+    box-shadow: none !important;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-scene
+    > figcaption {
+    background: none !important;
+    color: CanvasText !important;
+    -webkit-text-fill-color: CanvasText !important;
+    filter: none !important;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      .command-atlas-index > button[aria-selected="true"],
+      .side-panel-links > :is(a, button)[aria-current]
+    ) {
+    border-color: Highlight !important;
+    background: Highlight !important;
+    color: HighlightText !important;
+    forced-color-adjust: none;
+  }
+
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(
+      .side-panel-search-dock > *,
+      .side-panel-close,
+      .command-atlas-index > button,
+      .side-panel-links > a,
+      .side-panel-links > button,
       .command-atlas-chrono-step
     ):focus-visible {
     outline: 2px solid Highlight !important;
