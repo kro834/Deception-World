@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import {
+  attachUnitasFilm,
   mountUnitasDriver,
   scrubUnitasFilm,
   unitasFilmFrame,
@@ -141,7 +142,7 @@ test("the new housing hides the former buckle and leaves the rest of the wearer 
   }
 });
 
-test("the scroll close-up and waist use one decoded sample, including on Ultra, then release it", () => {
+test("the scroll close-up and waist use one decoded sample, including on Ultra, then release it", async () => {
   for (const mode of ["small", "wide", "entry", "saveData"]) {
     const film = new Film();
     const plate = Object.assign(new EventTarget(), {
@@ -167,6 +168,7 @@ test("the scroll close-up and waist use one decoded sample, including on Ultra, 
     const doc = {
       defaultView: {
         innerWidth: mode === "wide" ? 1440 : 390,
+        fetch: async () => new Response(new Uint8Array(2), { status: 206 }),
         navigator: { connection: { saveData: mode === "saveData" } },
       },
       createElement: (tag) => (tag === "video" ? film : { getContext: () => ctx }),
@@ -184,6 +186,7 @@ test("the scroll close-up and waist use one decoded sample, including on Ultra, 
         calls.push(args);
       },
     };
+    await Promise.resolve();
     scene.draw(body, 0.2, "standard");
     if (mode === "entry" || mode === "saveData") {
       assert.equal(film.src, undefined);
@@ -211,5 +214,52 @@ test("the scroll close-up and waist use one decoded sample, including on Ultra, 
     );
     scene.release();
     assert.equal(detail.width + detail.height, 0);
+  }
+});
+
+test("a full 200 response is reused for seeking and can no longer be read after leaving", async () => {
+  const film = new Film();
+  const calls = [];
+  const detach = attachUnitasFilm(film, UNITAS_FILM_SMALL, async (src, options) => {
+    calls.push([src, options.headers.Range]);
+    return new Response("whole movie", { status: 200, headers: { "Content-Type": "video/mp4" } });
+  });
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(calls, [[UNITAS_FILM_SMALL, "bytes=0-1"]]);
+  assert.match(film.src, /^blob:/);
+  assert.equal(await (await fetch(film.src)).text(), "whole movie");
+  detach();
+  await assert.rejects(fetch(film.src));
+});
+
+test("a late or failed media response never restarts a discarded stage", async () => {
+  const film = new Film();
+  let finish, signal;
+  const detach = attachUnitasFilm(film, UNITAS_FILM, async (src, options) => {
+    signal = options.signal;
+    return {
+      status: 200,
+      blob: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    };
+  });
+  await Promise.resolve();
+  detach();
+  finish(new Blob(["late"]));
+  await new Promise((done) => setImmediate(done));
+  assert.ok(signal.aborted);
+  assert.equal(film.src, undefined);
+  for (const response of [
+    async () => new Response(null, { status: 404 }),
+    async () => {
+      throw new Error("offline");
+    },
+  ]) {
+    const stop = attachUnitasFilm(film, UNITAS_FILM, response);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(film.src, undefined);
+    stop();
   }
 });

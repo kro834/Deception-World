@@ -79,6 +79,39 @@ export function scrubUnitasFilm(
   };
 }
 
+/** A server can legitimately ignore Range. Chromium then decodes the opening
+ * sample but can silently clamp every subsequent seek to zero. Request two
+ * bytes first: native streaming for a partial response, or turn the *same*
+ * full response into a seekable local URL. Never download the movie twice. */
+export function attachUnitasFilm(video: HTMLVideoElement, src: string, request: typeof fetch) {
+  const controller = new AbortController();
+  let objectURL: string | undefined;
+  const { signal } = controller;
+  void request(src, { headers: { Range: "bytes=0-1" }, signal })
+    .then(async (response) => {
+      if (signal.aborted) return;
+      if (response.status === 206) {
+        // Discard only the two-byte probe. The media element will select
+        // the rest of the ranges as its playhead moves.
+        void response.body?.cancel().catch(() => {});
+        video.src = src;
+      } else if (response.status === 200) {
+        const film = await response.blob();
+        if (signal.aborted) return;
+        objectURL = URL.createObjectURL(film);
+        video.src = objectURL;
+      }
+    })
+    .catch(() => {
+      // An offline visit still has the registered static driver.
+    });
+  return () => {
+    controller.abort();
+    if (objectURL) URL.revokeObjectURL(objectURL);
+    objectURL = undefined;
+  };
+}
+
 export function mountUnitasDriver(runway: HTMLElement, invalidate: () => void) {
   const doc = runway.ownerDocument;
   const win = doc.defaultView;
@@ -107,6 +140,7 @@ export function mountUnitasDriver(runway: HTMLElement, invalidate: () => void) {
   // download on intent, in the transition, or on a still-only visit.
   const video = doc.createElement("video");
   let scrub: ReturnType<typeof scrubUnitasFilm> | undefined;
+  let detach: (() => void) | undefined;
   const connection = (win.navigator as Navigator & { connection?: { saveData?: boolean } })
     .connection;
   if (!runway.closest(".mus-entry") && !connection?.saveData && video.canPlayType("video/mp4")) {
@@ -132,7 +166,8 @@ export function mountUnitasDriver(runway: HTMLElement, invalidate: () => void) {
         refresh();
       },
     );
-    video.src = detail && win.innerWidth > 1099 ? UNITAS_FILM : UNITAS_FILM_SMALL;
+    const src = detail && win.innerWidth > 1099 ? UNITAS_FILM : UNITAS_FILM_SMALL;
+    detach = attachUnitasFilm(video, src, win.fetch.bind(win));
   }
 
   function draw(context: CanvasRenderingContext2D, progress: number, form?: string) {
@@ -196,6 +231,7 @@ export function mountUnitasDriver(runway: HTMLElement, invalidate: () => void) {
     release() {
       plate.removeEventListener("load", refresh);
       scrub?.close();
+      detach?.();
       if (sample) sample.width = sample.height = 0;
       sample = null;
       surface.width = surface.height = 0;
