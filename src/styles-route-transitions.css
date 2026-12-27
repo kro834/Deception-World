@@ -2219,6 +2219,12 @@ body:has(.load-gate) .zeus-button:not([data-navigating="true"]) {
   pointer-events: none;
 }
 
+/* A saved Ciel position can coincide with Retry or Close. While the delay
+   notice is visible, let it take precedence without moving the user's button. */
+body:has(.route-load-delay:not([hidden])) > .zeus-button {
+  z-index: 2147483100;
+}
+
 /* A stalled route warmup and a failed initial load share one recovery panel. */
 .route-load-delay,
 #startup-recovery {

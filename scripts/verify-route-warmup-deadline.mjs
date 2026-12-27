@@ -79,6 +79,19 @@ try {
         await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1),
         false,
       );
+      // Ciel can be dragged anywhere. Even where its saved location happens
+      // to be clear on this device, it must paint below both recovery actions.
+      const accessible = await warning.evaluate((panel) => {
+        const ciel = document.querySelector("body > .zeus-button");
+        return {
+          aboveCiel: !ciel || Number(getComputedStyle(panel).zIndex) > Number(getComputedStyle(ciel).zIndex),
+          hits: [...panel.querySelectorAll("a, button")].map((action) => {
+            const box = action.getBoundingClientRect();
+            return action.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+          }),
+        };
+      });
+      assert.deepEqual(accessible, { aboveCiel: true, hits: [true, true] });
       await warning.getByRole("button", { name: "閉じる" }).click();
       release();
       await page.unroute(chunkPattern, holdChunk);
