@@ -304,7 +304,7 @@
     grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: 8px;
     width: var(--work-side-width);
-    height: clamp(158px, 48svh, 234px);
+    height: clamp(166px, 48svh, 234px);
   }
 
   .cine-work-shortcut-caption {
@@ -324,6 +324,18 @@
   .cine-stage[data-work-shortcuts] {
     /* These captions are below the art's own box. */
     --work-caption-factor: 1.16;
+  }
+}
+
+/* The final work's two caption lines sit closer on a short screen, so its
+   logo keeps the height of a picture. */
+@media (orientation: portrait) and (max-height: 620px), (orientation: landscape) and (max-height: 560px) {
+  .cine-work-shortcut-final .cine-work-shortcut-caption {
+    padding-block: 2px;
+  }
+
+  .cine-work-shortcut-final :is(.cine-work-shortcut-title, .cine-work-shortcut-status) {
+    line-height: 1.2;
   }
 }
 
