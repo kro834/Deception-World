@@ -61,6 +61,7 @@ import {
 } from "@/lib/menu-page-context";
 import { focusMenuSectionAfterNavigation } from "@/lib/menu-section-focus";
 import { IpadMenuToggle } from "@/components/ipad-menu-mode";
+import { ColourRangeToggle } from "./colour-range-toggle";
 import { RenderQualityControl } from "./render-quality-control";
 import { CinemaLink } from "./external-cinema-link";
 import { ScreeningEndedBadge } from "@/components/screening-ended";
@@ -2813,6 +2814,7 @@ export function SideMenuLayer({
             <ZeusButtonToggle />
             <IpadMenuToggle />
             <RenderQualityControl />
+            <ColourRangeToggle />
             <GuardedLink to="/" assets={[]} beforeNavigate={close} aria-current={topCurrent}>
               {isOpen && orbitRegion === "system" && (
                 <img

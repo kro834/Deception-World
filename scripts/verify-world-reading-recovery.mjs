@@ -78,7 +78,7 @@ async function checkCielSwitch() {
     assert.equal(await page.locator(".ciel-button").count(), 0);
     await page.locator(".side-panel-trigger").click();
     await page.locator('.side-panel[data-open="true"]').waitFor();
-    const switchRow = ".side-panel-zeus-toggle:not(.side-panel-glass-toggle)";
+    const switchRow = ".side-panel-zeus-toggle:not(.side-panel-glass-toggle, .colour-range-toggle)";
     await showMenuRow(page, switchRow);
     const toggle = page.locator(switchRow);
     assert.equal(await toggle.getAttribute("aria-pressed"), "false", "the saved OFF applies");

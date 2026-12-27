@@ -70,6 +70,7 @@ export const HOME_MENU_MARKUP = [
   "src/components/command-deck/home-side-menu.tsx",
   "src/components/world/ui-vector-icon.tsx",
   "src/components/world/render-quality-control.tsx",
+  "src/components/world/colour-range-toggle.tsx",
   "src/components/world/external-cinema-link.tsx",
   "src/components/world/world-chapter-marker.ts",
   "src/components/name-text.tsx",

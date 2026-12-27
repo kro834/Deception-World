@@ -9,6 +9,8 @@
  *   only, no style depends on it);
  * - data-ios18-renderer: iOS/iPadOS 18;
  * - data-world-effects="economy": the lightweight renderer;
+ * - data-colour-range="wide": the visitor asked for the wide colours
+ *   (colour-range.ts); COLOUR_RANGE_SCRIPT opens their rules;
  * - data-native-scroll-progress: reading progress from the compositor
  *   (useWorldMode keeps it in step when reduced motion changes).
  * Written by useWorldMode after hydration they restyled and relaid out the
@@ -55,6 +57,30 @@ export const DEVICE_RULES = `var u = n.userAgent || "";
     var quality = selectedQuality && selectedQuality.quality;
     economy = quality === "lightweight";`;
 
+// The display-p3 rules wait for (color-gamut: p3), which a monitor limited to
+// Adobe RGB never matches. For a visitor who chose them, take that one
+// condition out of each sheet as it arrives; forced colours and contrast stay.
+const COLOUR_RANGE_SCRIPT = `try {
+      if (!economy && window.localStorage.getItem("deception-world:colour-range:v1") === "wide") {
+        d.setAttribute("data-colour-range", "wide");
+        var widen = function (sheet) {
+          try {
+            for (var i = 0; i < sheet.cssRules.length; i++) {
+              var media = sheet.cssRules[i].media;
+              if (media && media.mediaText.indexOf("(color-gamut: p3) and ") > -1)
+                media.mediaText = media.mediaText.replace("(color-gamut: p3) and ", "");
+            }
+          } catch (sheetError) {}
+        };
+        document.addEventListener("load", function (event) {
+          if (event.target && event.target.sheet) widen(event.target.sheet);
+        }, true);
+        document.addEventListener("DOMContentLoaded", function () {
+          for (var i = 0; i < document.styleSheets.length; i++) widen(document.styleSheets[i]);
+        });
+      }
+    } catch (rangeError) {}`;
+
 export const DEVICE_PROFILE_SCRIPT = `(function () {
   var d = document.documentElement;
   try {
@@ -80,6 +106,7 @@ export const DEVICE_PROFILE_SCRIPT = `(function () {
       (android || (apple === 27 && views && !economy))
     )
       d.setAttribute("data-native-scroll-progress", "true");
+    ${COLOUR_RANGE_SCRIPT}
   } catch (error) {
     /* Without the profile the page still works; it only loses the tuned styling. */
   }

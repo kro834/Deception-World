@@ -88,7 +88,7 @@ try {
     assert.equal(await button.getAttribute("data-return-loading"), "false");
 
     await openMenu(page);
-    const switchRow = ".side-panel-zeus-toggle";
+    const switchRow = ".side-panel-zeus-toggle:not(.colour-range-toggle)";
     await showMenuRow(page, switchRow);
     const toggle = page.locator(switchRow);
     assert.match(await toggle.innerText(), /シエルボタン/);

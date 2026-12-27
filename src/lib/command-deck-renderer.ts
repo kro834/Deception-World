@@ -177,7 +177,10 @@ export function mountCommandDeckRenderer(
   const win = defaultView;
   const doc = host.ownerDocument;
   const media = win.matchMedia?.("(prefers-reduced-motion: reduce)");
-  const gamut = win.matchMedia?.("(color-gamut: p3) and (forced-colors: none) and (prefers-contrast: no-preference)");
+  const gamut = win.matchMedia?.(
+    // A visitor on an Adobe RGB monitor can ask for these colours (colour-range.ts).
+    `${doc.documentElement?.dataset?.colourRange === "wide" ? "" : "(color-gamut: p3) and "}(forced-colors: none) and (prefers-contrast: no-preference)`,
+  );
   const range = win.matchMedia?.("(dynamic-range: high)");
   const output = (): DeckOutput =>
     options.economy || !gamut?.matches ? "srgb" : range?.matches && !media?.matches ? "extended" : "p3";
