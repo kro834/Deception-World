@@ -10,7 +10,7 @@ const cases = [
   ["/world", ".story-heading h2"],
   ["/rexonance-saga", "#rxs-title"],
   ["/extreme-saga", "#exs-title"],
-  ["/final-stage", "#fst-title"],
+  ["/final-stage#archive", "#fst-title"],
   ["/dream-chapter", "#poster-title"],
   ["/riders/saga", "h1"],
 ];

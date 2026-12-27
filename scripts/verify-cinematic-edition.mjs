@@ -47,7 +47,7 @@ try {
     page.on("pageerror", (error) => errors.push(error.message));
     for (const route of worldOnly
       ? ["/world"]
-      : ["/world", "/dream-chapter", "/rexonance-saga", "/extreme-saga", "/final-stage"]) {
+      : ["/world", "/dream-chapter", "/rexonance-saga", "/extreme-saga", "/final-stage", "/final-stage#archive"]) {
       await page.goto(base + route, { waitUntil: "networkidle" });
       await noOverflow(page);
       if (route === "/world") {
@@ -153,6 +153,11 @@ try {
         await page.locator(".dream-dossier-close").click();
         await page.locator(".dream-dossier-dialog[open]").waitFor({ state: "detached" });
         await page.evaluate(() => scrollTo(0, 0));
+      } else if (route === "/final-stage") {
+        const logo = await rect(page, ".sw-print img");
+        const status = await rect(page, ".sw-status");
+        assert.ok(logo.y + logo.height <= status.y, "Sweet War logo clears the release status");
+        assert.ok(logo.x >= 0 && logo.x + logo.width <= viewport.width, "full logo in view");
       } else if (viewport.width > 760) {
         const copy = await rect(page, ".rxs-hero-copy");
         const art = await rect(page, ".rxs-hero-visual");

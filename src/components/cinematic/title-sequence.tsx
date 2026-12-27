@@ -13,7 +13,7 @@ import { waitForVisualPaint } from "@/lib/visual-paint";
 import { RotateCcw, SkipForward } from "lucide-react";
 import {
   DREAM_CHAPTER_ENTER_ASSETS,
-  FINAL_STAGE_ENTER_ASSETS,
+  SWEET_WAR_ENTER_ASSETS,
   WORLD_ENTER_ASSETS,
   ASSET_REQUEST_TIMEOUT_MS,
   assetsWarmed,
@@ -37,6 +37,7 @@ import {
 } from "@/lib/opening-logo";
 import { GuardedLink, useLoadGate } from "@/components/load-gate";
 import { ScreeningEndedBadge } from "@/components/screening-ended";
+import { SWEET_WAR_LOGO, SWEET_WAR_STATUS } from "@/lib/sweet-war";
 import { prefersLightweightRendering } from "@/lib/rendering-profile";
 import { Particles } from "./particles";
 import { OPENING_BURN } from "./opening-timing";
@@ -1407,14 +1408,15 @@ export function TitleSequence() {
             <GuardedLink
               to="/final-stage"
               beforeNavigate={abandon}
-              assets={FINAL_STAGE_ENTER_ASSETS}
+              assets={SWEET_WAR_ENTER_ASSETS}
               className="cine-work-shortcut cine-work-shortcut-final"
             >
               <span className="cine-work-shortcut-art">
-                <img src="/final-stage-logo-delivery-640.webp" width={640} height={427} alt="" loading="lazy" decoding="async" />
+                <img src={SWEET_WAR_LOGO} width={640} height={427} alt="" loading="lazy" decoding="async" />
               </span>
               <span className="cine-work-shortcut-caption">
-                <span className="cine-work-shortcut-title">ファイナルステージ</span>
+                <span className="cine-work-shortcut-title">スイートウォー</span>
+                <span className="cine-work-shortcut-status">{SWEET_WAR_STATUS}</span>
               </span>
             </GuardedLink>
           </nav>

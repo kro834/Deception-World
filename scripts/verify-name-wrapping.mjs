@@ -141,7 +141,7 @@ try {
         assert.ok(doc);
         assert.equal(await frame.getAttribute("sandbox"), "allow-scripts allow-downloads");
       } else {
-        await page.goto(`${base}${path}`, { waitUntil: "domcontentloaded" });
+        await page.goto(`${base}${path}${path === "/final-stage" ? "#archive" : ""}`, { waitUntil: "domcontentloaded" });
       }
       await doc.locator(".name-word").first().waitFor({ state: "attached" });
       await doc.evaluate(() => document.fonts.ready);

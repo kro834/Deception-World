@@ -8,6 +8,7 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 import { searchDocuments } from "../src/components/search/search-engine.ts";
+import { placeLabel, resultHref } from "../src/components/search/search-ui-helpers.ts";
 import { buildFormIndexSource, extractArchiveForms } from "./build-search-form-index.mjs";
 import {
   rexonanceEntries,
@@ -246,4 +247,22 @@ test("registered page entrances share the same titles and destinations in librar
     assert.equal(document.to, entry.path);
     assert.equal(document.hash, entry.hash ?? entry.searchHash);
   }
+});
+
+test("Sweet War search opens the teaser while Final Stage search keeps its chapter links", () => {
+  const newWork = searchDocuments(SEARCH_DOCUMENTS, "Sweet War")[0];
+  assert.equal(newWork.document.id, "page-sweet-war");
+  assert.equal(newWork.document.to, "/final-stage");
+  assert.equal(newWork.document.hash, "top");
+  assert.equal(newWork.document.description, "公開準備中");
+  assert.equal(placeLabel(newWork.document), "SWEET WAR");
+  assert.equal(resultHref(newWork), "/final-stage#top");
+
+  const records = searchDocuments(SEARCH_DOCUMENTS, "ファイナルステージ");
+  const archive = records.find(({ document }) => document.id === "site-final-stage-archive");
+  const story = records.find(({ document }) => document.id === "final-stage");
+  assert.equal(placeLabel(archive.document), "FINAL STAGE");
+  assert.equal(resultHref(archive), "/final-stage#archive");
+  assert.equal(resultHref(story), "/final-stage#story");
+  assert.ok(records.every(({ document }) => document.id !== "page-sweet-war"));
 });

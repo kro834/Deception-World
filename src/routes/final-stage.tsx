@@ -1,6 +1,7 @@
+import { useEffect } from "react";
 import commandSpecialCssUrl from "@/styles-command-special.css?url";
 import visualAstraCssUrl from "@/styles-visual-astra.css?url";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useHydrated, useRouterState } from "@tanstack/react-router";
 import ringSpecialCssUrl from "@/styles-ring-special.css?url";
 import { FinalStage } from "@/components/final-stage/final-stage";
 import {
@@ -17,24 +18,46 @@ import rexonanceSagaCssUrl from "@/styles-rexonance-saga.css?url";
 import stageSpecialCssUrl from "@/styles-stage-special.css?url";
 import stageFinalStageCssUrl from "@/styles-stage-final-stage.css?url";
 import finalStageZenithCssUrl from "@/styles-final-stage-zenith.css?url";
-import { rexonanceImage } from "@/lib/rexonance-images";
+import { SweetWar } from "@/components/final-stage/sweet-war";
+import sweetWarCssUrl from "@/styles-sweet-war.css?url";
+import {
+  isFinalStageRecord,
+  SWEET_WAR_LOGO,
+  SWEET_WAR_SIZES,
+  SWEET_WAR_SRCSET,
+  SWEET_WAR_STATUS,
+  SWEET_WAR_TITLE,
+} from "@/lib/sweet-war";
+
+const title = `${SWEET_WAR_TITLE}｜Deception World`;
+const description = `『${SWEET_WAR_TITLE}』特設サイト。${SWEET_WAR_STATUS}。`;
+
+// Fragments are local to the browser. Always hydrate the same front page
+// served for the bare URL, then follow an existing record bookmark.
+function StoryEntrance() {
+  const hydrated = useHydrated();
+  const record = useRouterState({ select: (state) => state.location.pathname === "/final-stage" && isFinalStageRecord(state.location.hash) });
+  useEffect(() => {
+    if (!record) return;
+    const archiveTitle = "ファイナルステージ｜Deception World";
+    document.title = archiveTitle;
+    return () => {
+      if (document.title === archiveTitle) document.title = title;
+    };
+  }, [record]);
+  return hydrated && record ? <FinalStage /> : <SweetWar />;
+}
 
 export const Route = createFileRoute("/final-stage")({
-  component: FinalStage,
+  component: StoryEntrance,
   head: () => ({
     meta: [
-      { title: "ファイナルステージ｜Deception World" },
-      {
-        name: "description",
-        content:
-          "仮面ライダーサーガ ファイナルステージ公式特設サイト。仮面ライダーファーフロムサーガと仮面ライダーレルムロイヤル、ファイナルステージ限定の二形態の記録を収録。",
-      },
-      { property: "og:title", content: "ファイナルステージ｜Deception World" },
-      {
-        property: "og:description",
-        content: "終幕へ至る二つの究極形態。ファイナルステージ公式特設サイト。",
-      },
-      { property: "og:image", content: "/final-stage-logo.jpeg" },
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:image", content: "/sweet-war-logo.jpg" },
+      { property: "og:image:alt", content: SWEET_WAR_TITLE },
     ],
     links: [
       ...WORLD_STYLESHEET_LINKS,
@@ -63,13 +86,14 @@ export const Route = createFileRoute("/final-stage")({
       // rings, ring cards, springing disclosures. After every edition sheet;
       // only the cinematic skin follows it.
       { rel: "stylesheet", href: ringSpecialCssUrl },
+      { rel: "stylesheet", href: sweetWarCssUrl },
       CINEMATIC_STYLESHEET_LINK,
       {
         rel: "preload",
         as: "image",
-        href: "/final-stage-logo.webp",
-        imageSrcSet: rexonanceImage("/final-stage-logo.webp").srcSet,
-        imageSizes: rexonanceImage("/final-stage-logo.webp").sizes,
+        href: SWEET_WAR_LOGO,
+        imageSrcSet: SWEET_WAR_SRCSET,
+        imageSizes: SWEET_WAR_SIZES,
         fetchPriority: "high",
         type: "image/webp",
       },

@@ -5,6 +5,7 @@ import test from "node:test";
 import ts from "typescript";
 import * as worldPosters from "../src/components/command-deck/world-posters.ts";
 import * as poster from "../src/lib/command-deck-poster.ts";
+import * as sweetWar from "../src/lib/sweet-war.ts";
 import * as pendingImages from "../src/lib/release-pending-images.js";
 import * as swipeLifecycle from "../src/lib/side-menu-swipe-lifecycle.js";
 import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
@@ -134,6 +135,7 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
       if (name === "@/lib/release-pending-images.js") return pendingImages;
       if (name === "@/lib/side-menu-swipe-lifecycle.js") return swipeLifecycle;
       if (name === "@/lib/episode-route-meta") return { LATEST_PUBLISHED_EPISODE };
+      if (name === "@/lib/sweet-war") return sweetWar;
       if (name === "react") return {
         useRef: (current) => (refs[refIndex++] ??= { current }),
         useState(initial) {
@@ -169,7 +171,7 @@ function runtime({ draw = 0, random = () => 0, reduced = false, economy = false,
       if (name === "@tanstack/react-router") return { useRouter: () => ({ preloadRoute: (value) => { warmups.push(value); if (warmThrows) throw new Error("warmup unavailable"); return Promise.resolve(matches); } }) };
       if (name === "@/lib/visual-paint") return { waitForVisualPaint: () => paint.promise };
       if (name === "@/lib/asset-loader") return {
-        WORLD_ENTER_ASSETS: ["/world.webp"], DREAM_CHAPTER_ENTER_ASSETS: ["/dream.webp"], FINAL_STAGE_ENTER_ASSETS: ["/final.webp"],
+        WORLD_ENTER_ASSETS: ["/world.webp"], DREAM_CHAPTER_ENTER_ASSETS: ["/dream.webp"], SWEET_WAR_ENTER_ASSETS: ["/sweet-war-logo-640.webp"],
         assetsWarmed: () => decoded,
         isConstrainedConnection: () => constrained,
         promoteQueuedAsset: (asset) => promoted.push(asset),
@@ -302,22 +304,27 @@ test("the three illustrated work selectors retain native destinations and name t
       assert.equal(image.props.alt, "", "the adjacent work name labels its thumbnail");
     }
     const chapters = find(panel, (node) => node.props?.className === "command-deck-chapter-links");
-    assert.equal(chapters.props.children.length, 3);
-    for (const link of chapters.props.children) {
-      assert.ok(link.props.href.startsWith(paths[scene] + "#"));
+    if (scene === 2) {
+      assert.equal(chapters, null, "Sweet War has no announced chapters yet");
+      assert.equal(workCoverElement(ui, "final").props.src, "/sweet-war-logo-640.webp");
+    } else {
+      assert.equal(chapters.props.children.length, 3);
+      for (const link of chapters.props.children) {
+        assert.ok(link.props.href.startsWith(paths[scene] + "#"));
+      }
     }
     ui.unmount();
   }
 });
 
-test("each work exposes all its directly selectable posters and names its own entrance", () => {
-  for (const scene of [0, 1, 2]) {
+test("World and Dream expose all their directly selectable posters and name their own entrances", () => {
+  for (const scene of [0, 1]) {
     const ui = runtime({ scene });
     const stage = find(ui.tree, (node) => node.props?.variant === "home");
     const strip = find(stage.props.controls, (node) => node.props?.className === "command-deck-art-strip");
     assert.ok(strip, "a reader can choose a poster without cycling through earlier images");
     const choices = strip.props.children;
-    assert.equal(choices.length, [12, 3, 3][scene]);
+    assert.equal(choices.length, [12, 3][scene]);
     assert.equal(choices.filter((choice) => choice.props["aria-pressed"]).length, 1);
     for (const [index, choice] of choices.entries()) {
       assert.equal(choice.type, "button");
@@ -327,15 +334,42 @@ test("each work exposes all its directly selectable posters and names its own en
         (node) =>
           (node.type === "img" || node.type?.name === "CommittedImage") && node.props.alt === "",
       );
-      assert.match(preview.props.src, new RegExp(`^/work-posters/${["world", "dream", "final"][scene]}-${index + 1}-112\\.webp$`));
+      assert.match(preview.props.src, new RegExp(`^/work-posters/${["world", "dream"][scene]}-${index + 1}-112\\.webp$`));
       assert.ok(readFileSync(new URL(`../public${preview.props.src}`, import.meta.url)).length < 12_000);
     }
     assert.deepEqual(ui.backgroundImages, [], "a work loads its full artwork only when selected");
     const entry = ui.entry || find(ui.tree, (node) => node.props?.className === "command-deck-enter");
     const text = find(entry, (node) => node.type === "strong").props.children;
-    assert.equal(text, ["世界に入る", "ドリームチャプターへ", "ファイナルステージへ"][scene]);
+    assert.equal(text, ["世界に入る", "ドリームチャプターへ"][scene]);
     ui.unmount();
   }
+});
+
+test("Sweet War shows one logo with the announced title, status and route", async () => {
+  const ui = runtime({ scene: 2 });
+  const visual = artworkControls(ui);
+  assert.equal(visual.stage.props.artwork.id, "final-0");
+  assert.equal(visual.stage.props.artwork.src, "/sweet-war-logo.webp");
+  assert.equal(visual.stage.props.controls, false);
+  assert.match(visual.current.props.children.props.srcSet, /sweet-war-logo-640\.webp 640w/);
+  assert.match(visual.current.props.children.props.srcSet, /sweet-war-logo-960\.webp 960w/);
+  assert.match(visual.current.props.children.props.alt, /10th 仮面ライダーサーガ スイートウォー/u);
+  const heading = find(visual.stage, (node) => node.type === "h1");
+  assert.equal(heading.props["aria-label"], "SWEET WAR");
+  assert.equal(find(visual.stage, (node) => node.props?.className === "command-deck-stage-lead").props.children, "公開準備中");
+  const entry = find(visual.stage, (node) => node.props?.className === "command-deck-enter");
+  assert.equal(entry.props.href, "/final-stage");
+  assert.equal(find(entry, (node) => node.type === "strong").props.children, "スイートウォーへ");
+
+  const anchor = entry.type(entry.props);
+  anchor.props.onFocus();
+  await flush();
+  assert.deepEqual(Array.from(ui.warmups[1]), ["/sweet-war-logo-640.webp"]);
+  posterPress(ui, posterPointer(160, 120));
+  posterRelease(ui, posterPointer(90, 120));
+  assert.equal(ui.posterFrames.frames.pending, null);
+  assert.deepEqual(ui.cancellations, []);
+  ui.unmount();
 });
 
 test("each new World print keeps its aspect ratio and comment thread at every delivered size", async () => {
@@ -608,7 +642,7 @@ test("constrained links defer speculation while touch intent can still prepare t
   }
 });
 
-test("Dream and Final Stage keep their existing guarded entry and do not acquire the World dive", () => {
+test("Dream and Sweet War use guarded entry without the World dive", () => {
   for (const scene of [1, 2]) {
     const ui = runtime({ scene }); assert.equal(ui.entry, null);
     const entry = find(ui.tree, (node) => node.props?.className === "command-deck-enter");
@@ -860,8 +894,8 @@ function artworkControls(ui) {
   const roles = stage.props.controls;
   return {
     stage,
-    choices: find(roles, (node) => node.props?.className === "command-deck-art-strip").props.children,
-    number: find(roles, (node) => node.type === "b").props.children,
+    choices: find(roles, (node) => node.props?.className === "command-deck-art-strip")?.props.children ?? [],
+    number: find(roles, (node) => node.type === "b")?.props.children ?? null,
     pending: find(stage.props.media, (node) => node.props?.className === "artwork-stage__image artwork-stage__image--pending"),
     current: find(stage.props.media, (node) => node.props?.className === "artwork-stage__image artwork-stage__image--current"),
     shown: find(stage.props.media, (node) =>
@@ -1644,9 +1678,9 @@ test("a non-default World first print keeps its own timeout and retry", async ()
   ui.unmount();
 });
 
-test("a stalled Dream or Final reload offers retry for the exact restored print", async () => {
+test("a stalled Dream or Sweet War reload offers retry for the exact restored artwork", async () => {
   for (const scene of [1, 2]) {
-    const ui = runtime({ scene, draw: 1, reloadFrom: { scene, artwork: 0 }, leadImage: pendingLead(), documentLead: true });
+    const ui = runtime({ scene, draw: scene === 1 ? 1 : 0, reloadFrom: { scene, artwork: 0 }, leadImage: pendingLead(), documentLead: true });
     const initial = artworkControls(ui);
     assert.equal(initial.recovery, null, `scene ${scene}`);
     const timeout = [...ui.deadlines].find(([, delay]) => delay === 8000)?.[0];
@@ -1654,14 +1688,14 @@ test("a stalled Dream or Final reload offers retry for the exact restored print"
     assert.equal(initial.shown, null);
     timeout();
     const failed = artworkControls(ui);
-    assert.equal(failed.number, "–");
+    assert.equal(failed.number, scene === 1 ? "–" : null);
     assert.equal(failed.recovery.props.children[1].props.children, "再試行");
     failed.recovery.props.children[1].props.onClick();
     assert.equal(ui.posterFrames.frames.pending.index, ui.posterFrames.frames.current.index);
     artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
     await flush();
     const recovered = artworkControls(ui);
-    assert.equal(recovered.number, "02");
+    assert.equal(recovered.number, scene === 1 ? "02" : null);
     assert.ok(recovered.shown);
     assert.equal(recovered.recovery, null);
     ui.unmount();
@@ -1669,11 +1703,11 @@ test("a stalled Dream or Final reload offers retry for the exact restored print"
   }
 });
 
-test("late Dream or Final reload images recover without superseding a newer choice", async () => {
+test("late Dream or Sweet War reload images recover without superseding a newer choice", async () => {
   for (const scene of [1, 2]) {
     for (const action of ["before commit", "retry", "new choice", "late error"]) {
       const image = pendingLead();
-      const ui = runtime({ scene, draw: 1, reloadFrom: { scene, artwork: 0 }, leadImage: image, documentLead: true });
+      const ui = runtime({ scene, draw: scene === 1 ? 1 : 0, reloadFrom: { scene, artwork: 0 }, leadImage: image, documentLead: true });
       const initial = artworkControls(ui);
       const timeout = [...ui.deadlines].find(([, delay]) => delay === 8000)?.[0];
       assert.equal(typeof timeout, "function", `scene ${scene} must have an 8s deadline`);
@@ -1684,7 +1718,8 @@ test("late Dream or Final reload images recover without superseding a newer choi
       if (action !== "before commit") {
         const failed = artworkControls(ui);
         if (action === "retry") failed.recovery.props.children[1].props.onClick();
-        else failed.choices[2].props.onClick();
+        else if (scene === 1) failed.choices[2].props.onClick();
+        else find(ui.render(), (node) => node.props?.id === "command-deck-tab-dream").props.onClick({ button: 0, preventDefault() {} });
         ({ current: original, pending } = artworkControls(ui));
       }
       if (action === "late error") {
@@ -1704,7 +1739,11 @@ test("late Dream or Final reload images recover without superseding a newer choi
       }
       await flush();
       const recovered = artworkControls(ui);
-      assert.equal(recovered.number, choiceChanged ? "03" : "02");
+      const expected = scene === 1
+        ? { number: choiceChanged ? "03" : "02", id: choiceChanged ? "dream-2" : "dream-1" }
+        : { number: choiceChanged ? "01" : null, id: choiceChanged ? "dream-0" : "final-0" };
+      assert.equal(recovered.number, expected.number);
+      assert.equal(recovered.stage.props.artwork.id, expected.id);
       assert.ok(recovered.shown);
       assert.equal(recovered.recovery, null);
       assert.equal(recovered.pending, null);
@@ -1713,20 +1752,20 @@ test("late Dream or Final reload images recover without superseding a newer choi
   }
 });
 
-test("a cached Dream or Final reload is visible without another load event", () => {
+test("cached Dream and Sweet War artwork is visible without another load event", () => {
   for (const scene of [1, 2]) {
     const leadImage = { ...pendingLead(), complete: true, naturalWidth: 640 };
-    const ui = runtime({ scene, draw: 1, reloadFrom: { scene, artwork: 0 }, leadImage, documentLead: true });
+    const ui = runtime({ scene, draw: scene === 1 ? 1 : 0, reloadFrom: { scene, artwork: 0 }, leadImage, documentLead: true });
     const ready = artworkControls(ui);
     assert.ok(ready.shown);
-    assert.equal(ready.number, "02");
+    assert.equal(ready.number, scene === 1 ? "02" : null);
     assert.equal(ready.recovery, null);
     assert.equal(ui.deadlines.size, 0);
     ui.unmount();
   }
 });
 
-test("Dream and Final draw independently and skip only their own last print", async () => {
+test("Dream skips its previous poster and Sweet War always reuses its logo", async () => {
   for (const [random, first] of [[0, 0], [0.5, 1], [0.99, 2]]) {
     const ui = runtime({ random: () => random });
     const select = async (scene) => {
@@ -1737,9 +1776,9 @@ test("Dream and Final draw independently and skip only their own last print", as
       return ui.saved.at(-1).artwork;
     };
     assert.equal(await select(1), first);
-    assert.equal(await select(2), first);
+    assert.equal(await select(2), 0);
     assert.notEqual(await select(1), first);
-    assert.notEqual(await select(2), first);
+    assert.equal(await select(2), 0);
     ui.unmount();
   }
 });

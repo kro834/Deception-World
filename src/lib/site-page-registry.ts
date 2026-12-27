@@ -1,3 +1,5 @@
+import { SWEET_WAR_STATUS, SWEET_WAR_TITLE } from "./sweet-war.ts";
+
 /** Lightweight published-page navigation, shared by library and search.
  * Descriptions and display names come from the existing pages; no story modules. */
 export type SitePageEntry = {
@@ -105,9 +107,18 @@ export const SITE_PAGE_ENTRIES: readonly SitePageEntry[] = [
     aliases: ["illusionculum saga", "イリュージョンクルム・サーガ", "イリュージョンクルム"],
   },
   {
+    id: "sweet-war",
+    title: SWEET_WAR_TITLE,
+    path: "/final-stage",
+    searchHash: "top",
+    description: SWEET_WAR_STATUS,
+    aliases: ["Sweet War", "スイートウォー", "10th Kamen Rider Saga"],
+  },
+  {
     id: "final",
     title: "ファイナルステージ",
     path: "/final-stage",
+    hash: "archive",
     description: "ファーフロムサーガとレルムロイヤルの形態・性能資料。",
     aliases: [
       "realm royal",

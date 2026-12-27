@@ -1,4 +1,5 @@
 import { SITE_PAGE_ENTRIES } from "./site-page-registry.ts";
+import { isFinalStageRecord } from "./sweet-war.ts";
 import { DREAM_CHAPTERS } from "./dream-chapter-index.ts";
 import { EPISODE_ROUTE_META, LATEST_PUBLISHED_EPISODE } from "./episode-route-meta.ts";
 import { matchesStoryReference, recordQueryWords } from "./record-query.ts";
@@ -171,7 +172,8 @@ export function searchLibrary(query: string, kind: LibraryKind | "all" = "all"):
   );
 }
 export function findLibraryLocation(path: string, hash = ""): LibraryEntry | undefined {
-  const fragment = hash.replace(/^#/, "");
+  const fragment =
+    path === "/final-stage" && isFinalStageRecord(hash) ? "archive" : hash.replace(/^#/, "");
   return (
     LIBRARY_ENTRIES.find((entry) => entry.path === path && entry.hash === fragment) ??
     // A chapter's paragraphs and nested reading anchors belong to that chapter.

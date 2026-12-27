@@ -2049,7 +2049,7 @@ html[data-family]
   + .side-panel-group
   > .side-panel-links
   > a[href^="/final-stage"] {
-  --sh-art: url("/final-stage-logo-delivery-640.webp");
+  --sh-art: url("/sweet-war-logo-640.webp");
 }
 
 /* The Final Stage art is its title logo on black: the tile takes the

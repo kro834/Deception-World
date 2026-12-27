@@ -14,6 +14,7 @@ import { createEntryPlayback } from "../src/lib/entry-playback.ts";
 import { ILLUSIONCULUM_ENTRY_TIMINGS } from "../src/lib/illusionculum-entry.ts";
 import * as sagaFormSelection from "../src/lib/saga-form-selection.ts";
 import { failedChunkUrl, loaderChunkUrl } from "../src/lib/chunk-retry.js";
+import { isFinalStageRecord } from "../src/lib/sweet-war.ts";
 import { guardedHref } from "../src/lib/guarded-href.ts";
 import { isWorldReadingSection } from "../src/lib/world-reading-section.ts";
 import { parseDreamReaderHash } from "../src/lib/dream-reader-hash.js";
@@ -452,6 +453,7 @@ function mount(
       if (name === "@/lib/dream-reader-hash.js") return { parseDreamReaderHash };
       if (name === "@/lib/chunk-retry.js") return { failedChunkUrl, loaderChunkUrl };
       if (name === "@/lib/guarded-href") return { guardedHref };
+      if (name === "@/lib/sweet-war") return { isFinalStageRecord };
       if (name === "@/lib/transition-decoration-clock") return { createTransitionDecorationClock };
       if (name === "@/lib/route-warmup-deadline")
         return { preloadRouteWithDeadline, ROUTE_WARMUP_DEADLINE_MS };

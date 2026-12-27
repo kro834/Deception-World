@@ -33,7 +33,7 @@ const areaStems = {
   "meta-unitas": /^(?:meta-unitas|saga-meta-unitas|command-special)(?:[./-]|$)/,
   teloboros: /^(?:teloboros|build-teloboros)(?:[./-]|$)/,
   extreme: /^(?:extreme|stage-extreme|saga-extreme)(?:[./-]|$)/,
-  "final-stage": /^(?:final-stage|stage-final-stage|royal-exhibit)(?:[./-]|$)/,
+  "final-stage": /^(?:final-stage|stage-final-stage|royal-exhibit|sweet-war)(?:[./-]|$)/,
   special:
     /^(?:special\/|(?:special-site|special-sites|special-overlap|special-control|stage-special|saga-(?:reading|showcase|streamline|chapter|form-selection)|reveal-saga-form-tab|showcase-(?:cinema|elevation)|entry-playback|fitted-(?:form-generation|undersuit)|nanite-(?:skin|surface-assets))(?:[./-]|$))/,
   "saga-cinema": /^(?:saga-cinema|cinema-archive-astra)(?:[./-]|$)/,

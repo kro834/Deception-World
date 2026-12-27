@@ -41,15 +41,15 @@ import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-
 import { OPENING_LOGO_FIRST } from "@/lib/opening-logo";
 import { LATEST_PUBLISHED_EPISODE } from "@/lib/episode-route-meta";
 import { episodeThumbnail, LAUNCHER_TILE_IMAGES, posterImage } from "@/lib/thumbnail-images";
-import { rexonanceImage } from "@/lib/rexonance-images";
 import { useLoadGate } from "@/components/shared-navigation-context";
 import { useRouter } from "@tanstack/react-router";
 import { waitForVisualPaint } from "@/lib/visual-paint";
 import { watchSideMenuSwipeLifecycle } from "@/lib/side-menu-swipe-lifecycle.js";
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
+import { SWEET_WAR_LOGO, SWEET_WAR_SRCSET, SWEET_WAR_STATUS, SWEET_WAR_TITLE } from "@/lib/sweet-war";
 import {
   DREAM_CHAPTER_ENTER_ASSETS,
-  FINAL_STAGE_ENTER_ASSETS,
+  SWEET_WAR_ENTER_ASSETS,
   WORLD_ENTER_ASSETS,
   assetsWarmed,
   isConstrainedConnection,
@@ -57,7 +57,7 @@ import {
   promoteQueuedAsset,
 } from "@/lib/asset-loader";
 
-type Artwork = { src: string; alt: string; width: number; height: number; kind?: "final" };
+type Artwork = { src: string; alt: string; width: number; height: number; srcSet?: string };
 type FeaturedJump = { badge: string; label: string; href: string };
 const SCENES = [
   {
@@ -119,43 +119,25 @@ const SCENES = [
   },
   {
     id: "final",
-    name: "Final Stage",
-    japanese: "ファイナルステージ",
-    title: ["FINAL", "STAGE"],
+    name: "Sweet War",
+    japanese: "スイートウォー",
+    title: ["SWEET", "WAR"],
     href: "/final-stage",
-    entryLabel: "ファイナルステージへ",
-    chronology: "APEX ARCHIVE ／ 最終到達形態記録",
+    entryLabel: "スイートウォーへ",
+    chronology: null,
     updateBadge: undefined as string | undefined,
-    stageLead: "《自己共鳴》の極致――ファーフロムサーガとレルムロイヤルの特設アーカイブ。",
+    stageLead: SWEET_WAR_STATUS,
     featuredJump: undefined as FeaturedJump | undefined,
-    accent: "#e5ca8e",
-    ink: "#ffe2a8",
-    links: [
-      { label: "あらすじ", href: "/final-stage#story", icon: BookOpen },
-      { label: "登場人物", href: "/final-stage#characters", icon: UsersRound },
-      { label: "ライダー", href: "/final-stage#riders", icon: Shield },
-    ],
+    accent: "#f78ab1",
+    ink: "#ffd6e5",
+    links: [],
     artwork: [
       {
-        src: "/final-stage-logo.webp",
-        alt: "仮面ライダーサーガ FINAL STAGE のタイトルロゴ",
+        src: "/sweet-war-logo.webp",
+        srcSet: SWEET_WAR_SRCSET,
+        alt: `${SWEET_WAR_TITLE}のロゴ`,
         width: 1536,
         height: 1024,
-        kind: "final",
-      },
-      {
-        src: "/rider-far-from-saga-middle.webp",
-        alt: "仮面ライダーファーフロムサーガ ミドル",
-        width: 1070,
-        height: 1470,
-        kind: "final",
-      },
-      {
-        src: "/rider-realm-royal.webp",
-        alt: "仮面ライダーレルムロイヤル",
-        width: 1008,
-        height: 1560,
-        kind: "final",
       },
     ] satisfies Artwork[],
   },
@@ -315,17 +297,11 @@ const loadDeckAssembly = retriedEngine(() => import("@/lib/command-deck-assembly
 function imageProps(art: Artwork, worldPrint: boolean) {
   if (worldPrint) return worldPosterImage(art);
   const sizes = commandDeckArtworkSizes(art.width, art.height, false);
-  return art.kind === "final"
-    ? {
-        src: art.src,
-        ...rexonanceImage(art.src),
-        sizes,
-      }
-    : {
-        src: art.src,
-        ...posterImage(art.src, sizes),
-        sizes,
-      };
+  return {
+    src: art.src,
+    ...(art.srcSet ? { srcSet: art.srcSet } : posterImage(art.src, sizes)),
+    sizes,
+  };
 }
 
 /* A picture whose sources are set only when React commits it. On the first
@@ -461,7 +437,7 @@ function DeckLink({
       : to === "/dream-chapter"
         ? DREAM_CHAPTER_ENTER_ASSETS
         : to === "/final-stage"
-          ? FINAL_STAGE_ENTER_ASSETS
+          ? SWEET_WAR_ENTER_ASSETS
           : [];
   const { go, prepare } = useLoadGate();
   const warmDestination = useDeckWarmup(to, assets, prepare);
@@ -849,6 +825,9 @@ export function CommandDeck({
   const readyForControls = interactive || !documentLead;
   const presentedIndex = readyForControls ? artIndex : 0;
   const artwork = scene.artwork[presentedIndex ?? 0];
+  const hasPosterChoices = scene.artwork.length > 1;
+  const failedArtwork = posterFailure === null ? null : DECK_ARTWORK[posterFailure];
+  const canRetryArtwork = failedArtwork?.sceneIndex === sceneIndex;
   const pending = frames.pending ? DECK_ARTWORK[frames.pending.index] : null;
 
   const waitingForInitialArtwork = activeFrame.key === 0 && artIndex !== null && !firstArtworkReady;
@@ -920,9 +899,9 @@ export function CommandDeck({
     if (!ready) return;
     rememberSelection(selectedScene, selectedArtwork);
     if (retryControl && retryControl === document.activeElement) {
-      artworkChoicesRef.current?.querySelectorAll("button")[selectedArtwork]?.focus({
-        preventScroll: true,
-      });
+      const target = artworkChoicesRef.current?.querySelectorAll("button")[selectedArtwork] ??
+        rootRef.current?.querySelector<HTMLElement>(".command-deck-enter");
+      target?.focus({ preventScroll: true });
     }
   }, [rememberSelection, show]);
 
@@ -1205,7 +1184,7 @@ export function CommandDeck({
     selectArt((requested + direction + total) % total);
   };
   const startArtSwipe = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
+    if (!hasPosterChoices || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
     swipe.current = null;
     if (event.defaultPrevented || !event.isPrimary ||
         posterContacts.current.size > 1 || !posterSwipeAvailable()) return;
@@ -1384,6 +1363,7 @@ export function CommandDeck({
                           worldCover.endsWith(COMMAND_DECK_LEAD_POSTER.smallestSrc),
                         onError: () => setFailedCover(worldCover),
                       }
+                    : item.id === "final" ? { src: SWEET_WAR_LOGO, fetchPriority: "low" }
                     : {
                         src: `/work-posters/${item.id}-1-384.webp`,
                         srcSet: `/work-posters/${item.id}-1-112.webp 112w, /work-posters/${item.id}-1-384.webp 384w`,
@@ -1408,9 +1388,9 @@ export function CommandDeck({
                       </>
                     ) : item.id === "final" ? (
                       <>
-                        ファイナル
+                        スイート
                         <wbr />
-                        ステージ
+                        ウォー
                       </>
                     ) : (
                       <>
@@ -1521,9 +1501,9 @@ export function CommandDeck({
                                 }
                                 if (inScene && posterFailure === frame.index &&
                                   document.activeElement?.closest(".command-deck-poster-recovery")) {
-                                  artworkChoicesRef.current?.querySelectorAll("button")[item.artIndex]?.focus({
-                                    preventScroll: true,
-                                  });
+                                  const target = artworkChoicesRef.current?.querySelectorAll("button")[item.artIndex] ??
+                                    rootRef.current?.querySelector<HTMLElement>(".command-deck-enter");
+                                  target?.focus({ preventScroll: true });
                                 }
                               }
                               // A deadline may have queued failure before this render sees it.
@@ -1548,70 +1528,76 @@ export function CommandDeck({
                     <div
                       className="command-deck-poster-placeholder"
                       aria-hidden="true"
-                      style={{ backgroundImage: `url("/work-posters/${scene.id}-${previewIndex + 1}-112.webp")` }}
+                      style={{
+                        backgroundImage: scene.id === "final"
+                          ? `url("${SWEET_WAR_LOGO}")`
+                          : `url("/work-posters/${scene.id}-${previewIndex + 1}-112.webp")`,
+                      }}
                     >
                       {(waitingForInitialArtwork || pending) && <span>読み込み中…</span>}
                     </div>
                   )}
                 </>
               }
-              controls={
+              controls={(hasPosterChoices || canRetryArtwork) && (
                 <div className="command-deck-frame-tools">
-                  <div
-                    className="command-deck-art-controls"
-                    role="group"
-                    aria-label="ビジュアル切替"
-                  >
-                    <button type="button" disabled={!interactive} onClick={() => turnArt(-1)} aria-label="前のビジュアル">
-                      <ChevronLeft size={20} aria-hidden="true" />
-                    </button>
+                  {hasPosterChoices && (
                     <div
-                      ref={artworkChoicesRef}
-                      className="command-deck-art-strip"
+                      className="command-deck-art-controls"
                       role="group"
-                      aria-label="ポスターを選ぶ"
+                      aria-label="ビジュアル切替"
                     >
-                      {scene.artwork.map((item, index) => (
-                        <button
-                          type="button"
-                          key={item.src}
-                          aria-label={`${index + 1}枚目、${item.alt}`}
-                          aria-pressed={presentedIndex === index}
-                          data-pending={pending?.artIndex === index || undefined}
-                          disabled={!interactive}
-                          onKeyDown={(event) => movePoster(event, index)}
-                          onClick={() => selectArt(index)}
-                        >
-                          <CommittedImage
-                            src={`/work-posters/${scene.id}-${index + 1}-112.webp`}
-                            documentLead={documentLead && !interactive}
-                            fetchPriority={index >= 3 ? "low" : undefined}
-                            alt=""
-                            width={item.width}
-                            height={item.height}
-                            decoding="async"
-                          />
-                        </button>
-                      ))}
+                      <button type="button" disabled={!interactive} onClick={() => turnArt(-1)} aria-label="前のビジュアル">
+                        <ChevronLeft size={20} aria-hidden="true" />
+                      </button>
+                      <div
+                        ref={artworkChoicesRef}
+                        className="command-deck-art-strip"
+                        role="group"
+                        aria-label="ポスターを選ぶ"
+                      >
+                        {scene.artwork.map((item, index) => (
+                          <button
+                            type="button"
+                            key={item.src}
+                            aria-label={`${index + 1}枚目、${item.alt}`}
+                            aria-pressed={presentedIndex === index}
+                            data-pending={pending?.artIndex === index || undefined}
+                            disabled={!interactive}
+                            onKeyDown={(event) => movePoster(event, index)}
+                            onClick={() => selectArt(index)}
+                          >
+                            <CommittedImage
+                              src={`/work-posters/${scene.id}-${index + 1}-112.webp`}
+                              documentLead={documentLead && !interactive}
+                              fetchPriority={index >= 3 ? "low" : undefined}
+                              alt=""
+                              width={item.width}
+                              height={item.height}
+                              decoding="async"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                      <button type="button" disabled={!interactive} onClick={() => turnArt(1)} aria-label="次のビジュアル">
+                        <ChevronRight size={20} aria-hidden="true" />
+                      </button>
+                      <span
+                        className="command-deck-art-count"
+                        aria-live="polite"
+                        aria-atomic="true"
+                        aria-busy={pending !== null}
+                      >
+                        <b>{presentedIndex == null ? "–" : String(presentedIndex + 1).padStart(2, "0")}</b>
+                        <span aria-hidden="true">/</span>
+                        <span className="command-deck-sr">枚目、全</span>
+                        {String(scene.artwork.length).padStart(2, "0")}
+                        <span className="command-deck-sr">枚</span>
+                      </span>
+                      <PosterDiscussionSlot />
                     </div>
-                    <button type="button" disabled={!interactive} onClick={() => turnArt(1)} aria-label="次のビジュアル">
-                      <ChevronRight size={20} aria-hidden="true" />
-                    </button>
-                    <span
-                      className="command-deck-art-count"
-                      aria-live="polite"
-                      aria-atomic="true"
-                      aria-busy={pending !== null}
-                    >
-                      <b>{presentedIndex == null ? "–" : String(presentedIndex + 1).padStart(2, "0")}</b>
-                      <span aria-hidden="true">/</span>
-                      <span className="command-deck-sr">枚目、全</span>
-                      {String(scene.artwork.length).padStart(2, "0")}
-                      <span className="command-deck-sr">枚</span>
-                    </span>
-                    <PosterDiscussionSlot />
-                  </div>
-                  {posterFailure !== null && DECK_ARTWORK[posterFailure].sceneIndex === sceneIndex && (
+                  )}
+                  {canRetryArtwork && (
                     <div className="command-deck-poster-recovery">
                       <span role="status">画像を読み込めませんでした。</span>
                       <button
@@ -1619,7 +1605,7 @@ export function CommandDeck({
                         aria-disabled={pending !== null}
                         onClick={() => {
                           if (!pending) {
-                            void requestArtwork(sceneIndex, DECK_ARTWORK[posterFailure].artIndex, true);
+                            void requestArtwork(sceneIndex, failedArtwork.artIndex, true);
                           }
                         }}
                       >
@@ -1628,16 +1614,18 @@ export function CommandDeck({
                     </div>
                   )}
                 </div>
-              }
+              )}
             >
               <div className="command-deck-select">
                 <div className="command-deck-title">
-                  <p className="command-deck-chronology-kicker">
-                    <span>{scene.chronology}</span>
-                    {scene.updateBadge ? (
-                      <span className="command-deck-kicker-pill">{scene.updateBadge}</span>
-                    ) : null}
-                  </p>
+                  {scene.chronology && (
+                    <p className="command-deck-chronology-kicker">
+                      <span>{scene.chronology}</span>
+                      {scene.updateBadge ? (
+                        <span className="command-deck-kicker-pill">{scene.updateBadge}</span>
+                      ) : null}
+                    </p>
+                  )}
                   <h1 key={scene.id} lang="en" aria-label={scene.title.join(" ")}>
                     <span>{scene.title[0]}</span>
                     <span>{scene.title[1]}</span>
@@ -1664,17 +1652,19 @@ export function CommandDeck({
                     </DeckLink>
                   </div>
                 ) : null}
-                <nav
-                  className="command-deck-chapter-links"
-                  aria-label={`${scene.japanese}の内容`}
-                >
-                  {scene.links.map(({ href, label, icon: Icon }) => (
-                    <DeckLink key={href} href={href}>
-                      <Icon size={17} aria-hidden="true" />
-                      <span>{label}</span>
-                    </DeckLink>
-                  ))}
-                </nav>
+                {scene.links.length > 0 && (
+                  <nav
+                    className="command-deck-chapter-links"
+                    aria-label={`${scene.japanese}の内容`}
+                  >
+                    {scene.links.map(({ href, label, icon: Icon }) => (
+                      <DeckLink key={href} href={href}>
+                        <Icon size={17} aria-hidden="true" />
+                        <span>{label}</span>
+                      </DeckLink>
+                    ))}
+                  </nav>
+                )}
               </div>
             </ArtworkStage>
           </div>

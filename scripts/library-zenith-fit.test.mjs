@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import * as sweetWar from "../src/lib/sweet-war.ts";
 
 // The /library and /search ZENITH sheet's fits (2026-10-22 review): the
 // scope switch keeps the 44px floor, the hero's kind keys keep their words
@@ -58,6 +59,7 @@ test("a card's plate fits its name to the window's height from the name's run", 
     exports: module.exports,
     require: (name) => {
       if (name === "./name-breaks") return { nameWords: (text) => [{ text }] };
+      if (name === "./sweet-war.ts") return sweetWar;
       throw new Error(`unexpected import ${name}`);
     },
   });

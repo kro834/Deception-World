@@ -9,6 +9,7 @@
 
 import type { CSSProperties } from "react";
 import { nameWords } from "./name-breaks";
+import { isFinalStageRecord, SWEET_WAR_LOGO } from "./sweet-war.ts";
 
 export type RecordEdition =
   "world" | "dream" | "rexonance" | "extreme" | "final" | "gallery" | "archive";
@@ -149,6 +150,13 @@ const formThumb = (archive: string, id: string): Picture => ({
   pos: "50% 18%",
 });
 
+const FINAL_STAGE_RECORD_ART = {
+  src: "/rider-far-from-saga-max-delivery-640.webp",
+  pos: "50% 18%",
+  edition: "final",
+  code: "FINAL",
+} as const;
+
 /** The sites and rooms, as their key art. */
 const PAGES: Record<string, Picture & { edition: RecordEdition; code: string }> = {
   "/world": {
@@ -193,12 +201,7 @@ const PAGES: Record<string, Picture & { edition: RecordEdition; code: string }> 
     edition: "rexonance",
     code: "ILLUSIONCULUM",
   },
-  "/final-stage": {
-    src: "/rider-far-from-saga-max-delivery-640.webp",
-    pos: "50% 18%",
-    edition: "final",
-    code: "FINAL",
-  },
+  "/final-stage": { src: SWEET_WAR_LOGO, edition: "final", code: "SWEET WAR" },
   // META UNITAS SAGA's own site (2026-10-23): its key visual, ミドル.
   "/meta-unitas-saga": {
     src: "/meta-unitas-saga-20261023/middle-640.webp",
@@ -279,6 +282,7 @@ export function pathArt(path: string, hash?: string): RecordArt {
       code: no === "5" ? "CASE 5 · SAKU" : `CASE ${no}`,
     };
   }
+  if (path === "/final-stage" && isFinalStageRecord(hash ?? "")) return FINAL_STAGE_RECORD_ART;
   const page = PAGES[path];
   if (page) return { src: page.src, pos: page.pos, edition: page.edition, code: page.code };
   return { edition: editionOf(path), code: "RECORD" };
@@ -338,7 +342,7 @@ const SITE_ART: Record<string, readonly Picture[]> = {
     { src: "/illusionculum-saga-20261023/ultra-640.webp", pos: "50% 16%" },
     { src: "/illusionculum-saga-20261023/more-640.webp", pos: "50% 16%" },
   ],
-  "/final-stage": [PAGES["/final-stage"], formThumb("realm", "royal")],
+  "/final-stage": [FINAL_STAGE_RECORD_ART, formThumb("realm", "royal")],
   "/meta-unitas-saga": [
     PAGES["/meta-unitas-saga"],
     { src: "/meta-unitas-saga-20261023/ultra-640.webp", pos: "50% 10%" },
@@ -365,7 +369,7 @@ function documentPicture(document: ArtDocument, number: number): Picture | undef
     const dossier = dossierArt(to);
     if (dossier?.src) return { src: dossier.src, pos: dossier.pos };
   }
-  if (id === "final-stage") return PAGES["/final-stage"];
+  if (id === "final-stage" || id === "site-final-stage-archive") return FINAL_STAGE_RECORD_ART;
   if (id === "form-archive") return PAGES["/form-archive"];
   if (id.startsWith("page-") && PAGES[to]) return PAGES[to];
   // A special site's own sections take one of the site's forms, turn about

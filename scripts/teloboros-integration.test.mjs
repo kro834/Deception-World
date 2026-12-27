@@ -60,7 +60,10 @@ test("Worldとサイドメニューの6件の導線は同じ順序で、ファ�
 test("現在の特設とページ内章はテロボロス自身のレジストリと原画を使う", () => {
   assert.match(menu, /teloboros: \{ title: "REXONANCE SAGA S-QUASAR", image: "\/teloboros-saga\/menu\.webp\?v=20261205" \}/);
   assert.match(menu, /context === "teloboros" \|\|/);
-  assert.match(menu, /context === "teloboros"\s*\? "teloboros"/);
+  assert.match(menu, /sweetWar \? SWEET_WAR_SECTIONS : SPECIAL_SITE_SECTIONS\[context\]/);
+  assert.match(menu, /to=\{SPECIAL_SITE_PATHS\[context\]\}/);
+  assert.equal(SPECIAL_SITE_PATHS.teloboros, "/rexonance-saga-s-quasar");
+  assert.ok(SPECIAL_SITE_SECTIONS.teloboros.some(([id]) => id === "top"));
   assert.match(read("src/styles-stage-shell.css"), /a\[href\^="\/rexonance-saga-s-quasar"\] \{\s*--sh-art: url\("\/teloboros-saga\/menu\.webp\?v=20261205"\)/);
   assert.equal(placeLabel({ to: "/rexonance-saga-s-quasar" }), "REXONANCE SAGA S-QUASAR");
 });

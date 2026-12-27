@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { chromium, webkit } from "playwright";
 import { openCommandDeck } from "./verify-menu-region.mjs";
 import { LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
+import { SWEET_WAR_LOGO, SWEET_WAR_SRCSET, SWEET_WAR_STATUS, SWEET_WAR_TITLE } from "../src/lib/sweet-war.ts";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8301";
 const output = process.env.DECK_SHOTS_DIR || "output/playwright/command-deck";
@@ -16,7 +17,7 @@ await mkdir(output, { recursive: true });
 const works = {
   world: ["/world", ["story", "riders", "manager-archive"]],
   dream: ["/dream-chapter", ["cases", "characters", "posters"]],
-  final: ["/final-stage", ["story", "characters", "riders"]],
+  final: ["/final-stage", []],
 };
 
 async function waitForArtwork(page, name, index) {
@@ -26,6 +27,7 @@ async function waitForArtwork(page, name, index) {
   );
   await image.waitFor();
   await image.evaluate((node) => node.decode());
+  if (name === "final") return image;
   const count = panel.locator(".command-deck-art-controls b");
   assert.equal(await count.textContent(), String(index + 1).padStart(2, "0"));
   const choices = panel.getByRole("group", { name: "ポスターを選ぶ" }).getByRole("button");
@@ -34,7 +36,7 @@ async function waitForArtwork(page, name, index) {
 }
 
 async function currentPrint(page, name = "world") {
-  // A rapid Final → World turn may still show the last decoded World print.
+  // A rapid Sweet War → World turn may still show the last decoded World print.
   // Sample its number only after the new selection has finished decoding.
   const number = page.locator(`.command-deck[data-scene="${name}"] [role=tabpanel] .command-deck-art-count[aria-busy="false"] b`);
   await page.locator(`.command-deck[data-scene="${name}"] .command-deck-art-strip button[aria-pressed="true"]:enabled`).waitFor();
@@ -82,9 +84,9 @@ async function checkWorkLinks(page, name) {
 
 // Playwright's tap scrolls elements into view. Check the real initial
 // viewport and hit targets before any such action can mask an overflow.
-async function checkFirstScreen(page, label) {
+async function checkFirstScreen(page, label, singleArtwork = false) {
   await page.locator('.command-deck-artwork-stage[data-moving="false"]').waitFor();
-  const geometry = await page.evaluate(() => {
+  const geometry = await page.evaluate((singleArtwork) => {
     const work = document.querySelector(".command-deck-works");
     const header = document.querySelector(".command-deck-header");
     const aperture = work.querySelector(".artwork-stage__aperture");
@@ -112,20 +114,25 @@ async function checkFirstScreen(page, label) {
     // Check the three initially visible previews, including the chosen one.
     // Check each additional group at the same document position, moving
     // only the thumbnail rail. A Playwright tap would scroll the whole page.
+    const missedTargets = [];
     const strip = work.querySelector(".command-deck-art-strip");
-    const thumbnails = [...strip.querySelectorAll("button")];
-    const originalOffset = strip.scrollLeft;
-    const startIndex = Math.round(originalOffset / (strip.clientWidth / 3));
-    const visible = thumbnails.slice(startIndex, startIndex + 3);
-    const missedTargets = targets.filter((target) => !thumbnails.includes(target)).flatMap(miss);
-    missedTargets.push(...visible.flatMap(miss));
-    if (visible.length !== 3 || !visible.some((button) => button.getAttribute("aria-pressed") === "true"))
-      missedTargets.push({ name: "selected poster must be among the three visible previews" });
-    for (let start = 0; start < thumbnails.length; start += 3) {
-      strip.scrollLeft = (start / 3) * strip.clientWidth;
-      missedTargets.push(...thumbnails.slice(start, start + 3).flatMap(miss));
+    if (singleArtwork) {
+      missedTargets.push(...targets.flatMap(miss));
+    } else {
+      const thumbnails = [...strip.querySelectorAll("button")];
+      const originalOffset = strip.scrollLeft;
+      const startIndex = Math.round(originalOffset / (strip.clientWidth / 3));
+      const visible = thumbnails.slice(startIndex, startIndex + 3);
+      missedTargets.push(...targets.filter((target) => !thumbnails.includes(target)).flatMap(miss));
+      missedTargets.push(...visible.flatMap(miss));
+      if (visible.length !== 3 || !visible.some((button) => button.getAttribute("aria-pressed") === "true"))
+        missedTargets.push({ name: "selected poster must be among the three visible previews" });
+      for (let start = 0; start < thumbnails.length; start += 3) {
+        strip.scrollLeft = (start / 3) * strip.clientWidth;
+        missedTargets.push(...thumbnails.slice(start, start + 3).flatMap(miss));
+      }
+      strip.scrollLeft = originalOffset;
     }
-    strip.scrollLeft = originalOffset;
     return {
       width: innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
@@ -138,16 +145,16 @@ async function checkFirstScreen(page, label) {
       workBottom: work.getBoundingClientRect().bottom,
       headerHeight: header.getBoundingClientRect().height,
       artworkInViewport: inViewport(aperture.getBoundingClientRect()),
-      countInViewport: inViewport(work.querySelector(".command-deck-art-count").getBoundingClientRect()),
+      countInViewport: singleArtwork ? null : inViewport(work.querySelector(".command-deck-art-count").getBoundingClientRect()),
       missedTargets,
     };
-  });
+  }, singleArtwork);
   assert.equal(geometry.scrollY, 0, `${label}: the document starts at the top`);
   assert.ok(geometry.scrollWidth <= geometry.width + 1, `${label}: horizontal overflow`);
   assert.equal(geometry.bodyOverflow, "auto");
   assert.equal(geometry.canvasIntercepts, false);
   assert.ok(geometry.artworkInViewport, `${label}: complete artwork is visible`);
-  assert.ok(geometry.countInViewport, `${label}: poster count is visible`);
+  if (!singleArtwork) assert.ok(geometry.countInViewport, `${label}: poster count is visible`);
   assert.deepEqual(geometry.missedTargets, [], `${label}: each control is on screen, receives a pointer and is at least 44×44`);
   assert.ok(
     geometry.workHeight + geometry.headerHeight <= page.viewportSize().height,
@@ -162,7 +169,7 @@ async function checkFirstScreen(page, label) {
 
 // Decoding the new print does not retire the outgoing image. At measured
 // stops and the wrap back to 01, wait for both on the expected stage.
-// Keep the rapid thumbnail reversal and the Dream 02 → Final switch intact.
+// Keep the rapid thumbnail reversal and the Dream 02 → Sweet War switch intact.
 function waitForPosterRest(page, name, index) {
   return page.locator(
     `.command-deck-work-panel[role="tabpanel"] .command-deck-artwork-stage[data-artwork-id="${name}-${index}"][data-moving="false"]:not(:has(.artwork-stage__image--out))`,
@@ -186,6 +193,21 @@ async function checkCompletePrint(image, name, n) {
     }),
     `${name} artwork ${n + 1}: the complete image fits above its controls`,
   );
+}
+
+async function checkSweetWar(page) {
+  const panel = await checkWorkLinks(page, "final");
+  const image = await waitForArtwork(page, "final", 0);
+  await waitForPosterRest(page, "final", 0);
+  await checkCompletePrint(image, "Sweet War", 0);
+  assert.equal(await image.getAttribute("alt"), SWEET_WAR_TITLE + "のロゴ");
+  assert.equal(await image.getAttribute("srcset"), SWEET_WAR_SRCSET);
+  assert.equal(await panel.getByRole("heading", { name: "SWEET WAR" }).count(), 1);
+  assert.equal(await panel.locator(".command-deck-stage-lead").textContent(), SWEET_WAR_STATUS);
+  assert.equal(await panel.locator(".command-deck-enter strong").textContent(), "スイートウォーへ");
+  assert.equal(await panel.locator(".command-deck-chapter-links, .command-deck-art-controls, .command-deck-featured-jump, .command-deck-chronology-kicker").count(), 0);
+  assert.equal(await page.getByRole("tab", { selected: true }).locator(".command-deck-scene-ja").textContent(), "スイートウォー");
+  assert.equal(await panel.locator(".artwork-stage__image img").count(), 1);
 }
 
 async function checkWork(page, name, cycleArt) {
@@ -336,16 +358,17 @@ async function checkArtworkRecovery(page) {
   await waitForArtwork(page, "world", 0);
   await recovery.waitFor({ state: "detached" });
 
-  // Keep the recovery fixture on the same first print, independent of the
-  // real random draws exercised by the work-tab and reload tests.
+  // Dream 01 is already in the work tab and the timeline. Chromium can
+  // reuse their decoded larger candidate even when the stage asks for a
+  // smaller one, so exercise the failure on the cold second print.
   await page.locator("#command-deck-tab-dream").evaluate((tab) => {
     tab.addEventListener("click", () => {
       const random = Math.random;
-      Math.random = () => 0;
+      Math.random = () => 0.5;
       setTimeout(() => { Math.random = random; }, 0);
     }, { once: true, capture: true });
   });
-  const dreamPrint = /\/(?:work-posters\/dream-1-384|dream-chapter-poster-05-(?:768|1088|delivery))\.webp(?:\?|$)/;
+  const dreamPrint = /\/dream-chapter-poster-(?:thumb-01-(?:480|720)|01-delivery)\.webp(?:\?|$)/;
   const unavailable = holdUntilReleased(page, dreamPrint, { fail: true });
   await unavailable.armed;
   const dreamRequest = page.waitForRequest(dreamPrint);
@@ -363,7 +386,7 @@ async function checkArtworkRecovery(page) {
   const dream = await checkWorkLinks(page, "dream");
   assert.equal(await dream.locator(".artwork-stage__image--current:visible img").count(), 0);
   const failed = await page.evaluate(() => JSON.parse(sessionStorage.getItem("dw-command-deck-selection-v1")).artwork);
-  assert.equal(failed, 0);
+  assert.equal(failed, 1, "the failed second print is remembered across reload");
   await page.reload();
   await checkWorkLinks(page, "dream");
   assert.notEqual(await currentPrint(page, "dream"), failed + 1);
@@ -559,13 +582,8 @@ for (const engine of engines) {
         await waitForArtwork(page, "dream", 1);
         await page.locator('.command-deck-scene-buttons a[href="/final-stage"]').click();
         await page.locator('.command-deck[data-scene="final"]').waitFor();
-        await currentPrint(page, "final");
-        geometry.final = await checkFirstScreen(page, `${profile} Final`);
-        assert.equal(
-          await page.locator(".command-deck-enter").getAttribute("href"),
-          "/final-stage",
-        );
-        await checkWork(page, "final", cycleArt);
+        await checkSweetWar(page);
+        geometry.final = await checkFirstScreen(page, `${profile} Sweet War`, true);
         if (width === 768) {
           await page.setViewportSize({ width: 1024, height: 768 });
           await page.locator(".command-deck-footer").scrollIntoViewIfNeeded();
@@ -619,8 +637,7 @@ for (const engine of engines) {
 
     const artworkContext = await browser.newContext({
       viewport: { width: 390, height: 844 },
-      // The Dream tab already has the 384w print. A denser screen requests a
-      // distinct stage image, so this case can exercise a fresh failure.
+      // Exercise the high-density version of the stage image.
       deviceScaleFactor: 2,
       hasTouch: true,
       reducedMotion: "reduce",
@@ -667,6 +684,13 @@ for (const engine of engines) {
       await page.goBack();
       await page.locator(".cine-stage.is-complete").waitFor({ timeout: 3000 });
       assert.equal(await page.locator(".cine-stage.is-playing").count(), 0);
+      const sweetWar = page.getByRole("link", { name: `スイートウォー ${SWEET_WAR_STATUS}` });
+      await sweetWar.waitFor();
+      assert.equal(await sweetWar.getAttribute("href"), "/final-stage");
+      assert.equal(await sweetWar.locator("img").getAttribute("src"), SWEET_WAR_LOGO);
+      await sweetWar.locator("img").evaluate((image) => image.decode());
+      await Promise.all([page.waitForURL("**/final-stage"), sweetWar.click()]);
+      await page.getByRole("heading", { level: 1, name: SWEET_WAR_TITLE, exact: true }).waitFor();
       await openCommandDeck(page, base);
       await page.getByRole("link", { name: "オープニング", exact: true }).click();
       await page.locator(".cine-stage.is-playing").waitFor();
@@ -693,18 +717,27 @@ for (const engine of engines) {
       await page.reload();
       const reloaded = await currentPrint(page);
       assert.notEqual(reloaded, beforeReload, "the works link also refreshes the World print");
-      const last = {};
-      for (const name of ["dream", "final"]) {
-        await page.locator("#command-deck-tab-" + name).click();
-        const first = await currentPrint(page, name);
-        await page.reload();
-        last[name] = await currentPrint(page, name);
-        assert.notEqual(last[name], first, name + " reload draws a new poster");
-      }
-      for (const name of ["dream", "final"]) {
-        await page.locator("#command-deck-tab-" + name).click();
-        assert.notEqual(await currentPrint(page, name), last[name], name + " remembers its own previous print");
-      }
+      await page.locator("#command-deck-tab-dream").click();
+      const firstDream = await currentPrint(page, "dream");
+      await page.reload();
+      const reloadedDream = await currentPrint(page, "dream");
+      assert.notEqual(reloadedDream, firstDream, "Dream reload draws a new poster");
+
+      await page.locator("#command-deck-tab-final").click();
+      await checkSweetWar(page);
+      await page.reload();
+      await checkSweetWar(page);
+      await Promise.all([
+        page.waitForURL("**/final-stage"),
+        page.getByRole("tabpanel").locator(".command-deck-enter").click(),
+      ]);
+      await page.getByRole("heading", { level: 1, name: SWEET_WAR_TITLE, exact: true }).waitFor();
+      await page.goBack();
+      await page.locator('.command-deck[data-scene="final"]').waitFor();
+      await checkSweetWar(page);
+
+      await page.locator("#command-deck-tab-dream").click();
+      assert.notEqual(await currentPrint(page, "dream"), reloadedDream, "Dream remembers its previous poster independently");
       await page.locator("#command-deck-tab-world").click();
       const reopened = await currentPrint(page);
       assert.notEqual(reopened, reloaded, "reopening World selects another print");

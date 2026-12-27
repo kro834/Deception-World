@@ -125,3 +125,17 @@ test("the menu's own copies are drawn from their artwork and never enlarged", as
     }
   }
 });
+
+test("Sweet War's side-menu scene uses the supplied artwork at both published WebP sizes", async () => {
+  const image = atlasSceneImage("/sweet-war-logo-640.webp");
+  assert.equal(image.src, "/sweet-war-logo-640.webp");
+  assert.equal(image.srcSet, "/sweet-war-logo-640.webp 640w, /sweet-war-logo-960.webp 960w");
+  for (const [candidate, width, height] of [
+    [image.src, 640, 427],
+    ["/sweet-war-logo-960.webp", 960, 640],
+  ]) {
+    const actual = await sharp(bytes(candidate)).metadata();
+    assert.equal(actual.format, "webp");
+    assert.deepEqual([actual.width, actual.height], [width, height]);
+  }
+});

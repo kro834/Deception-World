@@ -1,4 +1,5 @@
 import { defaultStringifySearch } from "@tanstack/react-router";
+import { isFinalStageRecord } from "../../lib/sweet-war.ts";
 import type { SearchDocument, SearchResult } from "./search-engine";
 
 // TanStack interprets JSON-looking values when opening a URL. Use its
@@ -34,7 +35,8 @@ export function placeLabel(document: SearchDocument): string {
   if (to.startsWith("/characters/")) return "人物資料";
   if (to === "/world") return "WORLD";
   if (to === "/dream-chapter") return "ドリームチャプター";
-  if (to === "/final-stage") return "FINAL STAGE";
+  if (to === "/final-stage")
+    return isFinalStageRecord(document.hash ?? "") ? "FINAL STAGE" : "SWEET WAR";
   if (to === "/form-archive")
     return document.search?.archive === "realm" ? "アーカイブ / レルム" : "アーカイブ / サーガ";
   if (to === "/extreme-saga") return "EXTREME SAGA";

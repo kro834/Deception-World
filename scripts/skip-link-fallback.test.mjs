@@ -52,6 +52,7 @@ test("the SSR skip link resolves real, focusable content across affected route l
     ["/far-from-saga", "ffs-title", "src/components/far-from-saga/far-from-saga.tsx"],
     ["/illusionculum-saga", "ics-title", "src/components/illusionculum-saga/illusionculum-saga.tsx"],
     ["/meta-unitas-saga", "mus-title", "src/components/meta-unitas-saga/meta-unitas-saga.tsx"],
+    ["/final-stage", "fst-title", "src/components/final-stage/sweet-war.tsx"],
     ["/final-stage", "fst-title", "src/components/final-stage/final-stage.tsx"],
     ["/gallery", "gallery-title", "src/components/gallery/gallery-page.tsx"],
     ["/gallery-tours", "main", "src/components/gallery-tours/tours-page.tsx"],

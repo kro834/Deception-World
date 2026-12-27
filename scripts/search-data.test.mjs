@@ -353,6 +353,7 @@ test("every destination is an existing public route with its actual heading anch
   const worldPage = read("src/components/world/world-home.tsx") + annex;
   const episodePage = read("src/components/world/episode-page.tsx");
   const dreamPage = read("src/components/dream-chapter/dream-chapter.tsx");
+  const sweetWarPage = read("src/components/final-stage/sweet-war.tsx");
   const routeComponents = {
     "/world-map": read("src/components/world-map/world-map.tsx"),
     "/transformation-lab": read("src/components/transformation-lab/transformation-lab.tsx"),
@@ -424,7 +425,7 @@ test("every destination is an existing public route with its actual heading anch
   for (const column of columns) actualWorldAnchors.add(`world-column-${column.no}`);
   assert.ok(read("src/components/world/world-home.tsx").includes("id={`world-column-${item.no}`}"));
   for (const doc of SEARCH_DOCUMENTS) {
-    let source = routeComponents[doc.to];
+    let source = doc.id === "page-sweet-war" ? sweetWarPage : routeComponents[doc.to];
     if (doc.to.startsWith("/world/ep/")) {
       assert.ok(existsSync(resolve(root, "src/routes/world_.ep.$no.tsx")));
       assert.ok(world.WORLD_EPISODE_NOTES.some((entry) => doc.to === `/world/ep/${entry.no}`));

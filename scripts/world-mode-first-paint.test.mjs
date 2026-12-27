@@ -16,6 +16,7 @@ const PAGES = {
   "src/components/extreme-saga/extreme-saga.tsx": ["/extreme-saga"],
   "src/components/far-from-saga/far-from-saga.tsx": ["/far-from-saga"],
   "src/components/final-stage/final-stage.tsx": ["/final-stage"],
+  "src/components/final-stage/sweet-war.tsx": ["/final-stage"],
   "src/components/gallery-tours/tours-page.tsx": ["/gallery-tours"],
   "src/components/gallery/gallery-page.tsx": ["/gallery", "/gallery/"],
   "src/components/illusionculum-saga/illusionculum-saga.tsx": ["/illusionculum-saga"],

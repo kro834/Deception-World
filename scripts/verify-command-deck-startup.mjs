@@ -525,6 +525,7 @@ try {
     for (const href of ["/world", "/dream-chapter", "/final-stage"]) {
       await nav.locator(`a[href="${href}"]`).first().waitFor();
     }
+    assert.match(await nav.locator('a[href="/final-stage"]').first().textContent(), /スイートウォー/u);
     await Promise.all([
       page.waitForURL("**/world", { waitUntil: "domcontentloaded" }),
       nav.locator('a[href="/world"]').first().click(),

@@ -1,3 +1,4 @@
+import { isFinalStageRecord } from "@/lib/sweet-war";
 import { riderNavigationState } from "./world/rider-return-state";
 import { isShownElement } from "./skip-link";
 import {
@@ -417,6 +418,7 @@ type RiderDiveVariant =
   | "illusionculum"
   | "meta-unitas"
   | "teloboros"
+  | "sweet-war"
   | "final-stage";
 type RiderCutInVariant = "leddic" | "argenome" | "over-zeztz" | "cipher";
 // The plain file shutter (owner, 2026-10-26: 「ディセプションの遷移アニメーションなどを
@@ -535,6 +537,7 @@ const RIDER_DIVE_TIMINGS: Record<RiderDiveVariant, { cover: number; reveal: numb
   // Without its call (the call's chunk or pictures late): the plain dive.
   "meta-unitas": { cover: 380, reveal: 480 },
   teloboros: TELOBOROS_ENTRY_TIMINGS,
+  "sweet-war": { cover: 380, reveal: 480 },
   "final-stage": { cover: 380, reveal: 480 },
 };
 
@@ -563,6 +566,7 @@ const RIDER_DIVE_META: Record<RiderDiveVariant, { no: string; name: string; labe
   illusionculum: { no: "IC", name: "ILLUSIONCULUM", label: "イリュージョンクルムサーガ" },
   "meta-unitas": { no: "MU", name: "META UNITAS", label: "メタ・ウニタスサーガ" },
   teloboros: { no: "P18", name: "REXONANCE SAGA S-QUASAR", label: "レクソナンスサーガ　エスクエーサー" },
+  "sweet-war": { no: "10", name: "SWEET WAR", label: "スイートウォー" },
   "final-stage": { no: "FS", name: "FINAL STAGE", label: "ファイナルステージ" },
 };
 
@@ -1991,9 +1995,11 @@ export function LoadGateProvider({ children }: { children: ReactNode }) {
           pathname !== to && (to === "/dream-chapter" || transition === "dream");
         const diveVariant = isDreamTransition
           ? "dream"
-          : changesDocument
-            ? RIDER_DIVE_ROUTES[to as keyof typeof RIDER_DIVE_ROUTES]
-            : undefined;
+          : changesDocument && to === "/final-stage" && !isFinalStageRecord(hash ?? "")
+            ? "sweet-war"
+            : changesDocument
+              ? RIDER_DIVE_ROUTES[to as keyof typeof RIDER_DIVE_ROUTES]
+              : undefined;
         const cutInVariant = changesDocument
           ? RIDER_CUT_IN_ROUTES[to as keyof typeof RIDER_CUT_IN_ROUTES]
           : undefined;
@@ -3163,6 +3169,7 @@ function LoadOverlay({
     variant === "illusionculum" ||
     variant === "meta-unitas" ||
     variant === "teloboros" ||
+    variant === "sweet-war" ||
     variant === "final-stage";
   if (isRiderDive) {
     return (
@@ -3378,7 +3385,9 @@ function RiderRouteDive({
       aria-live="polite"
       aria-busy={!revealing}
       aria-label={
-        revealing ? `${meta.label}の個別資料へ到着しました` : `${meta.label}の個別資料へダイブ中`
+        variant === "sweet-war"
+          ? revealing ? "スイートウォーの特設サイトを開きました" : "スイートウォーの特設サイトを開いています"
+          : revealing ? `${meta.label}の個別資料へ到着しました` : `${meta.label}の個別資料へダイブ中`
       }
     >
       {rexonance && RexonanceCallSequence ? (
@@ -3525,6 +3534,8 @@ function RiderRouteDive({
         <small>
           {variant === "rexonance"
             ? "REXONANCE // PERFORMANCE SITE"
+            : variant === "sweet-war"
+              ? "SWEET WAR"
             : variant === "extreme"
               ? "EXTREME // SUPREME SITE"
               : variant === "far-from"
@@ -3546,6 +3557,8 @@ function RiderRouteDive({
             ? revealing
               ? "共鳴位相へ到着"
               : "P14共鳴位相へダイブ中"
+            : variant === "sweet-war"
+              ? revealing ? "特設サイトを開きました" : "特設サイトを開いています"
             : variant === "extreme"
               ? revealing
                 ? "至高位相へ到着"

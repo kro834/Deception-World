@@ -205,6 +205,8 @@ export const SEARCH_ART_GROUNDS: Readonly<Record<string, string>> = {
     "UklGRkwAAABXRUJQVlA4IEAAAABQAgCdASoMABAAAoBCJbACdAEPAj9WZFDXeAAA/vxxZxmSI51iNVkFPPFBoyxwAvAg1lF2jm3u/Ydpe1LG6UAA",
   "/saga-cinema-assets/chapter-4.jpg":
     "UklGRmwAAABXRUJQVlA4IGAAAADQAwCdASoMABIAPrVInkmnJCKhMAgA4BaJQBOmUABWGqJgcvL1o8AA/u9n3Dg/JXPanb6+C7EQSMzLyKTMdNCCLfwciSCjbkhvo/rBWm2p2mdJ+byvzfSwhtCG5FuAAAA=",
+  "/sweet-war-logo-640.webp":
+    "UklGRjoAAABXRUJQVlA4IC4AAADwAQCdASoMAAgAAoBCJQBOgCHgNqsYOgAA/vljedfR4Ze9swxaaqwWWVkOu1gA",
   "/teloboros-saga/max-portrait-640.webp":
     "UklGRmIAAABXRUJQVlA4IFYAAAAQAgCdASoMABAAAoBCJaACdAEf3UclcS6gAP71+aR23y03j2i3NDBFEs3yeNwsqx2MXMnfi/xJVEyZiukey0GtoTocmX5cAT1OaRHynil0Xig4MQAAAA==",
   "/teloboros-saga/menu.webp?v=20261205":

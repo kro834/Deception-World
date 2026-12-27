@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
@@ -20,12 +21,15 @@ const deployment = read("scripts/verify-public-deployment.mjs");
 const component = readOptional("src/components/final-stage/final-stage.tsx");
 const styles = readOptional("src/styles-final-stage.css");
 
-test("Final Stage special site has a route, menu entry, warmup asset, and dedicated transition", () => {
+test("Sweet War takes the main story entrance, with separate transitions for the archived records", () => {
   assert.match(route, /createFileRoute\("\/final-stage"\)/);
   assert.match(route, /styles-final-stage\.css\?url/);
-  assert.match(route, /\{ property: "og:image", content: "\/final-stage-logo\.jpeg" \}/);
-  assert.match(menu, /<span>ファイナルステージ<\/span>/);
-  assert.match(menu, /FINAL_STAGE_ENTER_ASSETS/);
+  assert.match(route, /\{ property: "og:image", content: "\/sweet-war-logo\.jpg" \}/);
+  assert.match(menu, /<span>スイートウォー<\/span>/);
+  assert.match(menu, /SWEET_WAR_ENTER_ASSETS/);
+  assert.match(loader, /export const SWEET_WAR_ENTER_ASSETS/);
+  assert.match(loadGate, /SWEET WAR/);
+  assert.match(transitions, /\.is-sweet-war-dive/);
   assert.match(
     menu,
     /context\?:\s*"world" \| "archive" \| "movie" \| "cinema" \| "gallery" \| SpecialSiteId;/,
@@ -38,23 +42,23 @@ test("Final Stage special site has a route, menu entry, warmup asset, and dedica
   assert.match(deployment, /"\/final-stage"/);
 });
 
-test("Final Stage is listed under STORIES after Dream Chapter, not under SPECIAL", () => {
+test("Sweet War is listed under STORIES after Dream Chapter, not under SPECIAL", () => {
   const specialNavigation = menu.slice(
     menu.indexOf("<p>SPECIAL</p>"),
     menu.indexOf("<p>STORIES</p>"),
   );
-  assert.equal(specialNavigation.indexOf("<span>ファイナルステージ</span>"), -1);
+  assert.equal(specialNavigation.indexOf("<span>スイートウォー</span>"), -1);
   const stories = menu.slice(menu.indexOf("<p>STORIES</p>"), menu.indexOf("<p>RIDERS</p>"));
   // Owner (2026-10-21): the films' names are marked up in their phrases (映画第一作 / 「…」).
   const dreamPosition = stories.lastIndexOf(
     '<span className="side-panel-phrase">映画第一作</span>',
   );
-  const finalStagePosition = stories.indexOf("<span>ファイナルステージ</span>");
+  const finalStagePosition = stories.indexOf("<span>スイートウォー</span>");
   assert.ok(dreamPosition >= 0);
   assert.ok(finalStagePosition > dreamPosition);
   // Owner (2026-11-20): 残っていた英字ラベルを削除（10-23「セカンダリラベルを置かない」）。
-  // The row is its Japanese name alone (its English subtitle FINAL STAGE is gone).
-  assert.doesNotMatch(stories, /<i>FINAL STAGE<\/i>/);
+  // The new work keeps a single Japanese label.
+  assert.doesNotMatch(stories, /<i>(?:FINAL STAGE|SWEET WAR)<\/i>|<span>ファイナルステージ<\/span>/);
   // rx6: the chapter list moved to src/lib/special-site-sections.ts, which the
   // side menu and the site search share.
   const sections = readFileSync(
@@ -213,4 +217,45 @@ test("Final Stage responsive artwork uses the canonical file at native width", (
     const superseded = source.slice(1).replace(".webp", `-delivery-${width}.webp`);
     assert.equal(existsSync(publicAsset(superseded)), false);
   }
+});
+
+test("Sweet War owns the entrance; existing Final Stage fragments still open their records", async () => {
+  const { isFinalStageRecord, SWEET_WAR_SRCSET, SWEET_WAR_TITLE, SWEET_WAR_STATUS } =
+    await import("../src/lib/sweet-war.ts");
+  const { discussionPageTarget, isRegisteredDiscussionTarget } =
+    await import("../src/lib/discussion/registry.ts");
+  for (const hash of ["", "#top", "#fst-title", "#discussion-sweet-war", "#unrecognized"]) {
+    assert.equal(isFinalStageRecord(hash), false);
+    assert.equal(discussionPageTarget("/final-stage" + hash), "page:sweet-war");
+  }
+  for (const id of ["archive", "story", "characters", "riders", "far-from-saga", "realm-royal", "discussion-final-stage", "discussion-picture-asset-rider-realm-royal~1"]) {
+    assert.ok(isFinalStageRecord(id) && isFinalStageRecord("#" + id));
+    assert.equal(discussionPageTarget("/final-stage#" + id), "page:final-stage");
+  }
+  assert.ok(await isRegisteredDiscussionTarget("page:final-stage"));
+  assert.ok(await isRegisteredDiscussionTarget("page:sweet-war"));
+  assert.equal(SWEET_WAR_TITLE, "10th 仮面ライダーサーガ スイートウォー");
+  assert.equal(SWEET_WAR_STATUS, "公開準備中");
+  assert.match(route, /isFinalStageRecord\(state\.location\.hash\)/);
+  assert.match(route, /imageSrcSet: SWEET_WAR_SRCSET/);
+  assert.match(route, /imageSizes: SWEET_WAR_SIZES/);
+  const teaser = read("src/components/final-stage/sweet-war.tsx");
+  assert.match(teaser, /srcSet=\{SWEET_WAR_SRCSET\}/);
+  assert.match(teaser, /sizes=\{SWEET_WAR_SIZES\}/);
+  assert.match(teaser, /alt=\{SWEET_WAR_TITLE\}/);
+  assert.match(teaser, /className="sw-status">\{SWEET_WAR_STATUS\}/);
+  assert.doesNotMatch(teaser, /final-stage-logo|#characters|#story|#riders/);
+  const sharp = (await import("sharp")).default;
+  const candidates = SWEET_WAR_SRCSET.split(", ");
+  assert.equal(candidates.length, 3);
+  for (const item of candidates) {
+    const [name, descriptor] = item.split(" ");
+    const image = await sharp(fileURLToPath(publicAsset(name.slice(1)))).metadata();
+    assert.equal(image.format, "webp");
+    assert.equal(descriptor, image.width + "w");
+    assert.equal(image.height, Math.round(image.width * 2 / 3));
+    assert.equal(image.exif, undefined);
+  }
+  const card = await sharp(fileURLToPath(publicAsset("sweet-war-logo.jpg"))).metadata();
+  assert.deepEqual([card.format, card.width, card.height], ["jpeg", 1200, 800]);
 });

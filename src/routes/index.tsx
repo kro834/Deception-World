@@ -82,7 +82,7 @@ export const Route = createFileRoute("/")({
             {
               name: "description",
               content:
-                "ディセプションワールド、ドリームチャプター、ファイナルステージ。物語、ライダー、作品を巡る。",
+                "ディセプションワールド、ドリームチャプター、スイートウォー。物語、ライダー、作品を巡る。",
             },
           ],
           links: [
@@ -99,7 +99,7 @@ function HomeWorksFallback() {
     <nav className="home-works-fallback" aria-label="作品を選ぶ">
       <a href="/world">ディセプションワールド</a>
       <a href="/dream-chapter">ドリームチャプター</a>
-      <a href="/final-stage">ファイナルステージ</a>
+      <a href="/final-stage">スイートウォー</a>
     </nav>
   );
 }

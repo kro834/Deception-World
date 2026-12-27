@@ -1,3 +1,4 @@
+import { isFinalStageRecord } from "../sweet-war.ts";
 import { importWithRetry } from "../chunk-retry.js";
 import { GALLERY_WORK_IDS, validGalleryPostId } from "../gallery-route-search.ts";
 import { discussionEpisodeImage, type DiscussionTarget } from "./contract.ts";
@@ -26,7 +27,7 @@ const pages = {
   "/meta-unitas-saga": "page:meta-unitas-saga",
   "/rexonance-saga": "page:rexonance-saga",
   "/rexonance-saga-s-quasar": "page:rexonance-saga-s-quasar",
-  "/final-stage": "page:final-stage",
+  "/final-stage": "page:sweet-war",
   "/characters/dante": "page:characters-dante",
   "/characters/luna": "page:characters-luna",
   "/characters/terra": "page:characters-terra",
@@ -58,7 +59,7 @@ const pageAliases: Readonly<Record<string, keyof typeof pages>> = {
   "/teloboros-saga": "/rexonance-saga-s-quasar",
 };
 
-const pageTargets = new Set<string>([...Object.values(pages), ...episodePages.values()]);
+const pageTargets = new Set<string>([...Object.values(pages), ...episodePages.values(), "page:final-stage"]);
 const galleryWorkIds = new Set(GALLERY_WORK_IDS);
 // The later gallery entries are larger encodings of the earlier works. Both
 // catalog URLs remain valid and lead to the existing discussion identity.
@@ -71,6 +72,9 @@ export function discussionPageTarget(pathname: string): DiscussionTarget | null 
   if (path === null) return null;
   const normalized = path.replace(/\/$/, "") || "/";
   const canonical = Object.hasOwn(pageAliases, normalized) ? pageAliases[normalized] : normalized;
+  // The same address serves a new film and the old record bookmarks.
+  if (canonical === "/final-stage" && isFinalStageRecord(pathname.split("#")[1] ?? ""))
+    return "page:final-stage";
   return episodePages.get(canonical) ?? (Object.hasOwn(pages, canonical) ? pages[canonical as keyof typeof pages] : null);
 }
 

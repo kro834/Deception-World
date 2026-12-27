@@ -135,15 +135,15 @@ test("wayfinding: the special sites show their way home", () => {
     special,
     /\.rxs-page \.rxs-brand \{\s*position: relative;\s*padding-left: 42px;\s*\}/,
   );
-  // The menu's STORIES: Dream Chapter, the World, Final Stage.
+  // The menu's STORIES: Dream Chapter, the World, Sweet War.
   const stories = chrome.slice(chrome.indexOf("<p>STORIES</p>"), chrome.indexOf("<p>RIDERS</p>"));
   // Owner (2026-10-21): the names are marked up in their phrases (WebKit has no auto-phrase,
   // and split 「ドリー / ムチャプター」); the text the phrases join to is unchanged.
   const phrase = (text) => `<span className="side-panel-phrase">${text}</span>`;
   const dream = stories.lastIndexOf(phrase("映画第一作"));
   const home = stories.lastIndexOf(phrase("ディセプション"));
-  const finale = stories.indexOf("<span>ファイナルステージ</span>");
-  assert.ok(dream >= 0 && home > dream && finale > home, "Dream → MAIN SITE → Final Stage");
+  const sweetWar = stories.indexOf("<span>スイートウォー</span>");
+  assert.ok(dream >= 0 && home > dream && sweetWar > home, "Dream → MAIN SITE → Sweet War");
   // Owner (2026-11-20): 残っていた英字ラベルを削除（10-23「セカンダリラベルを置かない」）。
   // The rows' English subtitles (MOVIE 01, MAIN SITE) are gone, so a name
   // ends where its link does.

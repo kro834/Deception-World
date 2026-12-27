@@ -713,7 +713,7 @@ export function FinalStage() {
 
       <SideMenuLayer context="final-stage" open={menuOpen} onOpenChange={setMenuOpen} />
 
-      <section className="rxs-hero fst-hero" aria-labelledby="fst-title">
+      <section id="archive" className="rxs-hero fst-hero" aria-labelledby="fst-title">
         <div className="rxs-hero-ambient" aria-hidden="true">
           <i />
           <i />

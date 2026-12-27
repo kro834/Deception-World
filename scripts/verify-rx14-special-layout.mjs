@@ -192,7 +192,7 @@ try {
       assert.deepEqual([world.image.naturalWidth, world.image.naturalHeight], [1024, 1536]);
       await page.screenshot({ path: join(output, `world-finale-${label}.png`) });
 
-      await open(page, "/final-stage");
+      await open(page, "/final-stage#archive");
       await page.locator(".fst-footer").scrollIntoViewIfNeeded();
       await page.waitForTimeout(700);
       const footer = await page.locator(".fst-footer h2").evaluate((heading) => {

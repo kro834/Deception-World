@@ -135,7 +135,7 @@ html .command-deck-works .command-deck-scene-buttons > a {
   max-width: calc(100% - var(--edition-inset));
 }
 
-/* Final Stage has no pill: its logo keeps a column of its own. */
+/* Sweet War has no pill: its logo keeps a column of its own. */
 .command-deck-works .command-deck-scene-buttons > a[data-work="final"] {
   grid-template-columns: auto 0 minmax(44px, 1fr) auto auto;
 }
@@ -149,7 +149,7 @@ html .command-deck-works .command-deck-scene-buttons > a {
   aspect-ratio: 5 / 4;
 }
 
-/* The Final Stage art is its logo: give it a cell beside the name instead of
+/* The Sweet War art is its logo: give it a cell beside the name instead of
    running it behind the text. Screen drops its black ground. */
 .command-deck-works [data-work="final"] .command-deck-work-cover {
   position: static;
@@ -182,8 +182,7 @@ html .command-deck:not(#d) .command-deck-works [data-work="final"] .command-deck
   line-height: 1.1;
 }
 
-/* Keep “Final Stage” off the delayed Japanese face: a fallback wrap
-   above the chapter links would move all three targets on font swap. */
+/* Keep the English work name stable during the Japanese font swap. */
 .command-deck-works [data-work="final"] .command-deck-work-caption strong {
   font-family: "Oxanium", Arial, "Liberation Sans", sans-serif;
 }
@@ -2205,5 +2204,16 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
   }
   .command-deck-works .command-deck-scene-buttons strong {
     font-size: clamp(23px, 1.55vw, 28px);
+  }
+}
+
+@media (min-width: 1000px) and (orientation: landscape) and ((min-height: 660px) or ((pointer: fine) and (min-height: 560px))) {
+  .command-deck[data-scene="final"] .command-deck-works .artwork-stage__visual {
+    align-content: center;
+  }
+
+  .command-deck:not(#d)[data-scene="final"] .command-deck-works .command-deck-select {
+    align-self: center;
+    grid-template: auto auto / minmax(0, 1fr);
   }
 }

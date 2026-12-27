@@ -51,8 +51,8 @@ const RECORD_NUMBER = new Map(SEARCH_DOCUMENTS.map((document, index) => [documen
 
 /** A record without its own picture wears a crop of its page's key art, each
  * record at its own place in the picture, so neighbours never repeat. */
-function recordSigil(path: string, number: number) {
-  const { src } = pathArt(path);
+function recordSigil({ to, hash }: SearchResult["document"], number: number) {
+  const { src } = pathArt(to, hash);
   return src ? { src, pos: `${(number * 37) % 100}% ${18 + ((number * 23) % 64)}%` } : undefined;
 }
 
@@ -639,7 +639,7 @@ export function SearchPage({
                               art={documentArt(document, RECORD_NUMBER.get(document.id) ?? 0)}
                               title={document.title}
                               slot="row"
-                              sigil={recordSigil(document.to, RECORD_NUMBER.get(document.id) ?? 0)}
+                              sigil={recordSigil(document, RECORD_NUMBER.get(document.id) ?? 0)}
                               of={document.to}
                               shape="peek"
                               grounds={SEARCH_ART_GROUNDS}
@@ -759,7 +759,7 @@ const ResultCard = memo(function ResultCard({
         art={documentArt(document, recordNo)}
         title={document.title}
         slot="continue"
-        sigil={recordSigil(document.to, recordNo)}
+        sigil={recordSigil(document, recordNo)}
         of={document.to}
         shape={lead ? "lead" : "row"}
         eager={eager}

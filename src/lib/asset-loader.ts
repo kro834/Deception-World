@@ -1,4 +1,5 @@
 import { DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO, WORLD_ENTER_ASSETS } from "./entry-artwork.ts";
+import { SWEET_WAR_LOGO, SWEET_WAR_SIZES, SWEET_WAR_SRCSET } from "./sweet-war.ts";
 import { preloadIllusionculumAssembly } from "./illusionculum-preload.ts";
 import { rexonanceImage } from "./rexonance-images.ts";
 import { REXONANCE_SITE_ARTWORK } from "./rexonance-site-artwork.ts";
@@ -41,6 +42,7 @@ const KNOWN_BYTES: Record<string, number> = {
   [REXONANCE_SITE_ARTWORK.standard]: 502462,
   "/saga-extreme-middle-20261006.webp": 332708,
   "/final-stage-logo.webp": 106600,
+  [SWEET_WAR_LOGO]: 80038,
   [FAR_FROM_SAGA_KEY_VISUAL.src]: 475884,
   [ILLUSIONCULUM_HERO.src]: 434218,
   [ILLUSIONCULUM_ENTRY_CUTOUT.src]: 315494,
@@ -61,6 +63,7 @@ export const REXONANCE_SAGA_ENTER_ASSETS = [REXONANCE_SITE_ARTWORK.standard] as 
 
 export const EXTREME_SAGA_ENTER_ASSETS = ["/saga-extreme-middle-20261006.webp"] as const;
 
+export const SWEET_WAR_ENTER_ASSETS = [SWEET_WAR_LOGO] as const;
 export const FINAL_STAGE_ENTER_ASSETS = ["/final-stage-logo.webp"] as const;
 
 export const FAR_FROM_SAGA_ENTER_ASSETS = [FAR_FROM_SAGA_KEY_VISUAL.src] as const;
@@ -104,6 +107,7 @@ export const MANAGER_ASSETS = {
 
 // Every width set the site publishes, keyed by its canonical file.
 function responsiveImage(url: string) {
+  if (url === SWEET_WAR_LOGO) return { srcSet: SWEET_WAR_SRCSET, sizes: SWEET_WAR_SIZES };
   if (url === DREAM_CHAPTER_HERO_ART) return DREAM_COVER_IMAGE;
   if (url === DREAM_CHAPTER_LOGO) return DREAM_COVER_LOGO;
   // The handoff and its WebGL texture cover the viewport, unlike the

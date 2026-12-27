@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { SWEET_WAR_LOGO, SWEET_WAR_STATUS } from "../src/lib/sweet-war.ts";
 import { hasConstrainedResources } from "../src/lib/rendering-profile.js";
 import {
   OPENING_BURN,
@@ -238,6 +239,12 @@ test("only existing words appear in the opening and its handoff", async () => {
   // and the opening lost its file code, coordinates, sequence codes, signal
   // cue and "Opening" hint. The title's own words and the controls stay.
   assert.deepEqual(words(handoff), []);
+  const sweetWar = title.split('className="cine-work-shortcut cine-work-shortcut-final"')[1]?.split("</GuardedLink>")[0];
+  assert.match(sweetWar, /src=\{SWEET_WAR_LOGO\}/);
+  assert.match(sweetWar, /className="cine-work-shortcut-status">\{SWEET_WAR_STATUS\}/);
+  assert.deepEqual(words(sweetWar), ["スイートウォー"]);
+  assert.equal(SWEET_WAR_LOGO, "/sweet-war-logo-640.webp");
+  assert.equal(SWEET_WAR_STATUS, "公開準備中");
   assert.deepEqual(
     words(title).filter((word) => !/[\u3040-\u30ff\u4e00-\u9fff]/.test(word)),
     [
@@ -260,7 +267,7 @@ test("only existing words appear in the opening and its handoff", async () => {
         "DECEPTION WORLD",
         "作品を選ぶ",
         "ドリームチャプター",
-        "ファイナルステージ",
+        "スイートウォー",
         "スキップ",
         "ESC",
         "ENTER THE WORLD",

@@ -177,7 +177,7 @@ const check = async (run) => {
 try {
   await check(() =>
     checkFace({
-      path: "/final-stage",
+      path: "/final-stage#archive",
       width: 390,
       below: ".fst-hero .rxs-hero-lede",
       face: '700 30px "Zen Kaku Gothic New"',

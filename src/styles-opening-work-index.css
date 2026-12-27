@@ -188,7 +188,7 @@
 }
 
 .cine-work-shortcut-final {
-  --work-accent: #a3e5f4;
+  --work-accent: #f78ab1;
 }
 
 .cine-work-shortcut-art {
@@ -220,9 +220,11 @@
   background: #000;
 }
 
+.cine-work-shortcut-final .cine-work-shortcut-art::after {
+  content: none;
+}
+
 .cine-work-shortcut-final img {
-  /* The logo has black matte outside the lettering; show the whole mark. */
-  height: 130%;
   object-fit: contain;
   object-position: center;
 }
@@ -245,6 +247,26 @@
   font: 700 clamp(0.875rem, 0.82rem + 0.35vw, 1.0625rem)/1.35 var(--font-sans);
   color: inherit;
   white-space: nowrap;
+}
+
+.cine-work-shortcut-final .cine-work-shortcut-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 4px;
+}
+
+.cine-work-shortcut-final .cine-work-shortcut-title {
+  white-space: normal;
+}
+
+.cine-work-shortcut-status {
+  grid-column: 1;
+  color: inherit;
+  font: 500 0.75rem/1.35 var(--font-sans);
+}
+
+.cine-work-shortcut-final .cine-work-shortcut-caption::after {
+  grid-area: 1 / 2 / 3 / 3;
 }
 
 .cine-work-shortcut .screening-ended-badge {

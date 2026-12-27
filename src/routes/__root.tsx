@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { preload } from "react-dom";
+import { isFinalStageRecord } from "@/lib/sweet-war";
 import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { scheduleGalleryStickerWarmup } from "@/lib/gallery-sticker-warmup";
 import { DeferredCoreFonts, DeferredDisplayFonts } from "@/components/site-display-fonts";
@@ -872,6 +873,11 @@ function RootDocument() {
   });
   const chrome = getViewportChrome(pathname);
   const family = getRouteFamily(pathname);
+  const discussionPath = useRouterState({
+    select: (state) => pathname === "/final-stage" && isFinalStageRecord(state.location.hash)
+      ? "/final-stage#archive"
+      : pathname,
+  });
   // A missing record shows the 404, which never enters World mode.
   const found = useRouterState({
     select: ({ matches }) => !matches.some((match) => match.status === "notFound" || match._notFound),
@@ -934,7 +940,7 @@ function RootDocument() {
               <Outlet />
               <DeferredCoreFonts />
               {deferredDisplayFonts && <DeferredDisplayFonts />}
-              <DiscussionAfterContent key={pathname} pathname={pathname} />
+              <DiscussionAfterContent key={discussionPath} pathname={discussionPath} />
               <InquiryNavigation />
               <DynamicGui />
               <FxMotion />

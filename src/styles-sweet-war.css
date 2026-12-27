@@ -1,0 +1,174 @@
+/* The 10th anniversary mark is a finished 3:2 print on true black. Keep its
+   lettering, highlights and drips wholly inside the stage at every ratio. */
+html[data-family="special"] body #top.sw-page {
+  --sw-edge: clamp(18px, 3.5vw, 76px);
+  --sw-ink: #ffebc4;
+  --sw-bar: 76px;
+  min-height: 100svh;
+  background: #000;
+  color: var(--sw-ink);
+  isolation: isolate;
+  color-scheme: dark;
+
+  & .sw-header {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: env(safe-area-inset-top, 0px) max(var(--sw-edge), env(safe-area-inset-right))
+      0 max(var(--sw-edge), env(safe-area-inset-left));
+    min-height: calc(var(--sw-bar) + env(safe-area-inset-top, 0px));
+    background: #030204;
+    border-bottom: 1px solid #342423;
+  }
+
+  & .sw-home {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    gap: clamp(10px, 1.3vw, 22px);
+    color: #fff2df;
+    font: 600 clamp(11px, 1.1vw, 15px)/1.5 "Helvetica Neue", Arial, sans-serif;
+    letter-spacing: .2em;
+    text-decoration: none;
+    text-wrap: balance;
+  }
+
+  & .sw-home svg { flex: none; color: #ffc674; }
+  & .sw-home:hover { color: #ffc674; }
+  & :is(.sw-home, .sw-menu):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  & .sw-menu { position: relative; inset: auto; flex: none; }
+
+  & .sw-stage {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-height: calc(100svh - var(--sw-bar) - env(safe-area-inset-top, 0px));
+    padding: clamp(18px, 2.2svh, 44px) max(2vw, env(safe-area-inset-right))
+      max(5svh, env(safe-area-inset-bottom)) max(2vw, env(safe-area-inset-left));
+    background:
+      radial-gradient(ellipse 43% 43% at 0% 90%, #5b081c99, transparent 88%),
+      radial-gradient(ellipse 45% 45% at 100% 5%, #23105599, transparent 90%),
+      #000;
+  }
+
+  & .sw-trails {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+  }
+  & .sw-ruby { color: #ff6683; }
+  & .sw-sapphire { color: #85acff; }
+  & .sw-tracer { stroke-dasharray: 4 40 80 1600; }
+
+  & .sw-print {
+    mix-blend-mode: screen;
+    display: grid;
+    justify-items: center;
+    gap: clamp(12px, 2.4svh, 34px);
+    width: min(100%, 105svh, 1240px);
+    min-width: 0;
+  }
+  & #fst-title {
+    position: relative;
+    width: 100%;
+    margin: 0;
+    isolation: isolate;
+    scroll-margin-block-start: calc(var(--sw-bar) + env(safe-area-inset-top, 0px));
+  }
+
+  & #fst-title img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+  }
+  & .sw-fallback {
+    display: block;
+    font: 700 clamp(24px, 5vw, 68px)/1.6 serif;
+    text-align: center;
+    text-wrap: balance;
+  }
+  & .sw-status {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(12px, 2.2vw, 34px);
+    margin: 0;
+    width: min(92%, 620px);
+    font: 600 clamp(18px, min(3.8vw, 3svh), 32px)/1.6 "Hiragino Mincho ProN", "Yu Mincho", serif;
+    letter-spacing: .42em;
+    text-indent: .42em;
+    text-align: center;
+    white-space: nowrap;
+    color: #fff3d6;
+    text-shadow: 0 0 16px #f6794f66;
+  }
+  & .sw-status::before,
+  & .sw-status::after {
+    content: "";
+    flex: 1;
+    height: 12px;
+    background:
+      linear-gradient(90deg, transparent, #e89d54 72%, #fff7d0) left center / calc(100% - 5px) 1px no-repeat,
+      linear-gradient(90deg, #a85521, #fff7cf, #ffad6c) right center / 12px 12px no-repeat;
+    clip-path: polygon(0 43%, calc(100% - 11px) 43%, calc(100% - 6px) 0, 100% 50%,
+      calc(100% - 6px) 100%, calc(100% - 11px) 57%, 0 57%);
+  }
+  & .sw-status::after { transform: scaleX(-1); }
+
+  @media (max-width: 760px), (max-height: 560px) {
+    --sw-bar: 64px;
+    & .sw-home { letter-spacing: .14em; }
+    & .sw-menu { width: 48px; height: 48px; }
+    & .sw-print { gap: clamp(14px, 3.5svh, 36px); }
+  }
+  @media (orientation: portrait) {
+    & .sw-trails { width: 135%; left: -17.5%; }
+    & .sw-stage {
+      background:
+        radial-gradient(ellipse 90% 30% at 0 93%, #630925a6, transparent),
+        radial-gradient(ellipse 85% 32% at 100% 2%, #231055bf, transparent), #000;
+    }
+  }
+  @media (max-height: 580px) and (orientation: landscape) {
+    & .sw-stage { padding-block: 8px max(12px, env(safe-area-inset-bottom)); }
+    & .sw-print { width: min(100%, 105svh - 24px); gap: 4px; }
+    & .sw-status { font-size: 16px; }
+  }
+  @media (forced-colors: active) {
+    & .sw-trails, & .sw-status::before, & .sw-status::after { display: none; }
+    & .sw-status { color: CanvasText; text-shadow: none; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-family="special"]:not([data-world-effects="economy"]) body #top.sw-page {
+    & .sw-print { animation: sw-open .85s cubic-bezier(.18,.72,.16,1) backwards; }
+    & .sw-status { animation: sw-rise .72s .35s ease-out backwards; }
+    & .sw-tracer { animation: sw-pass 6.8s ease-in-out infinite; }
+    & .sw-sapphire { animation: sw-light 5s ease-in-out infinite alternate; }
+  }
+}
+@keyframes sw-open {
+  from { opacity: .25; transform: translateY(12px) scale(.965); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sw-rise {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sw-pass {
+  0%, 12% { stroke-dashoffset: 200; opacity: 0; }
+  25% { opacity: .86; }
+  56%, 100% { stroke-dashoffset: -1000; opacity: 0; }
+}
+@keyframes sw-light { from { opacity: .65; } to { opacity: 1; } }

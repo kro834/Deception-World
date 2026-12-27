@@ -47,11 +47,11 @@ body:has(.command-deck) {
 }
 
 .command-deck[data-scene="final"] {
-  --deck-nebula-1: rgb(242 204 128 / 36%);
-  --deck-nebula-2: rgb(66 156 248 / 28%);
-  --deck-nebula-3: rgb(255 234 182 / 24%);
-  --deck-arc-1: rgb(235 205 151 / 32%);
-  --deck-arc-2: rgb(92 184 255 / 24%);
+  --deck-nebula-1: rgb(213 67 119 / 36%);
+  --deck-nebula-2: rgb(242 176 103 / 28%);
+  --deck-nebula-3: rgb(255 182 210 / 24%);
+  --deck-arc-1: rgb(245 149 183 / 32%);
+  --deck-arc-2: rgb(242 176 103 / 24%);
 }
 
 .command-deck *,
@@ -1079,7 +1079,7 @@ html:not([data-world-effects="economy"]) .command-deck-chapter-links a {
   --deck-backdrop: url("/command-deck-backdrop-20261203/dream.webp");
 }
 .command-deck[data-scene="final"] {
-  --deck-backdrop: url("/command-deck-backdrop-20261203/final.webp");
+  --deck-backdrop: radial-gradient(ellipse at 72% 32%, rgb(144 42 75 / 34%), transparent 64%);
 }
 /* An upright phone shows only the middle of a plate. Its own file holds those
    very pixels without the sides (scripts/build-still-phone-pictures.mjs): as
@@ -1090,9 +1090,6 @@ html:not([data-world-effects="economy"]) .command-deck-chapter-links a {
   }
   .command-deck[data-scene="dream"] {
     --deck-backdrop: url("/command-deck-backdrop-20261203/dream-phone.webp");
-  }
-  .command-deck[data-scene="final"] {
-    --deck-backdrop: url("/command-deck-backdrop-20261203/final-phone.webp");
   }
 }
 .command-deck-backdrop::after {
@@ -1235,8 +1232,8 @@ html:not([data-world-effects="economy"]) .command-deck-chapter-links a {
         --print-ink: color(display-p3 .915 .815 1);
       }
       &[data-scene="final"] {
-        --print-light: color(display-p3 1 .69 .21);
-        --print-ink: color(display-p3 1 .873 .59);
+        --print-light: color(display-p3 .98 .53 .69);
+        --print-ink: color(display-p3 1 .84 .90);
       }
       & .command-deck-works {
         --deck-accent: var(--print-light);

@@ -19,10 +19,10 @@ import {
   DREAM_CHAPTER_ENTER_ASSETS,
   EXTREME_SAGA_ENTER_ASSETS,
   FAR_FROM_SAGA_ENTER_ASSETS,
-  FINAL_STAGE_ENTER_ASSETS,
   ILLUSIONCULUM_SAGA_ENTER_ASSETS,
   META_UNITAS_SAGA_ENTER_ASSETS,
   REXONANCE_SAGA_ENTER_ASSETS,
+  SWEET_WAR_ENTER_ASSETS,
   TELOBOROS_SAGA_ENTER_ASSETS,
   WORLD_ENTER_ASSETS,
   isConstrainedConnection,
@@ -45,8 +45,10 @@ import { LibraryCurrentButton } from "@/components/library/library-controls";
 import {
   SPECIAL_SITE_PATHS,
   SPECIAL_SITE_SECTIONS,
+  SWEET_WAR_SECTIONS,
   type SpecialSiteId,
 } from "@/lib/special-site-sections";
+import { SWEET_WAR_LOGO } from "@/lib/sweet-war";
 import {
   openQuickSearch as dispatchQuickSearch,
   prefetchQuickSearch,
@@ -229,6 +231,7 @@ const COMMAND_ATLAS_SCENES: Record<string, { title: string; image: string }> = {
   },
   teloboros: { title: "REXONANCE SAGA S-QUASAR", image: "/teloboros-saga/menu.webp?v=20261205" },
   "final-stage": { title: "FINAL STAGE", image: "/final-stage-logo-delivery-640.webp" },
+  "sweet-war": { title: "SWEET WAR", image: SWEET_WAR_LOGO },
 };
 
 // The mobile cover and the circular badge use the same published artwork.
@@ -782,11 +785,13 @@ function MenuQuickSearch({
 
 export function SideMenuLayer({
   context = "world",
+  sweetWar = false,
   dossierSearch,
   open,
   onOpenChange,
 }: {
   context?: "world" | "archive" | "movie" | "cinema" | "gallery" | SpecialSiteId;
+  sweetWar?: boolean;
   dossierSearch?: typeof CAST_ROSTER_SEARCH;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -858,7 +863,7 @@ export function SideMenuLayer({
     ? { title: atlasFile.name, image: launcherTile(pathname) ?? COMMAND_ATLAS_SCENES.world.image }
     : pathname === "/characters/dante"
       ? { title: "ダンテ／ヴァルグ", image: "/character-dante-thumb.webp" }
-      : (menuPage ?? COMMAND_ATLAS_SCENES[context]);
+      : (menuPage ?? COMMAND_ATLAS_SCENES[sweetWar ? "sweet-war" : context]);
   // `orbitTurn` is unbounded, so the dial always takes the short way round.
   // An active drag writes only the live CSS angle until the detent commits.
   const [orbitTurn, setOrbitTurn] = useState(1);
@@ -2331,47 +2336,19 @@ export function SideMenuLayer({
               </>
             ) : isSpecialSite ? (
               <>
-                {SPECIAL_SITE_SECTIONS[
-                  context === "rexonance"
-                    ? "rexonance"
-                    : context === "extreme"
-                      ? "extreme"
-                      : context === "far-from"
-                        ? "far-from"
-                        : context === "illusionculum"
-                          ? "illusionculum"
-                          : context === "meta-unitas"
-                            ? "meta-unitas"
-                            : context === "teloboros"
-                              ? "teloboros"
-                              : "final-stage"
-                ].map(([hash, label]) => (
-                  <GuardedLink
-                    key={hash}
-                    to={
-                      SPECIAL_SITE_PATHS[
-                        context === "rexonance"
-                          ? "rexonance"
-                          : context === "extreme"
-                            ? "extreme"
-                            : context === "far-from"
-                              ? "far-from"
-                              : context === "illusionculum"
-                                ? "illusionculum"
-                                : context === "meta-unitas"
-                                  ? "meta-unitas"
-                                  : context === "teloboros"
-                                    ? "teloboros"
-                                    : "final-stage"
-                      ]
-                    }
-                    hash={hash}
-                    assets={[]}
-                    beforeNavigate={close}
-                  >
-                    <span>{label}</span>
-                  </GuardedLink>
-                ))}
+                {(sweetWar ? SWEET_WAR_SECTIONS : SPECIAL_SITE_SECTIONS[context]).map(
+                  ([hash, label]) => (
+                    <GuardedLink
+                      key={hash}
+                      to={SPECIAL_SITE_PATHS[context]}
+                      hash={hash}
+                      assets={[]}
+                      beforeNavigate={close}
+                    >
+                      <span>{label}</span>
+                    </GuardedLink>
+                  ),
+                )}
               </>
             ) : context === "cinema" ? (
               <>
@@ -2622,12 +2599,12 @@ export function SideMenuLayer({
             <GuardedLink
               to="/final-stage"
               hash="top"
-              assets={context === "final-stage" ? [] : FINAL_STAGE_ENTER_ASSETS}
+              assets={sweetWar ? [] : SWEET_WAR_ENTER_ASSETS}
               beforeNavigate={close}
-              aria-current={context === "final-stage" ? "page" : undefined}
+              aria-current={sweetWar ? "page" : undefined}
             >
-              {showStoryArt && <MenuPortrait src={COMMAND_ATLAS_SCENES["final-stage"].image} />}
-              <span>ファイナルステージ</span>
+              {showStoryArt && <MenuPortrait src={SWEET_WAR_LOGO} />}
+              <span>スイートウォー</span>
             </GuardedLink>
           </div>
           {/* Owner, 2026-12-17 (the 2026-10-23 / 2026-11-20 rule): no heading

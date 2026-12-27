@@ -1061,6 +1061,16 @@ html[data-route-scroll-settling="true"] {
   letter-spacing: -0.03em;
 }
 
+.load-gate.rider-route-dive.is-sweet-war-dive {
+  --rider-dive-primary: 255 79 126;
+  --rider-dive-secondary: 255 202 102;
+  --rider-dive-shadow: 12 2 8;
+  background:
+    radial-gradient(ellipse at 30% 70%, #8e0a343d, transparent 50%),
+    radial-gradient(ellipse at 76% 24%, #17388455, transparent 48%),
+    #060205;
+}
+
 .load-gate.rider-route-dive.is-final-stage-dive {
   --rider-dive-primary: 132 226 255;
   --rider-dive-secondary: 255 214 122;

@@ -30,6 +30,10 @@ export const SPECIAL_SITE_TITLES: Record<SpecialSiteId, string> = {
   "final-stage": "ファイナルステージ",
 };
 
+export const SWEET_WAR_SECTIONS = [
+  ["top", "トップ", "TOP"],
+] as const satisfies readonly SpecialSiteSection[];
+
 export const SPECIAL_SITE_SECTIONS: Record<SpecialSiteId, readonly SpecialSiteSection[]> = {
   teloboros: [
     ["top", "トップ", "TOP"],
@@ -80,7 +84,7 @@ export const SPECIAL_SITE_SECTIONS: Record<SpecialSiteId, readonly SpecialSiteSe
     ["finishers", "必殺技", "FINISHER"],
   ],
   "final-stage": [
-    ["top", "トップ", "TOP"],
+    ["archive", "記録トップ", "TOP"],
     ["story", "あらすじ", "STORY"],
     ["characters", "登場人物", "CHARACTERS"],
     ["far-from-saga", "ファーフロムサーガ", "RIDER 01"],

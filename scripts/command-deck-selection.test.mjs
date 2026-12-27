@@ -39,3 +39,15 @@ test("Dream and Final remember independent selections, rejecting stale indices",
     assert.equal(saved.lastFinal, [1, 2].includes(lastFinal) ? lastFinal : undefined);
   }
 });
+
+test("Sweet War restores the logo from either retired Final Stage poster index", () => {
+  for (const artwork of [0, 1, 2]) {
+    const storage = { getItem: () => JSON.stringify({ scene: 2, artwork, lastWorld: 9, lastDream: 2, lastFinal: artwork }) };
+    const saved = exports.readDeckSelection(storage, [12, 3, 1]);
+    assert.equal(JSON.stringify(saved), '{"scene":2,"artwork":0,"lastDream":2,"lastFinal":0,"lastWorld":9}');
+  }
+  for (const artwork of [-1, 1.5, 3, "2"]) {
+    const storage = { getItem: () => JSON.stringify({ scene: 2, artwork }) };
+    assert.equal(exports.readDeckSelection(storage, [12, 3, 1]), null);
+  }
+});

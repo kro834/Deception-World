@@ -7,6 +7,8 @@
 // 3x phone the cover is 516-603 device px wide and a 資料 card 480-555, and a
 // 240-400px copy was drawn 1.5-2.4 times too large, so each ladder now ends
 // at its artwork's first published copy that wide (or its largest one).
+import { SWEET_WAR_LOGO } from "./sweet-war.ts";
+
 type Step = readonly [path: string, width: number];
 type Badge = { slot: number; steps: Step[] };
 
@@ -70,6 +72,13 @@ const badges: Record<string, Badge> = {
       ["/dream-chapter-poster-05-768.webp", 768],
       ["/dream-chapter-poster-05-1088.webp", 1088],
       ["/dream-chapter-poster-05-delivery.webp", 1448],
+    ],
+  },
+  [SWEET_WAR_LOGO]: {
+    slot: 96,
+    steps: [
+      [SWEET_WAR_LOGO, 640],
+      ["/sweet-war-logo-960.webp", 960],
     ],
   },
   "/final-stage-logo-delivery-640.webp": {

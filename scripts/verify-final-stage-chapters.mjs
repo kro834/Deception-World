@@ -8,9 +8,17 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await page.goto(new URL("/final-stage", base).href, { waitUntil: "networkidle" });
+  const title = page.getByRole("heading", { level: 1, name: "10th 仮面ライダーサーガ スイートウォー", exact: true });
+  await title.waitFor();
+  assert.match(await page.title(), /スイートウォー/);
+  await title.locator("img").evaluate((img) => img.decode());
+  assert.equal(await page.locator(".sw-status").innerText(), "公開準備中");
+  assert.equal(await page.locator(".fst-page").count(), 0);
+  await page.goto(new URL("/final-stage#archive", base).href, { waitUntil: "networkidle" });
   const toggle = page.getByRole("button", { name: "章を選ぶ" });
   const nav = page.locator("#fst-chapters");
   await nav.waitFor({ state: "attached" });
+  await page.waitForFunction(() => document.title === "ファイナルステージ｜Deception World");
   await toggle.tap();
   await page.waitForFunction(() => document.querySelector('#fst-chapters') && getComputedStyle(document.querySelector('#fst-chapters')).display !== 'none');
   assert.equal(await toggle.getAttribute("aria-expanded"), "true");
