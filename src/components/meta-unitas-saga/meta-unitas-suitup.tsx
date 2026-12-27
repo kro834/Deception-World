@@ -31,8 +31,7 @@ import { FORM_ACCENTS, FORM_LABELS } from "./meta-unitas-helpers";
    assembles from the undersuit. In the still tiers the
    runway is one screen: the chosen form finished, every call lit. */
 
-/** Where "watch it" lands: just before the seal (the engine's beats), so the
- * lock, the ignition and the chosen form's change play next. */
+/** If playback is unavailable, keep the original still and scroll destinations. */
 const REPLAY_AT: Record<MetaUnitasAssemblyForm, number> = { middle: 0.835, ultra: 0 };
 /** The still tiers' picture: the chosen form, finished. */
 const STILLS: Record<MetaUnitasAssemblyForm, string> = {
@@ -46,7 +45,9 @@ const isUltra = (form: MetaUnitasAssemblyForm) => form === "ultra";
 
 function watchEnding(runway: HTMLElement | null, form: MetaUnitasAssemblyForm) {
   if (!runway) return;
-  if (isUltra(form) && requestAssemblyRestart(runway)) return;
+  // Both buttons play the full driver film. Jumping straight to the seal
+  // would skip the two moving charges and strand Middle on a still.
+  if (requestAssemblyRestart(runway)) return;
   const frame = runway.querySelector<HTMLElement>(".rzn-frame");
   const smooth =
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
