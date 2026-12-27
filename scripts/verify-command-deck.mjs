@@ -49,7 +49,21 @@ async function currentPrint(page, name = "world") {
 async function checkWorkLinks(page, name) {
   const [path, chapters] = works[name];
   const selected = page.getByRole("tab", { selected: true });
-  await selected.locator(".command-deck-work-cover").evaluate((image) => image.decode());
+  // Back on World's lead print, the cover moves to that print's small file a
+  // moment later, and the browser refuses a decode that this interrupts. Only
+  // then decode again, the new file; a file that is broken still fails.
+  await selected.locator(".command-deck-work-cover").evaluate(async (image) => {
+    const source = image.getAttribute("src");
+    const swapped = new Promise((resolve) => {
+      new MutationObserver(resolve).observe(image, { attributes: true, attributeFilter: ["src"] });
+      setTimeout(resolve, 100);
+    });
+    await image.decode().catch(async (error) => {
+      await swapped;
+      if (image.getAttribute("src") === source) throw error;
+      await image.decode();
+    });
+  });
   assert.equal(await selected.getAttribute("href"), path);
   const panel = page.getByRole("tabpanel");
   assert.equal(await panel.getAttribute("aria-labelledby"), await selected.getAttribute("id"));

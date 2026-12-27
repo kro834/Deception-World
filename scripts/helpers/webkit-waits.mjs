@@ -5,6 +5,7 @@
 // clock about as often as a frame. A check's own polling and time limit stay,
 // nothing is retried, and a wait that runs out says what the page was doing.
 import { webkit } from "playwright";
+import "./webkit-outside-script.mjs";
 
 const FRAME_MS = 16;
 const patched = new WeakSet();
