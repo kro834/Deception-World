@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { checkedUrl } from "./browser-guard.mjs";
-import { recordBack } from "./helpers/back-record.mjs";
+import { browserWords, recordBack } from "./helpers/back-record.mjs";
 
 const base = new URL(checkedUrl(process.env.BASE_URL ?? "http://127.0.0.1:9472"));
 const paths = [
@@ -159,7 +159,7 @@ async function verifyMissingViewRecovery(browser, pathname, selector) {
 for (const engine of engines) {
   assert.ok(["webkit", "chromium"].includes(engine));
   const browser = await (engine === "webkit"
-    ? webkit.launch()
+    ? webkit.launch({ logger: browserWords })
     : chromium.launch({ channel: "chrome" }));
   try {
     for (const [pathname, selector] of paths) {
