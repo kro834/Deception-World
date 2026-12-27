@@ -162,7 +162,8 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
     "  useEffect(() => {\n    if (locked || ambientPaused || motionReduced",
   );
   const effect = home.slice(start, home.indexOf("\n\n  useEffect(", start + 1));
-  const { outputText } = ts.transpileModule(effect, {
+  const policy = home.slice(home.indexOf("function mayPrefetchPoster()"), home.indexOf("const POSTERS ="));
+  const { outputText } = ts.transpileModule(policy + "\n" + effect, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   });
   const calls = [];
@@ -200,7 +201,7 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
     posterInteraction: 0,
     poster: 0,
     POSTERS: [0, 1, 2],
-    document: { hidden: false, querySelector: (selector) => selector === "dialog[open]" && dialog },
+    document: { documentElement: { dataset: {} }, hidden: false, querySelector: (selector) => selector === "dialog[open]" && dialog },
     navigator: {},
     loadPoster: (next, priority) => {
       calls.push(["warm", next, priority]);

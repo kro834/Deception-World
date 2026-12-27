@@ -37,8 +37,25 @@ import { WORLD_COLUMNS } from "./world-columns-data";
 import { MysteryColumnProse } from "./mystery-column-prose";
 import { WorldExploration } from "./world-exploration";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
+import { PosterLight, WorldPosterReel } from "./world-poster-reel";
 import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
 import { WorldChapterRail, WorldContents, WorldSpecialDoors } from "./world-special";
+
+const POSTER_SHUFFLE_PREVIEW_START_MS = 160;
+const POSTER_SHUFFLE_PREVIEW_CUTOFF_MS = 350;
+const POSTER_SHUFFLE_LANDING_MS = 715;
+const POSTER_SHUFFLE_SETTLE_MS = 430;
+
+function mayPrefetchPoster() {
+  const connection = (
+    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+  ).connection;
+  return (
+    document.documentElement.dataset.worldEffects !== "economy" &&
+    !connection?.saveData &&
+    !["slow-2g", "2g"].includes(connection?.effectiveType ?? "")
+  );
+}
 
 const POSTERS = [
   {

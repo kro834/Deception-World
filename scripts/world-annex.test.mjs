@@ -316,7 +316,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // Owner 2026-10-31: original artwork stage replaces the hero composition only.
     // 2026-11-25: focus and retry are scoped to the decoded poster layers.
     // 2026-12-20: remove the pointer overlays and use the plain rail indicator.
-    markup: "8b2e8c799b4c1ef4c33c42db8c63fb5079cc5a681107da1d42a36f6605f373f6",
+    // World poster reel, projected light and decoded frame transition.
+    markup: "a3a6728afd96c99fa7d504331d5fe50a2642e5dfde6e1a13060b914b1dd042a6",
   });
   // Hero words retain the baseline; the surrounding controls no longer include the decorative overlay.
   // The new error status is functional copy. All previously visible hero words

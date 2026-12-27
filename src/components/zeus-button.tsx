@@ -175,6 +175,8 @@ const ZEUS_AVOID_SELECTOR = [
   ".gallery-favorites-filter",
   ".gallery-filters > button",
   ".world-story-paths > a",
+  ".world-print-reel",
+  ".world-stage-control-cluster",
   ".world-rider-browse button",
   ".gallery-feature-save",
   // Same QA: /saga-cinema's chapter reel (the button sat on 終末 on an iPad
@@ -1966,7 +1968,7 @@ function ZeusButton({
       const viewport = getViewport();
       const size = restingSize(button);
       const bounds = readBounds(viewport, size);
-      // The desktop World poster carries the title in its pixels. Follow
+      // The landscape World poster carries the title in its pixels. Follow
       // the stationary control row instead of the changing print, so a
       // shuffle never drags Ciel across the picture. Keep manual positions.
       let homeX = viewport.offsetLeft + next.x * viewport.width;
@@ -1976,12 +1978,15 @@ function ZeusButton({
         document.getElementById?.("poster-stage") &&
         !button.closest("dialog") &&
         (window.visualViewport?.scale ?? 1) === 1 &&
-        window.matchMedia?.("(pointer: fine) and (min-width: 1000px) and (min-aspect-ratio: 3/2)").matches
+        window.matchMedia?.("(orientation: landscape) and (min-width: 560px)").matches
       ) {
         const row = document.querySelector(".world-stage-controls")?.getBoundingClientRect();
-        if (row && row.bottom >= homeY && row.top < viewport.height) {
+        if (row && row.bottom >= homeY && row.top < viewport.offsetTop + viewport.height) {
           const lead = document.querySelector(".world-stage-lead")?.getBoundingClientRect();
-          homeX = Math.max(row.right, lead?.right ?? 0) + ZEUS_TEXT_GAP + size.width / 2;
+          // On a sideways phone the lead is *below* the reel. Only reserve
+          // its width when it actually shares this vertical band.
+          const textEdge = lead && lead.top < homeY + size.height / 2 ? lead.right : 0;
+          homeX = Math.max(row.right, textEdge) + ZEUS_TEXT_GAP + size.width / 2;
         }
       }
       const { x: centerX, y: centerY } = clampZeusCenter(homeX, homeY, bounds);

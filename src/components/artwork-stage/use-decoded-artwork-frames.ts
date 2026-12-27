@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type PosterFrame = { index: number; key: number };
+type PosterFrame = { index: number; key: number; transition?: string };
 type PosterFrames = {
   current: PosterFrame;
   previous: PosterFrame | null;
@@ -51,12 +51,16 @@ export function useDecodedArtworkFrames(followExitAnimation = false, initialInde
   const show = useCallback(
     (
       index: number,
-      { retry = false, canShow }: { retry?: boolean; canShow?: () => boolean } = {},
+      {
+        retry = false,
+        canShow,
+        transition,
+      }: { retry?: boolean; canShow?: () => boolean; transition?: string } = {},
     ) => {
       cancel();
       if (current.current.index === index && !retry) return Promise.resolve(true);
 
-      const frame = { index, key: ++sequence.current };
+      const frame = { index, key: ++sequence.current, transition };
       return new Promise<boolean>((resolve) => {
         request.current = {
           frame,

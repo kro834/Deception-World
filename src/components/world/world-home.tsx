@@ -37,8 +37,25 @@ import { WORLD_COLUMNS } from "./world-columns-data";
 import { MysteryColumnProse } from "./mystery-column-prose";
 import { WorldExploration } from "./world-exploration";
 import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
+import { PosterLight, WorldPosterReel } from "./world-poster-reel";
 import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
 import { WorldChapterRail, WorldContents, WorldSpecialDoors } from "./world-special";
+
+const POSTER_SHUFFLE_PREVIEW_START_MS = 160;
+const POSTER_SHUFFLE_PREVIEW_CUTOFF_MS = 350;
+const POSTER_SHUFFLE_LANDING_MS = 715;
+const POSTER_SHUFFLE_SETTLE_MS = 430;
+
+function mayPrefetchPoster() {
+  const connection = (
+    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+  ).connection;
+  return (
+    document.documentElement.dataset.worldEffects !== "economy" &&
+    !connection?.saveData &&
+    !["slow-2g", "2g"].includes(connection?.effectiveType ?? "")
+  );
+}
 
 const POSTERS = [
   {
@@ -1483,13 +1500,8 @@ export function WorldHome() {
       heroInViewRef.current &&
       !document.querySelector("dialog[open]");
 
-    const connection = (
-      navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
-    ).connection;
-    const shouldPrefetch =
-      !connection?.saveData && !["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
     let warm: Promise<boolean> | undefined;
-    const preload = shouldPrefetch
+    const preload = mayPrefetchPoster()
       ? window.setTimeout(() => {
           if (canAdvance()) warm = loadPoster(nextIndex, "low").catch(() => false);
         }, 2400)
@@ -1840,61 +1852,86 @@ export function WorldHome() {
       ];
     }
     const finalPoster = posterSequence.pop() ?? (poster + 1) % POSTERS.length;
+    const ownsShuffle = () => shuffleActive.current && shuffleRunId.current === runId;
     const candidateIsCurrent = () =>
-      shuffleActive.current &&
-      shuffleRunId.current === runId &&
+      ownsShuffle() &&
       heroInViewRef.current &&
       !document.hidden &&
       !document.querySelector("dialog[open]");
-    const selectFinal = async (ready: boolean) => {
-      if (!shuffleActive.current || shuffleRunId.current !== runId) return false;
-      if (!candidateIsCurrent()) {
-        cancelPosterShuffle();
-        return false;
-      }
-      if (!ready) cancelPosterFrame();
-      const shown = ready && (await goPoster(finalPoster, { canShow: candidateIsCurrent }));
-      if (shuffleRunId.current !== runId) return false;
-      if (!shown && candidateIsCurrent()) setPosterFailure(finalPoster);
+    const stopIfUnavailable = () => {
+      if (candidateIsCurrent()) return false;
+      if (ownsShuffle()) cancelPosterShuffle();
       return true;
     };
+    const canAnimateShuffle = () =>
+      !motionReduced &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      mayPrefetchPoster();
+    const schedule = (callback: () => void, delay: number) => {
+      shuffleTimers.current.push(window.setTimeout(callback, delay));
+    };
+    const completeShuffle = () => {
+      if (stopIfUnavailable()) return;
+      shuffleActive.current = false;
+      shuffleTimers.current = [];
+      setShuffling(false);
+    };
+    const selectFinal = async (ready: boolean, animate: boolean) => {
+      if (stopIfUnavailable()) return;
+      if (!ready) cancelPosterFrame();
+      const shown =
+        ready &&
+        (await goPoster(finalPoster, {
+          canShow: candidateIsCurrent,
+          transition: animate ? "shuffle-final" : "instant",
+        }));
+      if (stopIfUnavailable()) return;
+      if (!shown) setPosterFailure(finalPoster);
+      if (shown && animate) schedule(completeShuffle, POSTER_SHUFFLE_SETTLE_MS);
+      else completeShuffle();
+    };
+
     const finalReady = loadPoster(finalPoster);
-    if (motionReduced) {
-      void finalReady.then(async (ready) => {
-        if (!(await selectFinal(ready))) return;
-        shuffleActive.current = false;
-        setShuffling(false);
-      });
+    if (!canAnimateShuffle()) {
+      void finalReady.then((ready) => selectFinal(ready, false));
       return;
     }
 
-    const nextIndex = (poster + 1) % POSTERS.length;
-    const previewPool = [...new Set([poster, prevPoster ?? poster, nextIndex])];
-    const previewReady = new Set([poster, prevPoster ?? poster]);
-    const previewLoad = nextIndex === finalPoster ? finalReady : loadPoster(nextIndex, "low");
-    void previewLoad.then((ready) => {
-      if (ready && candidateIsCurrent()) previewReady.add(nextIndex);
-    });
+    const preview = (poster + 1) % POSTERS.length;
+    if (preview !== poster && preview !== finalPoster) {
+      const previewDeadline = performance.now() + POSTER_SHUFFLE_PREVIEW_CUTOFF_MS;
+      let leadElapsed = false;
+      let previewReady = false;
+      let previewPending = false;
+      const canShowPreview = () =>
+        candidateIsCurrent() && performance.now() < previewDeadline && canAnimateShuffle();
+      const selectPreview = () => {
+        if (!leadElapsed || !previewReady || !canShowPreview()) return;
+        previewPending = true;
+        void goPoster(preview, { canShow: canShowPreview, transition: "shuffle-preview" }).then(
+          () => { previewPending = false; },
+        );
+      };
+      // Turn one ready print, leaving a full beat for it before the landing.
+      // If its mounted element is still decoding at the cutoff, keep the
+      // current print and let the chosen result take priority.
+      schedule(() => {
+        leadElapsed = true;
+        selectPreview();
+      }, POSTER_SHUFFLE_PREVIEW_START_MS);
+      schedule(() => {
+        if (ownsShuffle() && previewPending) cancelPosterFrame();
+      }, POSTER_SHUFFLE_PREVIEW_CUTOFF_MS);
+      void loadPoster(preview, "low").then((ready) => {
+        previewReady = ready;
+        selectPreview();
+      });
+    }
 
-    [0, 75, 155, 240, 335, 440, 560, 695, 850, 1025].forEach((delay, index, steps) => {
-      const timer = window.setTimeout(async () => {
-        const isFinalStep = index === steps.length - 1;
-        if (isFinalStep) {
-          if (!(await selectFinal(await finalReady))) return;
-          const settleTimer = window.setTimeout(() => {
-            if (!shuffleActive.current || shuffleRunId.current !== runId) return;
-            setShuffling(false);
-            shuffleActive.current = false;
-            shuffleTimers.current = [];
-          }, 300);
-          shuffleTimers.current.push(settleTimer);
-        } else if (candidateIsCurrent()) {
-          const preview = previewPool[index % previewPool.length];
-          if (previewReady.has(preview)) void goPoster(preview, { canShow: candidateIsCurrent });
-        }
-      }, delay);
-      shuffleTimers.current.push(timer);
-    });
+    schedule(() => {
+      if (stopIfUnavailable()) return;
+      void finalReady.then((ready) => selectFinal(ready, canAnimateShuffle()));
+    }, POSTER_SHUFFLE_LANDING_MS);
   };
 
   const goEpisode = (index: number) => {
@@ -2100,7 +2137,12 @@ export function WorldHome() {
               tabIndex={-1}
               aria-busy={shuffling || posterResetting}
             >
-              <div className="world-stage-media" data-transitioning={prevPoster !== null}>
+              <PosterLight index={poster} />
+              <div
+                className="world-stage-media"
+                data-transitioning={prevPoster !== null}
+                data-poster-transition={posterFrames.current.transition ?? "standard"}
+              >
                 {[posterFrames.previous, posterFrames.current, posterFrames.pending].map(
                   (frame) => {
                     if (!frame) return null;
@@ -2120,7 +2162,8 @@ export function WorldHome() {
                         {...posterImage(art.src)}
                         alt={active ? art.alt : ""}
                         fetchPriority={
-                          frame.key === 0 || (staged && (shuffling || posterResetting))
+                          frame.key === 0 ||
+                          (staged && (posterResetting || (shuffling && frame.transition !== "shuffle-preview")))
                             ? "high"
                             : "low"
                         }
@@ -2159,6 +2202,16 @@ export function WorldHome() {
                 setPosterControlsFocused(false);
               }}
             >
+              <WorldPosterReel
+                posters={POSTERS}
+                current={poster}
+                previous={posterFrames.current.transition === "instant" ? null : prevPoster}
+                busy={shuffling || posterResetting}
+                select={(index) => {
+                  setLocked(true);
+                  return requestPoster(index);
+                }}
+              />
               <div
                 className="world-stage-control-cluster"
                 role="group"

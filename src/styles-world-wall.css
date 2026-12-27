@@ -1,4 +1,5 @@
 @import "./styles-world-horizon.css";
+@import "./components/world/world-poster-reel.css";
 
 /* THE WALL (owner, 2026-12-23): /world as pictures edge to edge that build
    while the reader scrolls. The last sheet of the route. The page's light
