@@ -413,6 +413,24 @@ function clickEvent(overrides = {}) {
   return event;
 }
 
+test("narrow library cards preserve playback and loading terms without changing the descriptions", () => {
+  const h = mount();
+  const expected = new Map([
+    ["transformation-lab", ["再生・", "逆再生"]],
+    ["ex-saga-driver", ["装填・"]],
+  ]);
+  const checked = new Set();
+  for (const card of h.cards()) {
+    const { id, description } = card.props.entry;
+    const markup = card.type(card.props);
+    const [body] = nodes(markup, (n) => n.props?.className === "library-card-description");
+    assert.equal(text(body), description, id);
+    assert.deepEqual(nodes(body, (n) => n.type === "dw-u").map(text), expected.get(id) ?? [], id);
+    if (expected.has(id)) checked.add(id);
+  }
+  assert.deepEqual(checked, new Set(expected.keys()));
+});
+
 test("debounced drafts survive their own acknowledgement, and record capture flushes newer input", async () => {
   const h = mount();
   h.input("sag");

@@ -1552,6 +1552,8 @@ html[data-world-effects="economy"] .dream-page.dream-page .dream-archive-fold > 
     min-height: 44px;
     padding-inline-start: 48px;
     margin-bottom: 0;
+    letter-spacing: 0.06em;
+    text-wrap: balance;
   }
 
   .dream-page.dream-page #chronicle .dream-chronicle-body p {

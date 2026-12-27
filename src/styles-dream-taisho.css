@@ -1059,7 +1059,8 @@
   font-family: var(--ts-text);
   font-size: 12px;
   letter-spacing: 0.12em;
-  word-break: auto-phrase;
+  /* Break at the colon before splitting a code name on the portrait. */
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 

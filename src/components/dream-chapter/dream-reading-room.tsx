@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { useReadingFit } from "../world/use-reading-fit";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
 import { claimDreamDialogEntry } from "./dream-dialog-history";
 import {
@@ -198,36 +199,72 @@ function watchReadingViewport(
   let disposed = false;
   let width = scroller.clientWidth;
   let height = scroller.clientHeight;
+  // The scrollport can stay fixed while text zoom, fonts or phrase fitting
+  // change the paper. Keep the original glyph until the reader moves.
+  const paper = scroller.querySelector(".dream-reading-paper");
+  const sample = scroller.querySelector("[data-room-paragraph]");
+  const style = sample && getComputedStyle(sample);
+  let fontSize = style?.fontSize;
+  let paperHeight = scroller.scrollHeight;
+  let top = scroller.scrollTop;
   let anchor = captureReadingAnchor(scroller);
-  let resizingAnchor: ReadingAnchor = null;
   let settling = 0;
-  const remember = () => {
+  let resized = false;
+  const capture = () => {
+    if (top === scroller.scrollTop && (!anchor || "end" in anchor || anchor.text.isConnected))
+      return anchor;
+    // Typing or tapping a size control can precede the queued scroll frame.
+    // Release an obsolete paragraph pin before restoring the new line.
+    readParagraph(scroller, pin);
+    return captureReadingAnchor(scroller);
+  };
+  const remember = (next = captureReadingAnchor(scroller)) => {
     settling = 0;
-    resizingAnchor = null;
+    resized = false;
     width = scroller.clientWidth;
     height = scroller.clientHeight;
-    anchor = captureReadingAnchor(scroller);
+    paperHeight = scroller.scrollHeight;
+    fontSize = style?.fontSize;
+    top = scroller.scrollTop;
+    anchor = next;
+  };
+  const restorePending = () => {
+    const viewportChanged = width !== scroller.clientWidth || height !== scroller.clientHeight;
+    const reflow = paperHeight !== scroller.scrollHeight || fontSize !== style?.fontSize;
+    // A scroll and a late wrap can arrive in the same frame. A shorter
+    // paper may clamp the old offset to its foot without any user input.
+    const limit = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    const clamped = (viewportChanged || reflow) && Math.abs(scroller.scrollTop - limit) <= 1 && top > limit;
+    if (scroller.scrollTop !== top && !clamped) {
+      remember();
+    } else if (viewportChanged || reflow) {
+      if (viewportChanged || !settling) settling = 3;
+      resized ||= viewportChanged;
+      width = scroller.clientWidth;
+      height = scroller.clientHeight;
+      paperHeight = scroller.scrollHeight;
+      fontSize = style?.fontSize;
+    }
+    if (settling) {
+      restoreReadingAnchor(scroller, anchor);
+      top = scroller.scrollTop;
+      if (pin.current) pin.current.top = top;
+      settling -= 1;
+      // Rotation gives the reader a new column. Text-only zoom can be
+      // reversed without losing a line to the new first word of a row.
+      if (!settling && resized) remember();
+    }
+  };
+  // A bookmark or a close can run before the queued frame after text zoom.
+  const paragraphNow = () => {
+    restorePending();
+    return readParagraph(scroller, pin);
   };
   const sync = () => {
     frame = 0;
     if (disposed) return;
-    if (width !== scroller.clientWidth || height !== scroller.clientHeight) {
-      if (!settling) resizingAnchor = anchor;
-      settling = 3;
-      width = scroller.clientWidth;
-      height = scroller.clientHeight;
-    }
-    if (settling) {
-      // WebKit can finish wrapping the paper after its scrollport has
-      // reached the new size. Keep the old glyph through those layouts;
-      // capturing the intermediate line would silently replace it.
-      restoreReadingAnchor(scroller, resizingAnchor);
-      if (pin.current) pin.current.top = scroller.scrollTop;
-      settling -= 1;
-    }
-    onParagraph(readParagraph(scroller, pin));
+    onParagraph(paragraphNow());
     if (settling) queue();
-    else remember();
   };
   const queue = () => {
     if (!disposed && !frame) frame = requestAnimationFrame(sync);
@@ -236,9 +273,13 @@ function watchReadingViewport(
   window.addEventListener("resize", queue, { passive: true });
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(queue);
   observer?.observe(scroller);
+  if (paper) observer?.observe(paper);
+  if (sample) observer?.observe(sample);
   queue();
   return {
+    capture,
     remember,
+    paragraphNow,
     dispose() {
       disposed = true;
       scroller.removeEventListener("scroll", queue);
@@ -285,6 +326,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
   const [paper, setPaper] = useState(false);
   const [status, setStatus] = useState<string | DreamReaderBookmark>("");
   const [referenceOpen, setReferenceOpen] = useState(false);
+  useReadingFit("sceneReference", referenceOpen ? chapter : "");
   const referenceTrigger = useRef<HTMLButtonElement>(null);
   const referenceClose = useRef<HTMLButtonElement>(null);
   const referenceOrigin = useRef(0);
@@ -299,10 +341,14 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
   const readingAnchor = useRef<ReadingAnchor>(null);
   const readingViewport = useRef<ReturnType<typeof watchReadingViewport> | null>(null);
   const closing = useRef(false);
+  const saveReadingLine = useCallback(() => {
+    readingAnchor.current =
+      readingViewport.current?.capture() ?? captureReadingAnchor(viewport.current);
+  }, []);
   const applySaved = useCallback(
     (next: typeof saved) => {
       if ((draftSize ?? next.size) !== size || (draftSpacing ?? next.spacing) !== spacing) {
-        readingAnchor.current = captureReadingAnchor(viewport.current);
+        saveReadingLine();
       }
       setStatus((current) =>
         typeof current === "string" ||
@@ -312,7 +358,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       );
       setSaved(next);
     },
-    [draftSize, draftSpacing, size, spacing],
+    [draftSize, draftSpacing, size, spacing, saveReadingLine],
   );
   useLayoutEffect(
     () =>
@@ -327,11 +373,9 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
   );
   onCloseRef.current = () => {
     const scroller = viewport.current;
-    onClose(
-      !personTarget && scroller
-        ? snapshotRoom(scroller, chapter, readParagraph(scroller, pinned))
-        : null,
-    );
+    if (personTarget || !scroller) return onClose(null);
+    const paragraph = readingViewport.current?.paragraphNow() ?? readParagraph(scroller, pinned);
+    onClose(snapshotRoom(scroller, chapter, paragraph));
   };
   const episode = DREAM_CASES.find((item) => item.no === chapter) ?? DREAM_CASES[0];
   const index = DREAM_CASES.indexOf(episode);
@@ -355,6 +399,9 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
   };
   useLayoutEffect(() => {
     if (referenceOpen) referenceClose.current?.focus({ preventScroll: true });
+    // Opening or removing a portrait changes the paper intentionally.
+    // Discard any old end marker or text node from the previous view.
+    readingViewport.current?.remember();
   }, [referenceOpen]);
 
   useEffect(() => {
@@ -494,6 +541,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
     if (!scroller || !anchor) return;
     restoreReadingAnchor(scroller, anchor);
     if (pinned.current) pinned.current.top = scroller.scrollTop;
+    readingViewport.current?.remember(anchor);
   }, [size, spacing]);
 
   useEffect(() => {
@@ -505,7 +553,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       controller.dispose();
       if (readingViewport.current === controller) readingViewport.current = null;
     };
-  }, [chapter, size, spacing]);
+  }, [chapter]);
 
   const select = (no: string) => {
     setReferenceOpen(false);
@@ -535,7 +583,8 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
     setParagraph(targetNo);
   };
   const save = () => {
-    const paragraph = readParagraph(viewport.current, pinned);
+    const paragraph =
+      readingViewport.current?.paragraphNow() ?? readParagraph(viewport.current, pinned);
     setParagraph(paragraph);
     try {
       const latest = readDreamReaderState(localStorage, DREAM_CASES);
@@ -668,7 +717,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
                   type="button"
                   aria-pressed={size === "large"}
                   onClick={() => {
-                    readingAnchor.current = captureReadingAnchor(viewport.current);
+                    saveReadingLine();
                     const next = size === "large" ? "standard" : "large";
                     setDraftSize(next === saved.size ? undefined : next);
                   }}
@@ -679,7 +728,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
                   type="button"
                   aria-pressed={spacing === "comfortable"}
                   onClick={() => {
-                    readingAnchor.current = captureReadingAnchor(viewport.current);
+                    saveReadingLine();
                     const next = spacing === "comfortable" ? "standard" : "comfortable";
                     setDraftSpacing(next === saved.spacing ? undefined : next);
                   }}

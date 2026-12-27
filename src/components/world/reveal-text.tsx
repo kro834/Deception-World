@@ -51,10 +51,19 @@ function count(node: ReactNode): number {
   return total;
 }
 
+// At twice the text size the story heading can be just four em wide.
+// 現実 already has its own <em>. Keep the two sides of each seam together
+// without adding a forced break or changing the letter reveal positions.
+const storyPhrases = [
+  ["救うべき", "世界は、"],
+  ["に", "ある。"],
+];
+
 /** A name or term keeps its letters on one line (src/lib/phrase-units.js):
     its letter spans go in one <dw-u>, the rest stay as they are. */
 function holdUnits(text: string, letters: ReactNode[], cap: number): ReactNode {
-  const parts = splitPhraseUnits(text, cap);
+  const seam = cap === HEADING_CAP && storyPhrases.find(([first, last]) => first + last === text);
+  const parts = seam ? ["", seam[0], "", seam[1], ""] : splitPhraseUnits(text, cap);
   if (!parts) return letters;
   let offset = 0;
   return parts.map((part, at) => {

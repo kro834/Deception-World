@@ -91,7 +91,7 @@ const CHAPTERS: readonly Chapter[] = [
 export const WorldContents = memo(function WorldContents() {
   return (
     <nav className="ws-contents" aria-labelledby="ws-contents-title">
-      <h2 id="ws-contents-title">目次</h2>
+      <h3 id="ws-contents-title">目次</h3>
       {/* The ring system (2026-11-23): the six chapters sit on one ring around
           the heading; ring-enter lets the ring turn into place when seen. */}
       <ol className="ws-map ring-enter">

@@ -63,6 +63,9 @@
       & h1 { color: var(--hz-light); text-shadow: 0 2px 12px #060810; }
       & :is(#export-scope, #not-found-description, .dw-account-status) {
         color: var(--hz-copy);
+      }
+      /* The 404 sheet chooses wrapping by width to keep 「全文検索」 together in Safari. */
+      & :is(#export-scope, .dw-account-status) {
         text-wrap: pretty;
       }
       & :is(.export-page-btn, .dw-account-actions .is-primary):not(:disabled) {

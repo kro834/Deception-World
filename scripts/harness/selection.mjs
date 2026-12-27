@@ -58,6 +58,20 @@ const configPaths =
 const implementationPaths =
   /^(?:t3\.json$|(?:src|public|server|scripts|archives|migrations|supabase)\/|\.(?:[cm]?[jt]sx?|css|glsl|html|toml|yaml|yml)$)/i;
 const sharedAreas = ["opening", "navigation", "world", "archive"];
+const fontTools = /^scripts\/(?:build_dw_parallax\.py|build-font-subsets\.mjs|verify-display-typography\.mjs|font-subsets\/(?:kanji\.py|woff2-glyphs\.mjs))$/;
+// Keep a page-specific change in the same two-engine check as its fonts.
+// These are the mastheads, responsive reading columns and search results
+// measured in verify-display-typography.
+const displaySources = new RegExp(
+  [
+    /^public\/fonts\/(?:dw-parallax\.woff2$|subsets\/)/,
+    /^src\/components\/(?:search\/search-(?:page\.tsx|engine\.ts|ui\.tsx)|library\/library-page\.tsx|zeus-button\.tsx)$/,
+    /^src\/components\/world\/(?:(?:world-(?:home|exploration|special)|episode-page|manager-stub|reveal-text)\.tsx|use-reading-fit\.ts|world-poster-reel\.css)$/,
+    /^src\/components\/dream-chapter\/dream-(?:reading-room\.(?:tsx|css)|scene-reference\.css)$/,
+    /^src\/lib\/(?:name-break-rules|phrase-units|phrase-fit)\.js$/,
+    /^src\/styles(?:-(?:chrome-unify|dossier-horizon|dossier-zenith|people-plate|ring-library|world-artwork-stage|world-wall|world-horizon|stage-world|episode-page|home-directory|command-deck-works|film-direction|font-subsets-\w+|opening-fonts|site-display-fonts|reading-astra))?\.css$/,
+  ].map((pattern) => pattern.source).join("|"),
+);
 const specialAreas = [
   "rexonance",
   "far-from",
@@ -793,6 +807,23 @@ const browserSuites = [
     timeoutMs: 600_000,
   },
   ...localProductionChecks,
+  {
+    id: "display-typography",
+    browsers: ["chromium"],
+    match: displaySources,
+    assets: fontTools,
+    localOnly: true,
+    requiresProductionBuild: true,
+    // Phone includes rotation and the 320px reading flow. Keep both cold
+    // high-resolution profiles together in their own run on each engine.
+    timeoutMs: 360_000,
+    variants: [
+      { env: { PW_ENGINE: "chromium", TYPE_PROFILES: "phone" } },
+      { suffix: "-webkit", browsers: ["webkit"], env: { PW_ENGINE: "webkit", TYPE_PROFILES: "phone" } },
+      { suffix: "-wide", env: { PW_ENGINE: "chromium", TYPE_PROFILES: "wide" } },
+      { suffix: "-wide-webkit", browsers: ["webkit"], env: { PW_ENGINE: "webkit", TYPE_PROFILES: "wide" } },
+    ],
+  },
 ];
 
 function normalizePath(root, file) {
@@ -814,6 +845,7 @@ const crossesReaderRoutes = (path) =>
 
 function areaNames(path) {
   if (path === "t3.json") return ["harness"];
+  if (fontTools.test(path)) return ["shared"];
   if (tourPrintSource.test(path)) return ["exhibition", "gallery"];
   if (episodePrintSource.test(path)) return ["world"];
   if (path === "scripts/verify-artwork-recovery-layout.mjs") return ["exhibition", "saga-cinema"];
@@ -963,6 +995,7 @@ export function planChecks({ files, root = repositoryRoot, full = false }) {
   // Build scripts and shared startup modules retain their broad verification
   // even when their targeted probes have an adapter.
   const sharedBuild = changes.some(({ source }) =>
+    fontTools.test(source) ||
     /^(?:scripts\/build-thumbnail-variants\.mjs|src\/lib\/entry-artwork\.ts|src\/components\/shared-navigation-[^/]+\.tsx?)$/.test(
       source,
     ),

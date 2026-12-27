@@ -196,8 +196,9 @@
 }
 
 .dream-reading-room .dream-scene-reference p[data-dream-source-kind] {
+  justify-self: stretch;
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 2;
   user-select: text !important;
   -webkit-user-select: text !important;

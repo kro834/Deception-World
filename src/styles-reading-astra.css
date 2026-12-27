@@ -56,6 +56,27 @@ html[data-family="dream"] main.dream-page.dream-page .dream-story-case-body > h3
   line-height: 1.9;
   text-wrap: pretty;
 }
+/* The reading room and the inline chapter can both narrow to fewer than
+   twelve characters under text zoom, without a viewport resize. Keep each
+   name together when it fits, with an emergency break for a longer one. */
+p[data-dream-reading-paragraph] {
+  container: dream-reading-line / inline-size;
+}
+@container dream-reading-line (inline-size < 15em) {
+  p[data-dream-reading-paragraph]:not([data-reading-fitted]) dw-u {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  /* A measured name shorter than the line keeps its brackets. Use the
+     Japanese line-breaking rules for the few that really must split. */
+  p[data-dream-source-kind="person"] dw-u[data-reading-wrap] {
+    white-space: normal;
+    word-break: normal;
+    line-break: strict;
+    overflow-wrap: anywhere;
+  }
+}
 html[data-family="dream"]
   main.dream-page.dream-page
   .dream-story-case-body
@@ -63,7 +84,7 @@ html[data-family="dream"]
   max-width: 36em;
   margin: 0 auto 1.8em;
   color: #f1e8dc;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 2.15;
   letter-spacing: 0.035em;
   overflow-wrap: anywhere;
@@ -73,7 +94,7 @@ html[data-family="dream"]
   .dream-reader[data-dream-reader-size="large"]
   .dream-story-case-body
   > [data-dream-reading-paragraph] {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 html[data-family="dream"]
   main.dream-page.dream-page
@@ -104,7 +125,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-reader-footer {
     main.dream-page.dream-page
     .dream-story-case-body
     > [data-dream-reading-paragraph] {
-    font-size: 16px;
+    font-size: 1rem;
     letter-spacing: 0.01em;
   }
 }

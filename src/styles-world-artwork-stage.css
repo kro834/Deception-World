@@ -598,7 +598,7 @@ html[data-world-effects="economy"]
   border-bottom: 1px solid #334866;
 }
 
-.world-assembly-heading h2 {
+.world-assembly-heading h3 {
   margin: 0;
   font-size: clamp(17px, 1.85vw, 29px);
   line-height: 1.35;
@@ -613,7 +613,7 @@ html[data-world-effects="economy"]
   text-decoration: none;
 }
 
-.world-assembly-heading h2 span {
+.world-assembly-heading h3 span {
   font-size: max(12px, 0.64em);
   color: #b1ddef;
 }
@@ -808,7 +808,7 @@ html[data-world-effects="economy"]
   }
 
   .world-assembly-scene:hover span,
-  .world-assembly-heading h2 a:hover {
+  .world-assembly-heading h3 a:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
@@ -1429,6 +1429,7 @@ html[data-family="world"] #top.world-artwork-hero .world-stage-identity {
 
 html[data-family="world"] #top.world-artwork-hero .world-stage-identity .anime-work-title > span {
   color: #ecd6ab;
+  font-family: var(--dw-headline);
   font-size: clamp(12px, 0.95vw, 14px);
   letter-spacing: 0.08em;
   font-feature-settings: "palt" 1, "kern" 1;
@@ -1454,14 +1455,12 @@ html[data-family="world"] #top.world-artwork-hero .world-stage-copy {
   box-shadow: none;
 }
 
-/* The headline: Zen Kaku Gothic New 700, set tight, scaled to the column. The
-   nine-glyph second line (欺瞞でできている。) sets at 9em untracked (this
-   face has no proportional kana), so 100cqi / 9.08 holds it on one line
-   from 720px (86px at 1440); phones keep the 100cqi / 9.6 guard. */
+/* Fit the nine-glyph second line (欺瞞でできている。) to its column
+   even while the full-width Japanese fallback is on screen. */
 html[data-family="world"] #top.world-artwork-hero .world-stage-copy h1 {
   margin: 0 0 clamp(22px, 2.4vw, 40px);
   color: #f6f3ee;
-  font-family: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
+  font-family: var(--dw-masthead);
   font-size: min(clamp(40px, 6vw, 96px), 100cqi / 9.08);
   font-weight: 700;
   line-height: 1.12;
@@ -3830,12 +3829,10 @@ html[data-family="world"]:root:not(#r):not(#r) body main.site-shell.film-edition
   }
 }
 
-/* DW Relay is scoped to the poster's Latin branding and frame index.
-   The Japanese film title and the opening handoff focus stay untouched.
-   (Declared in styles-site-metric-faces.css.) */
+/* The Latin wordmark keeps Relay as fallback. The frame index stays tabular. */
 html[data-family="world"] #top.world-artwork-hero
   .world-stage-identity .anime-work-title > b {
-  font-family: "DW Relay", var(--world-latin-display), sans-serif;
+  font-family: "DW Parallax", "DW Relay", var(--world-latin-display), sans-serif;
   font-weight: 700;
   font-style: normal;
   letter-spacing: 0.08em;

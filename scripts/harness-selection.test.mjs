@@ -26,6 +26,7 @@ function fixture(t) {
   mkdirSync(join(root, "scripts"));
   for (const name of [
     "startup-reading",
+    "display-typography",
     "liquid-glass-recovery",
     "side-menu-input",
     "rider-portrait-delivery",

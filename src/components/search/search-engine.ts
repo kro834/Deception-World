@@ -8,6 +8,7 @@
  * English aliases each record carries.
  */
 import { matchesStoryReference, recordQueryWords, type RecordQueryWord } from "../../lib/record-query.ts";
+import { PHRASE_UNIT_SOURCE } from "../../lib/phrase-units.js";
 
 export type SearchSection = { no: string; title: string };
 export type SearchPassage = { hash: string; label: string; text: string };
@@ -417,19 +418,49 @@ function tierOf(score: number): MatchTier {
   return score >= TITLE_TIER * 0.5 ? "title" : score >= ALIAS_TIER ? "alias" : "text";
 }
 
-function snippetAround(source: string, at: number, length: number): string {
-  const cleaned = source.replace(/\s+/g, " ").trim();
-  if (!cleaned) return "";
-  if (at < 0) {
-    return cleaned.length > MAX_SNIPPET_LENGTH
-      ? `${cleaned.slice(0, MAX_SNIPPET_LENGTH).trim()}…`
-      : cleaned;
+const snippetUnits = new RegExp(PHRASE_UNIT_SOURCE, "gu");
+const continuation = /[\uDC00-\uDFFF\p{M}ﾞﾟ]/u;
+
+/** Drop a partial name from the context, never from the hit. Look just
+ * beyond each cut for the reader's quoted units (up to 24 letters + 『』),
+ * without scanning a whole dossier again for each visible result. */
+function snippetBounds(text: string, start: number, end: number, words: readonly string[]): MatchRange {
+  if (end <= start || (!start && end === text.length)) return [start, end];
+  let left = start;
+  let right = end;
+  const offset = Math.max(0, start - 26);
+  for (const match of text.slice(offset, end + 26).matchAll(snippetUnits)) {
+    const a = offset + match.index;
+    const b = a + match[0].length;
+    if (a < start && start < b && b < end) {
+      left = b;
+      if (/[、。／・]/u.test(text[left])) left++;
+    }
+    if (start < a && a < end && end < b) right = a;
   }
+  // The window is centered on one hit, but another can lie at either edge.
+  if (left !== start || right !== end) {
+    for (const [a, b] of findMatchRanges(text.slice(start, end), words)) {
+      if (start + a < left) left = start;
+      if (start + b > right) right = end;
+    }
+  }
+  // Offsets are UTF-16. Keep surrogate pairs and voicing marks together.
+  while (left < right && continuation.test(text.charAt(left))) left++;
+  while (right > left && continuation.test(text.charAt(right))) right--;
+  return [left, right];
+}
+
+function snippetAround(source: string, at: number, length: number, words: readonly string[] = []): string {
+  const cleaned = source.replace(/\s+/g, " ").trim();
+  if (cleaned.length <= MAX_SNIPPET_LENGTH) return cleaned;
+  if (at < 0) at = 0;
   let start = Math.max(0, at - Math.min(72, Math.max(0, MAX_SNIPPET_LENGTH - length)));
   let end = Math.min(cleaned.length, Math.max(at + length, start + MAX_SNIPPET_LENGTH));
   if (end - start > MAX_SNIPPET_LENGTH) end = start + MAX_SNIPPET_LENGTH;
   if (end === cleaned.length && end - start < MAX_SNIPPET_LENGTH)
     start = Math.max(0, end - MAX_SNIPPET_LENGTH);
+  [start, end] = snippetBounds(cleaned, start, end, words);
   const excerpt = cleaned.slice(start, end).trim();
   return `${start > 0 ? "…" : ""}${excerpt}${end < cleaned.length ? "…" : ""}`;
 }
@@ -454,25 +485,32 @@ function firstMatch(source: string, terms: readonly string[]) {
 
 /** A passage qualifies only when it contains every body word. If the words
  * are too far apart for one excerpt, mark the omitted middle explicitly. */
-function passageSnippet(source: string, words: readonly string[]) {
-  const hits = firstHits(source, words);
-  if (!hits.length) return snippetAround(source, -1, 0);
+function passageSnippet(source: string, required: readonly string[], words: readonly string[]) {
+  // Only body hits locate the passage. A title hit can still be highlighted in it.
+  const hits = firstHits(source, required);
+  if (!hits.length) return snippetAround(source, -1, 0, words);
   const start = hits[0][0];
   const span = Math.max(...hits.map(([, end]) => end)) - start;
-  if (span <= MAX_SNIPPET_LENGTH) return snippetAround(source, start, span);
+  if (span <= MAX_SNIPPET_LENGTH) return snippetAround(source, start, span, words);
 
   const cleaned = source.replace(/\s+/g, " ").trim();
   const marked = hits.reduce((sum, [a, b]) => sum + b - a, 0);
   const room = Math.floor((MAX_SNIPPET_LENGTH - marked - hits.length + 1) / (2 * hits.length));
-  if (room < 0) return snippetAround(source, start, hits[0][1] - start);
+  if (room < 0) return snippetAround(source, start, hits[0][1] - start, words);
+  // Trim only the outer edges of each continuous passage. Two hits can
+  // share a quoted name which neither window would keep on its own.
+  const windows: [number, number][] = [];
+  for (const [a, b] of hits) {
+    const left = Math.max(0, a - room);
+    const right = Math.min(cleaned.length, b + room);
+    const previous = windows.at(-1);
+    if (previous && left <= previous[1]) previous[1] = Math.max(previous[1], right);
+    else windows.push([left, right]);
+  }
   let end = 0;
   let excerpt = "";
-  for (const [a, b] of hits) {
-    let left = Math.max(end, a - room);
-    let right = Math.min(cleaned.length, b + room);
-    if (/[\uDC00-\uDFFF]/.test(cleaned.charAt(left))) left++;
-    if (/[\uD800-\uDBFF]/.test(cleaned.charAt(right - 1))) right--;
-    if (right <= end) continue;
+  for (const [a, b] of windows) {
+    const [left, right] = snippetBounds(cleaned, a, b, words);
     if (left > end) excerpt += "…";
     excerpt += cleaned.slice(left, right);
     end = right;
@@ -509,7 +547,7 @@ function describeMatch(
       required.length > 0 && required.every(({ text }) => candidate.normalized.includes(text)),
     );
     if (passage) {
-      const snippet = passageSnippet(passage.text, required.map(({ text }) => text));
+      const snippet = passageSnippet(passage.text, required.map(({ text }) => text), words);
       return {
         snippet,
         hash: passage.hash,
@@ -542,15 +580,15 @@ function describeMatch(
     const end = source.indexOf("\n");
     const paragraph = end < 0 ? source : source.slice(0, end);
     if (sharedStart >= 0) {
-      snippet = passageSnippet(paragraph, [...new Set(bodyWords)]);
+      snippet = passageSnippet(paragraph, [...new Set(bodyWords)], words);
     } else {
       const { at, length } = firstMatch(paragraph, bodyWords);
-      snippet = snippetAround(source, at, length);
+      snippet = snippetAround(source, at, length, words);
     }
   } else {
     const source = document.description || document.body || "";
     const { at, length } = firstMatch(source, words);
-    snippet = snippetAround(source, at, length);
+    snippet = snippetAround(source, at, length, words);
   }
   return { snippet, hash, section, snippetRanges: findMatchRanges(snippet, words) };
 }

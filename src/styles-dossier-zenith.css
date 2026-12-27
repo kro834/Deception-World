@@ -387,6 +387,13 @@ html[data-family="dossier"]
   grid-column: 1 / -1;
 }
 
+/* The three quoted control systems share a row. Move each name with
+   its opening bracket, allowing internal breaks if one name is too wide. */
+html[data-family="dossier"] .is-rexonance-pickup .form-pickup-spec dd:has(> wbr ~ wbr) > .jp-atom {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
 @media (min-width: 1500px) {
   html[data-family="dossier"]
     main.manager-page.manager-page.manager-page
@@ -4969,7 +4976,9 @@ html[data-family="dossier"]
     font-size: var(--dossier-chapter-title-size);
     font-weight: 700;
     line-height: 1.4;
-    letter-spacing: 0.03em;
+    /* Keep an eight-glyph reading with its closing bracket near 150% zoom.
+       Only spend the extra tracking when the viewport exceeds ten em. */
+    letter-spacing: clamp(0px, 10vw - 1em, 0.03em);
     font-feature-settings:
       "palt" 1,
       "kern" 1;

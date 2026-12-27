@@ -142,7 +142,9 @@ function resizingFixture({ observer = true } = {}) {
   const observers = [];
   const perLine = () => Math.max(1, Math.floor((width - 64) / 17));
   const paragraphHeight = () => Math.ceil(500 / perLine()) * lineHeight + 24;
-  const paragraphTop = (index) => 200 + index * paragraphHeight();
+  let headerHeight = 200;
+  const paper = {};
+  const paragraphTop = (index) => headerHeight + index * paragraphHeight();
   const texts = Array.from({ length: 12 }, (_, index) => ({
     nodeType: 3,
     textContent: "文".repeat(500),
@@ -158,6 +160,11 @@ function resizingFixture({ observer = true } = {}) {
       bottom: 60 + paragraphTop(index + 1) - 24 - scrollTop,
     }),
   }));
+  for (const [index, text] of texts.entries()) {
+    text.parentElement = {
+      closest: (selector) => selector === "[data-room-paragraph]" ? paragraphs[index] : null,
+    };
+  }
   const scroller = {
     get clientWidth() {
       return width;
@@ -176,8 +183,11 @@ function resizingFixture({ observer = true } = {}) {
     },
     getBoundingClientRect: () => ({ top: 60 }),
     querySelectorAll: () => paragraphs,
-    querySelector: (selector) =>
-      paragraphs.find((p) => selector === `[data-room-paragraph="${p.dataset.roomParagraph}"]`),
+    querySelector(selector) {
+      if (selector === ".dream-reading-paper") return paper;
+      if (selector === "[data-room-paragraph]") return paragraphs[0];
+      return paragraphs.find((p) => selector === `[data-room-paragraph="${p.dataset.roomParagraph}"]`);
+    },
     addEventListener(_name, callback) {
       scrollListeners.add(callback);
     },
@@ -211,6 +221,14 @@ function resizingFixture({ observer = true } = {}) {
     {
       document,
       Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 },
+      getComputedStyle(paragraph) {
+        assert.equal(paragraph, paragraphs[0]);
+        return {
+          get fontSize() {
+            return (lineHeight === 24 ? 16 : 22) + "px";
+          },
+        };
+      },
       window: {
         addEventListener(_name, callback) {
           resizeListeners.add(callback);
@@ -232,7 +250,10 @@ function resizingFixture({ observer = true } = {}) {
               this.callback = callback;
               observers.push(this);
             }
-            observe() {}
+            targets = new Set();
+            observe(node) {
+              this.targets.add(node);
+            }
             disconnect() {
               this.disconnected = true;
             }
@@ -277,8 +298,17 @@ function resizingFixture({ observer = true } = {}) {
       range.setStart(anchor.text, anchor.offset);
       return range.getBoundingClientRect().top - 60;
     },
-    enlargeType() {
-      lineHeight = 32;
+    wrapHeader(delta) {
+      headerHeight += delta;
+      for (const entry of observers) {
+        if (!entry.disconnected && entry.targets.has(paper)) entry.callback();
+      }
+    },
+    enlargeType(next = 32) {
+      lineHeight = next;
+      for (const entry of observers) {
+        if (!entry.disconnected && entry.targets.has(paragraphs[0])) entry.callback();
+      }
     },
   };
 }
@@ -352,6 +382,49 @@ test("a reopened room restores the same glyph in rebuilt wrappers, excluding the
   assert.equal(f.glyphTop(glyph), saved.mark.top);
 });
 
+test("closing before the next frame saves the corrected line after zoom or a late wrap", () => {
+  for (const zoom of [true, false]) {
+    const f = resizingFixture();
+    f.land(7);
+    const controller = f.mount();
+    f.flush();
+    const before = f.snapshotRoom(f.scroller, "5", 7);
+    assert.equal(before.mark.paragraph, 7);
+    if (zoom) f.enlargeType();
+    else f.wrapHeader(96);
+    assert.equal(f.frames.size, 1);
+    assert.equal(controller.paragraphNow(), 7);
+    const after = f.snapshotRoom(f.scroller, "5", 7);
+    assert.deepEqual(after.mark, before.mark);
+    assert.equal(f.pin.current.top, after.scrollTop);
+    controller.dispose();
+    assert.equal(f.frames.size, 0);
+  }
+});
+
+test("saving a bookmark after scrolling uses the reading line even before the reflow frame", () => {
+  for (const zoom of [true, false]) {
+    const f = resizingFixture();
+    f.land(7);
+    const controller = f.mount();
+    f.flush();
+    f.scroll(16);
+    f.flush();
+    assert.equal(f.pin.current, null);
+    assert.equal(f.counts.at(-1), 7);
+    const anchor = f.captureReadingAnchor(f.scroller);
+    if (zoom) f.enlargeType(48);
+    else f.wrapHeader(250);
+    assert.equal(f.frames.size, 1);
+    assert.notEqual(f.glyphTop(anchor), anchor.top);
+    assert.equal(controller.paragraphNow(), 7);
+    assert.equal(f.glyphTop(anchor), anchor.top);
+    f.flush();
+    assert.equal(f.counts.at(-1), 7);
+    controller.dispose();
+  }
+});
+
 test("an inline biography keeps its own reading line without changing the story resume anchor", () => {
   const f = resizingFixture();
   f.land(6);
@@ -411,6 +484,114 @@ test("ordinary scrolling refreshes the line retained through portrait and split 
     f.flush();
     f.flush();
   }
+  controller.dispose();
+});
+
+test("text zoom alone keeps the reading line inside a fixed-size scrollport", () => {
+  for (const scroll of [0, 1200]) {
+    const f = resizingFixture();
+    f.land(7);
+    const controller = f.mount();
+    f.flush();
+    if (scroll) {
+      f.scroll(scroll);
+      f.flush();
+    }
+    const anchor = f.captureReadingAnchor(f.scroller);
+    f.enlargeType();
+    for (let i = 0; i < 3; i++) f.flush();
+    assert.ok(Math.abs(f.glyphTop(anchor) - anchor.top) < 1, "keep the previous glyph in view");
+    assert.equal(f.counts.at(-1), anchor.text.index + 1);
+    if (scroll) assert.equal(f.pin.current, null);
+    else assert.equal(f.pin.current.top, f.scroller.scrollTop);
+    assert.equal(f.frames.size, 0);
+    controller.dispose();
+  }
+});
+
+test("late title and phrase wraps retain the original glyph across text zoom and reset", () => {
+  const f = resizingFixture();
+  f.land(7);
+  const controller = f.mount();
+  f.flush();
+  const first = controller.capture();
+  const initialTop = f.scroller.scrollTop;
+  f.enlargeType();
+  for (let i = 0; i < 5; i++) f.flush();
+  f.scroll(0); // a scroll event caused by the correction itself
+  f.flush();
+  f.wrapHeader(19);
+  for (let i = 0; i < 4; i++) f.flush();
+  assert.equal(f.glyphTop(first), first.top);
+  assert.equal(controller.capture(), first);
+  f.enlargeType(24);
+  for (let i = 0; i < 5; i++) f.flush();
+  f.wrapHeader(-19);
+  for (let i = 0; i < 4; i++) f.flush();
+  assert.equal(f.scroller.scrollTop, initialTop);
+  assert.equal(f.pin.current.top, initialTop);
+  assert.equal(f.frames.size, 0);
+  controller.dispose();
+});
+
+test("an explicit size change keeps the same glyph through deferred wrapping until scrolling", () => {
+  const f = resizingFixture();
+  f.land(7);
+  const controller = f.mount();
+  f.flush();
+  f.scroll(1200);
+  const first = controller.capture(); // before the next animation frame
+  assert.equal(f.pin.current, null, "do not pin the old paragraph to the new scroll position");
+  f.enlargeType();
+  f.restoreReadingAnchor(f.scroller, first);
+  if (f.pin.current) f.pin.current.top = f.scroller.scrollTop;
+  controller.remember(first);
+  for (const delta of [-84, -84]) {
+    f.wrapHeader(delta);
+    f.flush();
+    assert.equal(f.glyphTop(first), first.top);
+    assert.equal(f.counts.at(-1), 8);
+  }
+  f.scroll(200);
+  const wanted = f.scroller.scrollTop;
+  for (let i = 0; i < 5; i++) f.flush();
+  assert.equal(f.scroller.scrollTop, wanted, "the reader can move during settling");
+  assert.notEqual(controller.capture(), first);
+  assert.equal(f.frames.size, 0);
+  controller.dispose();
+});
+
+test("a user scroll wins over a paper reflow in the same frame in either order", () => {
+  for (const scrollFirst of [false, true]) {
+    const f = resizingFixture();
+    f.land(7);
+    const controller = f.mount();
+    f.flush();
+    if (scrollFirst) f.scroll(1200);
+    f.wrapHeader(15);
+    if (!scrollFirst) f.scroll(1200);
+    const target = f.scroller.scrollTop;
+    for (let i = 0; i < 5; i++) f.flush();
+    assert.equal(f.scroller.scrollTop, target);
+    assert.equal(f.pin.current, null);
+    assert.equal(f.counts.at(-1), 8);
+    controller.dispose();
+  }
+});
+
+test("automatic clamping to the shortened paper keeps the original place", () => {
+  const f = resizingFixture();
+  f.land(11);
+  const controller = f.mount();
+  f.flush();
+  const anchor = controller.capture();
+  f.resize(900, 454);
+  f.scroller.scrollTop = f.scroller.scrollHeight;
+  assert.ok(f.scroller.scrollTop < f.pin.current.top);
+  for (let i = 0; i < 5; i++) f.flush();
+  assert.equal(f.glyphTop(anchor), anchor.top);
+  assert.equal(f.pin.current.top, f.scroller.scrollTop);
+  assert.equal(f.counts.at(-1), 11);
   controller.dispose();
 });
 

@@ -5,6 +5,7 @@ const readingBlocks = {
   story: '#story .story-copy > p[data-text-reveal="copy"]',
   notes: "#episode-notes .wa-episode-synopsis > p",
   episode: "#ep-story .ep-prose > p",
+  sceneReference: ".dream-reading-room p[data-dream-source-kind='person']",
   dossier: `#dossier-index .manager-copy-body > p,
     #identity-records :is(figcaption, .rider-nightmare-card-copy) > h2,
     #identity-records figcaption > p:not(:first-child),
@@ -12,11 +13,29 @@ const readingBlocks = {
 };
 const wrappedWords = `dw-u[${FIT_ATTRIBUTE}], dw-u[data-reading-wrap]`;
 
+// A name can fit on its own while the closing punctuation that must follow
+// it runs past the line. Only read these ranges in an overflowing paragraph.
+function overhangsLine(word: Element, edge: number) {
+  if (word.getBoundingClientRect().right > edge) return true;
+  const next = (word.closest("a.wp-term") ?? word).nextSibling;
+  // RevealText paints one character per span. Plain prose uses text nodes.
+  const text = next instanceof Element && next.matches(".tr-c") ? next.firstChild : next;
+  if (!(text instanceof Text)) return false;
+  const closing = text.data.match(/^[」』）】〉》〕、。！？]+/u)?.[0];
+  if (!closing) return false;
+  const range = document.createRange();
+  range.setStart(text, 0);
+  range.setEnd(text, closing.length);
+  return range.getBoundingClientRect().right > edge;
+}
+
 // A text-only zoom can change a paragraph's type and height while the viewport
 // stays the same. The shared fitter handles normal layout and viewport changes.
 export function useReadingFit(section: keyof typeof readingBlocks, page?: string) {
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
+    // Match the emergency wrapping thresholds of each reading column.
+    const narrowEm = section === "sceneReference" ? 15 : 13.5;
     const sizes = new WeakMap<Element, { font: string; width: number }>();
     let frame = 0;
     const changed = new Set<Element>();
@@ -40,16 +59,16 @@ export function useReadingFit(section: keyof typeof readingBlocks, page?: string
       const overhang: Element[] = [];
       for (const block of changed) {
         if (block.scrollWidth <= block.clientWidth + 1) continue;
-        const edge = block.getBoundingClientRect().right;
+        const edge = block.getBoundingClientRect().right + 1.5;
         for (const word of block.querySelectorAll("dw-u:not(.visually-hidden *)")) {
-          if (!fit.has(word) && word.getBoundingClientRect().right > edge + 1.5) {
+          if (!fit.has(word) && overhangsLine(word, edge)) {
             overhang.push(word);
           }
         }
       }
       for (const block of changed) {
         const size = sizes.get(block);
-        if (size && size.width >= 13.5 * parseFloat(size.font)) {
+        if (size && size.width >= narrowEm * parseFloat(size.font)) {
           block.removeAttribute("data-reading-fitted");
         }
       }
@@ -70,7 +89,7 @@ export function useReadingFit(section: keyof typeof readingBlocks, page?: string
         sizes.set(target, { font, width: contentRect.width });
         // On a first narrow layout or after a width change the CSS fallback
         // can already have prevented scroll overflow. Measure these columns too.
-        const narrow = contentRect.width < 13.5 * parseFloat(font);
+        const narrow = contentRect.width < narrowEm * parseFloat(font);
         if (
           target.scrollWidth > target.clientWidth + 1 ||
           (previous && previous.font !== font) ||

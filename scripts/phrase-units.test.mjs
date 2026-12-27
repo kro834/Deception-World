@@ -11,6 +11,7 @@ import {
   LABEL_CAP,
   PROSE_CAP,
   emWidth,
+  phraseExcerpt,
   splitPhraseUnits,
 } from "../src/lib/phrase-units.js";
 import { phraseNode, phraseProps } from "../src/lib/phrase-children.js";
@@ -92,6 +93,60 @@ test("brackets, Latin tokens and numbers with units are units", () => {
   ]);
   // Ordinary Japanese between the units is left to strict kinsoku.
   assert.equal(splitPhraseUnits("世界は、欺瞞でできている。", PROSE_CAP), null);
+});
+
+test("the driver description keeps the three-stage mechanism in one unit", () => {
+  const text = "自己共鳴までの三段階機構とSA-GA";
+  const parts = splitPhraseUnits(text, PROSE_CAP);
+  assert.equal(parts.join(""), text);
+  assert.deepEqual(units(parts), ["自己共鳴", "三段階機構", "SA-GA"]);
+  assert.equal(splitPhraseUnits("三段階を経た機構", PROSE_CAP), null);
+});
+
+test("synopsis move names have word breaks and generations retain their counter", () => {
+  for (const words of [
+    ["インパクト", "オーバー", "バニッシュ"],
+    ["クロニクル", "クリティカル", "フィニッシュ"],
+    ["マイス・", "ファイヤー", "キャット", "ライジング"],
+    ["ナイトメア", "エクスキューション"],
+  ]) {
+    const text = `『${words.join("")}』`;
+    const parts = splitPhraseUnits(text, PROSE_CAP);
+    assert.equal(parts.join(""), text);
+    assert.deepEqual(units(parts), words);
+  }
+  assert.deepEqual(units(splitPhraseUnits("第11世代と第１１世代")), ["第11世代", "第１１世代"]);
+});
+
+test("World and the reading room keep quote marks on phrases that fit the narrowest line", () => {
+  const intro = "『ドリームチャプター』に続く";
+  const label = splitPhraseUnits(intro, LABEL_CAP);
+  assert.equal(label.join(""), intro);
+  assert.deepEqual(units(label), ["『ドリーム", "チャプター』"]);
+  const room = "『マキャベルゴアナイトメア』と融合した";
+  const body = splitPhraseUnits(room, PROSE_CAP);
+  assert.equal(body.join(""), room);
+  assert.deepEqual(units(body), ["『マキャベル", "ゴア", "ナイトメア』"]);
+  for (const word of [...units(label), ...units(body)]) assert.ok(emWidth(word) <= 6);
+});
+
+test("EP.07 keeps the brackets, dot and model number with their words under text zoom", () => {
+  const name = "アクシスレイカー・マークⅦ";
+  const text = `はすでに『${name}』を構えていた。`;
+  const parts = splitPhraseUnits(text, PROSE_CAP);
+  assert.equal(parts.join(""), text);
+  assert.deepEqual(units(parts), ["『アクシス", "レイカー・", "マークⅦ』"]);
+  // The quoted prose exception must not change a standalone name or a tile.
+  assert.deepEqual(units(splitPhraseUnits("アクシスレイカー", PROSE_CAP)), ["アクシスレイカー"]);
+  assert.deepEqual(units(splitPhraseUnits(name, PROSE_CAP)), ["アクシスレイカー・マーク"]);
+  assert.deepEqual(units(splitPhraseUnits(text, LABEL_CAP)), ["マーク"]);
+});
+
+test("preview boundaries count code points and extend only across a term", () => {
+  assert.equal(phraseExcerpt("🌙シエルと", 1), "🌙…");
+  assert.equal(phraseExcerpt("🌙シエルと", 2), "🌙シエル…");
+  assert.equal(phraseExcerpt("🌙シエル", 2), "🌙シエル");
+  assert.equal(phraseExcerpt("月城悠真、シエル", 4), "月城悠真…");
 });
 
 test("no unit is wider than its line can hold, so nothing overflows at 320px", () => {

@@ -53,11 +53,11 @@ export function WorldExploration() {
     <nav className="world-exploration" aria-label="世界の探索" id="world-exploration">
       <section className="world-assembly-feature" aria-labelledby="world-assembly-title">
         <header className="world-assembly-heading">
-          <h2 id="world-assembly-title">
+          <h3 id="world-assembly-title">
             <GuardedLink to="/transformation-lab" assets={[]}>
               変身・フォーム研究室 <span aria-hidden="true">↗</span>
             </GuardedLink>
-          </h2>
+          </h3>
           <AssemblyComparisonLink rider="rexonance" />
         </header>
         <div className="world-assembly-scenes">

@@ -114,7 +114,7 @@ test("the World page carries the edition hooks without new headings, paragraphs 
   assert.doesNotMatch(source, /className="(?:mr|ws)-hero-hud"/);
   assert.match(source, /<i className="mr-word" data-text="DECEPTION">\s*DECEPTION\s*<\/i>/);
   assert.match(source, /<i className="mr-word" data-text="WORLD">\s*WORLD\s*<\/i>/);
-  assert.match(source, /<i className="mr-redact">欺瞞<\/i>でできている。/);
+  assert.match(source, /<i className="mr-redact">欺瞞<\/i>で<wbr \/>できて<wbr \/>いる。/);
   assert.match(source, /<MirageTicker variant="open" records=\{EPISODES\.length\} \/>/);
   assert.match(source, /<MirageTicker variant="close" records=\{EPISODES\.length\} \/>/);
   // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明） — the footer's

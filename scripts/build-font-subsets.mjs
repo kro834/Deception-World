@@ -24,13 +24,17 @@
 // remaining kanji grouped by which routes use them (`route-chars.json`, from
 // scripts/font-subsets/crawl.mjs) in files of CHUNK kanji.
 //
+// For additions to the existing kanji set (without re-cutting cached files):
+//   python3 -m pip install fonttools==4.61.1 brotli==1.2.1
+//   node scripts/build-font-subsets.mjs --extend
+// This fetches only public OFL sources at a pinned revision. Subsetting is local.
 // Regenerate after large copy changes (needs network to fonts.googleapis.com):
 //   npm run build && PREVIEW_ROOT=. PORT=4971 node scripts/preview-production.mjs &
 //   BASE=http://127.0.0.1:4971 node scripts/font-subsets/crawl.mjs
 //   node scripts/build-font-subsets.mjs
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -188,7 +192,7 @@ export function trimSnapshot(css, family, covered, originals) {
   });
 }
 
-function trimSnapshots() {
+function trimSnapshots(extend = false) {
   const covered = new Map();
   for (const sheet of ["core", "display"]) {
     const css = readFileSync(join(repo, `src/styles-font-subsets-${sheet}.css`), "utf8");
@@ -199,14 +203,17 @@ function trimSnapshots() {
     }
   }
   for (const snapshot of SNAPSHOTS) {
+    const path = join(repo, snapshot.file);
+    const before = readFileSync(path, "utf8");
+    // An extension can only subtract from the current snapshot. A fresh cut
+    // still needs the original ranges to restore glyphs that left the subsets.
+    const sheet = extend ? before : curl([snapshot.google]).toString("utf8");
     const originals = new Map();
-    for (const block of curl([snapshot.google]).toString("utf8").match(/@font-face \{[^}]*\}/g) ?? [])
+    for (const block of sheet.match(/@font-face \{[^}]*\}/g) ?? [])
       originals.set(block.match(/src: url\(([^)]+)\)/)[1], block.match(/unicode-range: ([^;]+);/)[1]);
     const byWeight = new Map(
       [...covered].filter(([key]) => key.startsWith(`${snapshot.family}|`)).map(([key, set]) => [key.split("|")[1], set]),
     );
-    const path = join(repo, snapshot.file);
-    const before = readFileSync(path, "utf8");
     const after = trimSnapshot(before, snapshot.family, byWeight, originals);
     writeFileSync(path, after);
     const count = (text) => (text.match(new RegExp(`font-family: '${snapshot.family}'`, "g")) ?? []).length;
@@ -214,7 +221,62 @@ function trimSnapshots() {
   }
 }
 
+function chunkRule(face, index, font, unicodeRange) {
+  const name = `${face.slug}.${index}.${createHash("sha256").update(font).digest("hex").slice(0, 10)}.woff2`;
+  const rule = [
+    "@font-face {",
+    `  font-family: '${face.family}';`,
+    "  font-style: normal;",
+    `  font-weight: ${face.weight};`,
+    "  font-display: swap;",
+    ...(face.overrides ?? []).map((line) => `  ${line};`),
+    `  src: url(${PUBLIC_PATH}/${name}) format('woff2');`,
+    `  unicode-range: ${unicodeRange};`,
+    "}",
+  ].join("\n");
+  return { name, rule };
+}
+
+// Append one on-demand chunk per weight. The existing first-screen files and
+// their immutable URLs stay intact. A repeat run with unchanged copy is a no-op.
+function extendKanji() {
+  const revision = "d50d12f162efc7bde4ce60f64b03949c56c9f317";
+  const styles = { 400: "Regular", 500: "Medium", 700: "Bold", 800: "ExtraBold" };
+  const kanji = [...sourceCharacters()].filter(isKanji).sort();
+  const chunks = [];
+  for (const face of FACES) {
+    const path = join(repo, `src/styles-font-subsets-${face.sheet}.css`);
+    const blocks = readFileSync(path, "utf8").match(/@font-face \{[^}]*\}/g)
+      .filter((block) => block.includes(`/${face.slug}.`));
+    const covered = new Set(blocks.flatMap((block) => rangeCodepoints(block.match(/unicode-range: ([^;]+);/)[1])));
+    const extra = kanji.filter((ch) => !covered.has(ch.codePointAt(0)));
+    if (!extra.length) continue;
+    if (extra.length > CHUNK) throw new Error("Too many extra kanji; regenerate the full subsets instead.");
+
+    const family = face.family.replaceAll(" ", "");
+    const dir = family.toLowerCase();
+    const file = family === "NotoSansJP" ? "NotoSansJP%5Bwght%5D.ttf" : `${family}-${styles[face.weight]}.ttf`;
+    const cache = join(repo, "tmp", "font-sources", revision);
+    const source = join(cache, decodeURIComponent(file));
+    if (!existsSync(source)) {
+      mkdirSync(cache, { recursive: true });
+      writeFileSync(source, curl([`https://raw.githubusercontent.com/google/fonts/${revision}/ofl/${dir}/${file}`]));
+    }
+    const font = execFileSync("python3", [join(repo, "scripts/font-subsets/kanji.py"), source, face.slug, extra.join("")]);
+    const range = formatRange(extra.map((ch) => ch.codePointAt(0)));
+    chunks.push({ path, font, ...chunkRule(face, blocks.length, font, range) });
+  }
+  // Validate every face before writing any files.
+  for (const { path, font, name, rule } of chunks) {
+    writeFileSync(join(OUT_DIR, name), font);
+    writeFileSync(path, rule + "\n", { flag: "a" });
+    console.log(name, font.length, "bytes");
+  }
+  if (chunks.length) trimSnapshots(true);
+}
+
 function main() {
+  if (process.argv.includes("--extend")) return extendKanji();
   if (process.argv.includes("--trim-only")) return trimSnapshots();
   const routeChars = JSON.parse(readFileSync(new URL("./font-subsets/route-chars.json", import.meta.url), "utf8"));
   const source = sourceCharacters();
@@ -226,22 +288,10 @@ function main() {
     const chunks = planChunks(source, routeChars, face.family);
     chunks.forEach((chars, index) => {
       const { font, unicodeRange } = fetchChunk(face, chars);
-      const name = `${face.slug}.${index}.${createHash("sha256").update(font).digest("hex").slice(0, 10)}.woff2`;
+      const { name, rule } = chunkRule(face, index, font, unicodeRange);
       writeFileSync(join(OUT_DIR, name), font);
       total += font.length;
-      (sheets[face.sheet] ??= []).push(
-        [
-          "@font-face {",
-          `  font-family: '${face.family}';`,
-          "  font-style: normal;",
-          `  font-weight: ${face.weight};`,
-          "  font-display: swap;",
-          ...(face.overrides ?? []).map((line) => `  ${line};`),
-          `  src: url(${PUBLIC_PATH}/${name}) format('woff2');`,
-          `  unicode-range: ${unicodeRange};`,
-          "}",
-        ].join("\n"),
-      );
+      (sheets[face.sheet] ??= []).push(rule);
       console.log(face.slug, index, chars.length, "chars", font.length, "bytes");
     });
   }

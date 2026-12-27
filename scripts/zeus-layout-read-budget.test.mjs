@@ -556,7 +556,15 @@ test("Ciel keeps each complete control and text rule when narrowing the current 
     return values.map((node) => node.text);
   };
   const groups = [list("ZEUS_AVOID_SELECTOR"), list("ZEUS_AVOID_PAGE_TEXT_SELECTOR")];
+  assert.ok(groups[0].includes(".search-section-nav"), "result category links stay tappable");
   assert.ok(groups[1].includes(".ep-hero-specs :is(dt, dd)"), "episode facts must stay clear");
+  assert.ok(groups[1].includes(".ep-prose > p"), "the button must clear the lead and later scenes");
+  assert.ok(
+    groups[1].includes(".ffs-p16-metric > :is(.ffs-p16-values, p)"),
+    "the P16 values and change above the benchmark stay clear",
+  );
+  assert.ok(groups[1].includes(".ffs-p16-table > p"), "the P16 note above the source stays clear");
+  assert.ok(groups[1].includes(".ffs-p16-source > p"), "the P16 source below the table stays clear");
   let classes = [];
   let reads = 0;
   const doc = fixture.document = {

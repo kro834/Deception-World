@@ -3008,6 +3008,7 @@ html[data-family="world"]:root
   position: relative;
   padding-left: 18px;
   letter-spacing: 0.04em;
+  text-wrap: balance;
 }
 
 html[data-family="world"]:root

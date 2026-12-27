@@ -80,6 +80,16 @@ function shapeOf(entry: LibraryEntry, index: number, cell?: ReturnType<typeof ce
   return entry.kind === "person" ? "person" : "tile";
 }
 
+// Keep the short actions with their separator in a two-column tile. These
+// are ordinary words elsewhere, so keep their wrapping local to this copy.
+function cardDescription(entry: LibraryEntry) {
+  const { id, description } = entry;
+  if (id !== "transformation-lab" && id !== "ex-saga-driver") return description;
+  return description.split(/(装填・|逆再生|再生・)/u).map((part, index) =>
+    index % 2 ? <dw-u key={index}>{part}</dw-u> : part,
+  );
+}
+
 function EntryCard({
   entry,
   query,
@@ -186,7 +196,7 @@ function EntryCard({
         <span>{LIBRARY_KINDS[entry.kind]}</span>
         {isScreeningEnded(entry.path) ? <ScreeningEndedBadge /> : null}
       </p>
-      <p className="library-card-description">{entry.description}</p>
+      <p className="library-card-description">{cardDescription(entry)}</p>
       <div className="library-card-actions">
         <button
           type="button"

@@ -14,6 +14,12 @@
 }
 
 /* Section headings share one size; the walls below them do the talking. */
+.command-deck h2,
+.command-deck-chrono-card > strong,
+.command-deck .command-deck-rider > strong {
+  font-family: var(--dw-headline);
+}
+
 .command-deck h2 {
   margin: 0;
   color: #f6f8fb;

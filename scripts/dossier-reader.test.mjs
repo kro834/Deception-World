@@ -40,6 +40,20 @@ test("contents render Japanese titles and original metadata with native chapter 
   assert.match(markup, /CHARACTER \/ PROFILE/);
 });
 
+test("dossier headings can turn after a clause and within a long reading without splitting names", () => {
+  const render = (text) => renderToStaticMarkup(React.createElement(exports.PhrasedText, { text }));
+  assert.equal(
+    render("正しい情報だけで、相手自身に間違わせる。"),
+    "正しい情報だけで、<wbr/>相手自身に<wbr/>間違わせる。",
+  );
+  assert.equal(
+    render("焔雷・暁天穿（エンライ・ギョウテンセン）"),
+    "焔雷・暁天穿<wbr/>（エンライ・<wbr/>ギョウテン<wbr/>セン）",
+  );
+  assert.equal(render("ベル・アレイン。"), "ベル・アレイン。");
+  assert.equal(render("「それは、」"), "「それは、」");
+});
+
 test("short indexes expose their links and long indexes have a native chapter disclosure", () => {
   const sections = ["01", "02", "03", "04"].map((no) => ({
     no,

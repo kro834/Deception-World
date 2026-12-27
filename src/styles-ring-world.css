@@ -381,7 +381,7 @@ html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
 }
 
 /* The heading rests at the ring's centre, in the same grid cell. */
-html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-contents > h2 {
+html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r) body .ws-contents > h3 {
   grid-area: 1 / 1;
   align-self: start;
   z-index: 2;

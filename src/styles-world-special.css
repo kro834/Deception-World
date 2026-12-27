@@ -63,7 +63,7 @@ html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition 
   padding: clamp(30px, 5vw, 84px) var(--sw-gutter, 20px);
 }
 
-.ws-contents > h2 {
+.ws-contents > h3 {
   margin: 0 0 clamp(16px, 2.6vw, 34px);
   padding-bottom: 12px;
   color: var(--ws-map-ink);
@@ -75,7 +75,7 @@ html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition 
 }
 
 @media (forced-colors: none) {
-  .ws-contents > h2 {
+  .ws-contents > h3 {
     background: var(--ws-prism) 0 100% / min(300px, 54%) 2px no-repeat;
   }
 }

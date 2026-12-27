@@ -94,6 +94,8 @@
 .site-shell.film-edition.mirage-edition #quotes .wa-transcript {
   display: block;
   position: relative;
+  /* Give the readable line and its visual copy the same break points. */
+  text-wrap: balance;
 }
 
 .site-shell.film-edition.mirage-edition #quotes .wa-transcript-source {

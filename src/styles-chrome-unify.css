@@ -349,7 +349,7 @@ html[data-family]
      gutter   16px, 24px from 720px, 58px from 1100px, as the pages' text
      ring     --dw-header-mark across, metal edge, the letters in the page's
               light (--pk-light; the gallery family's ring is gold, above)
-     name     DW Relay 17px, 15px below 720px. The special pages' Japanese
+     name     DW Parallax 17px, 15px below 720px. The special pages' Japanese
               names take the same size in Noto Sans JP.
      second   where a page keeps one: 13px, quiet. No line of its own light.
      bar      one opaque ground, one hairline. The reading progress keeps its
@@ -360,7 +360,7 @@ html[data-family]
    left to the rules that were there. Paint and box only.
    ================================================================ */
 html[data-family] {
-  --dw-name-face: "DW Relay", "Oxanium", "Noto Sans JP", sans-serif;
+  --dw-name-face: "DW Parallax", "DW Relay", "Oxanium", "Noto Sans JP", sans-serif;
   --dw-name-size: 15px;
   --dw-gutter: 16px;
   --dw-bar-line: rgb(243 248 255 / 16%);

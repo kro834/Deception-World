@@ -1,5 +1,18 @@
 Fonts in this folder
 
+subsets/*.woff2
+  Noto Sans JP (400-600), Zen Kaku Gothic New (500, 700), Shippori
+  Mincho (400, 500, 700) and Shippori Mincho B1 (500, 800).
+  Site-specific character subsets of the Google Fonts distributions.
+  The extra kanji are cut locally from the same OFL releases with
+  scripts/build-font-subsets.mjs --extend. Original names are retained.
+  The SIL Open Font License, Version 1.1 below applies to these files.
+
+  Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+  Copyright 2022 The Zen Kaku Gothic Project Authors (https://github.com/googlefonts/zen-kakugothic)
+  Copyright 2022 The Zen Project Authors (https://github.com/googlefonts/zen-kakugothic)
+  Copyright 2021 The Shippori Mincho Project Authors (https://github.com/fontdasu/ShipporiMincho)
+
 rexonance-forge-20261016.woff2 ("Rexonance Forge")
   A subset (U+0020-007E, U+00B7, U+00D7, U+2212; width 125) of Saira,
   designed by Omnibus-Type.

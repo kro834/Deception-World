@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { AnyRouter } from "@tanstack/react-router";
 import { mountDreamChapterNavigation } from "@/lib/dream-chapter-navigation.js";
+import { phraseExcerpt } from "@/lib/phrase-units.js";
 import {
   DREAM_READER_DEFAULTS,
   mountDreamReader,
@@ -216,8 +217,7 @@ const ROSTER_IDS = new Set(DREAM_CAST_ROSTER.map((entry) => entry.id));
 
 /** A preview is a literal prefix of the synopsis, never a new plot summary. */
 function paragraphExcerpt(text: string) {
-  const characters = Array.from(text);
-  return characters.length > 72 ? `${characters.slice(0, 72).join("")}…` : text;
+  return phraseExcerpt(text, 72);
 }
 
 /** A cast chip lands on its roster plate when the roster files that person;
@@ -371,13 +371,14 @@ export function DreamStoryIndex({ router }: { router: AnyRouter }) {
             <ol aria-label={`CASE ${guideCase.no}「${guideCase.title}」の段落`}>
               {guideCase.paragraphs.map((text, index) => {
                 const no = index + 1;
+                const excerpt = paragraphExcerpt(text);
                 const saved =
                   reader.bookmark?.caseNo === guideCase.no && reader.bookmark.paragraph === no;
                 return (
                   <li key={`${guideCase.no}-${no}`}>
                     <a
                       href={`#dream-case-${guideCase.no}-paragraph-${no}`}
-                      aria-label={`${no}段落目${saved ? "（しおり）" : ""}：${paragraphExcerpt(text)}`}
+                      aria-label={`${no}段落目${saved ? "（しおり）" : ""}：${excerpt}`}
                     >
                       <span className="dream-reader-paragraph-guide-number" aria-hidden="true">
                         {String(no).padStart(2, "0")}
@@ -388,7 +389,7 @@ export function DreamStoryIndex({ router }: { router: AnyRouter }) {
                             <em>しおり</em>
                           </strong>
                         ) : null}
-                        <span>{paragraphExcerpt(text)}</span>
+                        <span>{excerpt}</span>
                       </span>
                     </a>
                   </li>

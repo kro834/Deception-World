@@ -95,6 +95,52 @@ test("keeps snippet offsets aligned when half-width voiced kana normalize into o
   assert.ok(result.snippet.length <= 182);
 });
 
+test("search excerpts omit partial names on both sides without moving the passage hit", () => {
+  const text = "前".repeat(12) + "『フェイタルエッジ』／" + "中".repeat(66)
+    + "夜明護尊" + "後".repeat(100) + "『クリティカルクルセイド』を発動。";
+  const record = {
+    ...documents[0], body: text,
+    passages: [{ text, hash: "dream-case-5-paragraph-46", label: "第46段落" }],
+  };
+  const [hit] = searchDocuments([record], "夜明護尊");
+  assert.equal(hit.hash, "dream-case-5-paragraph-46");
+  assert.equal(hit.snippet, "…" + "中".repeat(66) + "夜明護尊" + "後".repeat(100) + "…");
+  assert.deepEqual(hit.snippetRanges, [[67, 71]]);
+});
+
+test("a term at the edge of a long multi-word hit takes priority over trimming context", () => {
+  const text = "北塔" + "前".repeat(173) + "『シエルの本当の名前』を知った。";
+  const record = {
+    ...documents[0], body: text,
+    passages: [{ text, hash: "ep-scene-01", label: "場面 01" }],
+  };
+  for (const entry of [record, { ...record, title: "シエル" }, { ...documents[0], description: text }]) {
+    const [hit] = searchDocuments([entry], "シエル 北塔");
+    assert.deepEqual(hit.snippetRanges.map(([a, b]) => hit.snippet.slice(a, b)), ["北塔", "シエル"]);
+    assert.ok(hit.snippet.length <= 182);
+  }
+});
+
+test("overlapping excerpt windows keep a match split across their shared edge", () => {
+  const name = "『マイス・ファイヤーキャットライジング』";
+  const text = name + "前".repeat(200) + "東と南と西と北";
+  const passage = { text, hash: "ep-scene-01", label: "場面 01" };
+  const record = { ...documents[0], body: text, passages: [passage] };
+  const terms = ["マイス", "ライジング", "東", "南", "西", "北"];
+  const [hit] = searchDocuments([record], terms.join(" "));
+  assert.ok(hit.snippet.startsWith(name), hit.snippet);
+  assert.deepEqual(hit.snippetRanges.map(([a, b]) => hit.snippet.slice(a, b)), terms);
+  assert.ok(hit.snippet.length <= 182);
+});
+
+test("browse excerpts do not leave half a supplementary character or a detached voicing mark", () => {
+  const prefix = "前".repeat(179);
+  for (const end of ["𠮷", "か\u3099", "ｶﾞ"]) {
+    const [hit] = searchDocuments([{ ...documents[0], description: prefix + end + "後" }], "");
+    assert.equal(hit.snippet, prefix + "…");
+  }
+});
+
 test("applies category filtering and keeps source order for empty queries and ties", () => {
   assert.deepEqual(searchDocuments(documents, "", "archive").map(({ document }) => document.id), [
     "body",

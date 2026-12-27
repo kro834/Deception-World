@@ -1,5 +1,27 @@
 @import "tailwindcss";
 
+/* Both faces use one on-demand file. Limit the hand-lettered kanji and
+   hiragana to complete mastheads so they never mix into running Japanese. */
+@font-face {
+  font-family: "DW Parallax";
+  src: url("/fonts/dw-parallax.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+0100-0101, U+0112-0113, U+012A-012B, U+014C-014D, U+016A-016B, U+30A1-30FC;
+}
+
+@font-face {
+  font-family: "DW Parallax Title";
+  src: url("/fonts/dw-parallax.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --dw-headline: "DW Parallax", "Zen Kaku Gothic New", "Noto Sans JP", "Hiragino Sans", sans-serif;
+  --dw-masthead: "DW Parallax Title", "Zen Kaku Gothic New", "Noto Sans JP", "Hiragino Sans", sans-serif;
+}
+
 @theme {
   --color-void: #000000;
   --color-ice: #9fd4ff;

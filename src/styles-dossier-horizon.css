@@ -51,6 +51,7 @@
 
     #dossier-profile .manager-introduction {
       .manager-display-name {
+        font-family: var(--dw-headline);
         color: var(--hz-file-text);
         text-shadow: 0 5px 30px rgb(148 202 255 / 16%);
       }

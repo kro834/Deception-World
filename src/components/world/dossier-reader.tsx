@@ -10,6 +10,11 @@ type ReaderDestination = { id: string; label: string };
    small kana or ー), so 変身後の / 能力を / 活かした / 遠距離戦。 */
 const PHRASE_SEAM =
   /(より|から|まで|ので|[のをにへとがはでもやてたずなく])(?=(?![\u30a1\u30a3\u30a5\u30a7\u30a9\u30c3\u30e3\u30e5\u30e7\u30ee\u30f5\u30f6])[\u30a1-\u30fa\u4e00-\u9fff])/gu;
+// A clause can end at its comma. A long parenthetical reading can start
+// on the next line and split at its own dot. At large text sizes even
+// the second half can be longer than a line (暁天｜穿).
+const PUNCTUATION_SEAM =
+  /、(?![ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶー])(?=[\p{L}\p{N}「『])|\p{Script=Han}(?=（)|（[ァ-ヺー]+・(?=[ァ-ヺー]+）)|ギョウテン(?=セン）)/gu;
 const PHRASE_MARK = "\ue000";
 
 /** A dossier heading that wraps between its phrases (2026-10-22). WebKit
@@ -21,6 +26,7 @@ const PHRASE_MARK = "\ue000";
 export function PhrasedText({ text }: { text: string }) {
   return text
     .replace(PHRASE_SEAM, `$1${PHRASE_MARK}`)
+    .replace(PUNCTUATION_SEAM, `$&${PHRASE_MARK}`)
     .split(PHRASE_MARK)
     .flatMap((phrase, index) => (index ? [<wbr key={`seam-${index}`} />, phrase] : [phrase]));
 }

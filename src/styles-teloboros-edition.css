@@ -354,7 +354,7 @@ body:has(.tb-portrait-armor[data-ready], .tb-assembly__stage[data-armor-morph]) 
 .tb-page.tb-page .tb-speed span:first-child {
   margin: 0;
   color: var(--tbt-text-3);
-  font: 400 10px/1 var(--tbt-etch);
+  font: 400 11px/1 var(--tbt-etch);
   letter-spacing: .18em;
 }
 .tb-page.tb-page .tb-speed span:last-child { color: var(--tbt-text-2); font: 600 11px/1 var(--tbt-gothic); }

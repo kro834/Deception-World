@@ -82,7 +82,7 @@ html[data-family="gallery"]
   color: var(--gallery-muted, #ced6e2);
   font-size: 13px;
   line-height: 2;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 /* Velvet dark-glass individual plaque cards aligned with 22px ring corners */

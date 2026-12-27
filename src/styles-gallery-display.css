@@ -413,6 +413,11 @@ html[data-family="gallery"]
     flex: 1 1 92px;
   }
 
+  /* Wrap the density controls at their full label widths, including ゆったり. */
+  .gallery-display-console-grid > .gallery-display-field .gallery-display-choice {
+    flex-basis: max-content;
+  }
+
   .gallery-display-field {
     padding: 10px 12px;
   }

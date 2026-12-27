@@ -363,6 +363,9 @@
   font-family: var(--film-display);
   font-size: min(clamp(32px, 4vw, 54px), 13.5cqi);
 }
+.film-edition .rider-detail h3 .rider-name-line {
+  font-family: var(--dw-headline);
+}
 .film-edition .rider-detail h3 .rider-name-line,
 .film-edition .rider-line b {
   white-space: nowrap;

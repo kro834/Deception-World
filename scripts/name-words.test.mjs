@@ -43,3 +43,24 @@ test("name protection is scoped; shared assets do not resize fonts or comparison
   assert.doesNotMatch(archive, /MutationObserver|setInterval|addEventListener\("scroll"|innerHTML/);
   assert.match(read("scripts/build-embedded-archives.mjs"), /archive-name-words\.js/);
 });
+
+test("narrow library cards keep both halves of the work and device names intact", () => {
+  for (const [first, second] of [
+    ["ディセプション", "ワールド"],
+    ["エクスサーガ", "ドライバー"],
+  ]) {
+    const title = first + second;
+    assert.deepEqual(nameWords(title).map((word) => word.text), [first, second]);
+    assert.equal(withWordBreaks("『" + title + "』"), "『" + title + "』");
+  }
+});
+
+test("episode 04 can wrap at its particle without changing the searchable title", () => {
+  for (const prefix of ["", "EPISODE 04 "]) {
+    const title = prefix + "癒えぬ傷を負った者共";
+    const parts = nameWords(title).map(({ text }) => text);
+    assert.deepEqual(parts, [prefix + "癒えぬ傷を", "負った者共"]);
+    assert.equal(parts.join(""), title);
+  }
+  assert.equal(withWordBreaks("癒えぬ傷を負った"), "癒えぬ傷を負った");
+});

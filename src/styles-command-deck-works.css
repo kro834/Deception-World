@@ -1185,12 +1185,15 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   }
 }
 
-/* DW Relay / Command Deck. The original display face is Latin-only; Japanese
-   labels, prose, and the cinematic opening keep their existing font stacks.
-   (Declared in styles-site-metric-faces.css.) */
+/* Use Parallax for the wordmark and work names. The numbers, small
+   brand and cinematic opening retain their own faces. */
 
 .command-deck {
   --deck-relay: "DW Relay", var(--deck-display), sans-serif;
+}
+
+.command-deck .command-deck-works .command-deck-scene-ja {
+  font-family: var(--dw-headline);
 }
 
 .command-deck .command-deck-brand-mark,
@@ -1233,7 +1236,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 }
 
 .command-deck .command-deck-works .command-deck-title h1 {
-  font-family: var(--deck-relay);
+  font-family: "DW Parallax", var(--deck-relay);
   font-weight: 700;
   letter-spacing: 0.005em;
   line-height: 1.02;
@@ -1294,7 +1297,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
   (min-width: 236px) and (max-width: 559px) {
   .command-deck .command-deck-works .command-deck-title h1 {
     flex-wrap: nowrap;
-    font-family: "DW Relay", Oxanium, Arial, "Liberation Sans", var(--deck-display), sans-serif;
+    font-family: "DW Parallax", "DW Relay", Oxanium, Arial, "Liberation Sans", var(--deck-display), sans-serif;
     font-size: min(9.2vw, 3.4rem);
     white-space: nowrap;
   }

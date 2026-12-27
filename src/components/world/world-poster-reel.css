@@ -198,8 +198,10 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
       padding-top: 14px;
       padding-bottom: 16px;
     }
-    & .world-stage-copy h1 { font-size: clamp(38px, 6.7vw, 76px); }
-    & .world-stage-identity .anime-work-title > b { font-size: clamp(26px, 4.1vw, 45px); }
+    & .world-stage-copy h1 { font-size: calc(clamp(38px, 6.7vw, 76px) * var(--wall-text)); }
+    & .world-stage-identity .anime-work-title > b {
+      font-size: calc(clamp(26px, 4.1vw, 45px) * var(--wall-text));
+    }
     & .world-stage-controls { max-width: 670px; margin-inline: auto; }
     & .artwork-stage.world-poster-stage { --wall-controls: calc(var(--reel-height) + 74px + env(safe-area-inset-bottom, 0px)); }
   }
@@ -245,18 +247,32 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
     & .artwork-stage.world-poster-stage {
       --reel-height: 50px;
       --wall-controls: 108px;
+      /* Widest print (4:5), the gutter and a 72px button with clearance
+         on both sides as the browser toolbar changes the visible height. */
+      --wall-print-reserve: calc(var(--wall-stage) * .8 + var(--wall-gutter) + 92px);
       justify-content: flex-start;
       padding-block: 6px;
     }
     & .world-stage-context { order: 5; padding-block: 12px 0; }
     & .world-stage-identity { margin-bottom: 4px; }
-    & .world-stage-copy h1 { font-size: clamp(24px, 7svh, 36px); line-height: 1.1; }
+    & .world-stage-copy h1 {
+      font-size: calc(clamp(24px, 7svh, 36px) * var(--wall-text));
+      line-height: 1.1;
+    }
     & .world-stage-front { padding-bottom: 4px; }
     & .world-stage-copy h1 strong { margin-top: 0; }
     & .world-stage-control-cluster > button { min-height: 44px; }
     & .world-stage-actions { margin-top: 4px; }
     & .world-stage-actions > a { min-height: 44px; height: 44px; }
-    & .artwork-stage__controls { width: min(430px, 100% - var(--wall-stage) * .8 - var(--wall-gutter) - 80px); }
+    & .artwork-stage__controls {
+      width: min(430px, 100% - var(--wall-print-reserve));
+      /* Retain the compact two-line shuffle label above its 295px cutoff. */
+      min-width: min(298px, 100% - 2 * var(--wall-gutter));
+    }
+    & .world-stage-lead { max-width: min(45vw, 38em, max(298px, 100vw - var(--wall-print-reserve))); }
+    @media (max-width: 700px) {
+      & .world-stage-actions > a { padding-inline: 10px; }
+    }
   }
   @media (max-width: 374px) {
     & .artwork-stage__controls { padding-inline: 6px; }

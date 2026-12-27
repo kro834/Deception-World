@@ -489,6 +489,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       }
 
       .manager-quotes {
+        grid-template-columns: minmax(0, 1fr);
         gap: 10px;
         margin-top: 24px;
         padding: 0;
@@ -506,7 +507,8 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
           padding: 0;
           border: 0;
           background: none;
-          font-size: 17px;
+          min-inline-size: 0;
+          font-size: 1.0625rem;
           font-weight: 500;
           line-height: 1.7;
           letter-spacing: 0.02em;
@@ -520,7 +522,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
         q:first-child {
           margin-bottom: 4px;
-          font-size: 24px;
+          font-size: 1.5rem;
           font-weight: 700;
           line-height: 1.5;
           letter-spacing: 0.01em;
@@ -707,11 +709,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
             margin-top: 32px;
 
             q {
-              font-size: 19px;
+              font-size: 1.1875rem;
             }
 
             q:first-child {
-              font-size: clamp(26px, 2.8vw, 32px);
+              font-size: clamp(1.625rem, 2.8vw, 2rem);
+              font-size: clamp(1.625rem, 2.8vw * (1rem / 16px), 2rem);
               line-height: 1.42;
             }
           }
@@ -798,7 +801,7 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       #dossier-profile
       .manager-quotes
       q:first-child {
-      font-size: 22px;
+      font-size: 1.375rem;
     }
   }
 

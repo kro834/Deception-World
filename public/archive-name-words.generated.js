@@ -12,10 +12,16 @@ function withWordBreaks(name) {
   return name
     .replace(LEADING_WORD, `$1${SEAM}`)
     .replace(SAGA_WORD, `$1${SEAM}$2`)
+    // A two-column library tile can fit each half, but not the whole label.
+    .replace(/^(ディセプション)(?=ワールド$)/u, `$1${SEAM}`)
+    .replace(/^(エクスサーガ)(?=ドライバー$)/u, `$1${SEAM}`)
     .replace(/([・／/])(?=.)/gu, `$1${SEAM}`)
     // イリュージョン / クルム (2026-10-23): the one long compound that has to
     // break inside itself in a narrow tile, at its own joint.
     .replace(/(イリュージョン)(?=クルム)/gu, `$1${SEAM}`)
+    // EP.04 has ten Japanese characters. A nine-em search column used
+    // to leave its final character on a line by itself.
+    .replace(/(癒えぬ傷を)(?=負った者共)/gu, `$1${SEAM}`)
     .replace(/(サーガ)(\s+)(?=\S)/gu, `$1$2${SEAM}`);
 }
 
@@ -65,10 +71,11 @@ const WORD = `[${ALNUM}]+(?:[.,'][${ALNUM}]+)*`;
 const JOIN = "\\-\u2010\u2011\u2013/\uff0f\u301c\uff5e~:\uff1a+\uff0b\u00d7\u30fb";
 const LATIN = `${WORD}(?:[${JOIN}]${WORD})+[%\uff05]?`;
 const WIDE_LATIN = "[\uff10-\uff19\uff21-\uff3a\uff41-\uff5a]{2,}";
-const COUNTER = `第?[0-9\uff10-\uff19]+${NUMBER_TAIL}[年月日時分秒人体話章部作回種名機基台枚倍件個本冊巻号位歳代度]`;
+const COUNTER = `第?[0-9\uff10-\uff19]+${NUMBER_TAIL}(?:世代|[年月日時分秒人体話章部作回種名機基台枚倍件個本冊巻号位歳代度])`;
 const BRACKETS = "『[^』\\n]{1,24}』|《[^》\\n]{1,24}》|【[^】\\n]{1,24}】";
 const escape = (term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const TERMS = [...PHRASE_TERMS].sort((a, b) => b.length - a.length).map(escape).join("|");
+// The driver's catalogue description names this mechanism only in prose.
+const TERMS = [...PHRASE_TERMS, "三段階機構"].sort((a, b) => b.length - a.length).map(escape).join("|");
 
 /** Every unit source, for the audit and the tests. */
 const PHRASE_UNIT_SOURCE = [BRACKETS, TERMS, KANA_RUN, LATIN, WIDE_LATIN, COUNTER]
@@ -77,6 +84,22 @@ const PHRASE_UNIT_SOURCE = [BRACKETS, TERMS, KANA_RUN, LATIN, WIDE_LATIN, COUNTE
 const UNIT = new RegExp(PHRASE_UNIT_SOURCE, "gu");
 // A cheap gate: text with none of these characters has no unit at all.
 const MAYBE = new RegExp(`[${KANA}『《【${ALNUM}\u4e00-\u9fff]`, "u");
+
+/** Keep the preview's literal prefix, extending only through a name or title
+ * that straddles the cut. Match before splitting a long term into line breaks.
+ * @param {string} text
+ * @param {number} limit Number of Unicode code points before extension.
+ */
+function phraseExcerpt(text, limit) {
+  // RegExp match offsets and slice use UTF-16 indices.
+  let end = Array.from(text).slice(0, limit).join("").length;
+  if (end === text.length) return text;
+  for (const match of text.matchAll(UNIT)) {
+    if (match.index >= end) break;
+    end = Math.max(end, match.index + match[0].length);
+  }
+  return end === text.length ? text : `${text.slice(0, end)}…`;
+}
 
 /** Approximate advance in em: wide (CJK, kana, fullwidth) 1, Latin 0.6. */
 function emWidth(text) {
@@ -112,9 +135,33 @@ const COMPOUND = 7;
 const BRACKET = 10;
 const SOFT = /([^\u200b])(コア|ドライバー|システム|モード|ユニット|アーキテクチャ|エンジン|プロセス|ブースター|アーマー)/gu;
 const KANA_ONLY = new RegExp(`^[${KANA}ー・]+$`, "u");
+// Long move and form names from the published synopses.
+// Scope these joints to the full name so shorter terms stay intact.
+const NAMED_COMPOUNDS = new Map(
+  [
+    ["インパクト", "オーバー", "バニッシュ"],
+    ["クロニクル", "クリティカル", "フィニッシュ"],
+    ["マイス・", "ファイヤー", "キャット", "ライジング"],
+    ["ナイトメア", "エクスキューション"],
+  ].map((words) => [words.join(""), words]),
+);
+
+// A quoted name can outgrow a whole line at 200% text size. Its brackets,
+// dots and model number must travel with a word, even in a 6em reader.
+// Keep the author’s spelling and the usual breaks for unquoted names.
+const QUOTED_COMPOUNDS = new Map(
+  [
+    { cap: LABEL_CAP, words: ["『ドリーム", "チャプター』"] },
+    { cap: PROSE_CAP, words: ["『アクシス", "レイカー・", "マークⅦ』"] },
+    { cap: PROSE_CAP, words: ["『マキャベル", "ゴア", "ナイトメア』"] },
+  ].map(({ cap, words }) => [words.join(""), { cap, words }]),
+);
+
 /** @param {string} unit */
 const compoundWords = (unit) => {
   if (!KANA_ONLY.test(unit) || emWidth(unit) <= COMPOUND) return null;
+  const named = NAMED_COMPOUNDS.get(unit);
+  if (named) return named;
   const words = unit.replace(SOFT, "$1\u200b$2").split("\u200b");
   return words.length > 1 ? words : null;
 };
@@ -185,6 +232,8 @@ function splitPhraseUnits(text, cap = LABEL_CAP) {
   };
   const take = (unit) => {
     const bracket = "『《【".includes(unit[0]);
+    const quoted = bracket && QUOTED_COMPOUNDS.get(unit);
+    if (quoted && quoted.cap === cap) return quoted.words.forEach(pushUnit);
     const words = compoundWords(bracket ? unit.slice(1, -1) : unit);
     if (words && bracket) wide(unit);
     else if (words) for (const word of words) take(word);

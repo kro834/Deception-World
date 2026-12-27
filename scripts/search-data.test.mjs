@@ -231,6 +231,20 @@ test("search keeps title and subtitle constraints in copied navigation labels", 
   assert.deepEqual(ids("EP.99「RAGNAROK」を開く"), []);
 });
 
+test("a distant match does not cut the final word of the EP.05 finisher", () => {
+  for (const lead of ["真守 ハイク", "ゲムデウス カスタメア"]) {
+    const query = lead + " HACKING CRITICAL STRIKE";
+    const hit = searchDocuments(SEARCH_DOCUMENTS, query).find(
+      ({ document }) => document.id === "world-episode-05",
+    );
+    assert.equal(hit.hash, "ep-scene-19");
+    assert.ok(hit.snippet.length <= 182);
+    assert.ok(hit.snippet.includes("HACKING CRITICAL STRIKE"), hit.snippet);
+    const marked = hit.snippetRanges.map(([a, b]) => hit.snippet.slice(a, b));
+    assert.ok(marked.includes("STRIKE"), marked.join(" / "));
+  }
+});
+
 test("new continuation scenes open their published paragraphs", () => {
   for (const [query, id, hash] of [
     ["EP.07 結晶バッテリー", "world-episode-07", "ep-scene-07"],
@@ -334,6 +348,20 @@ test("two distant matches in a scene stay in the excerpt in their original order
     const marked = hit.snippetRanges.map(([start, end]) => hit.snippet.slice(start, end));
     assert.ok(marked.includes(words[0]));
     assert.ok(marked.indexOf(words[1]) > marked.indexOf(words[0]));
+  }
+});
+
+test("overlapping excerpts keep the shared quote in the published reading order", () => {
+  for (const [query, hash, shared] of [
+    ["フォーム ハッキングゲーマー 亀裂", "ep-scene-19", "『刂フォーム』の華火、"],
+    ["ドルミネンス 明晰夢 喉元", "dream-case-5-paragraph-45", "ワンが『アグノストゴアナイトメア』を解き放つ"],
+  ]) {
+    const hit = searchDocuments(SEARCH_DOCUMENTS, query, "story").find((item) => item.hash === hash);
+    assert.ok(hit, query);
+    assert.ok(hit.snippet.includes(shared), hit.snippet);
+    assert.ok(hit.snippet.length <= 182);
+    const marked = hit.snippetRanges.map(([start, end]) => hit.snippet.slice(start, end));
+    for (const word of query.split(" ")) assert.ok(marked.includes(word), word);
   }
 });
 

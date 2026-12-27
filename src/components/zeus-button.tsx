@@ -264,6 +264,9 @@ const ZEUS_AVOID_SELECTOR = [
   ".exhibition-room-work-number",
   ".exhibition-shelf-work",
   ".search-results-heading p",
+  // This scrollable row includes partially visible links at its trailing
+  // edge. Keep the whole tap and swipe area free, including between glyphs.
+  ".search-section-nav",
   ".search-map-link",
   ".rxs-assembly-controls a",
   // 2026-12-17: a card's rail. The whole print (.gallery-work-open) left no
@@ -427,6 +430,11 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   ".ffs-copy p",
   ".ffs-stage-copy p",
   ".ffs-articles p",
+  // The comparison runs from the per-metric figures through the table
+  // note to its source. Keep a move off one line from hiding the next.
+  ".ffs-p16-metric > :is(.ffs-p16-values, p)",
+  ".ffs-p16-table > p",
+  ".ffs-p16-source > p",
   // 2026-11-23 iOS sweep: Dream's hero headline (a p, under the display
   // floor), whose last words the button covered on an iPhone 18 Pro.
   ".dream-hero-catch > span",
@@ -436,6 +444,8 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   ".ep-glimpse-caption",
   ".ep-stage",
   ".ep-hero-specs :is(dt, dd)",
+  // At larger reading sizes the next scene can occupy this spot too.
+  ".ep-prose > p",
   /* 2026-11-23 overlap audit: the saga pages' spec sheets and cards (the
      9000TOPS cells, the metric figures and their notes, the lead and note
      lines of the Illusionculum and Meta Unitas copy blocks), and the lab's
@@ -560,6 +570,7 @@ const ZEUS_DISPLAY_TEXT_MIN_PX = 24;
 // any text there counts.
 const ZEUS_END_TEXT_SELECTOR = "p, li, dt, dd, small, span, em, q, blockquote, figcaption, time";
 const ZEUS_TEXT_GAP = 6;
+const ZEUS_CONTROL_GAP = 10;
 /* A sheet's own band for the button (2026-10-22): on a phone the quick search
    spans the screen and its results scroll under every other spot, so the
    button rests at the far end of the sheet's foot, which the sheet keeps free
@@ -1796,7 +1807,7 @@ function ZeusButton({
         viewport.offsetLeft + viewport.width / 2,
         bounds.minY - rect.height / 2 + 4,
       );
-      const blocked = (candidateRect: ZeusRect, gap = 10) =>
+      const blocked = (candidateRect: ZeusRect, gap = ZEUS_CONTROL_GAP) =>
         controls.some(
           ({ rect: controlRect }) =>
             candidateRect.left < controlRect.right + gap &&
@@ -1981,12 +1992,20 @@ function ZeusButton({
         window.matchMedia?.("(orientation: landscape) and (min-width: 560px)").matches
       ) {
         const row = document.querySelector(".world-stage-controls")?.getBoundingClientRect();
-        if (row && row.bottom >= homeY && row.top < viewport.offsetTop + viewport.height) {
-          const lead = document.querySelector(".world-stage-lead")?.getBoundingClientRect();
-          // On a sideways phone the lead is *below* the reel. Only reserve
-          // its width when it actually shares this vertical band.
+        const lead = document.querySelector(".world-stage-lead")?.getBoundingClientRect();
+        // The last row can be either the controls or the lead, depending on
+        // the window height. Keep the button by the copy in both layouts.
+        if (
+          row &&
+          Math.max(row.bottom, lead?.bottom ?? 0) >= homeY &&
+          row.top < viewport.offsetTop + viewport.height
+        ) {
           const textEdge = lead && lead.top < homeY + size.height / 2 ? lead.right : 0;
-          homeX = Math.max(row.right, textEdge) + ZEUS_TEXT_GAP + size.width / 2;
+          // Use the same clearance as blocked(). A smaller gap rejects the
+          // row on first placement and can push the button up into the logo.
+          homeX =
+            Math.max(Math.ceil(row.right) + ZEUS_CONTROL_GAP, textEdge + ZEUS_TEXT_GAP) +
+            size.width / 2;
         }
       }
       const { x: centerX, y: centerY } = clampZeusCenter(homeX, homeY, bounds);

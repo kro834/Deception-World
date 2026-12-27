@@ -70,6 +70,7 @@ function createRoomHarness(initialCase = "1", document) {
           ...reader,
           watchDreamReaderStorage: (refresh) => reader.watchDreamReaderStorage(refresh, window),
         };
+      if (specifier === "../world/use-reading-fit") return { useReadingFit: () => {} };
       if (specifier === "@/lib/dossier-images") return { dossierImage };
       if (specifier === "./dream-quote-range") return { selectDreamQuoteRange };
       if (specifier === "./dream-dialog-history") return { claimDreamDialogEntry: () => () => {} };

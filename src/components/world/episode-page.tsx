@@ -112,11 +112,11 @@ function lightStill(source: string): { srcSet?: string } {
 }
 
 /** --ep-ems is the title's length in its own ems, on one line: with it the
-    sheet sizes a title to its column. Oxanium's capitals are up to .68em wide,
-    its I, hyphen and space about half of that. */
+    sheet sizes a title to its column. The widest Latin title averages .71em
+    in Parallax, allowing half that for a narrow I, hyphen or space. */
 function EpisodeTitle({ page }: { page: EpisodePageData }) {
   const ems = [...page.title].reduce(
-    (sum, sign) => sum + (page.titleLang !== "en" ? 1.02 : "I- ".includes(sign) ? 0.36 : 0.68),
+    (sum, sign) => sum + (page.titleLang !== "en" ? 1.02 : "I- ".includes(sign) ? 0.36 : 0.71),
     0,
   );
   return (

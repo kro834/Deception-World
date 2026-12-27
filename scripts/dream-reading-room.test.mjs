@@ -36,6 +36,7 @@ function loadRoom(localStorage) {
       if (specifier === "@/lib/viewport-scroll-lock.js")
         return { acquireViewportScrollLock: () => () => {} };
       if (specifier === "@/lib/dream-reader-state.js") return reader;
+      if (specifier === "../world/use-reading-fit") return { useReadingFit: () => {} };
       if (specifier === "@/lib/dossier-images") return { dossierImage };
       if (specifier === "./dream-quote-range") return { selectDreamQuoteRange };
       if (specifier === "./dream-dialog-history") return { claimDreamDialogEntry: () => () => {} };

@@ -2370,7 +2370,7 @@ export function WorldHome() {
                 <FilmTextScan />
                 <span>世界は、</span>
                 <strong>
-                  <i className="mr-redact">欺瞞</i>でできている。
+                  <i className="mr-redact">欺瞞</i>で<wbr />できて<wbr />いる。
                 </strong>
               </h1>
               <div className="world-stage-actions">

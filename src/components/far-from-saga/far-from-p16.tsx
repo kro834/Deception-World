@@ -160,6 +160,19 @@ function OfficialMetricRow({ metric, base }: { metric: OfficialMetric; base: Uni
   );
 }
 
+/** Keep の with the preceding phrase. The two labels without it start
+ * with 実効演算 and 位相同期. */
+function BenchmarkLabel({ label }: { label: string }) {
+  const at = label.indexOf("の") + 1 || 4;
+  return (
+    <>
+      {label.slice(0, at)}
+      <wbr />
+      {label.slice(at)}
+    </>
+  );
+}
+
 /** The owner's table, 「P14 Standardを100とした暫定ベンチマーク」, with its
  * note; the chosen base's column marked. */
 function BenchmarkTable({ base }: { base: UnitBaseline }) {
@@ -183,7 +196,9 @@ function BenchmarkTable({ base }: { base: UnitBaseline }) {
         <tbody>
           {P16_OFFICIAL_METRICS.map((metric) => (
             <tr key={metric.key}>
-              <th scope="row">{metric.label}</th>
+              <th scope="row">
+                <BenchmarkLabel label={metric.label} />
+              </th>
               {ACCEL_UNITS.map((unit) => (
                 <td key={unit.key} data-base={unit.key === base || undefined}>
                   {metric.values[unit.key]}

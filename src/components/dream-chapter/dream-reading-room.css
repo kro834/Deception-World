@@ -469,10 +469,13 @@
 }
 .dream-reading-paper > [data-room-paragraph] {
   position: relative;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 2.2;
   letter-spacing: 0.045em;
   margin: 2.4em 0;
+  word-break: normal;
+  line-break: strict;
+  text-wrap-style: auto;
   overflow-wrap: anywhere;
   /* Global reduced-motion rules shorten every transition instead of removing
      it. Even that tiny delay postpones WebKit's text reflow past our reading
@@ -590,7 +593,7 @@
 }
 .dream-reading-room[data-size="large"] .dream-reading-paper > [data-room-paragraph],
 .dream-reading-room[data-size="large"] .dream-scene-reference p[data-dream-source-kind="person"] {
-  font-size: 21px;
+  font-size: 1.3125rem;
 }
 .dream-reading-room[data-spacing="comfortable"] .dream-reading-paper > [data-room-paragraph],
 .dream-reading-room[data-spacing="comfortable"] .dream-scene-reference p[data-dream-source-kind="person"] {
@@ -753,7 +756,7 @@
       linear-gradient(168deg, #faf3e6 0%, var(--room-paper) 54%, #ede0c8 100%);
   }
   .dream-reading-paper > [data-room-paragraph] {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .dream-reading-room .dream-reading-bottom {
     padding: 8px 14px;

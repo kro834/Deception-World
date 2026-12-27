@@ -560,3 +560,43 @@
   src: url(/fonts/subsets/shippori-mincho-700.13.1071f796a1.woff2) format('woff2');
   unicode-range: U+7d63, U+7d66, U+7db4, U+7dcb, U+7def, U+7dfb, U+7e26, U+7f45, U+7f6b, U+7f72, U+7fc5, U+7fe0, U+7ff3, U+800c, U+8074, U+8077, U+8086, U+8096, U+80ba, U+8105, U+811b, U+8151, U+817f, U+8182, U+81a0, U+81a8, U+8207, U+820c, U+8217, U+822a, U+822c, U+82af, U+82b8, U+82f1, U+831c, U+8328, U+8457, U+8494, U+8513, U+8679, U+874b, U+888b, U+88dc, U+892a, U+8956, U+895f, U+8a02, U+8a17, U+8a34, U+8a3a, U+8a55, U+8a60, U+8a72-8a73, U+8aa4, U+8ab2, U+8ac7, U+8ad6, U+8adc, U+8b00, U+8b0e, U+8b5a, U+8b5c, U+8b72, U+8c6a, U+8ca1, U+8caf, U+8cb7, U+8cbb, U+8cc0, U+8cc4, U+8cca, U+8cdb, U+8cde, U+8d04, U+8de8, U+8dea, U+8edf, U+8ef8, U+8f03, U+8f09, U+8f44, U+8f9b, U+8fa3, U+8fb1, U+8ff0, U+9005, U+9010, U+902e, U+9047, U+9063, U+906d, U+9077, U+9082, U+9089-908a, U+91c8, U+91dd, U+91e3, U+9264, U+932c, U+932f, U+935b, U+936e, U+93ae, U+9451, U+95b2, U+9678, U+9685, U+969b, U+96b7, U+96f0, U+9732, U+9769, U+97cb, U+9805, U+9808, U+983b, U+984d, U+98fd, U+994c, U+9ad9, U+9c57, U+9f4a-9f4b, U+9f62, U+9fff, U+fa11;
 }
+@font-face {
+  font-family: 'Shippori Mincho B1';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/subsets/shippori-mincho-b1-500.14.ab679ab95b.woff2) format('woff2');
+  unicode-range: U+4e18, U+4f3d, U+5132, U+514d, U+51ea, U+526a, U+536f, U+5409, U+5589, U+5634, U+57a3, U+5824, U+589c, U+596e, U+5b54, U+5c51, U+5cb8, U+5d4c, U+5f27, U+5f57, U+6068, U+6084, U+6155, U+6289, U+62c9, U+62d7, U+642c, U+65d7, U+66dc, U+673d, U+67f5, U+6881, U+68a2, U+68da, U+6b4c, U+6b6f, U+6c96, U+6df5, U+6e2f, U+6e56, U+6ed3, U+6ef4, U+6f02, U+6f20, U+6f38, U+6f6e, U+702c, U+732b, U+75fa, U+76bf, U+770c, U+77dc, U+7802, U+7968, U+7aae, U+7ac4, U+7b50, U+7fe1, U+80a1, U+821f, U+8239, U+8258, U+845b, U+853d, U+86cd, U+8882, U+8a6b, U+8b10, U+8cbc, U+8ced, U+9061, U+90ce, U+916c, U+91d8, U+9262, U+92cf, U+92f3, U+9310, U+9320, U+9582, U+95be, U+96c4, U+9774, U+9837, U+99c5, U+9a0e, U+9d09, U+9ece, U+9fa0;
+}
+@font-face {
+  font-family: 'Shippori Mincho B1';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(/fonts/subsets/shippori-mincho-b1-800.14.17f6732ab4.woff2) format('woff2');
+  unicode-range: U+4e18, U+4f3d, U+5132, U+514d, U+51ea, U+526a, U+536f, U+5409, U+5589, U+5634, U+57a3, U+5824, U+589c, U+596e, U+5b54, U+5c51, U+5cb8, U+5d4c, U+5f27, U+5f57, U+6068, U+6084, U+6155, U+6289, U+62c9, U+62d7, U+642c, U+65d7, U+66dc, U+673d, U+67f5, U+6881, U+68a2, U+68da, U+6b4c, U+6b6f, U+6c96, U+6df5, U+6e2f, U+6e56, U+6ed3, U+6ef4, U+6f02, U+6f20, U+6f38, U+6f6e, U+702c, U+732b, U+75fa, U+76bf, U+770c, U+77dc, U+7802, U+7968, U+7aae, U+7ac4, U+7b50, U+7fe1, U+80a1, U+821f, U+8239, U+8258, U+845b, U+853d, U+86cd, U+8882, U+8a6b, U+8b10, U+8cbc, U+8ced, U+9061, U+90ce, U+916c, U+91d8, U+9262, U+92cf, U+92f3, U+9310, U+9320, U+9582, U+95be, U+96c4, U+9774, U+9837, U+99c5, U+9a0e, U+9d09, U+9ece, U+9fa0;
+}
+@font-face {
+  font-family: 'Shippori Mincho';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/subsets/shippori-mincho-400.14.2dd616a72f.woff2) format('woff2');
+  unicode-range: U+4e18, U+4f3d, U+5132, U+514d, U+51ea, U+526a, U+536f, U+5409, U+5589, U+5634, U+57a3, U+5824, U+589c, U+596e, U+5b54, U+5c51, U+5cb8, U+5d4c, U+5f27, U+5f57, U+6068, U+6084, U+6155, U+6289, U+62c9, U+62d7, U+642c, U+65d7, U+66dc, U+673d, U+67f5, U+6881, U+68a2, U+68da, U+6b4c, U+6b6f, U+6c96, U+6df5, U+6e2f, U+6e56, U+6ed3, U+6ef4, U+6f02, U+6f20, U+6f38, U+6f6e, U+702c, U+732b, U+75fa, U+76bf, U+770c, U+77dc, U+7802, U+7968, U+7aae, U+7ac4, U+7b50, U+7fe1, U+80a1, U+821f, U+8239, U+8258, U+845b, U+853d, U+86cd, U+8882, U+8a6b, U+8b10, U+8cbc, U+8ced, U+9061, U+90ce, U+916c, U+91d8, U+9262, U+92cf, U+92f3, U+9310, U+9320, U+9582, U+95be, U+96c4, U+9774, U+9837, U+99c5, U+9a0e, U+9d09, U+9ece, U+9fa0;
+}
+@font-face {
+  font-family: 'Shippori Mincho';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/subsets/shippori-mincho-500.14.edc5ba5445.woff2) format('woff2');
+  unicode-range: U+4e18, U+4f3d, U+5132, U+514d, U+51ea, U+526a, U+536f, U+5409, U+5589, U+5634, U+57a3, U+5824, U+589c, U+596e, U+5b54, U+5c51, U+5cb8, U+5d4c, U+5f27, U+5f57, U+6068, U+6084, U+6155, U+6289, U+62c9, U+62d7, U+642c, U+65d7, U+66dc, U+673d, U+67f5, U+6881, U+68a2, U+68da, U+6b4c, U+6b6f, U+6c96, U+6df5, U+6e2f, U+6e56, U+6ed3, U+6ef4, U+6f02, U+6f20, U+6f38, U+6f6e, U+702c, U+732b, U+75fa, U+76bf, U+770c, U+77dc, U+7802, U+7968, U+7aae, U+7ac4, U+7b50, U+7fe1, U+80a1, U+821f, U+8239, U+8258, U+845b, U+853d, U+86cd, U+8882, U+8a6b, U+8b10, U+8cbc, U+8ced, U+9061, U+90ce, U+916c, U+91d8, U+9262, U+92cf, U+92f3, U+9310, U+9320, U+9582, U+95be, U+96c4, U+9774, U+9837, U+99c5, U+9a0e, U+9d09, U+9ece, U+9fa0;
+}
+@font-face {
+  font-family: 'Shippori Mincho';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/subsets/shippori-mincho-700.14.ee13275379.woff2) format('woff2');
+  unicode-range: U+4e18, U+4f3d, U+5132, U+514d, U+51ea, U+526a, U+536f, U+5409, U+5589, U+5634, U+57a3, U+5824, U+589c, U+596e, U+5b54, U+5c51, U+5cb8, U+5d4c, U+5f27, U+5f57, U+6068, U+6084, U+6155, U+6289, U+62c9, U+62d7, U+642c, U+65d7, U+66dc, U+673d, U+67f5, U+6881, U+68a2, U+68da, U+6b4c, U+6b6f, U+6c96, U+6df5, U+6e2f, U+6e56, U+6ed3, U+6ef4, U+6f02, U+6f20, U+6f38, U+6f6e, U+702c, U+732b, U+75fa, U+76bf, U+770c, U+77dc, U+7802, U+7968, U+7aae, U+7ac4, U+7b50, U+7fe1, U+80a1, U+821f, U+8239, U+8258, U+845b, U+853d, U+86cd, U+8882, U+8a6b, U+8b10, U+8cbc, U+8ced, U+9061, U+90ce, U+916c, U+91d8, U+9262, U+92cf, U+92f3, U+9310, U+9320, U+9582, U+95be, U+96c4, U+9774, U+9837, U+99c5, U+9a0e, U+9d09, U+9ece, U+9fa0;
+}

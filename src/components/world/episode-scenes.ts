@@ -1,4 +1,5 @@
 import { worldEpisodeSceneId } from "../../lib/episode-scene-paths.ts";
+import { phraseExcerpt } from "../../lib/phrase-units.js";
 import { WORLD_CAST_ROSTER } from "./world-annex-data.ts";
 
 type SceneDossier = { name: string; to: string; hash: string; aliases?: readonly string[] };
@@ -86,6 +87,5 @@ export function episodeScene(no: string, index: number, text: string) {
 
 export function episodeSceneExcerpt(text: string, limit = 42) {
   const first = text.match(/^.*?[。！？](?![」』])/u)?.[0] ?? text;
-  const characters = Array.from(first);
-  return characters.length > limit ? `${characters.slice(0, limit).join("")}…` : first;
+  return phraseExcerpt(first, limit);
 }

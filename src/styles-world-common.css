@@ -98,9 +98,8 @@
   }
 }
 
-/* Prose units are capped at 12em before tracking. On narrower lines,
-   include both brackets when measuring the width of a quoted name. */
-@container world-reading-line (inline-size < 13em) {
+/* A 12em name, both brackets and tracking can need nearly 15em. */
+@container world-reading-line (inline-size < 15em) {
   :is(p, h2) dw-u {
     text-spacing-trim: space-all;
   }
@@ -113,12 +112,13 @@
       overflow-wrap: anywhere;
     }
   }
+}
 
-  :is(p, h2) dw-u[data-reading-wrap] {
-    white-space: normal;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-  }
+/* An observed overhang can occur on either side of the fallback threshold. */
+:is(p, h2) dw-u[data-reading-wrap] {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* The longer half of this name needs seven full-width letters plus tracking.

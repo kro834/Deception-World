@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
+import { woff2Glyphs } from "./font-subsets/woff2-glyphs.mjs";
 import { FACES, isKanji, planChunks } from "./build-font-subsets.mjs";
 
 // Owner (2026-11-06,「サイト全体が重いので軽くして」): the Japanese faces are
@@ -33,7 +35,10 @@ test("each subset sheet names files that exist, with the descriptors of the face
       assert.ok(src, block);
       const file = new URL(`../public${src}`, import.meta.url);
       assert.ok(existsSync(file), src);
-      total += statSync(file).size;
+      const bytes = readFileSync(file);
+      assert.equal(bytes.toString("ascii", 0, 4), "wOF2", src);
+      assert.ok(src.endsWith(`.${createHash("sha256").update(bytes).digest("hex").slice(0, 10)}.woff2`), src);
+      total += bytes.length;
       assert.ok(codepoints(block.match(/unicode-range: ([^;]+);/)[1]).length > 0);
     }
   }
@@ -75,6 +80,9 @@ test("the Noto subsets cover every ASCII, kana and CJK punctuation character, so
   const first = faces(css)[0];
   const covered = new Set(codepoints(first.match(/unicode-range: ([^;]+);/)[1]));
   for (let c = 0x20; c <= 0x7e; c++) assert.ok(covered.has(c), c.toString(16));
+  // KAIKŌ, GEKIJŌ and SHŪMATSU. The full Zen and Shippori faces
+  // lack these two letters, so Noto must cover them locally.
+  for (const ch of "ŌŪ") assert.ok(covered.has(ch.codePointAt(0)), ch);
   for (let c = 0x3041; c <= 0x3096; c++) assert.ok(covered.has(c), c.toString(16));
   for (let c = 0x30a1; c <= 0x30fa; c++) assert.ok(covered.has(c), c.toString(16));
   for (let c = 0x3001; c <= 0x3011; c++) assert.ok(covered.has(c), c.toString(16));
@@ -122,6 +130,30 @@ test("the chunk plan: non-kanji first, the title's kanji next, then kanji in fix
   assert.ok(chunks.slice(2).every((chunk) => chunk.length <= 3));
   // Kanji the routes set come before those only the sources contain.
   assert.ok(!chunks[2].includes("亜"));
+});
+
+test("each Japanese weight covers the added kanji once, including World and Dream copy", () => {
+  // Freeze the additions independently of the generated sheets. New text
+  // can still use the Unicode fallback until the next cut (report below).
+  const kanji = "丘伽儲免凪剪卯吉喉嘴垣堤墜奮孔屑岸嵌弧彗恨悄慕抉拉拗搬旗曜朽柵梁梢棚歌歯沖淵港湖滓滴漂漠漸潮瀬猫痺皿県矜砂票窮竄筐翡股舟船艘葛蔽蛍袂詫謐貼賭遡郎酬釘鉢鋏鋳錐錠閂閾雄靴頷駅騎鴉黎龠";
+  for (const face of FACES) {
+    const missing = new Set(kanji);
+    for (const block of faces(read(`src/styles-font-subsets-${face.sheet}.css`))) {
+      if (!block.includes(`/${face.slug}.`)) continue;
+      const range = codepoints(block.match(/unicode-range: ([^;]+);/)[1]);
+      const points = range.filter((cp) => kanji.includes(String.fromCodePoint(cp)));
+      if (!points.length) continue;
+      const path = block.match(/url\(([^)]+)\)/)[1];
+      const bytes = readFileSync(new URL("../public" + path, import.meta.url));
+      const glyphs = woff2Glyphs(bytes, points);
+      for (const [i, cp] of points.entries()) {
+        const ch = String.fromCodePoint(cp);
+        assert.ok(missing.delete(ch), `${face.slug} duplicate ${ch}`);
+        assert.ok(glyphs[i], `${path}: missing glyph for ${ch}`);
+      }
+    }
+    assert.deepEqual([...missing], [], face.slug);
+  }
 });
 
 test("report: site characters the subsets miss (they fall back to Google's slices)", () => {

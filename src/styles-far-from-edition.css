@@ -5317,7 +5317,11 @@ html[data-family="special"]
   tbody
   th {
   width: auto;
-  white-space: nowrap;
+  /* At 320px the 34% column is 98px. Leave 90px for 同一処理量の. */
+  padding-right: min(12px, 2vw);
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 html[data-family="special"]
   body

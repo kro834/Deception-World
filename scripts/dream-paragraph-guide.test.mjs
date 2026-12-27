@@ -9,6 +9,7 @@ import ts from "typescript";
 import * as data from "../src/components/dream-chapter/dream-chapter-data.ts";
 import * as extra from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
 import * as reader from "../src/lib/dream-reader-state.js";
+import * as phrases from "../src/lib/phrase-units.js";
 
 const require = createRequire(import.meta.url);
 const source = readFileSync(
@@ -30,6 +31,7 @@ function navigation(componentSource = source) {
         );
       if (name === "./dream-chapter-extra-data") return extra;
       if (name === "@/lib/dream-reader-state.js") return reader;
+      if (name === "@/lib/phrase-units.js") return phrases;
       if (name === "@/lib/dream-chapter-navigation.js")
         return { mountDreamChapterNavigation: () => () => {} };
       return require(name);

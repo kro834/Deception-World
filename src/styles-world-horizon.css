@@ -73,8 +73,8 @@
     & > .world-annex .wa-prose {
       color: var(--hw-copy);
     }
-    & .ws-contents > h2,
-    & .world-assembly-heading h2 > a,
+    & .ws-contents > h3,
+    & .world-assembly-heading h3 > a,
     & > .world-annex .wa-heading h2,
     & > #story .world-column-heading-stack h3 {
       color: var(--hw-paper);
@@ -85,7 +85,7 @@
       -webkit-text-fill-color: currentColor;
       filter: none;
     }
-    & .world-assembly-heading h2 > a > span,
+    & .world-assembly-heading h3 > a > span,
     & .ws-map .ws-map-label > b,
     & > .world-annex .wa-episode-head small,
     & > .world-annex .wa-quote figcaption {
@@ -133,7 +133,7 @@
         border-color: var(--hw-ice);
       }
       & > #story .world-story-paths a:hover,
-      & .world-assembly-heading h2 > a:hover {
+      & .world-assembly-heading h3 > a:hover {
         color: white;
         text-decoration: underline;
         text-underline-offset: 0.23em;

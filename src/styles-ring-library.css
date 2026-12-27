@@ -1925,6 +1925,7 @@ html[data-family="library"] body
 }
 
 .library-page:not(#w#w#w#w#w#w) .library-archive-intro h1 {
+  font-family: var(--dw-masthead) !important;
   order: 0;
   padding: 14px var(--rp-gutter) 0 !important;
   color: var(--rp-text) !important;
@@ -2480,6 +2481,7 @@ html[data-family="library"] body
 }
 
 .library-page:not(#w#w#w#w#w#w) .library-card h3 {
+  font-family: var(--dw-headline) !important;
   grid-column: 1 / -1 !important;
   padding: 9px var(--rp-out) 0 var(--rp-in) !important;
   color: var(--rp-text) !important;
@@ -2653,6 +2655,7 @@ html[data-family="library"] body
 }
 
 .library-page:not(#w#w#w#w#w#w) .library-shelf-title {
+  font-family: var(--dw-headline) !important;
   padding: 0 var(--rp-gutter) 20px !important;
   color: var(--rp-text) !important;
   font-size: clamp(28px, 2.5vw, 36px) !important;
@@ -3912,11 +3915,13 @@ html[data-family="library"] body
 }
 
 .search-page:not(#w#w#w#w#w#w) #search-title {
+  font-family: var(--dw-masthead) !important;
   color: var(--rp-text) !important;
-  font-size: 36px !important;
+  font-size: 2.25rem !important;
   font-weight: 800 !important;
   line-height: 1.2 !important;
-  white-space: nowrap !important;
+  white-space: normal !important;
+  text-wrap: balance !important;
 }
 
 .search-page:not(#w#w#w#w#w#w) .search-lede {
@@ -4168,7 +4173,7 @@ html[data-family="library"] body
 
 .search-page:not(#w#w#w#w#w#w) #record-results-heading {
   color: var(--rp-text) !important;
-  font-size: 20px !important;
+  font-size: 1.25rem !important;
   font-weight: 700 !important;
   line-height: 1.6 !important;
 }
@@ -4326,15 +4331,16 @@ html[data-family="library"] body
 .search-page:not(#w#w#w#w#w#w) .search-result-body > span {
   display: block !important;
   color: var(--rp-muted) !important;
-  font-size: 14px !important;
+  font-size: 0.875rem !important;
   font-weight: 400 !important;
   line-height: 1.7 !important;
 }
 
 .search-page:not(#w#w#w#w#w#w) .search-result-body > .search-result-title,
 .search-page:not(#w#w#w#w#w#w) .search-more-option > span:not(.search-more-peek) {
+  font-family: var(--dw-headline) !important;
   color: var(--rp-text) !important;
-  font-size: 17px !important;
+  font-size: 1.0625rem !important;
   font-weight: 700 !important;
   line-height: 1.45 !important;
 }
@@ -4345,7 +4351,7 @@ html[data-family="library"] body
   align-items: center !important;
   gap: 2px 10px !important;
   color: var(--rp-muted) !important;
-  font-size: 13px !important;
+  font-size: 0.8125rem !important;
 }
 
 .search-page:not(#w#w#w#w#w#w) .search-result-meta > .screening-ended-badge {
@@ -4422,14 +4428,14 @@ html[data-family="library"] body
 .search-page:not(#w#w#w#w#w#w)[data-search-mode="browse"]
   .search-result-card:not(:first-child)
   .search-result-meta {
-  font-size: 12px !important;
+  font-size: 0.75rem !important;
   line-height: 1.6 !important;
 }
 
 .search-page:not(#w#w#w#w#w#w)[data-search-mode="browse"]
   .search-result-card:not(:first-child)
   .search-result-snippet {
-  font-size: 13px !important;
+  font-size: 0.8125rem !important;
   line-height: 1.6 !important;
 }
 
@@ -4452,14 +4458,14 @@ html[data-family="library"] body
 .search-page:not(#w#w#w#w#w#w)[data-search-mode="browse"]
   .search-result-card:first-child
   .search-result-title {
-  font-size: 24px !important;
+  font-size: 1.5rem !important;
 }
 
 .search-page:not(#w#w#w#w#w#w)[data-search-mode="browse"]
   .search-result-card:first-child
   .search-result-snippet {
   max-width: 40em !important;
-  font-size: 15px !important;
+  font-size: 0.9375rem !important;
 }
 
 /* Terms, and people without a picture of their own, are read as a list. */
@@ -4506,6 +4512,7 @@ html[data-family="library"] body
 }
 
 .search-page:not(#w#w#w#w#w#w)[data-search-mode="find"] .search-result-grid {
+  container: search-row / inline-size;
   gap: 22px 0 !important;
   padding-inline: var(--rp-gutter) !important;
 }
@@ -4525,13 +4532,47 @@ html[data-family="library"] body
   padding: 0 !important;
 }
 
+/* The thumbnail and its gutter leave less than eight rem for text at
+   high text zoom. Give the excerpt the whole row in that case. */
+@container search-row (inline-size < calc(112px + 14px + 8rem)) {
+  .search-page:not(#w#w#w#w#w#w)[data-search-mode="find"] .search-result-card {
+    grid-template-columns: minmax(0, 1fr) !important;
+    row-gap: 12px !important;
+  }
+}
+
 /* A narrow column of evened lines leaves a third of it empty. */
 .search-page:not(#w#w#w#w#w#w) .search-result-snippet {
   text-wrap: pretty !important;
 }
 
+/* Automatic phrase segmentation can put a slash or ellipsis on a line
+   alone in a list of equipment. Keep the actual hit together when it fits. */
+.search-page:not(#w#w#w#w#w#w)[data-search-mode="find"] .search-result-snippet {
+  word-break: normal !important;
+}
+
+.search-page:not(#w#w#w#w#w#w)[data-search-mode="find"] .search-result-snippet mark {
+  word-break: keep-all !important;
+  overflow-wrap: anywhere !important;
+}
+
+/* Text zoom can leave a narrow measure without resizing the viewport.
+   Retain the usual name boundaries until a long unit could exceed the line. */
+.search-page .search-result-body > :is(.search-result-title, .search-result-snippet) {
+  container: search-text / inline-size;
+}
+
+@container search-text (inline-size < 9em) {
+  .search-page dw-u {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
+
 .search-page:not(#w#w#w#w#w#w)[data-search-mode="find"] .search-result-body > .search-result-title {
-  font-size: 18px !important;
+  font-size: 1.125rem !important;
 }
 
 .search-page:not(#w#w#w#w#w#w) .search-more {
@@ -4674,7 +4715,7 @@ html[data-family="library"] body
   }
 
   .search-page:not(#w#w#w#w#w#w) #search-title {
-    font-size: 46px !important;
+    font-size: 2.875rem !important;
   }
 
   .search-page:not(#w#w#w#w#w#w) .search-lede {
@@ -4757,7 +4798,7 @@ html[data-family="library"] body
 
   .search-page:not(#w#w#w#w#w#w) .search-result-body > .search-result-title,
   .search-page:not(#w#w#w#w#w#w) .search-more-option > span:not(.search-more-peek) {
-    font-size: 17px !important;
+    font-size: 1.0625rem !important;
   }
 
   .search-page:not(#w#w#w#w#w#w)[data-search-mode="browse"] .search-result-grid {
@@ -4777,13 +4818,13 @@ html[data-family="library"] body
   .search-page:not(#w#w#w#w#w#w)[data-search-mode="browse"]
     .search-result-card:first-child
     .search-result-title {
-    font-size: 30px !important;
+    font-size: 1.875rem !important;
   }
 
   .search-page:not(#w#w#w#w#w#w)[data-search-mode="browse"]
     .search-result-card:first-child
     .search-result-snippet {
-    font-size: 17px !important;
+    font-size: 1.0625rem !important;
   }
 
   .search-page:not(#w#w#w#w#w#w) .search-result-card:first-child .dxl-art[data-panes="2"] {
@@ -4798,7 +4839,7 @@ html[data-family="library"] body
   .search-page:not(#w#w#w#w#w#w)[data-search-mode="find"]
     .search-result-body
     > .search-result-title {
-    font-size: 20px !important;
+    font-size: 1.25rem !important;
   }
 
   .search-page:not(#w#w#w#w#w#w)[data-search-mode="find"] .search-result-grid {
@@ -4860,7 +4901,7 @@ html[data-family="library"] body
   }
 
   .search-page:not(#w#w#w#w#w#w) #search-title {
-    font-size: 52px !important;
+    font-size: 3.25rem !important;
   }
 
   .search-page:not(#w#w#w#w#w#w) .search-lede {
@@ -4932,7 +4973,7 @@ html[data-family="library"] body
   }
 
   .search-page:not(#w#w#w#w#w#w) #search-title {
-    font-size: 64px !important;
+    font-size: 4rem !important;
   }
 }
 

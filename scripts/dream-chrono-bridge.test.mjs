@@ -9,6 +9,7 @@ import ts from "typescript";
 import * as data from "../src/components/dream-chapter/dream-chapter-data.ts";
 import * as extra from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
 import * as reader from "../src/lib/dream-reader-state.js";
+import * as phrases from "../src/lib/phrase-units.js";
 
 const require = createRequire(import.meta.url);
 const read = (relPath) => readFileSync(new URL(`../${relPath}`, import.meta.url), "utf8");
@@ -31,6 +32,7 @@ function loadTsxModule(path, overrides = {}) {
       if (name === "./dream-chapter-data") return data;
       if (name === "./dream-chapter-extra-data") return extra;
       if (name === "@/lib/dream-reader-state.js") return reader;
+      if (name === "@/lib/phrase-units.js") return phrases;
       if (name === "@/lib/dream-chapter-navigation.js") {
         return { mountDreamChapterNavigation: () => () => {} };
       }
@@ -353,6 +355,13 @@ test("3-axis filter switching and bidirectional DreamChronoBridge <-> DreamChapt
   case6Tab.props.onClick();
   view = harness.render();
   assert.equal(view.findAll((n) => n.props?.id === "dream-chapter-stage")[0].props["data-case"], "6");
+  // Character 72 falls after the first オ. Both the visible preview and its
+  // accessible name must include the rest of the quoted term.
+  const guide = view.findAll((n) => n.props?.href === "#dream-case-6-paragraph-5")[0];
+  const label = guide.props["aria-label"];
+  assert.match(label, /『オムニアムカプセム』…$/u);
+  const excerpt = label.slice(label.indexOf("：") + 1);
+  assert.ok(view.findAll((n) => n.type === "span" && n.props.children === excerpt).length);
   assert.equal(docElement.dataset.dreamCase, "6");
   assert.equal(docElement.dataset.dreamPhase, "revolt");
   assert.ok(events.some((e) => e?.caseNo === "6" && e?.operated === true));

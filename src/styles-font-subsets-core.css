@@ -120,3 +120,11 @@
   src: url(/fonts/subsets/noto-sans-jp.14.1e54eb37ce.woff2) format('woff2');
   unicode-range: U+4e14, U+4f0d, U+5009, U+5049, U+5150, U+5178, U+518a, U+51a8, U+52b1, U+533f, U+5351, U+5360, U+540a, U+56ee, U+570b, U+58ee, U+59d3, U+5a2f, U+5a5a, U+5b55, U+5b9d, U+5bcc, U+5d0e, U+5d8b-5d8c, U+5e16, U+5e33, U+5e5f, U+5eab, U+5ee3, U+5f10, U+60da, U+60e0, U+60f9, U+614e, U+6182, U+6216, U+622e, U+6284, U+6319, U+6442, U+64ae, U+64f2, U+65bc, U+6643, U+6696, U+66f0, U+66fb, U+6703, U+67d0, U+685f, U+68cd, U+690d, U+690f, U+6a80, U+6afb, U+6c57, U+6d0b, U+6d5c, U+6fa4, U+6fe1, U+6ff1, U+7155, U+717d, U+7199, U+71c8, U+7287, U+7396, U+73c0, U+73e0, U+7425, U+75f4, U+76db, U+771e, U+773a, U+77b0, U+79d1, U+7b46, U+7b52, U+7c00, U+7d10, U+7d63, U+7dcb, U+7f6b, U+7fc5, U+7ff3, U+8074, U+8086, U+8096, U+8151, U+81a0, U+8207, U+82b8, U+831c, U+8494, U+874b, U+888b, U+8956, U+895f, U+8adc, U+8cb7, U+9005, U+9082, U+9089-908a, U+936e, U+9685, U+9769, U+9808, U+983b, U+984d, U+9ad9, U+9f4a-9f4b, U+9fff, U+fa11;
 }
+@font-face {
+  font-family: 'Noto Sans JP';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url(/fonts/subsets/noto-sans-jp.15.fb5079aa61.woff2) format('woff2');
+  unicode-range: U+4e18, U+4f3d, U+5132, U+514d, U+51ea, U+526a, U+536f, U+5409, U+5589, U+5634, U+57a3, U+5824, U+589c, U+596e, U+5b54, U+5c51, U+5cb8, U+5d4c, U+5f27, U+5f57, U+6068, U+6084, U+6155, U+6289, U+62c9, U+62d7, U+642c, U+65d7, U+66dc, U+673d, U+67f5, U+6881, U+68a2, U+68da, U+6b4c, U+6b6f, U+6c96, U+6df5, U+6e2f, U+6e56, U+6ed3, U+6ef4, U+6f02, U+6f20, U+6f38, U+6f6e, U+702c, U+732b, U+75fa, U+76bf, U+770c, U+77dc, U+7802, U+7968, U+7aae, U+7ac4, U+7b50, U+7fe1, U+80a1, U+821f, U+8239, U+8258, U+845b, U+853d, U+86cd, U+8882, U+8a6b, U+8b10, U+8cbc, U+8ced, U+9061, U+90ce, U+916c, U+91d8, U+9262, U+92cf, U+92f3, U+9310, U+9320, U+9582, U+95be, U+96c4, U+9774, U+9837, U+99c5, U+9a0e, U+9d09, U+9ece, U+9fa0;
+}
