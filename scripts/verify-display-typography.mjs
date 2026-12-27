@@ -364,12 +364,28 @@ async function checkSearchReadingSize(browser) {
     !document.documentElement.matches("[data-loading], [data-route-cover], [data-route-scroll-settling]") &&
     !!document.querySelector(".zeus-button"),
   );
+  // On first paint the links mount before the floating button has measured
+  // the index. Require a stable, unobstructed center without scrolling it.
   const target = await jump.evaluate(async (link) => {
     await document.fonts.ready;
-    const box = link.getBoundingClientRect();
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2, id: link.hash.slice(1) };
+    const deadline = performance.now() + 4000;
+    let previous;
+    do {
+      await new Promise(requestAnimationFrame);
+      const box = link.getBoundingClientRect();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      if (link.contains(document.elementFromPoint(x, y))) {
+        if (previous?.x === x && previous.y === y) return { x, y, id: link.hash.slice(1) };
+        previous = { x, y };
+      } else {
+        previous = undefined;
+      }
+    } while (performance.now() < deadline);
+    throw new Error("320px Story link center stayed covered or moved");
   });
-  assert.ok(target.x < viewport.width && target.y < viewport.height, "320px Story link in view");
+  assert.ok(target.x > 0 && target.y > 0 && target.x < viewport.width && target.y < viewport.height,
+    "320px Story link in view");
   // Use the actual touch coordinate. A forced click would mask a covered link.
   await page.touchscreen.tap(target.x, target.y);
   await page.waitForFunction((id) => document.activeElement?.id === id, target.id);
