@@ -100,6 +100,44 @@ async function verifyTabCycle(page, room, expectedCount, label) {
   return visited;
 }
 
+// Run 52150230844 waited 30s in vain for the retry button of a refused picture,
+// and did not say which step was missing. Keep the keys, the requests for that
+// picture and what the room showed; they are printed only when a check fails.
+async function recordRoom(page) {
+  const requests = [];
+  const note = (what) => (request) => {
+    if (request.url().includes("poster-15")) requests.push(`${what} ${request.url().split("/").pop()}`);
+  };
+  page.on("request", note("asked"));
+  page.on("requestfailed", note("failed"));
+  page.on("requestfinished", note("arrived"));
+  await page.locator(".dream-screening-dialog").evaluate((room) => {
+    const start = performance.now();
+    const steps = (window.__screeningSteps = []);
+    const add = (text) => {
+      steps.push(`${Math.round(performance.now() - start)}ms ${text}`);
+      if (steps.length > 40) steps.shift();
+    };
+    const state = () =>
+      `frame ${room.querySelector("[aria-current=true]")?.dataset.posterIndex}, ` +
+      `retry ${!!room.querySelector(".dream-screening-retry")}, open ${room.open}, ` +
+      `"${room.querySelector(".dream-screening-status")?.textContent ?? ""}"`;
+    let last = state();
+    add(last);
+    addEventListener("keydown", (event) => add(`${event.key} on ${event.target.className}`), true);
+    new MutationObserver(() => {
+      const now = state();
+      if (now !== last) add((last = now));
+    }).observe(room, { subtree: true, childList: true, characterData: true, attributes: true });
+  });
+  return async () => {
+    const seen = await page
+      .evaluate(() => ({ steps: window.__screeningSteps, focus: document.activeElement?.className }))
+      .catch((error) => ({ lost: error.message }));
+    console.error(JSON.stringify({ ...seen, requests: requests.slice(-20), url: page.url() }));
+  };
+}
+
 async function verifyFrameKeys(page, label, exerciseRetry) {
   const close = page.locator(".dream-screening-close");
   const strip = page.locator(".dream-screening-filmstrip");
@@ -368,7 +406,13 @@ try {
     let frameKeys;
     if (!baseline) {
       fullFocus = await verifyTabCycle(page, room, 20, label);
-      frameKeys = await verifyFrameKeys(page, label, width <= 390 && height >= 640);
+      const describe = await recordRoom(page);
+      try {
+        frameKeys = await verifyFrameKeys(page, label, width <= 390 && height >= 640);
+      } catch (error) {
+        await describe();
+        throw error;
+      }
       await page.locator(".dream-screening-close").focus();
       await page.keyboard.press("z");
       await page.keyboard.press("z");
