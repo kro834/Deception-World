@@ -94,12 +94,13 @@ for (const [engine, type, device] of browsers) {
     { name: "390", width: 390, height: 844 },
     { name: "landscape", width: 844, height: 390 },
     { name: "short-landscape", width: 568, height: 320 },
+    { name: "compact-landscape", width: 480, height: 320 },
     { name: "ipad", width: 1024, height: 768 },
     { name: "desktop", width: 1440, height: 900 },
   ]) {
     if (process.env.QA_VIEWPORTS && !process.env.QA_VIEWPORTS.split(",").includes(viewport.name))
       continue;
-    const mobile = ["320", "390", "landscape", "short-landscape"].includes(viewport.name);
+    const mobile = ["320", "390", "landscape", "short-landscape", "compact-landscape"].includes(viewport.name);
     const context = await browser.newContext(
       mobile
         ? { ...device, viewport: { width: viewport.width, height: viewport.height } }
@@ -271,6 +272,54 @@ for (const [engine, type, device] of browsers) {
           }
           const region = page.locator("#" + id);
           assert.ok((await region.locator("a,button,input").count()) > 0, id);
+          if (id === "command-atlas-information") {
+            const cover = region.locator('a[href="/gallery"] img');
+            await cover.scrollIntoViewIfNeeded();
+            const loaded = await cover.evaluate(async (image) => {
+              await image.decode();
+              return image.naturalWidth > 0 && image.naturalHeight > 0;
+            });
+            assert.ok(loaded, "the gallery cover must decode");
+          }
+          if (id === "command-atlas-system") {
+            // Images are requested only when this directory opens. Keep the
+            // opening title clear of the Japanese label, including on touch.
+            const art = region.locator(".atlas-route-art");
+            await art.last().scrollIntoViewIfNeeded();
+            const assets = await art.evaluateAll(async (images) => {
+              await Promise.all(images.map((image) => image.decode()));
+              return images.map((image) => {
+                const link = image.closest("a");
+                const label = link.querySelector("span").getBoundingClientRect();
+                const box = image.getBoundingClientRect();
+                return {
+                  loaded: image.naturalWidth > 0 && image.naturalHeight > 0,
+                  fits: link.scrollWidth <= link.clientWidth + 1 && box.width > 0,
+                  separate: !image.classList.contains("atlas-opening-art") || label.right <= box.left + 1,
+                };
+              });
+            });
+            assert.equal(assets.length, 2);
+            assert.ok(assets.every((a) => a.loaded && a.fits && a.separate), JSON.stringify(assets));
+            const settings = await region.locator(".side-panel-quality").evaluate((row) => {
+              const legend = row.querySelector("legend").getBoundingClientRect();
+              const track = row.querySelector(".side-panel-segments").getBoundingClientRect();
+              return { right: legend.right, left: track.left, gap: Math.abs(legend.y + legend.height / 2 - track.y - track.height / 2) };
+            });
+            assert.ok(settings.right < settings.left && settings.gap <= 2, JSON.stringify(settings));
+          }
+          if (id === "command-atlas-sections" && ["short-landscape", "compact-landscape"].includes(viewport.name)) {
+            const story = region.getByRole("link", { name: "ストーリー", exact: true });
+            const lines = await story.locator("span").first().evaluate((label) => {
+              const range = document.createRange();
+              range.selectNodeContents(label);
+              return new Set([...range.getClientRects()].filter(r => r.width).map(r => Math.round(r.top))).size;
+            });
+            assert.equal(lines, 1, "the prolonged sound mark belongs beside the story title");
+            const list = await region.boundingBox();
+            const dial = await page.locator(".command-atlas-index").boundingBox();
+            assert.ok(dial.x + dial.width <= list.x, "the short landscape dial must stay beside the chapters");
+          }
           const links = region.locator("a[href]:visible");
           visibleLinks[id] = await links.count();
           assert.ok(visibleLinks[id] > 0, "No visible destination in " + id);

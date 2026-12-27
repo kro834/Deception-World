@@ -262,8 +262,9 @@ const badges: Record<string, Badge> = {
 // under 360px), cover-cropped to clamp(48px, 8dvh, 74px) tall, so a portrait
 // needs its width in pixels.
 const RECORD_SIZES =
+  "auto, (min-width: 1260px) and (min-height: 700px) min(255px, calc(17.5vw - 15px)), " +
   "(pointer: coarse) and (orientation: portrait) and (max-width: 359px) and (min-height: 640px) calc(100vw - 50px), " +
-  "(pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px) calc(50vw - 35px), " +
+  "(orientation: portrait) and (min-width: 360px) and (max-width: 600px) and (min-height: 640px) calc(50vw - 28px), " +
   "(max-width: 479px) 58px, (max-height: 560px) 58px, 72px";
 
 const records: Record<string, Step[]> = {

@@ -1127,7 +1127,7 @@ html[data-family]:not([data-family="dream"])
 
 /* ---- Bottom layout: phones and portrait tablets. ---- */
 @media (max-width: 1019px) and (min-height: 561px),
-  (max-width: 539px),
+  (max-width: 479px),
   (max-width: 639px) and (orientation: portrait),
   (max-width: 639px) and (pointer: none),
   (max-width: 639px) and (pointer: fine) {
@@ -1460,7 +1460,7 @@ html[data-family]:not([data-family="dream"])
 
 /* A short landscape screen keeps the side layout with compact rows. */
 @media (min-width: 640px) and (max-height: 560px),
-  (pointer: coarse) and (min-width: 540px) and (max-height: 560px) and (orientation: landscape) {
+  (pointer: coarse) and (min-width: 480px) and (max-height: 560px) and (orientation: landscape) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     --orbit-gap: clamp(82px, 10vw, 104px);
     gap: 8px 10px;
@@ -1536,6 +1536,13 @@ html[data-family]:not([data-family="dream"])
   }
 }
 
+@media (min-width: 360px) and (max-width: 600px) and (min-height: 744px) and (orientation: portrait) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas] {
+    --orbit-disc: clamp(66px, 18vw, 76px);
+    --orbit-r: clamp(114px, 30vw, 145px);
+  }
+}
+
 /* A narrow mouse/keyboard window has the same label as the touch hub.
    Keep the text, and drop the redundant magnifier before it crowds it. */
 @media (orientation: portrait) and (max-width: 359px) and (min-height: 430px) {
@@ -1554,31 +1561,34 @@ html[data-family]:not([data-family="dream"])
    the same bottom dial as a mouse window. Leave room for a full row. */
 @media (max-width: 639px) and (max-height: 429px) and (pointer: none),
   (max-width: 639px) and (max-height: 429px) and (pointer: fine),
-  (max-width: 539px) and (max-height: 429px) {
+  (max-width: 479px) and (max-height: 429px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
-    --orbit-r: clamp(66px, min(32vw - 22px, var(--orbit-vh) * 0.36 - 48px), 110px);
+    /* 72px leaves an 82.8px hub for クイック検索 on WebKit and
+       keeps a chapter row clear above the dial at 320px high. */
+    --orbit-r: clamp(72px, min(32vw - 22px, var(--orbit-vh) * 0.36 - 48px), 110px);
     --orbit-disc: clamp(52px, var(--orbit-vh) * 0.16, 58px);
+    --orbit-search-width: calc(var(--orbit-r) * 1.9 - var(--orbit-disc) - 2px);
 
     /* Keep the whole quick-search label inside the small hub. A wrapped
        label otherwise covers the two lower buttons on WebKit. */
     & .side-panel-search-dock {
       top: var(--orbit-cy);
       translate: -50% -50%;
-      width: calc(var(--orbit-r) * 1.9 - var(--orbit-disc) - 2px);
+      width: var(--orbit-search-width);
     }
     & .side-panel-search-dock > button { padding-inline: 2px; }
     & .side-panel-search-dock > button > svg { display: none; }
     & .side-panel-search-dock > button > span {
-      font-size: clamp(10.5px, var(--orbit-r) * 0.16, 12px);
+      font-size: clamp(11px, var(--orbit-r) * 0.15, 12px);
       letter-spacing: 0;
       white-space: nowrap;
     }
   }
 }
 @media (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
-  (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
+  (pointer: coarse) and (orientation: landscape) and (min-width: 480px) and (max-width: 739px) and (max-height: 560px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
-    --orbit-r: clamp(74px, 25dvh, 92px);
+    --orbit-r: clamp(80px, 25dvh, 92px);
     --orbit-disc: clamp(54px, 18dvh, 64px);
   }
 }
@@ -2531,7 +2541,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 
 @media (forced-colors: none) and (max-width: 1019px) and (min-height: 561px),
-  (forced-colors: none) and (max-width: 539px),
+  (forced-colors: none) and (max-width: 479px),
   (forced-colors: none) and (max-width: 639px) and (orientation: portrait),
   (forced-colors: none) and (max-width: 639px) and (pointer: none),
   (forced-colors: none) and (max-width: 639px) and (pointer: fine) {
@@ -2542,7 +2552,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 
 @media (forced-colors: none) and (min-width: 640px) and (max-height: 560px),
-  (forced-colors: none) and (pointer: coarse) and (min-width: 540px) and (max-height: 560px) and (orientation: landscape) {
+  (forced-colors: none) and (pointer: coarse) and (min-width: 480px) and (max-height: 560px) and (orientation: landscape) {
   html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-depth {
     margin-right: calc(max(16px, env(safe-area-inset-right, 0px)) * -1);
@@ -2754,12 +2764,12 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 
 @media (max-width: 1019px) and (min-height: 561px),
-  (max-width: 539px),
+  (max-width: 479px),
   (max-width: 639px) and (orientation: portrait),
   (max-width: 639px) and (pointer: none),
   (max-width: 639px) and (pointer: fine),
   (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
-  (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
+  (pointer: coarse) and (orientation: landscape) and (min-width: 480px) and (max-width: 739px) and (max-height: 560px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > .side-panel-group
     > p {
@@ -2870,7 +2880,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
   }
 }
 
-/* ---- 4. FIND A RECORD: Portal Pills + Widescreen Monograph Cards ----
+/* ---- 4. FIND A RECORD: Reference links and artwork ----
    Specificity matched to (4,3,0) / (4,3,1) so tall-portrait iPhone rules
    later in this sheet override cleanly into their 2x2 stacked card grid. */
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -2911,66 +2921,6 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
     width: 58px;
     height: 38px;
     border-radius: 7px;
-  }
-}
-
-@media (forced-colors: none) {
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    [data-atlas-group="find"]
-    .side-panel-links
-    > a[href="/search"]:not([aria-current]) {
-    box-shadow:
-      inset 3px 0 0 rgb(var(--ring-key-rgb, 122 232 255) / 0.72),
-      inset 0 1px 0 rgb(255 255 255 / 0.16),
-      0 8px 20px -12px rgb(0 0 0 / 0.78);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    [data-atlas-group="find"]
-    .side-panel-links
-    > a[href="/library"]:not([aria-current]) {
-    box-shadow:
-      inset 3px 0 0 rgb(var(--ring-gold-rgb, 240 207 134) / 0.78),
-      inset 0 1px 0 rgb(255 250 238 / 0.18),
-      0 8px 20px -12px rgb(0 0 0 / 0.78);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    [data-atlas-group="find"]
-    .side-panel-links
-    > a.command-atlas-record[href="/ex-saga-driver"]:not([aria-current]) {
-    border-color: rgb(236 212 168 / 0.28);
-    background:
-      linear-gradient(
-        106deg,
-        rgb(32 28 24 / 0.86) 0%,
-        rgb(16 20 30 / 0.78) 54%,
-        rgb(9 13 22 / 0.64) 100%
-      );
-    box-shadow:
-      inset 3px 0 0 rgb(236 205 148 / 0.76),
-      inset 0 1px 0 rgb(255 250 238 / 0.18),
-      0 10px 22px -12px rgb(0 0 0 / 0.82);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-links
-    > .library-current-control
-    > button {
-    border: 1px solid rgb(var(--ring-gold-rgb, 240 207 134) / 0.42);
-    border-top-color: rgb(255 248 228 / 0.54);
-    border-radius: 12px;
-    background:
-      linear-gradient(
-        106deg,
-        rgb(var(--ring-gold-rgb, 240 207 134) / 0.14) 0%,
-        rgb(20 30 46 / 0.84) 56%,
-        rgb(12 19 31 / 0.88) 100%
-      );
-    box-shadow:
-      inset 3px 0 0 rgb(var(--ring-gold-rgb, 240 207 134) / 0.78),
-      inset 0 1px 0 rgb(255 252 242 / 0.24),
-      0 10px 22px -12px rgb(0 0 0 / 0.82);
   }
 }
 
@@ -3378,7 +3328,7 @@ html[data-press-ready]
   }
 }
 
-/* ---- 6. SPECIAL & STORIES Widescreen Poster Plates & Saga Filaments ---- */
+/* ---- 6. SPECIAL and STORIES poster layout ---- */
 /* The artwork and title share a destination. A landscape crop gives each
    work a recognizable face; the title and screening status stay on ink. */
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -3419,58 +3369,6 @@ html[data-press-ready]
   text-wrap: pretty;
 }
 
-/* Signature subtle left-edge filaments per Saga work */
-@media (forced-colors: none) {
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    [data-atlas-group="special"] .side-panel-links > a[href^="/extreme-saga"]:not([aria-current]) {
-    box-shadow:
-      inset 3px 0 0 rgb(255 110 136 / 0.72),
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 8px 20px -12px rgb(0 0 0 / 0.78);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    [data-atlas-group="special"] .side-panel-links > a:is([href="/rexonance-saga"], [href^="/rexonance-saga#"], [href^="/rexonance-saga?"]):not([aria-current]) {
-    box-shadow:
-      inset 3px 0 0 rgb(122 232 255 / 0.74),
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 8px 20px -12px rgb(0 0 0 / 0.78);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    [data-atlas-group="special"] .side-panel-links > a[href^="/illusionculum-saga"]:not([aria-current]) {
-    box-shadow:
-      inset 3px 0 0 rgb(180 150 255 / 0.74),
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 8px 20px -12px rgb(0 0 0 / 0.78);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    [data-atlas-group="special"] .side-panel-links > a[href^="/meta-unitas-saga"]:not([aria-current]) {
-    box-shadow:
-      inset 3px 0 0 rgb(255 122 212 / 0.72),
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 8px 20px -12px rgb(0 0 0 / 0.78);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    [data-atlas-group="special"] .side-panel-links > a[href^="/rexonance-saga-s-quasar"]:not([aria-current]) {
-    box-shadow:
-      inset 3px 0 0 rgb(110 242 216 / 0.74),
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 8px 20px -12px rgb(0 0 0 / 0.78);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    [data-atlas-group="special"] .side-panel-links > a[href^="/far-from-saga"]:not([aria-current]) {
-    border-color: rgb(240 207 134 / 0.28);
-    box-shadow:
-      inset 3px 0 0 rgb(240 207 134 / 0.84),
-      inset 0 1px 0 rgb(255 250 238 / 0.18),
-      0 10px 22px -12px rgb(0 0 0 / 0.82);
-  }
-}
-
 /* The title takes the first row and the pill the second. These rules sit
    above the poster rows' own span rule, which would otherwise stretch the
    title over both rows and put 本編リメイク on top of it. */
@@ -3498,6 +3396,7 @@ html[data-press-ready]
 @media (min-width: 1100px) and (min-height: 561px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     [data-atlas-group="stories"] .side-panel-links > a {
+    --poster-width: clamp(108px, 11vw, 152px);
     --poster-height: 76px;
   }
 }
@@ -3514,21 +3413,22 @@ html[data-press-ready]
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     [data-atlas-group="special"] .side-panel-links > a {
-    --poster-width: clamp(64px, 5.3vw, 87px);
+    --poster-width: clamp(86px, 6.8vw, 110px);
+    --poster-height: 58px;
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     [data-atlas-group="special"] .side-panel-links > a:is([href^="/rexonance-saga-s-quasar"], [href^="/far-from-saga"]) {
     grid-column: 1 / -1;
-    --poster-width: clamp(105px, 10vw, 150px);
+    --poster-width: clamp(110px, 12vw, 168px);
   }
 }
 
 @media (max-width: 479px), (max-height: 560px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     :is([data-atlas-group="special"], [data-atlas-group="stories"]) .side-panel-links > a {
-    --poster-width: clamp(60px, 18vw, 78px);
-    --poster-height: 38px;
+    --poster-width: clamp(58px, 21vw, 90px);
+    --poster-height: 40px;
     padding-block: 3px;
     min-height: 46px;
   }
@@ -3668,17 +3568,17 @@ html[data-press-ready]
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    :is([data-atlas-group="find"], [data-atlas-group="system"]) > .side-panel-links {
+    [data-atlas-group="find"] > .side-panel-links {
     display: grid;
     grid-template: none / repeat(2, minmax(0, 1fr));
     grid-auto-flow: row;
     gap: 6px;
   }
 
-  /* Pair the short entry points. Keep preference controls and the bookmark
-     editor full-width so their labels, switches and focus rings fit. */
+  /* Only the short search and library links pair up. The bookmark
+     editor and illustrated settings links need the whole width. */
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    :is([data-atlas-group="find"], [data-atlas-group="system"]) > .side-panel-links > :not(a) {
+    [data-atlas-group="find"] > .side-panel-links > :not(a) {
     grid-column: 1 / -1;
   }
 
@@ -3814,8 +3714,18 @@ html[data-press-ready]
   }
 }
 
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px) {
+@media (orientation: portrait) and (min-width: 360px) and (max-width: 600px) and (min-height: 640px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    & [data-atlas-group="find"] > .side-panel-links {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    & [data-atlas-group="find"] > .side-panel-links > .library-current-control {
+      grid-column: 1 / -1;
+    }
+
     & [data-atlas-group="find"] .side-panel-links > .command-atlas-record {
       display: grid;
       grid-template: clamp(48px, 8dvh, 74px) auto / minmax(0, 1fr);
@@ -3845,7 +3755,7 @@ html[data-press-ready]
 /* Give a narrow landscape phone one column for navigation controls and
    one for reading. The close button has its own corner outside the dial. */
 @media (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
-  (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
+  (pointer: coarse) and (orientation: landscape) and (min-width: 480px) and (max-width: 739px) and (max-height: 560px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     --orbit-cx: calc(env(safe-area-inset-left, 0px) + var(--orbit-r) + var(--orbit-disc) * 0.65 + 16px);
     --orbit-gap: calc(var(--orbit-disc) * 0.65 + 18px);
@@ -3986,7 +3896,7 @@ html[data-press-ready]
 
 /* In landscape keep the dial beside the directory and give chapters the
    whole reading column, including when the safe area narrows the panel. */
-@media (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-height: 560px) {
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 480px) and (max-height: 560px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     & > [data-atlas-group="sections"] {
       max-width: 100%;
@@ -4104,65 +4014,6 @@ html[data-press-ready]
       inset 0 0 0 5.5px rgb(var(--ring-gold-rgb, 240 207 134) / 0.78),
       0 0 18px -4px rgb(var(--ring-gold-rgb, 240 207 134) / 0.44);
   }
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a {
-    border-color: rgb(228 214 186 / 0.28);
-    border-top-color: rgb(255 250 238 / 0.4);
-    background:
-      linear-gradient(
-        112deg,
-        rgb(24 35 52 / 0.76) 0%,
-        rgb(14 21 34 / 0.68) 54%,
-        rgb(9 14 24 / 0.56) 100%
-      );
-    box-shadow:
-      inset 0 1px 0 rgb(255 252 244 / 0.14),
-      inset 0 -1px 0 rgb(0 0 0 / 0.44),
-      0 8px 20px -12px rgb(0 0 0 / 0.78);
-  }
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a > .menu-portrait {
-    border: 1px solid rgb(238 222 192 / 0.36);
-    box-shadow: inset 0 1px 0 rgb(255 252 244 / 0.26), 0 8px 18px -8px rgb(0 0 0 / 0.86);
-  }
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a > i {
-    border: 1px solid rgb(236 220 188 / 0.38);
-    background: linear-gradient(165deg, rgb(24 34 50 / 0.8) 0%, rgb(9 14 23 / 0.88) 100%);
-    box-shadow: inset 0 1px 0 rgb(255 252 244 / 0.2);
-    color: #f4e4c2;
-  }
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a[aria-current="page"] {
-    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.6);
-    border-top-color: rgb(255 252 242 / 0.64);
-    background:
-      linear-gradient(
-        108deg,
-        rgb(var(--ring-gold-rgb, 240 207 134) / 0.22) 0%,
-        rgb(var(--ring-key-rgb, 122 232 255) / 0.08) 54%,
-        rgb(15 23 36 / 0.78) 100%
-      );
-    box-shadow:
-      inset 3px 0 0 var(--ring-gold, #f0cf86),
-      inset 0 1px 0 rgb(255 252 242 / 0.36),
-      0 12px 24px -12px rgb(0 0 0 / 0.86),
-      0 0 20px -8px rgb(var(--ring-gold-rgb, 240 207 134) / 0.36);
-  }
-}
-@media (forced-colors: none) and (hover: hover) and (pointer: fine) {
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a:hover:not(:active) {
-    border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.52);
-    border-top-color: rgb(255 252 242 / 0.6);
-    background:
-      linear-gradient(
-        108deg,
-        rgb(var(--ring-gold-rgb, 240 207 134) / 0.15) 0%,
-        rgb(var(--ring-key-rgb, 122 232 255) / 0.08) 52%,
-        rgb(18 28 44 / 0.8) 100%
-      );
-    box-shadow:
-      inset 3px 0 0 rgb(var(--ring-gold-rgb, 240 207 134) / 0.9),
-      inset 0 1px 0 rgb(255 252 242 / 0.32),
-      0 12px 24px -12px rgb(0 0 0 / 0.86),
-      0 0 20px -8px rgb(var(--ring-gold-rgb, 240 207 134) / 0.32);
-  }
 }
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a:hover:not(:active) > .menu-portrait {
@@ -4216,12 +4067,12 @@ html[data-press-ready]
 }
 
 @media (max-width: 1019px) and (min-height: 561px),
-  (max-width: 539px),
+  (max-width: 479px),
   (max-width: 639px) and (orientation: portrait),
   (max-width: 639px) and (pointer: none),
   (max-width: 639px) and (pointer: fine),
   (min-width: 640px) and (max-width: 739px) and (max-height: 560px),
-  (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-width: 739px) and (max-height: 560px) {
+  (pointer: coarse) and (orientation: landscape) and (min-width: 480px) and (max-width: 739px) and (max-height: 560px) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > [data-atlas-group="stories"]
     > .command-atlas-chrono-dock {
@@ -5067,409 +4918,94 @@ html[data-press-ready]
     --chrono-tone: 255 248 228;
   }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-step::before {
-    background: linear-gradient(
-      180deg,
-      rgb(var(--astrolabe-gold, 244 214 152) / 0.24) 0%,
-      rgb(var(--chrono-tone) / 0.62) 50%,
-      rgb(var(--astrolabe-gold, 244 214 152) / 0.24) 100%
-    );
-    box-shadow: 0 0 8px rgb(var(--astrolabe-gold, 244 214 152) / 0.28);
-  }
+  /* The artwork and chronology nodes carry the individual accents. One
+     hairline, shared across all editorial rows, gives them a common measure. */
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"], [data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
+      > .side-panel-links > a,
+    & [data-atlas-group="find"] > .side-panel-links > .library-current-control > button,
+    & .command-atlas-chrono-step {
+      --atlas-row-rule: rgb(var(--astrolabe-gold, 244 214 152) / 0.3);
+      border: 1px solid transparent;
+      border-bottom-color: var(--atlas-row-rule);
+      border-radius: 2px !important;
+      background: linear-gradient(100deg, var(--astrolabe-plate-a, #152136), var(--astrolabe-surf-c, #090f1c));
+      box-shadow: none;
+      color: rgb(var(--astrolabe-ivory, 255 250 238));
+    }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-step::after {
-    border-color: rgb(var(--chrono-tone));
-    background:
-      radial-gradient(circle at 38% 34%, rgb(var(--astrolabe-ivory, 255 250 238) / 0.7), transparent 55%),
-      var(--orbit-ink, #0e1622);
-    box-shadow:
-      0 0 0 2px rgb(var(--astrolabe-shadow, 4 7 15) / 0.86),
-      0 0 10px -1px rgb(var(--chrono-tone) / 0.56);
-  }
+    & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"], [data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
+      > .side-panel-links > a[aria-current],
+    & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"], [data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
+      > .side-panel-links > a[aria-current]:hover,
+    & .command-atlas-chrono-step[aria-current="page"] {
+      --atlas-row-current: rgb(var(--astrolabe-key, 118 220 255));
+      border-color: rgb(var(--astrolabe-key, 118 220 255) / 0.46);
+      border-inline-start-color: var(--atlas-row-current);
+      background: linear-gradient(102deg, rgb(var(--astrolabe-key, 118 220 255) / 0.17), var(--astrolabe-surf-c, #090f1c));
+      box-shadow: inset 2px 0 var(--atlas-row-current);
+    }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-step[aria-current="page"]::after {
-    background:
-      radial-gradient(circle at 36% 32%, #ffffff 0%, rgb(var(--chrono-tone)) 62%);
-    box-shadow:
-      0 0 0 2px rgb(var(--astrolabe-shadow, 4 7 15) / 0.9),
-      0 0 14px rgb(var(--chrono-tone) / 0.78);
-  }
+    & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"], [data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
+      > .side-panel-links > a:focus-visible,
+    & [data-atlas-group="find"] > .side-panel-links > .library-current-control > button:focus-visible,
+    & .command-atlas-chrono-step:focus-visible {
+      outline: 2px solid rgb(var(--astrolabe-ivory, 255 250 238));
+      outline-offset: -2px;
+    }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-step {
-    border: 1px solid rgb(var(--chrono-tone) / 0.34);
-    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.44);
-    background: linear-gradient(
-      104deg,
-      rgb(var(--chrono-tone) / 0.12) 0%,
-      var(--astrolabe-plate-b, rgb(15 24 38 / 0.68)) 58%,
-      var(--astrolabe-plate-c, rgb(9 15 26 / 0.58)) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 255 255) / 0.18),
-      0 8px 18px -12px rgb(0 0 0 / 0.82);
-  }
+    & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"], [data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
+      > .side-panel-links > a > img {
+      border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.25);
+      border-radius: 3px;
+      box-shadow: none;
+    }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-step[aria-current="page"] {
-    border-color: rgb(var(--chrono-tone) / 0.66);
-    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.74);
-    background: linear-gradient(
-      104deg,
-      rgb(var(--chrono-tone) / 0.22) 0%,
-      var(--astrolabe-plate-a, rgb(18 28 46 / 0.78)) 62%,
-      var(--astrolabe-plate-c, rgb(10 16 28 / 0.7)) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.34),
-      0 10px 22px -12px rgb(0 0 0 / 0.86),
-      0 0 18px -6px rgb(var(--chrono-tone) / 0.36);
-  }
+    & :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="unmanaged"])
+      > .side-panel-links > a > i {
+      border: 0;
+      border-radius: 0;
+      padding-inline: 2px;
+      background: none;
+      box-shadow: none;
+      color: rgb(var(--astrolabe-gold, 244 214 152));
+      font-variant-numeric: tabular-nums;
+      text-shadow: none;
+    }
 
-  /* Category Signature: SPECIAL [data-special-tiles] Saga-Tinted Optical Plates */
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a:not([aria-current]) {
-    --saga-tone: 240 207 134;
-    border-color: rgb(var(--saga-tone) / 0.34);
-    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.44);
-    background:
-      radial-gradient(circle at 0% 50%, rgb(var(--saga-tone) / 0.13) 0%, transparent 58%),
-      radial-gradient(circle at 98% 108%, rgb(var(--saga-tone) / 0.17) 0%, transparent 56%),
-      linear-gradient(
-        108deg,
-        var(--astrolabe-plate-a, rgb(20 31 48 / 0.8)) 0%,
-        var(--astrolabe-plate-b, rgb(11 18 31 / 0.7)) 58%,
-        var(--astrolabe-plate-c, rgb(7 12 22 / 0.58)) 100%
-      );
-    box-shadow:
-      inset 3px 0 0 rgb(var(--saga-tone) / 0.84),
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 253 248) / 0.18),
-      0 10px 22px -12px rgb(0 0 0 / 0.82);
-  }
+    & :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="unmanaged"])
+      > .side-panel-links > a[aria-current="page"] > i {
+      border: 0;
+      background: none;
+      color: rgb(var(--astrolabe-key, 118 220 255));
+    }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a > .menu-portrait {
-    border-color: rgb(var(--saga-tone, 240 207 134) / 0.56);
-    box-shadow:
-      0 0 0 1px rgb(var(--saga-tone, 240 207 134) / 0.24),
-      0 0 14px -4px rgb(var(--saga-tone, 240 207 134) / 0.42),
-      0 8px 18px -8px rgb(0 0 0 / 0.88);
-  }
+    & [data-atlas-group="stories"] > .side-panel-links > .side-panel-cinema-link > i {
+      border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.48);
+      border-radius: 2px;
+      background: none;
+      box-shadow: none;
+      color: rgb(var(--astrolabe-gold, 244 214 152));
+      padding-inline: 6px;
+    }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a[href^="/extreme-saga"]:not([aria-current]) {
-    --saga-tone: 255 108 138;
-  }
+    & .command-atlas-chrono-step::before {
+      background: var(--orbit-line, rgb(242 207 141 / 0.46));
+    }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a:is([href="/rexonance-saga"], [href^="/rexonance-saga#"], [href^="/rexonance-saga?"]):not([aria-current]) {
-    --saga-tone: 118 230 255;
-  }
+    & .command-atlas-chrono-step[aria-current="page"]::after {
+      border-color: var(--atlas-row-current);
+      background: var(--atlas-row-current);
+    }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a[href^="/illusionculum-saga"]:not([aria-current]) {
-    --saga-tone: 186 152 255;
-  }
+    & [data-atlas-group="special"] > [data-special-tiles] > a[href^="/far-from-saga"]:not([aria-current]),
+    & [data-atlas-group="find"] > .side-panel-links > a.command-atlas-record[href="/ex-saga-driver"]:not([aria-current]) {
+      --atlas-row-rule: rgb(var(--astrolabe-gold, 244 214 152) / 0.53);
+    }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a[href^="/meta-unitas-saga"]:not([aria-current]) {
-    --saga-tone: 255 124 214;
-  }
-
-  /* Final two featured saga plates: elevated prestige framing */
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a:is([href^="/rexonance-saga-s-quasar"], [href^="/far-from-saga"]):not([aria-current]) {
-    border-color: rgb(var(--saga-tone) / 0.48);
-    border-top-color: rgb(var(--astrolabe-ivory, 255 250 238) / 0.62);
-    box-shadow:
-      inset 3.5px 0 0 rgb(var(--saga-tone) / 0.94),
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 250 238) / 0.28),
-      0 14px 28px -12px rgb(0 0 0 / 0.88),
-      0 0 22px -10px rgb(var(--saga-tone) / 0.34);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a[href^="/rexonance-saga-s-quasar"]:not([aria-current]) {
-    --saga-tone: 106 244 216;
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a[href^="/far-from-saga"]:not([aria-current]) {
-    --saga-tone: 244 212 146;
-  }
-
-  /* Dream special tones: lacquer vermilion, gilt, plum, antique brass (zero cyan) */
-  html[data-family="dream"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a:is(
-      [href="/rexonance-saga"],
-      [href^="/rexonance-saga#"],
-      [href^="/rexonance-saga?"],
-      [href^="/rexonance-saga-s-quasar"]
-    ):not([aria-current]) {
-    --saga-tone: 230 200 138;
-  }
-
-  html[data-family="dream"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a:is([href^="/extreme-saga"], [href^="/meta-unitas-saga"]):not([aria-current]) {
-    --saga-tone: 224 97 79;
-  }
-
-  html[data-family="dream"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a[href^="/illusionculum-saga"]:not([aria-current]) {
-    --saga-tone: 196 146 164;
-  }
-
-  html[data-family="dream"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a[href^="/far-from-saga"]:not([aria-current]) {
-    --saga-tone: 243 224 176;
-  }
-
-  /* Gallery special tones: warm museum brass, ivory, bronze, champagne (zero cyan, zero pink) */
-  html[data-family="gallery"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a:is([href^="/extreme-saga"], [href^="/illusionculum-saga"]):not([aria-current]) {
-    --saga-tone: 214 174 106;
-  }
-
-  html[data-family="gallery"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a:is(
-      [href="/rexonance-saga"],
-      [href^="/rexonance-saga#"],
-      [href^="/rexonance-saga?"],
-      [href^="/meta-unitas-saga"]
-    ):not([aria-current]) {
-    --saga-tone: 240 207 134;
-  }
-
-  html[data-family="gallery"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a:is([href^="/rexonance-saga-s-quasar"], [href^="/far-from-saga"]):not([aria-current]) {
-    --saga-tone: 255 248 228;
-  }
-
-  /* Category Signature: RIDERS / RIKUEI / RELATED / UNMANAGED Monograph Plates */
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    :is(
-      #command-atlas-riders,
-      #command-atlas-rikuei,
-      #command-atlas-related,
-      #command-atlas-unmanaged
-    )
-    .side-panel-links
-    > a:not([aria-current]) {
-    border-color: rgb(var(--astrolabe-gold, 232 214 180) / 0.28);
-    border-top-color: rgb(var(--astrolabe-ivory, 255 251 240) / 0.42);
-    background: linear-gradient(
-      110deg,
-      var(--astrolabe-plate-a, rgb(22 34 52 / 0.78)) 0%,
-      var(--astrolabe-plate-b, rgb(13 21 35 / 0.68)) 54%,
-      var(--astrolabe-plate-c, rgb(8 13 23 / 0.56)) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.15),
-      inset 0 -1px 0 rgb(0 0 0 / 0.46),
-      0 8px 20px -12px rgb(0 0 0 / 0.8);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-unmanaged
-    .side-panel-links
-    > a:not([aria-current]) {
-    border-color: rgb(var(--astrolabe-unmanaged, 240 198 152) / 0.4);
-    box-shadow:
-      inset 3px 0 0 rgb(var(--astrolabe-unmanaged, 238 188 132) / 0.76),
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 250 238) / 0.18),
-      0 10px 22px -12px rgb(0 0 0 / 0.82);
-  }
-
-  /* Category Signature: FIND Lightweight Utility Pills + Top-Lit Bibliographic Monograph Plates */
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > :is(a[href="/search"], a[href="/library"]):not([aria-current]) {
-    min-height: 46px;
-    border-radius: 999px !important;
-    border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.3);
-    border-top-color: rgb(var(--astrolabe-ivory, 255 250 238) / 0.48);
-    justify-content: center;
-    padding-inline: clamp(10px, 3vw, 20px);
-    background: linear-gradient(
-      104deg,
-      var(--astrolabe-plate-a, rgb(22 34 52 / 0.74)) 0%,
-      var(--astrolabe-plate-b, rgb(12 20 34 / 0.62)) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 250 238) / 0.2),
-      0 8px 18px -12px rgb(0 0 0 / 0.8);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > .library-current-control
-    > button {
-    border-color: rgb(var(--astrolabe-gold, 240 207 134) / 0.42);
-    border-top-color: rgb(var(--astrolabe-ivory, 255 248 228) / 0.54);
-    border-radius: 12px;
-    background: linear-gradient(
-      106deg,
-      rgb(var(--astrolabe-gold, 240 207 134) / 0.14) 0%,
-      var(--astrolabe-plate-a, rgb(20 30 46 / 0.84)) 56%,
-      var(--astrolabe-plate-c, rgb(12 19 31 / 0.88)) 100%
-    );
-    color: rgb(var(--astrolabe-ivory, 253 246 230));
-    box-shadow:
-      inset 3px 0 0 rgb(var(--astrolabe-gold, 240 207 134) / 0.78),
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 242) / 0.24),
-      0 10px 22px -12px rgb(0 0 0 / 0.82);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > a[href="/search"]:not([aria-current]) {
-    border-color: rgb(var(--astrolabe-key, 118 220 255) / 0.34);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > a[href="/library"]:not([aria-current]) {
-    border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.38);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > .command-atlas-record:not([aria-current]) {
-    --record-tone: 138 206 255;
-    border-color: rgb(var(--record-tone) / 0.34);
-    border-top-color: rgb(var(--astrolabe-ivory, 255 251 240) / 0.52);
-    background:
-      linear-gradient(180deg, rgb(var(--record-tone) / 0.14) 0%, transparent 32%),
-      linear-gradient(
-        108deg,
-        var(--astrolabe-plate-a, rgb(22 34 52 / 0.82)) 0%,
-        var(--astrolabe-plate-b, rgb(13 21 35 / 0.74)) 56%,
-        var(--astrolabe-plate-c, rgb(8 13 23 / 0.62)) 100%
-      );
-    box-shadow:
-      inset 0 2px 0 rgb(var(--record-tone) / 0.82),
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.24),
-      0 12px 24px -12px rgb(0 0 0 / 0.86);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > .command-atlas-record
-    > img {
-    border: 1px solid rgb(var(--record-tone, 244 214 152) / 0.42);
-    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.86);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > a.command-atlas-record[href="/ex-saga-driver"]:not([aria-current]) {
-    --record-tone: 244 212 146;
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > a.command-atlas-record[href="/world-map"]:not([aria-current]) {
-    --record-tone: 118 192 255;
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > a.command-atlas-record[href="/form-archive"]:not([aria-current]) {
-    --record-tone: 236 196 138;
-  }
-
-  html[data-family="dream"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > .command-atlas-record:not([aria-current]) {
-    --record-tone: 230 200 138;
-  }
-
-  html[data-family="dream"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > a.command-atlas-record[href="/world-map"]:not([aria-current]) {
-    --record-tone: 224 97 79;
-  }
-
-  html[data-family="gallery"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > .command-atlas-record:not([aria-current]) {
-    --record-tone: 240 207 134;
-  }
-
-  html[data-family="gallery"]:root
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > a.command-atlas-record[href="/world-map"]:not([aria-current]) {
-    --record-tone: 255 248 228;
+    & [data-atlas-group="unmanaged"] > .side-panel-links > a:not([aria-current]) {
+      --atlas-row-rule: rgb(var(--astrolabe-unmanaged, 238 188 132) / 0.45);
+    }
   }
 
   /* Category Signature: INFORMATION Salon Glass Cards */
@@ -5618,7 +5154,7 @@ html[data-press-ready]
 
 /* Bottom layout: peak the optical bezel at 12 o'clock (top focus point) */
 @media (forced-colors: none) and (max-width: 1019px) and (min-height: 561px),
-  (forced-colors: none) and (max-width: 539px),
+  (forced-colors: none) and (max-width: 479px),
   (forced-colors: none) and (max-width: 639px) and (orientation: portrait),
   (forced-colors: none) and (max-width: 639px) and (pointer: none),
   (forced-colors: none) and (max-width: 639px) and (pointer: fine) {
@@ -5626,19 +5162,6 @@ html[data-press-ready]
     body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     --astrolabe-focus-angle: 0deg;
-  }
-}
-
-/* iPhone portrait 2x2 FIND record cards: unify accent to a crisp top bar */
-@media (forced-colors: none) and (pointer: coarse) and (orientation: portrait) and (min-width: 360px) and (max-width: 600px) and (min-height: 640px) {
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-find
-    .side-panel-links
-    > .command-atlas-record:not([aria-current]) {
-    box-shadow:
-      inset 0 2.5px 0 rgb(var(--record-tone, 244 214 152) / 0.92),
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 252 244) / 0.28),
-      0 10px 22px -12px rgb(0 0 0 / 0.84);
   }
 }
 
@@ -5785,41 +5308,15 @@ html[data-press-ready]
       0 10px 22px -12px rgb(0 0 0 / 0.84);
   }
 
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    #command-atlas-special
-    [data-special-tiles]
-    > a:not([aria-current]):hover:not(:active) {
-    border-color: rgb(var(--saga-tone, 244 214 152) / 0.68);
-    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.74);
-    background:
-      radial-gradient(circle at 0% 50%, rgb(var(--saga-tone, 244 214 152) / 0.22) 0%, transparent 60%),
-      radial-gradient(circle at 98% 108%, rgb(var(--saga-tone, 244 214 152) / 0.24) 0%, transparent 56%),
-      linear-gradient(
-        108deg,
-        var(--astrolabe-plate-a, rgb(24 36 56 / 0.86)) 0%,
-        var(--astrolabe-plate-b, rgb(13 21 35 / 0.78)) 100%
-      );
-    box-shadow:
-      inset 3.5px 0 0 rgb(var(--saga-tone, 244 214 152)),
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 255 255) / 0.36),
-      0 14px 28px -12px rgb(0 0 0 / 0.9),
-      0 0 24px -6px rgb(var(--saga-tone, 244 214 152) / 0.44);
-  }
-
-  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-chrono-step:hover:not(:active) {
-    border-color: rgb(var(--chrono-tone) / 0.58);
-    border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.66);
-    background: linear-gradient(
-      104deg,
-      rgb(var(--chrono-tone) / 0.19) 0%,
-      var(--astrolabe-plate-a, rgb(20 32 50 / 0.78)) 60%,
-      var(--astrolabe-plate-c, rgb(11 18 31 / 0.68)) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgb(var(--astrolabe-ivory, 255 255 255) / 0.28),
-      0 12px 24px -12px rgb(0 0 0 / 0.88),
-      0 0 20px -8px rgb(var(--chrono-tone) / 0.38);
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"], [data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
+      > .side-panel-links > a:not([aria-current]):hover,
+    & [data-atlas-group="find"] > .side-panel-links > .library-current-control > button:not(:disabled):hover,
+    & .command-atlas-chrono-step:not([aria-current]):hover {
+      border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.48);
+      background: var(--astrolabe-surf-a, #182740);
+      box-shadow: none;
+    }
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -6116,6 +5613,16 @@ html[data-press-ready]
     background: #131d2c;
     background-image: none;
     box-shadow: none;
+  }
+
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"])
+      > .side-panel-links > a[aria-current],
+    & .command-atlas-chrono-step[aria-current="page"] {
+      border-color: rgb(var(--astrolabe-key, 118 220 255));
+      background: var(--astrolabe-surf-a, #182740);
+      box-shadow: inset 4px 0 rgb(var(--astrolabe-key, 118 220 255));
+    }
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
@@ -6429,7 +5936,7 @@ html[data-press-ready]
    light arc starts 4px inside the plate's 30px fall and fades into its
    ink, instead of being cut by the plate's edge. */
 @media (forced-colors: none) and (max-width: 1019px) and (min-height: 561px),
-  (forced-colors: none) and (max-width: 539px),
+  (forced-colors: none) and (max-width: 479px),
   (forced-colors: none) and (max-width: 639px) and (orientation: portrait),
   (forced-colors: none) and (max-width: 639px) and (pointer: none),
   (forced-colors: none) and (max-width: 639px) and (pointer: fine) {
@@ -6733,6 +6240,471 @@ html[data-press-ready]
     &[data-orbit-region="riders"] .side-panel-links > :is(a, button) > img {
       width: clamp(40px, 4.8svh, 50px);
       height: clamp(40px, 4.8svh, 50px);
+    }
+  }
+}
+
+/* Artwork rows borrow the typography and rules of the open atlas. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+  & [data-atlas-group="find"] > .side-panel-links > :is(a[href="/search"], a[href="/library"]) {
+    min-height: 44px;
+    justify-content: space-between;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  & [data-atlas-group="find"] > .side-panel-links > :is(a[href="/search"], a[href="/library"])::after {
+    content: "";
+    position: static;
+    flex: 0 0 6px;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 1px 1px 0 0;
+    background: none;
+    transform: rotate(45deg);
+  }
+
+  & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"]) > .side-panel-links > a > span {
+    font-weight: 650;
+    letter-spacing: 0.015em;
+  }
+
+  & :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
+    > .side-panel-links > a > span {
+    font-weight: 650;
+    letter-spacing: 0.01em;
+  }
+
+  & .command-atlas-chrono-step > strong {
+    font-weight: 650;
+    color: inherit;
+  }
+}
+
+@media (min-width: 1260px) and (min-height: 700px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+    & [data-atlas-group="find"] > .side-panel-links {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+    }
+
+    & [data-atlas-group="find"] > .side-panel-links > :not(a) {
+      grid-column: 1 / -1;
+    }
+
+    & [data-atlas-group="find"] > .side-panel-links > .command-atlas-record {
+      display: grid;
+      grid-template-rows: clamp(78px, 11dvh, 104px) auto;
+      gap: 7px;
+      padding: 6px 6px 9px;
+    }
+
+    & [data-atlas-group="find"] > .side-panel-links > .command-atlas-record > img {
+      width: 100%;
+      height: 100%;
+    }
+
+    & [data-atlas-group="find"] > .side-panel-links > .command-atlas-record > span {
+      padding-inline: 4px;
+    }
+  }
+}
+
+/* The chart shares the dial centre. Its window clips the outside engraving
+   without creating additional scroll travel, even on the bottom layout. */
+#site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
+  --chart-gold: rgb(var(--astrolabe-gold, 244 214 152));
+  --chart-line: rgb(var(--astrolabe-gold, 244 214 152) / .32);
+  --chart-light: rgb(var(--astrolabe-key, 118 220 255));
+  & > .side-panel-head > .orbit-sky {
+    position: absolute;
+    inset: 0 0 auto;
+    overflow: hidden;
+    height: var(--orbit-vh);
+    z-index: 0;
+    color: var(--chart-light);
+    pointer-events: none;
+  }
+  & .orbit-sky > svg {
+    position: absolute;
+    left: var(--orbit-cx);
+    top: var(--orbit-cy);
+    width: calc(var(--orbit-r) * 2.666667);
+    max-width: none;
+    height: auto;
+    translate: -50% -50%;
+    pointer-events: none;
+    opacity: .79;
+    background:
+      radial-gradient(closest-side, transparent 44%, rgb(var(--astrolabe-key) / .07) 56%, transparent 63%),
+      radial-gradient(closest-side, rgb(var(--astrolabe-deep) / .22), transparent 88%);
+  }
+  & .side-panel-close > svg {
+    width: 20px;
+    height: 20px;
+  }
+  & .side-panel-links :is(svg, .atlas-route-art) { pointer-events: none; }
+  & .atlas-notice-sign {
+    display: block;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    color: var(--chart-gold);
+  }
+  & .side-panel-links > a > img.atlas-route-art {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 65%;
+    height: 100%;
+    border: none;
+    border-radius: 0;
+    object-fit: cover;
+    object-position: 62% 40%;
+    box-shadow: none;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, #000 50%);
+  }
+  & .side-panel-links > a > img.atlas-opening-art {
+    mask-image: none;
+    object-fit: contain;
+    object-position: center;
+    width: min(55%, calc(100% - 164px));
+  }
+}
+@media (forced-colors: none) {
+  html[data-family] body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas][data-orbit-region] {
+    & > .side-panel-head .command-atlas-index > button {
+      border: 1px solid rgb(var(--astrolabe-gold) / .62);
+      background:
+        radial-gradient(ellipse at 50% 10%, rgb(var(--astrolabe-key) / .13), transparent 52%),
+        linear-gradient(166deg, var(--astrolabe-surf-a), var(--astrolabe-surf-c) 84%);
+      box-shadow:
+        inset 0 0 0 3px var(--orbit-ink),
+        inset 0 0 0 4px rgb(var(--astrolabe-key) / .19),
+        0 6px 18px -4px rgb(var(--astrolabe-shadow) / .95);
+    }
+    & > .side-panel-head .command-atlas-index > button[aria-selected="true"] {
+      color: var(--astrolabe-selected-ink);
+      border-color: var(--chart-gold);
+      background: linear-gradient(145deg, #fff9e7 16%, var(--chart-gold) 75%, #d8ac65);
+      box-shadow:
+        inset 0 0 0 2px #fffaea, inset 0 0 0 3px #ae874b,
+        0 0 0 3px var(--orbit-ink), 0 0 0 4px var(--chart-gold),
+        0 0 36px -2px rgb(var(--astrolabe-gold) / .47);
+    }
+    & .command-atlas-index > button[aria-selected="false"] .orbit-sign {
+      color: var(--chart-light);
+    }
+    & .side-panel-search-dock > button,
+    & .side-panel-close {
+      color: rgb(var(--astrolabe-ivory));
+      background: linear-gradient(145deg, var(--astrolabe-surf-a), var(--orbit-ink)) !important;
+      border: 1px solid rgb(var(--astrolabe-gold) / .74);
+      box-shadow: inset 0 0 0 3px var(--orbit-ink), 0 4px 12px rgb(0 0 0 / .4) !important;
+    }
+    & .side-panel-close {
+      color: var(--chart-gold);
+    }
+    & .side-panel-group > p {
+      color: var(--chart-gold);
+      letter-spacing: .2em;
+      gap: 12px;
+      font-weight: 650;
+      margin-block-end: var(--atlas-gap, 12px);
+    }
+    & .side-panel-group > p::after {
+      background: linear-gradient(90deg, var(--chart-line), transparent);
+    }
+    & #command-atlas-sections .command-atlas-scene {
+      border: 1px solid var(--chart-line);
+      background: linear-gradient(108deg, var(--astrolabe-surf-a), var(--orbit-ink));
+      border-radius: 4px 16px;
+      box-shadow: inset 2px 0 var(--chart-gold), 0 12px 27px -18px #000;
+    }
+    & #command-atlas-sections .side-panel-links > a {
+      justify-content: flex-start;
+      border-radius: 0 !important;
+      border: 0;
+      border-bottom: 1px solid rgb(var(--astrolabe-ivory) / .16);
+      padding-inline: var(--atlas-chapter-inset, 16px);
+      gap: var(--atlas-chapter-gap, 14px);
+      background: transparent;
+      box-shadow: none;
+    }
+    & #command-atlas-sections .side-panel-links > a::before {
+      content: "";
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      margin: 0;
+      box-sizing: border-box;
+      position: static;
+      display: block;
+      width: 6px;
+      height: 6px;
+      flex: 0 0 6px;
+      rotate: 45deg;
+      background: none;
+      border: 1px solid var(--chart-gold);
+      border-radius: 0;
+      box-shadow: none;
+    }
+    & #command-atlas-sections .side-panel-links > a::after {
+      margin-inline-start: auto;
+    }
+    & #command-atlas-sections .side-panel-links > a[aria-current] {
+      background: linear-gradient(90deg, rgb(var(--astrolabe-key) / .22), rgb(var(--astrolabe-key) / .04));
+      border-bottom-color: rgb(var(--astrolabe-key) / .48);
+      box-shadow: inset 2px 0 var(--chart-light);
+    }
+    & #command-atlas-sections .side-panel-links > a[aria-current]::before {
+      background: var(--chart-light);
+      border-color: var(--chart-light);
+      box-shadow: 0 0 12px var(--chart-light);
+    }
+    & :is(#command-atlas-system, #command-atlas-information) .side-panel-links {
+      gap: var(--atlas-gap, clamp(6px, 1.15dvh, 14px));
+    }
+    & :is(#command-atlas-system, #command-atlas-information) .side-panel-links > :is(a,button,fieldset) {
+      border: 1px solid rgb(var(--astrolabe-ivory) / .2);
+      border-radius: 10px !important;
+      padding-inline: clamp(12px, 1.4vw, 20px);
+      box-shadow: none;
+      background: linear-gradient(104deg, var(--astrolabe-plate-a), var(--astrolabe-plate-b));
+    }
+    & #command-atlas-system .side-panel-zeus-toggle,
+    & #command-atlas-information .side-panel-announcement-trigger {
+      min-height: var(--atlas-control-height, 68px);
+    }
+    & #command-atlas-system .side-panel-links > fieldset.side-panel-quality {
+      position: relative;
+      justify-content: flex-end;
+      min-height: var(--atlas-control-height, 68px);
+      border: 1px solid rgb(var(--astrolabe-ivory) / .2) !important;
+      background: linear-gradient(104deg, var(--astrolabe-plate-a), var(--astrolabe-plate-b)) !important;
+      padding: 6px clamp(12px, 1.4vw, 20px) !important;
+      box-shadow: none;
+
+      & > legend {
+        width: auto;
+        margin: 0 !important;
+        font-size: 14px !important;
+        letter-spacing: .03em;
+      }
+      & > .side-panel-segments {
+        margin-inline-start: auto;
+        /* Leave space for the complete legend, even when landscape gives
+           the settings column only 220px. Both segments stay tappable. */
+        width: clamp(94px, min(65%, 100% - 68px), 224px);
+        min-width: 0;
+      }
+    }
+    & #command-atlas-system .side-panel-links > a > svg {
+      width: 22px;
+      height: 22px;
+      color: var(--chart-gold);
+      flex: none;
+      z-index: 1;
+    }
+    & #command-atlas-system .side-panel-links > a[aria-current] > svg {
+      color: var(--chart-light);
+    }
+    & :is(#command-atlas-system, #command-atlas-information) .side-panel-links > a {
+      overflow: hidden;
+      isolation: isolate;
+      min-height: var(--atlas-feature-height, clamp(84px, 13dvh, 138px));
+      font-size: 17px;
+      background: linear-gradient(110deg, var(--astrolabe-surf-a), var(--astrolabe-surf-c) 70%);
+    }
+    & :is(#command-atlas-system, #command-atlas-information) .side-panel-links > a > span {
+      position: relative;
+      flex: 0 1 auto;
+      font-size: clamp(16px, 1.35vw, 20px);
+      letter-spacing: .05em;
+      text-shadow: 0 2px 6px #000;
+    }
+    & #command-atlas-system .side-panel-links > a:first-of-type {
+      margin-top: var(--atlas-break, clamp(4px, 1.15dvh, 14px));
+    }
+    & :is(#command-atlas-system, #command-atlas-information) .side-panel-links > a[aria-current] {
+      box-shadow: inset 3px 0 var(--chart-light);
+      border-color: rgb(var(--astrolabe-key) / .65);
+    }
+    & #command-atlas-information .side-panel-links > a {
+      min-height: clamp(140px, 25dvh, 260px);
+      align-items: flex-end !important;
+      padding-block: 20px;
+    }
+    & #command-atlas-information .side-panel-links > a > img.menu-portrait {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      inset: 0;
+      display: block;
+      object-fit: cover;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      mask-image: linear-gradient(15deg, transparent 3%, #000 62%);
+    }
+    & #command-atlas-information .side-panel-links > a > span {
+      align-self: flex-end;
+      font-size: clamp(21px, 2vw, 28px);
+    }
+    & #command-atlas-information .side-panel-announcement-trigger::after {
+      content: "";
+      display: block;
+      width: 8px;
+      height: 8px;
+      margin-inline-start: auto;
+      border: solid var(--chart-gold);
+      border-width: 1px 1px 0 0;
+      rotate: 45deg;
+      background: none;
+    }
+  }
+}
+@media (min-width: 1020px) and (min-height: 561px) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas] {
+    & .command-atlas-heading {
+      font-size: clamp(21px, 2.1vw, 32px);
+      letter-spacing: .12em;
+      top: calc(var(--orbit-cy) - 12px);
+    }
+    & .side-panel-search-dock {
+      top: calc(var(--orbit-cy) + 18px);
+    }
+    & .side-panel-group:not(:is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])) {
+      max-width: min(100%, clamp(420px, 35vw, 540px));
+    }
+    & .command-atlas-index > button:not(#command-atlas-tab-information) > span {
+      font-size: clamp(13px, 1.1vw, 15px);
+    }
+  }
+}
+@media (max-width: 1019px) and (min-height: 561px),
+  (max-width: 479px),
+  (max-width: 639px) and (orientation: portrait),
+  (max-width: 639px) and (pointer: none),
+  (max-width: 639px) and (pointer: fine) {
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas] {
+    & .side-panel-head::after {
+      background:
+        radial-gradient(ellipse at 50% 63%, rgb(var(--astrolabe-deep) / .32), transparent 70%),
+        linear-gradient(0deg, var(--orbit-ink) calc(100% - 32px), transparent);
+      background-repeat: no-repeat;
+      background-size: 100% var(--orbit-zone);
+      background-position: bottom;
+    }
+    & .command-atlas-heading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    & .command-atlas-heading::before {
+      content: "";
+      display: block;
+      width: 16px;
+      height: 24px;
+      background: var(--chart-gold);
+      clip-path: polygon(50% 0, 64% 39%, 100% 50%, 64% 61%, 50% 100%, 36% 61%, 0 50%, 36% 39%);
+    }
+    & .orbit-sky > svg {
+      opacity: .72;
+      & > g:last-child { transform: translateY(120px); }
+    }
+    & .side-panel-search-dock {
+      top: var(--orbit-cy);
+      translate: -50% -50%;
+      width: var(--orbit-search-width, min(182px, max(90px, calc(2 * var(--orbit-r) - var(--orbit-disc) * var(--orbit-selection-scale) - 16px))));
+    }
+  }
+}
+@media (max-height: 680px), (max-width: 359px) {
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-region] {
+    --atlas-control-height: 54px;
+    --atlas-feature-height: 53px;
+    --atlas-gap: 5px;
+    --atlas-break: 2px;
+  }
+}
+@media (max-width: 299px) {
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas] {
+    & .command-atlas-heading::before, & .orbit-sky, & .atlas-route-art,
+    & #command-atlas-system .side-panel-links > a > svg { display: none; }
+  }
+}
+@media (forced-colors: active) {
+  #site-side-panel .atlas-route-art { display: none; }
+}
+@media (forced-colors: active), (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #site-side-panel .orbit-sky { display: none !important; }
+}
+
+@media (max-height: 639px) {
+  #site-side-panel[data-orbit-menu] {
+    --atlas-chapter-inset: 8px;
+    --atlas-chapter-gap: 7px;
+  }
+}
+@media (max-height: 560px) {
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas] {
+    & .orbit-sky > svg > g:last-child { display: none; }
+    & #command-atlas-sections .command-atlas-scene {
+      min-height: 54px;
+      margin-bottom: 6px;
+    }
+    & #command-atlas-sections .side-panel-links > a {
+      padding-block: 5px;
+      min-height: 44px;
+    }
+  }
+}
+/* Put Safari's native legend beside the control, without overlaying
+   an error message or reducing the available width under page zoom. */
+@media (min-width: 300px) and (forced-colors: none) {
+  #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    #command-atlas-system .side-panel-quality:not(:has([role="status"])) > legend {
+    position: absolute;
+    inset-inline-start: clamp(12px, 1.4vw, 20px);
+    top: 50%;
+    translate: 0 -50%;
+  }
+}
+/* Pinpricks sit below the reading layer, with no full-screen image or timer. */
+@media (forced-colors: none) {
+  html body #site-side-panel[data-orbit-menu] > .side-panel-depth::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--orbit-vh);
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 13px 21px, rgb(var(--astrolabe-key) / .5) .6px, transparent 1.4px) 0 0 / 197px 131px,
+      radial-gradient(circle at 82px 37px, rgb(var(--astrolabe-gold) / .5) .5px, transparent 1.2px) 0 0 / 139px 217px,
+      radial-gradient(circle at 7px 66px, rgb(var(--astrolabe-ivory) / .27) .6px, transparent 1.2px) 0 0 / 89px 101px,
+      radial-gradient(circle at 25px 9px, rgb(var(--astrolabe-ivory) / .27) .5px, transparent 1px) 0 0 / 97px 59px;
+    mask-image: linear-gradient(120deg, #000, #0008 34%, #0002 65%, #000);
+  }
+}
+@media (min-width: 480px) and (max-height: 450px) and (orientation: landscape) {
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas] {
+    & .command-atlas-heading { font-size: 15px; letter-spacing: .02em; }
+    & #command-atlas-sections .side-panel-links { gap: 2px; }
+  }
+}
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas][data-orbit-region] {
+    & .command-atlas-index > button[aria-selected="false"]:hover {
+      border-color: var(--chart-light);
+      box-shadow: inset 0 0 0 3px var(--orbit-ink), inset 0 0 18px rgb(var(--astrolabe-key) / .35), 0 0 16px rgb(var(--astrolabe-key) / .25);
+    }
+    & :is(#command-atlas-sections, #command-atlas-system, #command-atlas-information)
+      .side-panel-links > :is(a,button):hover:not([aria-current]) {
+      background-color: rgb(var(--astrolabe-key) / .12);
+      border-color: var(--chart-gold);
     }
   }
 }

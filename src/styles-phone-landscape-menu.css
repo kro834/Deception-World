@@ -1000,7 +1000,7 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
    Preserves left/right safe areas, >= 44px touch targets, framed scene
    banner, 3-family harmony (default / dream / gallery), and solid fallbacks.
    ================================================================ */
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) and (max-width: 980px) and (pointer: coarse) {
   html[data-family]:not([data-ipad-viewport="contained"])
     body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
@@ -1494,5 +1494,35 @@ html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden="true"]
     ):focus-visible {
     outline: 2px solid Highlight !important;
     box-shadow: none !important;
+  }
+}
+
+/* The smallest two-column landscape still needs a full row of controls.
+   Reserve the left for the chart and the right for the page, at every turn. */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 480px) and (max-width: 539px) and (max-height: 500px) {
+  html[data-family]:not([data-ipad-viewport="contained"])
+    body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas] {
+    --orbit-r: 80px;
+    --orbit-disc: 56px;
+    --orbit-cx: calc(var(--orbit-safe-left) + 118px);
+    --orbit-gap: 46px;
+    --atlas-chapter-inset: 6px;
+    --atlas-chapter-gap: 5px;
+    --atlas-feature-height: 52px;
+
+    & #command-atlas-sections .side-panel-links a > span { font-size: 12px; }
+    & #command-atlas-sections .command-atlas-scene > figcaption { font-size: 14px; }
+    & #command-atlas-system .side-panel-links > fieldset.side-panel-quality {
+      padding: 4px 8px !important;
+      & > legend { font-size: 12px !important; inset-inline-start: 8px; }
+      & > .side-panel-segments > button { font-size: 12px; padding-inline: 3px; }
+    }
+    & #command-atlas-system .side-panel-links > a {
+      gap: 6px;
+      padding-inline: 8px;
+      & > span { font-size: 13px; }
+      & > svg { width: 16px; height: 16px; }
+      & > .atlas-opening-art { width: calc(100% - 128px); }
+    }
   }
 }

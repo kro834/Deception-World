@@ -37,6 +37,8 @@ import { watchSideMenuSwipeLifecycle } from "@/lib/side-menu-swipe-lifecycle.js"
 import { RELATED_NAV, RIDER_NAV, RIKUEI_NAV } from "./dossier-nav";
 import { launcherTile } from "@/lib/thumbnail-images";
 import { atlasSceneImage } from "@/lib/atlas-scene-image";
+import { OPENING_LOGO_FINAL } from "@/lib/opening-logo";
+import { OrbitChart } from "./orbit-chart";
 import { UiVectorIcon } from "./ui-vector-icon";
 import { worldChapterLine } from "./world-chapter-marker";
 import { LibraryCurrentButton } from "@/components/library/library-controls";
@@ -290,7 +292,7 @@ const ORBIT_HUG_BESIDE_PX = 6;
 // The side layout's media query (styles-ring-chrome.css, section 3).
 const ORBIT_SIDE_LAYOUT =
   "(min-width: 1020px), (min-width: 640px) and (max-height: 560px), " +
-  "(pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-height: 560px)";
+  "(pointer: coarse) and (orientation: landscape) and (min-width: 480px) and (max-height: 560px)";
 
 // Test doubles of `window` have no matchMedia; the menu then lays out as if
 // the query did not match.
@@ -1033,16 +1035,11 @@ export function SideMenuLayer({
       focusSelectedOrbitTab(dial);
     }
   }, [isOpen, orbitRegion]);
-  // A newly selected phone directory starts at its first row. Opening the
-  // menu still restores the reader's own row in the initial region.
+  // A new directory starts at its first row, including a narrow desktop
+  // window. Opening still restores the reader's row in the initial region.
   useLayoutEffect(() => {
     const panel = panelRef.current;
-    if (
-      isOpen &&
-      panel &&
-      orbitMedia("(pointer: coarse) and (max-width: 600px) and (orientation: portrait)") &&
-      !panel.hasAttribute("data-orbit-snap")
-    ) {
+    if (isOpen && panel && panel.dataset.orbitSnap === undefined) {
       panel.scrollTop = 0;
     }
   }, [isOpen, orbitRegion]);
@@ -2078,6 +2075,7 @@ export function SideMenuLayer({
           <i />
         </span>
         <div className="side-panel-head">
+          {isOpen && <span className="orbit-sky" aria-hidden="true"><OrbitChart /></span>}
           <h2 className="command-atlas-heading">サイトメニュー</h2>
           <button
             className="side-panel-close dw-control-surface"
@@ -2796,7 +2794,19 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={pathname === "/gallery" ? "page" : undefined}
             >
-              {isOpen && orbitRegion === "information" && <MenuPortrait src={COMMAND_ATLAS_SCENES.gallery.image} />}
+              {isOpen && orbitRegion === "information" && (
+                <img
+                  className="menu-portrait"
+                  src={COMMAND_ATLAS_SCENES.gallery.image}
+                  srcSet="/gallery/g03-480.webp 480w, /gallery/g03-900.webp 900w, /gallery/g03-1536.webp 1536w"
+                  sizes="auto, (max-width: 640px) calc(100vw - 32px), (max-width: 1019px) 640px, 540px"
+                  alt=""
+                  width={480}
+                  height={320}
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
               <span>ギャラリー</span>
             </GuardedLink>
             <button
@@ -2807,6 +2817,9 @@ export function SideMenuLayer({
               aria-controls="site-announcement-dialog"
               onClick={openAnnouncements}
             >
+              <svg className="atlas-notice-sign" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 10a7 7 0 0 1 14 0v3l2 4H3l2-4zM10 20q2 3 4 0M12 2v1" />
+              </svg>
               <span>お知らせ</span>
             </button>
           </div>
@@ -2824,6 +2837,22 @@ export function SideMenuLayer({
             <IpadMenuToggle />
             <RenderQualityControl />
             <GuardedLink to="/" assets={[]} beforeNavigate={close} aria-current={topCurrent}>
+              {isOpen && orbitRegion === "system" && (
+                <img
+                  className="atlas-route-art"
+                  loading="lazy"
+                  src="/work-posters/world-5-640.webp"
+                  srcSet="/work-posters/world-5-640.webp 640w, /work-posters/world-5-960.webp 960w"
+                  sizes="(max-width: 640px) calc(65vw - 20px), (max-width: 1019px) 416px, 351px"
+                  alt=""
+                  width={640}
+                  height={320}
+                  decoding="async"
+                />
+              )}
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+                <path d="M3 10 12 3l9 7v10h-6v-6H9v6H3Z" />
+              </svg>
               <span>トップ</span>
             </GuardedLink>
             <Link
@@ -2845,6 +2874,22 @@ export function SideMenuLayer({
                 }
               }}
             >
+              {isOpen && orbitRegion === "system" && (
+                <img
+                  className="atlas-route-art atlas-opening-art"
+                  loading="lazy"
+                  {...OPENING_LOGO_FINAL}
+                  sizes="208px"
+                  alt=""
+                  width={640}
+                  height={427}
+                  decoding="async"
+                />
+              )}
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none" />
+              </svg>
               <span>オープニング</span>
             </Link>
           </div>

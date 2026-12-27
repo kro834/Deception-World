@@ -32,6 +32,32 @@ function fakePage() {
     },
     async click() {},
     async scrollIntoViewIfNeeded() {},
+    async evaluateAll(read) {
+      assert.equal(selector, ".atlas-route-art");
+      return read([false, true].map((logo) => ({
+        decode: async () => {},
+        naturalWidth: scenario === "missing-art" ? 0 : 640,
+        naturalHeight: 320,
+        classList: { contains: () => logo },
+        closest: () => ({
+          scrollWidth: 320,
+          clientWidth: 320,
+          querySelector: () => ({ getBoundingClientRect: () => ({ right: 128 }) }),
+        }),
+        getBoundingClientRect: () => ({ left: scenario === "label-overlap" ? 100 : 164, width: 156 }),
+      })));
+    },
+    async evaluate(read) {
+      if (selector === 'a[href="/gallery"] img') {
+        return read({ decode: async () => {}, naturalWidth: scenario === "missing-cover" ? 0 : 900, naturalHeight: 600 });
+      }
+      assert.equal(selector, ".side-panel-quality");
+      return read({ querySelector: (part) => ({
+        getBoundingClientRect: () => ({
+          left: 112, right: 94, y: part === "legend" && scenario === "legend-overlap" ? 0 : 22, height: 16,
+        }),
+      }) });
+    },
     async all() {
       if (scenario === "no-tabs") return [];
       const groups = scenario === "missing-find" ? ids.slice(1) : ids;
@@ -108,6 +134,7 @@ test("the menu verifier checks resting targets, complete regions, visible links 
   writeFileSync(
     join(pkg, "index.js"),
     `
+    import assert from "node:assert/strict";
     ${fakePage}
     export const devices = {}, chromium = {};
     export const webkit = {
@@ -131,6 +158,10 @@ test("the menu verifier checks resting targets, complete regions, visible links 
     "no-tabs",
     "missing-find",
     "duplicate",
+    "missing-art",
+    "missing-cover",
+    "label-overlap",
+    "legend-overlap",
     "hidden",
     "exception",
     "dial-settles",

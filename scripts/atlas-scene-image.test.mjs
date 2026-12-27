@@ -95,15 +95,17 @@ test("the 資料 cards take their portrait at the card's real width", async () =
     const image = atlasSceneImage(src, "record");
     assert.equal(image.src, src);
     const { top } = await assertLadder(src, image.srcSet);
-    // Two cards to a tall phone's row (one under 360px), 72px or 58px elsewhere.
+    // Size lazy cards to their slot; reserve the two-column desktop and phone widths for older browsers.
     assert.equal(
       image.sizes,
-      "(pointer: coarse) and (orientation: portrait) and (max-width: 359px) and (min-height: 640px) calc(100vw - 50px), " +
-        "(pointer: coarse) and (orientation: portrait) and (max-width: 600px) and (min-height: 640px) calc(50vw - 35px), " +
+      "auto, (min-width: 1260px) and (min-height: 700px) min(255px, calc(17.5vw - 15px)), " +
+        "(pointer: coarse) and (orientation: portrait) and (max-width: 359px) and (min-height: 640px) calc(100vw - 50px), " +
+        "(orientation: portrait) and (min-width: 360px) and (max-width: 600px) and (min-height: 640px) calc(50vw - 28px), " +
         "(max-width: 479px) 58px, (max-height: 560px) 58px, 72px",
     );
-    // The 2.5:1 card on a 440px phone is 185 CSS px wide: 555 device px.
-    assert.ok(top >= 555, src);
+    // 440px portrait at 3x and the widest desktop artwork at 2x.
+    assert.ok(top >= (440 / 2 - 28) * 3, src);
+    assert.ok(top >= 255 * 2, src);
   }
   // A card without a ladder keeps its single file.
   assert.deepEqual(atlasSceneImage("/ex-saga-driver-20261204/menu-thumb.webp", "record"), {
