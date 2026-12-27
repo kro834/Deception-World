@@ -5,6 +5,7 @@ import {
   type LabRider,
   type LabZoom,
 } from "@/lib/transformation-lab-state.js";
+import { UNITAS_DRIVER } from "@/lib/meta-unitas-driver-assets.js";
 import { RexonanceDriver } from "../rexonance-saga/rexonance-driver";
 import { loadLabConfig } from "@/lib/transformation-lab-engine";
 import { keepRetriedImport } from "@/lib/chunk-retry.js";
@@ -259,6 +260,9 @@ export function LabStage({
                 onError={() => setBrokenImage(staticSrc)}
                 alt={`${LAB_NAMES[rider]}・${formLabel}の完成形`}
               />
+            )}
+            {showArt && rider === "meta-unitas" && (
+              <img className="lab-static mus-buckle" src={UNITAS_DRIVER} alt="" />
             )}
             {surge && (
               <canvas className="rzn-surge is-back" aria-hidden="true" width={0} height={0} />

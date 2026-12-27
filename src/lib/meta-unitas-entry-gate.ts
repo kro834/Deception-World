@@ -1,3 +1,4 @@
+import { UNITAS_DRIVER } from "./meta-unitas-driver-assets.js";
 import { getMetaUnitasStage } from "./saga-form-selection";
 import { assetsWarmed, preloadAssets } from "./asset-loader.ts";
 import type { MetaUnitasEntrySequence } from "../components/meta-unitas-saga/meta-unitas-entry-sequence";
@@ -67,7 +68,7 @@ export async function warmMetaUnitasEntry(
       suit.META_UNITAS_RX_FIGURE,
       suit.META_UNITAS_RX_UNDERSUIT,
       suit.META_UNITAS_RX_ATLAS.src,
-      suit.META_UNITAS_RX_DRIVER_STANDIN,
+      UNITAS_DRIVER,
       ...(form === "middle" ? [] : [suit.META_UNITAS_RX_FORMS.ultra]),
     ];
     await preloadAssets(assets, () => undefined, priority);

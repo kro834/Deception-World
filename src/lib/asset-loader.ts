@@ -11,7 +11,7 @@ import { TELOBOROS_FORMS, TELOBOROS_PORTRAIT_SIZES } from "./teloboros-artwork.t
 const ILLUSIONCULUM_RX_UNDERSUIT = "/illusionculum-suit-20261023/undersuit-cosmic-20261205.webp";
 const META_UNITAS_RX_UNDERSUIT = "/meta-unitas-rx-suit-20261023/undersuit-cosmic-20261205.webp";
 const TELOBOROS_RX_UNDERSUIT = "/teloboros-rx-suit-20261203/undersuit-cosmic-20261205.webp";
-const META_UNITAS_RX_DRIVER_STANDIN = "/meta-unitas-rx-suit-20261023/driver-standin.webp";
+import { UNITAS_DRIVER as META_UNITAS_RX_DRIVER_STANDIN } from "./meta-unitas-driver-assets.js";
 import { dossierImage, riderPortraitImage } from "./dossier-images.ts";
 import { DREAM_COVER_IMAGE, DREAM_COVER_LOGO, episodeHeroImage, posterImage, WORLD_BACKDROP_SIZES } from "./thumbnail-images.ts";
 

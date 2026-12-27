@@ -116,6 +116,7 @@ test("Illusionculum intent requests current cells; arbitrary base, face and eye 
 
 // The current Meta scene builds a skin from the suit atlas. The former
 // Rexonance swarm is still checked above where it is actually drawn.
+import { UNITAS_DRIVER } from "../src/lib/meta-unitas-driver-assets.js";
 const metaCode = ts.transpileModule(
   readFileSync(new URL("../src/lib/meta-unitas-entry-gate.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
@@ -124,7 +125,7 @@ const middle = [
   suit.META_UNITAS_RX_FIGURE,
   suit.META_UNITAS_RX_UNDERSUIT,
   suit.META_UNITAS_RX_ATLAS.src,
-  suit.META_UNITAS_RX_DRIVER_STANDIN,
+  UNITAS_DRIVER,
 ];
 const flush = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve();
@@ -160,6 +161,7 @@ async function metaFixture(t) {
     require(name) {
       if (name.includes("nanite-surface-assets")) return { refinedNaniteSource };
       if (name.includes("rexonance-nanites.ts")) return { REXONANCE_NANITE_ASSETS };
+      if (name.includes("meta-unitas-driver-assets")) return { UNITAS_DRIVER };
       if (name.includes("meta-unitas-rx-suit")) { imports.push("suit"); return suit; }
       if (name.includes("asset-loader")) return loader;
       if (name.includes("meta-unitas-rx-engine")) { imports.push("engine"); return {}; }

@@ -1,3 +1,4 @@
+import { UNITAS_DELIVERIES } from "../src/lib/meta-unitas-driver-assets.js";
 import { PRISM_FORMS, REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
 import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
@@ -14,6 +15,7 @@ const sha =
 if (!/^[0-9a-f]{40}$/u.test(sha)) throw new Error("Release identity requires an exact commit SHA");
 const gallery = JSON.parse(readFileSync("public/gallery/asset-manifest.json", "utf8"));
 const paths = [
+  ...UNITAS_DELIVERIES,
   REXONANCE_PRISM_DRIVER,
   REXONANCE_PRISM_FIGURE,
   REXONANCE_PRISM_ARRIVAL,

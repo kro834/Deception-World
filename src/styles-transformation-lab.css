@@ -3718,3 +3718,7 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
     }
   }
 }
+
+.lab-engine[data-form="ultra"] .lab-static.mus-buckle {
+  filter: grayscale(1) brightness(1.16) drop-shadow(0 0 5px #dceaff);
+}

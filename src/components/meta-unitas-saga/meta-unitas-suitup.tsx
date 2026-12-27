@@ -11,12 +11,12 @@ import {
   type MetaUnitasAssemblyForm,
 } from "@/lib/meta-unitas-assembly";
 import {
-  META_UNITAS_RX_DRIVER_STANDIN,
   META_UNITAS_RX_FIGURE,
   META_UNITAS_RX_FORMS,
   META_UNITAS_RX_SIZE,
   META_UNITAS_RX_UNDERSUIT,
 } from "@/lib/meta-unitas-rx-suit";
+import { UNITAS_DRIVER } from "@/lib/meta-unitas-driver-assets.js";
 import { AssemblyMovie } from "@/components/rexonance-saga/rexonance-assembly-movie";
 import { META_UNITAS_SAGA } from "./meta-unitas-data";
 import { FORM_ACCENTS, FORM_LABELS } from "./meta-unitas-helpers";
@@ -200,13 +200,22 @@ export const MetaUnitasSuitUp = memo(function MetaUnitasSuitUp({
           />
           <img
             className="rzn-driver-standin"
-            src={META_UNITAS_RX_DRIVER_STANDIN}
+            src={UNITAS_DRIVER}
             alt=""
             width={META_UNITAS_RX_SIZE.width}
             height={META_UNITAS_RX_SIZE.height}
             loading="lazy"
             decoding="async"
           />
+          <img
+            className="rzn-still mus-buckle"
+            src={UNITAS_DRIVER}
+            width={META_UNITAS_RX_SIZE.width}
+            height={META_UNITAS_RX_SIZE.height}
+            alt=""
+            loading="lazy"
+          />
+          <canvas className="mus-driver-detail" width={0} height={0} />
           <canvas className="rzn-canvas" width={0} height={0} />
           {/* The calls, lit on the engine's beats. The engine's own read-outs
               (phase, percent, parts) are kept for it and never shown. */}

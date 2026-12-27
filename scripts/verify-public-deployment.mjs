@@ -1,3 +1,4 @@
+import { UNITAS_DELIVERIES } from "../src/lib/meta-unitas-driver-assets.js";
 import { PRISM_FORMS, REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
 import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
@@ -351,6 +352,7 @@ export async function verifyPublicDeployment({
             asset.path !== REXONANCE_PRISM_FIGURE &&
             !Object.values(PRISM_FORMS).includes(asset.path) &&
             asset.path !== REXONANCE_PRISM_ARRIVAL &&
+            !UNITAS_DELIVERIES.includes(asset.path) &&
             !NANITE_FORGE_DELIVERIES.includes(asset.path) &&
             !TELOBOROS_DELIVERIES.includes(asset.path) &&
             !SHARED_UNDERSUIT_DELIVERIES.includes(asset.path) &&

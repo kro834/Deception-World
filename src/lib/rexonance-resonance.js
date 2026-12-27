@@ -1983,6 +1983,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
   let lib = null;
   let kit = null;
   let driver = null;
+  let mountedDriver = null;
   let lights = null;
   let reactor = null;
   let settled = null;
@@ -3915,6 +3916,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
       const buckle = driverStandin?.complete && driverStandin.naturalWidth ? driverStandin : driver;
       selected.draw(context, progress, undersuit, buckle, target, sheets, formKey);
+      mountedDriver?.draw(context, progress, formKey);
       lastDrawMs = (environment.performance?.now?.() ?? 0) - started;
       return;
     }
@@ -4559,6 +4561,7 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       context.globalAlpha = 1;
       context.globalCompositeOperation = "source-over";
     }
+    mountedDriver?.draw(context, progress, formKey);
     lastDrawMs = (environment.performance?.now?.() ?? 0) - started;
     // The field's lines on their own canvases, behind and in front of this
     // one, through the same zoomed view (CSS px: the layer has its own
@@ -5557,6 +5560,12 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
       return;
     if (!plan || !settled || !buffers) return;
     live = true;
+    mountedDriver = config.mountDriver?.(runway, () => {
+      // A decoded frame can arrive after the playhead has come to rest.
+      // Use the same RAF as a scroll, never advance a second clock.
+      force = true;
+      schedule();
+    });
     // A visit's take: rolled here (or with the layer the preparation made,
     // fieldIdle), kept for as long as the scene is live.
     if (fieldLib) {
@@ -5589,6 +5598,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
     releaseFormArt = null;
     cancelPreparation();
     live = false;
+    mountedDriver?.release();
+    mountedDriver = null;
     runway.dataset.rznLoad = motionAllowed() ? "waiting" : "static";
     listen(false);
     resizeObserver?.disconnect();

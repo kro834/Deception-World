@@ -424,6 +424,11 @@ export interface RexonanceAssemblyConfig {
   formChange?: RexonanceAssemblyFormChange;
   palette?: RexonanceAssemblyPalette;
   accents?: RexonanceAssemblyAccents;
+  /** Attached only while the suit is live, inside the figure's own camera. */
+  mountDriver?: (runway: HTMLElement, invalidate: () => void) => {
+    draw(context: CanvasRenderingContext2D, progress: number, form?: string): void;
+    release(): void;
+  } | null;
   /** A page's own armour generation (FAR FROM: the wireframe). Without it
    * the nanite swarm builds the armour (Rexonance). */
   generation?: RexonanceAssemblyGeneration;

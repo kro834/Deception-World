@@ -13,6 +13,7 @@
  * engine's own options are passed: Rexonance plays exactly as before.
  */
 
+import { mountUnitasDriver } from "./meta-unitas-driver.ts";
 import { withFittedFormGeneration } from "./fitted-form-generation.ts";
 import {
   ASSEMBLY_BEATS,
@@ -224,6 +225,7 @@ export function metaUnitasAssemblyConfig(): RexonanceAssemblyConfig {
     reactorRadius: 0,
     // The driver stays in front of the plates built around it.
     driverFront: true,
+    mountDriver: mountUnitasDriver,
     atlas: META_UNITAS_RX_ATLAS.src,
     palette: META_UNITAS_PALETTE,
     accents: farFromAccents,

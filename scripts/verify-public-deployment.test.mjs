@@ -1,3 +1,4 @@
+import { UNITAS_DELIVERIES } from "../src/lib/meta-unitas-driver-assets.js";
 import { PRISM_FORMS, REXONANCE_PRISM_DRIVER, REXONANCE_PRISM_FIGURE, REXONANCE_PRISM_ARRIVAL } from "../src/lib/rexonance-prism-driver.js";
 import { REXONANCE_PORTRAIT_DELIVERIES } from "./rexonance-portrait-deliveries.mjs";
 import { SAGA_RIDER_PORTRAIT_DELIVERIES } from "./saga-rider-portrait-deliveries.mjs";
@@ -428,6 +429,7 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
     REXONANCE_PRISM_ARRIVAL,
+    ...UNITAS_DELIVERIES,
     ...Object.values(PRISM_FORMS),
     ...SAGA_RIDER_PORTRAIT_PATHS,
     ...REXONANCE_PORTRAIT_DELIVERIES,
@@ -514,6 +516,7 @@ test("public verification hashes displayed art and rejects changed bytes or unkn
     ...["/extra", "%2fextra", ".bak", "?x=1", "#extra", "\n", "\r\n"].map(
       (suffix) => REXONANCE_PRISM_ARRIVAL + suffix,
     ),
+    ...UNITAS_DELIVERIES.map((path) => path + ".old"),
     PRISM_FORMS.max + ".old",
     PRISM_FORMS.ultra + "/extra",
     "/rexonance-prism-arrival-20261220.png",
@@ -751,6 +754,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
   let written;
   runInNewContext(source, {
     PRISM_FORMS,
+    UNITAS_DELIVERIES,
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
     REXONANCE_PRISM_ARRIVAL,
@@ -815,6 +819,7 @@ test("new release identity requires shared gallery readiness and preserves artwo
     "/exhibition-studio/plaster-normal.png",
     "/exhibition-studio/plaster-roughness.png",
     ...RAIN_CITY_ASSET_PATHS,
+    ...UNITAS_DELIVERIES,
     REXONANCE_PRISM_DRIVER,
     REXONANCE_PRISM_FIGURE,
     REXONANCE_PRISM_ARRIVAL,

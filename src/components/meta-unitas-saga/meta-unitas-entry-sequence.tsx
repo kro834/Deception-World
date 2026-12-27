@@ -1,5 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { importWithRetry } from "@/lib/chunk-retry.js";
+import { UNITAS_DRIVER } from "@/lib/meta-unitas-driver-assets.js";
+import { UNITAS_TINY } from "@/lib/meta-unitas-driver-tiny";
 import { META_UNITAS_CALL_LINES } from "@/lib/meta-unitas-assembly";
 import { mountMetaUnitasBoost } from "@/lib/meta-unitas-boost";
 import {
@@ -9,11 +11,9 @@ import {
   type MetaUnitasEntryPlayback,
 } from "@/lib/meta-unitas-entry-playback";
 import {
-  META_UNITAS_RX_DRIVER_TINY,
   META_UNITAS_RX_UNDERSUIT_TINY,
 } from "@/lib/meta-unitas-rx-suit-tiny";
 import {
-  META_UNITAS_RX_DRIVER_STANDIN,
   META_UNITAS_RX_SIZE,
   META_UNITAS_RX_UNDERSUIT,
 } from "@/lib/meta-unitas-rx-suit";
@@ -65,6 +65,7 @@ const STAGING = `.mus-entry::-webkit-scrollbar{display:none}
 @media (prefers-reduced-motion:reduce){.mus-entry *{animation:none!important}}
 .mus-entry .rzn-frame{--rzn-fig-x:.7;--rzn-fig-h:.86;--rzn-fig-b:.05}
 .mus-entry .mus-entry-fig{position:absolute;left:calc((var(--rzn-fig-x) - .46) * 100%);bottom:5%;width:92%;height:86%;object-fit:contain;object-position:50% 100%}
+.mus-entry [data-form="ultra"] .rzn-driver-standin{filter:grayscale(1) brightness(1.16) drop-shadow(0 0 5px #dceaff)}
 .mus-entry .rzn-suitup[data-rzn-state="live"]:not([data-rzn-arming]) .mus-entry-fig{visibility:hidden}
 .mus-entry .mus-entry-orbit{position:absolute;left:calc(var(--rzn-fig-x) * 100%);top:50%;width:min(110vh,90vw);aspect-ratio:1;border:1px solid rgb(255 154 74 / 18%);border-radius:50%;transform:translate(-50%,-50%) rotate(-12deg) scaleY(.38)}
 .mus-entry .mus-entry-orbit.is-b{width:min(78vh,70vw);border-color:rgb(55 198 192 / 20%);transform:translate(-50%,-56%) rotate(18deg) scaleY(.52)}
@@ -315,9 +316,9 @@ export function MetaUnitasEntrySequence({
           <img
             className="rzn-driver-standin mus-entry-fig"
             style={{
-              background: `url(${META_UNITAS_RX_DRIVER_TINY}) 50% 100% / contain no-repeat`,
+              background: `url(${UNITAS_TINY}) 50% 100% / contain no-repeat`,
             }}
-            src={META_UNITAS_RX_DRIVER_STANDIN}
+            src={UNITAS_DRIVER}
             alt=""
             width={META_UNITAS_RX_SIZE.width}
             height={META_UNITAS_RX_SIZE.height}
