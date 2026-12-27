@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { COLOUR_RANGE_KEY, getColourRange } from "../src/lib/colour-range.ts";
@@ -61,15 +61,18 @@ test("the choice opens the wide rules of early and late sheets, and keeps the ot
 });
 
 test("every wide rule is a top-level block with the condition the script looks for", () => {
-  const files = execFileSync("git", ["grep", "-lF", "color-gamut", "--", "src/*.css"], {
-    encoding: "utf8",
-    cwd: new URL("..", import.meta.url),
-  });
-  for (const file of files.trim().split("\n")) {
-    const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  // The release build receives the source tree without the Git index.
+  const src = new URL("../src/", import.meta.url);
+  let matches = 0;
+  for (const entry of readdirSync(src, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".css")) continue;
+    const file = join(entry.parentPath, entry.name);
+    const source = readFileSync(file, "utf8");
     const lines = source.split("\n").filter((line) => line.includes("color-gamut"));
     for (const line of lines) assert.equal(line, `@media ${CONDITION} {`, file);
+    matches += lines.length;
   }
+  assert.ok(matches > 0, "Expected color-gamut rules in the source stylesheets");
 });
 
 test("the switch is offered on a monitor that does not report the wide colours", (t) => {
