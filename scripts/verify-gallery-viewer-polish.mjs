@@ -142,24 +142,19 @@ for (const engine of ["chromium", "webkit"]) {
       );
       assert.equal(await image.evaluate((node) => getComputedStyle(node).objectFit), "contain");
       assert.ok(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
-      const toolbarTarget = await dialog
-        .locator(".gallery-image-toolbar button")
-        .evaluate((node) => {
-          const box = node.getBoundingClientRect();
-          return {
-            width: box.width,
-            height: box.height,
-            right: box.right,
-            viewportWidth: innerWidth,
-          };
-        });
+      const zoom = await dialog.locator(".gallery-image-toolbar button").boundingBox();
+      const comment = await dialog.locator(".discussion-trigger--viewer").boundingBox();
+      const mat = await viewport.boundingBox();
       await page.screenshot({ path: `${output}/${engine}-${width}-fit.png` });
-      assert.ok(
-        toolbarTarget.width >= 44 &&
-          toolbarTarget.height >= 44 &&
-          toolbarTarget.right <= toolbarTarget.viewportWidth,
-        `zoom target is clipped or too small: ${JSON.stringify(toolbarTarget)}`,
-      );
+      for (const [name, box] of Object.entries({ zoom, comment })) {
+        assert.ok(
+          box && box.width >= 44 && box.height >= 44 &&
+            box.x >= 0 && box.x + box.width <= page.viewportSize().width &&
+            box.y >= 0 && box.y + box.height <= mat.y + 0.5,
+          `${name} must fit above the artwork at ${width}px: ${JSON.stringify({ box, mat })}`,
+        );
+      }
+      assert.ok(comment.x + comment.width <= zoom.x, "comment overlaps the zoom control");
       await page.getByRole("button", { name: "2倍で鑑賞", exact: true }).click();
       assert.ok(await viewport.evaluate((node) => document.activeElement === node));
       const title = await dialog.locator("h2").innerText();

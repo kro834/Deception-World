@@ -22,7 +22,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
 } from "react";
-import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, Shuffle } from "lucide-react";
 import type { GalleryDensity } from "./gallery-display-preferences";
 import { PagePeak } from "@/components/peak/page-peak";
 import { galleryPlateStyle } from "@/lib/gallery-plates";
@@ -2226,6 +2226,7 @@ export function GalleryPage() {
                   )
                 }
               >
+                <Shuffle aria-hidden="true" size={18} />
                 この{works.length}作品から、おまかせで鑑賞
               </button>
               <p>一枚から気軽に、好きなところまで。</p>

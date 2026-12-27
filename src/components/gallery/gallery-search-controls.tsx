@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import { useId, useLayoutEffect, useRef } from "react";
 
 type GallerySearchControlsProps = {
@@ -25,6 +26,7 @@ export function GallerySearchControls({ query, onQueryChange }: GallerySearchCon
     <div className="gallery-search">
       <label htmlFor={inputId}>作品を検索</label>
       <div className="gallery-search-input-row">
+        <Search aria-hidden="true" size={19} />
         <input
           ref={inputRef}
           id={inputId}

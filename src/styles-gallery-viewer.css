@@ -1,5 +1,6 @@
 /* Viewer viewport rules, followed by the gallery-specific styling. */
 @import "./styles-tablet-gallery.css";
+@import "./styles-gallery-viewer-focus.css";
 
 /* Artwork stage and editor details. */
 .gallery-delete-confirm p {

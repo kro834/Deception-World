@@ -1,0 +1,568 @@
+/* The print takes the full viewing area. The surrounding controls use the
+   collection's neutral surfaces, with a cool edge to mark the active state.
+   This scope also outranks the viewer sheet that loads on first open. */
+html[data-family="gallery"] #gallery-top[data-gallery-page] #gallery-viewer.gallery-viewer[open] {
+  --viewer-base: #090b0e;
+  --viewer-panel: #15191e;
+  --viewer-raised: #272e36;
+  --viewer-line: #3d4b56;
+  --viewer-line-strong: #71818f;
+  --viewer-text: #f7faff;
+  --viewer-muted: #c1cbd5;
+  --viewer-focus: #afe4fa;
+  --viewer-focus-inset: #5b829b;
+  --viewer-action: #f5f8fb;
+  --viewer-action-text: #111820;
+  --viewer-edge: clamp(8px, 1.5vw, 24px);
+  --viewer-target: 44px;
+  --viewer-type: var(--type, "Roboto", "Noto Sans JP", system-ui, sans-serif);
+
+  border: 1px solid var(--viewer-line);
+  border-radius: 16px;
+  background: var(--viewer-base);
+  box-shadow: 0 20px 72px rgb(0 0 0 / 60%);
+  color: var(--viewer-text);
+  font-family: var(--viewer-type);
+
+  &::backdrop {
+    background: rgb(2 4 7 / 90%);
+    backdrop-filter: none;
+  }
+
+  & .gallery-viewer-shell {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: 0;
+    border: 0;
+    background: var(--viewer-base);
+    box-shadow: none;
+  }
+
+  & :is(.gallery-viewer-shell, .gallery-viewer-stage)::before {
+    content: none;
+  }
+
+  & :is(.gallery-viewer-header, .gallery-viewer-footer) {
+    box-sizing: border-box;
+    color: var(--viewer-text);
+    box-shadow: none;
+  }
+
+  /* A scrolling header gives settings, feedback and long titles room while
+     the close control stays reachable. Keep the DOM order across the row. */
+  & .gallery-viewer-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px 8px;
+    min-height: var(--viewer-target);
+    max-height: 42dvh;
+    padding: 8px var(--viewer-edge);
+    border: 0;
+    border-block-end: 1px solid var(--viewer-line);
+    background: linear-gradient(110deg, #222a34 0%, var(--viewer-panel) 56%);
+    scroll-padding-block: 8px;
+  }
+
+  & .gallery-viewer-header > div:first-child {
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding-block: 4px;
+  }
+
+  &
+    .gallery-viewer-header
+    > :not(div:first-child, .gallery-close-primary, .gallery-viewer-tools:not([open])) {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  & .gallery-viewer-header h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 14px;
+    margin: 0;
+    color: var(--viewer-text);
+    font: 650 clamp(16px, 1.55vw, 24px)/1.25 var(--viewer-type);
+    letter-spacing: 0;
+    text-wrap: pretty;
+  }
+
+  & .gallery-viewer-header .gallery-personal-title {
+    flex: 1 1 12ch;
+    min-width: 0;
+    color: inherit;
+    overflow-wrap: anywhere;
+  }
+
+  & :is(.gallery-viewer-number, .gallery-ring-position) {
+    --ring-size: auto;
+    display: inline-flex;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none;
+    color: var(--viewer-focus);
+    font: 620 clamp(14px, 1.4vw, 22px)/1.25 var(--viewer-type);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.025em;
+    text-shadow: none;
+    white-space: nowrap;
+  }
+
+  & .gallery-viewer-number {
+    padding-inline-start: 10px;
+    border-inline-start: 3px solid var(--viewer-focus);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .08em;
+  }
+
+  & :is(.gallery-viewer-number, .gallery-ring-position)::before,
+  & :is(.gallery-viewer-number, .gallery-ring-position)::after {
+    content: none !important;
+  }
+
+  & .gallery-close-primary {
+    grid-area: 1 / 2;
+    align-self: start;
+    order: 0;
+  }
+
+  &
+    :is(
+      .gallery-viewer-close,
+      .gallery-viewer-footer > button,
+      .gallery-shuffle-end > button,
+      .gallery-viewer-tools > summary,
+      .discussion-trigger--viewer
+    ) {
+    box-sizing: border-box;
+    min-width: var(--viewer-target);
+    min-height: var(--viewer-target);
+    padding: 0 14px;
+    border: 1px solid var(--viewer-line-strong);
+    border-radius: 999px;
+    background: var(--viewer-raised);
+    box-shadow: none;
+    color: var(--viewer-text);
+    font: 620 14px/1.35 var(--viewer-type);
+    letter-spacing: 0;
+    text-shadow: none;
+  }
+
+  &
+    :is(
+      .gallery-close-primary,
+      .gallery-image-toolbar > button,
+      .gallery-viewer-footer > button,
+      .gallery-shuffle-end > button,
+      .gallery-title-editor button[type="submit"]
+    ) {
+    border-color: var(--viewer-action);
+    background: var(--viewer-action);
+    color: var(--viewer-action-text);
+  }
+
+  & .gallery-close-primary span {
+    margin-inline-start: 6px;
+    color: inherit;
+    font-size: 19px;
+    line-height: 1;
+  }
+
+  &
+    :is(
+      .gallery-viewer-close,
+      .gallery-viewer-footer > button,
+      .gallery-shuffle-end > button
+    ):disabled {
+    opacity: 1;
+    border-color: var(--viewer-line);
+    background: var(--viewer-panel);
+    color: var(--viewer-muted);
+  }
+
+  & :is(.gallery-viewer-close, .gallery-display-choice)[aria-pressed="true"]:not(:disabled),
+  & .gallery-display-choice:has(input:checked),
+  & .gallery-viewer-tools[open] > summary {
+    border-color: var(--viewer-focus);
+    background: var(--viewer-focus);
+    box-shadow: none;
+    color: var(--viewer-action-text);
+  }
+
+  @media (hover: hover) {
+    &
+      :is(
+        .gallery-viewer-close,
+        .gallery-viewer-footer > button,
+        .gallery-shuffle-end > button,
+        .gallery-viewer-tools > summary,
+        .discussion-trigger--viewer,
+        .gallery-display-choice
+      ):hover:not(:disabled) {
+      border-color: var(--viewer-focus);
+      background: var(--viewer-focus);
+      box-shadow: none;
+      color: var(--viewer-action-text);
+    }
+  }
+
+  & .gallery-viewer-tools {
+    max-width: 100%;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--viewer-muted);
+  }
+
+  & .gallery-viewer-tools:not([open]) {
+    grid-area: 1 / 3;
+    align-self: start;
+    order: 0;
+  }
+
+  & .gallery-viewer-tools > summary {
+    display: list-item;
+    width: fit-content;
+    max-width: 100%;
+    padding-block: 11px;
+    padding-inline: 12px;
+    list-style-position: inside;
+  }
+
+  & .gallery-viewer-tools:not([open]) > summary span {
+    display: none;
+  }
+
+  & .gallery-viewer-tools[open],
+  & :is(.gallery-title-editor, .gallery-delete-confirm, .gallery-legacy-title) {
+    padding: 12px;
+    border: 1px solid var(--viewer-line);
+    border-radius: 10px;
+    background: var(--viewer-panel);
+    color: var(--viewer-text);
+  }
+
+  & .gallery-viewer-tools[open] {
+    order: 0;
+  }
+
+  &
+    :is(
+      .gallery-viewer-tools,
+      .gallery-title-editor,
+      .gallery-legacy-title,
+      .gallery-title-conflict
+    )
+    button {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  &
+    :is(
+      .gallery-storage-note,
+      .gallery-title-editor p,
+      .gallery-delete-confirm p,
+      .gallery-viewer-tools > summary span,
+      .gallery-background-control p,
+      .gallery-save-message
+    ) {
+    color: var(--viewer-muted);
+    overflow-wrap: anywhere;
+  }
+
+  & .gallery-viewer-tools[open] > summary span {
+    color: inherit;
+  }
+
+  & .gallery-viewer-header :is(.gallery-save-message.is-error, [role="alert"]) {
+    color: #ffcec4;
+  }
+
+  & :is(.gallery-title-editor, .gallery-share-url) input {
+    min-width: 0;
+    min-height: var(--viewer-target);
+    border: 1px solid var(--viewer-line-strong);
+    border-radius: 8px;
+    background: var(--viewer-base);
+    box-shadow: none;
+    color: var(--viewer-text);
+    font: 400 16px/1.4 var(--viewer-type);
+  }
+
+  & .gallery-display-field {
+    border: 1px solid var(--viewer-line);
+    border-radius: 8px;
+    background: var(--viewer-base);
+    box-shadow: none;
+  }
+
+  & .gallery-display-field > legend {
+    color: var(--viewer-text);
+  }
+
+  & .gallery-display-choice {
+    min-height: var(--viewer-target);
+    padding: 8px 12px;
+    border: 1px solid var(--viewer-line-strong);
+    border-radius: 8px;
+    background: var(--viewer-raised);
+    box-shadow: none;
+    color: var(--viewer-text);
+  }
+
+  & :is(button, summary, input, a, .gallery-image-viewport):focus-visible,
+  & .gallery-display-choice:has(:focus-visible) {
+    outline: 3px solid var(--viewer-focus);
+    outline-offset: 2px;
+  }
+
+  & :is(.gallery-viewer-header, .gallery-viewer-stage) :is(button, summary, input):focus-visible {
+    outline-offset: -4px;
+    outline-color: var(--viewer-focus-inset);
+  }
+
+  /* Comment, viewing help, and zoom sit on the strip above the mat. */
+  & .gallery-viewer-stage {
+    --viewer-strip-gap: 5px;
+    min-width: 0;
+    margin-inline: var(--viewer-edge);
+    padding-block: var(--viewer-strip-gap);
+  }
+
+  & .gallery-viewer-image {
+    grid-template-rows: minmax(var(--viewer-target), auto) minmax(0, 1fr);
+    min-width: 0;
+    gap: var(--viewer-strip-gap);
+  }
+
+  & .gallery-image-toolbar {
+    justify-content: flex-end;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--viewer-muted);
+  }
+
+  & .gallery-viewer-stage:has(> .discussion-trigger--viewer) .gallery-image-toolbar {
+    padding-inline-start: 130px;
+  }
+
+  & .gallery-image-toolbar > span {
+    margin-inline-end: auto;
+    padding-block: 2px;
+    font: 500 12px/1.4 var(--viewer-type);
+    letter-spacing: 0;
+  }
+
+  & .discussion-trigger--viewer {
+    display: inline-flex;
+    align-items: center;
+    inset: var(--viewer-strip-gap) auto auto 0;
+    padding-inline: 12px;
+  }
+
+  & .discussion-trigger--viewer[data-discussion-labeled] > span {
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+  }
+
+  & .gallery-image-viewport {
+    --gallery-viewer-mat: clamp(4px, 1.4vw, 22px);
+    --gallery-viewport-focus: #afe4fa;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px rgb(151 180 199 / 20%);
+  }
+
+  &[data-gallery-background="ink"] .gallery-image-viewport {
+    background: #06080b;
+  }
+
+  &[data-gallery-background="warm"] .gallery-image-viewport {
+    --gallery-viewport-focus: #224f65;
+    background: #b8a990;
+  }
+
+  &[data-gallery-background="light"] .gallery-image-viewport {
+    --gallery-viewport-focus: #224f65;
+    background: #e9e6e0;
+  }
+
+  & .gallery-image-viewport:focus-visible {
+    outline-color: var(--gallery-viewport-focus);
+    outline-offset: -3px;
+  }
+
+  &
+    .gallery-viewer-image
+    > :is(.gallery-image-status, .gallery-image-fallback, .gallery-image-error) {
+    border-color: var(--viewer-line-strong);
+    background: var(--viewer-panel);
+    color: var(--viewer-text);
+    text-shadow: none;
+  }
+
+  & .gallery-viewer-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    min-height: var(--viewer-target);
+    gap: 6px 8px;
+    padding: 8px var(--viewer-edge);
+    border: 0;
+    border-block-start: 1px solid var(--viewer-line);
+    background: var(--viewer-panel);
+  }
+
+  & .gallery-viewer-footer > button:first-child {
+    justify-self: start;
+  }
+  & .gallery-viewer-footer > button:last-child {
+    justify-self: end;
+  }
+
+  /* The same fraction as the spoken position, including filtered decks. */
+  & .gallery-ring-position {
+    --progress: max(2px, calc(var(--ring-p) * 100%));
+    justify-content: center;
+    width: clamp(62px, 18vw, 208px);
+    min-width: max-content;
+    padding: 3px 0 9px;
+    color: var(--viewer-text);
+    font-size: 14px;
+    background: linear-gradient(90deg, var(--viewer-focus) var(--progress), #455460 var(--progress))
+      center bottom / 100% 3px no-repeat !important;
+  }
+
+  & .gallery-shuffle-end {
+    padding: 6px var(--viewer-edge) 8px;
+    border-color: var(--viewer-line);
+    background: var(--viewer-panel);
+    color: var(--viewer-muted);
+  }
+
+  @media (min-width: 560px) and (max-width: 1366px) and (min-height: 501px) and (any-pointer: coarse) {
+    --viewer-target: 48px;
+  }
+
+  /* Keep the number beside the controls. Long Japanese titles and the
+     community credit can use the full width beneath them. */
+  @media (max-width: 620px) {
+    & .gallery-viewer-header > div:first-child {
+      display: contents;
+    }
+
+    & .gallery-viewer-header h2 {
+      display: grid;
+      grid-area: 1 / 1 / auto / -1;
+      grid-template-columns: subgrid;
+      align-items: center;
+      gap: 4px 6px;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    & .gallery-viewer-number {
+      min-height: var(--viewer-target);
+      border: 0;
+      align-items: center;
+      padding-inline-start: 0;
+    }
+
+    & .gallery-viewer-header :is(.gallery-personal-title, .gallery-storage-note) {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+
+    & .gallery-viewer-header :is(.gallery-close-primary, .gallery-viewer-tools:not([open])) {
+      z-index: 1;
+    }
+  }
+
+  @media (max-width: 480px), (max-height: 500px) {
+    border-radius: 12px;
+
+    & :is(.gallery-viewer-header, .gallery-viewer-footer) {
+      padding-block: 5px;
+    }
+
+    & .gallery-viewer-header {
+      max-height: 38dvh;
+      gap: 4px 6px;
+    }
+
+    & :is(.gallery-viewer-close, .gallery-viewer-footer > button, .gallery-viewer-tools > summary) {
+      padding-inline: 9px;
+      font-size: 13px;
+    }
+
+    & .gallery-viewer-number {
+      padding-inline-start: 6px;
+    }
+
+    /* Keep the guidance available as the image viewport's description
+       where the three controls cannot share a line with it. */
+    & .gallery-image-toolbar > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @media (forced-colors: active) {
+    --viewer-base: Canvas;
+    --viewer-panel: Canvas;
+    --viewer-raised: ButtonFace;
+    --viewer-line: CanvasText;
+    --viewer-line-strong: ButtonText;
+    --viewer-text: CanvasText;
+    --viewer-muted: CanvasText;
+    --viewer-action: ButtonFace;
+    --viewer-action-text: ButtonText;
+    --viewer-focus: Highlight;
+    --viewer-focus-inset: Highlight;
+
+    & .gallery-viewer-header {
+      background: Canvas;
+    }
+
+    & :is(.gallery-viewer-header, .gallery-viewer-stage) :focus-visible,
+    & .gallery-image-viewport:focus-visible {
+      outline-color: Highlight;
+    }
+
+    &
+      :is(
+        .gallery-viewer-close,
+        .gallery-display-choice,
+        .gallery-viewer-tools
+      )[aria-pressed="true"],
+    & .gallery-display-choice:has(input:checked),
+    & .gallery-viewer-tools[open] > summary {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}
