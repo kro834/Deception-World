@@ -22,6 +22,8 @@ import {
   ILLUSIONCULUM_HERO,
   illusionculumCutout,
 } from "../src/lib/illusionculum-saga-artwork.ts";
+import { UNITAS_DRIVER } from "../src/lib/meta-unitas-driver-assets.js";
+import { META_UNITAS_RX_DRIVER_STANDIN } from "../src/lib/meta-unitas-rx-suit.ts";
 import { META_UNITAS_ARTWORK } from "../src/lib/meta-unitas-saga-artwork.ts";
 import { INDEX_ART_IMAGES } from "../src/lib/record-images.ts";
 import { FORM_RECORD_IMAGES } from "../src/lib/record-form-images.ts";
@@ -99,6 +101,10 @@ function relatedImageSets(entries) {
 // files in public/ cannot nominate discussion targets.
 scan("src/routes");
 scan("src/components");
+// The new illuminated driver has its own print. Preserve discussion links
+// to the original plate after its URL moved out of the entry loader.
+add(META_UNITAS_RX_DRIVER_STANDIN);
+add(UNITAS_DRIVER);
 for (const name of [
   "asset-loader",
   "dossier-images",

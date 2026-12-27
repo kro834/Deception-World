@@ -987,6 +987,7 @@ const paths: Record<string, DiscussionTarget> = {
   "/manager-zeus-thumb.jpeg": "image:asset-manager-zeus-1cfc3078e458adebc0d4d1cacad8f29a",
   "/manager-zeus-thumb.webp": "image:asset-manager-zeus-1cfc3078e458adebc0d4d1cacad8f29a",
   "/manager-zeus.jpeg": "image:asset-manager-zeus-1cfc3078e458adebc0d4d1cacad8f29a",
+  "/meta-unitas-driver-1227.webp": "image:asset-meta-unitas-driver-1227-61ba35ce9b3eac0db9dc4c250591b52a",
   "/meta-unitas-rx-suit-20261023/driver-standin.webp": "image:asset-meta-unitas-rx-suit-20261023--driver-standin-d1f142f83e8ac89d5383d656fa3aaabf",
   "/meta-unitas-rx-suit-20261023/undersuit-cosmic-20261205.webp": "image:asset-meta-unitas-rx-suit-20261023--undersuit-cosmic-20261205-9fc8a006d2298c58e36185c33e2e97e1",
   "/meta-unitas-saga-20261023/middle-1280.webp": "image:asset-meta-unitas-saga-20261023--middle-0d9d35ea9d02e825f9b5ac3634ef3f82",
