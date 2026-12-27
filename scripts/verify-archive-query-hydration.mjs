@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { checkedUrl } from "./browser-guard.mjs";
+import { recordBack } from "./helpers/back-record.mjs";
 
 const base = new URL(checkedUrl(process.env.BASE_URL ?? "http://127.0.0.1:9472"));
 const paths = [
@@ -102,11 +103,13 @@ async function verifyBackDuringViewLoad(browser, pathname, selector) {
     await page.goto(url(destination), { waitUntil: "commit" });
     await moduleRequested;
     assert.equal(new URL(page.url()).pathname, destination);
-    await page.goBack({ waitUntil: "commit" });
-    await page.waitForURL(
-      (location) => location.pathname === pathname && location.searchParams.get("q") === "シエル",
-      { waitUntil: "commit" },
-    );
+    await recordBack(page, url(pathname, "シエル"), async (returned) => {
+      returned(await page.goBack({ waitUntil: "commit" }));
+      await page.waitForURL(
+        (location) => location.pathname === pathname && location.searchParams.get("q") === "シエル",
+        { waitUntil: "commit" },
+      );
+    });
     gate.resolve();
     await waitForHydration(page, selector);
     assert.equal(await page.locator(selector).inputValue(), "シエル");
@@ -199,8 +202,10 @@ for (const engine of engines) {
         const other = pathname === "/library" ? "/search" : "/library";
         await page.context().unrouteAll({ behavior: "wait" });
         await page.goto(url(other));
-        await page.goBack();
-        await waitForQuery(page, "シエル");
+        await recordBack(page, url(pathname, "シエル"), async (returned) => {
+          returned(await page.goBack());
+          await waitForQuery(page, "シエル");
+        });
         await waitForHydration(page, selector);
         assert.equal(await field.inputValue(), "シエル", "Back lost the committed field value");
 
