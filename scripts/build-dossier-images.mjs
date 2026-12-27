@@ -16,6 +16,11 @@ const QUALITY_80 = new Set([
   "/rider-realm-moon.jpeg",
   "/rider-leddic-kemonohen-9237.jpeg",
 ]);
+// A quarter of this Display P3 picture lies outside sRGB, and sharp cuts a
+// delivery down to sRGB unless told otherwise. Browsers fit a tagged picture to
+// any screen by themselves, also to an Adobe RGB one, which Chrome does not
+// report as (color-gamut: p3): it covers only 88% of P3.
+const WIDE = new Set(["/rider-realm-moon.jpeg"]);
 let original = 0,
   delivery = 0;
 const only = new Set(process.argv.slice(2));
@@ -23,7 +28,9 @@ for (const source of dossierImageSources) {
   if (only.size && !only.has(source)) continue;
   const input = new URL(`../public${source}`, import.meta.url);
   const output = new URL(`../public${dossierImage(source).srcSet}`, import.meta.url);
-  const result = await sharp(fileURLToPath(input))
+  const image = sharp(fileURLToPath(input));
+  if (WIDE.has(source)) image.keepIccProfile();
+  const result = await image
     .webp({ quality: QUALITY_80.has(source) ? 80 : 84, effort: 6 })
     .toFile(fileURLToPath(output));
   original += statSync(input).size;

@@ -75,6 +75,32 @@ test("the 六詠 riders' and Realm's Earth/Moon form pickups are delivered as We
   }
 });
 
+test("Realm's Moon form keeps the colour outside sRGB that its original holds", async () => {
+  // Read the file's own numbers: sharp converts a tagged picture to sRGB first
+  // unless the profile is kept. Its foliage is the wide part, a yellow-green
+  // that sRGB could only reach with less than no blue.
+  const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const outside = async (path) => {
+    const image = sharp(fileURLToPath(new URL(`../public${path}`, import.meta.url)));
+    assert.match((await image.metadata()).icc.toString("latin1").replaceAll("\0", ""), /Display P3/);
+    const data = await image.keepIccProfile().removeAlpha().raw().toBuffer();
+    let count = 0;
+    for (let i = 0; i < data.length; i += 3)
+      if (
+        1.0979 * linear(data[i + 2] / 255) -
+          0.0786 * linear(data[i + 1] / 255) -
+          0.0197 * linear(data[i] / 255) <
+        -0.0015
+      )
+        count++;
+    return count / (data.length / 3);
+  };
+  const original = await outside("/rider-realm-moon.jpeg");
+  const delivered = await outside("/rider-realm-moon-delivery.webp");
+  assert.ok(original > 0.1, `the original holds ${original}`);
+  assert.ok(delivered > original * 0.8, `${delivered} of ${original}`);
+});
+
 test("small rider portraits retain full record art, crop aspect and artwork discussion IDs", async () => {
   const publicFile = (path) => fileURLToPath(new URL(`../public${path}`, import.meta.url));
   assert.equal(Object.keys(RIDER_PORTRAIT_IMAGES).length, 11);
