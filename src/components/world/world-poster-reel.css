@@ -368,7 +368,9 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
   }
 }
 
-@container world-poster-controls (max-width: 355px) {
+/* The full shuffle label and icon use about 146px. Leave 160px for
+   them before switching to the existing two-line label. */
+@container world-poster-controls (max-width: 384px) {
   html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
     & .world-stage-control-cluster { grid-template-columns: minmax(0, 1fr) 44px 54px; gap: 2px; }
     & .world-stage-control-cluster > button > b { letter-spacing: 0; }
@@ -386,7 +388,7 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
     display: none;
   }
 }
-@container world-poster-controls (max-width: 344px) {
+@container world-poster-controls (max-width: 356px) {
   html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
     & .world-stage-control-cluster > .poster-shuffle .world-stage-state-label {
       grid-template-columns: minmax(0, 1fr);

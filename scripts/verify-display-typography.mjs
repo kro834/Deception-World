@@ -252,6 +252,19 @@ async function checkLandscapeClearance(page, id) {
     }
     const row = document.querySelector(".world-stage-controls");
     if (overlaps(row.getBoundingClientRect(), 9.5)) results.push("poster controls");
+    // At 844 × 510 the controls can clear the poster but clip the shuffle
+    // icon and the last letter inside their own overflow-hidden button.
+    const shuffle = row.querySelector(".poster-shuffle");
+    const bounds = shuffle.getBoundingClientRect();
+    const label = shuffle.querySelector(".world-stage-state-label > span:not([data-inactive])");
+    range.selectNodeContents(label);
+    const ink = [...range.getClientRects()].filter((rect) => rect.width && rect.height);
+    const icon = shuffle.querySelector("svg").getBoundingClientRect();
+    const clipped = (r) =>
+      r.left < bounds.left - 1 || r.right > bounds.right + 1 ||
+      r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1;
+    if (!ink.length || ink.some(clipped)) results.push("shuffle label");
+    if (!icon.width || !icon.height || clipped(icon)) results.push("shuffle icon");
     // A change of print must not put a title under the stationary button.
     // The widest upright art (4:5) is flush with the right edge.
     const art = document.querySelector(".world-stage-image-current").getBoundingClientRect();
