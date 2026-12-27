@@ -283,11 +283,16 @@ async function readBeforeTheApp(page, path, how) {
   );
   const y = () => page.evaluate(() => Math.round(scrollY));
   await page.mouse.move(200, 400);
-  for (let left = 60; left > 0 && (await y()) < 600; left -= 1) {
+  // A face that arrives after the last turn of the wheel can draw the text above
+  // together and take the page back by a few pixels: look again once it is there.
+  for (let left = 60; left > 0; left -= 1) {
+    if ((await y()) >= 600) {
+      await typeset(page);
+      if ((await y()) >= 600) break;
+    }
     await page.mouse.wheel(0, 300);
     await page.waitForTimeout(60);
   }
-  await typeset(page);
   const read = await y();
   assert.ok(read >= 600, `${path} scrolls before the app is there (${read})`);
   app.resolve();
