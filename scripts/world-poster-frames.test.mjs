@@ -70,9 +70,11 @@ function loadedImage() {
 test("the old poster stays visible while the mounted image decodes and the same frame is promoted", async () => {
   const stage = mount();
   const initial = stage.render();
-  const ready = initial.show(5);
+  const ready = initial.show(5, { transition: "shuffle-preview" });
   const staged = stage.render();
   const nextFrame = staged.frames.pending;
+  assert.equal(staged.frames.current.transition, undefined);
+  assert.equal(nextFrame.transition, "shuffle-preview");
   const next = loadedImage();
   const work = staged.load(nextFrame, next.image);
   assert.strictEqual(stage.render().frames.current, initial.frames.current);
@@ -81,6 +83,7 @@ test("the old poster stays visible while the mounted image decodes and the same 
   assert.equal(await ready, true);
   assert.strictEqual(stage.render().frames.current, nextFrame);
   assert.strictEqual(stage.render().frames.previous, initial.frames.current);
+  assert.equal(stage.render().frames.current.transition, "shuffle-preview");
 });
 
 test("the latest poster owns the frame when a previous image finishes late", async () => {

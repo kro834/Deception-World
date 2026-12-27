@@ -345,13 +345,8 @@
       heroInViewRef.current &&
       !document.querySelector("dialog[open]");
 
-    const connection = (
-      navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
-    ).connection;
-    const shouldPrefetch =
-      !connection?.saveData && !["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
     let warm: Promise<boolean> | undefined;
-    const preload = shouldPrefetch
+    const preload = mayPrefetchPoster()
       ? window.setTimeout(() => {
           if (canAdvance()) warm = loadPoster(nextIndex, "low").catch(() => false);
         }, 2400)

@@ -42,6 +42,79 @@ async function assertPosterTools(page, width) {
   for (const [check, result] of Object.entries(checks)) assert.ok(result, `${width}px poster controls: ${check}`);
 }
 
+// Exercise the real contact strip, including a pending print overtaken by
+// another key press. The main artwork must stay decoded until its replacement.
+async function verifyReel(page, width) {
+  const reel = page.locator(".world-print-reel");
+  const center = reel.locator('button[aria-current="true"]');
+  const selected = async (number) => {
+    await page.waitForFunction((n) => {
+      const image = document.querySelector(".world-stage-image-current");
+      const current = document.querySelector('.world-print-reel [aria-current="true"]');
+      const counter = document.querySelector(".world-stage-readout output");
+      return current?.getAttribute("aria-label")?.startsWith(n + " / 32") &&
+        counter?.getAttribute("aria-busy") === "false" &&
+        parseInt(counter.textContent, 10) === n && image.complete && image.naturalWidth > 0 &&
+        current.getAttribute("aria-label").endsWith(image.alt);
+    }, number);
+  };
+  const geometry = await page.evaluate(() => {
+    const onScreen = (node) => {
+      const box = node.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return box.width >= 44 && box.height >= 44 && node.contains(hit);
+    };
+    const keys = [...document.querySelectorAll(".world-print-key")].filter((el) => el.offsetWidth);
+    const primary = document.querySelector(".world-stage-actions .primary-action");
+    const label = document.querySelector(".poster-shuffle .world-stage-state-label > span:not([data-inactive])");
+    const button = label.closest("button").getBoundingClientRect();
+    const text = label.getBoundingClientRect();
+    return {
+      keys: keys.length >= 5 && keys.every(onScreen),
+      focus: keys.filter((el) => el.tabIndex === 0).length === 1,
+      entry: onScreen(primary),
+      fits: text.left >= button.left && text.right <= button.right && label.scrollWidth <= label.clientWidth + 1,
+    };
+  });
+  for (const [check, result] of Object.entries(geometry)) {
+    assert.ok(result, width + "px reel " + check);
+  }
+  await center.focus();
+  await center.press("Home");
+  await selected(1);
+  await center.press("ArrowLeft");
+  await selected(32);
+  await center.press("ArrowRight");
+  await selected(1);
+  let unlock;
+  const pending = new Promise((resolve) => { unlock = resolve; });
+  const pattern = "**/poster-card-04-delivery.webp";
+  await page.route(pattern, async (route) => {
+    await pending;
+    await route.continue().catch(() => undefined);
+  });
+  const held = page.waitForRequest(pattern);
+  try {
+    await reel.getByRole("button", { name: /^3 \/ 32/ }).tap();
+    await held;
+    await center.focus();
+    await center.press("ArrowRight");
+    await selected(4);
+  } finally {
+    unlock();
+  }
+  await page.unrouteAll({ behavior: "wait" });
+  await selected(4);
+  assert.equal(await center.evaluate((el) => el === document.activeElement), true);
+  assert.equal(await page.locator(".poster-lock").getAttribute("aria-pressed"), "true");
+  await center.press("End");
+  await selected(32);
+  await page.locator(".poster-reset").tap();
+  await selected(1);
+  await page.locator(".poster-lock").tap();
+  assert.equal(await page.locator(".poster-lock").getAttribute("aria-pressed"), "false");
+}
+
 const engine = process.env.PW_ENGINE === "webkit" ? webkit : chromium;
 const browser = await engine.launch(engine === chromium ? { channel: "chrome" } : {});
 try {
@@ -63,6 +136,8 @@ try {
     );
     await page.evaluate(() => document.fonts.ready);
     await assertPosterTools(page, width);
+    await verifyReel(page, width);
+    await shuffle.focus();
     if (width === 320 || width === 667) {
       console.log(`PASS ${width}×${height}: all poster controls are separate, off the image and touch-sized`);
       await page.close();

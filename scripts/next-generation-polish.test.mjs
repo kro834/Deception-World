@@ -67,11 +67,11 @@ test("world motion and poster changes stay stable on constrained clients", () =>
   assert.match(worldHome, /const finalReady = loadPoster\(finalPoster\)/);
   assert.match(
     worldHome,
-    /const shown = ready && \(await goPoster\(finalPoster, \{ canShow: candidateIsCurrent \}\)\)/,
+    /const shown =\s*ready &&\s*\(await goPoster\(finalPoster, \{\s*canShow: candidateIsCurrent,\s*transition: animate \? "shuffle-final" : "instant",\s*\}\)\)/,
   );
   assert.match(
     worldHome,
-    /if \(!shown && candidateIsCurrent\(\)\) setPosterFailure\(finalPoster\)/,
+    /if \(stopIfUnavailable\(\)\) return;\s*if \(!shown\) setPosterFailure\(finalPoster\)/,
   );
 });
 
