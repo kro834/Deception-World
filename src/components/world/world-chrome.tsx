@@ -31,6 +31,7 @@ import { GuardedLink } from "@/components/load-gate";
 import { prefetchMetaUnitasEntry } from "@/lib/meta-unitas-entry-gate";
 import { ZeusButtonToggle } from "@/components/zeus-button-toggle";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
+import { commitOrbitTurn, nearestOrbitTurn, type OrbitSelection } from "@/lib/orbit-turn.js";
 import { makeOrbitWheelHandler } from "@/lib/orbit-wheel.js";
 import { watchSideMenuEdgeSwipe } from "@/lib/side-menu-edge-swipe";
 import { watchSideMenuSwipeLifecycle } from "@/lib/side-menu-swipe-lifecycle.js";
@@ -420,7 +421,9 @@ function settleClearOfHeadFade(panel: HTMLElement, keep: HTMLElement | null, cle
   const range = doc.createRange();
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (!node.nodeValue?.trim() || head.contains(node)) continue;
-    const row = node.parentElement?.closest(".side-panel-links > *, .command-atlas-scene");
+    const row = node.parentElement?.closest(
+      ".side-panel-links > *, .command-atlas-scene, .side-panel-group > p, .command-atlas-chrono-dock",
+    );
     let rest = row ? resting.get(row) : undefined;
     if (row instanceof HTMLElement && !rest) {
       const shown = row.getBoundingClientRect();
@@ -832,6 +835,41 @@ export function SideMenuLayer({
   const [selectedAnnouncementId, setSelectedAnnouncementId] = useState<AnnouncementId | null>(null);
   const controlled = typeof open === "boolean" && Boolean(onOpenChange);
   const isOpen = controlled ? open : false;
+  // Focus, input and the page lock follow isOpen immediately. Keep only the
+  // visible painting and its geometry until the sheet has left the viewport.
+  // Use the real slide (including a reversed swipe), never a second clock.
+  const [keepArtwork, setKeepArtwork] = useState(false);
+  const painted = isOpen || keepArtwork;
+  useLayoutEffect(() => {
+    if (isOpen) {
+      setKeepArtwork(true);
+      return;
+    }
+    if (!keepArtwork) return;
+    const panel = panelRef.current;
+    // Back or Escape can arrive with the close swipe still held. Restore
+    // the stylesheet before asking for its transition in that case, too.
+    if (panel && swipeRef.current?.dragging) {
+      panel.style.removeProperty("translate");
+      panel.style.removeProperty("transition");
+    }
+    const slide = panel?.getAnimations?.().find(
+      (animation) => "transitionProperty" in animation && animation.transitionProperty === "translate",
+    );
+    if (!slide) {
+      setKeepArtwork(false);
+      return;
+    }
+    let current = true;
+    const release = () => {
+      if (current) setKeepArtwork(false);
+    };
+    // Cancellation (e.g. changing motion preferences) must release it too.
+    slide.finished.then(release, release);
+    return () => {
+      current = false;
+    };
+  }, [isOpen, keepArtwork]);
   const isSpecialSite =
     context === "rexonance" ||
     context === "extreme" ||
@@ -865,9 +903,15 @@ export function SideMenuLayer({
     : pathname === "/characters/dante"
       ? { title: "ダンテ／ヴァルグ", image: "/character-dante-thumb.webp" }
       : (menuPage ?? COMMAND_ATLAS_SCENES[sweetWar ? "sweet-war" : context]);
-  // `orbitTurn` is unbounded, so the dial always takes the short way round.
-  // An active drag writes only the live CSS angle until the detent commits.
-  const [orbitTurn, setOrbitTurn] = useState(1);
+  // Keep the unbounded detent and its direction in one render. An active
+  // drag writes only the live CSS angle until the detent commits.
+  const [{ turn: orbitTurn, travel = 0, remainder: arc = travel }, setOrbitSelection] =
+    useState<OrbitSelection>({ turn: 1 });
+  const settledOrbitTurnRef = useRef(orbitTurn);
+  useLayoutEffect(() => {
+    // Viewport cancellation can run from an earlier render's listener.
+    settledOrbitTurnRef.current = orbitTurn;
+  }, [orbitTurn]);
   const orbitDialRef = useRef<HTMLElement>(null);
   const orbitDragFrameRef = useRef(0);
   const orbitSkipClickRef = useRef(false);
@@ -883,9 +927,9 @@ export function SideMenuLayer({
   const orbitIndex =
     ((Math.round(orbitTurn) % ORBIT_REGIONS.length) + ORBIT_REGIONS.length) % ORBIT_REGIONS.length;
   const orbitRegion = ORBIT_REGIONS[orbitIndex][0];
-  const showSagaArt = isOpen && orbitRegion === "special";
-  const showStoryArt = isOpen && orbitRegion === "stories";
-  const showPersonArt = isOpen && orbitRegion === "riders";
+  const showSagaArt = painted && orbitRegion === "special";
+  const showStoryArt = painted && orbitRegion === "stories";
+  const showPersonArt = painted && orbitRegion === "riders";
   // The gallery is the destination link in this tab. Give its route code a
   // head start while the reader chooses it; the curtain still owns the tap.
   useEffect(() => {
@@ -896,11 +940,9 @@ export function SideMenuLayer({
     return () => window.clearTimeout(timer);
   }, [isOpen, orbitRegion, pathname, router]);
   const turnOrbitTo = (index: number) =>
-    setOrbitTurn((value) => {
+    setOrbitSelection((selection) => {
       const count = ORBIT_REGIONS.length;
-      let delta = (((index - value) % count) + count) % count;
-      if (delta > count / 2) delta -= count;
-      return Math.round(value + delta);
+      return commitOrbitTurn(selection, nearestOrbitTurn(selection.turn, index, count), count);
     });
   const orbitPointerAngle = (event: PointerEvent<HTMLElement>, centerX: number, centerY: number) =>
     (Math.atan2(event.clientY - centerY, event.clientX - centerX) * 180) / Math.PI;
@@ -960,11 +1002,18 @@ export function SideMenuLayer({
     orbitDragFrameRef.current = 0;
     if (dial?.hasPointerCapture(state.id)) dial.releasePointerCapture(state.id);
     if (!state.moved && commit) return; // A normal click chooses the tab.
-    const turn = Math.round(commit ? state.turn - state.rotation / ORBIT_STEP_DEG : state.turn);
+    const turn = commit
+      ? Math.round(state.turn - state.rotation / ORBIT_STEP_DEG)
+      : settledOrbitTurnRef.current;
     if (state.moved) {
       panelRef.current?.removeAttribute("data-orbit-dragging");
+      const released = Number(dial?.style.getPropertyValue("--orbit-turn") || state.turn);
       dial?.style.setProperty("--orbit-turn", String(turn));
-      setOrbitTurn(turn);
+      if (commit) {
+        setOrbitSelection((selection) =>
+          commitOrbitTurn(selection, turn, ORBIT_REGIONS.length, released),
+        );
+      }
     }
     // Pressing another tab moves mouse focus even when a short drag or
     // cancellation leaves the selected region unchanged and no click follows.
@@ -1001,19 +1050,26 @@ export function SideMenuLayer({
     )
       return;
     const count = ORBIT_REGIONS.length;
-    const next =
+    const step =
       event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? (orbitIndex + 1) % count
+        ? 1
         : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? (orbitIndex + count - 1) % count
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? count - 1
-              : -1;
+          ? -1
+          : 0;
+    const next = step
+      ? (orbitIndex + step + count) % count
+      : event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? count - 1
+          : -1;
     if (next < 0) return;
     event.preventDefault();
-    turnOrbitTo(next);
+    if (step) {
+      setOrbitSelection((selection) => commitOrbitTurn(selection, selection.turn + step, count));
+    } else {
+      turnOrbitTo(next);
+    }
     orbitDialRef.current
       ?.querySelector<HTMLElement>(`#command-atlas-tab-${ORBIT_REGIONS[next][0]}`)
       ?.focus({ preventScroll: true });
@@ -1024,7 +1080,10 @@ export function SideMenuLayer({
     // The wheel over the dial turns it one detent at a time.
     const onWheel = makeOrbitWheelHandler(
       () => orbitPointerRef.current !== null,
-      (step) => setOrbitTurn((value) => Math.round(value) + step),
+      (step) =>
+        setOrbitSelection((selection) =>
+          commitOrbitTurn(selection, selection.turn + step, ORBIT_REGIONS.length),
+        ),
     );
     dial.addEventListener("wheel", onWheel, { passive: false });
     return () => {
@@ -1056,7 +1115,7 @@ export function SideMenuLayer({
   useLayoutEffect(() => {
     const panel = panelRef.current;
     const dial = orbitDialRef.current;
-    if (!panel || !dial || !isOpen) return;
+    if (!panel || !dial || !painted) return;
     let placed = new Set<HTMLElement>();
     let level: HTMLElement[] = [];
     const place = () => {
@@ -1157,7 +1216,7 @@ export function SideMenuLayer({
       for (const row of placed) row.style.removeProperty("--orbit-hug");
       for (const group of level) group.style.removeProperty("align-self");
     };
-  }, [isOpen, orbitRegion, availableSectionIds]);
+  }, [painted, orbitRegion, availableSectionIds]);
   // Entering a new region starts at its first control. Re-entering the
   // selected chapter list picks up where the reader is already reading.
   const jumpAtlasGroup = (group: string, keyboard: boolean, reenter = false) => {
@@ -1296,7 +1355,9 @@ export function SideMenuLayer({
           frame = window.requestAnimationFrame(() => panel?.removeAttribute?.("data-orbit-snap"));
         })
       : 0;
-    setOrbitTurn(index);
+    setOrbitSelection((selection) =>
+      selection.turn === index && !selection.travel ? selection : { turn: index },
+    );
     return () => {
       openingRegion.current = null;
       if (raf) window.cancelAnimationFrame(frame);
@@ -2057,6 +2118,7 @@ export function SideMenuLayer({
         data-command-atlas="true"
         data-orbit-menu="true"
         data-orbit-region={orbitRegion}
+        data-orbit-direction={isOpen && travel ? (travel > 0 ? "next" : "prev") : undefined}
         data-react-controlled={controlled ? "true" : undefined}
         data-open={String(isOpen)}
         role="dialog"
@@ -2081,7 +2143,21 @@ export function SideMenuLayer({
           <i />
         </span>
         <div className="side-panel-head">
-          {isOpen && <span className="orbit-sky" aria-hidden="true"><OrbitChart /></span>}
+          {painted && (
+            <span className="orbit-sky" aria-hidden="true">
+              <OrbitChart />
+              {isOpen && travel !== 0 && (
+                <span
+                  key={orbitRegion}
+                  className="orbit-trace"
+                  style={{
+                    "--orbit-travel": arc,
+                    "--orbit-reflect": (arc || travel) < 0 ? -1 : 1,
+                  } as CSSProperties}
+                />
+              )}
+            </span>
+          )}
           <h2 className="command-atlas-heading">サイトメニュー</h2>
           <button
             className="side-panel-close dw-control-surface"
@@ -2202,7 +2278,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={pathname === "/transformation-lab" ? "page" : undefined}
             >
-              {isOpen ? <AtlasRecordImage src="/rider-saga-rexonance-thumbnail-20260827-240.webp" /> : null}
+              {painted ? <AtlasRecordImage src="/rider-saga-rexonance-thumbnail-20260827-240.webp" /> : null}
               <span>
                 変身・
                 <wbr />
@@ -2216,7 +2292,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={pathname === "/ex-saga-driver" ? "page" : undefined}
             >
-              {isOpen ? (
+              {painted ? (
                 <img
                   src="/ex-saga-driver-20261204/menu-thumb.webp"
                   alt=""
@@ -2237,7 +2313,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={pathname === "/world-map" ? "page" : undefined}
             >
-              {isOpen ? (
+              {painted ? (
                 <img
                   src="/episode-03-deception-world-delivery-600.webp"
                   alt=""
@@ -2254,7 +2330,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={pathname === "/form-archive" ? "page" : undefined}
             >
-              {isOpen ? <AtlasRecordImage src="/rider-realm-royal-240.webp" /> : null}
+              {painted ? <AtlasRecordImage src="/rider-realm-royal-240.webp" /> : null}
               <span>
                 フォーム
                 <wbr />
@@ -2291,7 +2367,7 @@ export function SideMenuLayer({
           }}
         >
           <figure className="command-atlas-scene">
-            {isOpen && orbitRegion === "sections" ? <AtlasSceneBadge src={atlasScene.image} /> : null}
+            {painted && orbitRegion === "sections" ? <AtlasSceneBadge src={atlasScene.image} /> : null}
             <figcaption>
               {menuPage?.episode ? (
                 <>
@@ -2772,7 +2848,7 @@ export function SideMenuLayer({
               beforeNavigate={close}
               aria-current={pathname === "/gallery" ? "page" : undefined}
             >
-              {isOpen && orbitRegion === "information" && (
+              {painted && orbitRegion === "information" && (
                 <img
                   className="menu-portrait"
                   src={COMMAND_ATLAS_SCENES.gallery.image}
@@ -2816,7 +2892,7 @@ export function SideMenuLayer({
             <RenderQualityControl />
             <ColourRangeToggle />
             <GuardedLink to="/" assets={[]} beforeNavigate={close} aria-current={topCurrent}>
-              {isOpen && orbitRegion === "system" && (
+              {painted && orbitRegion === "system" && (
                 <img
                   className="atlas-route-art"
                   loading="lazy"
@@ -2853,7 +2929,7 @@ export function SideMenuLayer({
                 }
               }}
             >
-              {isOpen && orbitRegion === "system" && (
+              {painted && orbitRegion === "system" && (
                 <img
                   className="atlas-route-art atlas-opening-art"
                   loading="lazy"

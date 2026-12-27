@@ -2332,6 +2332,19 @@ function ZeusButton({
       if (data.reason === "scroll") droppedHere.current = false;
       schedulePlacement();
     };
+    // Crossing this CSS breakpoint changes the footprint from 60 to 72px.
+    // Even a first resize (normally treated as toolbar scroll) must move
+    // the default World button before the new disc covers the poster.
+    const compactLandscape = window.matchMedia?.("(max-height: 500px) and (orientation: landscape)");
+    const onWorldButtonResize = () => {
+      if (
+        activePointer.current != null || preferredPosition.current !== DEFAULT_POSITION ||
+        !document.getElementById?.("poster-stage") || buttonRef.current?.closest("dialog")
+      ) return;
+      stepAway.current = null;
+      glideNext.current = false;
+      schedulePlacement();
+    };
     const significantResize = createViewportResizeFilter();
     const onResize = () => {
       if (dragGeometry.current) {
@@ -2480,6 +2493,7 @@ function ZeusButton({
         "data-phone-landscape-hidden",
       ],
     });
+    compactLandscape?.addEventListener?.("change", onWorldButtonResize);
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("message", onFrameAvoid);
@@ -2507,6 +2521,7 @@ function ZeusButton({
       document.removeEventListener(ZEUS_SURFACE_EVENT, onLayoutChange);
       document.removeEventListener(ZEUS_SEARCH_RING_EVENT, onSearchRingChange);
       document.removeEventListener("scroll", onInnerScroll, { capture: true });
+      compactLandscape?.removeEventListener?.("change", onWorldButtonResize);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("message", onFrameAvoid);

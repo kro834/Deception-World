@@ -13,7 +13,7 @@ const areaStems = {
   opening:
     /^(?:a-opening|cinematic|opening|command-deck|home-directory|home-menu|ring-home|pwa|grok-pwa|favicon|app-icon|logo-title|atlas-scene-image)(?:[./-]|$)/,
   navigation:
-    /^(?:b-routing|load-gate|loading-gate|load-error|load-while-document-active|offline-chunk-failure|not-found|error-component|still-pictures|build-still-phone-pictures|deception-world-poster-delivery-phone|route|router|skip-link|side-menu|home-menu|iphone-edge-menu|menu|compact-menu|orbit-menu|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
+    /^(?:b-routing|load-gate|loading-gate|load-error|load-while-document-active|offline-chunk-failure|not-found|error-component|still-pictures|build-still-phone-pictures|deception-world-poster-delivery-phone|route|router|skip-link|side-menu|home-menu|iphone-edge-menu|menu|compact-menu|orbit-menu|orbit-turn|local-nav|shared-navigation|stable-fragment|phone-landscape-menu|ipad-menu|ipad-standalone-viewport|transition|tap-through|device-shell|viewport|external-cinema|guarded-href|local-history-return|recovery-tiles|inspect-tablet-layout|download|login|account-login|account|staff-registration|command-support)(?:[./-]|$)/,
   world:
     /^(?:c-world|e2-world|stage-world|tablet-world|world|world_\.ep|ring-world|rising|mirage|pickup|re-dive|quote-transcript|episode|turn-card|turn-track|cast-side|cast-turn|build-cast-side|helpers\/cast-side|word-portal|build-word-portal|portal|anime-ui|film-motion|film-direction|motion-edition|orbit-wheel|other-artwork|ready-poster-loader|selection-arrival)(?:[./-]|$)/,
   dossiers:
@@ -213,7 +213,7 @@ const localProductionChecks = [
   {
     id: "side-menu-input",
     match:
-      /\/(?:world-chrome|menu-page-context|menu-section-focus|styles-ring-chrome|styles-orbit-menu)\.(?:tsx?|css)$/,
+      /\/(?:(?:world-chrome|menu-page-context|menu-section-focus|styles-ring-chrome|styles-orbit-menu)\.(?:tsx?|css)|orbit-turn\.js)$/,
     env: { MENU_ENGINES: "chrome" },
   },
   {
@@ -486,7 +486,7 @@ const browserSuites = [
     id: "orbit-menu-dossier",
     browsers: ["chromium"],
     match:
-      /\/(?:(?:styles-ring-(?:chrome|dossier)|dossier-orbit)\.(?:css|tsx?)|world-chrome\.tsx|orbit-wheel\.js)$/,
+      /\/(?:(?:styles-ring-(?:chrome|dossier)|dossier-orbit)\.(?:css|tsx?)|world-chrome\.tsx|orbit-(?:wheel|turn)\.js)$/,
     localOnly: true,
     timeoutMs: 360000,
   },

@@ -14,7 +14,7 @@ const compile = (path) =>
       target: ts.ScriptTarget.ES2022,
     },
   }).outputText;
-const component = compile("src/components/zeus-button.tsx") + "\nexports.TestButton = ZeusButton;";
+const component = compile("src/components/zeus-button.tsx") + "\nexports.TestButton = ZeusButton; exports.defaultPosition = DEFAULT_POSITION;";
 const geometryCode = compile("src/lib/zeus-drag.ts");
 const resizeCode = compile("src/lib/viewport-resize.ts");
 
@@ -24,6 +24,7 @@ function mount({
   innerWidth = 390,
   innerHeight = 844,
   position = { x: 0.8, y: 0.8 },
+  matchMedia,
   visualViewport = null,
   secret = false,
   navigating = false,
@@ -83,7 +84,7 @@ function mount({
       const [tx = 0, ty = 0] = (this.style.translate ?? "0 0").split(" ").map(parseFloat);
       const x = (parseFloat(this.style.left) + tx) * scale;
       const y = (parseFloat(this.style.top) + ty) * scale;
-      const size = 60 * scale * (this.dataset.dragging === "true" ? 1.075 : 1);
+      const size = this.offsetWidth * scale * (this.dataset.dragging === "true" ? 1.075 : 1);
       return {
         x: x - size / 2,
         y: y - size / 2,
@@ -119,6 +120,7 @@ function mount({
   const win = new EventTarget(),
     doc = new EventTarget();
   Object.assign(win, {
+    matchMedia,
     innerWidth,
     innerHeight,
     visualViewport: visualViewport
@@ -186,7 +188,7 @@ function mount({
     },
   });
   const element = exports.TestButton({
-    position,
+    position: position ?? exports.defaultPosition,
     sideMenuOpen: false,
     navigating,
     returnImage: false,
@@ -285,6 +287,46 @@ test("compact-menu geometry changes reconcile without a scroll timer and disconn
   assert.ok(ui.observers.every((observer) => observer.targets.size === 0));
   ui.mutateRoot("data-viewport-chrome", "dream");
   assert.equal(ui.reads(), settledReads, "unmounted observers cannot reposition the button");
+});
+
+test("the default World button clears the poster in the first frame of a diameter change", () => {
+  for (const saved of [false, true]) {
+    const compact = Object.assign(new EventTarget(), { matches: true });
+    const ui = mount({
+      android: false, innerWidth: 956, innerHeight: 440,
+      position: saved ? { x: .8, y: .8 } : null,
+      matchMedia: (query) => query.includes("orientation: landscape") && query.includes("500px")
+        ? compact : { matches: query.includes("orientation: landscape") },
+    });
+    // The last measured 956px row ended at 474px, followed by a 10px gap
+    // and the radius of the original 60px button.
+    if (!saved) ui.button.style.left = "514px";
+    ui.doc.getElementById = (id) => id === "poster-stage" ? {} : null;
+    const control = { getBoundingClientRect: () => ({ right: 404.78, top: 284, bottom: 390 }) };
+    const lead = { getBoundingClientRect: () => ({ right: 404.78, top: 402, bottom: 480 }) };
+    ui.doc.querySelector = (s) => s === ".world-stage-controls" ? control :
+      s === ".world-stage-lead" ? lead : null;
+    ui.win.innerWidth = 844;
+    ui.win.innerHeight = 510;
+    ui.button.offsetWidth = ui.button.offsetHeight = 72;
+    compact.matches = false;
+    if (!saved) assert.equal(ui.button.getBoundingClientRect().right, 550);
+    // The first resize normally queues scroll-settle, which can be deferred by
+    // a body resize. The new CSS size must not depend on either timer firing.
+    ui.win.dispatchEvent(new Event("resize"));
+    const before = ui.center();
+    compact.dispatchEvent(new Event("change"));
+    ui.flushFrames();
+    if (saved) assert.deepEqual(ui.center(), before);
+    else {
+      const b = ui.button.getBoundingClientRect();
+      assert.ok(b.left >= 414.78 && b.right <= 496.8, JSON.stringify(b));
+    }
+    assert.deepEqual(ui.saved, []);
+    ui.unmount();
+    compact.dispatchEvent(new Event("change"));
+    assert.equal(ui.frames.size, 0);
+  }
 });
 
 test("the landscape iPhone launcher is clear before scroll settling can reveal Zeus", () => {

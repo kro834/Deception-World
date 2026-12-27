@@ -371,6 +371,7 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
 #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
   --orbit-vh: 100vh;
   --orbit-step: 51.4286deg;
+  --orbit-turn-time: 410ms;
   /* 2026-11-23 iOS fix: sized from the visible height (--orbit-vh), not
      vh, which on iOS is the large viewport: on a sideways iPhone the dial
      was sized for 402px of a 292px screen and its top and bottom planets
@@ -1605,113 +1606,114 @@ html[data-family]:not([data-family="dream"])
   }
 }
 
-/* 2026-11-28 (owner: 「サイドメニュー開いたら丸が勝手に一つ動くのを直して」): the
-   dial no longer spins in; it springs up in place, every planet where it
-   stays. */
-@keyframes ring-orbit-dial {
-  from {
-    opacity: 0;
-    scale: 0.8;
-  }
-}
-
-@keyframes ring-orbit-hub {
-  from {
-    opacity: 0;
-    scale: 0.7;
-  }
-}
-
-@keyframes ring-orbit-row {
-  from {
-    opacity: 0;
-    translate: calc(var(--orbit-hug, 0px) - 44px) 0;
-    scale: 0.88;
-  }
-}
-
-@keyframes ring-orbit-row-rise {
-  from {
-    opacity: 0;
-    translate: 0 34px;
-    scale: 0.88;
-  }
-}
-
-@keyframes ring-menu-control {
-  from {
-    opacity: 0;
-    scale: 0.4;
-    rotate: -90deg;
-  }
-}
-
+/* The sheet owns horizontal travel. The dial has a stationary centre and a
+   fixed radius even on its first frame, when the adjacent rows are measured.
+   All the folding is on the rings and individual controls. */
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
-  /* The panel is a full-viewport layer: it rides the soft spring
-     (critically damped: it never passes its rest position, so no gap opens
-     at the screen edge); its close keeps the menu's own quick transition.
-     A drag in progress keeps the swipe's own, transition-free tracking. */
-  html[data-family]:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel.side-panel[data-open="true"]:not([data-dragging]) {
-    transition-timing-function: var(--ring-spring-soft);
-  }
-
-  /* A turn: every planet rides the bounce spring to its detent; the chosen
-     one grows on the same curve. */
-  html:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .command-atlas-index
-    > button {
+  html[data-family]:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel.side-panel[data-orbit-menu] {
     transition:
-      transform var(--ring-dur-bounce) var(--ring-spring-bounce),
-      box-shadow 220ms ease;
+      translate 220ms cubic-bezier(.43, 0, .58, 1),
+      visibility 0s linear 220ms;
+  }
+  html[data-family]:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel.side-panel[data-orbit-menu][data-open="true"] {
+    /* Inline translate and transition:none still follow a finger one to one. */
+    transition: translate 320ms var(--ring-spring-soft), visibility 0s;
   }
 
-  /* The finger owns the dial while it drags. */
-  html:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-dragging]
-    .command-atlas-index
-    > button {
-    transition: box-shadow 220ms ease;
+  /* Each row already carries its type and picture. Suppress the older
+     atlas entrances which moved its label back in the opposite direction. */
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
+    :is(.command-atlas-heading, .side-panel-search-dock, .command-atlas-scene img, .side-panel-links > :is(a, button) > span) {
+    animation: none;
   }
 
-  /* Opening: the dial springs up in place (no turn); the hub and the close
-     ring pop. */
-  html:not([data-world-effects="economy"])
-    body
+  /* The row entrance is below. Do not also slide/fade its whole column,
+     or its resting position will be measured part way through a second slide. */
+  html[data-family]:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel[data-orbit-menu] > .side-panel-group {
+    opacity: 1;
+    translate: none;
+    transition: opacity 126ms ease-out;
+  }
+  html[data-family]:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel[data-orbit-menu][data-open="false"] > .side-panel-group {
+    opacity: .34;
+    transition: opacity 150ms ease-in;
+  }
+
+  /* The selected planet lifts first, then three symmetric pairs. Travel
+     along the circumference only comes from the reader's own turn. */
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    .command-atlas-index > button {
+    transition:
+      transform var(--orbit-turn-time) var(--ring-spring),
+      scale 176ms cubic-bezier(.4, 0, .65, 1),
+      opacity 170ms ease-in;
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="false"]
+    .command-atlas-index > button {
+    scale: .88;
+    opacity: .36;
+  }
+  html:not([data-world-effects="economy"]) body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
-    .command-atlas-index {
-    animation: ring-orbit-dial var(--ring-dur-bounce) var(--ring-spring-bounce) 60ms backwards;
+    .command-atlas-index > button {
+    --orbit-lift: 52ms;
+    transition:
+      transform var(--orbit-turn-time) var(--ring-spring),
+      scale 470ms var(--ring-spring-bounce) var(--orbit-lift),
+      opacity 160ms ease-out var(--orbit-lift);
+  }
+  @supports (width: calc(1px * cos(0deg))) {
+    html:not([data-world-effects="economy"]) body
+      #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
+      .command-atlas-index > button {
+      --orbit-lift: calc(42ms + 42ms * (1 - cos((var(--orbit-i) - var(--orbit-turn)) * var(--orbit-step))));
+    }
+  }
+  /* The first layout and an active drag set the angle directly. Do not
+     cancel the radial entrance when snapping to the reader's initial file. */
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]:is([data-orbit-dragging], [data-orbit-snap]:not([data-orbit-direction]))
+    .command-atlas-index > button {
+    transition:
+      scale 470ms var(--ring-spring-bounce) var(--orbit-lift),
+      opacity 160ms ease-out var(--orbit-lift);
   }
 
-
-  html:not([data-world-effects="economy"])
-    body
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is(.command-atlas-heading, .side-panel-search-dock) {
+    transition: scale 165ms ease-in, opacity 150ms ease-in;
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="false"]
+    :is(.command-atlas-heading, .side-panel-search-dock) {
+    scale: .88;
+    opacity: .32;
+  }
+  html:not([data-world-effects="economy"]) body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
     :is(.command-atlas-heading, .side-panel-search-dock) {
-    animation: ring-orbit-hub var(--ring-dur-bounce) var(--ring-spring-bounce) 200ms backwards;
+    transition: scale 400ms var(--ring-spring) 65ms, opacity 150ms ease-out 55ms;
   }
-
-  html:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
-    .side-panel-close {
-    animation: ring-menu-control var(--ring-dur-elastic) var(--ring-spring-elastic) 120ms backwards;
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel[data-orbit-menu] .side-panel-close > svg {
+    transition: rotate 180ms ease-in, scale 180ms ease-in;
   }
-
-  /* A region's rows spring out of the focused planet, one after another.
-     They restart whenever their group comes into the layout (a turn of the
-     dial, or the menu opening). Backwards fill only: every row is tappable
-     from its first frame. */
-  html:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
-    :is(.side-panel-links > :is(a, button), .command-atlas-scene) {
-    animation: ring-orbit-row var(--ring-dur-bounce) var(--ring-spring-bounce) backwards;
-    animation-delay: calc(70ms + var(--orbit-n, 0) * 32ms);
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel[data-orbit-menu][data-open="false"] .side-panel-close > svg {
+    rotate: -58deg;
+    scale: .62;
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel[data-orbit-menu][data-open="true"] .side-panel-close > svg {
+    transition: rotate 360ms var(--ring-spring), scale 340ms var(--ring-spring-bounce);
   }
 
   /* Spring physics on every orbit row, bookmark button, search pill and close
@@ -1792,16 +1794,6 @@ html[data-family]:not([data-family="dream"])
     > :is(a, button):hover:not(:active) {
     translate: 0 -2px;
     scale: 1.018;
-  }
-}
-
-@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (max-width: 1019px) and (min-height: 561px),
-  (forced-colors: none) and (prefers-reduced-motion: no-preference) and (max-width: 639px) {
-  html:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
-    :is(.side-panel-links > :is(a, button), .command-atlas-scene) {
-    animation-name: ring-orbit-row-rise;
   }
 }
 
@@ -2058,19 +2050,6 @@ html
     > button
     > svg {
     display: none;
-  }
-}
-
-/* 2026-11-28 (owner: 「サイドメニュー開いたら丸が勝手に一つ動くのを直して」): while
-   the menu places its dial on the reader's region (data-orbit-snap, two
-   frames at open), the planets jump there instead of springing round. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-snap]
-    .command-atlas-index
-    > button {
-    transition: none !important;
   }
 }
 
@@ -3468,36 +3447,7 @@ html[data-press-ready]
   }
 }
 
-@keyframes ring-orbit-depth-in {
-  from {
-    opacity: 0;
-    scale: 0.92;
-  }
-}
-
-@keyframes ring-orbit-kicker-in {
-  from {
-    opacity: 0;
-    translate: calc(var(--orbit-hug, 0px) - 20px) 0;
-  }
-}
-
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
-    > .side-panel-depth {
-    animation: ring-orbit-depth-in var(--ring-dur-soft) var(--ring-spring-soft) backwards;
-  }
-
-  html:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
-    > .side-panel-group
-    > p {
-    animation: ring-orbit-kicker-in var(--ring-dur-spring) var(--ring-spring) 40ms backwards;
-  }
-
   html:not([data-world-effects="economy"]) :is(.ring-frame-card, .ring-lift) {
     transition:
       translate 280ms cubic-bezier(0.18, 1.16, 0.32, 1),
@@ -3916,81 +3866,207 @@ html[data-press-ready]
   }
 }
 
-/* ================================================================
-   Astra Velvet-Obsidian × Champagne-Gold Bezel & Dossier Row Luster
-   Consolidated in styles-ring-chrome.css: no dial spin on open,
-   translucent smoked-glass backdrop across all 7 planets / 42 links,
-   and crisp champagne-gold focus & active beams.
-   ================================================================ */
-@keyframes w16-orbit-dial-bloom {
-  from {
-    opacity: 0;
-    scale: 0.84;
+/* Gold and ice follow the existing star chart. The compass never spins on
+   open. A single keyed trace follows a deliberate turn, including reversals. */
+@keyframes orbit-engrave {
+  from { scale: .56; opacity: .18; }
+}
+@keyframes orbit-wave {
+  0% { scale: .38; opacity: 0; }
+  24% { opacity: .84; }
+  62% { opacity: .56; }
+  100% { scale: 1.04; opacity: 0; }
+}
+@keyframes orbit-collect {
+  from { scale: 1; opacity: .08; }
+  32% { opacity: .65; }
+  to { scale: .44; opacity: 0; }
+}
+@keyframes orbit-trace {
+  from { rotate: calc(var(--orbit-focus) + var(--orbit-step) * var(--orbit-travel)); }
+}
+@keyframes orbit-glint {
+  from { opacity: .60; }
+  12% { opacity: 1; }
+  57% { opacity: .95; }
+  to { opacity: 0; }
+}
+@keyframes orbit-rule {
+  from { scale: 0 1; opacity: .52; }
+}
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel[data-orbit-menu][data-open="true"] .orbit-sky > svg {
+    animation: orbit-engrave 570ms var(--ring-spring) 42ms backwards;
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="false"] .orbit-sky > svg {
+    scale: .68;
+    opacity: .18;
+    transition: scale 215ms ease-in, opacity 200ms ease-in;
+  }
+
+  /* One expanding glint on each engraved track. These are small layers
+     centred on the hub, never full-screen animated gradients or filters. */
+  #site-side-panel[data-orbit-menu] .orbit-sky {
+    --track-size: calc(var(--orbit-r) * 2 + var(--orbit-disc) * 1.36);
+    &::before, &::after, & > .orbit-trace {
+      position: absolute;
+      top: var(--orbit-cy);
+      left: var(--orbit-cx);
+      width: var(--track-size);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      translate: -50% -50%;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel[data-orbit-menu] .orbit-sky::before {
+    content: "";
+    border: 1px solid var(--chart-gold);
+    box-shadow:
+      0 0 12px rgb(var(--astrolabe-gold) / .34),
+      inset 0 0 17px rgb(var(--astrolabe-gold) / .35);
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel[data-orbit-menu][data-open="true"] .orbit-sky::before {
+    animation: orbit-wave 520ms cubic-bezier(.18, .63, .27, 1) 22ms;
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel[data-orbit-menu][data-open="false"] .orbit-sky::before {
+    animation: orbit-collect 190ms cubic-bezier(.55, 0, .93, .56);
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel[data-orbit-menu][data-open="true"] .orbit-sky::after {
+    content: "";
+    width: calc(var(--orbit-r) * 2);
+    border: 1px solid var(--chart-light);
+    box-shadow: 0 0 10px rgb(var(--astrolabe-key) / .46);
+    animation: orbit-wave 470ms cubic-bezier(.14, .54, .18, 1) 106ms;
+  }
+
+  /* The trail's bright point is on the right spoke (top on phones).
+     Only the paint mirrors, so the clockwise and opposite arcs both
+     finish on the selected tab. A subsequent turn replaces the trace. */
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel[data-orbit-menu] .orbit-trace {
+    rotate: var(--orbit-focus);
+    animation:
+      orbit-trace var(--orbit-turn-time) var(--ring-spring),
+      orbit-glint 445ms ease-out;
+  }
+  #site-side-panel[data-orbit-menu][data-orbit-dragging] .orbit-trace {
+    visibility: hidden;
+  }
+  #site-side-panel[data-orbit-menu] .orbit-trace::before {
+    content: "";
+    scale: 1 var(--orbit-reflect);
+    position: absolute;
+    inset: 0;
+    background: conic-gradient(from 90deg, #fffceb, var(--chart-gold) 7deg, var(--chart-light) 18deg, transparent 61deg);
+    mask-image: radial-gradient(closest-side, transparent calc(100% - 5px), black calc(100% - 3px) calc(100% - 2px), transparent);
+  }
+  #site-side-panel[data-orbit-menu] .orbit-trace::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 2.5px;
+    translate: 50% -50%;
+    width: clamp(28px, calc(var(--orbit-disc) * .55), 52px);
+    aspect-ratio: 1;
+    background:
+      radial-gradient(ellipse 45% 5%, #fff, transparent),
+      radial-gradient(ellipse 5% 45%, #fff, transparent),
+      radial-gradient(closest-side, #fff 4%, var(--chart-gold) 11%, rgb(var(--astrolabe-gold) / .27) 38%, transparent);
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
+    > .side-panel-group > p::after {
+    transform-origin: left center;
+    animation: orbit-rule 345ms cubic-bezier(.16, .75, .2, 1) 45ms backwards;
   }
 }
-@keyframes w16-orbit-planet-pop {
-  from {
-    opacity: 0;
-    scale: 0.76;
-  }
-}
-/* A dial turn swaps panels in one paint. Even in the staggered delay the
-   next title and links must be readable and hit-testable. */
+
+/* The list springs out from the selected planet. On a turn it picks up
+   the tangent of the arriving planet instead. The new list stays live
+   and readable from the first frame, even at the end of a long roster. */
 @keyframes w16-orbit-cascade-x {
   from {
-    opacity: 0.75;
-    translate: calc(var(--orbit-hug, 0px) - 12px) 0;
-    scale: 0.985;
-  }
-  68% {
-    opacity: 1;
+    opacity: .78;
+    translate: calc(var(--orbit-hug, 0px) - var(--row-pull)) var(--row-tangent, 0px);
+    scale: .982;
   }
 }
 @keyframes w16-orbit-cascade-y {
   from {
-    opacity: 0.75;
-    translate: 0 9px;
-    scale: 0.985;
-  }
-  68% {
-    opacity: 1;
+    opacity: .78;
+    translate: var(--row-tangent, 0px) var(--row-pull);
+    scale: .982;
   }
 }
 @keyframes w16-orbit-scene-unfold {
   from {
-    opacity: 0.84;
-    translate: calc(var(--orbit-hug, 0px) - 8px) 0;
-    scale: 0.99;
+    opacity: .84;
+    translate: calc(var(--orbit-hug, 0px) + var(--scene-x)) var(--scene-y);
+    scale: .97;
   }
 }
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index {
-    animation: w16-orbit-dial-bloom var(--ring-dur-bounce) var(--ring-spring-bounce) 40ms backwards;
+  #site-side-panel[data-orbit-menu] {
+    --row-pull: 24px;
+    --row-start: 65ms;
+    --scene-x: calc(-1 * var(--row-pull));
+    --scene-y: var(--row-tangent, 0px);
   }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button {
-    animation: w16-orbit-planet-pop var(--ring-dur-bounce) var(--ring-spring-bounce) backwards;
+  #site-side-panel[data-orbit-menu][data-orbit-direction] {
+    --row-pull: 9px;
+    --row-start: 0ms;
+    --row-tangent: 16px;
   }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(2) { animation-delay: 28ms; }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(3) { animation-delay: 56ms; }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(4) { animation-delay: 84ms; }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(5) { animation-delay: 112ms; }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(6) { animation-delay: 140ms; }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-index > button:nth-child(7) { animation-delay: 168ms; }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .command-atlas-scene {
-    animation: w16-orbit-scene-unfold var(--ring-dur-bounce) var(--ring-spring-bounce) 50ms backwards;
+  #site-side-panel[data-orbit-menu][data-orbit-direction="prev"] {
+    --row-tangent: -16px;
   }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .side-panel-links > :is(a, button) {
-    animation: w16-orbit-cascade-x var(--ring-dur-bounce) var(--ring-spring-bounce) backwards;
-    animation-delay: calc(55ms + var(--orbit-n, 0) * 26ms);
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
+    :is(.command-atlas-scene, .side-panel-group > p) {
+    animation: w16-orbit-scene-unfold 355ms var(--ring-spring) var(--row-start) backwards;
   }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a > :is(.menu-portrait, i) {
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
+    :is(.side-panel-links > *, .command-atlas-chrono-dock) {
+    animation: w16-orbit-cascade-x 365ms var(--ring-spring) backwards;
+    animation-delay: calc(var(--row-start) + var(--orbit-n, 0) * 13ms);
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
+    :is(.side-panel-links > *, .command-atlas-scene, .command-atlas-chrono-dock):focus-within {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
+  html:not([data-world-effects="economy"]) body
+    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
+    :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
+    .side-panel-links > a > :is(.menu-portrait, i) {
     transition: scale var(--ring-dur-spring) var(--ring-spring), translate var(--ring-dur-spring) var(--ring-spring);
   }
 }
-@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (max-width: 1019px) and (min-height: 561px),
-  (forced-colors: none) and (prefers-reduced-motion: no-preference) and (max-width: 639px) {
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"] .side-panel-links > :is(a, button) {
-    animation-name: w16-orbit-cascade-y;
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  @media (max-width: 1019px) and (min-height: 561px),
+    (max-width: 479px),
+    (max-width: 639px) and (orientation: portrait),
+    (max-width: 639px) and (pointer: none),
+    (max-width: 639px) and (pointer: fine) {
+    #site-side-panel[data-orbit-menu] {
+      --scene-x: var(--row-tangent, 0px);
+      --scene-y: var(--row-pull);
+    }
+    html:not([data-world-effects="economy"]) body
+      #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-open="true"]
+      :is(.side-panel-links > *, .command-atlas-chrono-dock) {
+      animation-name: w16-orbit-cascade-y;
+    }
   }
 }
 @media (forced-colors: none) {
@@ -5333,7 +5409,7 @@ html[data-press-ready]
   }
 }
 
-/* Tactile 0.985 Micro-Press & Orbit-Snap Guard (strictly motion + economy gated) */
+/* Tactile 0.985 Micro-Press (strictly motion + economy gated) */
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
   html:not([data-world-effects="economy"])
     body
@@ -5351,14 +5427,6 @@ html[data-press-ready]
     :is(.side-panel-links > :is(a, button), .command-atlas-chrono-step):active {
     scale: 0.985;
     transition: scale 110ms ease-out;
-  }
-
-  html:not([data-world-effects="economy"])
-    body
-    #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-orbit-snap]
-    .command-atlas-index
-    > button {
-    transition: none !important;
   }
 }
 

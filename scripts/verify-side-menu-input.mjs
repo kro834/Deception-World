@@ -298,6 +298,111 @@ async function verifyShortWindow(browser, engine) {
   }
 }
 
+// The input cases below use reduced motion. Here use the live sheet and
+// inspect the frame where it becomes inert, before its pictures are retired.
+async function verifyOrbitMotion(browser, engine) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: "no-preference",
+    serviceWorkers: "block",
+  });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
+  );
+  try {
+    await page.goto(base + "/world", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.worldPageVisible === "true" &&
+      !document.querySelector("html[data-loading], html[data-route-scroll-settling], .load-gate"),
+    );
+    const opener = page.getByRole("button", { name: "メニューを開く", exact: true });
+    const sky = page.locator("#site-side-panel .orbit-sky");
+    await opener.tap();
+    await page.locator(`${selected}[aria-controls="command-atlas-sections"]`).waitFor();
+    await page.waitForFunction(() => {
+      const menu = document.querySelector("#site-side-panel");
+      return menu?.dataset.open === "true" && !menu.hasAttribute("data-orbit-snap") &&
+        menu.getAnimations().length === 0 && menu.querySelector(".orbit-sky svg")?.getAnimations().length === 0;
+    });
+    assert.equal(await sky.locator(".orbit-trace").count(), 0, "no turn while placing the dial");
+    await page.locator("#command-atlas-tab-special").tap();
+
+    const checkTurn = async (region, direction, motion) => {
+      const list = page.locator(`${panel}[data-orbit-region="${region}"] #command-atlas-${region}`);
+      await list.waitFor();
+      const state = await list.evaluate((group) => {
+        const menu = group.closest("aside");
+        const row = group.querySelector(".side-panel-links > a");
+        const traces = menu.querySelectorAll(".orbit-trace");
+        return {
+          direction: menu.dataset.orbitDirection,
+          trace: [...traces].map((trace) => getComputedStyle(trace).animationName.split(/,\s*/)),
+          row: getComputedStyle(row).animationName,
+          label: getComputedStyle(row.querySelector("span")).animationName,
+          readable: Number(getComputedStyle(row).opacity) >= .75,
+        };
+      });
+      assert.deepEqual(state, {
+        direction, trace: [motion ? ["orbit-trace", "orbit-glint"] : ["none"]],
+        row: motion ? "w16-orbit-cascade-y" : "none", label: "none", readable: true,
+      });
+    };
+    await checkTurn("special", "next", true);
+    // Real arrow presses land on the dial, including in WebKit where a tap
+    // on a button does not necessarily focus it.
+    if (!(await page.locator(`${selected}:focus`).count())) {
+      const key = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+      await tabTo(page, selected, 5, key);
+    }
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    await checkTurn("special", "prev", true);
+    const art = page.locator("#command-atlas-special a img").first();
+    await art.evaluate((image) => image.decode());
+    await art.evaluate((image) => {
+      const menu = image.closest("aside");
+      const chart = menu.querySelector(".orbit-sky svg");
+      const observer = new MutationObserver(() => {
+        if (menu.dataset.open !== "false") return;
+        observer.disconnect();
+        window.exitFrame = {
+          slide: menu.getAnimations().some((a) => a.transitionProperty === "translate"),
+          inert: menu.inert && menu.getAttribute("aria-hidden") === "true",
+          art: menu.contains(image) && menu.contains(chart),
+          fading: chart.getAnimations().some((a) => a.transitionProperty === "opacity"),
+        };
+      });
+      observer.observe(menu, { attributes: true, attributeFilter: ["data-open"] });
+    });
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => window.exitFrame);
+    assert.deepEqual(await page.evaluate(() => window.exitFrame), {
+      slide: true, inert: true, art: true, fading: true,
+    });
+    await sky.waitFor({ state: "detached" });
+    assert.equal(await art.count(), 0);
+    console.log(`PASS ${engine} switch, reverse and hold the original artwork through the exit`);
+
+    for (const mode of ["reduce", "economy"]) {
+      await page.emulateMedia({ reducedMotion: mode === "reduce" ? "reduce" : "no-preference" });
+      if (mode === "economy")
+        await page.evaluate(() => document.documentElement.dataset.worldEffects = "economy");
+      await opener.tap();
+      await page.locator("#command-atlas-tab-special").tap();
+      await checkTurn("special", "next", false);
+      await page.keyboard.press("Escape");
+      await sky.waitFor({ state: "detached" });
+      console.log(`PASS ${engine} ${mode}: no list or light-trail animation`);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 async function verify(browser, engine) {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
@@ -553,6 +658,7 @@ for (const engine of (process.env.MENU_ENGINES || "chrome").split(",")) {
           : { channel: process.env.PW_BROWSER_CHANNEL || "chrome" },
       ));
   try {
+    await verifyOrbitMotion(browser, engine);
     await verify(browser, engine);
     await verifyShortWindow(browser, engine);
   } catch (error) {
