@@ -409,6 +409,7 @@ test("dream-chapter.tsx & stage CSS preserve crosslinks, zero full-width spaces,
 
   const css = read("src/styles-dream-chapter-stage.css").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(css, /\.dream-chrono-bridge\b/);
+  assert.match(css, /\.dream-chrono-bridge-nodes\s*\{[^}]*overflow-x: auto;[^}]*touch-action: pan-x pan-y pinch-zoom;/);
   assert.match(css, /\/dream-cinema-bamboo\.webp/);
   assert.match(css, /@media \(max-width: 700px\)/);
   assert.match(css, /@media \(max-width: 360px\)/);

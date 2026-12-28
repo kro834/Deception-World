@@ -175,3 +175,168 @@ test("dream-gui-physics.js caches base rects without per-frame synchronous getBo
   assert.equal(rectReads, 1);
   stop();
 });
+
+function mockReel(t) {
+  let stop;
+  t.after(() => stop?.());
+  const setGlobal = mockEnv(t);
+  const listeners = new Map();
+  const windowListeners = new Map();
+  const reelWindow = ".dream-programme-reel-window";
+  const controls =
+    ".dream-programme-reel-controls button, .dream-programme-spotlight-controls button";
+  const root = { clientWidth: 390, dataset: {} };
+  const viewport = { scale: 1 };
+  const link = { closest: (sel) => (sel === reelWindow ? link : null) };
+  const outside = { closest: () => null };
+  const turns = [];
+  const buttons = [-1, 1].map((direction) => ({ click: () => turns.push(direction) }));
+  const desk = {
+    isConnected: true,
+    contains: (el) => el === link,
+    querySelector: () => null,
+    querySelectorAll: (sel) => (sel === controls ? buttons : []),
+  };
+  const doc = {
+    body: {},
+    hidden: false,
+    documentElement: root,
+    querySelector: (sel) => (sel === ".dream-programme-desk" ? desk : null),
+    addEventListener(type, fn) {
+      listeners.set(type, [...(listeners.get(type) ?? []), fn]);
+    },
+    removeEventListener() {},
+  };
+  setGlobal("document", doc);
+  setGlobal("visualViewport", viewport);
+  setGlobal("matchMedia", (query) => ({ matches: query === "(pointer: coarse)" }));
+  setGlobal("addEventListener", (type, fn) => windowListeners.set(type, fn));
+  setGlobal("requestAnimationFrame", () => 1);
+  setGlobal("cancelAnimationFrame", () => {});
+
+  let now = 0;
+  setGlobal("performance", { now: () => now });
+  const emit = (type, input = {}) => {
+    now += 40;
+    for (const handler of listeners.get(type) ?? []) {
+      handler({
+        type,
+        pointerType: "touch",
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        clientX: 190,
+        clientY: 320,
+        target: link,
+        ...input,
+      });
+    }
+  };
+  const clickBlocked = (detail, target = link) => {
+    let prevented = false;
+    let stopped = false;
+    emit("click", {
+      detail,
+      target,
+      preventDefault: () => (prevented = true),
+      stopPropagation: () => (stopped = true),
+    });
+    assert.equal(prevented, stopped);
+    return prevented;
+  };
+  stop = startDreamGui({ tier: "B" });
+  return { emit, clickBlocked, turns, viewport, root, doc, outside, windowListeners };
+}
+
+test("Dream GPU reel turns on a central flick and keeps links and keyboard activation usable", (t) => {
+  const { emit, clickBlocked, turns } = mockReel(t);
+  emit("pointerdown");
+  emit("pointermove", { clientX: 85 });
+  emit("pointerup", { clientX: 85 });
+  assert.deepEqual(turns, [1]);
+  assert.equal(clickBlocked(1), true);
+
+  emit("pointerdown");
+  emit("pointerup");
+  assert.equal(clickBlocked(1), false);
+  assert.equal(clickBlocked(0), false);
+
+  emit("pointerdown", { pointerType: "mouse", clientX: 10 });
+  emit("pointermove", { pointerType: "mouse", clientX: 120 });
+  emit("pointerup", { pointerType: "mouse", clientX: 120 });
+  assert.deepEqual(turns, [1, -1]);
+  assert.equal(clickBlocked(0), false);
+});
+
+test("Dream GPU reel gives both edges, vertical scroll, and browser zoom priority", (t) => {
+  const { emit, turns, viewport } = mockReel(t);
+  for (const clientX of [20, 370]) {
+    emit("pointerdown", { clientX });
+    emit("pointermove", { clientX: 190 });
+    emit("pointerup", { clientX: 190 });
+  }
+  emit("pointerdown");
+  emit("pointermove", { clientX: 180, clientY: 390 });
+  emit("pointermove", { clientX: 50, clientY: 390 });
+  emit("pointerup", { clientX: 50, clientY: 390 });
+  viewport.scale = 2;
+  emit("pointerdown");
+  emit("pointermove", { clientX: 70 });
+  emit("pointerup", { clientX: 70 });
+  assert.deepEqual(turns, []);
+  assert.match(read("src/styles-dream-gpu.css"), /touch-action:\s*pan-y pinch-zoom;/);
+});
+
+test("Dream GPU reel cancels when a second finger lands outside the reel", (t) => {
+  const { emit, clickBlocked, turns, outside } = mockReel(t);
+  emit("pointerdown");
+  emit("pointerdown", { pointerId: 2, isPrimary: false, target: outside });
+  emit("pointerup", { pointerId: 2, isPrimary: false, target: outside });
+  emit("pointermove", { clientX: 50 });
+  emit("pointerup", { clientX: 50 });
+  assert.equal(clickBlocked(1), true);
+
+  emit("pointerdown");
+  emit("pointermove", { clientX: 70 });
+  emit("touchstart", { touches: [{}, {}], target: outside });
+  emit("pointerup", { clientX: 70 });
+  assert.equal(clickBlocked(1), true);
+  assert.equal(clickBlocked(1, outside), false);
+  assert.deepEqual(turns, []);
+
+  emit("pointerdown");
+  emit("pointerup");
+  assert.equal(clickBlocked(1), false);
+});
+
+test("Dream GPU reel drops interrupted swipes and their trailing pointer clicks", (t) => {
+  const { emit, clickBlocked, turns, root, doc, viewport, windowListeners } = mockReel(t);
+  for (const interrupt of [
+    () => emit("pointercancel"),
+    () => emit("lostpointercapture"),
+    () => emit("contextmenu"),
+    () => windowListeners.get("blur")(),
+    () => {
+      doc.hidden = true;
+      emit("visibilitychange");
+      doc.hidden = false;
+    },
+    () => {
+      root.clientWidth = 844;
+      windowListeners.get("resize")();
+    },
+    () => {
+      viewport.scale = 2;
+      emit("pointermove", { clientX: 50 });
+      viewport.scale = 1;
+    },
+  ]) {
+    emit("pointerdown");
+    emit("pointermove", { clientX: 75 });
+    interrupt();
+    emit("pointerup", { clientX: 75 });
+    assert.equal(clickBlocked(1), true);
+    assert.equal(clickBlocked(0), false);
+    assert.deepEqual(turns, []);
+  }
+});

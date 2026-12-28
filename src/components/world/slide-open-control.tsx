@@ -167,6 +167,15 @@ export function SlideOpenControl({
       // after rotation/split-view. A mobile toolbar height change keeps them.
       cancelOnBlur();
     };
+    const interrupt = (event: PointerEvent) => {
+      const id = activePointer.current ?? bodyTapStart.current?.id;
+      if (id == null || event.pointerId === id) return;
+      if (event.pointerType === "touch" || (event.isPrimary && event.button === 0)) {
+        if (activePointer.current != null) cancelDanglingDrag();
+        else bodyTapStart.current = null;
+      }
+    };
+    window.addEventListener("pointerdown", interrupt, true);
     window.addEventListener("pointerup", cancelDanglingDrag);
     window.addEventListener("pointercancel", cancelDanglingDrag);
     window.addEventListener("blur", cancelOnBlur);
@@ -176,6 +185,7 @@ export function SlideOpenControl({
     window.addEventListener("resize", cancelAfterViewportChange);
     document.addEventListener("visibilitychange", cancelWhenHidden);
     return () => {
+      window.removeEventListener("pointerdown", interrupt, true);
       window.removeEventListener("pointerup", cancelDanglingDrag);
       window.removeEventListener("pointercancel", cancelDanglingDrag);
       window.removeEventListener("blur", cancelOnBlur);
@@ -455,6 +465,7 @@ export function SlideOpenControl({
       const deltaY = event.clientY - pointerStart.current.y;
       const isThumbTap =
         pointerIntent.current === "pending" &&
+        peakTravel.current < TAP_TOLERANCE &&
         Math.abs(deltaX) < TAP_TOLERANCE &&
         Math.abs(deltaY) < TAP_TOLERANCE;
 

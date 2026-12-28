@@ -19,6 +19,8 @@ const REEL_CONTROLS_BUTTON =
 const REEL_WINDOW = ".dream-programme-reel-window";
 const REEL_SHEET = ".dream-programme-reel-sheet";
 const INK_MAX = 12;
+// The site menu and browser navigation also use the edges of the viewport.
+const TOUCH_EDGE = 32;
 
 /** Shared with dream-gpu-engine.js. Positions are CSS px in the viewport. */
 export const gui = {
@@ -293,7 +295,10 @@ export function startDreamGui({ tier } = {}) {
     b.written = true;
   };
 
-  const drag = { id: -1, x0: 0, y0: 0, x: 0, t: 0, v: 0, on: false, moved: false };
+  const drag = { id: -1, x0: 0, y0: 0, x: 0, t: 0, v: 0, on: false, touch: false, width: 0 };
+  let blockReelClick = false;
+  const viewportWidth = () => document.documentElement.clientWidth || globalThis.innerWidth;
+  const zoomed = () => (globalThis.visualViewport?.scale ?? 1) > 1.01;
   const reel = { v: 0, w: 0, to: 0 };
 
   const writeReel = () => {
@@ -355,6 +360,7 @@ export function startDreamGui({ tier } = {}) {
 
   let prev = null;
   const onMove = (e) => {
+    if (e.pointerType === "touch" && !e.isPrimary) return;
     const now = performance.now();
     const inDesk = Boolean(desk?.contains(e.target));
     pointer = { x: e.clientX, y: e.clientY, inside: inDesk, lastMove: now };
@@ -403,8 +409,17 @@ export function startDreamGui({ tier } = {}) {
   };
 
   let pressed = null;
+  let leaveTimer;
   const onDown = (e) => {
+    if (e.pointerType === "touch" && !e.isPrimary) {
+      if (drag.touch && drag.id !== -1) onDragEnd(true);
+      return;
+    }
+    if (!e.isPrimary || e.button !== 0 || drag.id !== -1) return;
+    // A fresh pointer press begins a new click sequence, even outside the reel.
+    blockReelClick = false;
     if (!desk?.contains(e.target)) return;
+    clearTimeout(leaveTimer);
     if (!desk?.isConnected || list.length === 0) collect();
     pointer = { x: e.clientX, y: e.clientY, inside: true, lastMove: performance.now() };
     gui.lens.x = e.clientX;
@@ -412,46 +427,80 @@ export function startDreamGui({ tier } = {}) {
     gui.lens.on = 1;
     gui.lens.pressed = performance.now();
     pushInk(e.clientX, e.clientY, 0, 0, 1);
-    pressed = bodyOf(e.target);
-    if (pressed) press(pressed, true);
-    const win = e.target.closest?.(REEL_WINDOW);
-    if (win && e.isPrimary && e.button === 0) {
+    const body = bodyOf(e.target);
+    if (body) {
+      pressed = { id: e.pointerId, body };
+      press(body, true);
+    }
+    const touch = e.pointerType === "touch";
+    const width = touch ? viewportWidth() : 0;
+    const atEdge = touch && (e.clientX < TOUCH_EDGE || e.clientX > width - TOUCH_EDGE);
+    if (e.target.closest?.(REEL_WINDOW) && !atEdge && !(touch && zoomed())) {
       drag.id = e.pointerId;
       drag.x0 = drag.x = e.clientX;
       drag.y0 = e.clientY;
       drag.t = performance.now();
       drag.v = 0;
       drag.on = false;
-      drag.moved = false;
+      drag.touch = touch;
+      drag.width = width;
     }
     kick();
   };
 
   const onUp = (e) => {
-    if (pressed) press(pressed, false);
-    pressed = null;
-    if (coarse) {
-      setTimeout(() => {
-        if (!drag.on) onLeave();
+    if (pressed && pressed.id === e.pointerId) {
+      press(pressed.body, false);
+      pressed = null;
+    }
+    if (coarse && e.isPrimary) {
+      clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(() => {
+        if (drag.id === -1) onLeave();
       }, 600);
     }
-    if (drag.id === e.pointerId) onDragEnd(e.type === "pointercancel");
+    if (drag.id === e.pointerId) {
+      onDragEnd(e.type === "pointercancel" || (drag.touch && zoomed()));
+    }
+  };
+
+  const interruptDrag = () => {
+    if (drag.id !== -1) onDragEnd(true);
+  };
+
+  const onTouchStart = (e) => {
+    if (drag.touch && e.touches.length > 1) interruptDrag();
+  };
+
+  const onLostCapture = (e) => {
+    if (drag.id === e.pointerId) interruptDrag();
+  };
+
+  const onVisibilityChange = () => {
+    if (document.hidden) interruptDrag();
   };
 
   const onDragMove = (e) => {
     const dx = e.clientX - drag.x0;
     const dy = e.clientY - drag.y0;
+    if (drag.touch && zoomed()) {
+      interruptDrag();
+      return;
+    }
     if (!drag.on) {
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) {
-        if (Math.abs(dy) > 12) drag.id = -1;
+        if (Math.abs(dy) > 12) interruptDrag();
         return;
       }
       drag.on = true;
-      drag.moved = true;
-      try {
-        e.target.setPointerCapture?.(e.pointerId);
-      } catch {
-        /* capture is optional */
+      blockReelClick = true;
+      // Touch already has implicit pointer capture on the original target.
+      if (!drag.touch) {
+        try {
+          e.target.setPointerCapture?.(e.pointerId);
+        } catch {
+          /* capture is optional */
+        }
       }
     }
     const now = performance.now();
@@ -470,8 +519,9 @@ export function startDreamGui({ tier } = {}) {
     const dx = drag.x - drag.x0;
     drag.id = -1;
     drag.on = false;
+    if (cancel) blockReelClick = true;
     if (!was) return;
-    const v = drag.v;
+    const v = cancel ? 0 : drag.v;
     reel.to = 0;
     if (!cancel && (Math.abs(dx) > 70 || Math.abs(v) > 650)) {
       const dir = (Math.abs(v) > 650 ? -Math.sign(v) : -Math.sign(dx)) || 1;
@@ -491,11 +541,10 @@ export function startDreamGui({ tier } = {}) {
   };
 
   const onClickCapture = (e) => {
-    if (drag.moved && e.target.closest?.(REEL_WINDOW)) {
+    if (blockReelClick && e.detail > 0 && e.target.closest?.(REEL_WINDOW)) {
       e.preventDefault();
       e.stopPropagation();
     }
-    drag.moved = false;
   };
 
   const ghostOut = (dir) => {
@@ -606,14 +655,20 @@ export function startDreamGui({ tier } = {}) {
   };
 
   const onResize = () => {
+    if (drag.touch && drag.id !== -1 && viewportWidth() !== drag.width) interruptDrag();
     rectsDirty = true;
   };
 
   const opts = { passive: true };
+  const capture = { passive: true, capture: true };
   document.addEventListener("pointermove", onMove, opts);
-  document.addEventListener("pointerdown", onDown, opts);
-  document.addEventListener("pointerup", onUp, opts);
-  document.addEventListener("pointercancel", onUp, opts);
+  document.addEventListener("pointerdown", onDown, capture);
+  document.addEventListener("pointerup", onUp, capture);
+  document.addEventListener("pointercancel", onUp, capture);
+  document.addEventListener("touchstart", onTouchStart, capture);
+  document.addEventListener("lostpointercapture", onLostCapture, capture);
+  document.addEventListener("contextmenu", interruptDrag, capture);
+  document.addEventListener("visibilitychange", onVisibilityChange);
   document.documentElement?.addEventListener?.("pointerleave", onLeave, opts);
   document.addEventListener("click", onClickCapture, true);
   document.addEventListener("click", onControlClick, opts);
@@ -623,6 +678,7 @@ export function startDreamGui({ tier } = {}) {
   document.addEventListener("keyup", onKeyUp);
   addEventListener("scroll", onScroll, opts);
   addEventListener("resize", onResize, opts);
+  addEventListener("blur", interruptDrag, opts);
   const mo =
     typeof MutationObserver === "undefined"
       ? null
@@ -645,12 +701,17 @@ export function startDreamGui({ tier } = {}) {
     gui.active = false;
     gui.lens.on = 0;
     cancelAnimationFrame(raf);
+    clearTimeout(leaveTimer);
     mo?.disconnect();
     ro?.disconnect();
     document.removeEventListener("pointermove", onMove);
-    document.removeEventListener("pointerdown", onDown);
-    document.removeEventListener("pointerup", onUp);
-    document.removeEventListener("pointercancel", onUp);
+    document.removeEventListener("pointerdown", onDown, true);
+    document.removeEventListener("pointerup", onUp, true);
+    document.removeEventListener("pointercancel", onUp, true);
+    document.removeEventListener("touchstart", onTouchStart, true);
+    document.removeEventListener("lostpointercapture", onLostCapture, true);
+    document.removeEventListener("contextmenu", interruptDrag, true);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
     document.documentElement?.removeEventListener?.("pointerleave", onLeave);
     document.removeEventListener("click", onClickCapture, true);
     document.removeEventListener("click", onControlClick);
@@ -660,6 +721,7 @@ export function startDreamGui({ tier } = {}) {
     document.removeEventListener("keyup", onKeyUp);
     removeEventListener("scroll", onScroll);
     removeEventListener("resize", onResize);
+    removeEventListener("blur", interruptDrag);
     for (const b of bodies.values()) {
       clearStyle(b);
       b.el.removeAttribute("data-dream-gui-lit");

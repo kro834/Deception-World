@@ -3725,7 +3725,7 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
 
 /* Preserve scroll and pinch when a finger starts on the horizontal playhead.
    The native range still owns tap, horizontal seek and arrow keys. */
-@media (any-pointer: fine) and (any-pointer: coarse), (min-width: 1367px) and (any-pointer: coarse) {
+@media (any-pointer: coarse) {
   #lab-main .lab-seek input {
     touch-action: pan-y pinch-zoom;
   }
@@ -3734,8 +3734,25 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
     touch-action: manipulation;
   }
 
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-controls
+    :is(.lab-transport:first-child, .lab-zoom) > button {
+    min-inline-size: 44px;
+  }
+
   html[data-touch-input] #lab-main .lab-workbench :is(button:enabled, .lab-setup summary):active:not(:focus-visible) {
     outline: 2px solid var(--lab-key);
     outline-offset: -3px;
+  }
+}
+
+/* Safe-area insets can leave less than five touch targets across this rail. */
+@media (any-pointer: coarse) and (min-width: 600px) and (max-width: 760px) and (max-height: 450px) {
+  #lab-main.transformation-lab:not(#p5t#p5t#p5t) .lab-transport-more .lab-chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+
+  #lab-main .lab-workbench > .lab-controls > .lab-ring {
+    --ring-r: 78px;
   }
 }

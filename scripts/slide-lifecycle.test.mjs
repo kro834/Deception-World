@@ -479,3 +479,34 @@ test("a route launcher that left the page stays at the completed edge", async ()
   assert.equal(ui.button.dataset.completing, "true");
   ui.unmount();
 });
+
+test("a short out-and-back before the hold timer is not a thumb tap", () => {
+  const ui = mount();
+  ui.press(29, "touch");
+  ui.move(49, "touch");
+  ui.move(29, "touch");
+  ui.up(29, "touch");
+  ui.flush();
+  assert.equal(ui.opened(), 0);
+  ui.unmount();
+});
+
+test("a second finger interrupts a pending hold, active drag or label press", () => {
+  for (const mode of ["hold", "drag", "label"]) {
+    const ui = mount();
+    ui.press(mode === "label" ? 149 : 29, "touch");
+    if (mode === "drag") ui.flush();
+    ui.win.dispatchEvent(Object.assign(new Event("pointerdown"), {
+      pointerType: "touch", pointerId: 8, isPrimary: false, button: 0,
+    }));
+    ui.up(149, "touch");
+    ui.labelClick(149, 25);
+    ui.flush();
+    assert.equal(ui.opened(), 0, mode);
+    ui.press(29, "touch");
+    ui.up(29, "touch");
+    ui.flush();
+    assert.equal(ui.opened(), 1, mode);
+    ui.unmount();
+  }
+});

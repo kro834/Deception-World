@@ -1,3 +1,4 @@
+import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { discussionAnchor } from "@/components/discussion/discussion-anchor";
 import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion-shell";
 import { getBearerToken } from "@/lib/auth/client";
@@ -347,7 +348,6 @@ export function GalleryPage() {
   const viewerIdRef = useRef<string | null>(null);
   const preparingLinkRef = useRef(false);
   const cancelLinkedWorkRef = useRef<((expected?: number) => boolean) | null>(null);
-  const backdropPointerRef = useRef(false);
   const [linkNotice, setLinkNotice] = useState<"waiting" | "error" | "missing" | "invalid" | null>(
     null,
   );
@@ -2521,16 +2521,14 @@ export function GalleryPage() {
         }}
         onPointerDown={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
-          backdropPointerRef.current =
-            event.target === event.currentTarget &&
-            (event.clientX < rect.left ||
+          noteBackdropPress(event,
+            event.clientX < rect.left ||
               event.clientX > rect.right ||
               event.clientY < rect.top ||
               event.clientY > rect.bottom);
         }}
         onPointerUp={(event) => {
-          const outside = backdropPointerRef.current;
-          backdropPointerRef.current = false;
+          const outside = pressBeganOnBackdrop(event);
           const rect = event.currentTarget.getBoundingClientRect();
           const endedOutside =
             event.clientX < rect.left ||

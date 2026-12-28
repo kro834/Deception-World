@@ -308,10 +308,10 @@ const SIDE_MENU_OPEN_INPUT_EVENT = "deception-world:side-menu-open-input";
 
 // A finger swipe to the right closes the menu (touch only). The first 10px
 // decide the gesture: it is the menu's when it runs right and 1.4 times wider
-// than it is tall; otherwise the list keeps its native vertical scroll. On
-// release it closes past 72px, or when flicked past 24px faster than
-// 0.5px/ms. The flick's speed is the finger's over its last ~100ms, so a flick
-// after a hold still counts, and a tap that rolls a few pixels stays a tap.
+// than it is tall; otherwise the list keeps its native vertical scroll.
+// When the release remains in that direction, close past 72px or on a flick
+// past 24px faster than 0.5px/ms. Speed is measured over the last ~100ms, so
+// a flick after a hold still counts and a few pixels of movement stay a tap.
 const SIDE_MENU_SWIPE_SLOP_PX = 10;
 const SIDE_MENU_SWIPE_RATIO = 1.4;
 const SIDE_MENU_SWIPE_CLOSE_PX = 72;
@@ -1574,6 +1574,7 @@ export function SideMenuLayer({
       }
     }, window, document, {
       cancelOnAdditionalTouch: true,
+      isSideLayout: () => orbitMedia(ORBIT_SIDE_LAYOUT),
       activePointerId: () => orbitPointerRef.current?.id ?? swipeRef.current?.id,
       onViewportChange: () => {
         // Firefox can change the scroll range again as the dial is laid
@@ -2006,6 +2007,7 @@ export function SideMenuLayer({
     releaseSwipe();
     if (!swipe.dragging) return;
     const dx = event.clientX - swipe.x;
+    if (dx <= SIDE_MENU_SWIPE_RATIO * Math.abs(event.clientY - swipe.y)) return;
     const canFlick =
       event.timeStamp - swipe.lastTime <= SIDE_MENU_SWIPE_SAMPLE_MS &&
       event.clientX >= swipe.lastX &&

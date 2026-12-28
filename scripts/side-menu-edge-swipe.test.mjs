@@ -74,7 +74,7 @@ test("iPhone portrait and landscape use the right 32 CSS pixels, including the o
     f.stop();
   }
   const f = fixture({ width: 844 });
-  f.win.visualViewport = { scale: 1, width: 800, offsetLeft: 20 };
+  f.win.visualViewport = Object.assign(new EventTarget(), { scale: 1, width: 800, offsetLeft: 20 });
   swipe(f, 821);
   assert.equal(f.opens(), 0);
   swipe(f, 795);
@@ -137,7 +137,7 @@ test("a slider, a horizontal scroller, an active dialog, and a zoomed viewport o
   f.doc.documentElement.matches = () => true;
   swipe(f);
   f.doc.documentElement.matches = () => false;
-  f.win.visualViewport = { scale: 2, width: 195, offsetLeft: 50 };
+  f.win.visualViewport = Object.assign(new EventTarget(), { scale: 2, width: 195, offsetLeft: 50 });
   swipe(f, 241);
   assert.equal(f.opens(), 0);
   f.stop();
@@ -171,6 +171,41 @@ test("a second finger, browser cancellation, native scrolling, and a route chang
     assert.equal(f.win.listeners.has("touchmove"), false);
     f.stop();
   }
+});
+
+test("zoom or horizontal visual viewport movement abandons an active edge swipe", () => {
+  for (const [type, change] of [
+    ["resize", { scale: 1.2, width: 325 }],
+    ["scroll", { offsetLeft: 20 }],
+    [null, { scale: 1.2, width: 325 }],
+  ]) {
+    const f = fixture();
+    const viewport = Object.assign(new EventTarget(), { scale: 1, width: 390, offsetLeft: 0 });
+    f.win.visualViewport = viewport;
+    f.send("touchstart", [point(380)]);
+    f.send("touchmove", [point(360)]);
+    Object.assign(viewport, change);
+    if (type) {
+      viewport.dispatchEvent(new Event(type));
+      assert.equal(f.win.listeners.has("touchmove"), false);
+    }
+    f.send("touchend", [], { changedTouches: [point(290)] });
+    assert.equal(f.opens(), 0);
+    f.stop();
+  }
+});
+
+test("address-bar height changes alone preserve an active edge swipe", () => {
+  const f = fixture();
+  const viewport = Object.assign(new EventTarget(), { scale: 1, width: 390, offsetLeft: 0 });
+  f.win.visualViewport = viewport;
+  f.send("touchstart", [point(380)]);
+  f.send("touchmove", [point(360)]);
+  viewport.dispatchEvent(new Event("resize"));
+  assert.equal(f.win.listeners.has("touchmove"), true);
+  f.send("touchend", [], { changedTouches: [point(290)] });
+  assert.equal(f.opens(), 1);
+  f.stop();
 });
 
 test("an uncancelable move may complete when the browser leaves the page in place", () => {

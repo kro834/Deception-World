@@ -159,3 +159,34 @@ test("the root's always-on parts step aside alone when they throw", () => {
     assert.match(root, new RegExp(`const ${part} = droppable\\(function ${part}\\(\\)`), part);
   assert.match(root, /<OptionalPartBoundary>\s*<Part \/>\s*<\/OptionalPartBoundary>/);
 });
+
+test("a backdrop respects movement, cancellation and a second finger, then accepts a fresh tap", () => {
+  const dialog = new EventTarget();
+  const tap = { currentTarget: dialog, target: dialog, pointerId: 2, clientX: 25, clientY: 60 };
+  const send = (type, fields) => dialog.dispatchEvent(Object.assign(new Event(type), {
+    pointerId: 2, clientX: 25, clientY: 60, ...fields,
+  }));
+  for (const [type, fields] of [
+    ["pointermove", { clientX: 44 }],
+    ["pointercancel", {}],
+    ["pointerdown", { pointerId: 3 }],
+    ["contextmenu", {}],
+  ]) {
+    noteBackdropPress(tap);
+    send(type, fields);
+    send("pointerup");
+    assert.equal(pressBeganOnBackdrop(tap), false, type);
+  }
+  for (const fields of [{ button: 2 }, { isPrimary: false }]) {
+    noteBackdropPress({ ...tap, ...fields });
+    assert.equal(pressBeganOnBackdrop(tap), false);
+  }
+  noteBackdropPress(tap);
+  assert.equal(pressBeganOnBackdrop({ ...tap, type: "pointerup", pointerId: 3 }), false);
+  noteBackdropPress(tap, false);
+  assert.equal(pressBeganOnBackdrop(tap), false);
+  noteBackdropPress(tap);
+  send("pointerup", { clientX: 29 });
+  assert.equal(pressBeganOnBackdrop({ ...tap, pointerId: undefined, clientX: 29 }), true);
+  assert.equal(pressBeganOnBackdrop(tap), false);
+});

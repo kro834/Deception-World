@@ -853,8 +853,9 @@ export function mountAssemblyMovie(
     if (state === "playing") stop();
     if (typeof event.pointerId === "number") seek?.setPointerCapture?.(event.pointerId);
   };
-  const onSeekUp = () => {
-    if (!scrubbing) return;
+  const onSeekUp = (event: PointerEvent) => {
+    // A second finger can leave or be canceled before the scrubber's pointer.
+    if (!scrubbing || event.isPrimary === false) return;
     scrubbing = false;
     if (state === "playing" && !rafId) {
       lastStamp = 0;
@@ -890,7 +891,7 @@ export function mountAssemblyMovie(
       yieldToReader();
       return;
     }
-    onSeekUp();
+    onSeekUp(event);
   };
   const onWheel = () => {
     collapse(false);

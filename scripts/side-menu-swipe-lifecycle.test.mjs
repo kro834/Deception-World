@@ -140,6 +140,17 @@ test("vertical scroll and leftward starts never activate the panel drag", () => 
   }
 });
 
+test("a drag that ends mostly vertical releases the panel without closing it", () => {
+  for (const [ms, x] of [[40, 45], [200, 80]]) {
+    const f = panelGesture();
+    f.send("Move", 20, 25, 2);
+    assert.equal(f.style.translate, "25px 0");
+    f.send("Up", ms, x, 70);
+    assert.equal(f.style.translate, undefined);
+    assert.equal(f.closes(), 0);
+  }
+});
+
 test("a panel pointer cancellation releases the drag and ignores the later pointerup", () => {
   const f = panelGesture();
   f.send("Move", 20, 30);
@@ -227,6 +238,18 @@ test("toolbar-only height changes preserve the swipe but orientation signals can
   f.win.dispatchEvent(new Event("orientationchange"));
   assert.equal(f.state().offset, 0);
   assert.equal(realignments.length, 1);
+  f.stop();
+});
+
+test("a height change that puts the dial beside the rows abandons the old gesture", () => {
+  let height = 900;
+  const f = fixture({ isSideLayout: () => height <= 560 });
+  f.win.innerHeight = height = 560;
+  f.win.dispatchEvent(new Event("resize"));
+  assert.deepEqual(f.state(), { held: false, offset: 0, cancellations: 1 });
+  f.win.innerHeight = height = 530;
+  f.win.dispatchEvent(new Event("resize"));
+  assert.equal(f.state().cancellations, 1);
   f.stop();
 });
 

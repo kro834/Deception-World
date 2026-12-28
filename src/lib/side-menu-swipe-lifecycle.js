@@ -1,18 +1,22 @@
 /** A viewport resize does not reliably dispatch pointercancel for a captured
  * touch. Drop the old sheet offset before a rotation or split-width change
- * gives it a different coordinate system. Toolbar-only height changes keep
- * their native gesture. No layout is measured while moving the pointer.
+ * gives it a different coordinate system. Height changes keep their native
+ * gesture while the dial stays in the same layout. No layout is measured
+ * while moving the pointer.
  * @param {() => void} cancel
  * @param {Window & typeof globalThis} [win]
  * @param {Document} [doc]
- * @param {{ cancelOnAdditionalTouch?: boolean, activePointerId?: () => number | undefined, onViewportChange?: () => void }} [options]
+ * @param {{ cancelOnAdditionalTouch?: boolean, activePointerId?: () => number | undefined, isSideLayout?: () => boolean, onViewportChange?: () => void }} [options]
  */
 export function watchSideMenuSwipeLifecycle(cancel, win = window, doc = document, options = {}) {
   let width = win.innerWidth;
   let height = win.innerHeight;
+  let sideLayout = options.isSideLayout?.();
   const onResize = () => {
     if (win.innerWidth === width && win.innerHeight === height) return;
-    if (Math.abs(win.innerWidth - width) >= 1) cancel();
+    const nextLayout = options.isSideLayout?.();
+    if (Math.abs(win.innerWidth - width) >= 1 || nextLayout !== sideLayout) cancel();
+    sideLayout = nextLayout;
     width = win.innerWidth;
     height = win.innerHeight;
     options.onViewportChange?.();

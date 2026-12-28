@@ -46,6 +46,9 @@ type Stroke = {
   url: string;
   target: Element;
   movingLeft: boolean;
+  viewport: VisualViewport | null;
+  viewportLeft: number;
+  viewportWidth: number;
 };
 
 /** Observe a closed menu's iPhone edge swipe without intercepting its initial touch. */
@@ -61,7 +64,10 @@ export function watchSideMenuEdgeSwipe(open: () => void, win = window, doc = doc
 
   const cancel = () => {
     if (!stroke) return;
+    const { viewport } = stroke;
     stroke = null;
+    viewport?.removeEventListener("resize", onVisualViewportChange);
+    viewport?.removeEventListener("scroll", onVisualViewportChange);
     win.removeEventListener("touchmove", onMove);
     win.removeEventListener("touchend", onEnd, true);
     win.removeEventListener("touchcancel", cancel, true);
@@ -71,6 +77,18 @@ export function watchSideMenuEdgeSwipe(open: () => void, win = window, doc = doc
 
   const stillOnPage = (active: Stroke) =>
     active.url === win.location.href && active.target.isConnected && !pageIsBlocked();
+
+  const viewportIsStable = ({ viewport, viewportLeft, viewportWidth }: Stroke) =>
+    !viewport ||
+    (Math.abs(viewport.scale - 1) <= 0.01 &&
+      viewport.offsetLeft === viewportLeft &&
+      viewport.width === viewportWidth);
+
+  function onVisualViewportChange() {
+    // The address bar only changes height. Zoom and horizontal viewport
+    // movement change which screen edge started the swipe.
+    if (stroke && !viewportIsStable(stroke)) cancel();
+  }
 
   function onScroll(event: Event) {
     // A native scroll has already taken this gesture. Ignore unrelated scrollers.
@@ -123,6 +141,7 @@ export function watchSideMenuEdgeSwipe(open: () => void, win = window, doc = doc
       event.defaultPrevented ||
       active.scrollX !== win.scrollX ||
       active.scrollY !== win.scrollY ||
+      !viewportIsStable(active) ||
       !stillOnPage(active)
     )
       return;
@@ -138,7 +157,9 @@ export function watchSideMenuEdgeSwipe(open: () => void, win = window, doc = doc
     const touch = event.touches[0];
     const viewport = win.visualViewport;
     if (Math.abs((viewport?.scale ?? 1) - 1) > 0.01) return;
-    const right = (viewport?.offsetLeft ?? 0) + (viewport?.width ?? win.innerWidth);
+    const viewportLeft = viewport?.offsetLeft ?? 0;
+    const viewportWidth = viewport?.width ?? win.innerWidth;
+    const right = viewportLeft + viewportWidth;
     if (!(touch.clientX >= right - EDGE_PX && touch.clientX <= right)) return;
     const target = event.target as Element | null;
     if (!target?.closest || pageIsBlocked() || hasTouchOwner(target, win, doc)) return;
@@ -152,7 +173,12 @@ export function watchSideMenuEdgeSwipe(open: () => void, win = window, doc = doc
       url: win.location.href,
       target,
       movingLeft: false,
+      viewport,
+      viewportLeft,
+      viewportWidth,
     };
+    viewport?.addEventListener("resize", onVisualViewportChange, { passive: true });
+    viewport?.addEventListener("scroll", onVisualViewportChange, { passive: true });
     // A permanent non-passive listener would put every page scroll on the
     // main thread. Only a candidate gets a cancellable move and release.
     win.addEventListener("touchmove", onMove, { passive: false });

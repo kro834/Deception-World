@@ -1012,15 +1012,14 @@ html[data-family="special"]
 }
 .rzn-movie[data-failed] .rzn-movie-clip { display: none; }
 
-/* A large touch display can report only its coarse pointer. Keep the movie
-   controls within the same sheet and let vertical drags start on the seek. */
-@media (any-pointer: fine) and (any-pointer: coarse), (min-width: 1367px) and (any-pointer: coarse) {
+/* Keep the 44px targets and native pan/zoom on phones, tablets and hybrid displays. */
+@media (any-pointer: coarse) {
   html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie {
     --mc-pill: 46px;
   }
 
   html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie[data-site]
-    :is(.rzn-movie-row > button, .rzn-movie-speeds > button, .rzn-movie-clip) {
+    :is(.rzn-movie-toggle, .rzn-movie-row > button, .rzn-movie-speeds > button, .rzn-movie-clip) {
     min-inline-size: 44px;
     min-block-size: 44px;
   }

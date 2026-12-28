@@ -90,8 +90,8 @@ html[data-dream-gui="on"] main.dream-page.dream-page .dream-programme-reel {
 html[data-dream-gui="on"] main.dream-page.dream-page .dream-programme-reel-window {
   position: relative;
   perspective: 1100px;
-  /* a horizontal drag flicks the reel; vertical swipes still scroll the page */
-  touch-action: pan-y;
+  /* Horizontal flicks turn the reel. The browser handles page scrolling and pinch zoom. */
+  touch-action: pan-y pinch-zoom;
 }
 
 html[data-dream-gui="on"] main.dream-page.dream-page .dream-programme-ticket,

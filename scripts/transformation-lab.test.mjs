@@ -216,3 +216,11 @@ test("the lab chooses by its own buttons, in the site's bar lane, and opens on t
   // The stage's light leaves as the armour arrives; the scene is not touched.
   assert.match(sheet, /\.lab-stage::before \{[^}]*opacity: clamp\(0, calc\(1 - var\(--lab-progress, 0\) \* 1\.5\), 1\);/);
 });
+
+test("coarse-only devices can pan or pinch from the lab slider and fit its small controls", () => {
+  const sheet = readFileSync(new URL("../src/styles-transformation-lab.css", import.meta.url), "utf8");
+  assert.match(sheet, /@media \(any-pointer: coarse\) \{\s*#lab-main \.lab-seek input \{[^}]*touch-action: pan-y pinch-zoom;/);
+  assert.match(sheet, /\.lab-seek input \{[^}]*min-height: 44px;/);
+  assert.match(sheet, /:is\(\.lab-transport:first-child, \.lab-zoom\) > button \{\s*min-inline-size: 44px;/);
+  assert.match(sheet, /@media \(any-pointer: coarse\) and \(min-width: 600px\) and \(max-width: 760px\) and \(max-height: 450px\) \{[^}]*grid-template-columns: repeat\(auto-fit, minmax\(44px, 1fr\)\);/);
+});

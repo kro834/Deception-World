@@ -1078,6 +1078,34 @@ test("the movie yields to a native vertical pan that starts on the scrubber", ()
   dispose();
 });
 
+test("a second finger ending first keeps the scrubber held until the native pinch cancels the primary pointer", () => {
+  const t = environment();
+  const getComputedStyle = t.env.getComputedStyle;
+  t.env.getComputedStyle = (node) => node === t.seek
+    ? { touchAction: "pan-y pinch-zoom" }
+    : getComputedStyle(node);
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  t.play.fire("click");
+  t.tick();
+  const primary = { pointerType: "touch", isPrimary: true };
+  const secondary = { pointerType: "touch", isPrimary: false };
+  t.seek.fire("pointerdown", primary);
+  t.seek.fire("pointerdown", secondary);
+  const held = t.scrollY();
+  for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    t.seek.fire(event, secondary);
+    t.tick();
+    t.tick();
+    assert.equal(t.scrollY(), held, `${event} from the second finger leaves the first in charge`);
+  }
+  t.seek.fire("pointercancel", primary);
+  assert.equal(t.control.dataset.state, "paused");
+  t.tick();
+  t.tick();
+  assert.equal(t.scrollY(), held, "the film cannot move the page during the pinch");
+  dispose();
+});
+
 test("the control shows while the frame is pinned, is live before the scene is ready (a 再生 waits for it), and the still tiers hide it", () => {
   const t = environment({ load: "waiting" });
   // (The markup's buttons are disabled until the controller is here.)
@@ -1479,6 +1507,18 @@ test("portrait phone playback panels keep both actions and four speed targets on
     assert.equal(ruleFor(rules, selector, phone)["min-height"], "44px");
   }
   assert.equal(ruleFor(rules, ".rzn-movie-seek > input", phone).height, "44px");
+});
+
+test("a coarse-only phone or tablet gets native slider gestures and 44px movie controls", () => {
+  const rules = rulesOf(read("src/styles-assembly-movie.css"));
+  const touch = "@media (any-pointer: coarse)";
+  assert.equal(ruleFor(rules, ".rzn-movie", touch)["--mc-pill"], "46px", "44px remains inside the pill border");
+  const seek = ruleFor(rules, ".rzn-movie-seek > input", touch);
+  assert.equal(seek["min-block-size"], "44px");
+  assert.equal(seek["touch-action"], "pan-y pinch-zoom");
+  const buttons = ruleFor(rules, ":is(.rzn-movie-toggle, .rzn-movie-row > button, .rzn-movie-speeds > button, .rzn-movie-clip)", touch);
+  assert.equal(buttons["min-inline-size"], "44px");
+  assert.equal(buttons["min-block-size"], "44px");
 });
 
 test("placement rules: a click-through fixed layer; the sheet docked beside the figure; the pill only where the sheet would stand over it", () => {
