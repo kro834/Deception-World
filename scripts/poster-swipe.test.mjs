@@ -424,3 +424,29 @@ test("a press begun during a draw cannot fire when the draw finishes under the f
     f.dispose();
   }
 });
+
+test("native edge and zoom gestures may still click in Safari, while a genuine tap must pass", () => {
+  for (const [x, scale, dx] of [
+    [24, 1, 41],
+    [296, 1, -41],
+    [158, 1.4, 41],
+  ]) {
+    const f = fixture(320);
+    f.viewport.scale = scale;
+    for (const withMove of [true, false]) {
+      f.pointer("down", x, 300, 0);
+      f.touch("start", x, 300, 1);
+      if (withMove) f.touch("move", x + dx / 2, 301, 20);
+      assert.equal(f.draggable(), false);
+      f.pointer("up", x + dx, 302, 49);
+      const release = f.touch("end", x + dx, 302, 50);
+      assert.equal(release.defaultPrevented, false, "leave the native gesture alone");
+      assert.equal(f.click(53, { pointerType: "mouse" }).defaultPrevented, true);
+      assert.deepEqual(f.steps, []);
+      f.touch("start", x, 300, 75);
+      f.touch("end", x + 1, 302, 117);
+      assert.equal(f.click(120, { pointerType: "mouse" }).defaultPrevented, false);
+    }
+    f.dispose();
+  }
+});

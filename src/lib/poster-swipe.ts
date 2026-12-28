@@ -42,8 +42,8 @@ export function watchPosterSwipe(
     stage.isConnected &&
     !doc.hidden &&
     !stage.closest("[inert]") &&
-    !doc.querySelector?.("dialog[open]") &&
-    Math.abs((view.visualViewport?.scale ?? 1) - 1) <= 0.01;
+    !doc.querySelector?.("dialog[open]");
+  const zoomed = () => Math.abs((view.visualViewport?.scale ?? 1) - 1) > 0.01;
 
   // iPad Safari can report a compatibility click as pointerType="mouse".
   // A new physical press, not the click's reported type, ends suppression.
@@ -66,7 +66,9 @@ export function watchPosterSwipe(
     const left = view.visualViewport?.offsetLeft ?? 0;
     const right = left + (view.visualViewport?.width ?? view.innerWidth);
     const { clientX: x, clientY: y } = point;
-    if (x < left + EDGE || x >= right - EDGE) return;
+    // Observe releases at the edges and while zoomed, but never claim
+    // their motion. A compatibility click can still follow a native pan.
+    const nativePan = x < left + EDGE || x >= right - EDGE || zoomed();
     const { scrollX, scrollY } = view;
     const started = event.timeStamp;
     const controller = new AbortController();
@@ -137,7 +139,7 @@ export function watchPosterSwipe(
       const dy = Math.abs(at.clientY - y);
       if (direction === null) {
         if (Math.max(distance, dy) < INTENT) return;
-        if (distance <= dy * AXIS_RATIO) return cancel();
+        if (nativePan || distance <= dy * AXIS_RATIO) return cancel();
         direction = dx < 0 ? 1 : -1;
         stage.setAttribute("data-poster-drag", "");
       } else if (dy > distance && dy >= INTENT) {
@@ -160,6 +162,8 @@ export function watchPosterSwipe(
         cancelled ||
         e.defaultPrevented ||
         !horizontal ||
+        nativePan ||
+        zoomed() ||
         !available() ||
         canSwipe?.() === false ||
         view.scrollX !== scrollX ||
