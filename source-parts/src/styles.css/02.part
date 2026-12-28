@@ -1,5 +1,3 @@
-  position: absolute;
-  z-index: 27;
   left: max(1.25rem, env(safe-area-inset-left));
   bottom: max(7.5vh, 54px);
   width: min(250px, 46vw);
@@ -2226,6 +2224,11 @@ html[data-rail-lock] body {
   .side-panel-zeus-toggle > i,
   .side-panel-zeus-toggle > i u {
     transition-duration: 0.001ms !important;
+  }
+
+  /* Even 0.001ms keeps the scroll size until another frame is drawn. */
+  .zeus-button {
+    transition-duration: 0s !important;
   }
 }
 

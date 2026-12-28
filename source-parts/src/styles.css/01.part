@@ -2244,3 +2244,5 @@ html[data-android-renderer] .form-archive-switcher.liquid-swipe-tabs > button {
 }
 
 .cine-cue {
+  position: absolute;
+  z-index: 27;

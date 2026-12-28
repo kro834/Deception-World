@@ -183,6 +183,9 @@ async function verifyFrameKeys(page, label, exerciseRetry) {
       await route.continue();
     };
     await page.route(pattern, intercept);
+    // Chrome reports the block as on before a busy page has taken it over. A key
+    // pressed in between loads the picture (run 52150230844): let the page answer once.
+    await page.evaluate(() => true);
     try {
       await press("ArrowLeft");
       await retry.waitFor();

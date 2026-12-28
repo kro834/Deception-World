@@ -4473,6 +4473,11 @@ html[data-rail-lock] body {
   .side-panel-zeus-toggle > i u {
     transition-duration: 0.001ms !important;
   }
+
+  /* Even 0.001ms keeps the scroll size until another frame is drawn. */
+  .zeus-button {
+    transition-duration: 0s !important;
+  }
 }
 
 /* Links usable while either home view is loading its script. */
