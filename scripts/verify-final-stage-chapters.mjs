@@ -4,9 +4,18 @@ import { chromium } from "playwright";
 import { checkedUrl } from "./browser-guard.mjs";
 
 const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8082");
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.PW_BROWSER_CHANNEL
+  ? { channel: process.env.PW_BROWSER_CHANNEL } : {});
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await page.addInitScript(() => {
+    window.introFrames = [];
+    new MutationObserver(() => {
+      const stage = document.querySelector(".sw-stage");
+      if (!stage || window.introFrames.at(-1) === stage.dataset.swIntro) return;
+      window.introFrames.push(stage.dataset.swIntro);
+    }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-sw-intro"] });
+  });
   await page.goto(new URL("/final-stage", base).href, { waitUntil: "networkidle" });
   const title = page.getByRole("heading", { level: 1, name: "10th 仮面ライダーサーガ スイートウォー", exact: true });
   await title.waitFor();
@@ -14,6 +23,22 @@ try {
   await title.locator("img").evaluate((img) => img.decode());
   assert.equal(await page.locator(".sw-status").innerText(), "公開準備中");
   assert.equal(await page.locator(".fst-page").count(), 0);
+  const settled = async () => {
+    await page.locator('.sw-stage[data-sw-intro="done"]').waitFor({ timeout: 9000 });
+    assert.equal(await title.locator("img").evaluate((img) => getComputedStyle(img).opacity), "1");
+    const sizes = await page.locator(".sw-stage canvas").evaluateAll((nodes) =>
+      nodes.map((node) => [node.width, node.height]));
+    assert.deepEqual(sizes, [[0, 0], [0, 0]], "release the temporary surfaces");
+    return page.evaluate(() => window.introFrames);
+  };
+  const sequence = await settled();
+  assert.deepEqual(sequence.slice(-3), ["strike", "afterglow", "done"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const reduced = await settled();
+  assert.ok(!reduced.includes("strike") && !reduced.includes("afterglow"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  console.log("Sweet War: the entrance finishes on the original image; reduced motion stays still");
   await page.goto(new URL("/final-stage#archive", base).href, { waitUntil: "networkidle" });
   const toggle = page.getByRole("button", { name: "章を選ぶ" });
   const nav = page.locator("#fst-chapters");

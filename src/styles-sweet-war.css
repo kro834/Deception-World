@@ -98,6 +98,7 @@ html[data-family="special"] body #top.sw-page {
     text-wrap: balance;
   }
   & .sw-status {
+    position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -150,20 +151,48 @@ html[data-family="special"] body #top.sw-page {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+/* Never put a hit target, a second title or a layout box over the work. */
+.sw-stage :is(.sw-light, .sw-ink) {
+  position: absolute;
+  pointer-events: none;
+  visibility: hidden;
+  max-width: none;
+}
+.sw-stage .sw-light {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+}
+.sw-stage .sw-ink {
+  inset: -25%;
+  width: 150%;
+  height: 150%;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   html[data-family="special"]:not([data-world-effects="economy"]) body #top.sw-page {
-    & .sw-print { animation: sw-open .85s cubic-bezier(.18,.72,.16,1) backwards; }
-    & .sw-status { animation: sw-rise .72s .35s ease-out backwards; }
+    /* A static print also works before JS and if startup is interrupted. */
+    & [data-sw-intro="waiting"] :is(#fst-title img, .sw-status) {
+      animation: sw-standby 1.5s ease-out backwards;
+    }
+    & [data-sw-intro="strike"] #fst-title img { opacity: 0; }
+    & [data-sw-intro="strike"] .sw-ink,
+    & [data-sw-intro="strike"] .sw-light,
+    & [data-sw-intro="afterglow"] .sw-light { visibility: visible; }
+    & :is([data-sw-intro="strike"], [data-sw-intro="afterglow"]) .sw-status {
+      animation: sw-rise .74s 1.56s cubic-bezier(.16,.84,.32,1) backwards;
+    }
     & .sw-tracer { animation: sw-pass 6.8s ease-in-out infinite; }
     & .sw-sapphire { animation: sw-light 5s ease-in-out infinite alternate; }
   }
 }
-@keyframes sw-open {
-  from { opacity: .25; transform: translateY(12px) scale(.965); }
-  to { opacity: 1; transform: none; }
+@keyframes sw-standby {
+  0%, 55% { opacity: 0; }
+  100% { opacity: 1; }
 }
 @keyframes sw-rise {
-  from { opacity: 0; transform: translateY(9px); }
+  from { opacity: 0; transform: translateY(16px) scale(.85); }
   to { opacity: 1; transform: none; }
 }
 @keyframes sw-pass {

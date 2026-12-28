@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { playSweetWarEntrance } from "./sweet-war-entrance";
 import { GuardedLink } from "@/components/load-gate";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
@@ -64,6 +65,10 @@ export function SweetWar() {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const stage = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (stage.current) return playSweetWarEntrance(stage.current);
+  }, []);
 
   return (
     <main id="top" className="sw-page dg-focus-scope">
@@ -87,7 +92,7 @@ export function SweetWar() {
         />
       </header>
       <SideMenuLayer context="final-stage" sweetWar open={menuOpen} onOpenChange={setMenuOpen} />
-      <section className="sw-stage" aria-labelledby="fst-title">
+      <section ref={stage} className="sw-stage" data-sw-intro="waiting" aria-labelledby="fst-title">
         <LightTrails />
         <div className="sw-print">
           <h1 id="fst-title" tabIndex={-1} data-skip-native-target="" data-discussion-ignore="">
@@ -105,9 +110,11 @@ export function SweetWar() {
                 onError={() => setUnavailable(true)}
               />
             )}
+            <canvas className="sw-ink" aria-hidden="true" />
           </h1>
           <p className="sw-status">{SWEET_WAR_STATUS}</p>
         </div>
+        <canvas className="sw-light" aria-hidden="true" />
       </section>
     </main>
   );
