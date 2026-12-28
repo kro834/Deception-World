@@ -17,6 +17,7 @@ import { resetPickupScroll, settlePickupScroll } from "./pickup-scroll-reset";
 import { scrollDossierPickup } from "./dossier-pickup-keyboard";
 import { captureRiderReturn, readRiderReturn, restoreRiderControl } from "./rider-return-state";
 import { mountFilmMotion } from "@/lib/film-motion";
+import { keepLineAfterTurn } from "@/lib/keep-line-after-turn";
 import { FilmTextScan } from "@/components/cinematic/film-text-scan";
 import { ThemeVideo } from "@/components/cinematic/theme-video";
 import { RevealText } from "./reveal-text";
@@ -1197,6 +1198,7 @@ export function WorldHome() {
   }, [cancelPosterFrame]);
 
   useEffect(() => mountFilmMotion(shellRef.current), []);
+  useEffect(() => keepLineAfterTurn(shellRef.current), []);
   useMirageBoot(shellRef);
   const building = useWorldAssembly(shellRef, motionReduced);
   useEffect(() => {

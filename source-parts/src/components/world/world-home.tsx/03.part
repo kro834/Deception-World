@@ -28,6 +28,7 @@
   }, [cancelPosterFrame]);
 
   useEffect(() => mountFilmMotion(shellRef.current), []);
+  useEffect(() => keepLineAfterTurn(shellRef.current), []);
   useMirageBoot(shellRef);
   const building = useWorldAssembly(shellRef, motionReduced);
   useEffect(() => {

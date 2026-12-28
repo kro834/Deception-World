@@ -596,9 +596,13 @@ img[data-build][data-building] {
     transition-duration: 0s !important;
   }
 
-  /* The hero's titles have no transition, but each box around them did. */
-  :where(html, body):where(:has(.mirage-edition > #top)),
-  :where(.mirage-edition:has(> #top), .mirage-edition > #top, .mirage-edition > #top > .artwork-stage--world) {
+  /* The same duration holds every other box at its old size for a frame, so
+     WebKit laid a turned phone out in steps and lost the line being read by
+     thousands of px. The page takes its size at once, as /search does. The
+     selectors weigh nothing: what has a transition of its own keeps it. */
+  :where(html:has(.mirage-edition > #top), html:has(.mirage-edition > #top) *),
+  :where(html:has(.mirage-edition > #top), html:has(.mirage-edition > #top) *)::before,
+  :where(html:has(.mirage-edition > #top), html:has(.mirage-edition > #top) *)::after {
     transition-property: none;
   }
 }
