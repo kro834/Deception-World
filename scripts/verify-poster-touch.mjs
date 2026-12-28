@@ -24,7 +24,7 @@ const routes = [
   },
 ];
 
-async function centre(page, locator) {
+async function centre(locator) {
   const point = await locator.evaluate(async (el) => {
     await document.fonts.ready;
     el.scrollIntoView({ block: "center", behavior: "instant" });
@@ -39,7 +39,7 @@ async function centre(page, locator) {
 }
 
 async function drag(page, locator, dx, session) {
-  const { x, y } = await centre(page, locator);
+  const { x, y } = await centre(locator);
   if (session) {
     const touch = (type, offset) =>
       session.send("Input.dispatchTouchEvent", {
@@ -47,7 +47,7 @@ async function drag(page, locator, dx, session) {
         touchPoints: offset == null ? [] : [{ x: x + offset, y, id: 1 }],
       });
     await touch("touchStart", 0);
-    for (let i = 1; i <= 5; i++) await touch("touchMove", (dx * i) / 5);
+    if (dx) for (let i = 1; i <= 5; i++) await touch("touchMove", (dx * i) / 5);
     await touch("touchEnd");
   } else {
     await page.mouse.move(x, y);
@@ -61,7 +61,9 @@ async function check(browser, engine, route) {
   const page = await browser.newPage({
     viewport: { width: 1512, height: 830 },
     deviceScaleFactor: 2,
-    hasTouch: true,
+    // On Chromium hasTouch would replace the primary trackpad. Send
+    // touches separately while retaining a real fine pointer and hover.
+    hasTouch: engine === webkit,
     isMobile: false,
     reducedMotion: "reduce",
     serviceWorkers: "block",
@@ -81,6 +83,14 @@ async function check(browser, engine, route) {
           : document.documentElement.dataset.dreamChapter === "true"),
       route.path === "/world",
     );
+    if (session) {
+      assert.ok(
+        await page.evaluate(
+          () => matchMedia("(pointer: fine) and (hover: hover) and (any-pointer: coarse)").matches,
+        ),
+        "both pointer types must be available at once",
+      );
+    }
     const stage = page.locator(route.stage);
     const button = page.locator(route.key);
     const settled = async (expected, previous) => {
@@ -110,7 +120,7 @@ async function check(browser, engine, route) {
       return result.jsonValue();
     };
 
-    await centre(page, stage);
+    await centre(stage);
     await settled(1);
     // Focus transfer blurs the lock between pointerdown and the first move.
     // The very first drag must still work, without a second attempt.
@@ -129,9 +139,15 @@ async function check(browser, engine, route) {
 
     const seen = new Set([1]);
     let last = 1;
-    for (const input of ["drag", "tap", "keyboard"]) {
+    for (const input of session
+      ? ["flick", "drag", "tap", "keyboard"]
+      : ["drag", "tap", "keyboard"]) {
+      if (input === "flick") await drag(page, button, -64, session);
       if (input === "drag") await drag(page, button, 64);
-      if (input === "tap") await button.tap();
+      if (input === "tap") {
+        if (session) await drag(page, button, 0, session);
+        else await button.tap();
+      }
       if (input === "keyboard") await button.press("Enter");
       last = await settled(null, last);
       assert.ok(!seen.has(last), input + " repeated a result before completing the round");
@@ -146,7 +162,14 @@ async function check(browser, engine, route) {
 
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch(
-    engine === chromium ? { channel: process.env.PW_BROWSER_CHANNEL || "chrome" } : {},
+    engine === chromium
+      ? {
+          channel: process.env.PW_BROWSER_CHANNEL || "chrome",
+          args: [
+            "--blink-settings=availablePointerTypes=6,primaryPointerType=4,availableHoverTypes=3,primaryHoverType=2",
+          ],
+        }
+      : {},
   );
   try {
     for (const route of routes) await check(browser, engine, route);

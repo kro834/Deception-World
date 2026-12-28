@@ -578,3 +578,7 @@ const EPISODES: EpisodeRecord[] = [
         assets: [...MANAGER_ASSETS.lejas, "/manager-lejas-rider.jpeg"],
       },
       {
+        label: "仮面ライダールーラー・エニグマモード",
+        displayLines: ["仮面ライダールーラー", "エニグマモード"],
+        src: "/rider-ruler-enigma.webp",
+        pos: "50% 0%",

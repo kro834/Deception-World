@@ -1,3 +1,9 @@
+      window.clearTimeout(settleTimer);
+      grid.removeEventListener("touchstart", startTouch);
+      grid.removeEventListener("touchend", endTouch);
+      grid.removeEventListener("touchcancel", endTouch);
+      grid.removeEventListener("pointerdown", releaseProgrammaticScroll);
+      grid.removeEventListener("wheel", releaseProgrammaticScroll);
       grid.removeEventListener("scroll", onScroll);
       grid.removeEventListener("scrollend", settleScroll);
     };
@@ -130,8 +136,8 @@
           transition: animate ? "shuffle-final" : "instant",
         }));
       if (stopIfUnavailable()) return;
-      if (shown) draw.accept();
-      else setPosterFailure(finalPoster);
+      if (!shown) setPosterFailure(finalPoster);
+      else draw.accept();
       if (shown && animate) schedule(completeShuffle, POSTER_SHUFFLE_SETTLE_MS);
       else completeShuffle();
     };
@@ -194,6 +200,11 @@
     }, 520);
   };
 
+  // Keep the touched print in place until release, including a decode
+  // which began before the finger or trackpad press landed.
+  const holdPoster = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.button === 0) posterControlContacts.current.add(event.pointerId);
+  };
   const flickShuffle = usePosterAction(() => shufflePoster("flick"));
   useEffect(
     () =>
@@ -391,6 +402,7 @@
             <div
               className="world-poster-media"
               id="poster-stage"
+              onPointerDownCapture={holdPoster}
               tabIndex={-1}
               aria-busy={shuffling || posterResetting}
             >
@@ -449,13 +461,7 @@
           controls={
             <div
               className="world-stage-controls"
-              onPointerDownCapture={(event) => {
-                // Touch can land without focusing the button. Hold its print
-                // still until release, even during an in-flight auto decode.
-                if (event.pointerType === "touch" || event.pointerType === "pen") {
-                  posterControlContacts.current.add(event.pointerId);
-                }
-              }}
+              onPointerDownCapture={holdPoster}
               onFocusCapture={() => {
                 posterControlsFocusedRef.current = true;
                 setPosterControlsFocused(true);
@@ -576,12 +582,3 @@
                     <span data-inactive={!locked || undefined}>固定中</span>
                   </b>
                 </button>
-              </div>
-              <div className="world-stage-readout">
-                <output
-                  aria-label="表示中のポスター"
-                  aria-live={locked || posterControlsFocused ? "polite" : "off"}
-                  aria-atomic="true"
-                  aria-busy={shuffling || posterResetting}
-                >
-                  {String(poster + 1).padStart(2, "0")} / {String(POSTERS.length).padStart(2, "0")}

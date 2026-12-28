@@ -1,3 +1,12 @@
+              </div>
+              <div className="world-stage-readout">
+                <output
+                  aria-label="表示中のポスター"
+                  aria-live={locked || posterControlsFocused ? "polite" : "off"}
+                  aria-atomic="true"
+                  aria-busy={shuffling || posterResetting}
+                >
+                  {String(poster + 1).padStart(2, "0")} / {String(POSTERS.length).padStart(2, "0")}
                 </output>
                 <PosterDiscussionSlot />
               </div>
@@ -574,7 +583,3 @@
                 ))}
               </div>
               <div className="world-column-heading-stack">
-                {COLUMNS.map((item, index) => (
-                  <h3
-                    key={item.no}
-                    id={`world-column-${item.no}`}

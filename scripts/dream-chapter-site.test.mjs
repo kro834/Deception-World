@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { drawPoster } from "../src/lib/poster-shuffle.ts";
 import { DREAM_POSTERS, DREAM_CASES } from "../src/components/dream-chapter/dream-chapter-data.ts";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -412,16 +413,22 @@ test("Dream Chapter collaboration hero uses approved art without intercepting to
 });
 
 test("poster archive implements unbiased shuffle, lock, and accessible controls", () => {
-  assert.match(
-    pageSource,
-    /(?:window\.)?crypto\?*\.getRandomValues|(?:window\.)?crypto\.getRandomValues/,
-    "poster shuffle must use real randomized selection when Web Crypto is available",
-  );
-  assert.match(
-    pageSource,
-    /for\s*\([^;]+;[^;]+>\s*0;[^)]+\)[\s\S]{0,500}\[[^\]]+\]\s*=\s*\[[^\]]+\]/,
-    "poster order must be shuffled instead of advancing through a fixed sequence",
-  );
+  assert.match(pageSource, /drawPoster\(DREAM_POSTERS.length, posterIndex, shuffleSeen.current, window.crypto\)/);
+  // Exercise every slot of the actual selector. The high tail would bias
+  // early slots with a plain modulo, so it must be rejected before drawing.
+  const eligible = DREAM_POSTERS.map((_, i) => i).filter((i) => i !== 3);
+  const results = eligible.map((_, slot) => {
+    const samples = [0xffff_ffff, slot];
+    const drawn = drawPoster(DREAM_POSTERS.length, 3, new Set(), {
+      getRandomValues(values) {
+        assert.ok(samples.length);
+        return values.fill(samples.shift());
+      },
+    });
+    assert.equal(samples.length, 0, "the biased tail was rejected and Web Crypto was used again");
+    return drawn.index;
+  });
+  assert.deepEqual(results.sort((a, b) => a - b), eligible);
   assert.match(pageSource, /prefers-reduced-motion:\s*reduce/);
   assert.match(pageSource, /aria-label=["']ポスターをシャッフル["']/);
   assert.match(pageSource, /ポスターを固定して自動切替を停止/);

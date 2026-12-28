@@ -1115,6 +1115,7 @@ export function DreamChapter() {
   const pageRef = useRef<HTMLElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
   const posterStageRef = useRef<HTMLDivElement | null>(null);
+  const posterHeld = useRef(false);
   const currentPosterRef = useRef<HTMLImageElement | null>(null);
   const shuffleTimers = useRef<number[]>([]);
   const shuffleSeen = useRef(new Set<number>());
@@ -1517,10 +1518,15 @@ export function DreamChapter() {
     let retryDelay = 5200;
     let timer: number;
     const advance = () => {
+      if (posterHeld.current) {
+        timer = window.setTimeout(advance, 5200);
+        return;
+      }
       const next = (posterIndex + 1) % DREAM_POSTERS.length;
       void loadPoster(next, "low").then((ready) => {
         if (cancelled || selection !== posterSelectionId.current) return;
-        if (ready) commitPoster(next);
+        if (posterHeld.current) timer = window.setTimeout(advance, 5200);
+        else if (ready) commitPoster(next);
         else {
           // A temporary network failure must not silently stop unlocked autoplay.
           timer = window.setTimeout(advance, retryDelay);
@@ -1677,11 +1683,14 @@ export function DreamChapter() {
   useEffect(() => {
     const stage = posterStageRef.current;
     if (!stage) return;
+    const onHold = (held: boolean) => { posterHeld.current = held; };
     const stopPrint = watchPosterSwipe(stage.querySelector(".dream-poster-current"), {
+      onHold,
       exclude: "figcaption, button, a, .dream-poster-hud, .dream-poster-load-status",
       onSwipe: swipePrint,
     });
     const stopShuffle = watchPosterSwipe(stage.querySelector(".dream-poster-shuffle"), {
+      onHold,
       canSwipe: () => !shuffleActive.current,
       onSwipe: flickShuffle,
     });

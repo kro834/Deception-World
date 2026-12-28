@@ -390,3 +390,14 @@ test("a separate input, native scroll, zoom or interrupted direct touch never co
     f.dispose();
   }
 });
+
+test("macOS WebKit can omit the pressed bit; a reported loss of that bit still cancels", () => {
+  const f = fixture();
+  for (const buttons of [0, 1]) {
+    f.pointer("down", 220, 248, 100, { pointerType: "mouse", buttons });
+    f.pointer("move", 170, 248, 145, { pointerType: "mouse", buttons: 0 });
+    f.pointer("up", 120, 248, 200, { pointerType: "mouse" });
+    assert.deepEqual(f.steps, [1]);
+  }
+  f.dispose();
+});

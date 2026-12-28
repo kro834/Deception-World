@@ -12,6 +12,7 @@ type Options = {
   onSwipe: (step: Step) => void;
   canSwipe?: () => boolean;
   exclude?: string;
+  onHold?: (held: boolean) => void;
 };
 
 // A decode can re-render the poster mid-stroke. Keep the same listener
@@ -28,7 +29,7 @@ export function usePosterAction(action: Options["onSwipe"]) {
  * Pointer and Touch Events. Never intercept wheel, scroll or pinch. */
 export function watchPosterSwipe(
   stage: HTMLElement | null,
-  { onSwipe, canSwipe, exclude }: Options,
+  { onSwipe, canSwipe, exclude, onHold }: Options,
 ) {
   const doc = stage?.ownerDocument;
   const view = doc?.defaultView;
@@ -79,15 +80,18 @@ export function watchPosterSwipe(
       stage.style.removeProperty("--poster-drag-x");
     };
     const cancel = () => {
+      if (!cancelled) onHold?.(false);
       cancelled = true;
       clear();
     };
     const stop = () => {
       controller.abort();
       active = undefined;
+      if (!cancelled) onHold?.(false);
       clear();
     };
     active = { type, cancel, stop };
+    onHold?.(true);
     // Observe other contacts and changes to the viewport only during a stroke.
     view.addEventListener(
       "touchstart",
@@ -99,7 +103,7 @@ export function watchPosterSwipe(
     view.addEventListener(
       "pointerdown",
       (e) => {
-        if (!e.isPrimary || e.pointerType !== type) cancel();
+        if (!e.isPrimary || e.pointerType !== type || type === "mouse") cancel();
       },
       opts,
     );
@@ -210,7 +214,9 @@ export function watchPosterSwipe(
       "pointermove",
       (e) => {
         if (e.pointerId !== id) return;
-        if (type === "mouse" && !(e.buttons & 1)) return abort(e);
+        // Some macOS WebKit event sources report buttons=0 even on a
+        // primary down. Only infer a lost mouse-up from a real 1 → 0 edge.
+        if (type === "mouse" && event.buttons & 1 && !(e.buttons & 1)) return abort(e);
         move(e, e);
       },
       opts,

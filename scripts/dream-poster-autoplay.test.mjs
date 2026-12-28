@@ -109,6 +109,7 @@ function harness(overrides = {}) {
     posterShuffling: false,
     posterLoading: false,
     posterControlsFocused: false,
+    posterHeld: { current: false },
     screeningActive: false,
     posterVisible: true,
     posterMotionEnabled: true,
@@ -367,4 +368,27 @@ test("all autoplay pause guards leave requests and timers untouched", () => {
     assert.equal(h.loads.length, 0);
     h.loader.dispose();
   }
+});
+
+test("a finger holds the visible print across an autoplay deadline or a late decode", async () => {
+  const held = { current: true };
+  const h = harness({ posterHeld: held });
+  h.fire(5200);
+  assert.equal(h.loads.length, 0);
+  held.current = false;
+  h.fire(5200);
+  h.images[0].load();
+  held.current = true;
+  h.images[0].resolve();
+  await settle();
+  assert.deepEqual(h.commits, []);
+  held.current = false;
+  h.fire(5200);
+  assert.deepEqual(h.loads.map(({ index }) => index), [1, 1]);
+  h.images[1].load();
+  h.images[1].resolve();
+  await settle();
+  assert.deepEqual(h.commits, [1]);
+  h.cleanup();
+  h.loader.dispose();
 });

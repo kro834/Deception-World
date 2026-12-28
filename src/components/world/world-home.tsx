@@ -1890,8 +1890,8 @@ export function WorldHome() {
           transition: animate ? "shuffle-final" : "instant",
         }));
       if (stopIfUnavailable()) return;
-      if (shown) draw.accept();
-      else setPosterFailure(finalPoster);
+      if (!shown) setPosterFailure(finalPoster);
+      else draw.accept();
       if (shown && animate) schedule(completeShuffle, POSTER_SHUFFLE_SETTLE_MS);
       else completeShuffle();
     };
@@ -1954,6 +1954,11 @@ export function WorldHome() {
     }, 520);
   };
 
+  // Keep the touched print in place until release, including a decode
+  // which began before the finger or trackpad press landed.
+  const holdPoster = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.button === 0) posterControlContacts.current.add(event.pointerId);
+  };
   const flickShuffle = usePosterAction(() => shufflePoster("flick"));
   useEffect(
     () =>
@@ -2151,6 +2156,7 @@ export function WorldHome() {
             <div
               className="world-poster-media"
               id="poster-stage"
+              onPointerDownCapture={holdPoster}
               tabIndex={-1}
               aria-busy={shuffling || posterResetting}
             >
@@ -2209,13 +2215,7 @@ export function WorldHome() {
           controls={
             <div
               className="world-stage-controls"
-              onPointerDownCapture={(event) => {
-                // Touch can land without focusing the button. Hold its print
-                // still until release, even during an in-flight auto decode.
-                if (event.pointerType === "touch" || event.pointerType === "pen") {
-                  posterControlContacts.current.add(event.pointerId);
-                }
-              }}
+              onPointerDownCapture={holdPoster}
               onFocusCapture={() => {
                 posterControlsFocusedRef.current = true;
                 setPosterControlsFocused(true);
