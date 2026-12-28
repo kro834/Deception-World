@@ -2252,11 +2252,16 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
 
 @media (forced-colors: none) and (min-width: 761px) {
   html[data-family="world"] body main.site-shell.film-edition > header.topbar > nav {
+    border-inline-color: rgb(122 232 255 / 44%);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.34),
       inset 0 -1px 0 rgb(0 0 0 / 0.44),
       inset 0 0 0 1px rgb(var(--ring-key-rgb) / 0.36),
       0 8px 20px -14px rgb(0 0 0 / 0.8);
+  }
+
+  html[data-family="world"] body main.site-shell.film-edition > header.topbar > nav > a + a {
+    border-inline-start-color: rgb(122 232 255 / 44%);
   }
 }
 
@@ -6495,7 +6500,7 @@ html[data-press-ready]
       justify-content: flex-start;
       border-radius: 0 !important;
       border: 0;
-      border-bottom: 1px solid rgb(var(--astrolabe-ivory) / .16);
+      border-bottom: 1px solid rgb(var(--astrolabe-ivory) / .38);
       padding-inline: var(--atlas-chapter-inset, 16px);
       gap: var(--atlas-chapter-gap, 14px);
       background: transparent;
@@ -6536,7 +6541,7 @@ html[data-press-ready]
       gap: var(--atlas-gap, clamp(6px, 1.15dvh, 14px));
     }
     & :is(#command-atlas-system, #command-atlas-information) .side-panel-links > :is(a,button,fieldset) {
-      border: 1px solid rgb(var(--astrolabe-ivory) / .2);
+      border: 1px solid rgb(var(--astrolabe-gold) / .46);
       border-radius: 10px !important;
       padding-inline: clamp(12px, 1.4vw, 20px);
       box-shadow: none;
@@ -6550,7 +6555,7 @@ html[data-press-ready]
       position: relative;
       justify-content: flex-end;
       min-height: var(--atlas-control-height, 68px);
-      border: 1px solid rgb(var(--astrolabe-ivory) / .2) !important;
+      border: 1px solid rgb(var(--astrolabe-gold) / .46) !important;
       background: linear-gradient(104deg, var(--astrolabe-plate-a), var(--astrolabe-plate-b)) !important;
       padding: 6px clamp(12px, 1.4vw, 20px) !important;
       box-shadow: none;
@@ -6687,6 +6692,20 @@ html[data-press-ready]
       top: var(--orbit-cy);
       translate: -50% -50%;
       width: var(--orbit-search-width, min(182px, max(90px, calc(2 * var(--orbit-r) - var(--orbit-disc) * var(--orbit-selection-scale) - 16px))));
+    }
+  }
+}
+@media (max-width: 1019px) and (min-height: 561px) and (min-width: 300px),
+  (max-width: 479px) and (min-width: 300px) and (min-height: 430px),
+  (max-width: 639px) and (orientation: portrait) and (min-width: 300px) and (min-height: 430px),
+  (max-width: 639px) and (pointer: none) and (min-width: 300px) and (min-height: 430px),
+  (max-width: 639px) and (pointer: fine) and (min-width: 300px) and (min-height: 430px) {
+  html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas] {
+    --orbit-scroll-clear: calc(var(--orbit-zone) + 28px);
+    padding-bottom: var(--orbit-scroll-clear);
+    scroll-padding-block-end: var(--orbit-scroll-clear);
+    &::after {
+      height: var(--orbit-scroll-clear);
     }
   }
 }

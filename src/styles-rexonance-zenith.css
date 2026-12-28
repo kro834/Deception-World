@@ -4018,3 +4018,16 @@ html[data-family="special"]
     box-shadow: none;
   }
 }
+
+/* The suit-up movie's controls (2026-12-28): their edges read as controls on
+   the sheet's dark glass (3:1 and over). The speed notches' dividers rise from
+   22% (1.67:1), the speed group's and the clip menu's edges from 36%. Colour
+   only, so the narrow layouts that drop a divider keep dropping it. */
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rzn-movie .rzn-movie-speeds > button {
+  border-inline-start-color: rgb(121 232 255 / 48%);
+}
+
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rzn-movie .rzn-movie-speeds,
+html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page .rzn-movie select.rzn-movie-clip {
+  border-color: rgb(121 232 255 / 50%);
+}

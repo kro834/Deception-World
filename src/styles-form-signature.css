@@ -828,19 +828,20 @@ html[data-family="dossier"]
   }
 
   [data-form-theme="explom"] .form-pickup-copy > .form-signature .form-signature-trace {
-    top: 22%;
+    top: 19%;
   }
 
   [data-form-theme="explom"] .form-pickup-copy > .form-signature .form-signature-trace.is-second {
-    top: 30%;
+    --rest: 0.3;
+    top: 13%;
   }
 
   [data-form-theme="explom"] .form-pickup-copy > .form-signature .form-signature-trace.is-third {
-    top: 15%;
+    top: 11%;
   }
 
   [data-form-theme="explom"] .form-pickup-copy > .form-signature .form-signature-flare {
-    top: calc(22% - 70px);
+    top: calc(19% - 70px);
   }
 
   [data-form-theme="kemonohen"] .form-pickup-copy > .form-signature .form-signature-trace {
@@ -2946,7 +2947,7 @@ html[data-family="dossier"]
   main.manager-page.manager-page.manager-page.manager-page[data-rider="over-zeztz"]
   .dossier-form-pills
   > a {
-  border: 1px solid rgb(50 225 208 / 40%);
+  border: 1px solid rgb(50 225 208 / 56%);
   background:
     linear-gradient(90deg, #e4fffe 0%, #5ff5e6 34%, rgb(255 74 96 / 70%) 72%, transparent 100%)
       0 0 / 100% 1px no-repeat,
@@ -2981,7 +2982,7 @@ html[data-family="dossier"]
   main.manager-page.manager-page.manager-page.manager-page[data-rider="leddic"]
   .dossier-form-pills
   > a {
-  border: 1px solid rgb(105 223 116 / 40%);
+  border: 1px solid rgb(105 223 116 / 56%);
   background:
     linear-gradient(90deg, #eefff0 0%, #8df096 36%, rgb(240 207 134 / 70%) 72%, transparent 100%)
       0 0 / 100% 1px no-repeat,
@@ -3616,6 +3617,28 @@ html[data-family="dossier"]
     border-color: CanvasText;
     box-shadow: none;
     text-shadow: none;
+  }
+
+  /* The form pills stay links: LinkText, as the dossier sheet gives every pill. */
+  html[data-family="dossier"]
+    body
+    main.manager-page.manager-page.manager-page.manager-page:is(
+      [data-rider="over-zeztz"],
+      [data-rider="leddic"]
+    )
+    .dossier-form-pills
+    > a[href],
+  html[data-family="dossier"]
+    body
+    main.manager-page.manager-page.manager-page.manager-page:is(
+      [data-rider="over-zeztz"],
+      [data-rider="leddic"]
+    )
+    .dossier-form-pills
+    > a[href]
+    > i {
+    color: LinkText;
+    border-color: LinkText;
   }
 
   html[data-family="dossier"]

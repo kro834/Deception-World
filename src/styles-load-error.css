@@ -11,7 +11,7 @@
   --le-gutter: 16px;
   /* The title stands on two lines: ページを読み込め / ませんでした。 */
   --le-title: min(52px, (100vw - 2 * var(--le-gutter)) / 8.3);
-  --le-hair: rgb(243 248 255 / 34%);
+  --le-hair: rgb(243 248 255 / 38%);
 
   box-sizing: border-box;
   height: 100svh;
@@ -288,6 +288,10 @@
   .app-load-error-actions a:not(#a):not(#a) {
     color: LinkText;
     text-decoration-color: currentColor;
+  }
+
+  .app-load-error:focus-visible {
+    outline-color: Highlight;
   }
 
   .app-load-error-actions :focus-visible {

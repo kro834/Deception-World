@@ -735,7 +735,7 @@ html[data-family="gallery"]
   min-height: 48px;
   gap: 0;
   padding: 4px 16px;
-  border: 1px solid rgb(243 248 255 / 30%);
+  border: 1px solid rgb(243 248 255 / 38%);
   border-radius: 24px !important;
   background: none;
   box-shadow: none;
@@ -886,6 +886,10 @@ html[data-family="gallery"]
      stand beside. */
   .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-view { grid-row: auto; }
   .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-adjacent { grid-area: auto; grid-column: 1 / -1; padding: 8px var(--xr-gutter); }
+}
+@media (prefers-contrast: more) {
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) { --xr-line: rgb(243 248 255 / 45%); }
+  .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .exhibition-room-adjacent > button { border-color: #f3f8ff; }
 }
 @media (forced-colors: active) {
   .exhibition-page:not(#x5#x5#x5#x5#x5#x5) .pk-primary { border: 1px solid ButtonBorder; background: ButtonFace; color: ButtonText; }

@@ -5938,7 +5938,7 @@ html[data-family="special"]
   --xc-ivory: #fdf9f1;
   --xc-body: #ebe5d9;
   --xc-soft: #bdb29c;
-  --xc-line: rgb(244 204 123 / 28%);
+  --xc-line: rgb(244 204 123 / 44%);
   --xc-ink: #150f05;
   --xc-gutter: 16px;
   --xc-wide: min(1324px, 100% - 2 * var(--xc-gutter));
@@ -7429,7 +7429,7 @@ html[data-family="special"]
   > div {
   flex: 1;
   padding: 10px 0 0;
-  border-top: 1px solid rgb(21 15 5 / 50%);
+  border-top: 1px solid rgb(21 15 5 / 72%);
 }
 html[data-family="special"]
   body
@@ -8852,5 +8852,25 @@ html[data-family="special"]
     > span {
     color: HighlightText;
     -webkit-text-fill-color: HighlightText;
+  }
+}
+
+/* THE BOUT, UNBOXED - more contrast: the row rules and the gold band's facts
+   stand as solid lines; the soft copy lifts to body ivory. */
+@media (prefers-contrast: more) {
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3) {
+    --xc-line: rgb(244 204 123 / 72%);
+    --xc-soft: #ebe5d9;
+  }
+  html[data-family="special"]
+    body
+    .rxs-page.rxs-page.exs-page#top[data-command-special]:not(#p4a):not(#p4b):not(#p4c):not(#exv3)
+    > #stages
+    #exs-stage-panel
+    .exs-form-facts
+    > div {
+    border-top: 1px solid var(--xc-ink);
   }
 }

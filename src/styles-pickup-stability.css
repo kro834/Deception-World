@@ -192,6 +192,11 @@ html[data-mode="world"] .form-pickup-dialog > .form-pickup-close {
 .form-pickup-dialog.is-rexonance-dialog .form-pickup-end-close {
   border-color: rgba(159, 232, 255, 0.36);
 }
+@media (forced-colors: none) {
+  .form-pickup-dialog.is-rexonance-dialog .form-pickup-end-close {
+    border-color: rgba(159, 232, 255, 0.50);
+  }
+}
 .form-pickup-dialog .form-pickup-end-close:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--manager-accent, var(--cyan)) 76%, white);
   outline-offset: 4px;

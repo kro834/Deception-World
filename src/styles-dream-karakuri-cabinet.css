@@ -368,6 +368,8 @@ html[data-family="dream"] main.dream-page.dream-page .dream-karakuri-theatre {
 }
 
 html[data-family="dream"] main.dream-page.dream-page .dream-karakuri-paper {
+  --dg-focus: #87412c;
+  --dg-key-rgb: 135 65 44;
   grid-area: 1 / 1;
   position: relative;
   min-height: 365px;
@@ -613,7 +615,7 @@ html[data-family="dream"]
 }
 
 html[data-family="dream"]
-  main.dream-page.dream-page
+  main#top.dream-page.dream-page
   .dream-karakuri-cabinet
   :is(button, a, [role="tabpanel"]):focus-visible {
   outline: 2px solid #efc876;
@@ -621,23 +623,27 @@ html[data-family="dream"]
 }
 
 html[data-family="dream"]
-  main.dream-page.dream-page
+  main#top.dream-page.dream-page
   .dream-karakuri-cabinet
   .dream-karakuri-paper:focus-visible,
 html[data-family="dream"]
-  main.dream-page.dream-page
+  main#top.dream-page.dream-page
   .dream-karakuri-cabinet
   .dream-karakuri-paper
   a:focus-visible {
-  outline-color: #87412c;
+  animation: none;
+  box-shadow: none;
+  outline: 2px solid #87412c;
   outline-offset: -3px;
 }
 
 html[data-family="dream"]
-  main.dream-page.dream-page
+  main#top.dream-page.dream-page
+  .dream-karakuri-cabinet
   .dream-karakuri-actions
   a:first-child:focus-visible {
-  outline-color: #87412c;
+  animation: none;
+  outline: 2px solid #87412c;
   outline-offset: 3px;
 }
 
@@ -754,9 +760,23 @@ html[data-family="dream"]
 
 @media (forced-colors: active) {
   html[data-family="dream"]
-    main.dream-page.dream-page
+    main#top.dream-page.dream-page
     .dream-karakuri-cabinet
-    :is(a, button, [role="tabpanel"]):focus-visible {
+    :is(a, button, [role="tabpanel"]):focus-visible,
+  html[data-family="dream"]
+    main#top.dream-page.dream-page
+    .dream-karakuri-cabinet
+    .dream-karakuri-paper:focus-visible,
+  html[data-family="dream"]
+    main#top.dream-page.dream-page
+    .dream-karakuri-cabinet
+    .dream-karakuri-paper
+    a:focus-visible,
+  html[data-family="dream"]
+    main#top.dream-page.dream-page
+    .dream-karakuri-cabinet
+    .dream-karakuri-actions
+    a:first-child:focus-visible {
     outline-color: Highlight;
   }
   html[data-family="dream"] main.dream-page.dream-page .dream-karakuri-woodwork::before,

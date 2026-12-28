@@ -1566,7 +1566,7 @@ html body .episode-page .ep-cast li > .turn-edge {
 }
 
 .episode-page .ep-neighbour + .ep-neighbour {
-  border-top: 1px solid var(--pk-hair);
+  border-top: 1px solid var(--ep-neighbour-rule, rgb(212 236 250 / 52%));
 }
 
 .episode-page .ep-neighbour-art {
@@ -1797,11 +1797,15 @@ html body .episode-page .ep-cast li > .turn-edge {
 @media (prefers-contrast: more) {
   .episode-page {
     --pk-hair: rgb(243 248 255 / 60%);
+    --ep-neighbour-rule: rgb(243 248 255 / 72%);
     --pk-muted: var(--pk-text, #f3f8ff);
   }
 }
 
 @media (forced-colors: active) {
+  .episode-page .ep-neighbour + .ep-neighbour {
+    border-top-color: CanvasText;
+  }
   .episode-page .pk-blend {
     --pk-blend: none;
   }

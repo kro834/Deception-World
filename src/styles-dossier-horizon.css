@@ -10,7 +10,7 @@
     --hz-file-control: #252e38;
     --hz-file-text: #f4f8fd;
     --hz-file-muted: #c7d4df;
-    --hz-file-edge: #536477;
+    --hz-file-edge: #6b7f95;
     --hz-file-ice: #b8e8ff;
   }
 
@@ -135,6 +135,10 @@
       color: var(--hz-file-key);
     }
 
+    #dossier-index .character-chapter-tools > .character-chapter-next {
+      border-color: var(--hz-file-edge);
+    }
+
     :is(
       .dossier-reader-links > a,
       .dossier-contents > a,
@@ -146,9 +150,33 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-      :is(.dossier-orbit-ring > button, #dossier-index .dossier-contents > a):hover {
+      :is(
+        .dossier-orbit-ring > button,
+        #dossier-index .dossier-contents > a,
+        #dossier-index .character-chapter-tools > .character-chapter-next
+      ):hover {
         border-color: var(--hz-file-key);
       }
+    }
+  }
+
+  html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r#r#r)
+    body
+    > main.manager-page
+    > header.manager-topbar
+    .detail-topbar-actions
+    > a.manager-back:not(:hover, :focus-visible) {
+    border-color: rgb(243 248 255 / 44%);
+  }
+
+  @media (prefers-contrast: more) {
+    html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r#r#r)
+      body
+      > main.manager-page
+      > header.manager-topbar
+      .detail-topbar-actions
+      > a.manager-back {
+      border-color: var(--pk-text, #f3f8ff);
     }
   }
 

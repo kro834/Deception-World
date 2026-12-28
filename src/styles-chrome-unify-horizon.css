@@ -46,11 +46,21 @@
         background-color: #292720;
         box-shadow: inset 0 -3px var(--wm-gold);
       }
+      & .wm-chrono-presets > button:not([aria-pressed="true"]) {
+        border: 1px solid rgb(190 225 245 / 46%);
+      }
       & :is(.wm-event-excerpt, .wm-detail-subtitle, .wm-links-relation) {
         color: var(--hz-copy);
         text-wrap: pretty;
       }
       & .wm-detail-head { border-color: var(--hz-seam); }
+    }
+
+    & main#world-map-main.wm-page:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw)
+      header.wm-header
+      .wm-header-actions
+      > a.wm-lab-link:not(:hover, :focus-visible) {
+      border-color: rgb(243 248 255 / 44%);
     }
 
     & :is(main.dw-account, main.export-page, main.app-not-found) {

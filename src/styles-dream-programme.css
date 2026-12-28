@@ -120,10 +120,18 @@
 .dream-page.dream-page .dream-programme-ticket:focus-visible,
 .dream-page.dream-page .dream-programme-dossier-chip:focus-visible,
 .dream-page.dream-page .dream-programme-spotlight :is(button, a):focus-visible,
-.dream-page.dream-page .dream-reader-index-actions button:focus-visible,
-.dream-page.dream-page .dream-chapter-companion :is(summary, a):focus-visible {
+.dream-page.dream-page .dream-reader-index-actions button:focus-visible {
   outline: 2px solid var(--ts-fuji);
   outline-offset: 3px;
+}
+
+main#top.dream-page.dream-page.dream-page.dream-page
+  .dream-chapter-companion
+  :is(summary, a):focus-visible {
+  animation: none;
+  box-shadow: none;
+  outline: 2px solid #6e2228;
+  outline-offset: -3px;
 }
 
 .dream-page.dream-page .dream-programme-dossiers {
@@ -432,6 +440,8 @@
 
 /* A folded chapter reference never competes with the synopsis paragraphs. */
 .dream-page.dream-page .dream-chapter-companion {
+  --dg-focus: #6e2228;
+  --dg-key-rgb: 110 34 40;
   margin-top: 22px;
   border: 1px solid rgb(146 62 64 / 52%);
   border-left: 5px solid #8f262c;
@@ -615,7 +625,7 @@
 }
 
 .dream-page.dream-page .dream-chapter-companion li a small {
-  color: #655766;
+  color: #524454;
   font-size: 12px;
 }
 
@@ -1250,6 +1260,12 @@ dialog.dream-dossier-dialog[open] .dream-profile-meter > i {
 
   .dream-page.dream-page .dream-reader-index a[aria-current="location"] {
     outline: 2px solid Highlight;
+  }
+
+  main#top.dream-page.dream-page.dream-page.dream-page
+    .dream-chapter-companion
+    :is(summary, a):focus-visible {
+    outline-color: Highlight;
   }
 }
 

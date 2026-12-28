@@ -17,6 +17,7 @@
   --im-text: #f3f8ff;
   --im-muted: #a5b5c4;
   --im-hair: rgb(243 248 255 / 16%);
+  --im-control-line: rgb(243 248 255 / 38%);
   --im-lit: #f0cf7f;
 
   --im-nav: var(--rxs-local-nav-reserve, 76px);
@@ -92,9 +93,19 @@
     --im-text: #0b1220;
     --im-muted: #46546a;
     --im-hair: rgb(11 18 32 / 18%);
+    --im-control-line: rgb(11 18 32 / 46%);
     --im-lit: #a8480a;
+    --dg-focus: #0b1220;
+    --dg-key-rgb: 11 18 32;
     background: var(--im-ground);
     color: var(--im-text);
+  }
+
+  & [data-ground="paper"] :is(a, button, summary, [tabindex]):focus-visible {
+    animation: none;
+    outline: 2px solid var(--im-text);
+    outline-offset: 3px;
+    box-shadow: none;
   }
 
   & .im-comparison {
@@ -345,7 +356,7 @@
     width: 44px;
     height: 44px;
     margin: 22px 0 0;
-    border: 1px solid var(--im-hair);
+    border: 1px solid var(--im-control-line);
     border-radius: 50%;
     background: none;
 
@@ -942,7 +953,7 @@
       min-height: 44px;
       margin: 0;
       padding: 4px 18px;
-      border: 1px solid var(--im-hair);
+      border: 1px solid var(--im-control-line);
       border-radius: 22px;
       background: none;
       box-shadow: none;
@@ -1569,7 +1580,7 @@
       margin: 0;
       padding: 0;
       overflow: clip;
-      border: 1px solid var(--im-hair);
+      border: 1px solid var(--im-control-line);
       border-radius: 23px;
       background: none;
       box-shadow: none;
@@ -2189,6 +2200,16 @@
     }
   }
 
+  @media (prefers-contrast: more) {
+    --im-hair: rgb(243 248 255 / 48%);
+    --im-control-line: currentColor;
+
+    & [data-ground="paper"] {
+      --im-hair: rgb(11 18 32 / 54%);
+      --im-control-line: currentColor;
+    }
+  }
+
   /* ------------------------------------------------- the reader's own colours
 
      What the page says with its light alone is said with theirs: the
@@ -2215,6 +2236,11 @@
       background: Highlight;
       color: HighlightText;
       forced-color-adjust: none;
+    }
+
+    & [data-ground="paper"] :is(a, button, summary, [tabindex]):focus-visible,
+    & .im-step-calls > li:has(> button:focus-visible) {
+      outline-color: Highlight;
     }
   }
 }

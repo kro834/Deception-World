@@ -119,7 +119,12 @@
       .dream-back-link,
       .dream-chapter-nav a,
       .dream-opening-tools :is(summary, a, button, input),
-      #cases :is(summary, .dream-reader-pagination a, .dream-reading-entry :is(a, button)),
+      #cases
+        :is(
+          summary:not(.dream-chapter-companion > *),
+          .dream-reader-pagination a,
+          .dream-reading-entry :is(a, button)
+        ),
       .dream-poster-thumbnails button
     ):focus-visible {
       outline-color: var(--horizon-ice);
@@ -172,6 +177,23 @@
       background: var(--horizon-panel);
       color: var(--horizon-text);
     }
+
+    & .ep-neighbour + .ep-neighbour {
+      border-top-color: var(--horizon-edge);
+    }
+
+    & .ep-index {
+      border-block-color: var(--horizon-edge);
+    }
+  }
+
+  html
+    body
+    main.manager-page.episode-page:not(#dw#dw#dw#dw#dw#dw#dw#dw#dw#dw)
+    > header.manager-topbar
+    .detail-topbar-actions
+    > a.manager-back:not(:hover, :focus-visible) {
+    border-color: var(--horizon-edge);
   }
 
   html[data-family="library"] body :is(.library-page, .search-page) {

@@ -379,7 +379,8 @@ html[data-family="dream"]
 }
 
 html[data-family="dream"]
-  main.dream-page.dream-page
+  main#top.dream-page.dream-page
+  .dream-programme-desk
   .dream-programme-reel
   :is(button, a):focus-visible {
   outline: 2px solid #f0d59b;
@@ -387,11 +388,16 @@ html[data-family="dream"]
 }
 
 html[data-family="dream"]
-  main.dream-page.dream-page
+  main#top.dream-page.dream-page
+  .dream-programme-desk
   .dream-programme-reel
   .dream-programme-reel-sheet
   a:focus-visible {
-  outline-color: #823b35;
+  --dg-focus: #6e2228;
+  animation: none;
+  box-shadow: none;
+  outline: 2px solid #6e2228;
+  outline-offset: 3px;
 }
 
 @keyframes dream-programme-paper-feed {
@@ -508,6 +514,19 @@ html[data-family="dream"]
 }
 
 @media (forced-colors: active) {
+  html[data-family="dream"]
+    main#top.dream-page.dream-page
+    .dream-programme-desk
+    .dream-programme-reel
+    :is(button, a):focus-visible,
+  html[data-family="dream"]
+    main#top.dream-page.dream-page
+    .dream-programme-desk
+    .dream-programme-reel
+    .dream-programme-reel-sheet
+    a:focus-visible {
+    outline-color: Highlight;
+  }
   html[data-family="dream"] main.dream-page.dream-page .dream-programme-reel-sheet,
   html[data-family="dream"] main.dream-page.dream-page .dream-programme-ticket {
     border: 1px solid CanvasText;

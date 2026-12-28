@@ -568,7 +568,7 @@
     --rxc-hair: rgb(214 200 255 / 34%);
     --rxc-hair-soft: rgb(214 200 255 / 20%);
     --rxc-text: #e9e6ff;
-    --rxc-quiet: #c9c4f0;
+    --rxc-quiet: #ece9ff;
     --rxc-count: #c3a8ff;
     position: relative;
     margin-top: clamp(72px, 9vw, 168px);
@@ -789,15 +789,27 @@
   .rxc-core {
     --rxc-ink: #0a1746;
     --rxc-text: #1c2b5c;
-    --rxc-quiet: #3b4a7c;
-    --rxc-gold: #a3127f;
+    --rxc-quiet: #1e2d5e;
+    --rxc-gold: #720958;
     --rxc-hair: rgb(16 34 104 / 34%);
     --rxc-hair-soft: rgb(16 34 104 / 18%);
     --rxc-count: #5a2bd6;
     --rxc-deep-metal: linear-gradient(90deg, #0b4fc4 0%, #5a2bd6 46%, #b3148c 100%);
+    --dg-focus: #0a1746;
+    --dg-key-rgb: 10 23 70;
     margin-top: calc(var(--rxc-cut) * -1 - 1px);
     padding-top: 0;
     padding-bottom: calc(var(--rxc-cut) + clamp(56px, 6vw, 120px));
+  }
+
+  /* 02's sky is light: a focus ring here is cut in the chapter's deep ink
+     (#0a1746, 12:1+ from the top blue to the rose). The navy P14 card keeps
+     its own pale rings. */
+  .rxc-core :focus-visible:not(.rxs-p14-range-control *) {
+    animation: none;
+    box-shadow: none;
+    outline: 2px solid var(--rxc-ink);
+    outline-offset: 3px;
   }
 
   &:not(#rxd) > .rxc-core::before {

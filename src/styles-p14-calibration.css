@@ -345,8 +345,18 @@ html body .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-ios-thumb {
 }
 
 .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-ios-slider:has(input:focus-visible) {
-  outline: 2px solid #a6edff;
+  /* Two tones, so the ring reads wherever it lands: the deep ink outside
+     (12:1+ on Chapter 02's light sky), a pale rim inside (on the navy card). */
+  outline: 2px solid #0a1746;
   outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px #e9fbff,
+    inset 0 0 0 1px rgb(146 232 255 / 52%),
+    inset 0 1.5px 0 rgb(255 255 255 / 34%),
+    inset 0 -1.5px 0 rgb(0 0 0 / 76%),
+    inset 0 16px 28px -14px rgb(150 236 255 / 48%),
+    0 16px 36px -6px rgb(0 0 0 / 72%),
+    0 0 32px -6px rgb(121 232 255 / 36%) !important;
 }
 
 .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-native-select select {

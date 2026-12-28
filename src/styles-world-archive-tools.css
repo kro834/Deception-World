@@ -63,6 +63,18 @@
     main.site-shell.film-edition.mirage-edition
     #cast-roster#cast-roster#cast-roster
     .wa-directory-controls
+    button:not([aria-pressed="true"])
+    .wa-directory-badge {
+    border-color: rgb(146 226 204 / 52%);
+    color: #d8f8ef;
+    background: rgb(4 14 12 / 82%);
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #cast-roster#cast-roster#cast-roster
+    .wa-directory-controls
     button[aria-pressed="true"]
     .wa-directory-badge {
     border-color: #e6fcef;
@@ -77,7 +89,7 @@
     #episode-notes
     .wr-record-index
     a {
-    border-color: rgb(196 216 236 / 24%);
+    border-color: rgb(180 222 246 / 48%);
     border-radius: 18px;
     background:
       radial-gradient(110% 80% at 0% 0%, rgb(164 226 243 / 10%), transparent 60%),
@@ -176,7 +188,23 @@
     main.site-shell.film-edition.mirage-edition
     #cast-roster#cast-roster#cast-roster
     .wa-directory-controls
-    button,
+    button {
+    background: #0a1420;
+    border-color: #9ce8d2;
+    box-shadow: none;
+  }
+
+  html[data-family="world"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    #cast-roster#cast-roster#cast-roster
+    .wa-directory-controls
+    button[aria-pressed="true"] {
+    background: #10382e;
+    border-color: #b8fae6;
+    box-shadow: none;
+  }
+
   html[data-family="world"]:root
     body
     main.site-shell.film-edition.mirage-edition
@@ -190,6 +218,7 @@
     .wr-record-context
     a {
     background: #0a1420;
+    border-color: #a4e2f3;
     box-shadow: none;
   }
 }

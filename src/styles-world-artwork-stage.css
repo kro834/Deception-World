@@ -2682,7 +2682,7 @@ html[data-family="world"]:root
     > #records:not(#dz-p1)
     .episode-controls
     > button {
-    border: 1px solid rgb(240 207 134 / 40%) !important;
+    border: 1px solid rgb(240 207 134 / 48%) !important;
     border-radius: 999px !important;
     background:
       linear-gradient(180deg, rgb(22 33 52 / 94%), rgb(9 15 26 / 98%)) !important;
@@ -2864,7 +2864,7 @@ html[data-family="world"]:root
     > .world-annex#episode-notes:not(#dz-p1)
     .wr-record-index
     a {
-    border: 1px solid color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 44%, rgb(240 207 134 / 28%));
+    border: 1px solid color-mix(in srgb, var(--wa-ep-tone, #a4e2f3) 44%, rgb(240 207 134 / 52%));
     border-radius: 18px;
     background:
       linear-gradient(
@@ -3288,7 +3288,7 @@ html[data-world-effects="economy"][data-family="world"]:root
     .wa-profile
     > summary {
     padding: 0 9px 0 13px;
-    border: 1px solid rgb(240 207 134 / 38%);
+    border: 1px solid rgb(240 207 134 / 48%);
     border-radius: 14px;
     background:
       linear-gradient(180deg, rgb(255 255 255 / 9%) 0%, rgb(164 226 243 / 5%) 100%),
