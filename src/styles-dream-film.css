@@ -814,3 +814,23 @@ html[data-dream-chapter="true"] .dream-hero-copy {
     border: 2px solid Highlight;
   }
 }
+
+/* Only the print and the shuffle key own a horizontal gesture. Keep the
+   thumbnail strip's native pan and the screening controls independent. */
+.dream-page #dream-poster-panel,
+.dream-page .dream-poster-controls > button.dream-poster-shuffle {
+  touch-action: pan-y pinch-zoom;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dream-page .dream-poster-stage:not([data-poster-motion="off"]) {
+    & #dream-poster-panel > img,
+    & .dream-poster-shuffle > b {
+      translate: var(--poster-drag-x, 0px) 0;
+      transition: translate 180ms cubic-bezier(.17,.72,.22,1);
+    }
+    & #dream-poster-panel[data-poster-drag] > img,
+    & .dream-poster-shuffle[data-poster-drag] > b {
+      transition: none;
+    }
+  }
+}

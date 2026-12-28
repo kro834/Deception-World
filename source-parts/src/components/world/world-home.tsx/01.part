@@ -28,6 +28,8 @@ import { useWorldAssembly } from "./use-world-assembly";
 import { RisingWorld } from "./rising-world";
 import { WorldAnnexRecords, WorldAnnexRiders } from "./world-annex-sections";
 import { createViewportResizeFilter } from "@/lib/viewport-resize";
+import { drawPoster } from "@/lib/poster-shuffle";
+import { usePosterAction, watchPosterSwipe } from "@/lib/poster-swipe";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
 import { warmWorldSwaps } from "./world-swap-warmups";
 import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
@@ -576,7 +578,3 @@ const EPISODES: EpisodeRecord[] = [
         assets: [...MANAGER_ASSETS.lejas, "/manager-lejas-rider.jpeg"],
       },
       {
-        label: "仮面ライダールーラー・エニグマモード",
-        displayLines: ["仮面ライダールーラー", "エニグマモード"],
-        src: "/rider-ruler-enigma.webp",
-        pos: "50% 0%",

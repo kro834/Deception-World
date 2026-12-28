@@ -1,3 +1,7 @@
+        label: "仮面ライダールーラー・エニグマモード",
+        displayLines: ["仮面ライダールーラー", "エニグマモード"],
+        src: "/rider-ruler-enigma.webp",
+        pos: "50% 0%",
         alt: "仮面ライダールーラー・エニグマモード",
         width: 1023,
         height: 1535,
@@ -572,3 +576,6 @@ export function WorldHome() {
   const episodeGridRef = useRef<HTMLDivElement>(null);
   const episodePickupDialogRef = useRef<HTMLDialogElement>(null);
   const episodePickupTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const episodePickupOpenedByKeyboard = useRef(false);
+  const episodePointerFocusTimer = useRef<number | null>(null);
+  const episodeScrollTimer = useRef<number | null>(null);

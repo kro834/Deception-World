@@ -1,6 +1,3 @@
-  const episodePickupOpenedByKeyboard = useRef(false);
-  const episodePointerFocusTimer = useRef<number | null>(null);
-  const episodeScrollTimer = useRef<number | null>(null);
   const cancelEpisodePickupScrollReset = useRef<(() => void) | null>(null);
   const pickupBtnRef = useRef<HTMLButtonElement>(null);
   const pickupDialogRef = useRef<HTMLDialogElement>(null);
@@ -9,6 +6,7 @@
   const cancelColumnPickupScrollReset = useRef<(() => void) | null>(null);
   const cancelPickupRails = useRef<(() => void) | null>(null);
   const shuffleTimers = useRef<number[]>([]);
+  const shuffleSeen = useRef(new Set<number>());
   const shuffleActive = useRef(false);
   const shuffleRunId = useRef(0);
   const [posterInteraction, setPosterInteraction] = useState(0);
@@ -584,3 +582,18 @@
       if (frame) return;
       frame = requestAnimationFrame(syncFromScroll);
     };
+    grid.addEventListener("touchstart", startTouch, { passive: true });
+    grid.addEventListener("touchend", endTouch, { passive: true });
+    grid.addEventListener("touchcancel", endTouch, { passive: true });
+    grid.addEventListener("pointerdown", releaseProgrammaticScroll, { passive: true });
+    grid.addEventListener("wheel", releaseProgrammaticScroll, { passive: true });
+    grid.addEventListener("scroll", onScroll, { passive: true });
+    grid.addEventListener("scrollend", settleScroll);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
+      grid.removeEventListener("touchstart", startTouch);
+      grid.removeEventListener("touchend", endTouch);
+      grid.removeEventListener("touchcancel", endTouch);
+      grid.removeEventListener("pointerdown", releaseProgrammaticScroll);
+      grid.removeEventListener("wheel", releaseProgrammaticScroll);

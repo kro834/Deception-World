@@ -28,6 +28,8 @@ import { useWorldAssembly } from "./use-world-assembly";
 import { RisingWorld } from "./rising-world";
 import { WorldAnnexRecords, WorldAnnexRiders } from "./world-annex-sections";
 import { createViewportResizeFilter } from "@/lib/viewport-resize";
+import { drawPoster } from "@/lib/poster-shuffle";
+import { usePosterAction, watchPosterSwipe } from "@/lib/poster-swipe";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
 import { warmWorldSwaps } from "./world-swap-warmups";
 import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
@@ -1165,6 +1167,7 @@ export function WorldHome() {
   const cancelColumnPickupScrollReset = useRef<(() => void) | null>(null);
   const cancelPickupRails = useRef<(() => void) | null>(null);
   const shuffleTimers = useRef<number[]>([]);
+  const shuffleSeen = useRef(new Set<number>());
   const shuffleActive = useRef(false);
   const shuffleRunId = useRef(0);
   const [posterInteraction, setPosterInteraction] = useState(0);
@@ -1838,7 +1841,7 @@ export function WorldHome() {
     setPosterFailure(ready ? null : next);
   };
 
-  const shufflePoster = () => {
+  const shufflePoster = (trigger?: "flick" | React.MouseEvent<HTMLButtonElement>) => {
     if (ambientPaused || shuffleActive.current) return;
     posterRestoring.current = false;
     cancelPosterFrame();
@@ -1851,26 +1854,8 @@ export function WorldHome() {
     shuffleTimers.current.forEach((timer) => window.clearTimeout(timer));
     shuffleTimers.current = [];
 
-    const randomBelow = (upperBound: number) => {
-      if (typeof window.crypto?.getRandomValues !== "function") {
-        return Math.floor(Math.random() * upperBound);
-      }
-      const values = new Uint32Array(1);
-      const rejectionLimit = Math.floor(0x1_0000_0000 / upperBound) * upperBound;
-      do {
-        window.crypto.getRandomValues(values);
-      } while (values[0] >= rejectionLimit);
-      return values[0] % upperBound;
-    };
-    const posterSequence = POSTERS.map((_, index) => index).filter((index) => index !== poster);
-    for (let index = posterSequence.length - 1; index > 0; index -= 1) {
-      const swapIndex = randomBelow(index + 1);
-      [posterSequence[index], posterSequence[swapIndex]] = [
-        posterSequence[swapIndex],
-        posterSequence[index],
-      ];
-    }
-    const finalPoster = posterSequence.pop() ?? (poster + 1) % POSTERS.length;
+    const draw = drawPoster(POSTERS.length, poster, shuffleSeen.current, window.crypto);
+    const finalPoster = draw.index;
     const ownsShuffle = () => shuffleActive.current && shuffleRunId.current === runId;
     const candidateIsCurrent = () =>
       ownsShuffle() &&
@@ -1905,14 +1890,17 @@ export function WorldHome() {
           transition: animate ? "shuffle-final" : "instant",
         }));
       if (stopIfUnavailable()) return;
-      if (!shown) setPosterFailure(finalPoster);
+      if (shown) draw.accept();
+      else setPosterFailure(finalPoster);
       if (shown && animate) schedule(completeShuffle, POSTER_SHUFFLE_SETTLE_MS);
       else completeShuffle();
     };
 
     const finalReady = loadPoster(finalPoster);
-    if (!canAnimateShuffle()) {
-      void finalReady.then((ready) => selectFinal(ready, false));
+    // A flick deals the result directly. No intermediate image request or
+    // minimum spin time, but the mounted image still has to decode.
+    if (trigger === "flick" || !canAnimateShuffle()) {
+      void finalReady.then((ready) => selectFinal(ready, trigger === "flick" && canAnimateShuffle()));
       return;
     }
 
@@ -1965,6 +1953,16 @@ export function WorldHome() {
       episodeScrollTimer.current = null;
     }, 520);
   };
+
+  const flickShuffle = usePosterAction(() => shufflePoster("flick"));
+  useEffect(
+    () =>
+      watchPosterSwipe(posterShuffleButton.current, {
+        canSwipe: () => !shuffleActive.current && heroInViewRef.current,
+        onSwipe: flickShuffle,
+      }),
+    [flickShuffle],
+  );
 
   const openEpisodePickup = (
     index: number,

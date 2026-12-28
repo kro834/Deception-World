@@ -1,18 +1,3 @@
-    grid.addEventListener("touchstart", startTouch, { passive: true });
-    grid.addEventListener("touchend", endTouch, { passive: true });
-    grid.addEventListener("touchcancel", endTouch, { passive: true });
-    grid.addEventListener("pointerdown", releaseProgrammaticScroll, { passive: true });
-    grid.addEventListener("wheel", releaseProgrammaticScroll, { passive: true });
-    grid.addEventListener("scroll", onScroll, { passive: true });
-    grid.addEventListener("scrollend", settleScroll);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.clearTimeout(settleTimer);
-      grid.removeEventListener("touchstart", startTouch);
-      grid.removeEventListener("touchend", endTouch);
-      grid.removeEventListener("touchcancel", endTouch);
-      grid.removeEventListener("pointerdown", releaseProgrammaticScroll);
-      grid.removeEventListener("wheel", releaseProgrammaticScroll);
       grid.removeEventListener("scroll", onScroll);
       grid.removeEventListener("scrollend", settleScroll);
     };
@@ -96,7 +81,7 @@
     setPosterFailure(ready ? null : next);
   };
 
-  const shufflePoster = () => {
+  const shufflePoster = (trigger?: "flick" | React.MouseEvent<HTMLButtonElement>) => {
     if (ambientPaused || shuffleActive.current) return;
     posterRestoring.current = false;
     cancelPosterFrame();
@@ -109,26 +94,8 @@
     shuffleTimers.current.forEach((timer) => window.clearTimeout(timer));
     shuffleTimers.current = [];
 
-    const randomBelow = (upperBound: number) => {
-      if (typeof window.crypto?.getRandomValues !== "function") {
-        return Math.floor(Math.random() * upperBound);
-      }
-      const values = new Uint32Array(1);
-      const rejectionLimit = Math.floor(0x1_0000_0000 / upperBound) * upperBound;
-      do {
-        window.crypto.getRandomValues(values);
-      } while (values[0] >= rejectionLimit);
-      return values[0] % upperBound;
-    };
-    const posterSequence = POSTERS.map((_, index) => index).filter((index) => index !== poster);
-    for (let index = posterSequence.length - 1; index > 0; index -= 1) {
-      const swapIndex = randomBelow(index + 1);
-      [posterSequence[index], posterSequence[swapIndex]] = [
-        posterSequence[swapIndex],
-        posterSequence[index],
-      ];
-    }
-    const finalPoster = posterSequence.pop() ?? (poster + 1) % POSTERS.length;
+    const draw = drawPoster(POSTERS.length, poster, shuffleSeen.current, window.crypto);
+    const finalPoster = draw.index;
     const ownsShuffle = () => shuffleActive.current && shuffleRunId.current === runId;
     const candidateIsCurrent = () =>
       ownsShuffle() &&
@@ -163,14 +130,17 @@
           transition: animate ? "shuffle-final" : "instant",
         }));
       if (stopIfUnavailable()) return;
-      if (!shown) setPosterFailure(finalPoster);
+      if (shown) draw.accept();
+      else setPosterFailure(finalPoster);
       if (shown && animate) schedule(completeShuffle, POSTER_SHUFFLE_SETTLE_MS);
       else completeShuffle();
     };
 
     const finalReady = loadPoster(finalPoster);
-    if (!canAnimateShuffle()) {
-      void finalReady.then((ready) => selectFinal(ready, false));
+    // A flick deals the result directly. No intermediate image request or
+    // minimum spin time, but the mounted image still has to decode.
+    if (trigger === "flick" || !canAnimateShuffle()) {
+      void finalReady.then((ready) => selectFinal(ready, trigger === "flick" && canAnimateShuffle()));
       return;
     }
 
@@ -223,6 +193,16 @@
       episodeScrollTimer.current = null;
     }, 520);
   };
+
+  const flickShuffle = usePosterAction(() => shufflePoster("flick"));
+  useEffect(
+    () =>
+      watchPosterSwipe(posterShuffleButton.current, {
+        canSwipe: () => !shuffleActive.current && heroInViewRef.current,
+        onSwipe: flickShuffle,
+      }),
+    [flickShuffle],
+  );
 
   const openEpisodePickup = (
     index: number,
@@ -605,17 +585,3 @@
                   aria-busy={shuffling || posterResetting}
                 >
                   {String(poster + 1).padStart(2, "0")} / {String(POSTERS.length).padStart(2, "0")}
-                </output>
-                <PosterDiscussionSlot />
-              </div>
-              {posterFailure !== null && (
-                <div className="world-poster-recovery">
-                  <span role="status">画像を読み込めませんでした。</span>
-                  <button
-                    type="button"
-                    aria-disabled={posterResetting}
-                    onClick={() => {
-                      if (!posterResetting) void requestPoster(posterFailure, true);
-                    }}
-                  >
-                    {posterResetting ? "読み込み中" : "再試行"}

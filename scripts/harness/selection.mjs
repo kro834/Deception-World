@@ -255,7 +255,7 @@ const localProductionChecks = [
   ].map((id) => ({
     id: "dream-" + id,
     match:
-      /\/(?:dream-chapter|dream-screening-[^/]+|dream-motion|thumbnail-images|image-recovery|ready-poster-loader|styles-dream-[^/]+)\.(?:[jt]sx?|css)$/,
+      /\/(?:dream-chapter|dream-screening-[^/]+|dream-motion|thumbnail-images|image-recovery|ready-poster-loader|poster-swipe|poster-shuffle|styles-dream-[^/]+)\.(?:[jt]sx?|css)$/,
     ...(id.startsWith("screening-") ? { artifactDirEnv: "AUDIT_OUT" } : {}),
   })),
   {
@@ -848,6 +848,7 @@ function areaNames(path) {
   if (fontTools.test(path)) return ["shared"];
   if (tourPrintSource.test(path)) return ["exhibition", "gallery"];
   if (episodePrintSource.test(path)) return ["world"];
+  if (/^(?:src\/lib\/poster-(?:shuffle|swipe)\.ts|scripts\/poster-(?:shuffle-state|swipe)\.test\.mjs)$/.test(path)) return ["world", "dream"];
   if (path === "scripts/verify-artwork-recovery-layout.mjs") return ["exhibition", "saga-cinema"];
   if (crossesReaderRoutes(path)) return ["navigation", "world", "dossiers", "dream", "library"];
   // The renamed S-Quasar route mounts TeloborosSaga and still shares Rexonance coverage.

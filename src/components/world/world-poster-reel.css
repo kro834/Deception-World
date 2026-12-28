@@ -33,6 +33,9 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
       radial-gradient(ellipse 65% 58% at 10% 105%, color-mix(in srgb, var(--print-left, #499dc7) 20%, transparent), transparent 90%),
       linear-gradient(110deg, #06080e 6%, #0b101a 50%, #060910);
   }
+  & :is(.world-poster-media, .world-stage-control-cluster > .poster-shuffle) {
+    touch-action: pan-y pinch-zoom;
+  }
   & .world-poster-media {
     overflow: clip;
     isolation: isolate;
@@ -357,7 +360,7 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
     & .world-stage-readout { gap: 0; }
     & .world-stage-readout output { min-width: 52px; font-size: 12px; letter-spacing: 0; }
     & .world-stage-control-cluster {
-      gap: 4px;
+      gap: 6px;
       grid-template-columns: minmax(0, 1fr) 54px 62px;
     }
     & .world-stage-control-cluster > button {
@@ -372,7 +375,7 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
    them before switching to the existing two-line label. */
 @container world-poster-controls (max-width: 384px) {
   html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
-    & .world-stage-control-cluster { grid-template-columns: minmax(0, 1fr) 44px 54px; gap: 2px; }
+    & .world-stage-control-cluster { grid-template-columns: minmax(0, 1fr) 44px 54px; gap: 6px; }
     & .world-stage-control-cluster > button > b { letter-spacing: 0; }
     & .world-stage-readout output { min-width: 46px; letter-spacing: -.03em; }
   }
@@ -388,7 +391,7 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
     display: none;
   }
 }
-@container world-poster-controls (max-width: 356px) {
+@container world-poster-controls (max-width: 364px) {
   html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
     & .world-stage-control-cluster > .poster-shuffle .world-stage-state-label {
       grid-template-columns: minmax(0, 1fr);
@@ -513,4 +516,28 @@ html[data-world-effects="economy"] .world-print-light { display: none; }
 }
 @keyframes world-print-feed {
   from { translate: var(--reel-feed) 0; opacity: .3; }
+}
+
+/* Move the ink, never the hit targets. The resting transition also returns
+   a partial drag to centre when Safari takes over scrolling or zooming. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-world-effects="economy"]) #top .world-poster-stage[data-economy="false"] {
+    & .world-poster-media > .world-stage-media,
+    & .world-print-key > span,
+    & .poster-shuffle > span[aria-hidden] {
+      translate: var(--poster-drag-x, 0px) 0;
+      transition: translate 180ms cubic-bezier(.17,.72,.22,1);
+    }
+    & .world-print-key > span {
+      transition: translate 180ms ease-out, transform 200ms ease-out, opacity 180ms ease;
+    }
+    & .world-poster-media[data-poster-drag] > .world-stage-media,
+    & .world-print-reel[data-poster-drag] .world-print-key > span {
+      transition: none;
+    }
+    & .poster-shuffle[data-poster-drag] > span[aria-hidden] {
+      translate: calc(var(--poster-drag-x) * .3) 0;
+      transition: none;
+    }
+  }
 }

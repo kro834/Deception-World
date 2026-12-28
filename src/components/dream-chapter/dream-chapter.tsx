@@ -15,7 +15,7 @@ import { DreamSceneMaterial } from "./dream-scene-material";
 import { ScreeningEndedNotice } from "@/components/screening-ended";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
-import { DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO, WORLD_ENTER_ASSETS } from "@/lib/asset-loader";
+import { DREAM_CHAPTER_HERO_ART, DREAM_CHAPTER_LOGO, WORLD_ENTER_ASSETS, isConstrainedConnection } from "@/lib/asset-loader";
 import { bootRailsAfterPaint } from "@/lib/liquid/boot-after-paint";
 import { settlePickupScroll } from "@/components/world/pickup-scroll-reset";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
@@ -38,6 +38,8 @@ import {
   posterImage,
   preparePosterImage,
 } from "@/lib/thumbnail-images";
+import { drawPoster } from "@/lib/poster-shuffle";
+import { usePosterAction, watchPosterSwipe } from "@/lib/poster-swipe";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
 import { useImageRecovery } from "@/lib/image-recovery";
 import { dossierImage } from "@/lib/dossier-images";
@@ -1115,6 +1117,7 @@ export function DreamChapter() {
   const posterStageRef = useRef<HTMLDivElement | null>(null);
   const currentPosterRef = useRef<HTMLImageElement | null>(null);
   const shuffleTimers = useRef<number[]>([]);
+  const shuffleSeen = useRef(new Set<number>());
   const shuffleActive = useRef(false);
   const shuffleRunId = useRef(0);
   const posterSelectionId = useRef(0);
@@ -1620,101 +1623,73 @@ export function DreamChapter() {
     [],
   );
 
-  const shufflePosters = useCallback(() => {
+  const shufflePosters = useCallback((flick = false) => {
     if (shuffleActive.current) return;
-
-    const randomBelow = (upperBound: number) => {
-      if (typeof window.crypto?.getRandomValues !== "function") {
-        return Math.floor(Math.random() * upperBound);
-      }
-      const values = new Uint32Array(1);
-      const rejectionLimit = Math.floor(0x1_0000_0000 / upperBound) * upperBound;
-      do {
-        window.crypto.getRandomValues(values);
-      } while (values[0] >= rejectionLimit);
-      return values[0] % upperBound;
-    };
-
-    const sequence = DREAM_POSTERS.map((_, index) => index).filter(
-      (index) => index !== posterIndex,
-    );
-    for (let index = sequence.length - 1; index > 0; index -= 1) {
-      const swapIndex = randomBelow(index + 1);
-      let currentValue = sequence[index];
-      let swapValue = sequence[swapIndex];
-      [currentValue, swapValue] = [swapValue, currentValue];
-      sequence[index] = currentValue;
-      sequence[swapIndex] = swapValue;
-    }
-    const finalPoster = sequence.pop() ?? (posterIndex + 1) % DREAM_POSTERS.length;
-    const previewPool = [
-      posterIndex,
-      previousPosterIndex ?? posterIndex,
-      (posterIndex + 1) % DREAM_POSTERS.length,
-      (posterIndex + 2) % DREAM_POSTERS.length,
-    ].filter((value, index, values) => values.indexOf(value) === index);
-    for (let index = previewPool.length - 1; index > 0; index -= 1) {
-      const swapIndex = randomBelow(index + 1);
-      [previewPool[index], previewPool[swapIndex]] = [previewPool[swapIndex], previewPool[index]];
-    }
-    const previews = Array.from(
-      { length: 9 },
-      (_, index) => previewPool[index % previewPool.length],
-    );
-
+    const draw = drawPoster(DREAM_POSTERS.length, posterIndex, shuffleSeen.current, window.crypto);
     cancelShuffle();
     shuffleActive.current = true;
     const runId = shuffleRunId.current;
+    const active = () => shuffleActive.current && shuffleRunId.current === runId;
     setPosterShuffling(true);
-    const finalReady = loadPoster(finalPoster);
-    const finish = (ready: boolean) => {
-      if (!shuffleActive.current || shuffleRunId.current !== runId) return;
-      if (ready) {
-        commitPoster(finalPoster);
-        revealPosterTab(posterStageRef.current, finalPoster);
-      }
-      setPosterLoadFailed(!ready);
+    const finalReady = loadPoster(draw.index);
+    const finish = () => {
+      if (!active()) return;
       setPosterShuffling(false);
       shuffleActive.current = false;
       shuffleTimers.current = [];
     };
-    if (!posterMotionEnabled) {
-      void finalReady.then(finish);
+    const land = (ready: boolean) => {
+      if (!active()) return;
+      if (ready) {
+        commitPoster(draw.index);
+        draw.accept();
+        revealPosterTab(posterStageRef.current, draw.index);
+      }
+      setPosterLoadFailed(!ready);
+      if (ready && posterMotionEnabled) {
+        shuffleTimers.current.push(window.setTimeout(finish, 240));
+      } else {
+        finish();
+      }
+    };
+    if (flick || !posterMotionEnabled || isConstrainedConnection()) {
+      void finalReady.then(land);
       return;
     }
 
-    const previewReady = new Set<number>();
-    previewPool.forEach((index) => {
-      void loadPoster(index, "low").then((ready) => {
-        if (ready && shuffleRunId.current === runId) previewReady.add(index);
-      });
+    // A single, ready intermediate print is enough to show the draw.
+    // Never let a late preview or an old decode overtake a manual step.
+    const preview = (posterIndex + 1) % DREAM_POSTERS.length;
+    if (preview !== draw.index) {
+      let decoded = false;
+      void loadPoster(preview, "low").then((ready) => { decoded = ready; });
+      shuffleTimers.current.push(window.setTimeout(() => {
+        if (active() && decoded) commitPoster(preview);
+      }, 155));
+    }
+    shuffleTimers.current.push(window.setTimeout(() => {
+      if (active()) void finalReady.then(land);
+    }, 610));
+  }, [cancelShuffle, commitPoster, loadPoster, posterIndex, posterMotionEnabled]);
+
+  const swipePrint = usePosterAction((step: -1 | 1) => stepPoster(step));
+  const flickShuffle = usePosterAction(() => shufflePosters(true));
+  useEffect(() => {
+    const stage = posterStageRef.current;
+    if (!stage) return;
+    const stopPrint = watchPosterSwipe(stage.querySelector(".dream-poster-current"), {
+      exclude: "figcaption, button, a, .dream-poster-hud, .dream-poster-load-status",
+      onSwipe: swipePrint,
     });
-    [0, 75, 155, 240, 335, 440, 560, 695, 850, 1025].forEach((delay, index, steps) => {
-      const timer = window.setTimeout(async () => {
-        const final = index === steps.length - 1;
-        const ready = final ? await finalReady : false;
-        if (!shuffleActive.current || shuffleRunId.current !== runId) return;
-        if (final) {
-          if (ready) commitPoster(finalPoster);
-          const settleTimer = window.setTimeout(() => {
-            finish(ready);
-          }, 300);
-          shuffleTimers.current.push(settleTimer);
-        } else {
-          const next = previews[index % previews.length];
-          if (previewReady.has(next)) commitPoster(next);
-        }
-      }, delay);
-      shuffleTimers.current.push(timer);
+    const stopShuffle = watchPosterSwipe(stage.querySelector(".dream-poster-shuffle"), {
+      canSwipe: () => !shuffleActive.current,
+      onSwipe: flickShuffle,
     });
-  }, [
-    cancelShuffle,
-    commitPoster,
-    loadPoster,
-    posterIndex,
-    posterMotionEnabled,
-    previousPosterIndex,
-  ]);
+    return () => {
+      stopPrint();
+      stopShuffle();
+    };
+  }, [swipePrint, flickShuffle]);
 
   return (
     <main
