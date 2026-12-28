@@ -127,6 +127,10 @@ test("reader typography reflows synchronously despite global reduced-motion tran
     css,
     /\.dream-scene-reference p\[data-dream-source-kind="person"\],\s*\.dream-reading-room :is\(\[data-room-paragraph\], #dream-room-ciel-overview-1\) :is\(dw-t, dw-u\)\s*\{[^}]*transition: none !important;/,
   );
+  assert.match(
+    css,
+    /@media \(prefers-reduced-motion: reduce\)\s*\{[^{}]*html\[data-family="dream"\]\s*\{[^}]*transition-property: none !important;/,
+  );
   assert.match(css, /\.dream-reading-scroll\s*\{[^}]*overflow-anchor: none;/);
 });
 

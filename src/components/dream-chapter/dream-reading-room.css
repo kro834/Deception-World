@@ -861,6 +861,11 @@ html[data-world-effects="economy"] .dream-reading-paper {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
+  /* rem text follows the root. Even a 0.001ms root transition can leave
+     WebKit measuring the previous size during a text zoom. */
+  html[data-family="dream"] {
+    transition-property: none !important;
+  }
   .dream-reading-room :is(button, select) {
     transition: none;
   }
