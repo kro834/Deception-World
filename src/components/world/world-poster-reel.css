@@ -377,6 +377,16 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
   html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
     & .world-stage-control-cluster { grid-template-columns: minmax(0, 1fr) 44px 54px; gap: 6px; }
     & .world-stage-control-cluster > button > b { letter-spacing: 0; }
+    /* The desktop optical margins use 8px besides the grid gap. Return
+       those pixels to the tap targets and centre the full 18px icon. */
+    & .world-stage-control-cluster > button.poster-shuffle > span[aria-hidden] {
+      width: 18px;
+      margin-inline-end: 0;
+    }
+    & .world-stage-control-cluster > button.poster-shuffle > b {
+      min-width: 0;
+      margin-inline-end: 0;
+    }
     & .world-stage-readout output { min-width: 46px; letter-spacing: -.03em; }
   }
 }
@@ -395,7 +405,8 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
   html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
     & .world-stage-control-cluster > .poster-shuffle .world-stage-state-label {
       grid-template-columns: minmax(0, 1fr);
-      max-width: 79px;
+      max-width: 68px;
+      & > span[data-inactive] { display: none; }
       & > span {
         white-space: normal;
         text-align: center;
@@ -540,4 +551,19 @@ html[data-world-effects="economy"] .world-print-light { display: none; }
       transition: none;
     }
   }
+}
+
+/* A desktop pointer and a touch digitizer can be present together. Keep
+   the artwork and letter sizes fixed when the visitor changes input. */
+@media (min-width: 1024px) and (any-pointer: coarse) {
+  html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
+    @container world-poster-controls (min-width: 480px) {
+      & .world-stage-control-cluster { gap: 10px; }
+    }
+  }
+}
+@media (pointer: fine) {
+  #top .world-poster-media { cursor: grab; }
+  #top :is(.world-poster-media, .world-print-reel, .poster-shuffle)[data-poster-drag],
+  #top .world-print-reel[data-poster-drag] .world-print-key { cursor: grabbing; }
 }

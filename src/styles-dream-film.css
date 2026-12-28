@@ -834,3 +834,9 @@ html[data-dream-chapter="true"] .dream-hero-copy {
     }
   }
 }
+
+@media (pointer: fine) {
+  .dream-page #dream-poster-panel > img { cursor: grab; }
+  .dream-page #dream-poster-panel[data-poster-drag] > img,
+  .dream-page .dream-poster-shuffle[data-poster-drag] { cursor: grabbing; }
+}

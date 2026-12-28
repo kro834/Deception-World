@@ -440,3 +440,49 @@ for (const reducedMotion of [true, false]) {
     assert.equal(state.busy.at(-1), false);
   });
 }
+
+test("a flick requests just its result and lands as soon as the real frame is ready", async () => {
+  const state = harness({ reducedMotion: false, random: 1, deferPresentation: true });
+  state.shuffle("flick");
+  state.shuffle("flick");
+  assert.deepEqual(state.images.map((i) => i.index), [2]);
+  assert.equal(state.timers.size, 0);
+  state.images[0].resolve();
+  await settle();
+  assert.deepEqual(state.posters, []);
+  assert.equal(state.shuffleSeen.current.size, 0);
+  state.presentations[0](true);
+  await settle();
+  assert.deepEqual(state.promotions, [{ value: 2, at: 0, transition: "shuffle-final" }]);
+  assert.deepEqual([...state.shuffleSeen.current], [0, 2]);
+  await state.advance(500);
+  assert.equal(state.shuffleActive.current, false);
+});
+
+test("successive shuffle draws cover a round without repeats; failures and cancellations use no slot", async () => {
+  for (const size of [15, 32]) {
+    const state = harness({ catalog: Array.from({ length: size }, (_, index) => ({ src: String(index) })) });
+    state.shuffle();
+    state.images.at(-1).timeout();
+    await settle();
+    assert.equal(state.shuffleSeen.current.size, 0);
+    state.shuffle();
+    const cancelled = state.images.at(-1);
+    await state.reset(0);
+    cancelled.resolve();
+    await settle();
+    assert.equal(state.shuffleSeen.current.size, 0);
+    for (let n = 1; n < size; n++) {
+      state.shuffle("flick");
+      state.images.at(-1).resolve();
+      await settle();
+    }
+    assert.equal(new Set([0, ...state.posters]).size, size);
+    const previous = state.posters.at(-1);
+    state.shuffle();
+    state.images.at(-1).resolve();
+    await settle();
+    assert.notEqual(state.posters.at(-1), previous);
+    assert.equal(state.shuffleSeen.current.size, 2);
+  }
+});

@@ -50,6 +50,21 @@ function fixture(width = 390) {
     dispatchTo.dispatchEvent(event);
     return event;
   };
+  const pointer = (type, x, y, timeStamp, props = {}) => {
+    const event = new Event("pointer" + type, { cancelable: true });
+    Object.assign(event, {
+      pointerType: "touch",
+      pointerId: 8,
+      isPrimary: true,
+      button: 0,
+      buttons: type === "up" ? 0 : 1,
+      clientX: x,
+      clientY: y,
+      ...props,
+    });
+    Object.defineProperty(event, "timeStamp", { value: timeStamp });
+    (type === "down" ? stage : view).dispatchEvent(event);
+  };
   const click = (timeStamp, { detail = 1, pointerType, sourceCapabilities } = {}) => {
     const event = new Event("click", { cancelable: true });
     Object.defineProperties(event, {
@@ -69,6 +84,7 @@ function fixture(width = 390) {
     touch,
     click,
     point,
+    pointer,
     steps,
     dispose,
     draggable: () => attributes.has("data-poster-drag"),
@@ -271,13 +287,19 @@ test("touch compatibility clicks cannot repeat an action after a drag, and ordin
   assert.equal(f.touch("end", 210, 302, 100, { cancelable: false }).defaultPrevented, false);
   assert.deepEqual(f.steps, [-1]);
   assert.equal(f.click(101, { detail: 0 }).defaultPrevented, false);
-  assert.equal(f.click(105, { pointerType: "mouse" }).defaultPrevented, false);
-  assert.equal(
-    f.click(108, { sourceCapabilities: { firesTouchEvents: false } }).defaultPrevented,
-    false,
-  );
+  // iPad Safari 27.2: even a 41px flick can end with a compatibility click
+  // reporting "mouse" without a separate mouse pointerdown.
+  assert.equal(f.click(105, { pointerType: "mouse" }).defaultPrevented, true);
   assert.equal(f.click(110, { pointerType: "touch" }).defaultPrevented, true);
   assert.equal(f.click(112).defaultPrevented, true);
+  assert.equal(activations, 1);
+  f.pointer("down", 110, 300, 115, { pointerType: "mouse" });
+  f.pointer("up", 110, 300, 116, { pointerType: "mouse" });
+  assert.equal(f.click(117, { pointerType: "mouse" }).defaultPrevented, false);
+  assert.equal(
+    f.click(118, { sourceCapabilities: { firesTouchEvents: false } }).defaultPrevented,
+    false,
+  );
   assert.equal(activations, 3);
   f.touch("start", 210, 302, 120);
   f.touch("end", 211, 302, 180);
@@ -292,4 +314,79 @@ test("touch compatibility clicks cannot repeat an action after a drag, and ordin
   assert.equal(f.click(811).defaultPrevented, false);
   assert.equal(activations, 5);
   f.dispose();
+});
+
+test("touch, pen and trackpad presses share a single horizontal decision without relying on media queries", () => {
+  for (const pointerType of ["touch", "pen", "mouse"]) {
+    const f = fixture();
+    f.pointer("down", 224, 120, 1, { pointerType });
+    f.pointer("move", 160, 121, 65, { pointerType });
+    assert.equal(f.draggable(), true);
+    f.pointer("up", 130, 121, 96, { pointerType });
+    assert.deepEqual(f.steps, [1]);
+    assert.equal(f.click(99, { pointerType }).defaultPrevented, true);
+    f.pointer("down", 130, 121, 100, { pointerType });
+    f.pointer("up", 130, 121, 129, { pointerType });
+    assert.equal(f.click(134, { pointerType }).defaultPrevented, false);
+    f.pointer("down", 130, 121, 200, { pointerType });
+    f.pointer("move", 180, 121, 230, { pointerType });
+    f.pointer("cancel", 195, 121, 255, { pointerType });
+    f.pointer("up", 220, 121, 288, { pointerType });
+    assert.equal(f.draggable(), false);
+    assert.deepEqual(f.steps, [1]);
+    f.dispose();
+  }
+});
+
+test("Safari's pointer and touch streams never draw twice, even if a click follows", () => {
+  for (const cancel of [false, true]) {
+    const f = fixture();
+    f.pointer("down", 150, 211, 0);
+    f.touch("start", 150, 211, 2);
+    f.pointer("move", 180, 210, 28);
+    f.touch("move", 180, 210, 30);
+    f.pointer(cancel ? "cancel" : "up", 191, 210, 49);
+    const release = f.touch("end", 191, 210, 50, { cancelable: !cancel });
+    assert.equal(release.defaultPrevented, !cancel);
+    assert.deepEqual(f.steps, cancel ? [] : [-1]);
+    assert.equal(f.click(53, { pointerType: "mouse" }).defaultPrevented, true);
+    assert.equal(f.draggable(), false);
+    f.dispose();
+  }
+});
+
+test("a separate input, native scroll, zoom or interrupted direct touch never commits a pending turn", () => {
+  for (const reason of [
+    "mouse",
+    "pen",
+    "orientationchange",
+    "hashchange",
+    "wheel",
+    "dialog",
+    "multitouch",
+  ]) {
+    const f = fixture();
+    f.pointer("down", 150, 211, 0);
+    f.pointer("move", 190, 211, 40);
+    if (reason === "mouse" || reason === "pen") {
+      const down = Object.assign(new Event("pointerdown"), {
+        pointerType: reason,
+        isPrimary: true,
+      });
+      f.view.dispatchEvent(down);
+    } else if (reason === "wheel") {
+      f.view.scrollY += 2;
+    } else if (reason === "dialog") {
+      f.doc.querySelector = () => ({ open: true });
+    } else if (reason === "multitouch") {
+      f.view.dispatchEvent(
+        Object.assign(new Event("pointerdown"), { isPrimary: false, pointerType: "touch" }),
+      );
+    } else {
+      f.view.dispatchEvent(new Event(reason));
+    }
+    f.pointer("up", 230, 211, 100);
+    assert.deepEqual(f.steps, [], reason);
+    f.dispose();
+  }
 });

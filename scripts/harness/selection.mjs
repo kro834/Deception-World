@@ -824,6 +824,13 @@ const browserSuites = [
       { suffix: "-wide-webkit", browsers: ["webkit"], env: { PW_ENGINE: "webkit", TYPE_PROFILES: "wide" } },
     ],
   },
+  {
+    id: "poster-touch",
+    match: /\/(?:poster-(?:shuffle|swipe)\.ts|world-home\.tsx|world-poster-reel\.(?:tsx|css)|dream-chapter\.tsx|styles-dream-film\.css)$/,
+    browsers: ["chrome", "webkit"],
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
 ];
 
 function normalizePath(root, file) {
@@ -848,7 +855,9 @@ function areaNames(path) {
   if (fontTools.test(path)) return ["shared"];
   if (tourPrintSource.test(path)) return ["exhibition", "gallery"];
   if (episodePrintSource.test(path)) return ["world"];
-  if (/^(?:src\/lib\/poster-(?:shuffle|swipe)\.ts|scripts\/poster-(?:shuffle-state|swipe)\.test\.mjs)$/.test(path)) return ["world", "dream"];
+  if (
+    /^(?:src\/lib\/poster-(?:shuffle|swipe)\.ts|scripts\/(?:poster-(?:shuffle-state|swipe)\.test|verify-poster-touch)\.mjs)$/.test(path)
+  ) return ["world", "dream"];
   if (path === "scripts/verify-artwork-recovery-layout.mjs") return ["exhibition", "saga-cinema"];
   if (crossesReaderRoutes(path)) return ["navigation", "world", "dossiers", "dream", "library"];
   // The renamed S-Quasar route mounts TeloborosSaga and still shares Rexonance coverage.

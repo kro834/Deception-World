@@ -38,6 +38,7 @@ function fixture(t) {
     "dream-poster-expansion",
     "dream-poster-polish",
     "dream-poster-stepping",
+    "poster-touch",
     "dream-screening-explorer",
     "dream-screening-keyboard",
     "dream-screening-recovery",
@@ -1215,6 +1216,10 @@ test("shared CSS, special-site components, DB boundaries, domain utilities and b
 test("integration checks stay registered and run only against the local production preview", () => {
   const pairs = [
     ["src/lib/startup-recovery.js", "startup-reading"],
+    ["src/lib/poster-shuffle.ts", "poster-touch"],
+    ["src/lib/poster-swipe.ts", "poster-touch"],
+    ["src/components/world/world-poster-reel.tsx", "poster-touch"],
+    ["src/components/dream-chapter/dream-chapter.tsx", "poster-touch"],
     ["src/lib/button-style.js", "liquid-glass-recovery"],
     ["src/lib/world-map-data.ts", "world-map-startup"],
     ["src/components/world/world-chrome.tsx", "side-menu-input"],

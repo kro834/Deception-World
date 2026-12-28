@@ -1,28 +1,13 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 
-const VIEWPORT_EDGE_PX = 32;
-const INTENT_PX = 12;
-const HORIZONTAL_RATIO = 1.4;
-const SWIPE_PX = 52;
-const FLICK_PX = 32;
-const FLICK_MAX_MS = 170;
-const FLICK_MIN_PX_PER_MS = 0.24;
-const MAX_DRAG_PX = 18;
-const DRAG_SCALE = 0.22;
+const EDGE = 32;
+const INTENT = 12;
+const AXIS_RATIO = 1.4;
+const SWIPE = 52;
+const FLICK = 32;
 const COMPAT_CLICK_MS = 550;
-
 type Step = -1 | 1;
-type Stroke = {
-  id: number;
-  x: number;
-  y: number;
-  at: number;
-  scrollX: number;
-  scrollY: number;
-  step: Step | null;
-  blocked: boolean;
-};
-
+type Point = Pick<Touch, "clientX" | "clientY">;
 type Options = {
   onSwipe: (step: Step) => void;
   canSwipe?: () => boolean;
@@ -39,7 +24,8 @@ export function usePosterAction(action: Options["onSwipe"]) {
   return useCallback((step: Step) => latest.current(step), []);
 }
 
-/** Observe touch on a poster with touch-action: pan-y pinch-zoom. */
+/** A single stream owns each stroke, even when Safari delivers both
+ * Pointer and Touch Events. Never intercept wheel, scroll or pinch. */
 export function watchPosterSwipe(
   stage: HTMLElement | null,
   { onSwipe, canSwipe, exclude }: Options,
@@ -47,29 +33,10 @@ export function watchPosterSwipe(
   const doc = stage?.ownerDocument;
   const view = doc?.defaultView;
   if (!stage || !doc || !view) return () => {};
-
-  const controller = new AbortController();
-  const passive = { passive: true, signal: controller.signal };
-  let tracking: AbortController | undefined;
-  let stroke: Stroke | null = null;
+  const lifetime = new AbortController();
+  const passive = { passive: true, signal: lifetime.signal };
+  let active: { type: string; cancel: () => void; stop: () => void } | undefined;
   let suppressClickUntil = -Infinity;
-
-  const clearDrag = () => {
-    if (!stage.hasAttribute("data-poster-drag")) return;
-    stage.removeAttribute("data-poster-drag");
-    stage.style.removeProperty("--poster-drag-x");
-  };
-  const clearStroke = () => {
-    tracking?.abort();
-    tracking = undefined;
-    stroke = null;
-    clearDrag();
-  };
-  const interrupt = () => {
-    if (!stroke) return;
-    stroke.blocked = true;
-    clearDrag();
-  };
   const available = () =>
     stage.isConnected &&
     !doc.hidden &&
@@ -78,194 +45,221 @@ export function watchPosterSwipe(
     Math.abs((view.visualViewport?.scale ?? 1) - 1) <= 0.01 &&
     (canSwipe?.() ?? true);
 
-  // Observe the page only while a finger is down. The second contact can
-  // start outside this poster, and scrolling may belong to an ancestor.
-  const watchInterruptions = () => {
-    tracking = new AbortController();
-    const opts = { capture: true, passive: true, signal: tracking.signal };
+  // iPad Safari can report a compatibility click as pointerType="mouse".
+  // A new physical press, not the click's reported type, ends suppression.
+  stage.addEventListener(
+    "click",
+    (event) => {
+      if (!event.detail || event.timeStamp > suppressClickUntil) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },
+    { capture: true, signal: lifetime.signal },
+  );
+
+  const begin = (event: PointerEvent | TouchEvent, point: Point, type: string) => {
+    active?.stop();
+    suppressClickUntil = -Infinity;
+    if (event.defaultPrevented || !available()) return;
+    const target = event.target as HTMLElement;
+    if (exclude && target.closest?.(exclude)) return;
+    const left = view.visualViewport?.offsetLeft ?? 0;
+    const right = left + (view.visualViewport?.width ?? view.innerWidth);
+    const { clientX: x, clientY: y } = point;
+    if (x < left + EDGE || x >= right - EDGE) return;
+    const { scrollX, scrollY } = view;
+    const started = event.timeStamp;
+    const controller = new AbortController();
+    const opts = { passive: true, capture: true, signal: controller.signal };
+    let direction: Step | null = null;
+    let cancelled = false;
+    const clear = () => {
+      if (!stage.hasAttribute("data-poster-drag")) return;
+      stage.removeAttribute("data-poster-drag");
+      stage.style.removeProperty("--poster-drag-x");
+    };
+    const cancel = () => {
+      cancelled = true;
+      clear();
+    };
+    const stop = () => {
+      controller.abort();
+      active = undefined;
+      clear();
+    };
+    active = { type, cancel, stop };
+    // Observe other contacts and changes to the viewport only during a stroke.
     view.addEventListener(
       "touchstart",
-      (event) => {
-        if (event.touches.length > 1) interrupt();
+      (e) => {
+        if (e.touches.length > 1) cancel();
+      },
+      opts,
+    );
+    view.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (!e.isPrimary || e.pointerType !== type) cancel();
       },
       opts,
     );
     view.addEventListener(
       "scroll",
-      (event) => {
-        const target = event.target;
-        if (target === doc || target === view || (target as Node | null)?.contains?.(stage))
-          interrupt();
+      (e) => {
+        const node = e.target;
+        if (node === doc || node === view || (node as Node | null)?.contains?.(stage)) cancel();
       },
       opts,
     );
-    for (const name of [
-      "resize",
-      "orientationchange",
-      "blur",
-      "pagehide",
-      "popstate",
-      "hashchange",
-    ]) {
-      view.addEventListener(name, interrupt, opts);
+    for (const name of ["resize", "orientationchange", "pagehide", "popstate", "hashchange"]) {
+      view.addEventListener(name, cancel, opts);
     }
-    view.visualViewport?.addEventListener("resize", interrupt, opts);
-    doc.addEventListener("visibilitychange", interrupt, opts);
-    stage.addEventListener("contextmenu", interrupt, opts);
-    return tracking.signal;
-  };
-
-  // Some mobile browsers can still synthesize a click after a noncancelable touchend.
-  stage.addEventListener(
-    "click",
-    (event) => {
-      const click = event as PointerEvent & {
-        sourceCapabilities?: { firesTouchEvents: boolean } | null;
-      };
+    // The previous control blurs after pointerdown when a trackpad takes
+    // focus. Only losing the window itself cancels that first drag.
+    view.addEventListener("blur", cancel, { passive: true, signal: controller.signal });
+    view.visualViewport?.addEventListener("resize", cancel, opts);
+    doc.addEventListener("visibilitychange", cancel, opts);
+    stage.addEventListener("contextmenu", cancel, opts);
+    const abort = (e: Event) => {
+      suppressClickUntil = e.timeStamp + COMPAT_CLICK_MS;
+      stop();
+    };
+    const move = (e: Event, at: Point) => {
+      if (cancelled) return;
+      if (e.defaultPrevented || canSwipe?.() === false) return cancel();
+      const dx = at.clientX - x;
+      const distance = Math.abs(dx);
+      const dy = Math.abs(at.clientY - y);
+      if (direction === null) {
+        if (Math.max(distance, dy) < INTENT) return;
+        if (distance <= dy * AXIS_RATIO) return cancel();
+        direction = dx < 0 ? 1 : -1;
+        stage.setAttribute("data-poster-drag", "");
+      } else if (dy > distance && dy >= INTENT) {
+        return cancel();
+      }
+      const offset = Math.min(distance * 0.22, 18) * Math.sign(dx);
+      stage.style.setProperty("--poster-drag-x", `${offset}px`);
+    };
+    const finish = (e: Event, at: Point) => {
+      stop();
+      const dx = at.clientX - x;
+      const distance = Math.abs(dx);
+      const dy = Math.abs(at.clientY - y);
+      const elapsed = e.timeStamp - started;
+      const step = dx < 0 ? 1 : -1;
+      const horizontal = distance > dy * AXIS_RATIO;
+      if (!cancelled && direction === null && Math.max(distance, dy) < INTENT) return;
+      suppressClickUntil = e.timeStamp + COMPAT_CLICK_MS;
       if (
-        click.detail === 0 ||
-        click.timeStamp > suppressClickUntil ||
-        (click.pointerType
-          ? click.pointerType !== "touch"
-          : click.sourceCapabilities?.firesTouchEvents === false)
+        cancelled ||
+        e.defaultPrevented ||
+        !horizontal ||
+        !available() ||
+        view.scrollX !== scrollX ||
+        view.scrollY !== scrollY
       )
         return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    },
-    { capture: true, signal: controller.signal },
-  );
+      // Only a horizontal release may suppress the native compatibility click.
+      if (e.type === "touchend" && e.cancelable) e.preventDefault();
+      if (direction !== null && step !== direction) return;
+      const flick = distance >= FLICK && elapsed <= 170 && distance >= elapsed * 0.24;
+      if (elapsed >= 0 && (distance >= SWIPE || flick)) onSwipe(step);
+    };
+    if ("touches" in event) {
+      // Touchend is addressed to the original node, even if a new decoded
+      // print has replaced it or the finger has crossed a neighbouring key.
+      const id = event.touches[0].identifier;
+      // Safari may still send touchend after the native pan takes the
+      // pointer. It no longer belongs to the poster, even on a reversal.
+      view.addEventListener(
+        "pointercancel",
+        (e) => {
+          if (e.pointerType === "touch") cancel();
+        },
+        opts,
+      );
+      target.addEventListener(
+        "touchmove",
+        (e) => {
+          if (e.touches.length !== 1 || e.touches[0].identifier !== id) return cancel();
+          move(e, e.touches[0]);
+        },
+        opts,
+      );
+      target.addEventListener(
+        "touchend",
+        (e) => {
+          if (
+            e.touches.length ||
+            e.changedTouches.length !== 1 ||
+            e.changedTouches[0].identifier !== id
+          )
+            return abort(e);
+          finish(e, e.changedTouches[0]);
+        },
+        { ...opts, passive: false },
+      );
+      target.addEventListener("touchcancel", abort, opts);
+      return;
+    }
+
+    const id = event.pointerId;
+    // The window also sees a release beyond the edge of a mouse-dragged key.
+    view.addEventListener(
+      "pointermove",
+      (e) => {
+        if (e.pointerId !== id) return;
+        if (type === "mouse" && !(e.buttons & 1)) return abort(e);
+        move(e, e);
+      },
+      opts,
+    );
+    view.addEventListener(
+      "pointerup",
+      (e) => {
+        if (e.pointerId === id) finish(e, e);
+      },
+      opts,
+    );
+    view.addEventListener(
+      "pointercancel",
+      (e) => {
+        if (e.pointerId === id) abort(e);
+      },
+      opts,
+    );
+  };
 
   stage.addEventListener(
-    "touchstart",
-    (event) => {
-      if (event.touches.length !== 1) {
-        interrupt();
-        return;
-      }
-      suppressClickUntil = -Infinity;
-      clearStroke();
-      if (event.defaultPrevented || !available()) return;
-      if (exclude && (event.target as Element | null)?.closest?.(exclude)) return;
-
-      const touch = event.touches[0];
-      const left = view.visualViewport?.offsetLeft ?? 0;
-      const right = left + (view.visualViewport?.width ?? view.innerWidth);
-      // Reserve the left edge for browser navigation and the right edge for the side menu.
-      if (touch.clientX < left + VIEWPORT_EDGE_PX || touch.clientX >= right - VIEWPORT_EDGE_PX)
-        return;
-
-      stroke = {
-        id: touch.identifier,
-        x: touch.clientX,
-        y: touch.clientY,
-        at: event.timeStamp,
-        scrollX: view.scrollX,
-        scrollY: view.scrollY,
-        step: null,
-        blocked: false,
-      };
-      const signal = watchInterruptions();
-      // Touch Events keep their original target. A decoded image can
-      // replace the touched node before release, so listen on that node.
-      const target = event.target as HTMLElement;
-      const options = { passive: true, signal };
-      target.addEventListener("touchmove", move, options);
-      target.addEventListener("touchend", end, { ...options, passive: false });
-      target.addEventListener("touchcancel", cancel, options);
+    "pointerdown",
+    (e) => {
+      if (!e.isPrimary || e.button !== 0) return active?.cancel();
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      begin(e, e, e.pointerType);
     },
     passive,
   );
-
-  const cancel = (event: TouchEvent) => {
-    if (stroke) suppressClickUntil = event.timeStamp + COMPAT_CLICK_MS;
-    clearStroke();
-  };
-
-  const move = (event: TouchEvent) => {
-    if (!stroke || stroke.blocked) return;
-    const touch = event.touches[0];
-    if (
-      event.defaultPrevented ||
-      event.touches.length !== 1 ||
-      touch?.identifier !== stroke.id ||
-      canSwipe?.() === false
-    ) {
-      interrupt();
-      return;
-    }
-
-    const dx = touch.clientX - stroke.x;
-    const x = Math.abs(dx);
-    const y = Math.abs(touch.clientY - stroke.y);
-
-    if (stroke.step === null) {
-      if (Math.max(x, y) < INTENT_PX) return;
-      if (x <= y * HORIZONTAL_RATIO) {
-        interrupt();
-        return;
-      }
-      stroke.step = dx < 0 ? 1 : -1;
-      stage.setAttribute("data-poster-drag", "");
-    } else if (y > x && y >= INTENT_PX) {
-      interrupt();
-      return;
-    }
-
-    const offset = Math.min(x * DRAG_SCALE, MAX_DRAG_PX) * Math.sign(dx);
-    stage.style.setProperty("--poster-drag-x", `${offset}px`);
-  };
-
-  const end = (event: TouchEvent) => {
-    const start = stroke;
-    if (!start) return;
-    const touch = Array.from(event.changedTouches).find((item) => item.identifier === start.id);
-    if (!touch) {
-      interrupt();
-      return;
-    }
-
-    clearStroke();
-    const dx = touch.clientX - start.x;
-    const dy = touch.clientY - start.y;
-    const distance = Math.abs(dx);
-    const wasPrevented = event.defaultPrevented;
-    if (start.blocked || start.step !== null || Math.max(distance, Math.abs(dy)) >= INTENT_PX) {
-      suppressClickUntil = event.timeStamp + COMPAT_CLICK_MS;
-      // Never cancel the browser's vertical pan or a pinch.
-      if (!start.blocked && event.cancelable && distance > Math.abs(dy) * HORIZONTAL_RATIO)
-        event.preventDefault();
-    }
-    if (
-      start.blocked ||
-      wasPrevented ||
-      event.touches.length !== 0 ||
-      event.changedTouches.length !== 1 ||
-      view.scrollX !== start.scrollX ||
-      view.scrollY !== start.scrollY ||
-      !available()
-    )
-      return;
-
-    const step = dx < 0 ? 1 : -1;
-    const duration = event.timeStamp - start.at;
-    const flick =
-      distance >= FLICK_PX &&
-      duration <= FLICK_MAX_MS &&
-      distance >= duration * FLICK_MIN_PX_PER_MS;
-    if (
-      duration < 0 ||
-      (start.step !== null && step !== start.step) ||
-      distance <= Math.abs(dy) * HORIZONTAL_RATIO ||
-      (distance < SWIPE_PX && !flick)
-    )
-      return;
-
-    onSwipe(step);
-  };
+  stage.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length !== 1) return active?.cancel();
+      // A touchstart after pointerdown transfers ownership before either
+      // release can commit. Pointer-only desktops keep the pointer path.
+      begin(e, e.touches[0], "touch");
+    },
+    passive,
+  );
+  stage.addEventListener(
+    "dragstart",
+    (e) => {
+      if (active?.type === "mouse") e.preventDefault();
+    },
+    { signal: lifetime.signal },
+  );
 
   return () => {
-    clearStroke();
-    controller.abort();
+    active?.stop();
+    lifetime.abort();
   };
 }
