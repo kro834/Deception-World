@@ -595,6 +595,12 @@ img[data-build][data-building] {
   #story :is(.story-heading h2, .story-copy p)[data-text-reveal] :is(dw-u, em, span) {
     transition-duration: 0s !important;
   }
+
+  /* The hero's titles have no transition, but each box around them did. */
+  :where(html, body):where(:has(.mirage-edition > #top)),
+  :where(.mirage-edition:has(> #top), .mirage-edition > #top, .mirage-edition > #top > .artwork-stage--world) {
+    transition-property: none;
+  }
 }
 
 .mirage-edition:is(*, #w#w#w#w#w#w) > #story .story-heading .world-story-paths {

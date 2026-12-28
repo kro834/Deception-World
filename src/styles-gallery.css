@@ -1737,6 +1737,18 @@ html[data-route-cover] .gallery-arrival {
     transition-property: none;
   }
 
+  /* On the gallery itself the same delay laid a turned phone out in steps:
+     in WebKit the picture being looked at ended thousands of px away, and a
+     page 7px too tall for one frame was enough. So everything here, the
+     discussion and the pseudo-elements included, takes its size at once. The
+     selectors weigh nothing: what has a transition of its own keeps it. The
+     tours and the exhibition stay as they are. */
+  :where(html:has(.gallery-page:not(.gallery-tours-page, .exhibition-page)), html:has(.gallery-page:not(.gallery-tours-page, .exhibition-page)) *),
+  :where(html:has(.gallery-page:not(.gallery-tours-page, .exhibition-page)), html:has(.gallery-page:not(.gallery-tours-page, .exhibition-page)) *)::before,
+  :where(html:has(.gallery-page:not(.gallery-tours-page, .exhibition-page)), html:has(.gallery-page:not(.gallery-tours-page, .exhibition-page)) *)::after {
+    transition-property: none;
+  }
+
   .gallery-work-hint {
     opacity: 1;
     transform: none;

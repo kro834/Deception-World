@@ -4124,3 +4124,18 @@ html[data-family="special"]
     text-shadow: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  /* The global 0.001ms duration (styles-world/11.css) starts an implicit
+     transition on whatever changes, and every box keeps its old size for a
+     frame. In WebKit a turned phone was laid out in steps, and the line being
+     read ended thousands of px away: a page 7px too tall for one frame was
+     enough. So everything on this page, the discussion below it and the
+     pseudo-elements included, takes its size at once. The selectors weigh
+     nothing: what has a transition of its own keeps it. */
+  :where(html:has(.ffs-page), html:has(.ffs-page) *),
+  :where(html:has(.ffs-page), html:has(.ffs-page) *)::before,
+  :where(html:has(.ffs-page), html:has(.ffs-page) *)::after {
+    transition-property: none;
+  }
+}
