@@ -123,7 +123,7 @@ const runScript = (script, device, { supports = true, views = true, reduced = fa
     },
     matchMedia: (query) => ({
       matches: (reduced && query === "(prefers-reduced-motion: reduce)") ||
-        (hybrid && query === "(pointer: fine) and (any-pointer: coarse)"),
+        (hybrid && (query === "(pointer: fine) and (any-pointer: coarse)" || query === "(any-pointer: coarse)")),
     }),
     sessionStorage: { getItem: (key) => storage[key] ?? null },
     location: { hash },
@@ -185,6 +185,16 @@ test("the pre-paint device profile matches its rendering-profile twins", () => {
       for (const key of attributes.keys()) assert.match(key, /^data-/);
     }
   }
+});
+
+test("the touch layout is set before paint independently of the active pointer and UA", () => {
+  const touchLayout = (device, env) =>
+    runScript(DEVICE_PROFILE_SCRIPT, device, env).has("data-touch-layout");
+  assert.equal(touchLayout({ userAgent: MAC, maxTouchPoints: 0 }), false);
+  assert.equal(touchLayout({ userAgent: MAC, maxTouchPoints: 0 }, { hybrid: true }), true);
+  assert.equal(touchLayout({ userAgent: MAC, maxTouchPoints: 5 }), true);
+  assert.equal(touchLayout({ userAgent: LINUX_CHROME, maxTouchPoints: 5 }), true);
+  assert.equal(touchLayout({ userAgent: IPHONE(18), maxTouchPoints: 5 }, { reduced: true }), true);
 });
 
 test("only an explicit persisted lightweight choice selects economy before paint", () => {

@@ -8,6 +8,8 @@
  * - data-one-ui-renderer: Samsung Internet except for Windows (diagnostics
  *   only, no style depends on it);
  * - data-ios18-renderer: iOS/iPadOS 18;
+ * - data-touch-layout: reserve space for direct input for the life of
+ *   the document, even if the browser drops its touch pointer on pagehide;
  * - data-world-effects="economy": the lightweight renderer;
  * - data-colour-range="wide": the visitor asked for the wide colours
  *   (colour-range.ts); COLOUR_RANGE_SCRIPT opens their rules;
@@ -89,6 +91,8 @@ export const DEVICE_PROFILE_SCRIPT = `(function () {
     if (android) d.setAttribute("data-android-renderer", "true");
     if (oneUi) d.setAttribute("data-one-ui-renderer", "true");
     if (apple === 18) d.setAttribute("data-ios18-renderer", "true");
+    if (touch > 0 || (window.matchMedia && window.matchMedia("(any-pointer: coarse)").matches))
+      d.setAttribute("data-touch-layout", "");
     if (economy) d.setAttribute("data-world-effects", "economy");
     var css = window.CSS;
     var supports = function (property, value) {

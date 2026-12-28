@@ -12,6 +12,20 @@ try {
       await page.goto(new URL("/library", base).href);
       await page.waitForFunction(() => document.documentElement.hasAttribute("data-press-ready"));
       const trigger = page.getByRole("button", { name: "メニューを開く", exact: true });
+      const title = page.locator(".library-card h3 > a").first();
+      // The incoming plate scales from .99. Check the layout immediately,
+      // then measure the actual hit box when that one entrance has finished.
+      await title.evaluate(async (link) => {
+        await document.fonts.ready;
+        if (link.offsetHeight < 44) throw new Error("library title layout below 44px");
+        const card = link.closest(".library-card");
+        await Promise.all(card.getAnimations()
+          .filter((effect) => effect.animationName === "w12-library-plate-arrive")
+          .map((effect) => effect.finished));
+      });
+      const height = async () => title.evaluate((link) => link.getBoundingClientRect().height);
+      const titleHeight = await height();
+      assert.ok(titleHeight >= 44, `${width}: library title accepts a finger`);
       for (const interruption of ["scroll", "visibilitychange", "blur"]) {
         // One task keeps this strictly inside the minimum tap hold, without
         // depending on automation transport latency or opening a menu by click.
@@ -46,6 +60,7 @@ try {
       await page.keyboard.press("Escape");
       await close.waitFor({ state: "hidden" });
       await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "メニューを開く");
+      assert.equal(await height(), titleHeight, `${width}: switching inputs keeps the library in place`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       console.log(`PASS ${engine.name()} ${width}: interrupted taps, menu, focus, overflow`);
     } finally {
