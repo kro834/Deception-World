@@ -141,13 +141,13 @@ html[data-family]:root
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   html[data-family]:not([data-world-effects="economy"]):root
     body
-    .side-panel-trigger:not(#ring-x#ring-x):hover:not(:active) {
+    .side-panel-trigger:not(#ring-x#ring-x):hover:where(:root:not([data-touch-input]) *):not(:active) {
     scale: 1.03;
   }
 
   html[data-family]:not([data-world-effects="economy"]):root
     body
-    .side-panel-trigger:not(#ring-x#ring-x):hover
+    .side-panel-trigger:not(#ring-x#ring-x):hover:where(:root:not([data-touch-input]) *)
     > .side-panel-trigger-glyph {
     rotate: 45deg;
   }
@@ -320,7 +320,7 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
   html[data-family]:not([data-world-effects="economy"])
     body
     :is(header.topbar, header.manager-topbar)
-    .brand:hover
+    .brand:hover:where(:root:not([data-touch-input]) *)
     .brand-sigil.brand-sigil {
     scale: 1.07;
     box-shadow:
@@ -331,7 +331,7 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
   html[data-family]:not([data-world-effects="economy"])
     body
     :is(header.topbar, header.manager-topbar)
-    .brand:hover
+    .brand:hover:where(:root:not([data-touch-input]) *)
     .brand-sigil.brand-sigil::before {
     rotate: 180deg;
   }
@@ -341,12 +341,12 @@ html[data-family="world"] body main.site-shell.film-edition > header.topbar > na
     main.site-shell.film-edition
     > header.topbar
     > nav
-    > a:hover:not(:active),
+    > a:hover:where(:root:not([data-touch-input]) *):not(:active),
   html[data-family="dossier"]:not([data-world-effects="economy"]):root
     body
     .manager-page
     > header.manager-topbar
-    .manager-back:not(#ring-x):hover:not(:active) {
+    .manager-back:not(#ring-x):hover:where(:root:not([data-touch-input]) *):not(:active) {
     scale: 1.03;
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.34),
@@ -690,7 +690,7 @@ html[data-family]:not([data-family="dream"])
 @media (hover: hover) and (pointer: fine) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
-    > button:not([aria-selected="true"]):hover:not(:active) {
+    > button:not([aria-selected="true"]):hover:where(:root:not([data-touch-input]) *):not(:active) {
     --orbit-s: 1.04;
     background-color: color-mix(in srgb, var(--orbit-face), #edd8b2 11%);
     border-color: var(--orbit-selected);
@@ -1029,7 +1029,7 @@ html[data-family]:not([data-family="dream"])
 @media (hover: hover) and (pointer: fine) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
-    > :is(a, button):hover {
+    > :is(a, button):hover:where(:root:not([data-touch-input]) *) {
     border-color: var(--orbit-rule);
     background: #34393a;
     box-shadow: none;
@@ -1038,7 +1038,7 @@ html[data-family]:not([data-family="dream"])
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
     > .library-current-control
-    > button:not(:disabled):hover {
+    > button:not(:disabled):hover:where(:root:not([data-touch-input]) *) {
     border-color: var(--ring-gold);
     border-top-color: #fff6dc;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 16px -10px #000;
@@ -1046,7 +1046,7 @@ html[data-family]:not([data-family="dream"])
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock
-    > *:hover {
+    > *:hover:where(:root:not([data-touch-input]) *) {
     border-color: var(--ring-key);
     border-top-color: #f4fdff;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 16px -10px #000;
@@ -1763,7 +1763,7 @@ html[data-family]:not([data-family="dream"])
     body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
-    > :is(a, button):hover:not(:active) {
+    > :is(a, button):hover:where(:root:not([data-touch-input]) *):not(:active) {
     translate: calc(var(--orbit-hug, 0px) + 6px) 0;
     scale: 1.022;
   }
@@ -1771,14 +1771,14 @@ html[data-family]:not([data-family="dream"])
   html:not([data-world-effects="economy"])
     body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    :is(.side-panel-links > .library-current-control > button:not(:disabled), .side-panel-search-dock > *):hover:not(:active) {
+    :is(.side-panel-links > .library-current-control > button:not(:disabled), .side-panel-search-dock > *):hover:where(:root:not([data-touch-input]) *):not(:active) {
     scale: 1.024;
   }
 
   html:not([data-world-effects="economy"])
     body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-close:hover:not(:active) {
+    .side-panel-close:hover:where(:root:not([data-touch-input]) *):not(:active) {
     scale: 1.07;
     rotate: 90deg;
   }
@@ -1791,7 +1791,7 @@ html[data-family]:not([data-family="dream"])
     body
     #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
-    > :is(a, button):hover:not(:active) {
+    > :is(a, button):hover:where(:root:not([data-touch-input]) *):not(:active) {
     translate: 0 -2px;
     scale: 1.018;
   }
@@ -2268,7 +2268,7 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
 @media (forced-colors: none) and (hover: hover) and (pointer: fine) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
-    > :is(a, button):hover {
+    > :is(a, button):hover:where(:root:not([data-touch-input]) *) {
     border-color: rgb(var(--ring-key-rgb) / 0.38);
     background: linear-gradient(
       100deg,
@@ -2283,7 +2283,7 @@ html[data-family="dossier"] body .manager-page > header.manager-topbar .manager-
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-close:hover:not(:active) {
+    .side-panel-close:hover:where(:root:not([data-touch-input]) *):not(:active) {
     border-color: var(--orbit-selected);
   }
 }
@@ -2412,8 +2412,8 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .ring-frame-card:hover,
-  .ring-lift:hover {
+  .ring-frame-card:hover:where(:root:not([data-touch-input]) *),
+  .ring-lift:hover:where(:root:not([data-touch-input]) *) {
     border-color: rgb(186 230 253 / 0.44);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.34),
@@ -2689,7 +2689,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
 @media (forced-colors: none) and (hover: hover) and (pointer: fine) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
-    > button:not([aria-selected="true"]):hover:not(:active) {
+    > button:not([aria-selected="true"]):hover:where(:root:not([data-touch-input]) *):not(:active) {
     border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.68);
     background:
       radial-gradient(circle at 30% 20%, rgb(255 252 242 / 0.24) 0%, transparent 54%),
@@ -2704,7 +2704,7 @@ html:not([data-world-effects="economy"]) .ring-frame-card,
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
-    .side-panel-trigger:not(#ring-x#ring-x):hover:not(:active) {
+    .side-panel-trigger:not(#ring-x#ring-x):hover:where(:root:not([data-touch-input]) *):not(:active) {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.34),
       inset 0 -2px 5px rgb(0 0 0 / 0.54),
@@ -3434,7 +3434,7 @@ html[data-press-ready]
 @media (forced-colors: none) and (hover: hover) and (pointer: fine) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
-    > :is(a, button):hover {
+    > :is(a, button):hover:where(:root:not([data-touch-input]) *) {
     border-color: rgb(var(--ring-gold-rgb, 240 207 134) / 0.48);
     border-top-color: rgb(255 252 242 / 0.56);
     background:
@@ -3463,7 +3463,7 @@ html[data-press-ready]
 }
 
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"]) :is(.ring-frame-card, .ring-lift):hover {
+  html:not([data-world-effects="economy"]) :is(.ring-frame-card, .ring-lift):hover:where(:root:not([data-touch-input]) *) {
     translate: 0 -3px;
     scale: 1.01;
   }
@@ -4097,10 +4097,10 @@ html[data-press-ready]
   }
 }
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a:hover:not(:active) > .menu-portrait {
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a:hover:where(:root:not([data-touch-input]) *):not(:active) > .menu-portrait {
     scale: 1.05;
   }
-  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a:hover:not(:active) > i {
+  html:not([data-world-effects="economy"]) body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] :is([data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"]) .side-panel-links > a:hover:where(:root:not([data-touch-input]) *):not(:active) > i {
     translate: -2px 0;
   }
 }
@@ -4110,13 +4110,13 @@ html[data-press-ready]
   html[data-family]:not([data-world-effects="economy"]) body :is(.topbar, .manager-topbar) .brand > .brand-sigil {
     transition: scale var(--ring-dur-spring) var(--ring-spring), box-shadow 260ms ease;
   }
-  html[data-family]:not([data-world-effects="economy"]) body :is(.topbar, .manager-topbar) .brand:is(:hover, :focus-visible) > .brand-sigil {
+  html[data-family]:not([data-world-effects="economy"]) body :is(.topbar, .manager-topbar) .brand:is(:hover:where(:root:not([data-touch-input]) *), :focus-visible) > .brand-sigil {
     scale: 1.06;
   }
   html[data-family]:not([data-world-effects="economy"]) body .side-panel-trigger > .side-panel-trigger-glyph {
     transition: scale var(--ring-dur-spring) var(--ring-spring), rotate var(--ring-dur-spring) var(--ring-spring);
   }
-  html[data-family]:not([data-world-effects="economy"]) body .side-panel-trigger:is(:hover, :focus-visible) > .side-panel-trigger-glyph {
+  html[data-family]:not([data-world-effects="economy"]) body .side-panel-trigger:is(:hover:where(:root:not([data-touch-input]) *), :focus-visible) > .side-panel-trigger-glyph {
     scale: 1.12;
     rotate: 90deg;
   }
@@ -4241,7 +4241,7 @@ html[data-press-ready]
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .command-atlas-chrono-step:hover {
+  .command-atlas-chrono-step:hover:where(:root:not([data-touch-input]) *) {
     border-color: rgb(226 240 252 / 0.34);
     background: rgb(255 255 255 / 0.07);
   }
@@ -5018,7 +5018,7 @@ html[data-press-ready]
     & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"], [data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
       > .side-panel-links > a[aria-current],
     & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"], [data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
-      > .side-panel-links > a[aria-current]:hover,
+      > .side-panel-links > a[aria-current]:hover:where(:root:not([data-touch-input]) *),
     & .command-atlas-chrono-step[aria-current="page"] {
       --atlas-row-current: rgb(var(--astrolabe-key, 118 220 255));
       border-color: rgb(var(--astrolabe-key, 118 220 255) / 0.46);
@@ -5314,7 +5314,7 @@ html[data-press-ready]
 @media (forced-colors: none) and (hover: hover) and (pointer: fine) {
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-search-dock
-    > *:hover:not(:active) {
+    > *:hover:where(:root:not([data-touch-input]) *):not(:active) {
     border-color: rgb(var(--astrolabe-gold, 246 218 156) / 0.8);
     border-top-color: #fffdf7;
     box-shadow:
@@ -5326,7 +5326,7 @@ html[data-press-ready]
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .command-atlas-index
-    > button:not([aria-selected="true"]):hover:not(:active) {
+    > button:not([aria-selected="true"]):hover:where(:root:not([data-touch-input]) *):not(:active) {
     border-color: rgb(var(--astrolabe-gold, 246 218 156) / 0.76);
     border-top-color: #fffdf7;
     background:
@@ -5345,7 +5345,7 @@ html[data-press-ready]
   }
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
-    .side-panel-close:hover:not(:active) {
+    .side-panel-close:hover:where(:root:not([data-touch-input]) *):not(:active) {
     border-color: rgb(var(--astrolabe-gold, 246 218 156) / 0.8);
     border-top-color: #fffdf7;
     box-shadow:
@@ -5357,7 +5357,7 @@ html[data-press-ready]
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     .side-panel-links
-    > :is(a, button):hover:not(:active) {
+    > :is(a, button):hover:where(:root:not([data-touch-input]) *):not(:active) {
     border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.56);
     border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.68);
     background: linear-gradient(
@@ -5376,7 +5376,7 @@ html[data-press-ready]
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu]
     > [data-atlas-group="sections"]
     > .side-panel-links
-    > a:not([aria-current]):hover:not(:active) {
+    > a:not([aria-current]):hover:where(:root:not([data-touch-input]) *):not(:active) {
     border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.42);
     border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.58);
     background: linear-gradient(
@@ -5391,9 +5391,9 @@ html[data-press-ready]
 
   #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu] {
     & :is([data-atlas-group="find"], [data-atlas-group="stories"], [data-atlas-group="special"], [data-atlas-group="riders"], [data-atlas-group="rikuei"], [data-atlas-group="related"], [data-atlas-group="unmanaged"])
-      > .side-panel-links > a:not([aria-current]):hover,
-    & [data-atlas-group="find"] > .side-panel-links > .library-current-control > button:not(:disabled):hover,
-    & .command-atlas-chrono-step:not([aria-current]):hover {
+      > .side-panel-links > a:not([aria-current]):hover:where(:root:not([data-touch-input]) *),
+    & [data-atlas-group="find"] > .side-panel-links > .library-current-control > button:not(:disabled):hover:where(:root:not([data-touch-input]) *),
+    & .command-atlas-chrono-step:not([aria-current]):hover:where(:root:not([data-touch-input]) *) {
       border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.48);
       background: var(--astrolabe-surf-a, #182740);
       box-shadow: none;
@@ -5404,7 +5404,7 @@ html[data-press-ready]
     :is(#command-atlas-system, #command-atlas-settings)
     .side-panel-links
     > fieldset
-    > button:not([aria-pressed="true"]):hover:not(:active) {
+    > button:not([aria-pressed="true"]):hover:where(:root:not([data-touch-input]) *):not(:active) {
     border-color: rgb(var(--astrolabe-gold, 244 214 152) / 0.58) !important;
     border-top-color: rgb(var(--astrolabe-ivory, 255 252 244) / 0.7) !important;
     box-shadow:
@@ -6784,12 +6784,12 @@ html[data-press-ready]
 }
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   html body #site-side-panel#site-side-panel#site-side-panel#site-side-panel[data-orbit-menu][data-command-atlas][data-orbit-region] {
-    & .command-atlas-index > button[aria-selected="false"]:hover {
+    & .command-atlas-index > button[aria-selected="false"]:hover:where(:root:not([data-touch-input]) *) {
       border-color: var(--chart-light);
       box-shadow: inset 0 0 0 3px var(--orbit-ink), inset 0 0 18px rgb(var(--astrolabe-key) / .35), 0 0 16px rgb(var(--astrolabe-key) / .25);
     }
     & :is(#command-atlas-sections, #command-atlas-system, #command-atlas-information)
-      .side-panel-links > :is(a,button):hover:not([aria-current]) {
+      .side-panel-links > :is(a,button):hover:where(:root:not([data-touch-input]) *):not([aria-current]) {
       background-color: rgb(var(--astrolabe-key) / .12);
       border-color: var(--chart-gold);
     }

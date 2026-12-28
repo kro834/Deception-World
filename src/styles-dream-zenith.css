@@ -250,7 +250,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-reader-index-actions
   padding-inline: 14px;
 }
 
-@media (hover: none), (pointer: coarse) {
+@media (hover: none), (any-pointer: coarse) {
   html[data-family="dream"] main.dream-page.dream-page .dream-reader-index-actions button {
     min-height: 44px;
   }
@@ -352,7 +352,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-record-quick-tags bu
 
 /* On a touch screen the 注目語句 tags take the 44px floor (this follows the
    40px rule above: an earlier touch rule of the same weight lost to it). */
-@media (hover: none), (pointer: coarse) {
+@media (hover: none), (any-pointer: coarse) {
   html[data-family="dream"] main.dream-page.dream-page .dream-record-quick-tags button {
     min-height: 44px;
   }
@@ -461,7 +461,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-credits dd {
   font-size: 15px;
 }
 
-@media (hover: none), (pointer: coarse) {
+@media (hover: none), (any-pointer: coarse) {
   html[data-family="dream"] main.dream-page.dream-page .dream-credits dd a {
     min-height: 44px;
     padding-inline: 14px;
@@ -512,7 +512,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-credits dd {
 
 /* On any touch screen, tablets included, the act links take the 44px
    floor (they stood 38px above the phone width). */
-@media (hover: none), (pointer: coarse) {
+@media (hover: none), (any-pointer: coarse) {
   html[data-family="dream"] main.dream-page.dream-page .dream-footer-nav a {
     min-height: 44px;
   }
@@ -836,7 +836,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-record-card nav a:fi
   }
 }
 
-@media (hover: none), (pointer: coarse) {
+@media (hover: none), (any-pointer: coarse) {
   html[data-family="dream"] main.dream-page.dream-page .dream-record-card nav a {
     min-height: 44px;
   }
@@ -874,7 +874,7 @@ html[data-family="dream"] main.dream-page.dream-page .dream-record-card nav a:fi
        the stage voice reel's modes and steps (34px), its 関連記録へ link
        (an 18px line of text) and the poster HUD's PREV / NEXT (34 × 32).
    ---------------------------------------------------------------- */
-@media (hover: none), (pointer: coarse) {
+@media (hover: none), (any-pointer: coarse) {
   html[data-family="dream"] main.dream-page.dream-page .dream-chapter-companion-cast a {
     align-items: center;
     min-height: 44px;
@@ -1011,7 +1011,7 @@ html[data-family="dream"] main.dream-page.dream-page #glossary .dream-archive-fo
   }
 }
 
-@media (hover: none), (pointer: coarse) {
+@media (hover: none), (any-pointer: coarse) {
   html[data-family="dream"] main.dream-page.dream-page .dream-glossary-jump a {
     min-height: 44px;
   }

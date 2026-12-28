@@ -1057,6 +1057,27 @@ test("holding a playing scrubber keeps the exact frame until the pointer leaves"
   dispose();
 });
 
+test("the movie yields to a native vertical pan that starts on the scrubber", () => {
+  const t = environment();
+  const getComputedStyle = t.env.getComputedStyle;
+  t.env.getComputedStyle = (node) => node === t.seek
+    ? { touchAction: "pan-y pinch-zoom" }
+    : getComputedStyle(node);
+  const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+  t.play.fire("click");
+  t.tick();
+  t.seek.fire("pointerdown", { pointerType: "touch", isPrimary: true });
+  t.seek.fire("pointercancel", { pointerType: "touch", isPrimary: true });
+  t.seek.fire("lostpointercapture");
+  assert.equal(t.control.dataset.state, "paused");
+  const scrollCount = t.scrolls.length;
+  t.user.scroll(t.scrollY() + 80);
+  t.tick();
+  t.tick();
+  assert.equal(t.scrolls.length, scrollCount, "the next movie frame cannot take back the page");
+  dispose();
+});
+
 test("the control shows while the frame is pinned, is live before the scene is ready (a 再生 waits for it), and the still tiers hide it", () => {
   const t = environment({ load: "waiting" });
   // (The markup's buttons are disabled until the controller is here.)

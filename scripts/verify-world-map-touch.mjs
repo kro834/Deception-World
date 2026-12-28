@@ -19,11 +19,11 @@ const check = (ok, message) => {
   if (!ok) failures.push(message);
 };
 
-async function open(width, height) {
+async function open(width, height, isMobile = true) {
   const context = await browser.newContext({
     viewport: { width, height },
     hasTouch: true,
-    isMobile: true,
+    isMobile,
     serviceWorkers: "block",
   });
   const page = await context.newPage();
@@ -54,7 +54,7 @@ async function open(width, height) {
     page
       .locator(".wm-canvas svg")
       .evaluate((svg) => svg.scrollIntoView({ block: "center", behavior: "instant" }));
-  const swipe = async ([x, y], dx, dy) => {
+  const swipe = async ([x, y], dx, dy, end = "touchEnd") => {
     await send("touchStart", [[x, y]]);
     for (let step = 1; step <= 12; step += 1) {
       await page.waitForTimeout(16);
@@ -62,7 +62,7 @@ async function open(width, height) {
     }
     // Standing still first: a flick would carry the dial further.
     await page.waitForTimeout(150);
-    await send("touchEnd", []);
+    await send(end, []);
   };
   const tap = async (x, y) => {
     await send("touchStart", [[x, y]]);
@@ -192,6 +192,48 @@ try {
     await swipe([width * 0.3, height * 0.7], 0, -160);
     await page.waitForTimeout(300);
     check((await page.evaluate(() => scrollY)) > y + 60, `${width}x${height}: a finger scrolls the page past the graph`);
+    await close();
+  }
+  // The wide graph must pan even when the finger lands on a record.
+  {
+    const { page, rest, show, swipe, tap, close } = await open(1512, 993, false);
+    const zoomIn = page.getByRole("button", { name: "拡大", exact: true });
+    await zoomIn.click();
+    await page.locator('.wm-canvas svg[data-page-scroll="false"]').waitFor();
+    await show();
+    const plot = page.locator(".wm-canvas svg > g[transform]");
+    const transform = () => plot.getAttribute("transform");
+    const id = "form:saga:vinculum";
+    const disc = page.locator(`.wm-node[data-node-id="${id}"] .wm-node-disc`);
+    const point = () => disc.evaluate((target) => {
+      const box = target.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      return document.elementFromPoint(x, y)?.closest(".wm-node") === target.closest(".wm-node")
+        ? [x, y]
+        : null;
+    });
+    const from = await point();
+    assert.ok(from, "the record is hittable at desktop size");
+    const original = await transform();
+    const scrollBefore = await page.evaluate(() => scrollY);
+    await swipe(from, -80, 35);
+    await rest();
+    const panned = await transform();
+    check(panned !== original, "1512x993: a drag from a record pans the zoomed graph");
+    check((await centre(page)) === "person:yuma", "1512x993: a pan does not choose its starting record");
+    check((await page.evaluate(() => scrollY)) === scrollBefore, "1512x993: a zoomed graph pans without scrolling the page");
+
+    const after = await point();
+    assert.ok(after, "the record remains hittable after the pan");
+    await swipe(after, 70, 0, "touchCancel");
+    await rest();
+    check((await transform()) === panned, "1512x993: cancellation restores the previously committed view");
+    check((await centre(page)) === "person:yuma", "1512x993: cancellation does not choose a record");
+
+    await tap(...after);
+    await chosen(page, id);
+    check((await centre(page)) === id, "1512x993: a tap on the record still chooses it");
     await close();
   }
 } finally {

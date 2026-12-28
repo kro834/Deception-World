@@ -1056,3 +1056,13 @@ html[data-family="dream"][data-world-effects="economy"] body .dream-page :is(.dr
     border-color: rgba(248, 220, 156, 0.86);
   }
 }
+
+/* File switches and figure modes have room for a finger on mixed-input screens. */
+@media (any-pointer: coarse) {
+  html[data-family="dream"] .dream-dossier-dialog
+    :is(.dream-dossier-switcher, .dream-dossier-plate-controls) > button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    touch-action: manipulation;
+  }
+}

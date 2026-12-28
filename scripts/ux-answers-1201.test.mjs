@@ -14,7 +14,7 @@ const squash = (text) => text.replace(/\s+/g, " ");
 test("the world's rider, 六詠 and column tabs take a hover wash the stage sheet no longer paints over", () => {
   const css = squash(read("src/styles-stage-world.css"));
   const at = css.indexOf(
-    '@media (hover: hover) and (pointer: fine) { html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs, #riders .rider-tabs) > button[role="tab"]:not([aria-selected="true"]):hover {',
+    '@media (hover: hover) and (pointer: fine) { html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs, #riders .rider-tabs) > button[role="tab"]:not([aria-selected="true"]):hover:where(:root:not([data-touch-input]) *) {',
   );
   assert.ok(at >= 0);
   const rule = css.slice(at, css.indexOf("}", at));

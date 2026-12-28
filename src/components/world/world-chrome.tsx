@@ -919,6 +919,8 @@ export function SideMenuLayer({
     id: number;
     centerX: number;
     centerY: number;
+    startX: number;
+    startY: number;
     angle: number;
     turn: number;
     rotation: number;
@@ -958,6 +960,8 @@ export function SideMenuLayer({
       id: event.pointerId,
       centerX,
       centerY,
+      startX: event.clientX,
+      startY: event.clientY,
       angle: orbitPointerAngle(event, centerX, centerY),
       turn: orbitTurn,
       rotation: 0,
@@ -968,6 +972,10 @@ export function SideMenuLayer({
     const state = orbitPointerRef.current;
     if (!state || state.id !== event.pointerId) return;
     event.stopPropagation();
+    // Close to the hub even a small tremor sweeps several degrees.
+    // Keep a finger tap a tap while retaining the exact mouse threshold.
+    if (!state.moved && event.pointerType === "touch" &&
+        Math.hypot(event.clientX - state.startX, event.clientY - state.startY) < 8) return;
     const angle = orbitPointerAngle(event, state.centerX, state.centerY);
     let delta = angle - state.angle;
     if (delta > 180) delta -= 360;
@@ -979,7 +987,12 @@ export function SideMenuLayer({
       state.moved = true;
       orbitSkipClickRef.current = true;
       panelRef.current?.setAttribute("data-orbit-dragging", "true");
-      event.currentTarget.setPointerCapture(event.pointerId);
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        finishOrbitDrag(false);
+        return;
+      }
     }
     // Animate the dial while dragging, then seat the destination group once.
     // The angle is the dial's own (D3, 2026-12-17): only its seven planets
@@ -1561,6 +1574,7 @@ export function SideMenuLayer({
       }
     }, window, document, {
       cancelOnAdditionalTouch: true,
+      activePointerId: () => orbitPointerRef.current?.id ?? swipeRef.current?.id,
       onViewportChange: () => {
         // Firefox can change the scroll range again as the dial is laid
         // out and the rows wrap. Recheck after layout and once after the

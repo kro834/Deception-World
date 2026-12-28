@@ -2762,7 +2762,7 @@ html[data-family="special"]
     .rxs-page.rxs-page.fst-page
     > #characters
     .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
-    > button[role="tab"]:not([aria-selected="true"]):hover {
+    > button[role="tab"]:not([aria-selected="true"]):hover:where(:root:not([data-touch-input]) *) {
     border-color: color-mix(in srgb, var(--liquid-accent, #aab2ff) 74%, rgb(var(--fsz-gold-rgb) / 58%));
   }
 
@@ -2771,7 +2771,7 @@ html[data-family="special"]
     .rxs-page.rxs-page.fst-page
     > #characters
     .fst-cast-tabs.rxs-stage-tabs.liquid-swipe-tabs
-    > button[role="tab"]:not([aria-selected="true"]):hover
+    > button[role="tab"]:not([aria-selected="true"]):hover:where(:root:not([data-touch-input]) *)
     > .fst-cast-face {
     opacity: 0.95;
   }

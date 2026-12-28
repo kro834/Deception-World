@@ -327,6 +327,23 @@
   }, [selectRider, revealRiderPanel]);
 
   useEffect(() => {
+    const contacts = posterControlContacts.current;
+    const end = (event: PointerEvent) => { contacts.delete(event.pointerId); };
+    const reset = () => contacts.clear();
+    window.addEventListener("pointerup", end, true);
+    window.addEventListener("pointercancel", end, true);
+    window.addEventListener("blur", reset);
+    window.addEventListener("pagehide", reset);
+    return () => {
+      window.removeEventListener("pointerup", end, true);
+      window.removeEventListener("pointercancel", end, true);
+      window.removeEventListener("blur", reset);
+      window.removeEventListener("pagehide", reset);
+      reset();
+    };
+  }, []);
+
+  useEffect(() => {
     if (locked || ambientPaused || motionReduced || !heroVisible) return;
     if (posterControlsFocused || posterResetting || posterFailure !== null) return;
     if (sideMenuOpen || pickupOpen || episodePickup !== null || shuffling) return;
@@ -341,6 +358,7 @@
       !shuffleActive.current &&
       !posterRestoring.current &&
       !posterControlsFocusedRef.current &&
+      posterControlContacts.current.size === 0 &&
       !document.hidden &&
       heroInViewRef.current &&
       !document.querySelector("dialog[open]");

@@ -547,3 +547,36 @@ test("the skip link is the first stop on every route but the opening, and lands 
   );
   assert.match(link, /content: "↓" \/ "";/);
 });
+
+test("a hybrid display follows the real input even on a rail, then restores mouse and keyboard", () => {
+  const page = fakePage();
+  try {
+    const dispose = watchPresses(page.doc);
+    const direct = () => page.rootAttributes.has("data-touch-input");
+    const card = new page.Element();
+    const rail = new page.Element({ skipped: true });
+    assert.equal(direct(), false);
+    page.pointer("pointerdown", rail);
+    assert.equal(direct(), true);
+    page.pointer("pointerup", rail);
+    page.fire("mousemove"); // Compatibility events after a tap are not pointer movement.
+    assert.equal(direct(), true);
+    page.pointer("pointermove", card, { kind: "mouse" });
+    assert.equal(direct(), false);
+    page.pointer("pointerdown", card, { kind: "pen" });
+    assert.equal(direct(), true);
+    page.pointer("pointerdown", rail, { kind: "mouse", id: 2 });
+    assert.equal(direct(), false);
+    assert.equal(card.getAttribute("data-press"), "out");
+    page.pointer("pointerdown", card);
+    page.fire("pointerdown", { pointerType: "touch", isPrimary: false });
+    assert.equal(card.getAttribute("data-press"), "out");
+    page.fire("keydown", { key: "Tab" });
+    assert.equal(direct(), false);
+    page.pointer("pointerdown", rail);
+    dispose();
+    assert.equal(direct(), false);
+  } finally {
+    page.restore();
+  }
+});

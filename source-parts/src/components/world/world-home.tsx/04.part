@@ -469,6 +469,13 @@
           controls={
             <div
               className="world-stage-controls"
+              onPointerDownCapture={(event) => {
+                // Touch can land without focusing the button. Hold its print
+                // still until release, even during an in-flight auto decode.
+                if (event.pointerType === "touch" || event.pointerType === "pen") {
+                  posterControlContacts.current.add(event.pointerId);
+                }
+              }}
               onFocusCapture={() => {
                 posterControlsFocusedRef.current = true;
                 setPosterControlsFocused(true);

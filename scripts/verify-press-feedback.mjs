@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
+import { checkedUrl } from "./browser-guard.mjs";
 
 const engine = process.env.PW_ENGINE === "webkit" ? webkit : chromium;
+const base = checkedUrl(process.env.BASE_URL || "http://127.0.0.1:8189");
 const browser = await engine.launch(engine === chromium ? { channel: "chrome" } : {});
 try {
   for (const width of [390, 1024, 1366]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: true });
     try {
-      await page.goto(`${process.env.BASE_URL || "http://127.0.0.1:8189"}/library`);
+      await page.goto(new URL("/library", base).href);
       await page.waitForFunction(() => document.documentElement.hasAttribute("data-press-ready"));
       const trigger = page.getByRole("button", { name: "メニューを開く", exact: true });
       for (const interruption of ["scroll", "visibilitychange", "blur"]) {
@@ -31,6 +33,11 @@ try {
       await trigger.click();
       const close = page.getByRole("button", { name: "メニューを閉じる", exact: true });
       await close.waitFor({ state: "visible" });
+      // The menu rejects a second press within 350ms of its first painted
+      // frame. verify-side-menu-input checks those double taps separately.
+      await page.evaluate(() => new Promise((resolve) =>
+        requestAnimationFrame(() => setTimeout(resolve, 360)),
+      ));
       await close.click();
       await close.waitFor({ state: "hidden" });
       await trigger.focus();
@@ -47,4 +54,44 @@ try {
   }
 } finally {
   await browser.close();
+}
+
+// hasTouch alone makes Chromium's primary pointer coarse. Keep the fine
+// pointer and hover active while delivering a separate, real touch stream.
+if (engine === chromium) {
+  const mixed = await chromium.launch({
+    channel: "chrome",
+    args: ["--blink-settings=availablePointerTypes=6,primaryPointerType=4,availableHoverTypes=3,primaryHoverType=2"],
+  });
+  try {
+    const page = await mixed.newPage({ viewport: { width: 1512, height: 993 }, serviceWorkers: "block" });
+    await page.goto(new URL("/world", base).href, { waitUntil: "domcontentloaded" });
+    await page.locator("html[data-fx-ready][data-press-ready]").waitFor();
+    assert.ok(await page.evaluate(() =>
+      matchMedia("(pointer: fine) and (hover: hover) and (any-pointer: coarse)").matches,
+    ), "the test must exercise both pointer types");
+    const trigger = page.locator(".side-panel-trigger").first();
+    const poster = page.locator(".world-print-key").first();
+    await poster.click({ trial: true });
+    await trigger.hover();
+    await page.waitForFunction(() => document.querySelector(".side-panel-trigger[data-fx-hover]"));
+    const box = await poster.boundingBox();
+    assert.ok(box, "poster control is on screen");
+    const input = await page.context().newCDPSession(page);
+    await input.send("Input.dispatchTouchEvent", {
+      type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+    });
+    await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.locator("html[data-touch-input]").waitFor();
+    assert.equal(await trigger.getAttribute("data-fx-hover"), null);
+    assert.equal(await trigger.evaluate((node) => node.style.transform), "");
+    await page.mouse.move(10, 10);
+    await trigger.hover();
+    await page.waitForFunction(() =>
+      document.querySelector("html:not([data-touch-input]) .side-panel-trigger[data-fx-hover]"),
+    );
+    console.log("PASS chromium 1512: touch releases the stationary pointer, mouse hover resumes");
+  } finally {
+    await mixed.close();
+  }
 }

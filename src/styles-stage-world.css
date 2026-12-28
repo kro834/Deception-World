@@ -1658,7 +1658,7 @@ html[data-family="world"]:root
     body
     main.site-shell.film-edition.mirage-edition
     :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs, #riders .rider-tabs)
-    > button[role="tab"]:not([aria-selected="true"]):hover {
+    > button[role="tab"]:not([aria-selected="true"]):hover:where(:root:not([data-touch-input]) *) {
     background: rgb(var(--sw-light-rgb) / 9%) !important;
     color: #fff;
   }
@@ -1667,7 +1667,7 @@ html[data-family="world"]:root
     body
     main.site-shell.film-edition.mirage-edition
     :is(#manager-archive .manager-archive-tabs, .world-column-index > .world-column-tabs, #riders .rider-tabs)
-    > button[role="tab"]:not([aria-selected="true"]):hover
+    > button[role="tab"]:not([aria-selected="true"]):hover:where(:root:not([data-touch-input]) *)
     > :is(small, i) {
     color: var(--sw-light);
     opacity: 1;

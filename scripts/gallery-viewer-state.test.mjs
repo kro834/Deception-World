@@ -202,6 +202,18 @@ test("horizontal swipes move one work; vertical, slow, diagonal and browser-edge
   assert.equal(gallerySwipeStep(start, { x: 170, y: 350, at: 1300 }, 390), 0);
 });
 
+test("the viewer accepts a deliberate wide-screen swipe while preserving browser edges", () => {
+  const start = { x: 900, y: 350, at: 1000 };
+  const end = { x: 790, y: 362, at: 1300 };
+  assert.equal(gallerySwipeStep(start, end, 1512, 96), 1);
+  assert.equal(gallerySwipeStep(start, end, 1512), 0);
+  assert.equal(gallerySwipeStep(start, { ...end, x: 805 }, 1512, 96), 0);
+  assert.equal(
+    gallerySwipeStep({ ...start, x: 1500 }, { ...end, x: 1390 }, 1512, 96),
+    0,
+  );
+});
+
 function returnHarness() {
   const log = [];
   let rendered;

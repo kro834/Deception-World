@@ -78,6 +78,19 @@ export function watchPresses(doc = document) {
   const view = doc.defaultView;
   /** @type {Element | null} */
   let pressed = null;
+  // A touch display and a trackpad can both be present while the primary
+  // pointer stays fine. Change only hover treatment, never layout or focus.
+  let direct = false;
+  const setDirect = (/** @type {boolean} */ next) => {
+    if (direct === next) return;
+    direct = next;
+    if (direct) root.setAttribute("data-touch-input", "");
+    else root.removeAttribute("data-touch-input");
+  };
+  const keyboard = (/** @type {KeyboardEvent} */ event) => {
+    if (!event.isComposing && !["Control", "Shift", "Alt", "Meta"].includes(event.key))
+      setDirect(false);
+  };
   let pointerId = -1;
   let startX = 0;
   let startY = 0;
@@ -124,11 +137,18 @@ export function watchPresses(doc = document) {
 
   /** @param {PointerEvent} event */
   const down = (event) => {
-    if (!event.isPrimary || event.button > 0) return;
+    if (!event.isPrimary) {
+      if (event.pointerType === "touch") release();
+      return;
+    }
+    const touch = event.pointerType === "touch" || event.pointerType === "pen";
+    if (touch || event.pointerType === "mouse") setDirect(touch);
+    if (event.button > 0) return;
+    // A new primary input can land outside a pressable (e.g. a trackpad
+    // click during a touch hold). Do not strand the previous press.
+    release();
     const target = event.target instanceof Element ? event.target.closest(PRESSABLE) : null;
     if (!target || target.closest(SKIP)) return;
-    release();
-    const touch = event.pointerType === "touch";
     pressed = target;
     pointerId = event.pointerId;
     startX = event.clientX;
@@ -141,6 +161,9 @@ export function watchPresses(doc = document) {
 
   /** @param {PointerEvent} event */
   const move = (event) => {
+    // Listen to pointer events only. Compatibility mouse events after a
+    // tap must not re-arm hover before a mouse or trackpad actually moves.
+    if (direct && event.pointerType === "mouse") setDirect(false);
     if (!pressed || event.pointerId !== pointerId) return;
     if (Math.abs(event.clientX - startX) > SLOP_PX || Math.abs(event.clientY - startY) > SLOP_PX) {
       release();
@@ -159,6 +182,7 @@ export function watchPresses(doc = document) {
   };
 
   const options = { capture: true, passive: true };
+  doc.addEventListener("keydown", keyboard, options);
   doc.addEventListener("pointerdown", down, options);
   doc.addEventListener("pointermove", move, options);
   doc.addEventListener("pointerup", up, options);
@@ -179,6 +203,8 @@ export function watchPresses(doc = document) {
       mark(el, null);
     }
     timers.clear();
+    setDirect(false);
+    doc.removeEventListener("keydown", keyboard, options);
     doc.removeEventListener("pointerdown", down, options);
     doc.removeEventListener("pointermove", move, options);
     doc.removeEventListener("pointerup", up, options);

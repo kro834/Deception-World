@@ -1121,6 +1121,7 @@ export function WorldHome() {
   const [locked, setLocked] = useState(false);
   const [posterControlsFocused, setPosterControlsFocused] = useState(false);
   const posterControlsFocusedRef = useRef(false);
+  const posterControlContacts = useRef(new Set<number>());
   const [shuffling, setShuffling] = useState(false);
   const [ambientPaused, setAmbientPaused] = useState(
     () => typeof document !== "undefined" && (document.hidden || openingHandoffHolds()),
@@ -1482,6 +1483,23 @@ export function WorldHome() {
   }, [selectRider, revealRiderPanel]);
 
   useEffect(() => {
+    const contacts = posterControlContacts.current;
+    const end = (event: PointerEvent) => { contacts.delete(event.pointerId); };
+    const reset = () => contacts.clear();
+    window.addEventListener("pointerup", end, true);
+    window.addEventListener("pointercancel", end, true);
+    window.addEventListener("blur", reset);
+    window.addEventListener("pagehide", reset);
+    return () => {
+      window.removeEventListener("pointerup", end, true);
+      window.removeEventListener("pointercancel", end, true);
+      window.removeEventListener("blur", reset);
+      window.removeEventListener("pagehide", reset);
+      reset();
+    };
+  }, []);
+
+  useEffect(() => {
     if (locked || ambientPaused || motionReduced || !heroVisible) return;
     if (posterControlsFocused || posterResetting || posterFailure !== null) return;
     if (sideMenuOpen || pickupOpen || episodePickup !== null || shuffling) return;
@@ -1496,6 +1514,7 @@ export function WorldHome() {
       !shuffleActive.current &&
       !posterRestoring.current &&
       !posterControlsFocusedRef.current &&
+      posterControlContacts.current.size === 0 &&
       !document.hidden &&
       heroInViewRef.current &&
       !document.querySelector("dialog[open]");
@@ -2192,6 +2211,13 @@ export function WorldHome() {
           controls={
             <div
               className="world-stage-controls"
+              onPointerDownCapture={(event) => {
+                // Touch can land without focusing the button. Hold its print
+                // still until release, even during an in-flight auto decode.
+                if (event.pointerType === "touch" || event.pointerType === "pen") {
+                  posterControlContacts.current.add(event.pointerId);
+                }
+              }}
               onFocusCapture={() => {
                 posterControlsFocusedRef.current = true;
                 setPosterControlsFocused(true);

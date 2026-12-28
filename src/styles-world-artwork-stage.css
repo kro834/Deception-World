@@ -477,8 +477,8 @@ html[data-family="world"]:root
 }
 
 @media (hover: hover) and (pointer: fine) {
-  #top.world-artwork-hero .world-stage-actions .text-action:hover,
-  #top.world-artwork-hero .world-stage-controls button:not([aria-disabled="true"]):hover {
+  :where(html:not([data-touch-input])) #top.world-artwork-hero .world-stage-actions .text-action:hover,
+  :where(html:not([data-touch-input])) #top.world-artwork-hero .world-stage-controls button:not([aria-disabled="true"]):hover {
     border-color: #9acadd;
     color: #ffffff;
   }
@@ -1345,8 +1345,8 @@ html[data-family="world"]
       box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  html:not([data-world-effects="economy"]) .world-stage-actions .primary-action:hover,
-  html:not([data-world-effects="economy"]) .world-exploration-card:hover {
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]) .world-stage-actions .primary-action:hover,
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]) .world-exploration-card:hover {
     transform: translate3d(0, -2.5px, 0) scale(1.016);
   }
 }
@@ -4071,7 +4071,7 @@ html[data-family="world"]:root body main.site-shell.film-edition.mirage-edition
 }
 
 @media (hover: hover) {
-  .world-rider-browse > button:hover > span {
+  :where(html:not([data-touch-input])) .world-rider-browse > button:hover > span {
     text-decoration: underline;
     text-underline-offset: 0.22em;
   }

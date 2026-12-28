@@ -609,7 +609,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"])
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"])
     :is(.command-deck-rider, .command-deck-destinations a):hover
     > img {
     scale: 1.035;
@@ -617,11 +617,11 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .command-deck .command-deck-chrono-card:hover > strong {
+  :where(html:not([data-touch-input])) .command-deck .command-deck-chrono-card:hover > strong {
     color: var(--chrono-tone);
   }
 
-  .command-deck :is(.command-deck-footer a, .command-deck-rider-all):hover {
+  :where(html:not([data-touch-input])) .command-deck :is(.command-deck-footer a, .command-deck-rider-all):hover {
     color: var(--deck-accent-ink);
   }
 }

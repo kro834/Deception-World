@@ -2052,7 +2052,7 @@ html[data-family="special"]
     .rxs-page.rxs-page.rxs-rexonance-page
     > #stages
     .rxs-stage-tabs.liquid-swipe-tabs
-    > button[role="tab"]:hover
+    > button[role="tab"]:hover:where(:root:not([data-touch-input]) *)
     > :is(span, small) {
     translate: 0 -1.5px;
     scale: 1.03;

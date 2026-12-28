@@ -897,8 +897,8 @@ html .fst-page.fst-page .fst-cast-copy > a:focus-visible::after {
   }
 
   /* A rail's name brightens under the pointer (the lens keeps its own). */
-  html .fst-page.fst-page .rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:hover span,
-  html .fst-page.fst-page .rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:hover small {
+  html .fst-page.fst-page .rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:hover:where(:root:not([data-touch-input]) *) span,
+  html .fst-page.fst-page .rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:hover:where(:root:not([data-touch-input]) *) small {
     color: var(--fsl-chalk);
   }
 }

@@ -747,6 +747,9 @@ test("rider preview commits once on release, and an old move cannot enter the ne
 
 for (const [name, interrupt] of Object.entries({
   Escape: (ui) => ui.win.dispatch("keydown", { key: "Escape" }),
+  "a trackpad click": (ui) => ui.win.dispatch("pointerdown", {
+    pointerType: "mouse", pointerId: 1, button: 0, isPrimary: true,
+  }),
   "another touch": (ui) => ui.win.dispatch("pointerdown", { pointerType: "touch", pointerId: 9 }),
   "lost capture": (ui) => ui.root.dispatch("lostpointercapture", { pointerId: 7 }),
   blur: (ui) => ui.win.dispatch("blur"),

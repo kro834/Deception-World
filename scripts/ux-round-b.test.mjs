@@ -117,9 +117,9 @@ test("the records rail answers Home/End on the region, and its arrows stay regio
 test("desktop hover lights the archive tabs, the dossier pill and the record cards, colour only", () => {
   const hover = between(frosted, "@media (hover: hover) and (pointer: fine) {", "\n}\n");
   for (const selector of [
-    'html body :is(.manager-archive-tabs, .world-column-tabs) > button[role="tab"]:not([aria-selected="true"]):hover {',
-    "html body .site-shell .rider-dossier-open:hover {",
-    "html body .site-shell .episode-card:not(.is-active):hover .episode-card-surface {",
+    'html:where(:not([data-touch-input])) body :is(.manager-archive-tabs, .world-column-tabs) > button[role="tab"]:not([aria-selected="true"]):hover {',
+    "html:where(:not([data-touch-input])) body .site-shell .rider-dossier-open:hover {",
+    "html:where(:not([data-touch-input])) body .site-shell .episode-card:not(.is-active):hover .episode-card-surface {",
   ]) {
     const at = hover.indexOf(selector);
     assert.ok(at >= 0, selector);

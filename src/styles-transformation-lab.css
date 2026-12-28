@@ -316,7 +316,7 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .lab-header a:hover {
+  :where(:root:not([data-touch-input])) .lab-header a:hover {
     border-color: rgb(var(--lab-key-rgb) / 75%);
     color: #ffffff;
     background-color: #142738;
@@ -325,7 +325,7 @@
       0 0 16px -4px rgb(var(--lab-key-rgb) / 42%),
       0 4px 12px rgb(0 0 0 / 52%);
   }
-  .transformation-lab button:hover:not(:disabled):not([aria-pressed="true"]) {
+  :where(:root:not([data-touch-input])) .transformation-lab button:hover:not(:disabled):not([aria-pressed="true"]) {
     border-color: rgb(var(--lab-key-rgb) / 76%);
     background-color: #182b3c;
     color: #ffffff;
@@ -335,7 +335,7 @@
       0 0 16px -4px rgb(var(--lab-key-rgb) / 38%),
       0 4px 10px rgb(0 0 0 / 50%);
   }
-  .transformation-lab select:hover {
+  :where(:root:not([data-touch-input])) .transformation-lab select:hover {
     border-color: rgb(var(--lab-key-rgb) / 76%);
     background-color: #162939;
     box-shadow:
@@ -1775,7 +1775,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
    lab's key colour (an outline, so the header's box and paint stay as they
    are). Keyboard focus keeps its own ring. */
 @media (hover: hover) and (pointer: fine) {
-  .lab-setup summary:hover:not(:focus-visible) {
+  :where(:root:not([data-touch-input])) .lab-setup summary:hover:not(:focus-visible) {
     outline: 1px solid color-mix(in srgb, var(--lab-key) 58%, transparent);
     outline-offset: -3px;
   }
@@ -2192,7 +2192,7 @@ html[data-family="utility"] body .transformation-lab :is(.lab-title p, .tl-part-
       button:where(:not(.side-panel-trigger)):not(:disabled),
       .lab-header a,
       .tl-part-record-heading a
-    ):hover {
+    ):hover:where(:root:not([data-touch-input]) *) {
     translate: 0 -1.5px;
   }
 }
@@ -2263,7 +2263,7 @@ html[data-family="utility"] body .transformation-lab :is(.lab-title p, .tl-part-
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .transformation-lab .lab-transport button:not(:disabled):hover {
+  :where(:root:not([data-touch-input])) .transformation-lab .lab-transport button:not(:disabled):hover {
     border-color: rgba(246, 198, 108, 0.82);
     box-shadow:
       inset 0 1px 0 rgba(255, 248, 224, 0.56),
@@ -2523,7 +2523,7 @@ html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-cont
 }
 
 @media (hover: hover) and (pointer: fine) {
-  html[data-family="utility"] body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) > button:not([aria-pressed="true"]):not(:disabled):hover {
+  html[data-family="utility"]:where(:not([data-touch-input])) body .transformation-lab:not(#p5t#p5t#p5t) .lab-controls :is(.lab-transport:first-child, .lab-zoom) > button:not([aria-pressed="true"]):not(:disabled):hover {
     background: rgb(157 234 250 / 10%);
     box-shadow: inset 0 0 0 1px rgb(157 234 250 / 30%);
   }
@@ -3211,7 +3211,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])[data-family="uti
     #lab-main.transformation-lab:not(#p5t#p5t#p5t) :is(
       .lab-controls :is(.lab-transport:first-child, .lab-zoom, .lab-transport-more .lab-chips),
       .lab-setup-panels .lab-chips
-    ) > button:hover:not(:disabled, :focus-visible, [aria-pressed="true"]) {
+    ) > button:hover:not(:disabled, :focus-visible, [aria-pressed="true"]):where(:root:not([data-touch-input]) *) {
       border-color: #7897a7;
     }
   }
@@ -3721,4 +3721,21 @@ html[data-family="utility"] body #lab-main:not(#p5t#p5t#p5t) :is(.lab-stage, .la
 
 .lab-engine[data-form="ultra"] .lab-static.mus-buckle {
   filter: grayscale(1) brightness(1.16) drop-shadow(0 0 5px #dceaff);
+}
+
+/* Preserve scroll and pinch when a finger starts on the horizontal playhead.
+   The native range still owns tap, horizontal seek and arrow keys. */
+@media (any-pointer: fine) and (any-pointer: coarse), (min-width: 1367px) and (any-pointer: coarse) {
+  #lab-main .lab-seek input {
+    touch-action: pan-y pinch-zoom;
+  }
+
+  #lab-main .lab-workbench :is(button, .lab-setup summary) {
+    touch-action: manipulation;
+  }
+
+  html[data-touch-input] #lab-main .lab-workbench :is(button:enabled, .lab-setup summary):active:not(:focus-visible) {
+    outline: 2px solid var(--lab-key);
+    outline-offset: -3px;
+  }
 }

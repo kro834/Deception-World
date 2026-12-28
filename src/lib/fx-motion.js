@@ -204,10 +204,17 @@ export function watchFxMotion(doc = document) {
     frame = 0;
     last = 0;
   };
+  // A finger does not move the mouse out of its last card. End the
+  // spring before hit testing the next tap, even if it lands on a rail.
+  const interruptHover = (/** @type {PointerEvent} */ event) => {
+    if (bodies.size && (event.pointerType === "touch" || event.pointerType === "pen"))
+      settleAll();
+  };
   const onPolicy = () => {
     if (!allowed()) settleAll();
   };
 
+  doc.addEventListener("pointerdown", interruptHover, { passive: true, capture: true });
   doc.addEventListener("pointermove", aim, { passive: true });
   doc.addEventListener("pointerout", leave, { passive: true, capture: true });
   view.addEventListener("scroll", forget, { passive: true, capture: true });
@@ -217,6 +224,7 @@ export function watchFxMotion(doc = document) {
   root.setAttribute("data-fx-ready", "");
 
   return () => {
+    doc.removeEventListener("pointerdown", interruptHover, { capture: true });
     doc.removeEventListener("pointermove", aim);
     doc.removeEventListener("pointerout", leave, { capture: true });
     view.removeEventListener("scroll", forget, { capture: true });

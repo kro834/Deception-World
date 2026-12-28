@@ -1442,7 +1442,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained]) .rxs-page.rxs-pa
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-range-labels button:hover {
+  :where(:root:not([data-touch-input])) .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-range-labels button:hover {
     border-color: rgba(248, 214, 128, 0.56);
     color: #fef3c7;
     box-shadow:
@@ -1469,7 +1469,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained]) .rxs-page.rxs-pa
       transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  html:not([data-world-effects="economy"]):not([data-rzn-constrained]) .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-range-labels button:hover {
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]):not([data-rzn-constrained]) .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-range-labels button:hover {
     transform: translateY(-1.5px);
   }
 

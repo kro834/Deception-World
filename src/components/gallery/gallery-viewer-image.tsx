@@ -94,7 +94,18 @@ export function GalleryViewerImage({
   const canvasRef = useRef<HTMLDivElement>(null);
   const viewingPositionRef = useRef<GalleryImageViewport | null>(null);
   const wasZoomedRef = useRef(false);
-  const touchRef = useRef<{ x: number; y: number; at: number } | null>(null);
+  const touchRef = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
+  useEffect(() => {
+    // A second finger or a trackpad click can land outside the viewport.
+    // Capture runs before a new primary touch starts its own swipe.
+    const cancel = () => { touchRef.current = null; };
+    window.addEventListener("pointerdown", cancel, { capture: true, passive: true });
+    window.addEventListener("blur", cancel);
+    return () => {
+      window.removeEventListener("pointerdown", cancel, true);
+      window.removeEventListener("blur", cancel);
+    };
+  }, []);
   const fallbackSource = fittedCommunitySource ?? work.full;
   const hasSeparateMedium = isCommunity
     ? zoomed && fallbackSource !== work.full
@@ -333,38 +344,52 @@ export function GalleryViewerImage({
           viewingPositionRef.current = readViewport(event.currentTarget);
           if (tiled) setDetailViewport(viewingPositionRef.current);
         }}
-        onTouchStart={(event) => {
-          const touch = event.touches[0];
-          // A page the reader has pinch-zoomed is panned, not swiped: a
-          // one-finger move there must not switch to another artwork.
-          const pinched = (window.visualViewport?.scale ?? 1) > 1.01;
-          touchRef.current =
-            !zoomed && !navigationDisabled && !pinched && event.touches.length === 1
-              ? { x: touch.clientX, y: touch.clientY, at: event.timeStamp }
-              : null;
-        }}
-        onTouchMove={(event) => {
-          if (event.touches.length !== 1) touchRef.current = null;
-        }}
-        onTouchCancel={() => {
-          touchRef.current = null;
-        }}
-        onTouchEnd={(event) => {
-          const start = touchRef.current;
-          touchRef.current = null;
+        onPointerDown={(event) => {
+          // A desktop browser may expose a touch pointer without TouchEvents.
+          // Use one stream so a single swipe can only advance once.
           if (
-            !start ||
+            event.pointerType !== "touch" ||
+            !event.isPrimary ||
+            event.button !== 0 ||
             zoomed ||
             navigationDisabled ||
-            event.touches.length ||
-            event.changedTouches.length !== 1
+            (window.visualViewport?.scale ?? 1) > 1.01 ||
+            (event.target instanceof Element && event.target.closest("a, button"))
           )
             return;
-          const touch = event.changedTouches[0];
+          touchRef.current = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            at: event.timeStamp,
+          };
+        }}
+        onPointerMove={(event) => {
+          const start = touchRef.current;
+          if (!start || event.pointerId !== start.id) return;
+          if (Math.abs(event.clientY - start.y) > Math.max(12, Math.abs(event.clientX - start.x)))
+            touchRef.current = null;
+        }}
+        onPointerCancel={(event) => {
+          if (touchRef.current?.id === event.pointerId) touchRef.current = null;
+        }}
+        onLostPointerCapture={(event) => {
+          if (touchRef.current?.id === event.pointerId) touchRef.current = null;
+        }}
+        onContextMenu={() => {
+          touchRef.current = null;
+        }}
+        onPointerUp={(event) => {
+          const start = touchRef.current;
+          if (!start || event.pointerId !== start.id) return;
+          touchRef.current = null;
+          if (zoomed || navigationDisabled || (window.visualViewport?.scale ?? 1) > 1.01) return;
+          // A finger stroke should not grow with the width of a desktop display.
           const step = gallerySwipeStep(
             start,
-            { x: touch.clientX, y: touch.clientY, at: event.timeStamp },
+            { x: event.clientX, y: event.clientY, at: event.timeStamp },
             window.innerWidth,
+            96,
           );
           if (step) onMove(step);
         }}

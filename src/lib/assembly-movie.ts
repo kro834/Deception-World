@@ -874,6 +874,24 @@ export function mountAssemblyMovie(
     cancelQueue();
     pause();
   };
+  const onSeekCancel = (event: PointerEvent) => {
+    // When the horizontal seek allows a native vertical pan, the browser
+    // can cancel the pointer to take over the page. Keep it from fighting
+    // a restarted movie frame while the reader is still scrolling.
+    if (
+      scrubbing &&
+      seek &&
+      event.isPrimary !== false &&
+      (event.pointerType === "touch" || event.pointerType === "pen") &&
+      environment.getComputedStyle(seek).touchAction?.includes("pan-y")
+    ) {
+      scrubbing = false;
+      collapse(false);
+      yieldToReader();
+      return;
+    }
+    onSeekUp();
+  };
   const onWheel = () => {
     collapse(false);
     yieldToReader();
@@ -1190,7 +1208,7 @@ export function mountAssemblyMovie(
   seek?.addEventListener("input", onSeekInput);
   seek?.addEventListener("pointerdown", onSeekDown);
   seek?.addEventListener("pointerup", onSeekUp);
-  seek?.addEventListener("pointercancel", onSeekUp);
+  seek?.addEventListener("pointercancel", onSeekCancel);
   seek?.addEventListener("lostpointercapture", onSeekUp);
   environment.addEventListener("scroll", onScroll, { passive: true });
   environment.addEventListener("resize", onResize, { passive: true });
@@ -1249,7 +1267,7 @@ export function mountAssemblyMovie(
     seek?.removeEventListener("input", onSeekInput);
     seek?.removeEventListener("pointerdown", onSeekDown);
     seek?.removeEventListener("pointerup", onSeekUp);
-    seek?.removeEventListener("pointercancel", onSeekUp);
+    seek?.removeEventListener("pointercancel", onSeekCancel);
     seek?.removeEventListener("lostpointercapture", onSeekUp);
     environment.removeEventListener("scroll", onScroll);
     environment.removeEventListener("resize", onResize);

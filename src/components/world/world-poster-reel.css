@@ -344,7 +344,7 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
     outline-offset: -1px;
   }
   @media (hover: hover) and (pointer: fine) {
-    &:hover > span {
+    :where(html:not([data-touch-input])) &:hover > span {
       transform: translateY(-3px);
       opacity: 1;
     }

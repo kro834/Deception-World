@@ -177,6 +177,7 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
     return ++timerId;
   };
   const focused = { current: false };
+  const contacts = new Set();
   const shuffleRunId = { current: 0 };
   runInNewContext(outputText, {
     useEffect: (callback) => {
@@ -189,6 +190,7 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
     heroInViewRef: { current: true },
     posterControlsFocused: false,
     posterControlsFocusedRef: focused,
+    posterControlContacts: { current: contacts },
     posterResetting: false,
     posterRestoring: { current: false },
     posterFailure: null,
@@ -233,6 +235,12 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
   assert.deepEqual(calls, [], "focus blocks both speculative warmup and rotation");
 
   focused.current = false;
+  contacts.add(1);
+  timers.get(2400)();
+  await timers.get(5200)();
+  assert.deepEqual(calls, [], "a touch can hold the print without moving focus");
+  contacts.delete(1);
+
   dialog = true;
   timers.get(2400)();
   await timers.get(5200)();
@@ -256,6 +264,9 @@ test("poster autoplay pauses for overlays, decodes the next image and preserves 
   );
   const canShow = calls.at(-1)[2];
   assert.equal(canShow(), true);
+  contacts.add(2);
+  assert.equal(canShow(), false, "a contact acquired during mounted decode blocks the commit");
+  contacts.delete(2);
   focused.current = true;
   assert.equal(canShow(), false, "focus acquired during mounted decode blocks the commit");
   focused.current = false;

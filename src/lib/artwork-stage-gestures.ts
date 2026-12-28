@@ -2,6 +2,7 @@ export function gallerySwipeStep(
   start: { x: number; y: number; at: number },
   end: { x: number; y: number; at: number },
   width: number,
+  maximumThreshold = Infinity,
 ): -1 | 0 | 1 {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
@@ -11,7 +12,7 @@ export function gallerySwipeStep(
     start.x > width - 24 ||
     end.at - start.at > 700 ||
     end.at < start.at ||
-    Math.abs(dx) < Math.max(60, width * 0.12) ||
+    Math.abs(dx) < Math.min(maximumThreshold, Math.max(60, width * 0.12)) ||
     Math.abs(dx) < Math.abs(dy) * 1.6
   )
     return 0;

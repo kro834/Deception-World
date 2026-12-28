@@ -917,6 +917,8 @@ export function CommandDeck({
       contacts.clear();
     };
     const onDown = (event: globalThis.PointerEvent) => {
+      // A trackpad or mouse click takes over from an unfinished direct gesture.
+      if (event.pointerType === "mouse" && event.button === 0) cancel();
       if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
       // A primary contact starts a new sequence for its pointer type.
       // The previous up may have gone to another document. A pen and a

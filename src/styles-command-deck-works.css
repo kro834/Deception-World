@@ -433,6 +433,11 @@ html .command-deck .command-deck-works .command-deck-select :is(h1 > span, .comm
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
+/* A press on a thumbnail can pan the filmstrip or the page. The poster
+   aperture remains the surface for the separate poster-switch swipe. */
+.command-deck[data-scene="world"] .command-deck-art-strip > button {
+  touch-action: pan-x pan-y pinch-zoom;
+}
 .command-deck-works .command-deck-art-strip button {
   scroll-snap-align: start;
   position: relative;
@@ -498,18 +503,18 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 }
 
 @media (hover: hover) and (pointer: fine) {
-  html .command-deck .command-deck-works .command-deck-art-controls button:hover {
+  html:where(:not([data-touch-input])) .command-deck .command-deck-works .command-deck-art-controls button:hover {
     scale: none;
     translate: none;
     transition: none;
   }
-  .command-deck-works .command-deck-scene-buttons a:hover {
+  :where(html:not([data-touch-input])) .command-deck-works .command-deck-scene-buttons a:hover {
     box-shadow: inset 0 0 0 1px var(--work-accent);
   }
-  .command-deck-works .command-deck-art-strip button:hover img {
+  :where(html:not([data-touch-input])) .command-deck-works .command-deck-art-strip button:hover img {
     border-color: var(--deck-accent);
   }
-  .command-deck:not(#d) .command-deck-works :is(.command-deck-chapter-links, .command-deck-featured-jump) > a:hover {
+  :where(html:not([data-touch-input])) .command-deck:not(#d) .command-deck-works :is(.command-deck-chapter-links, .command-deck-featured-jump) > a:hover {
     background: color-mix(in srgb, var(--deck-accent) 16%, #08101b);
     color: var(--deck-accent-ink);
   }
@@ -1026,7 +1031,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 }
 
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:not(.is-selected):hover {
+  :where(html:not([data-touch-input])) .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons > a:not(.is-selected):hover {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.28),
       inset 0 0 0 1px color-mix(in srgb, var(--work-accent) 62%, #e8d3a3);
@@ -1097,7 +1102,7 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
 
   /* Lift the whole print. An aspect change can put it under the cursor
      without a mouse move; scaling its image again would crop the edges. */
-  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture:hover {
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture:hover {
     translate: 0 -4px;
     scale: 1.012;
     box-shadow:
@@ -1107,11 +1112,11 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
       0 0 40px -8px rgb(var(--w10-scene-primary-rgb, 122 232 255) / 0.54);
   }
 
-  html:not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture:hover .artwork-stage__sheen {
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]) .command-deck-works .artwork-stage__aperture:hover .artwork-stage__sheen {
     animation: w14-prism-sweep 760ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
   }
 
-  html:not([data-world-effects="economy"]) .command-deck:not(#d) .command-deck-works .command-deck-enter:hover {
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]) .command-deck:not(#d) .command-deck-works .command-deck-enter:hover {
     translate: 0 -2px;
     scale: 1.032;
     background:
@@ -1129,11 +1134,11 @@ html .command-deck .command-deck-works .command-deck-art-controls button:active 
       0 18px 36px -10px rgb(0 0 0 / 0.92);
   }
 
-  html:not([data-world-effects="economy"]) .command-deck:not(#d) .command-deck-works .command-deck-enter:hover::before {
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]) .command-deck:not(#d) .command-deck-works .command-deck-enter:hover::before {
     animation: w14-cta-shimmer-hover 720ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
   }
 
-  html:not([data-world-effects="economy"]) .command-deck:not(#d) .command-deck-works .command-deck-enter:hover > svg {
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]) .command-deck:not(#d) .command-deck-works .command-deck-enter:hover > svg {
     translate: 4px 0;
     scale: 1.12;
     rotate: -10deg;

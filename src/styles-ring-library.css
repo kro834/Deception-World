@@ -5178,3 +5178,32 @@ html[data-family="library"] body
     animation-delay: 110ms;
   }
 }
+
+/* Give the title itself a full target, clear of the adjacent bookmark. */
+@media (any-pointer: coarse) {
+  .library-page:not(#w#w#w#w#w#w) .library-card h3 > a {
+    align-content: center;
+    min-height: 44px !important;
+    touch-action: manipulation;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-card h3 > a::after {
+    content: none !important;
+  }
+
+  .library-page:not(#w#w#w#w#w#w) .library-grid > .library-card .library-card-actions button {
+    margin-top: 0 !important;
+  }
+
+  /* These rows use native scrolling. Keep horizontal and vertical panning available. */
+  :is(.library-page, .search-page)
+    :is(.library-facets, .search-ring, .search-suggestions, .search-section-nav)
+    :is(a, button) {
+    touch-action: manipulation;
+  }
+}
+
+/* The first touch must leave adjacent controls under the finger. */
+html[data-touch-input] .search-page .search-key-hint {
+  visibility: hidden;
+}

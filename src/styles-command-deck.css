@@ -488,7 +488,7 @@ body:has(.command-deck) {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .command-deck
+  :where(html:not([data-touch-input])) .command-deck
     :is(.command-deck-header-nav, .command-deck-chapter-links)
     a:hover {
     color: var(--deck-ink);
@@ -496,20 +496,20 @@ body:has(.command-deck) {
 
   /* The header's brand link answers a mouse like the links beside it: its
      words and its DW mark light. Colour and glow only; nothing moves. */
-  .command-deck .command-deck-brand:hover {
+  :where(html:not([data-touch-input])) .command-deck .command-deck-brand:hover {
     color: #ffffff;
   }
 
-  .command-deck .command-deck-brand:hover .command-deck-brand-mark {
+  :where(html:not([data-touch-input])) .command-deck .command-deck-brand:hover .command-deck-brand-mark {
     color: #fff0c8;
     text-shadow: 0 0 18px rgb(235 205 151 / 62%);
   }
 
-  .command-deck-scene-buttons > a:hover {
+  :where(html:not([data-touch-input])) .command-deck-scene-buttons > a:hover {
     border-color: var(--deck-accent);
   }
 
-  .command-deck .command-deck-enter:hover {
+  :where(html:not([data-touch-input])) .command-deck .command-deck-enter:hover {
     background: #f4eddb;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 16px -10px #000;
   }
@@ -978,7 +978,7 @@ html:not([data-world-effects="economy"]) .command-deck-chapter-links a {
 }
 
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  .command-deck:not(#d) .command-deck-chapter-links a:hover {
+  :where(html:not([data-touch-input])) .command-deck:not(#d) .command-deck-chapter-links a:hover {
     border-color: color-mix(in srgb, var(--deck-accent, #7ae8ff) 64%, #e8d3a3);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.38),
@@ -1016,7 +1016,7 @@ html:not([data-world-effects="economy"]) .command-deck-chapter-links a {
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"])
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"])
     .command-deck:not(#d)
     .command-deck-chapter-links a:hover {
     translate: 0 -3px;

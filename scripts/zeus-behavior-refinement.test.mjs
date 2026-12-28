@@ -338,3 +338,16 @@ test("a held drag and wider screens do not acquire phone reading suppression", (
   assert.equal(ui.button.dataset.scrolling, undefined);
   ui.unmount();
 });
+
+test("a trackpad click takes over from Ciel's touch hold without saving or opening it", () => {
+  const ui = mount();
+  ui.hold();
+  ui.win.dispatchEvent(Object.assign(new Event("pointerdown"), {
+    pointerId: 2, pointerType: "mouse", isPrimary: true, button: 0,
+  }));
+  ui.handlers.onPointerUp(ui.event());
+  assert.equal(ui.button.dataset.dragging, "false");
+  assert.equal(ui.saved.length, 0);
+  assert.equal(ui.navigated(), 0);
+  ui.unmount();
+});

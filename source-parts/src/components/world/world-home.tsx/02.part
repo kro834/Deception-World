@@ -539,6 +539,7 @@ export function WorldHome() {
   const [locked, setLocked] = useState(false);
   const [posterControlsFocused, setPosterControlsFocused] = useState(false);
   const posterControlsFocusedRef = useRef(false);
+  const posterControlContacts = useRef(new Set<number>());
   const [shuffling, setShuffling] = useState(false);
   const [ambientPaused, setAmbientPaused] = useState(
     () => typeof document !== "undefined" && (document.hidden || openingHandoffHolds()),

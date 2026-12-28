@@ -2082,7 +2082,7 @@ html[data-family="special"]
 }
 
 @media (hover: hover) and (pointer: fine) {
-  html[data-family="special"]
+  html[data-family="special"]:where(:not([data-touch-input]))
     body
     .rxs-page.rxs-page.rxs-page.rxs-rexonance-page
     > #stages

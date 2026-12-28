@@ -2634,7 +2634,7 @@ function ZeusButton({
       if (
         (activePointer.current != null || secretPress.current) &&
         event.pointerId !== (activePointer.current ?? secretPress.current?.id) &&
-        event.pointerType !== "mouse"
+        (event.pointerType !== "mouse" || (event.isPrimary && event.button === 0))
       ) {
         cancelDanglingPointer();
       }

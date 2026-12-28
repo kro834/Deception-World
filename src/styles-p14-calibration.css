@@ -158,7 +158,7 @@ html body .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-ios-thumb {
 
 /* A fine pointer finds the other stop before it presses it. */
 @media (hover: hover) and (pointer: fine) {
-  .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-range-labels button:not(.is-active):hover {
+  :where(:root:not([data-touch-input])) .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-range-labels button:not(.is-active):hover {
     border-color: rgb(132 235 255 / 52%);
     color: #f0fbff;
     box-shadow:

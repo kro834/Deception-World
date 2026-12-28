@@ -1259,7 +1259,7 @@ html .rxs-page.rxs-page .rxs-scroll-cue::before {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:hover {
+  :where(:root:not([data-touch-input])) .rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:hover {
     transform: translateY(-1px);
     color: #eaf8ff;
   }

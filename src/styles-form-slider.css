@@ -232,7 +232,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not([aria-selected="true"]):hover {
+  :root:where(:not([data-touch-input])) .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not([aria-selected="true"]):hover {
     background: linear-gradient(
       180deg,
       rgb(255 255 255 / 0.08),
@@ -243,7 +243,7 @@
       inset 0 1px 0 rgb(255 255 255 / 0.18),
       0 2px 8px rgb(0 0 0 / 0.35) !important;
   }
-  :root .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not([aria-selected="true"]):hover span {
+  :root:where(:not([data-touch-input])) .form-slider.form-slider.form-slider.rxs-stage-tabs.liquid-swipe-tabs > button[role="tab"]:not([aria-selected="true"]):hover span {
     color: #f8fcff;
     text-shadow: 0 0 10px rgb(var(--form-slider-light, 121 232 255) / 0.26);
   }

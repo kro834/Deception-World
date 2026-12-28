@@ -653,7 +653,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie :is(butt
 }
 
 @media (hover: hover) and (pointer: fine) {
-  html[data-family="special"]
+  html[data-family="special"]:where(:not([data-touch-input]))
     body
     .rxs-page.rxs-page.rxs-page
     .rzn-movie
@@ -661,7 +661,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie :is(butt
     border-color: rgb(var(--mc-accent-rgb, 121 232 255) / 56%);
   }
 
-  html[data-family="special"]
+  html[data-family="special"]:where(:not([data-touch-input]))
     body
     .rxs-page.rxs-page.rxs-page
     .rzn-movie
@@ -672,7 +672,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie :is(butt
       0 2px 6px rgb(0 0 0 / 55%);
   }
 
-  html[data-family="special"]
+  html[data-family="special"]:where(:not([data-touch-input]))
     body
     .rxs-page.rxs-page.rxs-page
     .rzn-movie
@@ -681,7 +681,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie :is(butt
     background: rgb(var(--mc-accent-rgb, 121 232 255) / 10%);
   }
 
-  html[data-family="special"]
+  html[data-family="special"]:where(:not([data-touch-input]))
     body
     .rxs-page.rxs-page.rxs-page
     .rzn-movie
@@ -692,7 +692,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie :is(butt
       inset 0 0 0 1px rgb(var(--mc-accent-rgb, 121 232 255) / 36%);
   }
 
-  html[data-family="special"]
+  html[data-family="special"]:where(:not([data-touch-input]))
     body
     .rxs-page.rxs-page.rxs-page
     .rzn-movie
@@ -702,7 +702,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie :is(butt
     background: rgb(var(--mc-accent-rgb, 121 232 255) / 11%);
   }
 
-  html[data-family="special"]
+  html[data-family="special"]:where(:not([data-touch-input]))
     body
     .rxs-page.rxs-page.rxs-page
     .rzn-movie
@@ -711,7 +711,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie :is(butt
     opacity: 1;
   }
 
-  html[data-family="special"]
+  html[data-family="special"]:where(:not([data-touch-input]))
     body
     .rxs-page.rxs-page.rxs-page
     .rzn-movie
@@ -1011,3 +1011,26 @@ html[data-family="special"]
   color-scheme: dark;
 }
 .rzn-movie[data-failed] .rzn-movie-clip { display: none; }
+
+/* A large touch display can report only its coarse pointer. Keep the movie
+   controls within the same sheet and let vertical drags start on the seek. */
+@media (any-pointer: fine) and (any-pointer: coarse), (min-width: 1367px) and (any-pointer: coarse) {
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie {
+    --mc-pill: 46px;
+  }
+
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie[data-site]
+    :is(.rzn-movie-row > button, .rzn-movie-speeds > button, .rzn-movie-clip) {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie[data-site] button {
+    touch-action: manipulation;
+  }
+
+  html[data-family="special"] body .rxs-page.rxs-page.rxs-page .rzn-movie[data-site] .rzn-movie-seek > input {
+    min-block-size: 44px;
+    touch-action: pan-y pinch-zoom;
+  }
+}

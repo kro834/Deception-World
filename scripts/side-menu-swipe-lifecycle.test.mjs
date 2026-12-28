@@ -264,3 +264,16 @@ test("leaving the app cancels a held swipe and teardown removes every listener",
     assert.equal(f.state().cancellations, stopped);
   }
 });
+
+test("a separate primary pointer interrupts an active menu swipe, never its own press", () => {
+  const f = fixture({ cancelOnAdditionalTouch: true, activePointerId: () => 7 });
+  const mouse = (pointerId, button) => f.win.dispatchEvent(Object.assign(new Event("pointerdown"), {
+    pointerType: "mouse", pointerId, isPrimary: true, button,
+  }));
+  mouse(7, 0);
+  mouse(1, 2);
+  assert.equal(f.state().cancellations, 0);
+  mouse(1, 0);
+  assert.deepEqual(f.state(), { held: false, offset: 0, cancellations: 1 });
+  f.stop();
+});

@@ -1026,7 +1026,7 @@ html[data-family="special"] body .rxs-page.rxs-page.rxs-rexonance-page {
       scale: 1.01;
     }
 
-    html[data-family="special"]:not([data-world-effects="economy"])
+    html[data-family="special"]:not([data-world-effects="economy"]):where(:not([data-touch-input]))
       body
       .rxs-page.rxs-page.rxs-rexonance-page
       .rxs-p14-range-labels

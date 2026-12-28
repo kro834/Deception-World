@@ -119,7 +119,11 @@
   window.addEventListener('blur', cancel);
   window.addEventListener('pagehide', cancel);
   const cancelOtherTouch = (event) => {
-    if (holdToDrag && gesture?.pointerType === 'touch' && event.pointerType === 'touch' && event.pointerId !== gesture.pointerId) cancel();
+    if (!gesture || event.pointerId === gesture.pointerId) return;
+    // Mouse and touch can each be primary. Drop the old lock before a
+    // different input starts, including a trackpad click during a hold.
+    if ((holdToDrag && gesture.pointerType === 'touch' && event.pointerType === 'touch') ||
+        (event.isPrimary && event.button === 0 && event.pointerType !== gesture.pointerType)) cancel();
   };
   const cancelWithEscape = (event) => {
     if (holdToDrag && gesture && event.key === 'Escape') {

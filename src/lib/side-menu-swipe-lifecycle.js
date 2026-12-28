@@ -5,7 +5,7 @@
  * @param {() => void} cancel
  * @param {Window & typeof globalThis} [win]
  * @param {Document} [doc]
- * @param {{ cancelOnAdditionalTouch?: boolean, onViewportChange?: () => void }} [options]
+ * @param {{ cancelOnAdditionalTouch?: boolean, activePointerId?: () => number | undefined, onViewportChange?: () => void }} [options]
  */
 export function watchSideMenuSwipeLifecycle(cancel, win = window, doc = document, options = {}) {
   let width = win.innerWidth;
@@ -23,7 +23,10 @@ export function watchSideMenuSwipeLifecycle(cancel, win = window, doc = document
   // Catch a second finger even on the dial (which stops propagation) or
   // the scrim. The closed iPhone edge gesture already counts touchstart.
   const onPointerDown = (event) => {
-    if (event.pointerType === "touch" && !event.isPrimary) cancel();
+    const active = options.activePointerId?.();
+    if ((event.pointerType === "touch" && !event.isPrimary) ||
+        (active != null && event.pointerId !== active && event.isPrimary && event.button === 0))
+      cancel();
   };
   if (options.cancelOnAdditionalTouch) {
     win.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });

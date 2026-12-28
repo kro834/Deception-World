@@ -696,7 +696,7 @@ export function WorldMap({
     time: number;
     speed: number;
   } | null>(null);
-  const spun = useRef(false);
+  const suppressClick = useRef(false);
   // A turn belongs to one neighbourhood at one size.
   useEffect(
     () => () => {
@@ -739,6 +739,7 @@ export function WorldMap({
   const drag = useRef<{
     pointerId: number;
     start: DOMPoint;
+    pending: { x: number; y: number } | null;
     origin: MapView;
     next: MapView;
     inverse: DOMMatrix;
@@ -1430,15 +1431,15 @@ export function WorldMap({
                 role="group"
                 aria-label="選択した項目の直接の接続。下の一覧でも同じ項目を選択できます。"
                 onClickCapture={(e) => {
-                  // The click that ends a turn of the dial chooses nothing.
-                  if (!spun.current) return;
-                  spun.current = false;
+                  // A completed pan or dial turn must not select a record.
+                  if (!suppressClick.current || e.detail === 0) return;
+                  suppressClick.current = false;
                   e.preventDefault();
                   e.stopPropagation();
                 }}
                 onPointerDown={(e) => {
                   if (!e.isPrimary || e.button !== 0 || drag.current) return;
-                  spun.current = false;
+                  suppressClick.current = false;
                   if (pageScroll && dial && dialEnd(dial)) {
                     spin.current = {
                       pointerId: e.pointerId,
@@ -1452,16 +1453,21 @@ export function WorldMap({
                     return;
                   }
                   if (e.pointerType === "touch" && pageScroll) return;
-                  if ((e.target as Element).closest("[data-node]")) return;
+                  // In a magnified graph a finger or pen can pan from a record.
+                  // Wait for movement before taking capture away from a tap.
+                  const directPan =
+                    !pageScroll && (e.pointerType === "touch" || e.pointerType === "pen");
+                  if (!directPan && (e.target as Element).closest("[data-node]")) return;
                   const matrix = e.currentTarget.getScreenCTM();
                   if (!matrix) return;
                   const inverse = matrix.inverse();
                   const start = new DOMPoint(e.clientX, e.clientY).matrixTransform(inverse);
                   if (!Number.isFinite(start.x + start.y)) return;
-                  e.currentTarget.setPointerCapture(e.pointerId);
+                  if (!directPan) e.currentTarget.setPointerCapture(e.pointerId);
                   drag.current = {
                     pointerId: e.pointerId,
                     start,
+                    pending: directPan ? { x: e.clientX, y: e.clientY } : null,
                     origin: view,
                     next: view,
                     inverse,
@@ -1473,7 +1479,7 @@ export function WorldMap({
                     if (!held.moved) {
                       if (Math.abs(e.clientX - held.x) < 8) return;
                       held.moved = true;
-                      spun.current = true;
+                      suppressClick.current = true;
                       held.x = e.clientX;
                       if (!turning) dialAt.current = page;
                       held.from = dialAt.current;
@@ -1494,6 +1500,13 @@ export function WorldMap({
                   }
                   const active = drag.current;
                   if (!active || active.pointerId !== e.pointerId) return;
+                  if (active.pending) {
+                    const { x, y } = active.pending;
+                    if (Math.hypot(e.clientX - x, e.clientY - y) < 8) return;
+                    active.pending = null;
+                    suppressClick.current = true;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  }
                   const current = new DOMPoint(e.clientX, e.clientY).matrixTransform(
                     active.inverse,
                   );
@@ -1511,7 +1524,7 @@ export function WorldMap({
                   const active = drag.current;
                   if (active?.pointerId !== e.pointerId) return;
                   drag.current = null;
-                  setCamera({ node: selected.id, view: active.next });
+                  if (!active.pending) setCamera({ node: selected.id, view: active.next });
                 }}
                 onPointerCancel={(e) => {
                   if (spin.current?.pointerId === e.pointerId) return releaseDial();

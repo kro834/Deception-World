@@ -171,12 +171,12 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .command-deck-scene-buttons > a:not(.is-selected):hover {
+  :where(html:not([data-touch-input])) .command-deck-scene-buttons > a:not(.is-selected):hover {
     background: #282d30;
     box-shadow: none;
   }
 
-  .command-deck .command-deck-enter:hover > svg {
+  :where(html:not([data-touch-input])) .command-deck .command-deck-enter:hover > svg {
     box-shadow: inset 0 0 0 1px #a6abad;
   }
 }
@@ -264,25 +264,25 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"])
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"])
     .command-deck
     :is(.command-deck-chapter-links, .command-deck-header-nav)
     a:hover {
     translate: 0 -2px;
   }
 
-  html:not([data-world-effects="economy"])
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"])
     .command-deck-scene-buttons
     > a:not(.is-selected):hover {
     translate: 0 -1.5px;
     scale: 1.02;
   }
 
-  html:not([data-world-effects="economy"]) .command-deck .command-deck-enter:hover {
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]) .command-deck .command-deck-enter:hover {
     scale: 1.04;
   }
 
-  html:not([data-world-effects="economy"]) .command-deck .command-deck-enter:hover > svg {
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]) .command-deck .command-deck-enter:hover > svg {
     translate: 4px 0;
     scale: 1.12;
     rotate: -12deg;
@@ -481,7 +481,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  html:not([data-world-effects="economy"]) .command-deck-art-controls button:hover {
+  html:where(:not([data-touch-input])):not([data-world-effects="economy"]) .command-deck-art-controls button:hover {
     translate: 0 -2px;
     scale: 1.06;
   }
@@ -507,7 +507,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  .command-deck .command-deck-brand:hover .command-deck-brand-mark.command-deck-brand-mark {
+  :where(html:not([data-touch-input])) .command-deck .command-deck-brand:hover .command-deck-brand-mark.command-deck-brand-mark {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.48),
       0 0 20px -6px rgb(232 211 163 / 0.44),
@@ -645,7 +645,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  .command-deck-featured-jump > a:hover {
+  :where(html:not([data-touch-input])) .command-deck-featured-jump > a:hover {
     border-color: color-mix(in srgb, var(--deck-accent) 74%, #ffffff);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.32),

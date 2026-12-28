@@ -274,12 +274,12 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .rxs-page.rxs-page.rxs-rexonance-page .rxs-comparison-selector select:hover,
-  .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-native-select select:hover {
+  .rxs-page.rxs-page.rxs-rexonance-page .rxs-comparison-selector select:hover:where(:root:not([data-touch-input]) *),
+  .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-native-select select:hover:where(:root:not([data-touch-input]) *) {
     border-color: var(--rf-ice);
   }
 
-  .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-range-labels button:not(.is-active):hover {
+  .rxs-page.rxs-page.rxs-rexonance-page .rxs-p14-range-labels button:not(.is-active):hover:where(:root:not([data-touch-input]) *) {
     color: var(--rf-ivory);
     background: rgb(240 246 255 / 6%);
   }

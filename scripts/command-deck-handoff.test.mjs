@@ -461,6 +461,9 @@ test("poster swipes accept deliberate horizontal touches and leave vertical gest
 });
 
 const posterSwipeInterruptions = {
+  "a mouse press takes over from the touch": (ui) => {
+    ui.fire("pointerdown", { pointerId: 1, pointerType: "mouse", button: 0 });
+  },
   "a second touch lands and lifts outside the work panel": (ui) => {
     const outside = posterPointer(60, 60, { pointerId: 10, isPrimary: false, target: {} });
     ui.fire("pointerdown", outside);

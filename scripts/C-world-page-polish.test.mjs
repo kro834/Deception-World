@@ -83,10 +83,13 @@ test("the tablet rider rail is two rows of four, and hover is mouse-only and col
   const hover = mediaBlock(css, "(hover: hover) and (pointer: fine)");
   assert.match(
     hover,
-    /\.rider-tabs > button\[role="tab"\]:not\(\[aria-selected="true"\]\):hover \{/,
+    /html:where\(:not\(\[data-touch-input\]\)\) body \.rider-tabs > button\[role="tab"\]:not\(\[aria-selected="true"\]\):hover \{/,
   );
-  for (const property of hover.matchAll(/^\s*([\w-]+):/gm)) {
-    assert.ok(["background", "border-color", "color"].includes(property[1]), property[1]);
+  // Inspect declarations only. A selector such as html:where(...) is not a property.
+  for (const [, declarations] of hover.matchAll(/\{([^{}]+)\}/g)) {
+    for (const [, name] of declarations.matchAll(/(?:^|;)\s*([\w-]+)\s*:/g)) {
+      assert.ok(["background", "border-color", "color"].includes(name), name);
+    }
   }
 });
 

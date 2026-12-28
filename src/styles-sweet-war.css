@@ -37,7 +37,7 @@ html[data-family="special"] body #top.sw-page {
   }
 
   & .sw-home svg { flex: none; color: #ffc674; }
-  & .sw-home:hover { color: #ffc674; }
+  & .sw-home:hover:where(:root:not([data-touch-input]) *) { color: #ffc674; }
   & :is(.sw-home, .sw-menu):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   & .sw-menu { position: relative; inset: auto; flex: none; }
 
@@ -119,11 +119,20 @@ html[data-family="special"] body #top.sw-page {
     opacity: .86;
     transition: opacity .32s ease-out, transform .35s ease-out;
   }
-  & [data-sw-intro="done"] .sw-replay:enabled:is(:hover, :focus-visible) .sw-replay-mark {
+  & [data-sw-intro="done"] .sw-replay:enabled:is(:focus-visible, :hover:where(:root:not([data-touch-input]) *)) .sw-replay-mark {
     opacity: 1;
     color: white;
     transform: rotate(-35deg);
   }
+  @media (any-pointer: fine) and (any-pointer: coarse), (min-width: 1367px) and (any-pointer: coarse) {
+    & [data-sw-intro="done"] .sw-replay:enabled:active:where(:root[data-touch-input] *) .sw-replay-mark {
+      opacity: 1;
+      color: white;
+      border-color: currentColor;
+      transition: none;
+    }
+  }
+
   & #fst-title img {
     display: block;
     width: 100%;
