@@ -89,6 +89,9 @@ function fixture(width = 390) {
     dispose,
     draggable: () => attributes.has("data-poster-drag"),
     offset: () => styles.get("--poster-drag-x"),
+    enable: () => {
+      enabled = true;
+    },
     disable: () => {
       enabled = false;
     },
@@ -400,4 +403,24 @@ test("macOS WebKit can omit the pressed bit; a reported loss of that bit still c
     assert.deepEqual(f.steps, [1]);
   }
   f.dispose();
+});
+
+test("a press begun during a draw cannot fire when the draw finishes under the finger", () => {
+  for (const type of ["mouse", "touch"]) {
+    const f = fixture(1512);
+    f.disable();
+    f.pointer("down", 670, 600, 10, { pointerType: type });
+    if (type === "touch") f.touch("start", 670, 600, 11);
+    if (type === "touch") f.touch("move", 675, 582, 80);
+    else f.pointer("move", 675, 582, 80, { pointerType: type });
+    f.enable();
+    f.pointer("up", 675, 582, 140, { pointerType: type });
+    if (type === "touch") f.touch("end", 675, 582, 141);
+    assert.equal(f.click(144, { pointerType: "mouse" }).defaultPrevented, true, type);
+    assert.deepEqual(f.steps, []);
+    f.pointer("down", 670, 600, 156, { pointerType: "mouse" });
+    f.pointer("up", 670, 600, 184, { pointerType: "mouse" });
+    assert.equal(f.click(185, { pointerType: "mouse" }).defaultPrevented, false);
+    f.dispose();
+  }
 });

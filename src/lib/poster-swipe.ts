@@ -43,8 +43,7 @@ export function watchPosterSwipe(
     !doc.hidden &&
     !stage.closest("[inert]") &&
     !doc.querySelector?.("dialog[open]") &&
-    Math.abs((view.visualViewport?.scale ?? 1) - 1) <= 0.01 &&
-    (canSwipe?.() ?? true);
+    Math.abs((view.visualViewport?.scale ?? 1) - 1) <= 0.01;
 
   // iPad Safari can report a compatibility click as pointerType="mouse".
   // A new physical press, not the click's reported type, ends suppression.
@@ -73,7 +72,9 @@ export function watchPosterSwipe(
     const controller = new AbortController();
     const opts = { passive: true, capture: true, signal: controller.signal };
     let direction: Step | null = null;
-    let cancelled = false;
+    // A disabled key can become enabled between press and release. Keep
+    // listening for the resulting click without arming a second draw.
+    let cancelled = canSwipe?.() === false;
     const clear = () => {
       if (!stage.hasAttribute("data-poster-drag")) return;
       stage.removeAttribute("data-poster-drag");
@@ -91,7 +92,7 @@ export function watchPosterSwipe(
       clear();
     };
     active = { type, cancel, stop };
-    onHold?.(true);
+    if (!cancelled) onHold?.(true);
     // Observe other contacts and changes to the viewport only during a stroke.
     view.addEventListener(
       "touchstart",
@@ -160,6 +161,7 @@ export function watchPosterSwipe(
         e.defaultPrevented ||
         !horizontal ||
         !available() ||
+        canSwipe?.() === false ||
         view.scrollX !== scrollX ||
         view.scrollY !== scrollY
       )
