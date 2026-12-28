@@ -33,6 +33,33 @@ try {
   };
   const sequence = await settled();
   assert.deepEqual(sequence.slice(-3), ["strike", "afterglow", "done"]);
+  const replay = title.getByRole("button", { name: "ロゴの登場演出をもう一度再生", exact: true });
+  const startURL = page.url();
+  const beforeReplay = await page.evaluate(() => [history.length, scrollY]);
+  const original = await title.locator("img").elementHandle();
+  await replay.tap();
+  await page.locator('.sw-stage[data-sw-intro="strike"]').waitFor();
+  // An interruption must cancel the first animation without releasing the
+  // replacement's canvas or leaving a second loop alive.
+  await replay.tap();
+  await page.waitForFunction(() => window.introFrames.filter((phase) => phase === "strike").length >= 3);
+  assert.deepEqual((await settled()).slice(-3), ["strike", "afterglow", "done"]);
+  assert.equal(page.url(), startURL);
+  assert.deepEqual(await page.evaluate(() => [history.length, scrollY]), beforeReplay);
+  assert.ok(await original.evaluate((image) => image.isConnected), "the original print is reused");
+  await replay.focus();
+  await page.keyboard.press("Enter");
+  await page.locator('.sw-stage[data-sw-intro="strike"]').waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await settled();
+  assert.ok(await replay.isDisabled());
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await replay.click();
+  await page.locator('.sw-stage[data-sw-intro="strike"]').waitFor();
+  await page.evaluate(() => { document.documentElement.dataset.worldEffects = "economy"; });
+  await settled();
+  assert.ok(await replay.isDisabled());
+  console.log("Sweet War: touch, restart, keyboard, interruption and economy passed");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   const reduced = await settled();

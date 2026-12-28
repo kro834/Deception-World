@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { playSweetWarEntrance } from "./sweet-war-entrance";
+import { RotateCcw } from "lucide-react";
+import { playSweetWarEntrance, watchSweetWarMotion } from "./sweet-war-entrance";
 import { GuardedLink } from "@/components/load-gate";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { useWorldMode } from "@/components/world/use-world-mode";
@@ -66,9 +67,12 @@ export function SweetWar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const stage = useRef<HTMLElement>(null);
+  const [replay, setReplay] = useState(0);
+  const [canPlay, setCanPlay] = useState(false);
+  useLayoutEffect(() => watchSweetWarMotion(setCanPlay), []);
   useLayoutEffect(() => {
-    if (stage.current) return playSweetWarEntrance(stage.current);
-  }, []);
+    if (stage.current && !unavailable) return playSweetWarEntrance(stage.current);
+  }, [replay, unavailable]);
 
   return (
     <main id="top" className="sw-page dg-focus-scope">
@@ -95,24 +99,33 @@ export function SweetWar() {
       <section ref={stage} className="sw-stage" data-sw-intro="waiting" aria-labelledby="fst-title">
         <LightTrails />
         <div className="sw-print">
-          <h1 id="fst-title" tabIndex={-1} data-skip-native-target="" data-discussion-ignore="">
+          <h1 id="fst-title" aria-label={SWEET_WAR_TITLE} tabIndex={-1} data-skip-native-target="" data-discussion-ignore="">
             {unavailable ? (
               <span className="sw-fallback">{SWEET_WAR_TITLE}</span>
             ) : (
-              <img
-                src={SWEET_WAR_LOGO}
-                srcSet={SWEET_WAR_SRCSET}
-                sizes={SWEET_WAR_SIZES}
-                alt={SWEET_WAR_TITLE}
-                width={1536}
-                height={1024}
-                fetchPriority="high"
-                onError={() => setUnavailable(true)}
-              />
+              <button
+                type="button"
+                className="sw-replay"
+                disabled={!canPlay}
+                aria-label="ロゴの登場演出をもう一度再生"
+                onClick={() => setReplay((take) => take + 1)}
+              >
+                <img
+                  src={SWEET_WAR_LOGO}
+                  srcSet={SWEET_WAR_SRCSET}
+                  sizes={SWEET_WAR_SIZES}
+                  alt={SWEET_WAR_TITLE}
+                  width={1536}
+                  height={1024}
+                  fetchPriority="high"
+                  onError={() => setUnavailable(true)}
+                />
+                <RotateCcw className="sw-replay-mark" aria-hidden="true" />
+              </button>
             )}
             <canvas className="sw-ink" aria-hidden="true" />
           </h1>
-          <p className="sw-status">{SWEET_WAR_STATUS}</p>
+          <p key={replay} className="sw-status">{SWEET_WAR_STATUS}</p>
         </div>
         <canvas className="sw-light" aria-hidden="true" />
       </section>

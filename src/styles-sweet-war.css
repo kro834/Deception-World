@@ -85,6 +85,45 @@ html[data-family="special"] body #top.sw-page {
     scroll-margin-block-start: calc(var(--sw-bar) + env(safe-area-inset-top, 0px));
   }
 
+  & .sw-replay {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--sw-ink);
+    background: transparent;
+    opacity: 1;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  & .sw-replay:enabled { cursor: pointer; }
+  & .sw-replay:disabled { cursor: default; }
+  & .sw-replay:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  & .sw-replay-mark {
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    right: 2%;
+    width: clamp(24px, 3.5vw, 38px);
+    height: auto;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1px solid #ffcb7899;
+    padding: 5px;
+    opacity: 0;
+    stroke-width: 1.7;
+  }
+  & [data-sw-intro="done"] .sw-replay:enabled .sw-replay-mark {
+    opacity: .86;
+    transition: opacity .32s ease-out, transform .35s ease-out;
+  }
+  & [data-sw-intro="done"] .sw-replay:enabled:is(:hover, :focus-visible) .sw-replay-mark {
+    opacity: 1;
+    color: white;
+    transform: rotate(-35deg);
+  }
   & #fst-title img {
     display: block;
     width: 100%;

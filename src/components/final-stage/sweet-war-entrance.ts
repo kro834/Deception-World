@@ -1,6 +1,24 @@
 import { createSweetWarLight } from "./sweet-war-light";
 
 const duration = 3200;
+const stillQuery = "(prefers-reduced-motion: reduce), (forced-colors: active)";
+const motionAllowed = (still: MediaQueryList) =>
+  !still.matches && document.documentElement.dataset.worldEffects !== "economy";
+
+// The button follows live preferences even after the one-shot animator exits.
+export function watchSweetWarMotion(update: (enabled: boolean) => void) {
+  const still = matchMedia(stillQuery);
+  const check = () => update(motionAllowed(still));
+  const observer = new MutationObserver(check);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world-effects"] });
+  still.addEventListener("change", check);
+  check();
+  return () => {
+    still.removeEventListener("change", check);
+    observer.disconnect();
+  };
+}
+
 const progress = (t: number, start: number, end: number) =>
   Math.min(1, Math.max(0, (t - start) / (end - start)));
 const ease = (x: number) => 1 - (1 - x) ** 3;
@@ -22,11 +40,28 @@ function titlePainter(canvas: HTMLCanvasElement, image: HTMLImageElement) {
   const x = (canvas.width - width) / 2;
   const y = (canvas.height - height) / 2;
 
-  function band(top: number, bottom: number, scale: number, shift: number, alpha: number) {
+  // Downsample the actual print once to diffuse the brightest facets.
+  // The tiny warm and rose reflections move with the corresponding letters.
+  const halo = document.createElement("canvas");
+  halo.width = 96;
+  halo.height = 64;
+  const bloom = halo.getContext("2d");
+  if (bloom) {
+    bloom.imageSmoothingQuality = "high";
+    bloom.drawImage(image, 0, 0, halo.width, halo.height);
+    bloom.globalCompositeOperation = "multiply";
+    bloom.fillStyle = "#ffcf80";
+    bloom.fillRect(0, 0, 96, 38);
+    bloom.fillStyle = "#ff679e";
+    bloom.fillRect(0, 38, 96, 26);
+  }
+
+  function band(top: number, bottom: number, scale: number, shift: number, alpha: number, angle = 0, glow = 0) {
     if (!ctx || alpha < .002) return;
     const pivot = top ? .75 : .5;
     ctx.save();
     ctx.translate(x + width * (.516 + shift), y + height * pivot);
+    ctx.rotate(angle);
     ctx.scale(scale, scale);
     ctx.globalAlpha = alpha;
     // Clip in destination coordinates. The natural dimensions of a srcset
@@ -34,7 +69,12 @@ function titlePainter(canvas: HTMLCanvasElement, image: HTMLImageElement) {
     ctx.beginPath();
     ctx.rect(-.516 * width, (top - pivot) * height, width, (bottom - top) * height);
     ctx.clip();
+    ctx.globalCompositeOperation = "lighter";
     ctx.drawImage(image, -.516 * width, -pivot * height, width, height);
+    if (glow > .01 && bloom) {
+      ctx.globalAlpha = Math.min(1, glow * alpha);
+      ctx.drawImage(halo, -.516 * width, -pivot * height, width, height);
+    }
     ctx.restore();
   }
 
@@ -44,26 +84,31 @@ function titlePainter(canvas: HTMLCanvasElement, image: HTMLImageElement) {
     const hit = progress(ms, 750, 1210);
     const strike = progress(ms, 900, 1300);
     const settle = progress(ms, 1300, 1680);
-    const scale = .46 + (.54 + overshoot) * rush ** 3 - overshoot * ease(hit);
-    const visibility = .12 + .88 * progress(ms, 420, 750);
-    const slip = .64 * (1 - strike ** 2) - .028 * (strike - ease(settle));
+    // Wind up, recoil on impact, then settle precisely on the native print.
+    const scale = .34 + (.66 + overshoot) * rush ** 2.65 - overshoot * ease(hit)
+      - .038 * Math.sin(hit * Math.PI * 2) * (1 - hit);
+    const tilt = -.24 * (1 - rush) ** 1.4 + .018 * Math.sin(hit * Math.PI * 2) * (1 - hit);
+    const visibility = .18 + .82 * progress(ms, 270, 720);
+    const slip = .87 * (1 - strike ** 2) - .036 * (strike - ease(settle));
+    const roseTilt = .105 * (1 - strike);
+    const roseScale = 1 + .18 * (1 - strike) + overshoot * (strike - ease(settle));
     if (ms < 1050) {
       // Warm echoes fall behind the advancing crest, then collapse into it.
       for (let i = 3; i > 0; i--)
-        band(0, seam, scale - i * .045, 0, .075 * bell(ms, 694, 150));
+        band(0, seam, scale - i * .058, 0, .12 * bell(ms, 690, 112), tilt - .025 * i);
     }
     if (ms >= 1680) {
       ctx.drawImage(image, x, y, width, height);
     } else {
-      band(0, seam, scale, 0, visibility);
+      band(0, seam, scale, 0, visibility, tilt, 1.2 * bell(ms, 759, 145));
       for (let i = 3; i > 0; i--)
-        band(seam, 1, 1, slip + i * .068, .09 * bell(ms, 1220, 110));
-      band(seam, 1, 1, slip, progress(ms, 920, 1280));
+        band(seam, 1, roseScale, slip + i * .08, .14 * bell(ms, 1220, 105), roseTilt);
+      band(seam, 1, roseScale, slip, progress(ms, 904, 1230), roseTilt, 1.3 * bell(ms, 1300, 170));
     }
 
     // Overlay preserves black and avoids clipping individual RGB channels.
-    if (ms > 1450 && ms < 2450) {
-      const p = progress(ms, 1450, 2450);
+    if (ms > 1620 && ms < 2450) {
+      const p = progress(ms, 1620, 2450);
       const edge = x + width * (p * 1.8 - .46);
       const shine = ctx.createLinearGradient(edge, y, edge + width * .32, y + height * .13);
       shine.addColorStop(0, "#ffb63600");
@@ -75,7 +120,11 @@ function titlePainter(canvas: HTMLCanvasElement, image: HTMLImageElement) {
       ctx.save();
       ctx.globalCompositeOperation = "overlay";
       ctx.fillStyle = shine;
-      ctx.fillRect(x, y, width, height);
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // A second narrow gleam follows the first along the polished edges.
+      ctx.translate(-width * .11, 0);
+      ctx.globalAlpha = .48;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.restore();
     }
   };
@@ -88,7 +137,7 @@ export function playSweetWarEntrance(stage: HTMLElement) {
   const ink = stage.querySelector<HTMLCanvasElement>(".sw-ink");
   if (!(image instanceof HTMLImageElement) || !title || !light || !ink) return;
 
-  const still = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
+  const still = matchMedia(stillQuery);
   const root = document.documentElement;
   let stopped = false;
   let frame = 0;
@@ -112,11 +161,12 @@ export function playSweetWarEntrance(stage: HTMLElement) {
 
   function check() {
     if (stopped) return;
-    if (document.hidden || still.matches || root.dataset.worldEffects === "economy") return finish();
+    if (document.hidden || !motionAllowed(still)) return finish();
     const covered = root.hasAttribute("data-loading") ||
       ["covering", "revealing"].includes(root.dataset.routeCover ?? "");
-    if (covered || root.hasAttribute("data-side-menu-open")) {
-      if (start !== undefined) finish();
+    if (root.hasAttribute("data-side-menu-open") && !covered) return finish();
+    if (covered) {
+      if (frame) finish();
       return;
     }
     if (!ready || frame || !light || !title || !ink || !(image instanceof HTMLImageElement)) return;
