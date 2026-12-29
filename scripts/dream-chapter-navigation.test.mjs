@@ -1369,3 +1369,61 @@ test("keyboard Forward restores the paragraph past a percent-encoded chapter hea
     h.cleanup();
   }
 });
+
+test("a pagination opener restored by Back is not a new keyboard reading position", () => {
+  for (const [lateNative, reading] of [
+    [false, "none"], [true, "none"], [false, "wheel"], [true, "wheel"],
+    [false, "offscreen"], [true, "offscreen"],
+  ]) {
+    const h = routedReader({ lateNative });
+    const index = "#dream-chapter-index";
+    const case4 = "#dream-case-4";
+    const case5 = "#dream-case-5";
+    h.chapters[2].open = false;
+    visit(h, index, "index");
+    const indexLink = followCrossLink(h, case4, "case4", ".dream-reader-index");
+    const nextLink = followCrossLink(h, case5, "case5", ".dream-reader-pagination");
+    const fourth = h.chapters[4];
+    const fifth = h.chapters[5];
+    let top = -1600;
+    const summary = fourth.querySelector("summary");
+    summary.getBoundingClientRect = () => ({ top: -250, bottom: -200 });
+    fourth.querySelector = () => summary;
+    fourth.getBoundingClientRect = () => ({ top: top - 500, bottom: top + 900 });
+    fifth.getBoundingClientRect = () => ({ top: 110, bottom: 1000 });
+    fifth.querySelectorAll = () => [];
+    let paragraphFocus = 0;
+    const paragraph = {
+      id: "dream-case-4-paragraph-1",
+      matches: (selector) => selector === "[data-dream-reading-paragraph]",
+      closest: () => fourth,
+      getBoundingClientRect: () => ({ top, bottom: top + 170 }),
+      focus: () => paragraphFocus++,
+    };
+    h.targets[paragraph.id] = paragraph;
+    fourth.querySelectorAll = () => [paragraph];
+    h.environment.scrollBy = ({ top: dy }) => { top -= dy; };
+    h.route(case4, "case4", "BACK");
+    h.flush();
+    assert.equal(nextLink.focused, 1);
+    h.root.ownerDocument.activeElement = nextLink;
+    top = 224;
+    fifth.getBoundingClientRect = () => ({ top: 800, bottom: 2000 });
+    if (reading === "wheel") h.historyListeners.get("wheel")();
+    if (reading === "offscreen") nextLink.top = -100;
+    h.route(index, "index", "BACK");
+    h.flush();
+    assert.equal(indexLink.focused, 1);
+    h.root.ownerDocument.activeElement = indexLink;
+    h.route(case4, "case4", "FORWARD");
+    h.flush();
+    assert.equal(paragraphFocus, reading === "none" ? 0 : 1,
+      "only a new reading position receives paragraph focus");
+    if (reading === "none") assert.equal(h.landings.at(-1), case4.slice(1),
+      "Forward returns to the chapter heading after the restored opener");
+    h.route(case5, "case5", "FORWARD");
+    h.flush();
+    assert.equal(h.landings.at(-1), case5.slice(1));
+    h.cleanup();
+  }
+});
