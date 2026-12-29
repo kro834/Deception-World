@@ -117,6 +117,7 @@ const DREAM_PEOPLE: Record<string, Picture> = {
   ciel: { src: "/dream-chapter-ciel.jpeg", pos: "50% 10%" },
   keiya: { src: "/dream-chapter-keiya.jpeg", pos: "50% 12%" },
   kaisaku: { src: "/dream-chapter-kaisaku.jpeg", pos: "50% 20%" },
+  nihil: { src: "/dream-chapter-nihil.jpeg", pos: "92% 30%" },
   "lord-knight": { src: "/dream-chapter-lord-knight.jpeg", pos: "50% 14%" },
   "lord-chaos": { src: "/dream-chapter-lord-chaos.jpeg", pos: "50% 14%" },
   dread: { src: "/dream-chapter-dread.jpeg", pos: "50% 14%" },

@@ -608,7 +608,7 @@ export const DREAM_CHARACTERS: readonly DreamCharacter[] = [
 ] as const;
 
 export type DreamDolminence = {
-  id: "lord-knight" | "lord-chaos" | "dread" | "lupin";
+  id: "nihil" | "lord-knight" | "lord-chaos" | "dread" | "lupin";
   order: string;
   name: string;
   roman: string;
@@ -630,6 +630,57 @@ export type DreamDolminence = {
 };
 
 export const DREAM_DOLMINENCE: readonly DreamDolminence[] = [
+  // Owner (2026-12-30): added with the owner's picture. Summarised from the
+  // 2026-12-30 export, L71743-72952; the source gives no figures for him.
+  {
+    id: "nihil",
+    order: "00",
+    name: "ニヒル",
+    roman: "NIHIL",
+    agent: "コードナンバー：ゼロ",
+    image: "/dream-chapter-nihil.jpeg",
+    imageAlt: "赤い月の下で紫の蝶に囲まれ、首筋に0の刻印を覗かせる白髪の男、ニヒル",
+    imagePosition: "92% 30%",
+    imageWidth: 1731,
+    imageHeight: 909,
+    accent: "#b84dff",
+    profile: [
+      { label: "DEVICE", value: "ニヒルドライバー" },
+      { label: "ABILITY", value: "虚空 / 明晰夢操作" },
+      { label: "FINISHER", value: "ニヒリティエンド" },
+    ],
+    paragraphs: [
+      "『ドルミネンス』のコードナンバー：ゼロ。割れた赤い三日月の狭間に開いた『虚空』から人里へ降り立った、本物の『ゼロ』。長い白髪を後ろで束ね、襟の高い黒と白の和装風の装束を纏う。紅い瞳に温もりはなく、首筋には漆黒の『0』が刻まれている。",
+      "『ニヒルドライバー』で変身し、神の使者『ニヒル』を名乗る。黒と赤の重厚な装甲に、自らのナイトメアを引き千切って仕立てたかのような紅黒のマフラーが蠢く。",
+      "咲夜の時間停止も、ディルクルムサーガの『仮想現実』も通じない。相手の技を『虚空』に呑み込んで撃ち返し、人里に集まった戦士たちをただ一人で圧倒する。",
+    ],
+    items: [
+      {
+        name: "ニヒルドライバー",
+        body: "冷たい銀色のボディの中央に、血と闇を煮詰めたようなカプセムが収まるベルト。トリガーを押し込み、左手の指先でカプセムを引っ掻くように回して変身する。",
+      },
+      {
+        name: "紅黒のマフラー",
+        body: "首元から垂れ下がり、意思を持つようにうねるマフラー。長く伸びて刀を受け止め、相手を絡め取り、ニヒルドライバーを盾のように庇う。",
+      },
+      {
+        name: "虚空",
+        body: "左手でカプセムを回すと開く、底のない空間。迫る竜巻や弾幕を呑み込み、反転させて相手へ降らせる。",
+      },
+      {
+        name: "明晰夢操作",
+        body: "ドライバーに触れずに働く、圧倒的な明晰夢の支配。『時間停止』という事象そのものの成立を許さない。",
+      },
+      {
+        name: "漆黒の斬撃",
+        body: "腕の一振りから放つ斬撃。パチュリーの『ロイヤルフレア』を引き裂き、上空の魔法陣まで砕いた。",
+      },
+      {
+        name: "ニヒリティエンド",
+        body: "レバーを三度押し込み、カプセムを一回転させて放つ必殺技。右拳に凝縮した『虚無のエネルギー』を足元へ叩きつけ、全方位へ衝撃波を解き放つ。",
+      },
+    ],
+  },
   {
     id: "lord-knight",
     order: "01",
@@ -1072,6 +1123,8 @@ export const DREAM_DOLMINENCE_RECORD: readonly DreamRecordRow[] = [
 ] as const;
 
 export type DreamAgentEntry = {
+  /** Set where a code has had two holders: the key of this one. */
+  id?: string;
   code: string;
   name?: string;
   note?: string;
@@ -1079,6 +1132,11 @@ export type DreamAgentEntry = {
   filed?: DreamDolminence["id"];
 };
 export const DREAM_AGENT_ROSTER: readonly DreamAgentEntry[] = [
+  {
+    id: "0-nihil",
+    code: "0",
+    filed: "nihil",
+  },
   {
     code: "0",
     name: "ムツキ",

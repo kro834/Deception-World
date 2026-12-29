@@ -1067,6 +1067,20 @@ html[data-family="dream"] main#top.dream-page.dream-page.dream-image-cinema {
       );
   }
 
+  /* A lying picture takes the whole row at its own shape, above the four. */
+  & .dream-dolminence-grid > article.is-wide {
+    grid-column: 1 / -1;
+  }
+
+  & .dream-dolminence-grid > article.is-wide > button.dw-control-surface {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  & .dream-dolminence-grid > article.is-wide > button > img {
+    aspect-ratio: 1731 / 909;
+  }
+
   & :is(.dream-character-copy, .dream-dolminence-copy) {
     position: relative;
     inset: auto;

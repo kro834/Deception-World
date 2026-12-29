@@ -39,7 +39,10 @@ test("Dream preserves posters, headline dossiers and combat records outside appr
       "// あらすじ・人物紹介・用語の説明は原文に基づく要約。\n" +
         "// line / said / quotes と DREAM_QUOTES / DREAM_CASE_NOTES の台詞は原文の引用。\n",
       "",
-    );
+    )
+    // Owner (2026-12-30): ニヒル joins the file as one record; the rest keep their pin.
+    .replace('  id: "nihil" | "lord-knight"', '  id: "lord-knight"')
+    .replace(/ {2}\/\/ Owner \(2026-12-30\)[^\n]*\n {2}\/\/[^\n]*\n {2}\{\n {4}id: "nihil",[\s\S]*?\n {2}\},\n/, "");
   const start = existing.indexOf("export const DREAM_CASES =");
   const end = existing.indexOf("export type DossierSection =");
   assert.ok(start > 0 && end > start, "only the case/crossing prose region is exempted");

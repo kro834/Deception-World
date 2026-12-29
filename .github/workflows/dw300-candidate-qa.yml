@@ -23,8 +23,8 @@ jobs:
       - name: Attest reviewed code tree and base before executing project code
         shell: bash
         env:
-          REVIEWED_BASE: 89b3243897e4ce62b8887501b6379adc5a7b01a6
-          REVIEWED_TREE: 5cb2bc1372c5fe3db10eeca8b09503eb3fb5850b
+          REVIEWED_BASE: e1bca0c67b7a5dd8608e3c9f20cd21d4918445f6
+          REVIEWED_TREE: 78e12dea92d94f7212a20bd89823bd3203812591
           QA_FILE: .github/workflows/dw300-candidate-qa.yml
         run: |
           set -euo pipefail

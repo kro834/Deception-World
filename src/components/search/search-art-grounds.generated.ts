@@ -77,6 +77,8 @@ export const SEARCH_ART_GROUNDS: Readonly<Record<string, string>> = {
     "UklGRjYAAABXRUJQVlA4ICoAAADwAQCdASoMAA8AAoBCJaQAAu18eoQpxQAA/vxmhQN7efTJczJdiwIQAAA=",
   "/dream-chapter-lupin.jpeg":
     "UklGRjAAAABXRUJQVlA4ICQAAACwAQCdASoMAAwAAoBCJaQAAuddTDlQAP78xCFIJu/2nUAAAAA=",
+  "/dream-chapter-nihil.jpeg":
+    "UklGRkoAAABXRUJQVlA4ID4AAACwAQCdASoMAAYAAoBCJZACdADy/Wt6AP75XKedOGzYaeJXJiDP8SFU3+TiArQw/VqM4CJX7JxQKJHTQeWgAA==",
   "/dream-chapter-poster-thumb-01.jpeg":
     "UklGRlYAAABXRUJQVlA4IEoAAADwAQCdASoMAA8AAoBCJYgCdAEOQbxRULAA/vub+vFdtpmtTtDt0WUg0SWNtXlcsCHKOhkLrUTJ+ZYRIUr34yUnc5rlkZjgwAAAAA==",
   "/episode-01-hide-and-seek-delivery-600.webp":

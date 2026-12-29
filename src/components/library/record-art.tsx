@@ -122,6 +122,7 @@ const PEOPLE: Record<string, ReturnType<typeof people>> = {
   "/dream-chapter-ciel.jpeg": people("ciel", 1022, 720),
   "/dream-chapter-keiya.jpeg": people("keiya", 736),
   "/dream-chapter-kaisaku.jpeg": people("kaisaku", 638),
+  "/dream-chapter-nihil.jpeg": people("nihil", 1731, 960),
   "/dream-chapter-lord-knight.jpeg": people("lord-knight", 1024, 720),
   "/dream-chapter-lord-chaos.jpeg": people("lord-chaos", 960, 720),
   "/dream-chapter-dread.jpeg": people("dread", 1024, 720),

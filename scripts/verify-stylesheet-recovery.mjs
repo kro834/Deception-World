@@ -73,8 +73,13 @@ for (const engine of engines) {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
       const asked = [];
       let original;
+      let retryAnswered = false;
       if (answers === "original") {
         await page.route((url) => url.origin !== new URL(base).origin, (route) => route.abort());
+        page.on("response", (response) => {
+          if (sheet.test(response.url()) && new URL(response.url()).searchParams.get("retry") === "1")
+            retryAnswered = true;
+        });
       }
       await page.route(sheet, (route) => {
         asked.push(new URL(route.request().url()).search);
@@ -84,6 +89,8 @@ for (const engine of engines) {
           return;
         }
         if (answers === "again") return route.continue();
+        // In this branch answer only the original; keep the retry unanswered
+        // even while testing whether the document's load event can finish.
         if (answers === "original") return original.continue();
       });
       await page.goto(new URL("/library", base).href, { waitUntil: "commit" });
@@ -95,7 +102,7 @@ for (const engine of engines) {
         { timeout: 60_000, polling: 100 },
       );
       assert.deepEqual(asked, ["", "?retry=1"], "asked for twice, never more");
-      const state = await page.evaluate((pattern) => {
+      const readState = () => page.evaluate((pattern) => {
         const sheets = [...document.querySelectorAll('link[rel="stylesheet"], link[rel="preload"][as="style"]')]
           .filter((link) => new RegExp(pattern).test(link.href));
         const hasRetry = (link) => new URL(link.href).searchParams.get("retry") === "1";
@@ -106,15 +113,31 @@ for (const engine of engines) {
           held: held.media,
           original: Boolean(held.sheet),
           hasCopy: Boolean(copy),
+          retryRel: copy?.rel ?? null,
+          retrySheet: Boolean(copy?.sheet),
           inPlace: held.nextElementSibling === copy,
           copy: Boolean(copy?.sheet) && copy.media === "",
         };
       }, sheet.source);
+      let state = await readState();
       if (answers === "original") {
         assert.equal(state.held, "");
-        assert.ok(state.original, "the original stylesheet is active");
-        assert.equal(state.hasCopy, false, "the pending copy can no longer delay the document");
+        assert.ok(state.original, "the original stylesheet is active at first paint");
+        // WebKit can paint with the original rules before delivering the
+        // original link's load event that removes its still-pending retry.
+        // At paint it must already be non-blocking; by actual document load
+        // its cleanup must be complete. Never answer the retry to get there.
+        if (state.hasCopy) {
+          assert.equal(state.retryRel, "preload", "the pending retry at first paint is non-blocking");
+          assert.equal(state.retrySheet, false, "the pending retry has not applied at first paint");
+        }
         await page.waitForLoadState("load", { timeout: 15_000 });
+        state = await readState();
+        assert.equal(state.held, "");
+        assert.ok(state.original, "the original stylesheet is still active at document load");
+        assert.equal(state.hasCopy, false, "the pending copy can no longer delay the document");
+        assert.deepEqual(asked, ["", "?retry=1"], "no third request before document load");
+        assert.equal(retryAnswered, false, "document load must finish without answering the retry");
       } else {
         assert.equal(state.held, "not all");
         assert.ok(state.inPlace, "the replacement keeps the sheet's place in the cascade");
