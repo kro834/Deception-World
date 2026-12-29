@@ -4,7 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 export function waitingFor(jobs, shard) {
-  if (!Number.isInteger(shard) || shard < 0 || shard >= 12) throw new Error("Unknown browser shard");
+  if (!Number.isInteger(shard) || shard < 0 || shard >= 14) throw new Error("Unknown browser shard");
   const size = shard < 8 ? 8 : 2;
   const first = shard - shard % size;
   const waiting = [];
@@ -53,7 +53,7 @@ async function waitForPeers() {
     const key = pending.join(",");
     if (previous !== key) console.log("Waiting for browser builds", key);
     previous = key;
-    // Bound API traffic even when all twelve hosted runners start apart.
+    // Bound API traffic even when all fourteen hosted runners start apart.
     polls++;
     await delay(polls <= 4 ? 5000 : polls <= 10 ? 15000 : 45000);
   }
