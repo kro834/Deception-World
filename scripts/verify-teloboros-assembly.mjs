@@ -480,62 +480,68 @@ async function checkDocumentReturn(browser, profile, name) {
     assert.equal(await assembly.getAttribute("data-form"), "max", name + " explicit reload starts at Max");
     assert.deepEqual(errors, [], name + " no uncaught errors during document restoration and reload");
     console.log(name + " restored 61.3% through document history (" + (returned.restoredDocument ? "BFCache" : "recreated") + ") and reset on reload");
+    // The explicit reload already provides a new document and fresh Max
+    // visit. Exercise the chapter link here, rather than bootstrapping the
+    // same heavy page again in a new context. Neither case needs a clean
+    // storage partition: document checkpoints are read only on back_forward.
+    assert.deepEqual(await page.evaluate(() => ({
+      hash: location.hash,
+      navigation: performance.getEntriesByType("navigation")[0]?.type,
+      marker: document.documentElement.hasAttribute("data-qa-document"),
+    })), { hash: "", navigation: "reload", marker: false }, name + " a new, unmarked document starts the chapter scenario");
+    await checkChapterHash(page, assembly, name);
+    assert.deepEqual(errors, [], name + " no uncaught errors during chapter history");
   } finally {
     await page.close();
   }
 }
 
-async function checkChapterHash(browser, profile, name) {
-  const page = await previewPage(browser, profile);
-  try {
-    await page.goto(url, { waitUntil: "domcontentloaded" });
-    const assembly = page.locator('#assembly[data-enhanced="true"]');
-    await assembly.waitFor({ state: "attached" });
-    const original = await page.evaluate(() => history.state?.__TSR_key);
-    assert.ok(original, name + " initial visit owns a history key");
-    // On a 320×568 phone this link starts below the fold. Scrolling it
-    // into view starts the control row's 30px lift. A locator tap can
-    // otherwise send the first down to the neighbouring comparison link.
-    const entry = page.locator(".tb-hero-link");
-    await entry.scrollIntoViewIfNeeded();
-    const point = await entry.evaluate(async (link) => {
-      const deadline = performance.now() + 3000;
-      let previous;
-      let still = 0;
-      do {
-        await new Promise(requestAnimationFrame);
-        const box = link.getBoundingClientRect();
-        const x = box.x + box.width / 2;
-        const y = box.y + box.height / 2;
-        const exposed = box.height >= 44 && box.width >= 44 &&
-          link.contains(document.elementFromPoint(x, y)) &&
-          !link.closest("[data-ring-link]") && document.fonts.status === "loaded";
-        still = exposed && x === previous?.x && y === previous?.y ? still + 1 : 0;
-        previous = { x, y };
-        if (still >= 3) return previous;
-      } while (performance.now() < deadline);
-      throw new Error("The assembly link did not settle under the tap");
-    });
-    // Use the observed screen coordinates exactly once, with no locator
-    // retry, programmatic click or replacement navigation.
-    await page.touchscreen.tap(point.x, point.y);
-    await page.waitForURL((location) => location.hash === "#assembly");
-    const chapter = await page.evaluate(() => history.state?.__TSR_key);
-    assert.ok(chapter && chapter !== original, name + " hash navigation creates a separate key on the same page");
-    await assembly.evaluate((section) => scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
-    const ultra = assembly.locator('[data-assembly-form="ultra"]');
-    await ultra.tap();
-    assert.equal(await ultra.getAttribute("aria-pressed"), "true");
-    await page.goBack({ waitUntil: "commit" });
-    await page.waitForURL((location) => location.pathname === preview.pathname && !location.hash);
-    // Wait for the chapter's React update before reading the selection.
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.equal(await page.evaluate(() => history.state?.__TSR_key), original);
-    assert.equal(await ultra.getAttribute("aria-pressed"), "true", name + " chapter Back retains the active form within this visit");
-    console.log(name + " kept Ultra across chapter hash Back within the same visit");
-  } finally {
-    await page.close();
-  }
+async function checkChapterHash(page, assembly, name) {
+  assert.equal(await assembly.getAttribute("data-form"), "max", name + " chapter visit starts at Max");
+  assert.equal(await assembly.locator('[data-assembly-form="max"]').getAttribute("aria-pressed"), "true");
+  const original = await page.evaluate(() => history.state?.__TSR_key);
+  assert.ok(original, name + " fresh visit owns a history key");
+  // On a 320×568 phone this link starts below the fold. Scrolling it
+  // into view starts the control row's 30px lift. A locator tap can
+  // otherwise send the first down to the neighbouring comparison link.
+  const entry = page.locator(".tb-hero-link");
+  await entry.scrollIntoViewIfNeeded();
+  const point = await entry.evaluate(async (link) => {
+    const deadline = performance.now() + 3000;
+    let previous;
+    let still = 0;
+    do {
+      await new Promise(requestAnimationFrame);
+      const box = link.getBoundingClientRect();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const exposed = box.height >= 44 && box.width >= 44 &&
+        link.contains(document.elementFromPoint(x, y)) &&
+        !link.closest("[data-ring-link]") && document.fonts.status === "loaded";
+      still = exposed && x === previous?.x && y === previous?.y ? still + 1 : 0;
+      previous = { x, y };
+      if (still >= 3) return previous;
+    } while (performance.now() < deadline);
+    throw new Error("The assembly link did not settle under the tap");
+  });
+  // Use the observed screen coordinates exactly once, with no locator
+  // retry, programmatic click or replacement navigation.
+  await page.touchscreen.tap(point.x, point.y);
+  await page.waitForURL((location) => location.hash === "#assembly");
+  const chapter = await page.evaluate(() => history.state?.__TSR_key);
+  assert.ok(chapter && chapter !== original, name + " hash navigation creates a separate key on the same page");
+  await assembly.evaluate((section) => scrollTo({ top: scrollY + section.getBoundingClientRect().top + 320, behavior: "instant" }));
+  const ultra = assembly.locator('[data-assembly-form="ultra"]');
+  assert.equal(await ultra.getAttribute("aria-pressed"), "false", name + " chapter navigation keeps the fresh Max before tapping Ultra");
+  await ultra.tap();
+  assert.equal(await ultra.getAttribute("aria-pressed"), "true");
+  await page.goBack({ waitUntil: "commit" });
+  await page.waitForURL((location) => location.pathname === preview.pathname && !location.hash);
+  // Wait for the chapter's React update before reading the selection.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.evaluate(() => history.state?.__TSR_key), original);
+  assert.equal(await ultra.getAttribute("aria-pressed"), "true", name + " chapter Back retains the active form within this visit");
+  console.log(name + " kept Ultra across chapter hash Back within the same visit");
 }
 
 async function verifyAssembly([name, engine, width, height]) {
@@ -922,7 +928,6 @@ async function verifyAssembly([name, engine, width, height]) {
     else console.log(name + " skipped partial skin allocation (live skin unavailable)");
     await checkTouchReturns(browser, profile, name);
     await checkDocumentReturn(browser, profile, name);
-    await checkChapterHash(browser, profile, name);
     await checkPortraitRecovery(browser, profile, name);
     await checkPortraitContinuity(browser, profile, name);
     await checkLandscapeRetry(browser, profile, name);
