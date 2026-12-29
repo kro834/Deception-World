@@ -25,6 +25,7 @@
 // The room title at L67667 marks the transition from Case 5 to Case 6.
 // Events 106–119 use the 2026-12-22 attachment (70,726 physical lines).
 // Events 120–125 follow the 2026-12-25 export (71,497 lines). The shrine now precedes both final exchanges.
+// The file on ニヒル cites the 2026-12-30 export (72,952 lines): his arrival and his name only.
 import type { DreamCharacter, DreamDolminence } from "./dream-chapter-data";
 
 /** Global line references into the source log, e.g. "2243,2247,2897". Not rendered. */
@@ -40,7 +41,7 @@ type DreamArchivePassageBase = {
   /** Caption for the whole passage when it is one speaker's words ("―― by"). */
   readonly by?: string;
   readonly lines: DreamSourceLines;
-  readonly sourceRevision?: "2026-10-12" | "2026-10-18" | "2026-10-27" | "2026-11-01" | "2026-11-18" | "2026-11-26" | "2026-11-29" | "2026-12-14" | "2026-12-22" | "2026-12-23" | "2026-12-25";
+  readonly sourceRevision?: "2026-10-12" | "2026-10-18" | "2026-10-27" | "2026-11-01" | "2026-11-18" | "2026-11-26" | "2026-11-29" | "2026-12-14" | "2026-12-22" | "2026-12-23" | "2026-12-25" | "2026-12-30";
 };
 
 /** A passage: one `text` ("\n" = line break) or speaker `segments`, never both. */
@@ -4997,6 +4998,19 @@ export const DREAM_DOSSIER_SUPPLEMENT: DreamArchiveTable<
     {
       text: "暁慶弥を見捉える彼の瞳は真っ直ぐで眩しいほどの純粋な黄金色であった。",
       lines: "3948",
+    },
+  ],
+  nihil: [
+    {
+      text: "静かで、それでいて呼吸を忘れるほど異様な圧を放つ白髪の男だった。長い白髪を後ろで束ね、襟の高い黒と白の和装風の装束を纏い、顎にうっすらと髭を蓄えた端正な顔立ち。",
+      lines: "71725",
+      sourceRevision: "2026-12-30",
+    },
+    {
+      by: "ニヒル",
+      text: "「我が名は神の使者『ニヒル』――貴様らに、永遠の虚無をくれてやろう」",
+      lines: "71987",
+      sourceRevision: "2026-12-30",
     },
   ],
   "lord-knight": [

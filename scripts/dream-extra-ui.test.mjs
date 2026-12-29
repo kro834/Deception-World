@@ -284,7 +284,7 @@ test("the supplements sit after the owner's text at every mount point", () => {
   );
   assert.match(
     page,
-    /\{agent\.line \? <p className="dream-agent-line">「\{agent\.line\}」<\/p> : null\}\s*<AgentSupplement code=\{agent\.code\} \/>/,
+    /\{agent\.line \? <p className="dream-agent-line">「\{agent\.line\}」<\/p> : null\}\s*<AgentSupplement code=\{agent\.id \?\? agent\.code\} \/>/,
   );
   assert.match(page, /<\/ol>\s*<AgentAdditions \/>\s*<\/section>/);
   assert.match(

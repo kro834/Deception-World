@@ -672,6 +672,12 @@ html[data-dream-chapter="true"] .dream-hero-copy {
     height: 440px;
     min-height: 0;
   }
+  /* A lying picture stands at its own height, without bands above and below. */
+  .dream-dolminence-visuals.is-wide,
+  .dream-dolminence-visuals.is-wide figure,
+  .dream-dolminence-visuals.is-wide img {
+    height: auto;
+  }
   .dream-dossier-copy {
     padding: 38px 22px 72px;
   }

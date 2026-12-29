@@ -187,6 +187,8 @@ const paths: Record<string, DiscussionTarget> = {
   "/dream-chapter-lord-knight.jpeg": "image:asset-dream-chapter-lord-knight-7c00e3cba8ada363d68dcfe9f7c1beb5",
   "/dream-chapter-lupin-delivery.webp": "image:asset-dream-chapter-lupin-0af4dbe41371990aa9102d926718af59",
   "/dream-chapter-lupin.jpeg": "image:asset-dream-chapter-lupin-0af4dbe41371990aa9102d926718af59",
+  "/dream-chapter-nihil-delivery.webp": "image:asset-dream-chapter-nihil-b8ea9e59ae386a8707f3358b33958f93",
+  "/dream-chapter-nihil.jpeg": "image:asset-dream-chapter-nihil-b8ea9e59ae386a8707f3358b33958f93",
   "/dream-chapter-poster-01-delivery.webp": "image:asset-dream-chapter-poster-01-a72018d80d226e4146fabfde8a0b4b32",
   "/dream-chapter-poster-01.jpeg": "image:asset-dream-chapter-poster-01-a72018d80d226e4146fabfde8a0b4b32",
   "/dream-chapter-poster-02-delivery.webp": "image:gallery-g48",

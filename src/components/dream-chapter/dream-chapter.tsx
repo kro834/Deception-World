@@ -314,6 +314,7 @@ const DOSSIER_CHRONICLE_CAST: Record<string, readonly string[]> = {
   ciel: ["シエル"],
   keiya: ["慶弥", "東風谷慶弥"],
   kaisaku: ["怪作"],
+  nihil: ["ニヒル"],
   "lord-knight": ["ロードナイト", "ワン"],
   "lord-chaos": ["ロードケイオス", "ケイオス"],
   dread: ["シンソウ", "ドレッド", "エイト"],
@@ -744,7 +745,7 @@ function DolminenceContent({
       style={{ ["--dream-accent" as string]: record.accent }}
     >
       <div
-        className={`dream-dossier-visuals dream-dolminence-visuals${record.secondary ? "" : " is-single"}`}
+        className={`dream-dossier-visuals dream-dolminence-visuals${record.secondary ? "" : " is-single"}${record.imageWidth > record.imageHeight ? " is-wide" : ""}`}
         data-ts-order={record.order}
         data-plate-focus={record.secondary ? plateFocus : undefined}
       >
@@ -2331,11 +2332,15 @@ export function DreamChapter() {
           <i className="film-boundary-line" aria-hidden="true" />
         </header>
         <p className="dream-dolminence-intro" data-dream-reveal>
-          夢と現実の境界で作戦を遂行する機密組織「ドルミネンス」。ロードナイト、ロードケイオス、ドレッド、ルパンの四人について、変身者と装備、その性能を紹介する。
+          夢と現実の境界で作戦を遂行する機密組織「ドルミネンス」。ニヒル、ロードナイト、ロードケイオス、ドレッド、ルパンの五人について、変身者と装備、その性能を紹介する。
         </p>
         <div className="dream-dolminence-grid" data-dream-reveal>
           {DREAM_DOLMINENCE.map((record) => (
-            <article key={record.id} style={{ ["--dream-accent" as string]: record.accent }}>
+            <article
+              key={record.id}
+              className={record.imageWidth > record.imageHeight ? "is-wide" : undefined}
+              style={{ ["--dream-accent" as string]: record.accent }}
+            >
               <button
                 id={`dream-dolminence-${record.id}`}
                 type="button"
@@ -2398,7 +2403,7 @@ export function DreamChapter() {
                   ? DREAM_DOLMINENCE.find((record) => record.id === agent.filed)
                   : undefined;
                 return (
-                  <li key={agent.code} className={filed ? "is-filed" : undefined}>
+                  <li key={agent.id ?? agent.code} className={filed ? "is-filed" : undefined}>
                     <span className="dream-agent-code">
                       <b className={agent.code.length > 2 ? "is-long" : undefined}>
                         {agentCode(agent.code)}
@@ -2412,7 +2417,7 @@ export function DreamChapter() {
                         <p className="dream-agent-note">{agent.note}</p>
                       ) : null}
                       {agent.line ? <p className="dream-agent-line">「{agent.line}」</p> : null}
-                      <AgentSupplement code={agent.code} />
+                      <AgentSupplement code={agent.id ?? agent.code} />
                       {filed ? (
                         <button
                           type="button"

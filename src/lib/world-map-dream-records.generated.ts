@@ -120,6 +120,11 @@ export const DREAM_CAST_ROSTER = [
 ];
 export const DREAM_DOLMINENCE = [
   {
+    "id": "nihil",
+    "name": "ニヒル",
+    "agent": "コードナンバー：ゼロ"
+  },
+  {
     "id": "lord-knight",
     "name": "ロードナイト",
     "agent": "コードナンバー：ワン"

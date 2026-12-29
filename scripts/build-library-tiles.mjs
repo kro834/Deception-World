@@ -37,6 +37,7 @@ const TILES = [
     ["ciel", 720],
     ["keiya"],
     ["kaisaku"],
+    ["nihil", 960],
     ["lord-knight", 720],
     ["lord-chaos", 720],
     ["dread", 720],

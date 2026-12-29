@@ -39,6 +39,7 @@ const characterAssets = [
 ];
 const dolminenceAssets = [
   "public/dream-chapter-logo.jpeg",
+  "public/dream-chapter-nihil.jpeg",
   "public/dream-chapter-lord-knight.jpeg",
   "public/dream-chapter-lord-chaos.jpeg",
   "public/dream-chapter-lord-chaos-spec.jpeg",
@@ -145,7 +146,7 @@ test("Dream Chapter route and side menu expose the movie navigation", () => {
   }
 });
 
-test("Dream Chapter renders its movie logo and maps all four Dolminence records", () => {
+test("Dream Chapter renders its movie logo and maps all five Dolminence records", () => {
   // The logo comes as its delivery WebP (a copy of dream-chapter-logo.jpeg,
   // scripts/delivery-verify.test.mjs), the file the dive warms.
   assert.match(pageSource, /src=\{DREAM_CHAPTER_LOGO\}/);
@@ -191,7 +192,8 @@ test("Dream Chapter data contains fifteen posters and three mapped characters", 
   assert.doesNotMatch(pageSource, />03 FILES</);
 });
 
-test("Dolminence contains exactly the four requested agents and identities", () => {
+// Owner (2026-12-30): ドリームチャプター側のキャラクターにコードナンバーゼロ:ニヒルを追加
+test("Dolminence contains exactly the five requested agents and identities", () => {
   const dolminence = extractExportedArray(dataSource, "DREAM_DOLMINENCE");
   const ids = [...dolminence.matchAll(/^ {4}id:\s*["']([^"']+)["'],?$/gm)].map((match) => match[1]);
   const names = [...dolminence.matchAll(/^ {4}name:\s*["']([^"']+)["'],?$/gm)].map(
@@ -201,14 +203,16 @@ test("Dolminence contains exactly the four requested agents and identities", () 
     (match) => match[1],
   );
 
-  assert.deepEqual(ids, ["lord-knight", "lord-chaos", "dread", "lupin"]);
+  assert.deepEqual(ids, ["nihil", "lord-knight", "lord-chaos", "dread", "lupin"]);
   assert.deepEqual(names, [
+    "ニヒル",
     "ロードナイト",
     "ロードケイオス",
     "仮面ライダードレッド",
     "仮面ライダールパン",
   ]);
   assert.deepEqual(agents, [
+    "コードナンバー：ゼロ",
     "コードナンバー：ワン",
     "コード：ケイオス",
     "コードナンバー：エイト / シンソウ",
@@ -218,6 +222,11 @@ test("Dolminence contains exactly the four requested agents and identities", () 
 
 test("Dolminence catalog specifications retain the supplied exact values", () => {
   const expectedProfiles = {
+    nihil: [
+      ["DEVICE", "ニヒルドライバー"],
+      ["ABILITY", "虚空 / 明晰夢操作"],
+      ["FINISHER", "ニヒリティエンド"],
+    ],
     "lord-knight": [
       ["HEIGHT", "203.0cm（est.）"],
       ["WEIGHT", "78.8kg（est.）"],
@@ -321,8 +330,8 @@ test("Keiya battle-style names are unique and include the compound style", () =>
   assert.equal(new Set(names).size, names.length, "battle-style names must be unique");
 });
 
-test("all twenty-six movie JPEG assets are valid and stay below 700 KB", () => {
-  assert.equal(allMovieAssets.length, 26);
+test("all twenty-seven movie JPEG assets are valid and stay below 700 KB", () => {
+  assert.equal(allMovieAssets.length, 27);
 
   for (const asset of allMovieAssets) {
     const absolutePath = path.join(repositoryRoot, asset);
