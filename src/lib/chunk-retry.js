@@ -10,9 +10,9 @@
  * browser names it (Chromium, Firefox), else from the loader's own source
  * (a bundled loader names its chunk, `() => import("./chunk-HASH.js")`;
  * Safari's message names none). A try that only timed out is still
- * loading: the next one joins it (the same URL, no second download), and
- * whichever lands first is taken. Every failure is reported through
- * `onError` (never silent); the last one rejects.
+ * loading: the next one joins it (the same URL, no second download) unless
+ * it fails during backoff, and whichever lands first is taken. Each failed
+ * attempt is reported through `onError`; the last one rejects.
  *
  * A failed dependency of the chunk (another chunk it imports) stays failed
  * under its own URL, which no query on the chunk's reaches: only a fresh
@@ -106,6 +106,7 @@ export function importWithRetry(load, options = {}) {
     // (null: the loader itself).
     let chunkUrl = null;
     let nextUrl = null;
+    let currentAttempt = -1;
     const succeed = (module) => {
       if (settled) return;
       settled = true;
@@ -118,18 +119,20 @@ export function importWithRetry(load, options = {}) {
         reject(new Error("chunk import cancelled"));
         return;
       }
+      currentAttempt = index;
       let done = false;
       let timer = 0;
       const fail = (error, timedOut = false) => {
-        if (done || settled) return;
-        done = true;
-        clearTimer(timer);
-        // A fetch that failed stays failed under its URL: the next try
-        // names the chunk afresh. (One that only timed out is joined.)
+        if (settled || index !== currentAttempt) return;
+        // A timed-out fetch can fail during backoff. Select a fresh URL
+        // without counting another failure or rescheduling the retry.
         if (!timedOut) {
           chunkUrl = failedChunkUrl(error) ?? chunkUrl ?? loaderChunkUrl(load, options.base);
           nextUrl = chunkUrl ? `${chunkUrl}?retry=${index + 1}-${Date.now().toString(36)}` : null;
         }
+        if (done) return;
+        done = true;
+        clearTimer(timer);
         options.onError?.(error, index + 1);
         if (index + 1 >= attempts) {
           settled = true;

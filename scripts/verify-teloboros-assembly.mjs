@@ -25,6 +25,111 @@ async function previewPage(browser, options) {
   return page;
 }
 
+async function checkPortraitHandoff(page, hero, name) {
+  const probe = await page.evaluateHandle(() => {
+    const original = CanvasRenderingContext2D.prototype.putImageData;
+    const samples = {};
+    CanvasRenderingContext2D.prototype.putImageData = function (image, ...args) {
+      const target = document.querySelector(".tb-hero-art .tb-portrait-armor")?.dataset.target;
+      // The portrait painter sends its 114 × 152 alpha mask through this call.
+      if (target && image.width === 114 && image.height === 152) {
+        const stats = samples[target] ??= { overlap: false, splitVisor: false, edgeStep: 0 };
+        const alpha = (x, y) => image.data[(y * image.width + x) * 4 + 3];
+        const visor = alpha(59, 20);
+        stats.overlap ||= visor < 128 && alpha(59, 51) > 128;
+        stats.splitVisor ||= [alpha(48, 15), alpha(70, 22), alpha(59, 34)].some(value => value !== visor);
+        // Adjacent cells across the left, right and lower edges of the held visor.
+        stats.edgeStep = Math.max(stats.edgeStep,
+          Math.abs(alpha(45, 19) - alpha(46, 19)),
+          Math.abs(alpha(72, 19) - alpha(73, 19)),
+          Math.abs(alpha(59, 35) - alpha(59, 36)));
+      }
+      return original.call(this, image, ...args);
+    };
+    return { samples, restore: () => { CanvasRenderingContext2D.prototype.putImageData = original; } };
+  });
+  try {
+    for (const [form, label] of [["ultra", "ウルトラ"], ["max", "マックス"]]) {
+      await hero.getByRole("button", { name: label, exact: true }).press("Enter");
+      await page.locator(`.tb-hero[data-form="${form}"] img[data-visible="true"]`).waitFor();
+      const stats = await probe.evaluate(({ samples }, target) => samples[target], form);
+      assert.ok(stats?.overlap, `${name} ${form}: visor and armor hand off at distinct beats`);
+      assert.equal(stats.splitVisor, false, `${name} ${form}: the visor changes together`);
+      assert.ok(stats.edgeStep < 128, `${name} ${form}: the visor boundary blends (largest alpha step was ${stats.edgeStep})`);
+    }
+  } finally {
+    await probe.evaluate(value => value.restore());
+    await probe.dispose();
+  }
+}
+
+async function checkPartialSkinAllocation(browser, profile, name) {
+  const page = await previewPage(browser, profile);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    const createTexture = WebGLRenderingContext.prototype.createTexture;
+    let allocations = 0;
+    WebGLRenderingContext.prototype.createTexture = function () {
+      const canvas = this.canvas;
+      if (canvas instanceof HTMLCanvasElement && canvas.matches("canvas.tbs-skin") && ++allocations === 3) {
+        canvas.dataset.testSkinAllocationFailed = "true";
+        return null;
+      }
+      return createTexture.call(this);
+    };
+  });
+  try {
+    await page.goto(url, { waitUntil: "commit" });
+    const stage = page.locator("#assembly[data-enhanced=true]");
+    await stage.evaluate((section) => {
+      scrollTo({ top: scrollY + section.getBoundingClientRect().top + 260, behavior: "instant" });
+    });
+    await page.waitForSelector("#assembly[data-render=canvas]");
+    const engine = stage.locator(".tb-assembly__engine");
+    const skin = engine.locator("canvas.tbs-skin");
+    await engine.locator("canvas[data-test-skin-allocation-failed]").waitFor({ state: "attached" });
+    await stage.locator('.tb-assembly__engine[data-tbs-surge="ready"]').waitFor({ state: "attached" });
+    const slider = stage.getByRole("slider");
+    const seekMiddle = () => slider.evaluate((input) => {
+      input.value = "490";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await seekMiddle();
+    assert.equal(await engine.getAttribute("data-tbs-skin"), null);
+    assert.equal(await engine.locator("canvas.rzn-canvas").evaluate((canvas) => canvas.style.opacity), "");
+    const remaining = await skin.evaluate((canvas) => {
+      const gl = canvas.getContext("webgl");
+      const active = gl.getParameter(gl.ACTIVE_TEXTURE);
+      const textures = [gl.TEXTURE0, gl.TEXTURE1].map((unit) => {
+        gl.activeTexture(unit);
+        return Boolean(gl.getParameter(gl.TEXTURE_BINDING_2D));
+      });
+      gl.activeTexture(active);
+      return {
+        program: Boolean(gl.getParameter(gl.CURRENT_PROGRAM)),
+        buffer: Boolean(gl.getParameter(gl.ARRAY_BUFFER_BINDING)),
+        textures,
+      };
+    });
+    assert.deepEqual(remaining, { program: false, buffer: false, textures: [false, false] },
+      name + " partial skin allocation releases its WebGL objects");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForSelector('#assembly[data-reduced="true"]');
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await stage.locator('.tb-assembly__engine[data-tbs-skin="live"]').waitFor({ state: "attached" });
+    await seekMiddle();
+    await page.waitForFunction(() => document.querySelector("#assembly canvas.rzn-canvas").style.opacity === "0");
+    assert.equal(await skin.getAttribute("data-test-skin-allocation-failed"), "true");
+    assert.equal(await slider.inputValue(), "490");
+    assert.deepEqual(errors, []);
+    console.log(name + " released a partial skin allocation and rendered again on the same canvas");
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkPortraitRecovery(browser, profile, name) {
   const page = await previewPage(browser, profile);
   const errors = [];
@@ -66,8 +171,76 @@ async function checkPortraitRecovery(browser, profile, name) {
     await surface.dispatchEvent("contextlost");
     await page.waitForSelector('.tb-hero[data-form="max"] img[data-visible="true"]');
     await surface.waitFor({ state: "detached" });
+    await checkPortraitHandoff(page, hero, name);
     assert.deepEqual(errors, [], name + " portrait graphics fallback raises no uncaught errors");
-    console.log(name + " recovered from a stalled portrait and a lost portrait canvas");
+    console.log(name + " recovered from a stalled portrait and a lost portrait canvas and verified both visor handoffs");
+  } finally {
+    release();
+    await page.close();
+  }
+}
+
+async function checkPortraitContinuity(browser, profile, name) {
+  const page = await previewPage(browser, { ...profile, viewport: { width: 390, height: 844 } });
+  let release;
+  let requests = 0;
+  const network = new Promise(resolve => { release = resolve; });
+  await page.route(/\/assets\/teloboros-ultra-stars-[\w-]+\.js$/, async route => {
+    requests++;
+    await network;
+    await route.fallback();
+  });
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await page.locator('#assembly[data-enhanced="true"]').waitFor({ state: "attached" });
+    await page.waitForFunction(() => !document.documentElement.matches("[data-loading], [data-route-cover]"));
+    const hero = page.locator(".tb-hero");
+    await hero.locator('img[data-visible="true"]').evaluate(image => image.decode());
+    const ultra = hero.getByRole("button", { name: "ウルトラ", exact: true });
+    await ultra.scrollIntoViewIfNeeded();
+    // Step the browser clock so the asset delay and both playheads see the same frames.
+    const time = Date.now() + 5000;
+    await page.clock.install({ time: time - 1000 });
+    await page.clock.pauseAt(time);
+    await page.evaluate(() => {
+      window.sQuasarStarFades = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (keyframes, options) {
+        const animation = animate.call(this, keyframes, options);
+        if (this.matches(".tb-ultra-stars")) {
+          window.sQuasarStarFades.push(animation.effect.getKeyframes().map(frame => Number(frame.opacity)));
+        }
+        return animation;
+      };
+    });
+    await ultra.press("Enter");
+    const portrait = hero.locator(".tb-portrait-armor[data-ready]");
+    for (let attempt = 0; attempt < 40 && !await portrait.count(); attempt++) {
+      await page.waitForTimeout(60); // The browser decodes images outside the test clock.
+      await page.clock.runFor(32);
+    }
+    assert.equal(await portrait.count(), 1, name + " Max is still painted when the stars are delayed");
+    assert.equal(await ultra.getAttribute("aria-pressed"), "true");
+    await page.clock.runFor(490);
+    assert.equal(requests, 1, name + " delayed the first star field module");
+    release();
+    const stars = page.locator(".tb-ultra-stars");
+    await stars.waitFor({ state: "attached" });
+    await page.clock.runFor(823);
+    assert.ok(await stars.evaluate(canvas => {
+      const { width, height } = canvas;
+      const pixels = canvas.getContext("2d").getImageData(0, 0, width, height).data;
+      return pixels.some((value, index) => index % 4 === 3 && value > 24);
+    }), name + " the late star field is still lit near the portrait handoff");
+    await page.clock.runFor(122);
+    await page.clock.resume();
+    await stars.waitFor({ state: "detached" });
+    await hero.locator('img[data-visible="true"][src$="ultra-portrait.webp"]').waitFor({ state: "visible" });
+    assert.equal(await hero.getAttribute("data-form"), "ultra");
+    const fades = await page.evaluate(() => window.sQuasarStarFades);
+    assert.deepEqual(fades, [[0.54, 0]], name + " the lit field fades from its painted opacity to zero");
+    assert.equal(await portrait.count(), 0, name + " the finished portrait releases its canvas");
+    console.log(name + " kept the delayed Ultra star field continuous through the portrait handoff");
   } finally {
     release();
     await page.close();
@@ -745,10 +918,13 @@ async function verifyAssembly([name, engine, width, height]) {
       console.log(name + " restored the paused 2D assembly after WebGL context loss");
     } else console.log(name + " skipped WebGL loss injection (live skin or extension unavailable)");
     await page.close();
+    if (skinLive.has("live")) await checkPartialSkinAllocation(browser, profile, name);
+    else console.log(name + " skipped partial skin allocation (live skin unavailable)");
     await checkTouchReturns(browser, profile, name);
     await checkDocumentReturn(browser, profile, name);
     await checkChapterHash(browser, profile, name);
     await checkPortraitRecovery(browser, profile, name);
+    await checkPortraitContinuity(browser, profile, name);
     await checkLandscapeRetry(browser, profile, name);
 
     const staticPage = await previewPage(browser, { ...profile, javaScriptEnabled: false });

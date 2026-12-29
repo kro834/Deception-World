@@ -1996,6 +1996,45 @@ async function phaseC() {
     return s;
   };
 
+  await check("C 1440 a trackpad pinch over the open window zooms the page", async () => {
+    const open = await dwell();
+    const url = page.url();
+    const point = { x: Math.round(open.clip.cx), y: Math.round(open.clip.cy) };
+    await page.mouse.move(point.x, point.y, { steps: 6 });
+    assert.ok(
+      await page.evaluate(
+        ({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest(".wp-clip")),
+        point,
+      ),
+      "the pinch starts over the portal window",
+    );
+    const cdp = await context.newCDPSession(page);
+    try {
+      await cdp.send("Input.synthesizePinchGesture", {
+        ...point,
+        scaleFactor: 1.45,
+        relativeSpeed: 400,
+        gestureSourceType: "mouse",
+      });
+      await page.waitForFunction(() => visualViewport.scale > 1.2, null, { timeout: 5000 });
+      assert.equal(page.url(), url, "zoom stays on the paragraph's page");
+      const after = await state(page);
+      assert.notEqual(after.phase, "committing", "the pinch does not activate the record");
+      if (after.phase === "open") {
+        assert.ok(
+          after.clip.d <= open.clip.d + 2,
+          `the pinch widened the portal (${open.clip.d} → ${after.clip.d})`,
+        );
+      }
+    } finally {
+      await cdp.send("Emulation.resetPageScaleFactor");
+      await cdp.detach();
+      await page.keyboard.press("Escape");
+      await page.mouse.move(5, 450);
+      await page.waitForTimeout(500);
+    }
+  });
+
   await check("C 1440 the paragraph stays readable beside the window", async () => {
     const s = await dwell();
     const para = await bell.evaluate((node) => node.closest("p").getBoundingClientRect().toJSON());

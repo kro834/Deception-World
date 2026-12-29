@@ -92,13 +92,13 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-      & .command-deck-chapter-links > a:hover,
-      & .command-deck-featured-jump > a:hover {
+      & .command-deck-chapter-links > a:hover:where(:root:not([data-touch-input]) *),
+      & .command-deck-featured-jump > a:hover:where(:root:not([data-touch-input]) *) {
         background: rgb(243 245 248 / 5.5%);
         color: #f3f5f8;
         box-shadow: inset 0 -1px var(--hw-light);
       }
-      & .command-deck-scene-buttons > a:not(.is-selected):hover {
+      & .command-deck-scene-buttons > a:not(.is-selected):hover:where(:root:not([data-touch-input]) *) {
         box-shadow: inset 0 2px var(--hw-paper);
       }
     }

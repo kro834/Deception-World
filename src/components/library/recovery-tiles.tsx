@@ -1,5 +1,7 @@
+import { useCallback, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { LIBRARY_ENTRIES } from "@/lib/library-data";
+import { useLoadGate } from "@/components/shared-navigation-context";
+import { LIBRARY_ENTRIES, type LibraryEntry } from "@/lib/library-data";
 import { pathArt } from "@/lib/record-art";
 import { recordImage } from "@/lib/record-images";
 import { useLibraryStore } from "./library-store";
@@ -7,9 +9,22 @@ import recoveryCss from "@/styles-recovery-tiles.css?url";
 
 export function RecoveryTiles() {
   const { saved } = useLibraryStore();
-  const recent = saved.recent
-    .map((visit) => LIBRARY_ENTRIES.find((entry) => entry.id === visit.id))
-    .find((entry) => entry && entry.path !== "/world");
+  const { go } = useLoadGate();
+  // Keep the selected link's name and destination while local history changes.
+  const [focusedRecent, setFocusedRecent] = useState<LibraryEntry | null>();
+  const recent =
+    focusedRecent === undefined
+      ? saved.recent
+          .map((visit) => LIBRARY_ENTRIES.find((entry) => entry.id === visit.id))
+          .find((entry) => entry && entry.path !== "/world")
+      : focusedRecent;
+  // Before hydration this link always points to the library. It can already
+  // have focus by the time React attaches its event handlers.
+  const keepServerFocus = useCallback((link: HTMLAnchorElement | null) => {
+    if (link && link.ownerDocument.activeElement === link) {
+      setFocusedRecent((current) => (current === undefined ? null : current));
+    }
+  }, []);
   const tiles = [
     {
       key: "world",
@@ -49,6 +64,24 @@ export function RecoveryTiles() {
           key={tile.key}
           to={tile.to}
           hash={tile.hash}
+          ref={tile.key === "library" ? keepServerFocus : undefined}
+          onFocus={tile.key === "library" ? () => setFocusedRecent(recent ?? null) : undefined}
+          onBlur={tile.key === "library" ? () => setFocusedRecent(undefined) : undefined}
+          onClick={(event) => {
+            if (
+              event.detail !== 0 ||
+              event.defaultPrevented ||
+              event.button !== 0 ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            ) {
+              return;
+            }
+            event.preventDefault();
+            void go({ to: tile.to, hash: tile.hash, focusDestination: true });
+          }}
           data-recent={tile.context ? "true" : undefined}
           aria-label={tile.context ? `${tile.context}：${tile.title}` : undefined}
         >

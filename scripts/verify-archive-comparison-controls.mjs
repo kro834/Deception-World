@@ -4,6 +4,69 @@ import { chromium } from "playwright";
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
 const iframeMode = process.env.IFRAME === "true";
 
+async function assertAbilityTable(archiveDocument, archive, nav) {
+  const link = nav.getByRole("link", { name: "能力系統", exact: true });
+  const hash = await link.getAttribute("href");
+  await link.press("Enter");
+  await archiveDocument.waitForFunction((expected) => location.hash === expected, hash);
+  const region = archiveDocument.locator(`[aria-labelledby="${hash.slice(1)}"] > .table-responsive`);
+  const initialStyle = await region.evaluate(() => {
+    const style = document.documentElement.style;
+    return [style.fontSize, style.getPropertyPriority("font-size")];
+  });
+  try {
+    for (const scale of [100, 200]) {
+      if (scale === 200) {
+        await region.evaluate(async () => {
+          document.documentElement.style.setProperty("font-size", "200%", "important");
+          window.dispatchEvent(new Event("resize"));
+          await document.fonts.ready;
+        });
+      }
+      const nameLeft = await region.evaluate((node) => {
+        node.scrollTo({ left: 0, behavior: "instant" });
+        return node.querySelector("thead th").getBoundingClientRect().left;
+      });
+      await region.press("ArrowRight");
+      await archiveDocument.waitForFunction(
+        (node) => node.scrollLeft > 0,
+        await region.elementHandle(),
+      );
+      const layout = await region.evaluate((node, nameLeft) => {
+        node.scrollTo({ left: node.scrollWidth, behavior: "instant" });
+        const viewport = document.documentElement;
+        const left = node.getBoundingClientRect().left + node.clientLeft;
+        const right = left + node.clientWidth;
+        const first = node.querySelector("thead th:first-child").getBoundingClientRect();
+        const last = node.querySelector("thead th:last-child").getBoundingClientRect();
+        return {
+          pageOverflow: viewport.scrollWidth - viewport.clientWidth,
+          nameShift: Math.abs(first.left - nameLeft),
+          lastWidth: last.width,
+          lastVisible: Math.max(
+            0,
+            Math.min(last.right, right) - Math.max(last.left, first.right, left),
+          ),
+        };
+      }, nameLeft);
+      const context = `${archive} 320px ${scale}% ability table`;
+      assert.ok(layout.pageOverflow <= 1, `${context}: document scrolls horizontally`);
+      assert.ok(
+        layout.lastWidth > 0 && layout.lastVisible >= layout.lastWidth - 1,
+        `${context}: rightmost column shows ${layout.lastVisible}px of ${layout.lastWidth}px`,
+      );
+      if (scale === 100) assert.ok(layout.nameShift <= 2, `${context}: form name column moved`);
+    }
+  } finally {
+    await region.evaluate((node, [size, priority]) => {
+      document.documentElement.style.setProperty("font-size", size, priority);
+      window.dispatchEvent(new Event("resize"));
+      node.scrollTo({ left: 0, behavior: "instant" });
+    }, initialStyle);
+  }
+  console.log(`PASS ${archive} 320px: ability table scrolls with every column reachable at 200%`);
+}
+
 async function assertRealmProfileChannels(compare) {
   const profile = compare.locator(".archive-versus-profile");
   const swap = compare.locator("#realm--saga-compare-swap-button");
@@ -62,6 +125,29 @@ async function assertRealmProfileChannels(compare) {
   }
   assert.deepEqual(swapped, [...initial].reverse(), "one swap keeps each form's original channel color");
   assert.deepEqual(restored, initial, "the second swap restores the original comparison");
+}
+
+async function assertSameFormAnnouncement(compare) {
+  const message = "同じ形態を比較中";
+  const summaries = compare.locator(".compare-advantage-summary");
+  await summaries.filter({ hasText: "同一形態" }).last().waitFor();
+  const notices = compare.getByRole("status").and(
+    compare.locator(".compare-result-status, .compare-advantage-summary"),
+  );
+  assert.equal(await notices.count(), 1, "one live region for the comparison outcome");
+  assert.equal(await notices.textContent(), message);
+  assert.equal(await summaries.and(compare.getByRole("group", { name: message, exact: true })).count(), 2);
+
+  const repeatedUpdates = await notices.evaluate(async (status) => {
+    let updates = 0;
+    const observer = new MutationObserver((records) => { updates += records.length; });
+    observer.observe(status, { childList: true, characterData: true, subtree: true });
+    window.ArchiveComparisonUI.refresh();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    observer.disconnect();
+    return updates;
+  });
+  assert.equal(repeatedUpdates, 0, "remeasuring the same pair stays quiet");
 }
 
 async function assertMobileMetrics(compare, archive) {
@@ -209,7 +295,10 @@ try {
             getComputedStyle(element).maskImage === "none" &&
             links.every((link) => {
               const box = link.getBoundingClientRect();
-              return box.left >= bounds.left && box.right <= bounds.right && link.offsetHeight >= 44;
+              return (
+                box.left >= bounds.left && box.right <= bounds.right &&
+                box.width >= 44 && box.height >= 44
+              );
             })
           );
         });
@@ -233,6 +322,7 @@ try {
           `PASS ${archive} ${width}px: comparison heading settled at ${headingTop.toFixed(1)}px`,
         );
         await page.emulateMedia({ reducedMotion: "reduce" });
+        await assertAbilityTable(archiveDocument, archive, nav);
       }
       const selects = compare.locator(".compare-native-select");
       const ranges = compare.locator(".compare-range");
@@ -286,6 +376,21 @@ try {
         assert.equal(await selects.nth(1).inputValue(), b);
         assert.equal(await ranges.nth(0).inputValue(), String(values.indexOf(a) + 1));
         assert.equal(await ranges.nth(1).inputValue(), String(values.indexOf(b) + 1));
+        if (archive === "saga") {
+          const outputs = compare.locator(".compare-range-head output");
+          const total = String(values.length).padStart(2, "0");
+          for (const [side, form] of [a, b].entries()) {
+            const number = String(values.indexOf(form) + 1).padStart(2, "0");
+            const position = `${number} / ${total}`;
+            const name = await selects.nth(side).locator("option:checked").textContent();
+            assert.equal(await outputs.nth(side).textContent(), position, `${form}: visible position`);
+            assert.equal(
+              await ranges.nth(side).getAttribute("aria-valuetext"),
+              `${position} · ${name.trim()}`,
+              `${form}: the slider exposes its visible position and form name`,
+            );
+          }
+        }
         const measureAlignment = () =>
           compare.evaluate((node) => {
             const sides = [...node.querySelectorAll(".compare-side")];
@@ -351,6 +456,7 @@ try {
       await ranges.nth(0).press("End");
       await assertPair(last, last);
       assert.equal(await compare.locator('[id$="saga-compare-same-note"]').isVisible(), true);
+      await assertSameFormAnnouncement(compare);
       await ranges.nth(0).press("ArrowLeft");
       await assertPair(beforeLast, last);
       assert.equal(await compare.locator('[id$="saga-compare-same-note"]').isVisible(), false);

@@ -217,17 +217,32 @@ test("hover answers only a mouse, and reduced motion drops every lean", () => {
       assert.match(css.slice(at, at + 120), /\.dossier-read-link, \.dossier-reader a/);
     }
   }
-  for (const [css, lean] of [
-    [dossier, ".manager-back:hover i"],
-    [dossier, '.ios-slide-open[data-dragging="false"]:hover .ios-slide-open-arrows'],
-    [finalStage, ".fst-cast-copy > a:hover i"],
-    [dream, ".dream-page.dream-page .dream-back-link:hover > span:first-child"],
+  const slide = '.ios-slide-open[data-dragging="false"]:hover';
+  const touchGate = ":where(:root:not([data-touch-input]) *)";
+  const slideArrows = " .ios-slide-open-arrows";
+  const dossierReset = `.manager-back:hover i, ${slide}${slideArrows}`;
+  for (const [css, lean, reset, translation] of [
+    [dossier, ".manager-back:hover i", dossierReset, "-3px 0"],
+    [dossier, slide + touchGate + slideArrows, dossierReset, "5px 0"],
+    [finalStage, ".fst-cast-copy > a:hover i", ".fst-cast-copy > a:hover i", "2px -2px"],
+    [dream, ".dream-page.dream-page .dream-back-link:hover > span:first-child",
+      ".dream-page.dream-page .dream-back-link:hover > span:first-child", "-3px 0"],
   ]) {
-    const reduced = css.lastIndexOf("@media (prefers-reduced-motion: reduce)");
+    const prelude = "@media (prefers-reduced-motion: reduce)";
+    const reduced = css.lastIndexOf(prelude);
     const hover = css.indexOf(`${lean} {`);
-    // Same selector, later in the sheet: the reset wins at equal specificity.
-    assert.ok(css.indexOf(lean, reduced) > reduced && reduced > hover, lean);
+    assert.ok(hover >= 0 && reduced > hover, `missing normal hover lean: ${lean}`);
+    assert.ok(body(css, lean).includes(`translate: ${translation};`), lean);
+    // The direct-touch guard is :where(), which has zero specificity.
+    // The later reduced-motion rule is intentionally ungated so it wins
+    // regardless of the most recent pointer input.
+    assert.match(body(block(css.slice(reduced), prelude), reset), /translate: none;/);
   }
+  const reduced = dossier.lastIndexOf("@media (prefers-reduced-motion: reduce)");
+  assert.ok(!dossier.slice(0, reduced).includes(`${slide}${slideArrows} {`),
+    "the slide arrow has no ungated hover rule that would survive direct touch");
+  assert.ok(!dossier.slice(0, reduced).includes(`${slide} {`),
+    "the slide surface has no ungated hover rule that would survive direct touch");
 });
 
 test("HUD Latin leads with Oxanium and falls back to the same faces as before", () => {

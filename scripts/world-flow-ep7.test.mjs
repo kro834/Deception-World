@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
 import { episodeRouteMeta, LATEST_PUBLISHED_EPISODE } from "../src/lib/episode-route-meta.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 const ep7 = WORLD_EPISODE_NOTES.find(({ no }) => no === "07");
 
@@ -36,9 +37,9 @@ test("the initial December 15 account reached Lucien's conditional agreement in 
   assert.equal(episodeRouteMeta("08"), undefined);
 });
 
-const sourcePath = process.env.WORLD_TIMELINE_20261215_SOURCE;
-test("EP7 evidence in the December 15 export spans the new title through the Antarctic decision", { skip: !sourcePath }, () => {
-  const lines = readFileSync(sourcePath, "utf8").split(/\r?\n/);
+const sourceDec15 = privateTestSource("WORLD_TIMELINE_20261215_SOURCE");
+test("EP7 evidence in the December 15 export spans the new title through the Antarctic decision", { skip: sourceDec15.skip }, () => {
+  const lines = readFileSync(sourceDec15.path, "utf8").split(/\r?\n/);
   for (const [line, pattern] of [
     [21225, /三人の意思/],
     [21226, /𝐸𝑃𝟕「𝓡𝓐𝓖𝓝𝓐𝓡𝓞𝓚」/],
@@ -85,9 +86,9 @@ test("EP7 follows the revised Shiomizaka arc as far as Lucien's outstretched han
   assert.doesNotMatch(scenes.slice(2).join(""), /デウスシフト・レクソナンスパーク|八ミリ|上映会|ヤンとロザ|握手|赤い海へ戻った|ニナの声を取り戻/);
 });
 
-const sourceDec22 = process.env.WORLD_TIMELINE_20261222_SOURCE;
-test("EP7 December 22 story anchors match the supplied export", { skip: !sourceDec22 }, () => {
-  const lines = readFileSync(sourceDec22, "utf8").split(/\r?\n/);
+const sourceDec22 = privateTestSource("WORLD_TIMELINE_20261222_SOURCE");
+test("EP7 December 22 story anchors match the supplied export", { skip: sourceDec22.skip }, () => {
+  const lines = readFileSync(sourceDec22.path, "utf8").split(/\r?\n/);
   if (lines.at(-1) === "") lines.pop();
   assert.equal(lines.length, 29037);
   for (const [line, pattern] of [
@@ -118,9 +119,9 @@ test("EP7 December 22 story anchors match the supplied export", { skip: !sourceD
   }
 });
 
-const sourceDec25 = process.env.WORLD_TIMELINE_20261225_SOURCE;
-test("the revised EP7 keeps the opening, then follows the December 25 account through the apology", { skip: !sourceDec25 }, () => {
-  const lines = readFileSync(sourceDec25, "utf8").trimEnd().split(/\r?\n/);
+const sourceDec25 = privateTestSource("WORLD_TIMELINE_20261225_SOURCE");
+test("the revised EP7 keeps the opening, then follows the December 25 account through the apology", { skip: sourceDec25.skip }, () => {
+  const lines = readFileSync(sourceDec25.path, "utf8").trimEnd().split(/\r?\n/);
   assert.equal(lines.length, 23797);
   for (const [line, pattern] of [
     [21226, /𝐸𝑃𝟕「𝓡𝓐𝓖𝓝𝓐𝓡𝓞𝓚」/], [21987, /計画に乗ってやる/],

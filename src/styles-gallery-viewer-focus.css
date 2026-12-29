@@ -15,6 +15,7 @@ html[data-family="gallery"] #gallery-top[data-gallery-page] #gallery-viewer.gall
   --viewer-action-text: #111820;
   --viewer-edge: clamp(8px, 1.5vw, 24px);
   --viewer-target: 44px;
+  --viewer-strip-gap: 5px;
   --viewer-type: var(--type, "Roboto", "Noto Sans JP", system-ui, sans-serif);
 
   border: 1px solid var(--viewer-line);
@@ -26,6 +27,7 @@ html[data-family="gallery"] #gallery-top[data-gallery-page] #gallery-viewer.gall
 
   &::backdrop {
     background: rgb(2 4 7 / 90%);
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
@@ -35,6 +37,18 @@ html[data-family="gallery"] #gallery-top[data-gallery-page] #gallery-viewer.gall
     border: 0;
     background: var(--viewer-base);
     box-shadow: none;
+  }
+
+  @media (orientation: landscape) and (max-height: 500px) and (max-width: 980px) and (pointer: coarse) {
+    /* The last shuffle work adds a fourth row. Keep the settings and stage
+       controls visible, with scrolling for the last row when needed. */
+    & .gallery-viewer-shell:has(> .gallery-shuffle-end) {
+      grid-template-rows:
+        max-content
+        minmax(calc(var(--viewer-target) + 2 * var(--viewer-strip-gap)), 1fr)
+        auto;
+      overflow-y: auto;
+    }
   }
 
   & :is(.gallery-viewer-shell, .gallery-viewer-stage)::before {
@@ -333,7 +347,6 @@ html[data-family="gallery"] #gallery-top[data-gallery-page] #gallery-viewer.gall
 
   /* Comment, viewing help, and zoom sit on the strip above the mat. */
   & .gallery-viewer-stage {
-    --viewer-strip-gap: 5px;
     min-width: 0;
     margin-inline: var(--viewer-edge);
     padding-block: var(--viewer-strip-gap);

@@ -19,12 +19,14 @@ function setup({ reduce = false, economy = false, interactive = false } = {}) {
   let serial = 0;
   let focused = 0;
   let dialog = false;
+  let inert = false;
   let visible = true;
   let observer;
+  let bodyOptions;
   const target = {
     dataset,
     getClientRects: () => (visible ? [{}] : []),
-    closest: () => null,
+    closest: (selector) => (inert && selector.includes("[inert]") ? target : null),
     matches: () => interactive,
     set tabIndex(value) {
       assert.equal(value, -1);
@@ -42,7 +44,7 @@ function setup({ reduce = false, economy = false, interactive = false } = {}) {
     },
     focus(options) {
       assert.equal(options.preventScroll, true);
-      focused++;
+      if (!inert) focused++;
     },
   };
   const root = {
@@ -79,7 +81,9 @@ function setup({ reduce = false, economy = false, interactive = false } = {}) {
     const instance = {
       callback,
       active: true,
-      observe() {},
+      observe(node, options) {
+        if (node === document.body) bodyOptions = options;
+      },
       disconnect() {
         instance.active = false;
       },
@@ -126,6 +130,15 @@ function setup({ reduce = false, economy = false, interactive = false } = {}) {
     },
     dialog() {
       dialog = true;
+    },
+    setInert(value) {
+      inert = value;
+      if (
+        observer?.active &&
+        bodyOptions?.subtree &&
+        bodyOptions.attributeFilter?.includes("inert")
+      )
+        observer.callback();
     },
     invisible() {
       visible = false;
@@ -239,6 +252,37 @@ test("a hidden destination stays pending only until the bounded deadline", () =>
   h.expire(15000);
   assert.equal(h.active(), false);
   assert.equal(h.listeners.size, 0);
+});
+
+test("arrival waits for the destination's inert attribute to be removed", () => {
+  const h = setup();
+  h.setInert(true);
+  h.watch();
+  h.navigate();
+  h.flush();
+  assert.equal(h.focused(), 0);
+  assert.equal(h.dataset.recordLanding, undefined);
+  assert.equal(h.active(), true);
+
+  h.setInert(false);
+  h.flush();
+  assert.equal(h.focused(), 1);
+  assert.equal(h.dataset.recordLanding, "live");
+  assert.equal(h.active(), false);
+});
+
+test("a key press cancels a pending arrival while the destination is inert", () => {
+  const h = setup();
+  h.setInert(true);
+  h.watch();
+  h.navigate();
+  h.flush();
+  assert.equal(h.active(), true);
+  h.listeners.get("keydown")();
+  h.setInert(false);
+  h.flush();
+  assert.equal(h.focused(), 0);
+  assert.equal(h.dataset.recordLanding, undefined);
 });
 
 test("the landing reticle is decorative, follows its anchor and leaves with the ring", () => {

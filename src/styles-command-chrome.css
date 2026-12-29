@@ -3908,7 +3908,7 @@ html[data-family]
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
-    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active) {
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:where(:root:not([data-touch-input]) *):not(:active) {
     background:
       radial-gradient(
         ellipse 58% 30% at 50% 14%,
@@ -3948,7 +3948,7 @@ html[data-family]
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
-    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active)
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:where(:root:not([data-touch-input]) *):not(:active)
     > .side-panel-trigger-glyph
     > i {
     box-shadow:
@@ -3960,7 +3960,7 @@ html[data-family]
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
-    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active)
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:where(:root:not([data-touch-input]) *):not(:active)
     > .side-panel-trigger-glyph::after {
     box-shadow:
       0 0 11px rgb(var(--ring-gold-rgb, 240 207 134) / 0.96),
@@ -3971,7 +3971,7 @@ html[data-family]
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
-    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active) {
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:where(:root:not([data-touch-input]) *):not(:active) {
     background:
       radial-gradient(
         ellipse 58% 30% at 50% 14%,
@@ -4003,7 +4003,7 @@ html[data-family]
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
-    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active)
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:where(:root:not([data-touch-input]) *):not(:active)
     > .side-panel-trigger-glyph
     > i {
     box-shadow:
@@ -4015,7 +4015,7 @@ html[data-family]
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
-    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active)
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:where(:root:not([data-touch-input]) *):not(:active)
     > .side-panel-trigger-glyph::after {
     box-shadow:
       0 0 11px rgb(232 110 86 / 0.96),
@@ -4026,7 +4026,7 @@ html[data-family]
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
-    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active) {
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:where(:root:not([data-touch-input]) *):not(:active) {
     background:
       radial-gradient(
         ellipse 58% 30% at 50% 14%,
@@ -4057,7 +4057,7 @@ html[data-family]
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
-    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active)
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:where(:root:not([data-touch-input]) *):not(:active)
     > .side-panel-trigger-glyph
     > i {
     box-shadow:
@@ -4069,7 +4069,7 @@ html[data-family]
       [data-ipad-menu-motion]
     ):not([data-phone-landscape-hidden="true"]):not([data-phone-landscape-motion])
     body
-    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:not(:active)
+    .side-panel-trigger:not(#cmd-x#cmd-x#cmd-x):hover:where(:root:not([data-touch-input]) *):not(:active)
     > .side-panel-trigger-glyph::after {
     box-shadow:
       0 0 11px rgb(240 207 134 / 0.96),

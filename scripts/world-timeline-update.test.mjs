@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 // Physical line ranges in the owner's 2026-10-12 LINE export. They identify
 // story evidence without placing the private conversation in this repository.
@@ -45,9 +46,9 @@ test("CODE's original order is labeled historical rather than the current accusa
   assert.match(annex, /派遣時の任務<\/span>\s*<span>\{entry\.mission\.text\}/);
 });
 
-const sourcePath = process.env.WORLD_TIMELINE_SOURCE;
-test("episode 03 evidence matches physical lines in the private export", { skip: !sourcePath }, () => {
-  const lines = readFileSync(sourcePath, "utf8").split(/\r?\n/);
+const source = privateTestSource("WORLD_TIMELINE_SOURCE");
+test("episode 03 evidence matches physical lines in the private export", { skip: source.skip }, () => {
+  const lines = readFileSync(source.path, "utf8").split(/\r?\n/);
   assert.ok(lines.length >= 8722, "the supplied source is shorter than the reviewed export");
   for (const { range: [first, last], excerpt } of sourceEvidence) {
     const passage = lines.slice(first - 1, last).join("\n");

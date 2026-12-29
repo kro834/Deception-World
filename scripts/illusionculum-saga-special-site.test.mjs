@@ -225,6 +225,26 @@ test("the four key visuals, cutouts, details and orbs are one versioned, budgete
       assert.ok(existsSync(new URL(`../public/illusionculum-saga-20261023/orb-${side}-${form}-256.webp`, import.meta.url)));
 });
 
+test("the standard form reuses only the hero's 640px delivery URL", async () => {
+  const {
+    ILLUSIONCULUM_ARTWORK,
+    ILLUSIONCULUM_ARTWORK_FOLDER,
+    illusionculumHeroImage,
+    illusionculumImage,
+  } = await import("../src/lib/illusionculum-saga-artwork.ts");
+  const folder = ILLUSIONCULUM_ARTWORK_FOLDER;
+  const [hero640] = illusionculumHeroImage().srcSet.split(", ");
+  const asset = (name) => readFileSync(new URL(`../public${folder}/${name}.webp`, import.meta.url));
+
+  assert.ok(asset("standard-640").equals(asset("hero-640")));
+  assert.deepEqual(illusionculumImage("standard").srcSet.split(", "), [
+    hero640,
+    `${folder}/standard-960.webp 960w`,
+    `${folder}/standard-1280.webp 1280w`,
+  ]);
+  assert.equal(ILLUSIONCULUM_ARTWORK.standard.src, `${folder}/standard-1280.webp`);
+});
+
 test("the suit is cut by SAM's masks, every plate has its mask, and the four forms share the frame", async () => {
   const manifest = JSON.parse(read("design/illusionculum-saga-20261023/sam-masks/manifest.json"));
   assert.equal(manifest.site, "illusionculum");

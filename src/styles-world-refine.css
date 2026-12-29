@@ -501,7 +501,8 @@ main.site-shell.film-edition.mirage-edition .rider-dossier-open.ios-slide-open {
 
 /* The 個別資料 plate's own hover surface (frosted-controls) under the brackets. */
 @media (hover: hover) and (pointer: fine) {
-  main.site-shell.film-edition.mirage-edition .rider-dossier-open.ios-slide-open:hover {
+  main.site-shell.film-edition.mirage-edition
+    .rider-dossier-open.ios-slide-open:hover:where(:root:not([data-touch-input]) *) {
     background-color: #183049 !important;
   }
 }

@@ -10,6 +10,7 @@ import {
 } from "../src/components/ex-saga-driver/ex-saga-driver-data.ts";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
 import { VARG_FACTS, VARG_SECTIONS } from "../src/components/world/varg-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 const read = (relPath) => readFileSync(new URL(`../${relPath}`, import.meta.url), "utf8");
 
@@ -204,9 +205,9 @@ test("2026-12-06 hygiene guard: forbidden terms and full-width spaces stay out o
 });
 
 // Optional physical-line check against the owner-supplied 2026-12-07 LINE export (19,068 lines).
-const dec7SourcePath = process.env.WORLD_TIMELINE_20261207_SOURCE;
-test("2026-12-07 EP5 continuation matches the supplied LINE export through L19068", { skip: !dec7SourcePath }, () => {
-  const lines = readFileSync(dec7SourcePath, "utf8").split(/\r?\n/);
+const dec7Source = privateTestSource("WORLD_TIMELINE_20261207_SOURCE");
+test("2026-12-07 EP5 continuation matches the supplied LINE export through L19068", { skip: dec7Source.skip }, () => {
+  const lines = readFileSync(dec7Source.path, "utf8").split(/\r?\n/);
   assert.ok(lines.length >= 19068);
   for (const [line, pattern] of [
     [18344, /『亡界』を奪い取った反動/],
@@ -231,9 +232,9 @@ test("2026-12-07 EP5 continuation matches the supplied LINE export through L1906
 });
 
 // Optional physical-line check against the owner-supplied 2026-12-06 LINE export (18,256 lines).
-const dec6SourcePath = process.env.WORLD_TIMELINE_20261206_SOURCE;
-test("2026-12-06 EP5 continuation matches the supplied LINE export through L18256", { skip: !dec6SourcePath }, () => {
-  const lines = readFileSync(dec6SourcePath, "utf8").split(/\r?\n/);
+const dec6Source = privateTestSource("WORLD_TIMELINE_20261206_SOURCE");
+test("2026-12-06 EP5 continuation matches the supplied LINE export through L18256", { skip: dec6Source.skip }, () => {
+  const lines = readFileSync(dec6Source.path, "utf8").split(/\r?\n/);
   assert.ok(lines.length >= 18256);
   for (const [line, pattern] of [
     [15475, /ペルソナ5ガシャット/],

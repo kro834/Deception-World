@@ -299,12 +299,18 @@ export function watchRingMotion(doc = document) {
       : { matches: false };
   const bounces = () => !calm.matches && root.getAttribute("data-world-effects") !== "economy";
 
+  /** @type {Set<Element>} */
+  const enterTargets = new Set();
+  /** @param {Element} el */
+  const markEntered = (el) => {
+    if (!el.hasAttribute(IN)) el.setAttribute(IN, "");
+    if (enterTargets.delete(el)) io.unobserve(el);
+  };
   const io = new view.IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting || entry.intersectionRatio > 0) {
-          if (!entry.target.hasAttribute(IN)) entry.target.setAttribute(IN, "");
-          io.unobserve(entry.target);
+        if (enterTargets.has(entry.target) && (entry.isIntersecting || entry.intersectionRatio > 0)) {
+          markEntered(entry.target);
         }
       }
     },
@@ -338,7 +344,10 @@ export function watchRingMotion(doc = document) {
         ? [scope, ...scope.querySelectorAll(WATCHED)]
         : [...scope.querySelectorAll(WATCHED)];
     for (const el of found) {
-      if (el.matches(ENTER) && !el.hasAttribute(IN)) io.observe(el);
+      if (el.isConnected && el.matches(ENTER) && !el.hasAttribute(IN) && !enterTargets.has(el)) {
+        enterTargets.add(el);
+        io.observe(el);
+      }
       if (el.matches(GLASS)) {
         if (!el.hasAttribute("data-ring-seen")) glassNear.observe(el);
         glassLive.observe(el);
@@ -1406,6 +1415,11 @@ export function watchRingMotion(doc = document) {
       }
     }
     if (removed) {
+      for (const el of enterTargets) {
+        if (el.isConnected) continue;
+        enterTargets.delete(el);
+        io.unobserve(el);
+      }
       for (const el of bounceTargets) {
         if (el.isConnected) continue;
         bounceTargets.delete(el);
@@ -1460,7 +1474,7 @@ export function watchRingMotion(doc = document) {
   const safety = view.setTimeout(() => {
     for (const el of doc.querySelectorAll(`${ENTER}:not([${IN}])`)) {
       const box = el.getBoundingClientRect();
-      if (box.bottom >= 0 && box.top <= view.innerHeight) el.setAttribute(IN, "");
+      if (box.bottom >= 0 && box.top <= view.innerHeight) markEntered(el);
     }
   }, SAFETY_MS);
 
@@ -1493,6 +1507,7 @@ export function watchRingMotion(doc = document) {
     linkLayer?.remove();
     mo.disconnect();
     io.disconnect();
+    enterTargets.clear();
     glassNear.disconnect();
     glassLive.disconnect();
     bounceIO.disconnect();

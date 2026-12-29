@@ -66,6 +66,44 @@ try {
     if (gate && request.resourceType() === "script") await gate;
     return route.continue();
   });
+
+  // The command deck uses its own native skip link in both render phases.
+  const deckSkip = page.locator(".command-deck-skip");
+  const deckMain = page.locator("#command-deck-main");
+  const deckHydrated = () =>
+    Object.keys(document.querySelector(".command-deck-skip") ?? {}).some((key) =>
+      key.startsWith("__reactProps$"),
+    );
+  const deckFocusVisible = () => deckMain.evaluate((element) => {
+    const styles = getComputedStyle(element);
+    return element === document.activeElement && element.matches(":target:focus-visible") &&
+      styles.outlineStyle === "solid" && parseFloat(styles.outlineWidth) >= 2 &&
+      parseFloat(styles.outlineOffset) <= -2;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  gate = new Promise((resolve) => { release = resolve; });
+  try {
+    await page.goto(base, { waitUntil: "commit" });
+    await deckMain.waitFor();
+    assert.equal(await page.evaluate(deckHydrated), false);
+    await page.keyboard.press("Tab");
+    assert.ok(await deckSkip.evaluate((element) => element === document.activeElement));
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.activeElement?.id === "command-deck-main");
+    assert.equal(page.url(), new URL("/#command-deck-main", base).href);
+    assert.ok(await deckFocusVisible(), "command deck skip shows focus inside the main landmark");
+  } finally {
+    release();
+    gate = undefined;
+  }
+  await page.waitForFunction(deckHydrated);
+  assert.ok(await deckFocusVisible(), "command deck skip keeps its focus indicator after hydration");
+  await page.keyboard.press("Tab");
+  assert.ok(await deckMain.evaluate((element) =>
+    element !== document.activeElement && element.contains(document.activeElement),
+  ), "the next Tab starts inside the command deck's main content");
+  console.log("390px /: native keyboard skip and visible focus through hydration passed");
+
   const skip = page.locator(".dw-skip-link");
   const title = page.locator("#world-map-title");
   const offsetFromHeader = () => title.evaluate((element) =>

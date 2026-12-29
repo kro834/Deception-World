@@ -4,6 +4,7 @@ import { verifyReadingScale } from "./world-reading-scale.mjs";
 import { localUrl } from "./harness/runtime.mjs";
 import { expect } from "playwright/test";
 import { episodeSceneExcerpt } from "../src/components/world/episode-scenes.ts";
+import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
 import { verifyWorldTextZoom } from "./world-text-zoom.mjs";
 
 const base = localUrl(process.env.BASE_URL ?? "http://127.0.0.1:4473");
@@ -609,21 +610,379 @@ async function verifyArrivalIsNeverBare(browser) {
   }
 }
 
+async function verifySceneChapterBack(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  try {
+    const entry = new URL("/world/ep/03#ep-scene-09", base).href;
+    await page.goto(entry, { waitUntil: "domcontentloaded" });
+    await waitForEpisode(page, "03");
+    const fold = page.locator(".ep-story-more");
+    await expect(page.locator("#ep-scene-09")).toBeInViewport();
+    await expect(fold).toHaveJSProperty("open", true);
+    await fold.locator(":scope > summary").click();
+    await expect(fold).toHaveJSProperty("open", false);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    const guide = page.locator("#ep-guide-title");
+    await guide.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+    const position = () => guide.evaluate((node) => ({
+      key: history.state.__TSR_key, y: scrollY, top: node.getBoundingClientRect().top,
+    }));
+    const before = await position();
+    assert.ok(before.key);
+    await page.getByRole("button", { name: "メニューを開く", exact: true }).click();
+    await page.getByRole("tab", { name: "ページ内", exact: true }).click();
+    await page.locator("[data-side-menu-sections]")
+      .getByRole("link", { name: "次回予告", exact: true }).click();
+    await page.waitForURL(new URL("/world/ep/03#ep-next", base).href);
+    await waitForEpisode(page, "03");
+    await page.goBack({ waitUntil: "commit" });
+    await page.waitForURL(entry);
+    await waitForEpisode(page, "03");
+    await page.evaluate(() => new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(fold).toHaveJSProperty("open", false);
+    await expect(guide).toBeInViewport();
+    const after = await position();
+    assert.equal(after.key, before.key);
+    assert.ok(Math.abs(after.y - before.y) <= 4 && Math.abs(after.top - before.top) <= 4,
+      JSON.stringify({ before, after }));
+  } finally {
+    await page.close();
+  }
+}
+
+async function verifyEpisodeReload(browser) {
+  const entry = new URL("/world/ep/03", base);
+  for (const [viewport, touch] of [
+    [{ width: 1440, height: 900 }, false],
+    [{ width: 390, height: 844 }, true],
+  ]) {
+    const page = await browser.newPage({
+      viewport,
+      isMobile: touch,
+      hasTouch: touch,
+      reducedMotion: "reduce",
+    });
+    try {
+      await page.goto(entry.href, { waitUntil: "domcontentloaded" });
+      await waitForEpisode(page, "03");
+      const fold = page.locator(".ep-story-more");
+      const disclosures = [
+        page.locator(".ep-scene-index"),
+        fold,
+        page.locator('[data-episode-scene-references="ep-scene-04"]'),
+      ];
+      const toggle = (disclosure) => {
+        const summary = disclosure.locator(":scope > summary");
+        return touch ? summary.tap() : summary.press("Enter");
+      };
+      for (const disclosure of disclosures) {
+        await toggle(disclosure);
+        await expect(disclosure).toHaveJSProperty("open", true);
+      }
+      const scene = page.locator("#ep-scene-09");
+      const position = () =>
+        scene.evaluate(async (node) => {
+          await document.fonts.ready;
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return { key: history.state?.__TSR_key, y: scrollY, top: node.getBoundingClientRect().top };
+        });
+      await scene.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+      await expect(scene).toBeInViewport();
+      const before = await position();
+      assert.ok(before.key && before.y > 0);
+      assert.equal(page.url(), entry.href);
+
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await waitForEpisode(page, "03");
+      assert.equal(page.url(), entry.href);
+      assert.equal(
+        await page.evaluate(() => performance.getEntriesByType("navigation")[0].type),
+        "reload",
+      );
+      const after = await position();
+      assert.equal(after.key, before.key);
+      const positions = JSON.stringify({ before, after });
+      for (const disclosure of disclosures)
+        assert.equal(await disclosure.evaluate((node) => node.open), true, positions);
+      assert.ok(Math.abs(after.top - before.top) <= 4, positions);
+      await expect(scene).toBeInViewport();
+
+      // A later Back must see the reader's new choice, not the reload's snapshot.
+      await toggle(fold);
+      await expect(fold).toHaveJSProperty("open", false);
+      await page.locator("#ep-next").getByRole("link", { name: "EP.04を見る" }).click();
+      await waitForEpisode(page, "04");
+      await page.goBack();
+      await waitForEpisode(page, "03");
+      await expect(fold).toHaveJSProperty("open", false);
+      console.log(`${browser.browserType().name()} ${viewport.width}px EP.03: plain reload and later Back`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
+async function revisitEpisodePictureComment(page, episode, picture) {
+  const title = await picture.getAttribute("alt");
+  const index = page.locator(".discussion-picture-index");
+  await index.locator("summary").click();
+  await index.getByRole("button", { name: title, exact: true }).click();
+  const dialog = page.locator(".discussion-dialog[open]");
+  const signIn = dialog.getByRole("link", { name: "ログインして参加" });
+  const returnTo = new URL(await signIn.getAttribute("href"), base).searchParams.get("returnTo");
+  assert.ok(returnTo?.startsWith(`/world/ep/${episode}#discussion-picture-`));
+
+  // Follow the generated return URL in a fresh document with a mocked viewer.
+  await page.goto("about:blank");
+  await page.goto(new URL(returnTo, base).href);
+  await signIn.waitFor();
+  await expect(dialog.getByRole("heading")).toHaveText(`${title}のコメント`);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  return new URL(returnTo, base).hash;
+}
+
+async function verifyPortraitGalleryStarts(browser) {
+  for (const [episode, still] of [
+    ["01", "03"], ["02", "02"], ["03", "01"], ["04", "01"], ["05", "04"],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: "reduce",
+      serviceWorkers: "block",
+    });
+    try {
+      await page.route("**/*", (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.origin !== base || request.method() !== "GET") return route.abort();
+        if (url.pathname !== "/api/discussion") {
+          return url.pathname.startsWith("/api/") ? route.abort() : route.continue();
+        }
+        return route.fulfill({
+          json: url.searchParams.get("view") === "viewer"
+            ? { signedIn: false, canModerate: false, liked: false, likedCommentIds: [], ownCommentIds: [] }
+            : { comments: [], commentCount: 0, likeCount: 0, nextCursor: null },
+        });
+      });
+      await page.goto(new URL(`/world/ep/${episode}`, base).href);
+      await waitForEpisode(page, episode);
+      const gallery = page.locator("#ep-gallery");
+      const picture = gallery.locator(".ep-glimpse-stage > img");
+      const portrait = `/episodes/${episode}/still-${still}.webp`;
+      await expect(picture).toHaveAttribute("src", portrait);
+      await revisitEpisodePictureComment(page, episode, page.locator(".ep-hero-art img"));
+      await page.locator('.ep-hero-steps a[href="#ep-gallery"]').click();
+      await page.waitForURL((url) => url.hash === "#ep-gallery");
+      await expect(picture, `EP.${episode} portrait start after a cover comment return`)
+        .toHaveAttribute("src", portrait);
+      await picture.evaluate((image) => image.decode());
+
+      if (episode === "02") {
+        // The first still and the cover share an artwork ID. The return to
+        // the second occurrence must reopen the still's tab and its thread.
+        const first = gallery.getByRole("tab").first();
+        await first.click();
+        const firstStill = "/episodes/02/still-01.webp";
+        await expect(picture).toHaveAttribute("src", firstStill);
+        assert.match(await revisitEpisodePictureComment(page, episode, picture), /~2$/);
+        await expect(picture).toHaveAttribute("src", firstStill);
+        await expect(first).toHaveAttribute("aria-selected", "true");
+      }
+      console.log(`EP.${episode}: portrait gallery start after a cover comment return`);
+    } finally {
+      await page.close();
+    }
+  }
+}
+
+async function verifyTeaserCaption(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 820 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  try {
+    await page.route("**/*", (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin !== base || !["GET", "HEAD"].includes(request.method())) return route.abort();
+      if (url.pathname.startsWith("/api/")) return route.fulfill({ status: 200, json: null });
+      return route.continue();
+    });
+    await page.goto(new URL("/world/ep/03", base).href, { waitUntil: "commit" });
+    await waitForEpisode(page, "03");
+    const contents = page.getByRole("navigation", { name: "このエピソードの目次" });
+    await contents.getByRole("link", { name: "次回予告", exact: true }).press("Enter");
+    await page.waitForURL((url) => url.hash === "#ep-next");
+
+    const teaser = page.locator("#ep-next");
+    const previewText = teaser.locator(".ep-next-teaser");
+    const episode = WORLD_EPISODE_NOTES.find(({ no }) => no === "04");
+    assert.equal(await previewText.textContent(), episode.synopsis[0]);
+    const first = teaser.getByRole("tab").first();
+    const label = "仮面ライダーオーバーゼッツ エクスプロム";
+    const tab = teaser.getByRole("tab", { name: label, exact: true });
+    const panel = teaser.getByRole("tabpanel");
+    const caption = panel.locator(".ep-glimpse-caption");
+    const failures = [];
+    for (const [width, height] of [[320, 820], [568, 320]]) {
+      await page.setViewportSize({ width, height });
+      for (const scale of [100, 200]) {
+        await page.evaluate((scale) => {
+          document.documentElement.style.fontSize = scale + "%";
+        }, scale);
+        await first.press("Enter");
+        const stageHeight = (await panel.boundingBox()).height;
+        await tab.press("Enter");
+        await expect(tab).toHaveAttribute("aria-selected", "true");
+        await expect(panel.getByRole("img")).toHaveAttribute("alt", label);
+        await expect(caption).toHaveText(new RegExp(label + "$"));
+        await expect(caption).toBeVisible();
+        const layout = await caption.evaluate(async (node) => {
+          await document.fonts.ready;
+          const stage = node.parentElement;
+          const box = stage.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const text = [...range.getClientRects()];
+          const steps = [...stage.parentElement.querySelectorAll(".ep-glimpse-step")];
+          const spill = (rect) => Math.max(
+            0,
+            Math.max(0, box.left) - rect.left,
+            rect.right - Math.min(innerWidth, box.right),
+            rect.bottom - box.bottom,
+          );
+          return {
+            caption: Math.max(0, ...text.map(spill)),
+            controls: Math.max(0, ...steps.map((step) => spill(step.getBoundingClientRect()))),
+            stageHeight: box.height,
+          };
+        });
+        if (
+          layout.caption > 1.5 ||
+          layout.controls > 1.5 ||
+          Math.abs(layout.stageHeight - stageHeight) > 1
+        ) {
+          failures.push({ width, height, scale, ...layout, initialStageHeight: stageHeight });
+        }
+      }
+    }
+    assert.deepEqual(failures, [], "EP.03 teaser caption and controls must fit at 100% and 200% text size");
+  } finally {
+    await page.close();
+  }
+}
+
+async function verifyEpisodeGallerySwipe(browser) {
+  const observations = [];
+  for (const [width, height, threshold] of [[1512, 900, 96], [390, 844, 60]]) {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: true,
+      isMobile: width === 390,
+      reducedMotion: "reduce",
+      serviceWorkers: "block",
+    });
+    try {
+      await page.route((url) => url.origin !== base, (route) => route.abort());
+      await page.goto(new URL("/world/ep/06#ep-gallery", base).href, { waitUntil: "domcontentloaded" });
+      await waitForEpisode(page, "06");
+      const gallery = page.locator("#ep-gallery");
+      const panel = gallery.getByRole("tabpanel");
+      const tabs = gallery.getByRole("tab");
+      const input = await page.context().newCDPSession(page);
+      const swipes = [
+        [1 - threshold, 2], [-threshold, 3],
+        [threshold - 1, 2], [threshold, 1],
+        [-220, 3], // Both layouts accept a long stroke on the baseline too.
+      ];
+      for (const [dx, expected] of swipes) {
+        // Reset through keyboard activation between touch gestures.
+        await tabs.nth(2).press("Enter");
+        await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
+        await panel.scrollIntoViewIfNeeded();
+        const { x, y, hit, layoutWidth, scroll } = await panel.evaluate((node, dx) => {
+          const box = node.getBoundingClientRect();
+          const x = Math.round(box.left + (box.width - dx) / 2);
+          const y = Math.round(box.top + box.height / 2);
+          const target = document.elementFromPoint(x, y);
+          return {
+            x, y,
+            hit: node.contains(target) && !target?.closest("a, button"),
+            layoutWidth: document.documentElement.clientWidth,
+            scroll: scrollY,
+          };
+        }, dx);
+        assert.equal(layoutWidth, width);
+        assert.ok(hit, `EP.06 ${width}px: the gallery stage must receive the touch`);
+        const touch = (type, offset) =>
+          input.send("Input.dispatchTouchEvent", {
+            type,
+            touchPoints: offset === undefined ? [] : [{ x: x + offset, y, id: 1 }],
+          });
+        await touch("touchStart", 0);
+        for (let step = 1; step <= 4; step++) await touch("touchMove", dx * step / 4);
+        await touch("touchEnd");
+        await page.evaluate(() => new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ));
+        assert.equal(
+          await page.evaluate(() => scrollY), scroll,
+          `EP.06 ${width}px: horizontal touch scrolled the page`,
+        );
+        const actual = await tabs.evaluateAll((nodes) =>
+          nodes.findIndex((tab) => tab.getAttribute("aria-selected") === "true"),
+        );
+        assert.equal(await panel.locator(":scope > img").getAttribute("src"),
+          `/episodes/06/still-0${actual + 1}.webp`);
+        observations.push({ width, dx, actual, expected });
+      }
+    } finally {
+      await page.close();
+    }
+  }
+  const failures = observations.filter(({ actual, expected }) => actual !== expected);
+  assert.deepEqual(failures, [], `EP.06 gallery touch distances: ${JSON.stringify(observations)}`);
+  console.log(`EP.06 gallery touch distances: ${JSON.stringify(observations)}`);
+}
+
 // Keep both engines and the original navigation suite by default.
 const chromiumOptions = process.env.PW_CHROMIUM_EXECUTABLE
   ? { executablePath: process.env.PW_CHROMIUM_EXECUTABLE }
   : { channel: process.env.PW_BROWSER_CHANNEL ?? "chrome" };
+const modes = ["scale", "reload", "portrait-gallery", "teaser-caption", "gallery-swipe"];
+const selected = modes.filter((mode) => process.argv.includes(`--${mode}-only`));
+const run = (mode) => !selected.length || selected.includes(mode);
 for (const [engine, options, widths] of [
   [chromium, chromiumOptions, [320, 1440]],
   [webkit, {}, [320, 820]],
 ]) {
-  if (engine === webkit && process.argv.includes("--chromium-only")) continue;
+  if (engine === webkit && (process.argv.includes("--chromium-only") ||
+    (selected.length === 1 && selected[0] === "gallery-swipe"))) continue;
   const browser = await engine.launch(options);
   // Exercise the same button-focus order using the macOS WebKit key mode.
   const nextControlKey = engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   try {
-    await verifyReadingScale(browser, base, waitForEpisode);
-    if (process.argv.includes("--scale-only")) continue;
+    if (run("scale")) await verifyReadingScale(browser, base, waitForEpisode);
+    if (run("reload")) await verifyEpisodeReload(browser);
+    if (run("portrait-gallery")) await verifyPortraitGalleryStarts(browser);
+    if (run("teaser-caption")) await verifyTeaserCaption(browser);
+    if (engine === chromium && run("gallery-swipe")) await verifyEpisodeGallerySwipe(browser);
+    if (selected.length) continue;
+    await verifySceneChapterBack(browser);
     await verifyStillRecovery(browser);
     await verifyTeaserPrints(browser);
     console.log(`${engine.name()} EP.03: small teaser tabs, recovery, full portrait and rotation`);

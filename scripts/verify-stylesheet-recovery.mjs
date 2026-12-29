@@ -9,16 +9,82 @@ const sheet = /\/assets\/styles-inner-interface-[\w-]+\.css/;
 const engines = process.env.PW_ENGINE ? [process.env.PW_ENGINE] : ["chrome", "webkit"];
 const results = [];
 
+async function verifyFirstError(browser, answers) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const asked = [];
+  try {
+    await page.route(sheet, (route) => {
+      asked.push(new URL(route.request().url()).search);
+      if (asked.length === 1) return route.fulfill({ status: 503, contentType: "text/css", body: "" });
+      if (answers === "again") return route.continue();
+    });
+    const retryRequested = page.waitForRequest(
+      (request) => sheet.test(request.url()) && new URL(request.url()).search === "?retry=1",
+      { timeout: 20_000 },
+    );
+    const [response] = await Promise.all([
+      page.goto(new URL("/library", base).href, { waitUntil: "domcontentloaded" }),
+      retryRequested,
+    ]);
+    assert.equal(response.status(), 200);
+    await page.locator("#library-main h1").waitFor({ state: "visible" });
+    await page.waitForFunction(
+      () => Object.keys(document.querySelector(".side-panel-trigger") ?? {}).some((key) => key.startsWith("__reactProps")),
+      null,
+      { timeout: 15_000 },
+    );
+    // The inner-interface sheet supplies the recovery panel's position.
+    if (answers === "again") {
+      await page.waitForFunction(
+        () => getComputedStyle(document.getElementById("startup-recovery")).position === "fixed",
+      );
+    } else {
+      // Font fallbacks and other deferred features rely on the window load event.
+      await page.waitForLoadState("load", { timeout: 30_000 });
+    }
+    const state = await page.evaluate((pattern) => {
+      const original = [...document.querySelectorAll('link[rel="stylesheet"]')]
+        .find((link) => new RegExp(pattern).test(link.href) && !new URL(link.href).search);
+      const copy = original?.nextElementSibling;
+      return {
+        inPlace: copy?.matches("link") && new URL(copy.href).search === "?retry=1",
+        retryRel: copy?.rel ?? null,
+        panelPosition: getComputedStyle(document.getElementById("startup-recovery")).position,
+      };
+    }, sheet.source);
+    assert.deepEqual(asked, ["", "?retry=1"]);
+    assert.ok(state.inPlace, "the retry keeps the sheet's place in the cascade");
+    assert.equal(state.retryRel, answers === "again" ? "stylesheet" : "preload");
+    assert.equal(state.panelPosition, answers === "again" ? "fixed" : "static");
+    return state;
+  } finally {
+    await page.close();
+  }
+}
+
 for (const engine of engines) {
   const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chrome" }));
   try {
-    for (const answers of engine === "webkit" ? ["again"] : ["again", "never"]) {
+    for (const answers of ["again", "never"]) {
+      const state = await verifyFirstError(browser, answers);
+      results.push({ engine, first: 503, answers, ...state, pass: true });
+    }
+    for (const answers of engine === "webkit" ? ["again", "original"] : ["again", "never", "original"]) {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
       const asked = [];
+      let original;
+      if (answers === "original") {
+        await page.route((url) => url.origin !== new URL(base).origin, (route) => route.abort());
+      }
       await page.route(sheet, (route) => {
         asked.push(new URL(route.request().url()).search);
         // The request stays open: no answer, no failure.
-        if (asked.length > 1 && answers === "again") return route.continue();
+        if (asked.length === 1) {
+          original = route;
+          return;
+        }
+        if (answers === "again") return route.continue();
+        if (answers === "original") return original.continue();
       });
       await page.goto(new URL("/library", base).href, { waitUntil: "commit" });
       await page.waitForFunction(
@@ -30,18 +96,30 @@ for (const engine of engines) {
       );
       assert.deepEqual(asked, ["", "?retry=1"], "asked for twice, never more");
       const state = await page.evaluate((pattern) => {
-        const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')];
-        const [held, copy] = sheets.filter((link) => new RegExp(pattern).test(link.href));
+        const sheets = [...document.querySelectorAll('link[rel="stylesheet"], link[rel="preload"][as="style"]')]
+          .filter((link) => new RegExp(pattern).test(link.href));
+        const hasRetry = (link) => new URL(link.href).searchParams.get("retry") === "1";
+        const held = sheets.find((link) => link.rel === "stylesheet" && !hasRetry(link));
+        const copy = sheets.find(hasRetry);
         return {
           paint: Math.round(performance.getEntriesByName("first-contentful-paint")[0].startTime),
           held: held.media,
+          original: Boolean(held.sheet),
+          hasCopy: Boolean(copy),
           inPlace: held.nextElementSibling === copy,
-          copy: Boolean(copy.sheet) && copy.media === "",
+          copy: Boolean(copy?.sheet) && copy.media === "",
         };
       }, sheet.source);
-      assert.equal(state.held, "not all");
-      assert.ok(state.inPlace, "the replacement keeps the sheet's place in the cascade");
-      assert.equal(state.copy, answers === "again");
+      if (answers === "original") {
+        assert.equal(state.held, "");
+        assert.ok(state.original, "the original stylesheet is active");
+        assert.equal(state.hasCopy, false, "the pending copy can no longer delay the document");
+        await page.waitForLoadState("load", { timeout: 15_000 });
+      } else {
+        assert.equal(state.held, "not all");
+        assert.ok(state.inPlace, "the replacement keeps the sheet's place in the cascade");
+        assert.equal(state.copy, answers === "again");
+      }
       // The first paint can come while the parser is still below the bar.
       await page.waitForFunction(
         () => document.querySelector("#library-main h1")?.checkVisibility(),

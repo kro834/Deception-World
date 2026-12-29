@@ -200,6 +200,31 @@ test("shared names, form hints and chapter hits keep their original LEDDIC ancho
   assert.equal(resultHref(unrelated), "/riders/saga#dossier-profile");
 });
 
+test("an exact shared name identifies the separate Dream dossier in its search excerpt", () => {
+  const ciel = dream.DREAM_CHARACTERS.find((person) => person.id === "ciel");
+  const trueName = ciel.profile.find(({ label }) => label === "TRUE NAME").value;
+  const cielResult = (results) =>
+    results.find(({ document }) => document.id === "dream-dossier-ciel");
+  for (const query of ["月城悠真", "月城 悠真", "月城　悠真"]) {
+    const results = searchDocuments(SEARCH_DOCUMENTS, query);
+    const saga = results.find(({ document }) => document.id === "rider-saga");
+    const hit = cielResult(results);
+    assert.ok(saga && hit, query);
+    assert.equal(resultHref(saga), "/riders/saga#dossier-profile", query);
+    assert.equal(resultHref(hit), "/dream-chapter#dream-character-ciel", query);
+    assert.equal(hit.document.title, ciel.name, query);
+    assert.equal(hit.snippet, `${trueName}｜${ciel.role}`, query);
+    assert.deepEqual(
+      hit.snippetRanges.map(([start, end]) => hit.snippet.slice(start, end)),
+      [trueName],
+      query,
+    );
+  }
+  for (const query of ["", "シエル", "CIEL", "月城"]) {
+    assert.equal(cielResult(searchDocuments(SEARCH_DOCUMENTS, query)).snippet, ciel.role, query);
+  }
+});
+
 test("world records and six Dream chapters use the published text without invented continuations", () => {
   for (const entry of world.WORLD_GLOSSARY) {
     const doc = byId.get(`world-term-${entry.term}`);

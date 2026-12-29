@@ -77,6 +77,9 @@ describe("T3 Code configuration & multi-harness contract", () => {
     assert.equal(config.defaultThreadEnvMode, "worktree");
     assert.equal(config.worktreeSubmodules, "none");
 
+    const guide = fs.readFileSync(path.join(REPO_ROOT, "docs/t3-code-harness.md"), "utf8");
+    assert.match(guide, /\[公式 `t3\.json` スキーマ \(`https:\/\/t3\.codes\/schema\/t3\.json`\)\]\(https:\/\/t3\.codes\/schema\/t3\.json\)/);
+
     for (const key of Object.keys(config)) {
       assert.equal(ALLOWED_TOP_LEVEL_KEYS.has(key), true, `Unexpected key: ${key}`);
     }

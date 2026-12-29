@@ -1845,13 +1845,15 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
 }
 /* At rest the opaque nameplate and the notice each get a row outside
    the artwork. Keep the optical viewport and the comparison scale intact. */
-.lab-stages:has(.rx-prism-finish) .lab-stage[data-fallback] {
+.lab-stages:has(.rx-prism-finish) .lab-stage[data-fallback],
+.lab-stage[data-fallback]:has(> .lab-engine[data-rzn-load="static"]) {
   --lab-nameplate-position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto auto;
 }
-.lab-stages:has(.rx-prism-finish) .lab-stage[data-fallback] > .lab-stage-status {
+.lab-stages:has(.rx-prism-finish) .lab-stage[data-fallback] > .lab-stage-status,
+.lab-stage[data-fallback]:has(> .lab-engine[data-rzn-load="static"]) > .lab-stage-status {
   position: relative;
   grid-row: auto;
   inset: auto;

@@ -56,7 +56,7 @@ export function DantePage() {
               src="/character-dante.webp"
               width={1000}
               height={1250}
-              alt="ダンテのキャラクタービジュアル"
+              alt="ダンテ。上下とも黒い服で、片手を腰に当てて立っている。"
               loading="eager"
               fetchPriority="high"
               decoding="async"

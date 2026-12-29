@@ -12,6 +12,7 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
   const [unavailable, setUnavailable] = useState<TeloborosForm | null>(null);
   const shown = useRef<TeloborosForm>(form);
   const wanted = useRef<TeloborosForm>(form);
+  const painted = useRef<TeloborosForm | null>(null);
   const active = useRef(false);
   const pageHeld = useRef(false);
   const stopWatching = useRef<(() => void) | null>(null);
@@ -19,11 +20,25 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
   const stage = useRef<Stage>(null);
   const portraits = useRef<Partial<Record<TeloborosForm, HTMLImageElement | null>>>({});
 
-  useLayoutEffect(() => { wanted.current = form; }, [form]);
-  useEffect(() => () => stars.current?.stop(), []);
+  useLayoutEffect(() => {
+    wanted.current = form;
+    painted.current = null;
+  }, [form]);
+  useEffect(() => () => {
+    painted.current = null;
+    stars.current?.stop();
+  }, []);
 
-  const settleArmor = useCallback((target: TeloborosForm) => {
+  const settleArmor = useCallback((target: TeloborosForm, paintedToEnd = false) => {
     if (wanted.current !== target) return;
+    if (paintedToEnd && stars.current) {
+      // A late field can still be bright at the end of the portrait's motion.
+      // Hold the finished picture under the field's fade until both are done.
+      painted.current = target;
+      stars.current.retire();
+      return;
+    }
+    painted.current = null;
     active.current = false;
     stopWatching.current?.();
     stopWatching.current = null;
@@ -150,6 +165,10 @@ export function usePortraitArmor<Stage extends HTMLElement>(form: TeloborosForm,
             target: ultra,
             core: [0.52, 0.31],
             swap: () => undefined,
+            done: () => {
+              stars.current = null;
+              if (painted.current) settleArmor(painted.current);
+            },
           });
         },
         () => {

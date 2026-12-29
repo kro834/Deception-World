@@ -630,10 +630,17 @@ test("IME never debounces or submits a confirming Enter; finished text writes on
     },
   });
   assert.equal(prevented, true);
-  h.field().props.onCompositionEnd({ currentTarget: { value: "シエル" } });
+  const input = { value: "シエル" };
+  h.field().props.ref.current = input;
+  h.field().props.onCompositionEnd({ currentTarget: input });
   h.render();
   const form = nodes(h.tree(), (node) => node.type === "form")[0];
-  form.props.onSubmit({ preventDefault() {} });
+  const submitFromField = () =>
+    form.props.onSubmit({
+      currentTarget: { ownerDocument: { activeElement: input } },
+      preventDefault() {},
+    });
+  submitFromField();
   assert.equal(h.writes.length, 0, "Safari's immediately following submit is not a search action");
   h.time(1100);
   h.attachResults();
@@ -645,7 +652,7 @@ test("IME never debounces or submits a confirming Enter; finished text writes on
       nativeEvent: {},
       preventDefault: () => { prevented = true; },
     });
-    if (!prevented) form.props.onSubmit({ preventDefault() {} });
+    if (!prevented) submitFromField();
     return prevented;
   };
   assert.equal(pressEnter(true), true, "a held confirmation is not a second search");

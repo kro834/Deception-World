@@ -19,6 +19,7 @@ type Related = {
   form: string;
   image: string;
   imageWebp: string;
+  portraitDescription: string;
   imageWidth: number;
   imageHeight: number;
   thumb: string;
@@ -40,6 +41,7 @@ const RELATED: Related[] = [
     form: "EARTH FORM",
     image: "/character-terra.jpeg",
     imageWebp: "/character-terra.webp",
+    portraitDescription: "金髪で、肩に金色の房飾りが付いた上着を着ている。",
     imageWidth: 1470,
     imageHeight: 1948,
     thumb: "/character-terra-thumb.jpeg",
@@ -103,6 +105,7 @@ const RELATED: Related[] = [
     form: "MOON FORM",
     image: "/character-luna.jpeg",
     imageWebp: "/character-luna.webp",
+    portraitDescription: "長い銀髪で、黒いマントをまとっている。",
     imageWidth: 1028,
     imageHeight: 1800,
     thumb: "/character-luna-thumb.jpeg",
@@ -192,7 +195,7 @@ export function RelatedPage({ id }: { id: "terra" | "luna" }) {
             <img
               src={person.image}
               {...dossierImage(person.image)}
-              alt={`${person.name}のキャラクタービジュアル`}
+              alt={`${person.name}。${person.portraitDescription}`}
               width={person.imageWidth}
               height={person.imageHeight}
               style={{ objectPosition: person.pos, objectFit: "cover" }}

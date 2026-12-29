@@ -15,8 +15,17 @@ try {
       await page.goto(`${base}/${archive}-form-archive-embedded.html`);
       const trigger = page.locator(".art-trigger").first();
       const lightbox = page.locator(".image-lightbox[open]");
+      const alt = await trigger.locator(".form-art").getAttribute("alt");
+      assert.ok(alt?.trim(), "the artwork has a description");
+      assert.equal(
+        await page.getByRole("button", { name: `${alt}を拡大表示`, exact: true }).count(),
+        1,
+        "the artwork description names the expand button",
+      );
+      assert.equal(await trigger.getByRole("img").count(), 0, "the button's image is not repeated");
       await trigger.click();
       await lightbox.waitFor();
+      assert.equal(await lightbox.getByRole("img", { name: alt, exact: true }).count(), 1);
       await page.keyboard.press("/");
       await page.waitForTimeout(200);
       assert.equal(await page.locator(".is-selector-sheet-open").count(), 0);
@@ -49,7 +58,7 @@ try {
       }
       assert.deepEqual(errors, []);
       console.log(
-        `PASS ${archive} ${width}px: modal search guard, Escape, focus return, search reuse`,
+        `PASS ${archive} ${width}px: artwork names, modal search guard, Escape, focus return, search reuse`,
       );
       await page.close();
     }

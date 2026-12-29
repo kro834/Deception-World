@@ -19,6 +19,12 @@
   opacity: .52;
 }
 
+/* The poster releases its swipe while the page is zoomed. Let the viewport
+   pan in both directions from the picture, reel and shuffle button. */
+html[data-page-zoomed] #top.world-artwork-hero {
+  --world-poster-touch-action: pan-x pan-y pinch-zoom;
+}
+
 /* Match the cascade of styles-world-wall. Keep the poster's controls at a
    fixed height so portrait ↔ landscape turns never push the reader's place. */
 html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
@@ -34,7 +40,7 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
       linear-gradient(110deg, #07090d 6%, #0a0d12 50%, #07090d);
   }
   & :is(.world-poster-media, .world-stage-control-cluster > .poster-shuffle) {
-    touch-action: pan-y pinch-zoom;
+    touch-action: var(--world-poster-touch-action, pan-y pinch-zoom);
   }
   & .world-poster-media {
     overflow: clip;
@@ -309,7 +315,7 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
   align-items: center;
   position: relative;
   isolation: isolate;
-  touch-action: pan-y pinch-zoom;
+  touch-action: var(--world-poster-touch-action, pan-y pinch-zoom);
 }
 
 #top.world-artwork-hero .world-print-reel .world-print-key {
@@ -328,7 +334,7 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
   box-shadow: none;
   color: white;
   cursor: pointer;
-  touch-action: pan-y pinch-zoom;
+  touch-action: var(--world-poster-touch-action, pan-y pinch-zoom);
   -webkit-tap-highlight-color: transparent;
   & > span {
     position: relative;

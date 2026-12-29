@@ -102,6 +102,10 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
       })),
     ],
   ]);
+  const searchSuggestions = new Map([
+    ["ぜうず", ["ゼウス"]],
+    ["らいだあ", ["ライダー"]],
+  ]);
   runInNewContext(fullPage ? compiledPage : compiledDialog, {
     exports,
     ResizeObserver,
@@ -190,7 +194,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
       if (name === "./search-engine")
         return {
           searchDocuments: (_, query) => searchResults.get(query.trim()) ?? [],
-          suggestSearchQueries: () => [],
+          suggestSearchQueries: (_, query) => searchSuggestions.get(query) ?? [],
           groupSearchResults: (results) =>
             results.length ? [{ category: "people", results }] : [],
         };
@@ -240,8 +244,9 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
           category,
           shown: 24,
           onShownChange: (count, term) => events.push(["expand", count, term]),
-          onCategoryChange: (value) => {
+          onCategoryChange: (value, term) => {
             category = value;
+            query = term ?? query;
             events.push(["category", value]);
           },
           onQueryChange: (value) => {
@@ -290,6 +295,9 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
   }
   render();
   return {
+    get committedQuery() {
+      return query;
+    },
     events,
     timers,
     surfaceEvents,
@@ -1112,6 +1120,36 @@ test("Enter uses the current query when the highlighted result belongs to the pr
   assert.equal(options.focusDestination, true);
 });
 
+test("quick search shows only suggestions and status for the current draft", () => {
+  const dialog = quickSearchFixture();
+  const input = () => dialog.find((node) => node.type === "input").props;
+  const suggestion = (term) => (node) => node.type === "button" && node.props.children === term;
+  const noMatch = () =>
+    dialog.find((node) => node.props?.children === "一致する資料が見つかりませんでした。");
+  const count = () =>
+    dialog.find((node) => node.props?.className === "quick-search-count").props.children;
+
+  dialog.type("ぜうず");
+  assert.ok(dialog.find(suggestion("ゼウス")));
+  assert.ok(noMatch());
+  assert.equal(count(), "0件");
+
+  dialog.type("らいだあ", "ぜうず");
+  assert.equal(input().value, "らいだあ");
+  assert.ok(!dialog.find(suggestion("ゼウス")), "the old suggestion must be unavailable");
+  assert.equal(noMatch(), undefined);
+  assert.equal(count(), "");
+
+  dialog.flushDeferredSearch();
+  assert.ok(noMatch());
+  assert.equal(count(), "0件");
+  assert.ok(dialog.find(suggestion("ライダー")));
+  dialog.click(suggestion("ライダー"));
+  dialog.flushDeferredSearch();
+  assert.equal(input().value, "ライダー");
+  assert.ok(dialog.find((node) => node.props?.id === "qs-rider"));
+});
+
 test("the quick-search footer hands off the current draft while its result list is pending", () => {
   const dialog = quickSearchFixture();
   const footer = (node) => node.props?.className === "quick-search-full";
@@ -1328,6 +1366,8 @@ test("a category button or a new draft cannot inherit a full-search highlight", 
 test("an unchanged filtered highlight stays still and ends when focus leaves full search", () => {
   const { page, input } = fullSearchWithGroup();
   page.click((node) => node.props?.["data-category-id"] === "people");
+  assert.equal(page.committedQuery, "六詠", "applying the filter commits the current draft");
+  assert.equal(page.timers.size, 0, "the filter replaces the pending query update");
   page.press("ArrowUp");
   assert.equal(input()["aria-activedescendant"], "person-5");
   page.events.length = 0;
@@ -1342,10 +1382,7 @@ test("an unchanged filtered highlight stays still and ends when focus leaves ful
   assert.equal(input()["aria-activedescendant"], undefined);
   assert.deepEqual(page.events, []);
   assert.equal(page.press("Enter"), false, "returning to the field submits the draft");
-  assert.deepEqual(page.events, [
-    ["remember", "六詠"],
-    ["query", "六詠"],
-  ]);
+  assert.deepEqual(page.events, [["remember", "六詠"]], "the committed query needs no second write");
 });
 
 test("another tab updating recent queries cannot change where Enter opens a search result", () => {

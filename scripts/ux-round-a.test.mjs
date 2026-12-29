@@ -127,7 +127,7 @@ test("a double tap on スキップ does not replay the opening", () => {
   // Pointer presses only: the keyboard and the R shortcut replay at once.
   assert.match(
     title,
-    /onClick=\{\(e\) => \{\s*if \(e\.detail > 0 && performance\.now\(\) - completedAtRef\.current < REPLAY_GUARD_MS\)\s*return;\s*keyboardFocusRef\.current = e\.detail === 0;\s*replay\(\);/,
+    /onClick=\{\(e\) => \{\s*if \(e\.detail > 0 && performance\.now\(\) - completedAtRef\.current < REPLAY_GUARD_MS\)\s*return;\s*keyboardFocusRef\.current = e\.detail === 0;\s*replay\(e\.isTrusted\);/,
   );
 });
 

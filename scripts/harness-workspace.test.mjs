@@ -17,7 +17,9 @@ import test from "node:test";
 import { git, localEnvironment } from "./harness/runtime.mjs";
 import { prepareWorkspace } from "./harness/workspace.mjs";
 
-const links = { skip: process.platform === "win32" };
+const links = {
+  skip: process.platform === "win32" ? "Requires POSIX symlink semantics" : false,
+};
 const privateName = ".env.fixture.local";
 const privateValue = "fixture-only-value";
 function noPrivateData(text) {

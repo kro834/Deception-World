@@ -50,6 +50,7 @@ function mount({ open = true, announcementOpen = false } = {}) {
             ];
           },
         };
+      if (name === "react-dom") return { flushSync: (update) => update() };
       if (name === "react/jsx-runtime")
         return {
           jsx: (type, props) => ({ type, props }),

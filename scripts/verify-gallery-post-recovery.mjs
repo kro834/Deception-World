@@ -200,10 +200,42 @@ try {
         await choose();
         assert.equal(await items.count(), 1, "picker cancellation must retain the original image");
         assert.match(await items.innerText(), /first\.png/);
-        await cancel.press("Enter");
-        await submit.waitFor({ state: "hidden" });
-        assert.ok(await chooser.evaluate((button) => button === document.activeElement));
-        await choose(a);
+        const pickerInput = controls.locator('input[type="file"]');
+        await pickerInput.evaluate((input) => {
+          input.addEventListener("click", () => input.setAttribute("data-picker-clicked", ""), {
+            once: true,
+          });
+        });
+        let reopened = false;
+        const recordPicker = () => {
+          reopened = true;
+        };
+        page.on("filechooser", recordPicker);
+        try {
+          await cancel.focus();
+          await page.keyboard.down("Enter");
+          await submit.waitFor({ state: "hidden" });
+          assert.ok(await chooser.evaluate((button) => button === document.activeElement));
+          await page.keyboard.down("Enter");
+          await page.keyboard.down("Enter");
+        } finally {
+          await page.keyboard.up("Enter");
+          page.off("filechooser", recordPicker);
+        }
+        assert.deepEqual(
+          { clicked: (await pickerInput.getAttribute("data-picker-clicked")) !== null, reopened },
+          { clicked: false, reopened: false },
+          "holding Enter while cancelling must leave the picker closed",
+        );
+        const [picker] = await Promise.all([
+          page.waitForEvent("filechooser"),
+          page.keyboard.press("Enter"),
+        ]);
+        await picker.setFiles(a);
+        await items.filter({ hasText: "first.png" }).waitFor();
+        await choose(b);
+        await items.filter({ hasText: "second.png" }).waitFor();
+        assert.equal(await items.count(), 1, "a valid replacement must replace the original image");
         await choose(...Array.from({ length: 6 }, (_, i) => file(`${i}.png`)));
         await error.filter({ hasText: "5枚まで" }).waitFor();
         assert.equal(await items.count(), 0, "invalid replacement left the old image selected");

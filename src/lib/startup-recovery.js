@@ -1,9 +1,30 @@
+import { PUBLIC_DOCUMENT_PATHS } from "../../server/lib/public-document-cache.ts";
+
 // Runs in the initial HTML, before React or even its module graph is available.
 // Keep the server-rendered page and its links in place. Only the reader can
 // request a fresh document, even if the entry stays unavailable across loads.
-export function installStartupRecovery(environment) {
-  const { document } = environment;
+export function installStartupRecovery(environment, publicPaths) {
+  const { document, location } = environment;
   const ready = "deception-world:startup-ready";
+  const freshDocumentQuery = "?__dw_startup_reload=";
+  const replaceAddress = (url) => {
+    try {
+      environment.history.replaceState(environment.history.state, "", url);
+    } catch {
+      // A restricted History API still permits the reader's normal reload.
+    }
+  };
+  // The next document has already bypassed the shared shell cache. Restore the
+  // reader's address before the router or fragment scroll reads it.
+  if (
+    location.search.startsWith(freshDocumentQuery) &&
+    /^[a-z0-9]+$/.test(location.search.slice(freshDocumentQuery.length)) &&
+    publicPaths.includes(location.pathname)
+  ) {
+    const url = new URL(location.href);
+    url.search = "";
+    replaceAddress(url.href);
+  }
   // A frozen document can miss network events. Recheck when the reader returns.
   const connectionEvents = ["online", "offline", "pageshow", "focus"];
   let notice;
@@ -11,6 +32,7 @@ export function installStartupRecovery(environment) {
   let archive;
   let dismiss;
   let offlineHint;
+  let entryUnavailable = false;
 
   const stopWaiting = () => {
     environment.clearTimeout(timer);
@@ -50,6 +72,17 @@ export function installStartupRecovery(environment) {
     if (offline) archive.removeAttribute("href");
     else archive.href = archive.dataset.archive;
   };
+  const reloadDocument = () => {
+    if (entryUnavailable && !location.search && publicPaths.includes(location.pathname)) {
+      // A plain reload can receive the same cached HTML with retired chunk
+      // names. Query URLs skip shared document caching. Keep the history entry
+      // and native reload semantics so scroll restoration still applies.
+      const url = new URL(location.href);
+      url.search = freshDocumentQuery + Date.now().toString(36);
+      replaceAddress(url.href);
+    }
+    location.reload();
+  };
   const activate = (event) => {
     const button = event.target?.closest?.("button");
     if (button !== dismiss && button !== reload) return;
@@ -57,7 +90,7 @@ export function installStartupRecovery(environment) {
     // module is pending. Handle only these two native buttons before that.
     event.stopPropagation();
     if (button === dismiss) close();
-    else if (environment.navigator.onLine !== false) environment.location.reload();
+    else if (environment.navigator.onLine !== false) reloadDocument();
   };
   const show = () => {
     if (notice) return;
@@ -86,9 +119,7 @@ export function installStartupRecovery(environment) {
     // only our hashed entry a fresh URL, once, on that reload. A pending or
     // merely slow module must never start a second copy of the application.
     if (
-      retried || !target.async || environment.navigator.onLine === false ||
-      !/^\/assets\/index-[\w-]{8}\.js$/.test(url.pathname) ||
-      url.search || url.hash || url.username || url.password ||
+      retried || environment.navigator.onLine === false ||
       environment.performance?.getEntriesByType?.("navigation")?.[0]?.type !== "reload"
     ) return false;
     retried = true;
@@ -118,7 +149,15 @@ export function installStartupRecovery(environment) {
       target.src
     ) {
       const url = new URL(target.src);
-      if (url.origin === environment.location.origin && !retryEntry(target, url)) show();
+      if (url.origin !== location.origin) return;
+      if (
+        target.async && /^\/assets\/index-[\w-]{8}\.js$/.test(url.pathname) &&
+        !url.search && !url.hash && !url.username && !url.password
+      ) {
+        entryUnavailable = true;
+        if (retryEntry(target, url)) return;
+      }
+      show();
     }
   };
   const timer = environment.setTimeout(show, 12_000);
@@ -128,4 +167,4 @@ export function installStartupRecovery(environment) {
   document.addEventListener(ready, close);
 }
 
-export const STARTUP_RECOVERY_SCRIPT = `(${installStartupRecovery.toString()})(window);`;
+export const STARTUP_RECOVERY_SCRIPT = `(${installStartupRecovery.toString()})(window,${JSON.stringify([...PUBLIC_DOCUMENT_PATHS])});`;

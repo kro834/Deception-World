@@ -104,11 +104,23 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     onCloseRef.current(currentIndexRef.current);
   }, []);
 
+  const cancelSelection = useCallback(() => {
+    selectionRef.current?.invalidate();
+    loaderRef.current?.dispose();
+    loaderRef.current = null;
+  }, []);
+
   // A request for the currently shown picture is still a new choice. It must
   // supersede any pending request for a different picture (or retry the first).
-  const select = useCallback((next: number) => {
-    void selectionRef.current?.select(next);
-  }, []);
+  const select = useCallback(
+    (next: number) => {
+      const target = wrapPoster(next);
+      const pending = pendingIndexRef.current;
+      if (pending != null && pending !== target) cancelSelection();
+      void selectionRef.current?.select(target);
+    },
+    [cancelSelection],
+  );
   const focusFrame = (next: number) =>
     focusControl(
       filmstripRef.current?.querySelector<HTMLElement>(`[data-poster-index="${wrapPoster(next)}"]`),
@@ -223,9 +235,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
     return () => {
       stopHistory();
       window.removeEventListener("pagehide", dismissForNavigation, true);
-      selectionRef.current?.invalidate();
-      loaderRef.current?.dispose();
-      loaderRef.current = null;
+      cancelSelection();
       releaseViewport();
       releaseEntry();
       if (closingRef.current && !historyDismissed && trigger?.isConnected) {
@@ -245,7 +255,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
         trigger.focus({ preventScroll: true });
       }
     };
-  }, [close, firstIndex, router, trigger]);
+  }, [cancelSelection, close, firstIndex, router, trigger]);
 
   useEffect(() => {
     const filmstrip = filmstripRef.current;
@@ -269,16 +279,29 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
       let centreY = 0;
       let panX = 0;
       let panY = 0;
+      let lastLeft = viewport.scrollLeft;
+      let lastTop = viewport.scrollTop;
       const syncView = () => {
         const x = (viewport.scrollWidth - viewport.clientWidth) / 2;
         const y = (viewport.scrollHeight - viewport.clientHeight) / 2;
-        if (x !== centreX || y !== centreY) {
+        const { scrollLeft, scrollTop } = viewport;
+        const resizedX = x !== centreX;
+        const resizedY = y !== centreY;
+        // An automatic clamp is only temporary. Record a new inspection
+        // point on an axis when it scrolls within the same range.
+        if (!resizedX && scrollLeft !== lastLeft) panX = scrollLeft - x;
+        if (!resizedY && scrollTop !== lastTop) panY = scrollTop - y;
+        if (resizedX || resizedY) {
           centreX = x;
           centreY = y;
-          viewport.scrollTo({ left: x + panX, top: y + panY, behavior: "instant" });
+          viewport.scrollTo({
+            left: resizedX ? x + panX : scrollLeft,
+            top: resizedY ? y + panY : scrollTop,
+            behavior: "instant",
+          });
         }
-        panX = viewport.scrollLeft - x;
-        panY = viewport.scrollTop - y;
+        lastLeft = viewport.scrollLeft;
+        lastTop = viewport.scrollTop;
       };
       syncView();
       viewport.focus({ preventScroll: true });
@@ -303,7 +326,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
       // Zoom inspects the visible poster. A previously requested picture
       // must not interrupt that inspection when it finishes decoding.
       if (pendingIndexRef.current != null) {
-        selectionRef.current?.invalidate();
+        cancelSelection();
         pendingIndexRef.current = null;
         setRequestedIndex(null);
       }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 const ep5 = WORLD_EPISODE_NOTES.find(({ no }) => no === "05");
 
@@ -26,9 +27,9 @@ test("EP5's December 1 log record stops before the UK fight", () => {
 });
 
 // The owner-supplied LINE export (saved 2026/12/01 12:26) is only needed for this optional check.
-const sourcePath = process.env.WORLD_TIMELINE_20261201_SOURCE;
-test("the December 1 continuation matches the supplied export", { skip: !sourcePath }, () => {
-  const lines = readFileSync(sourcePath, "utf8").split(/\r?\n/);
+const source = privateTestSource("WORLD_TIMELINE_20261201_SOURCE");
+test("the December 1 continuation matches the supplied export", { skip: source.skip }, () => {
+  const lines = readFileSync(source.path, "utf8").split(/\r?\n/);
   assert.ok(lines.length >= 15458);
   for (const [line, pattern] of [
     [13762, /ベルは.*液状化して爆散し、偽物らしい人生を終えた/],

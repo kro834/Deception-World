@@ -910,10 +910,10 @@ main.manager-page.rider-dossier-page .rider-nightmare-card-shade {
   .ios-slide-open[data-dragging="false"] .ios-slide-open-arrows {
     transition: translate 260ms var(--dw-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
   }
-  .ios-slide-open[data-dragging="false"]:hover .ios-slide-open-arrows {
+  .ios-slide-open[data-dragging="false"]:hover:where(:root:not([data-touch-input]) *) .ios-slide-open-arrows {
     translate: 5px 0;
   }
-  .ios-slide-open[data-dragging="false"]:hover {
+  .ios-slide-open[data-dragging="false"]:hover:where(:root:not([data-touch-input]) *) {
     border-color: rgb(122 232 255 / 85%);
   }
   .site-shell footer a[href="#top"] {

@@ -632,6 +632,36 @@ test("an offset read on the short page is not carried to the long one", () => {
   assert.equal(ui.window.scrollY, 34_158);
 });
 
+test("turning during a return to the foot releases the portrait hold", () => {
+  const ui = atTheFoot();
+  assert.ok(holdsReturnedFoot());
+  ui.window.innerWidth = 844;
+  ui.window.innerHeight = 390;
+  ui.grow({ contents: 1838 }, 1400);
+  assert.equal(ui.window.scrollY, 1400, "keep the position chosen in landscape");
+  assert.ok(ui.settled(), "release the portrait height and stop observing");
+  ui.frame();
+  ui.frame();
+  assert.equal(ui.root.style.overflowAnchor, "");
+  ui.grow({ below: COMMENTS });
+  assert.equal(ui.scrolls.length, 1, "the late comments do not revive the portrait return");
+});
+
+test("turning during a cold return cancels the saved portrait offset", () => {
+  const ui = tab(new Map(), phone);
+  ui.read(42_109, 11_000);
+  ui.go("a", "b", { contents: 900 });
+  ui.go("b", "a", { contents: 1000, restored: 11_000 });
+  assert.ok(ui.listening(), "the return is waiting for the rest of the page");
+  const writes = ui.scrolls.length;
+  ui.window.innerWidth = 844;
+  ui.window.innerHeight = 390;
+  ui.grow({ contents: 20_000 }, 800);
+  assert.equal(ui.window.scrollY, 800, "keep the position chosen in landscape");
+  assert.equal(ui.scrolls.length, writes);
+  assert.ok(ui.settled());
+});
+
 test("a rotated page, the top, a new entry and a nearer landmark are left alone", () => {
   assert.ok(reloadThenBack({ contents: 4181, y: 2500, cold: 900, width: 900 }).settled());
   assert.ok(reloadThenBack({ contents: 4181, y: 0, cold: 900 }).settled());

@@ -131,24 +131,35 @@ async function checkGallery(a, b) {
   assert.equal(await read(a, key), null);
 
   const favorites = "deception-world.gallery-favorites.v1";
-  const favorite = (page) => page.locator('[data-gallery-artwork="g01"] .gallery-favorite-toggle');
+  const card = (page) => page.locator('[data-gallery-artwork="g01"]');
+  const favorite = (scope, pressed) =>
+    scope.getByRole("button", { name: "001のお気に入り", exact: true, pressed });
+  assert.equal(await favorite(card(a), false).count(), 1, "work 001 has a named favorite toggle");
   await delayStorage(
     b,
     favorites,
-    () => favorite(a).click(),
+    () => favorite(card(a), false).click(),
     async () => {
-      assert.equal(await favorite(b).getAttribute("aria-pressed"), "false");
-      await favorite(b).click();
+      assert.equal(await favorite(card(b), false).count(), 1);
+      await favorite(card(b), false).click();
     },
   );
   assert.deepEqual(JSON.parse(await read(b, favorites)), ["g09", "g01"]);
-  const expectFavorite = (page, pressed) =>
-    page
-      .locator(`[data-gallery-artwork="g01"] .gallery-favorite-toggle[aria-pressed=${pressed}]`)
-      .waitFor({ state: "attached" });
-  for (const page of [a, b]) await expectFavorite(page, true);
-  await favorite(b).click();
-  for (const page of [a, b]) await expectFavorite(page, false);
+  for (const page of [a, b]) await favorite(card(page), true).waitFor({ state: "attached" });
+  await favorite(card(b), true).click();
+  for (const page of [a, b]) await favorite(card(page), false).waitFor({ state: "attached" });
+
+  await card(b).locator(".gallery-work-open").click();
+  const viewer = b.getByRole("dialog", { name: "001", exact: true });
+  await viewer.locator(".gallery-viewer-tools > summary").press("Enter");
+  for (const pressed of [false, true]) {
+    await favorite(viewer, pressed).press("Space");
+    await favorite(viewer, !pressed).waitFor();
+    await favorite(card(a), !pressed).waitFor({ state: "attached" });
+  }
+  await b.keyboard.press("Escape");
+  await viewer.waitFor({ state: "hidden" });
+  await favorite(card(b), false).waitFor({ state: "attached" });
 }
 
 async function checkDream(a, b) {

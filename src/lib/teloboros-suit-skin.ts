@@ -1693,22 +1693,26 @@ export type SkinSources = {
 export class SkinRenderer {
   private gl: WebGLRenderingContext;
   private canvas: HTMLCanvasElement;
-  private program: WebGLProgram;
-  private buffer: WebGLBuffer;
+  private program: WebGLProgram | null = null;
+  private buffer: WebGLBuffer | null = null;
   private textures: WebGLTexture[] = [];
   private uniforms: Record<string, WebGLUniformLocation | null> = {};
   private figure: readonly [number, number];
-  private hasBase: boolean;
+  private hasBase = false;
   private scale = 1;
   private seated = false;
   lost = false;
-  private onLost: (event: Event) => void;
+  private onLost = (event: Event) => {
+    event.preventDefault();
+    this.lost = true;
+  };
 
   static create(
     canvas: HTMLCanvasElement,
     sources: SkinSources,
     figure: readonly [number, number],
   ) {
+    let renderer: SkinRenderer | null = null;
     try {
       const gl = canvas.getContext("webgl", {
         alpha: true,
@@ -1722,8 +1726,11 @@ export class SkinRenderer {
         powerPreference: "low-power",
       });
       if (!gl) return null;
-      return new SkinRenderer(canvas, gl, sources, figure);
+      renderer = new SkinRenderer(canvas, gl, figure);
+      renderer.initialize(sources);
+      return renderer;
     } catch {
+      renderer?.dispose();
       return null;
     }
   }
@@ -1731,42 +1738,45 @@ export class SkinRenderer {
   private constructor(
     canvas: HTMLCanvasElement,
     gl: WebGLRenderingContext,
-    sources: SkinSources,
     figure: readonly [number, number],
   ) {
     this.canvas = canvas;
     this.gl = gl;
     this.figure = figure;
+  }
+
+  private initialize(sources: SkinSources) {
+    const { canvas, gl, figure } = this;
     this.hasBase = Boolean(sources.base);
-    const compile = (type: number, source: string) => {
-      const shader = gl.createShader(type);
-      if (!shader) throw new Error("shader");
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-        throw new Error(gl.getShaderInfoLog(shader) ?? "compile");
-      return shader;
-    };
     const program = gl.createProgram();
     if (!program) throw new Error("program");
-    const vertex = compile(gl.VERTEX_SHADER, VERTEX);
-    gl.attachShader(program, vertex);
-    gl.deleteShader(vertex);
+    this.program = program;
+    const attach = (type: number, source: string) => {
+      const shader = gl.createShader(type);
+      if (!shader) throw new Error("shader");
+      try {
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+          throw new Error(gl.getShaderInfoLog(shader) ?? "compile");
+        gl.attachShader(program, shader);
+      } finally {
+        gl.deleteShader(shader);
+      }
+    };
+    attach(gl.VERTEX_SHADER, VERTEX);
     const seat = sources.seat ?? null;
     this.seated = Boolean(seat);
     // Screen-space derivatives antialias the front and the ripples by the
     // pixel's own footprint; without them the ripples stay off.
     const deriv = Boolean(gl.getExtension("OES_standard_derivatives"));
-    const fragment = compile(
+    attach(
       gl.FRAGMENT_SHADER,
       `${deriv ? "#define DERIV\n" : ""}${seat ? "#define SEAT\n" : ""}${FRAGMENT}`,
     );
-    gl.attachShader(program, fragment);
-    gl.deleteShader(fragment);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS))
       throw new Error(gl.getProgramInfoLog(program) ?? "link");
-    this.program = program;
     gl.useProgram(program);
     const buffer = gl.createBuffer();
     if (!buffer) throw new Error("buffer");
@@ -1799,6 +1809,7 @@ export class SkinRenderer {
     const texture = (unit: number, premultiply: boolean, upload: () => void) => {
       const made = gl.createTexture();
       if (!made) throw new Error("texture");
+      this.textures.push(made);
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, made);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply ? 1 : 0);
@@ -1808,7 +1819,6 @@ export class SkinRenderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      this.textures.push(made);
     };
     texture(0, true, () =>
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sources.art),
@@ -1849,6 +1859,7 @@ export class SkinRenderer {
       // their mean below a pixel instead of shimmering. Built once a mount.
       const grain = gl.createTexture();
       if (!grain) throw new Error("texture");
+      this.textures.push(grain);
       gl.activeTexture(gl.TEXTURE4);
       gl.bindTexture(gl.TEXTURE_2D, grain);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
@@ -1870,7 +1881,6 @@ export class SkinRenderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.generateMipmap(gl.TEXTURE_2D);
-      this.textures.push(grain);
       gl.uniform1i(this.uniforms.uGrain, 4);
     }
     gl.uniform1i(this.uniforms.uArt, 0);
@@ -1889,10 +1899,6 @@ export class SkinRenderer {
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
-    this.onLost = (event) => {
-      event.preventDefault();
-      this.lost = true;
-    };
     canvas.addEventListener("webglcontextlost", this.onLost);
   }
 
@@ -1959,8 +1965,10 @@ export class SkinRenderer {
     this.textures = [];
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     gl.deleteBuffer(this.buffer);
+    this.buffer = null;
     gl.useProgram(null);
     gl.deleteProgram(this.program);
+    this.program = null;
     // The canvas stays mounted while the motion preference is off. Keep its
     // healthy context reusable when full motion comes back.
     this.canvas.width = 0;

@@ -161,7 +161,12 @@ test("World preload matches its frame and the transition warmup matches the full
   assert.match(home, /const POSTERS = \[\s*\{\s*src: "\/deception-world-poster-delivery\.webp"/);
   assert.match(
     home,
-    /\[posterFrames.previous, posterFrames.current, posterFrames.pending\]\.map[\s\S]*?const art = POSTERS\[frame.index\][\s\S]*?\{\.\.\.posterImage\(art.src\)\}/,
+    /\[posterFrames.previous, posterFrames.current, posterFrames.pending\]\.map[\s\S]*?const art = POSTERS\[frame.index\][\s\S]*?\{\.\.\.worldPosterImage\(art.src, frame.retryAt\)\}/,
+  );
+  assert.match(
+    home,
+    /function worldPosterImage\([^)]*\)\s*\{\s*const delivery = posterImage\(source\);\s*if \(!retryAt\) return delivery;/,
+    "normal frames use the same delivery attributes as the preload",
   );
   assert.doesNotMatch(home, /["']\/deception-world-poster\.webp["']/);
   // The below-the-fold rider starts lazily; an explicit rail change stays eager.

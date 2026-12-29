@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { WORLD_EPISODE_NOTES, WORLD_GLOSSARY } from "../src/components/world/world-annex-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 const { synopsis } = WORLD_EPISODE_NOTES.find(({ no }) => no === "04");
 
@@ -36,9 +37,9 @@ test("implemented technology preserves its danger and EP3 historical development
 
 // Private export remains external. Posting dates: Oct 28 L10560-10578;
 // Nov 1 16:10 L10614-10653 and 16:13 L10655-10764. Ranges are physical lines.
-const sourcePath = process.env.WORLD_EP4_20261101_SOURCE;
-test("EP4 quotations match the private November 1 LINE export", { skip: !sourcePath }, () => {
-  const lines = readFileSync(sourcePath, "utf8").split(/\r?\n/);
+const source = privateTestSource("WORLD_EP4_20261101_SOURCE");
+test("EP4 quotations match the private November 1 LINE export", { skip: source.skip }, () => {
+  const lines = readFileSync(source.path, "utf8").split(/\r?\n/);
   assert.ok(lines.length >= 10764);
   assert.equal(lines[10590], "2026/11/01(日)");
   for (const [first, last, excerpt] of [

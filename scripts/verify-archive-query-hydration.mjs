@@ -5,8 +5,8 @@ import { browserWords, recordBack } from "./helpers/back-record.mjs";
 
 const base = new URL(checkedUrl(process.env.BASE_URL ?? "http://127.0.0.1:9472"));
 const paths = [
-  ["/library", "#library-search"],
-  ["/search", "#record-query"],
+  ["/library", "#library-search", "#library-browse-results > [role=status]"],
+  ["/search", "#record-query", "#record-results-heading"],
 ];
 const requestedEngine = process.env.BROWSER;
 const engines = requestedEngine ? [requestedEngine] : ["webkit", "chromium"];
@@ -22,6 +22,33 @@ const waitForHydration = (page, selector) =>
   );
 const waitForQuery = (page, value) =>
   page.waitForFunction((q) => new URL(location.href).searchParams.get("q") === q, value);
+
+async function verifyImeSubmit(page, field, resultsSelector) {
+  const button = page.locator("form").filter({ has: field }).locator('button[type="submit"]');
+  await field.dispatchEvent("compositionstart");
+  await field.fill("シエル");
+  const time = Date.now();
+  await page.clock.install({ time });
+  await page.clock.pauseAt(time + 5000);
+  // Test both actions inside the same compositionend guard window.
+  await field.dispatchEvent("compositionend", { data: "シエル" });
+  await field.press("Enter");
+  assert.equal(
+    await field.evaluate((input) => input === document.activeElement),
+    true,
+    "IME confirmation keeps focus in the field",
+  );
+  assert.equal(new URL(page.url()).searchParams.get("q"), null, "IME confirmation does not submit");
+  await button.click();
+  await page.clock.resume();
+  await waitForQuery(page, "シエル");
+  await page.waitForFunction(
+    (target) => document.querySelector(target) === document.activeElement,
+    resultsSelector,
+    { timeout: 5000 },
+  );
+}
+
 const url = (pathname, query = null) => {
   const destination = new URL(pathname, base);
   if (query !== null) destination.searchParams.set("q", query);
@@ -162,7 +189,7 @@ for (const engine of engines) {
     ? webkit.launch({ logger: browserWords })
     : chromium.launch({ channel: "chrome" }));
   try {
-    for (const [pathname, selector] of paths) {
+    for (const [pathname, selector, resultsSelector] of paths) {
       await withSsrInput(browser, pathname, selector, null, async (page, field, hydrate) => {
         await field.fill("シエル");
         assert.equal(await field.inputValue(), "シエル");
@@ -228,11 +255,12 @@ for (const engine of engines) {
         await field.press("Escape");
         await waitForQuery(page, null);
         assert.equal(await field.inputValue(), "");
+        await verifyImeSubmit(page, field, resultsSelector);
       });
       await verifyBackDuringViewLoad(browser, pathname, selector);
       await verifyMissingViewRecovery(browser, pathname, selector);
       console.log(
-        `${engine} ${pathname}: native draft, early submit, Back during load, IME and 404 recovery passed`,
+        `${engine} ${pathname}: native draft, early submit, Back during load, IME confirmation, immediate search button and 404 recovery passed`,
       );
     }
   } finally {

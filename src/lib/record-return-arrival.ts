@@ -1,6 +1,14 @@
 import { defaultParseSearch } from "@tanstack/react-router";
 import { matchesRecordReturnSource, type RecordReturnSource } from "./record-return-state";
 
+function missedSearchCard(target: HTMLElement, { viewportWidth }: RecordReturnSource) {
+  if (viewportWidth === undefined || viewportWidth === window.innerWidth) return false;
+  const { top, bottom } = target.getBoundingClientRect();
+  const header = target.closest(".search-page")?.querySelector(".search-topbar");
+  const visibleTop = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+  return top >= window.innerHeight || bottom <= visibleTop;
+}
+
 /** Restore once after overlays settle. Any new user input owns focus and scroll. */
 export function watchRecordReturnArrival(source: RecordReturnSource, scroll: boolean) {
   const root = document.documentElement;
@@ -52,9 +60,10 @@ export function watchRecordReturnArrival(source: RecordReturnSource, scroll: boo
       target.tabIndex = -1;
       target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
     }
-    // Native Back retains the router's restored offset. An absent saved card
-    // moves focus to the results heading without a surprise jump to the top.
-    if (scroll && isCard) target.scrollIntoView({ block: "center", behavior: "instant" });
+    // The router's offset still serves Back whenever it shows the same card.
+    // A people search that reflows can leave the focused card outside the viewport.
+    if (isCard && (scroll || missedSearchCard(target, source)))
+      target.scrollIntoView({ block: "center", behavior: "instant" });
     target.focus({ preventScroll: true });
     stop();
   };

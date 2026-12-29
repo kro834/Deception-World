@@ -7,6 +7,52 @@ const engine = process.env.PW_ENGINE === "webkit" ? webkit : chromium;
 const browser = await engine.launch(engine === chromium ? { channel: browserChannel() } : {});
 const width = Number(process.env.PW_VIEWPORT_WIDTH || 390);
 const failures = [];
+
+async function verifyRegaliaMotion(page, dialog) {
+  const exhibit = dialog.locator(".rr-exhibit");
+  const play = exhibit.getByRole("button", { name: "能力演出を再生" });
+  const inspect = () => exhibit.evaluate((element) => {
+    const path = element.querySelector(".rr-surge[data-demonstration=true] .rr-arc-core");
+    return {
+      animations: element.getAnimations({ subtree: true })
+        .map((animation) => animation.animationName)
+        .filter((name) => name?.startsWith("rr-")),
+      staticPath: path != null && getComputedStyle(path).strokeDasharray === "none",
+      note: element.querySelector(".rr-exhibit-notes h4").textContent,
+    };
+  });
+  const changeMotion = async (reducedMotion) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.evaluate(() => new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }));
+  };
+  const startPlayback = async () => {
+    await play.press("Enter");
+    await page.waitForFunction(() => document.querySelector(".rr-exhibit")
+      .getAnimations({ subtree: true }).some((animation) =>
+        animation.animationName === "rr-regalia-release" && animation.playState === "running"));
+  };
+
+  await startPlayback();
+  await changeMotion("reduce");
+  const still = await inspect();
+  assert.deepEqual(still, { animations: [], staticPath: true, note: "ROULETTE → ROYALLL" });
+  await page.waitForTimeout(2300); // The original 2.18 s playback would already have ended.
+  await changeMotion("no-preference");
+  assert.deepEqual(await inspect(), still, "restoring motion cannot replay the interrupted cue");
+  assert.equal(await play.evaluate((button) => document.activeElement === button), true);
+
+  await startPlayback();
+  await changeMotion("reduce");
+  await play.press("Enter");
+  assert.deepEqual(await inspect(), still, "a cue requested in reduced motion remains a still");
+  await changeMotion("no-preference");
+  assert.deepEqual(await inspect(), still, "a cue requested in reduced motion cannot start late");
+  await startPlayback();
+  console.log(`${engine.name()} ${width}px Realm Royal: still cue, no stale replay and explicit replay`);
+}
+
 try {
   const page = await browser.newPage({
     viewport: { width, height: 844 },
@@ -63,6 +109,7 @@ try {
     });
     if (positions[0] < 100 || positions[0] !== positions[1])
       failures.push(`${id} stale close ${positions.join(" -> ")}`);
+    if (id === "realm-royal") await verifyRegaliaMotion(page, dialog);
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
     assert.equal(await trigger.evaluate((button) => document.activeElement === button), true);

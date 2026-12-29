@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import { STARTUP_RECOVERY_SCRIPT } from "../src/lib/startup-recovery.js";
 
 // Execute exactly the head script without React, a module loader or a network.
-function start(navigation = "navigate") {
+function start(navigation = "navigate", address = "/library", canReplace = true) {
   const added = [];
   const document = Object.assign(new EventTarget(), {
     body: { append(node) { added.push(node); node.parentNode = document.body; } },
@@ -45,7 +45,10 @@ function start(navigation = "navigate") {
     contains: (node) => [reload, archive, dismiss].includes(node),
   });
   const origin = "https://example.test";
+  const location = new URL(address, origin);
   let reloads = 0;
+  location.reload = () => reloads++;
+  const state = { reader: "kept" };
   let timer;
   const window = Object.assign(new EventTarget(), {
     document,
@@ -57,7 +60,15 @@ function start(navigation = "navigate") {
     },
     navigator: { onLine: true },
     performance: { getEntriesByType: (kind) => kind === "navigation" ? [{ type: navigation }] : [] },
-    location: { origin, reload: () => reloads++ },
+    location,
+    history: {
+      state,
+      replaceState(next, _unused, url) {
+        assert.equal(next, state);
+        if (!canReplace) throw new Error("History is unavailable");
+        location.href = url;
+      },
+    },
     setTimeout(callback, delay) {
       assert.equal(delay, 12_000);
       timer = callback;
@@ -87,6 +98,7 @@ function start(navigation = "navigate") {
     hint,
     skip,
     added,
+    address: () => location.href,
     reloads: () => reloads,
     fail: (override = {}) =>
       send(window, "error", {
@@ -231,6 +243,40 @@ const bundled = {
   referrerPolicy: "same-origin",
 };
 
+test("a reader can recover a stale public shell while keeping its history entry and fragment", () => {
+  const address = "https://example.test/world#poster-stage";
+  const app = start("navigate", address);
+  app.fail(bundled);
+  assert.equal(app.address(), address);
+  assert.equal(app.reloads(), 0);
+  app.click(app.reload);
+  assert.equal(app.reloads(), 1);
+  assert.match(
+    app.address(),
+    /^https:\/\/example\.test\/world\?__dw_startup_reload=[a-z0-9]+#poster-stage$/,
+  );
+  const fresh = start("reload", app.address());
+  assert.equal(fresh.address(), address);
+  assert.equal(fresh.reloads(), 0);
+});
+
+test("normal reloads retain reader queries and work when history is unavailable", () => {
+  for (const [path, fail, canReplace] of [
+    ["/library", bundled, true],
+    ["/world?inquiry=world&__dw_startup_reload=manual#poster-stage", bundled, true],
+    ["/world", bundled, false],
+    ["/world", { ...bundled, src: "https://example.test/assets/optional-f7_b5-x9.js" }, true],
+    ["/world", null, true],
+  ]) {
+    const app = start("navigate", path, canReplace);
+    if (fail) app.fail(fail);
+    else app.timeout();
+    app.click(app.reload);
+    assert.equal(app.reloads(), 1);
+    assert.equal(app.address(), `https://example.test${path}`);
+  }
+});
+
 test("a failed module reused across a reload has one fresh, constrained URL and no extra navigation", () => {
   const app = start("reload");
   app.fail(bundled);
@@ -291,6 +337,7 @@ test("normal entry, offline, unrelated modules and untrusted URLs cannot inject 
 test("a departure from before the app started is noted for it", () => {
   const listeners = [];
   const view = {
+    location: { search: "" },
     document: { addEventListener() {}, removeEventListener() {} },
     addEventListener: (name, run) => listeners.push([name, run]),
     removeEventListener() {}, setTimeout: () => 1, clearTimeout() {},

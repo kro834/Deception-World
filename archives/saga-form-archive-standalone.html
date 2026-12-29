@@ -5576,6 +5576,9 @@ document.addEventListener('DOMContentLoaded', () => {
     trigger.type = 'button';
     trigger.className = 'art-trigger';
     trigger.setAttribute('aria-label', (image.alt || 'フォーム画像') + 'を拡大表示');
+    // The button supplies the artwork description here. The lightbox and
+    // discussion reuse the original alt.
+    image.setAttribute('aria-hidden', 'true');
     image.before(trigger);
     trigger.append(image);
     const zoom = document.createElement('span');
@@ -5714,6 +5717,19 @@ document.addEventListener('DOMContentLoaded', () => {
     finalizeLightboxClose({ restoreFocus: true });
   }
   lightbox.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
+  lightbox.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+    // A native dialog inside the archive frame can tab into the parent page.
+    // The image retry button appears and disappears while the dialog is open.
+    const buttons = [...lightbox.querySelectorAll('button')]
+      .filter(button => !button.hidden && !button.disabled && button.tabIndex >= 0);
+    const first = buttons[0];
+    const last = buttons.at(-1);
+    const edge = event.shiftKey ? first : last;
+    if (!edge || document.activeElement !== edge) return;
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  });
   let lightboxBackdropPress = null;
   lightbox.addEventListener('pointerdown', event => {
     lightboxBackdropPress = event.isPrimary && event.button === 0 && event.target === lightbox
@@ -5867,7 +5883,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   navEntries.forEach(entry => {
-    entry.link.addEventListener('click', () => holdArchiveLocationIntent(entry));
+    entry.link.addEventListener('click', event => {
+      // The active location follows navigation in this document.
+      if (event.defaultPrevented || event.button !== 0 ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      holdArchiveLocationIntent(entry);
+    });
   });
 
   if ('IntersectionObserver' in window) {
@@ -6087,12 +6108,13 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateRange(side, index) {
     var controls = state[side];
     var visibleValue = index + 1;
+    var position = pad(visibleValue) + " / " + pad(ids.length);
     var percent = ids.length > 1 ? (index / (ids.length - 1)) * 100 : 100;
     controls.range.value = String(visibleValue);
     controls.range.style.setProperty("--range-progress", percent + "%");
-    controls.output.value = pad(visibleValue) + " / " + pad(ids.length);
-    controls.output.textContent = controls.output.value;
-    controls.range.setAttribute("aria-valuetext", names[ids[index]] || ids[index]);
+    controls.output.value = position;
+    controls.output.textContent = position;
+    controls.range.setAttribute("aria-valuetext", position + " · " + (names[ids[index]] || ids[index]));
   }
 
   function updateStatus() {

@@ -225,6 +225,7 @@ export const WORLD_CAST_ROSTER: readonly WorldCastEntry[] = [
     ],
     line: "世界は、私が救います",
     to: "/managers/rex-loi",
+    dossierHash: "dossier-profile",
   },
   {
     id: "reemu",
@@ -237,6 +238,7 @@ export const WORLD_CAST_ROSTER: readonly WorldCastEntry[] = [
     ],
     line: "リームー。貴方達は知らないかもしれませんが、『六詠』の下っ端です",
     to: "/managers/reemu",
+    dossierHash: "dossier-profile",
   },
   {
     id: "shuza",
@@ -252,6 +254,7 @@ export const WORLD_CAST_ROSTER: readonly WorldCastEntry[] = [
     ],
     line: "───もっとも、あんたらは私を愛し.......何を“好き”やと思うかさえも、うちが決めさせてもらうけど",
     to: "/managers/shuza",
+    dossierHash: "dossier-profile",
   },
   {
     id: "hanabi",

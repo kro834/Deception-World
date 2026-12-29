@@ -31,7 +31,7 @@ export function YoakeMamoriPage() {
   useWorldMode();
   return (
     <main
-      className="manager-page"
+      className="manager-page yoake-mamori-page"
       style={{
         ...plateStyle("/character-yoake-mamori.jpeg"),
         ["--manager-accent" as string]: "#a8c7ff",
@@ -56,7 +56,7 @@ export function YoakeMamoriPage() {
             <img
               src="/character-yoake-mamori.jpeg"
               {...dossierImage("/character-yoake-mamori.jpeg")}
-              alt="夜明護尊のキャラクタービジュアル"
+              alt="夜明護尊。黒い長髪で、白いシャツに黒い上着を羽織っている。周囲に青い球体が浮かぶ。"
               width={736}
               height={976}
               style={{ objectFit: "contain" }}

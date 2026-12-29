@@ -8,7 +8,7 @@ import "./sync-rexonance-profile.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mediaDirectory = resolve(root, "public/archive-media");
 const stabilityStylesheet =
-  '<link rel="stylesheet" href="/archive-mobile-stability.css?v=20261205-anchor-reveal">';
+  '<link rel="stylesheet" href="/archive-mobile-stability.css?v=20261229-ability-scroll">';
 const stabilityScript = '<script src="/archive-scroll-stability.js?v=20261215-history" defer></script>';
 // Reports the archive's titles and controls to the page, so the
 // floating Zeus button keeps off them inside this sandboxed frame too.
@@ -28,6 +28,30 @@ const nameWordAssets = '<link rel="stylesheet" href="/name-words.css?v=20261224-
 // selected form's name under its picture on phones). It goes right before the labels sheet.
 const stageStylesheet = '<link rel="stylesheet" href="/archive-stage.css?v=20261225-horizon">';
 const labelsStylesheet = '<link rel="stylesheet" href="/archive-labels.css?v=20261120-labels1">';
+// The deck paints its portraits as CSS backgrounds. Arm the gate in the head
+// before those styles can request the whole rail. Without observation the
+// deck keeps its original image delivery.
+const archivePortraitDelivery = `<style>
+html[data-embedded-archive][data-defer-archive-portraits] .form-chip:not([data-archive-portrait-ready]) {
+  --chip-art: none;
+}
+</style>
+<script>
+(() => {
+  if (typeof IntersectionObserver !== "function") return;
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      target.setAttribute("data-archive-portrait-ready", "");
+      observer.unobserve(target);
+    }
+  }, { root: document, rootMargin: "192px", scrollMargin: "112px" });
+  document.documentElement.setAttribute("data-defer-archive-portraits", "");
+  document.addEventListener("DOMContentLoaded", () => {
+    for (const chip of document.querySelectorAll(".progression .form-chip")) observer.observe(chip);
+  }, { once: true });
+})();
+</script>`;
 // Owner (2026-11-23): the ring system inside the archives (round material,
 // the selected form's ring, bouncing expansion) and the scroll report that
 // feeds the page's topbar ring. Linked after every archive sheet and before
@@ -320,9 +344,10 @@ for (const archive of archives) {
     /<html\b([^>]*)>/,
     `<html$1 data-embedded-archive="true" data-archive-kind="${archive.kind}">`,
   );
-  const withMobileStyles = withEmbeddedMarker.includes(stabilityStylesheet)
-    ? withEmbeddedMarker
-    : withEmbeddedMarker.replace("</head>", `${stabilityStylesheet}\n</head>`);
+  const withPortraitDelivery = withEmbeddedMarker.replace("</head>", `${archivePortraitDelivery}\n</head>`);
+  const withMobileStyles = withPortraitDelivery.includes(stabilityStylesheet)
+    ? withPortraitDelivery
+    : withPortraitDelivery.replace("</head>", `${stabilityStylesheet}\n</head>`);
   const withScrollStability = withMobileStyles.includes(stabilityScript)
     ? withMobileStyles
     : withMobileStyles.replace("</head>", `${stabilityScript}\n</head>`);

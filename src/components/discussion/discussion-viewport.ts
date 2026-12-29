@@ -4,16 +4,36 @@ const boundsProperties = [
   "--discussion-viewport-bottom",
 ] as const;
 
+function revealFocusedEditor(dialog: HTMLDialogElement, view: Window, top: number, height: number) {
+  const field = view.document.activeElement;
+  if (!field?.matches("textarea") || !dialog.contains(field)) return;
+
+  const start = dialog.getBoundingClientRect().top + dialog.clientTop;
+  const head = dialog.querySelector(".discussion-dialog-head");
+  const first = Math.max(top, start, head?.getBoundingClientRect().bottom ?? start) + 3;
+  const last = Math.min(top + height, start + dialog.clientHeight) - 3;
+  const bounds = field.getBoundingClientRect();
+  if (first >= last || bounds.height <= 0) return;
+
+  const above = bounds.top - first;
+  const below = bounds.bottom - last;
+  // Use the nearer edge for an editor taller than the available space.
+  if (above < 0 && below <= 0) dialog.scrollTop += Math.floor(Math.max(above, below));
+  else if (above >= 0 && below > 0) dialog.scrollTop += Math.ceil(Math.min(above, below));
+}
+
 /** Keep a fixed dialog within the part of the layout viewport the reader can see. */
 export function watchDiscussionViewport(dialog: HTMLDialogElement, view: Window = window) {
   const viewport = view.visualViewport;
   if (!viewport) return () => {};
   let frame: number | null = null;
   let lastBounds = "";
+  let lastHeight: number | null = null;
 
   const clearBounds = () => {
     if (!lastBounds) return;
     lastBounds = "";
+    lastHeight = null;
     for (const property of boundsProperties) dialog.style.removeProperty(property);
   };
   const update = () => {
@@ -29,10 +49,15 @@ export function watchDiscussionViewport(dialog: HTMLDialogElement, view: Window 
     const bounds = [height, top, bottom];
     const key = bounds.join(",");
     if (key === lastBounds) return;
+    const shrinking = lastHeight !== null && height < lastHeight;
     lastBounds = key;
+    lastHeight = height;
     boundsProperties.forEach((property, index) => {
       dialog.style.setProperty(property, String(bounds[index]) + "px");
     });
+    // The modal can shrink after the browser has already scrolled to the field.
+    // Follow the focused editor on contraction and leave subsequent pans alone.
+    if (shrinking) revealFocusedEditor(dialog, view, top, height);
   };
   const schedule = () => {
     frame ??= view.requestAnimationFrame(update);

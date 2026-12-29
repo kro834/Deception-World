@@ -44,6 +44,9 @@
   });
 
   const finish = (e) => {
+    // Compatibility MouseEvents can lack pointer identity. Remember the
+    // physical release so they can still be blocked after a handoff.
+    compatibilityClickType = blockedClickType(e);
     if (!gesture || gesture.pointerId !== e.pointerId) return;
     const g = gesture;
     // A release may arrive before the coalesced move frame. It must not
@@ -80,7 +83,7 @@
       const px = g.linearAxis === 'vertical' ? startGeo.x + startGeo.width / 2 : (e.clientX - g.rect.left) / g.sx - (g.grabX || 0);
       const py = g.linearAxis === 'horizontal' ? startGeo.y + startGeo.height / 2 : (e.clientY - g.rect.top) / (g.sy || 1) - (g.grabY || 0);
       const idx = nearestTab(px, py, g.geos);
-      swallowClick = true;
+      blockClick(g);
       gesture = null; reset(); unlockPage(); select(idx);
       requestAnimationFrame(() => { if (!disposed && !gesture) settle(active); });
       return;
@@ -92,12 +95,12 @@
     requestAnimationFrame(() => { if (!disposed && !gesture) settle(active); });
   };
   on(root, 'pointerup', finish);
-  on(root, 'pointercancel', () => cancel());
+  on(root, 'pointercancel', cancelPointer);
   on(root, 'lostpointercapture', (e) => {
     // Touch pointers are implicitly captured by the pressed tab on Android.
     // Moving capture to the rail emits a bubbling lostpointercapture from that
-    // child; only cancel when the rail itself actually loses capture.
-    if (e.target === root && gesture) cancel();
+    // child. Only the rail losing capture of the active pointer cancels it.
+    if (e.target === root) cancelPointer(e);
   });
   on(root, 'contextmenu', (e) => e.preventDefault());
   if (holdToDrag) {
@@ -115,14 +118,14 @@
   // outside the rail, app backgrounding or route transition can never leave
   // the document-wide touchmove lock behind.
   window.addEventListener('pointerup', finish, true);
-  window.addEventListener('pointercancel', cancel, true);
+  window.addEventListener('pointercancel', cancelPointer, true);
   window.addEventListener('blur', cancel);
   window.addEventListener('pagehide', cancel);
   const cancelOtherTouch = (event) => {
     if (!gesture || event.pointerId === gesture.pointerId) return;
-    // Mouse and touch can each be primary. Drop the old lock before a
-    // different input starts, including a trackpad click during a hold.
-    if ((holdToDrag && gesture.pointerType === 'touch' && event.pointerType === 'touch') ||
+    // A second finger cancels the selection even if it lands outside the rail.
+    // Mouse and touch can each be primary; let the incoming input take over.
+    if ((gesture.pointerType === 'touch' && event.pointerType === 'touch') ||
         (event.isPrimary && event.button === 0 && event.pointerType !== gesture.pointerType)) cancel();
   };
   const cancelWithEscape = (event) => {
@@ -150,12 +153,15 @@
   };
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
-  let swallowClick = false;
   tabs().forEach((t, i) => on(t, 'click', (ev) => {
-    if (swallowClick) {
-      swallowClick = false;
-      // Keyboard/assistive activation has no pointer click to suppress.
-      if (ev.detail !== 0) { ev.preventDefault(); ev.stopPropagation(); return; }
+    // Keyboard/assistive activation has no pointer click to suppress.
+    const blockedType = blockedClickType(ev) ?? compatibilityClickType;
+    compatibilityClickType = null;
+    if (ev.detail !== 0 && blockedType !== null) {
+      blockedClicks.delete(blockedType);
+      ev.preventDefault();
+      ev.stopPropagation();
+      return;
     }
     select(i); settle(i);
   }));

@@ -26,8 +26,15 @@ test("cast facets count destination records without inventing character affiliat
   const visible = (filter) =>
     WORLD_CAST_ROSTER.filter((entry) => matchesCastDirectoryFilter(entry, filter));
   assert.deepEqual(
-    visible("managers").map(({ name }) => name),
-    ["レックス・ロワ", "リームー", "シュザ"],
+    visible("managers").map(({ name, to, dossierHash }) => [
+      name,
+      guardedHref(to, dossierHash, CAST_ROSTER_SEARCH),
+    ]),
+    [
+      ["レックス・ロワ", "/managers/rex-loi?from=cast-roster#dossier-profile"],
+      ["リームー", "/managers/reemu?from=cast-roster#dossier-profile"],
+      ["シュザ", "/managers/shuza?from=cast-roster#dossier-profile"],
+    ],
   );
   assert.deepEqual(
     visible("characters").map(({ name }) => name),

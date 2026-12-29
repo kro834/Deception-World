@@ -168,6 +168,12 @@ html[data-family="dossier"]
     font-size: 13px;
     letter-spacing: 0;
     white-space: nowrap;
+
+    /* Three labels at twice the text size can be wider than their tracks. */
+    &:where(.related-character-page *) {
+      white-space: normal;
+      word-break: normal;
+    }
   }
 }
 
@@ -209,6 +215,29 @@ html[data-family="dossier"]
   background: none;
   color: color-mix(in srgb, var(--crt-accent) 54%, #f4f8fc);
   text-shadow: 0 0 18px color-mix(in srgb, var(--crt-accent) 22%, transparent);
+}
+
+/* Bound the display name to its reading column when the type grows. */
+html[data-family="dossier"] .yoake-mamori-page #dossier-profile .dossier-identity h1 {
+  max-inline-size: 100%;
+}
+
+/* Override the World sheet's keep-whole rule for the profile's text values. */
+html[data-family="dossier"] .yoake-mamori-page #dossier-profile .manager-display-name,
+html[data-family="dossier"] :is(.dante-page, .yoake-mamori-page) #dossier-profile .manager-facts dd {
+  overflow-wrap: anywhere !important;
+}
+
+html[data-family="dossier"] .yoake-mamori-page #dossier-profile .manager-display-name dw-u,
+html[data-family="dossier"]
+  .dante-page
+  #dossier-profile
+  .manager-facts
+  dd
+  :is(dw-u, .name-word--protected) {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 html[data-family="dossier"]

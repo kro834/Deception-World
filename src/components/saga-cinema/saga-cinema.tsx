@@ -124,7 +124,7 @@ export function SagaCinema() {
   const releaseScrollLockRef = useRef<(() => void) | null>(null);
   const timersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touchRef = useRef<{ x: number; y: number } | null>(null);
+  const touchRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const [heroIndex, setHeroIndex] = useState(3);
   const [heroChanging, setHeroChanging] = useState(false);
   const [detailIndex, setDetailIndex] = useState(0);
@@ -163,6 +163,20 @@ export function SagaCinema() {
   }, [modalOpen]);
   useNativeDialog(detailRef, detailOpen);
   useNativeDialog(galleryRef, galleryOpen);
+  useLayoutEffect(() => {
+    if (!galleryOpen) return;
+    // A second finger can land on a caption or the portalled Zeus button
+    // and lift before the finger on the poster moves.
+    const cancelMultiTouch = (event: globalThis.TouchEvent) => {
+      if (event.touches.length > 1) touchRef.current = null;
+    };
+    const options = { capture: true, passive: true };
+    window.addEventListener("touchstart", cancelMultiTouch, options);
+    return () => {
+      window.removeEventListener("touchstart", cancelMultiTouch, options);
+      touchRef.current = null;
+    };
+  }, [galleryOpen]);
   useEffect(() => watchRemovedImages(galleryRef.current), []);
   useLayoutEffect(() => {
     const image = galleryPosterRef.current;
@@ -424,9 +438,16 @@ export function SagaCinema() {
   const galleryTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
     const start = touchRef.current;
     touchRef.current = null;
-    if (!start || event.changedTouches.length !== 1) return;
-    const dx = event.changedTouches[0].clientX - start.x;
-    const dy = event.changedTouches[0].clientY - start.y;
+    const touch = event.changedTouches[0];
+    if (
+      !start ||
+      event.touches.length !== 0 ||
+      event.changedTouches.length !== 1 ||
+      touch.identifier !== start.id
+    )
+      return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
     if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5)
       selectGallery(galleryIndex + (dx < 0 ? 1 : -1));
   };
@@ -1016,9 +1037,10 @@ export function SagaCinema() {
             onTouchStart={(event) => {
               // A pinch-zoomed page is panned, not swiped: a one-finger move
               // there must not switch to another visual.
+              const touch = event.touches[0];
               touchRef.current =
                 event.touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1.01
-                  ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+                  ? { id: touch.identifier, x: touch.clientX, y: touch.clientY }
                   : null;
             }}
             onTouchEnd={galleryTouchEnd}

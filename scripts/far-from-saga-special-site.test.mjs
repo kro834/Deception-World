@@ -139,7 +139,7 @@ test("the five stage illustrations are one versioned, budgeted WebP set in the d
     }
     assert.match(
       artwork,
-      new RegExp(`${stage}: \\{ src: \`\\$\\{FOLDER\\}/${stage}-1280\\.webp\``),
+      new RegExp(`${stage}: \\{ src: \`\\$\\{FOLDER\\}/${stage}-1280\\.webp(?:\\?v=[a-f0-9]{16})?\``),
     );
   }
   const tile = new URL(`../public/far-from-saga-${REVISION}/middle-tile-400.webp`, import.meta.url);

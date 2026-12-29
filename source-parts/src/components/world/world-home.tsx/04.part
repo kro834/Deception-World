@@ -62,7 +62,6 @@
     );
     if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) {
       setBrokenPosterKey(0);
-      setPosterFailure(0);
     }
   }, []);
   const current = POSTERS[poster];
@@ -74,10 +73,12 @@
     cancelPosterShuffle();
     const runId = shuffleRunId.current;
     const retryControl = retry ? document.activeElement : null;
-    if (!retry) setPosterFailure(null);
+    setPosterFailure(retry ? next : null);
     setPosterResetting(true);
+    const retrying = retry || (next === poster && brokenPosterKey === posterFrames.current.key);
     const ready = await goPoster(next, {
-      retry: retry || (next === poster && brokenPosterKey === posterFrames.current.key),
+      retry: retrying,
+      retryAt: retrying ? Date.now() : undefined,
     });
     if (shuffleRunId.current !== runId) return;
     if (ready && retryControl && retryControl === document.activeElement) {
@@ -428,7 +429,7 @@
                         src={art.src}
                         width={art.width}
                         height={art.height}
-                        {...posterImage(art.src)}
+                        {...worldPosterImage(art.src, frame.retryAt)}
                         alt={active ? art.alt : ""}
                         fetchPriority={
                           frame.key === 0 ||
@@ -446,10 +447,7 @@
                         }}
                         onError={() => {
                           if (staged) settlePosterFrame(frame, false);
-                          else if (active) {
-                            setBrokenPosterKey(frame.key);
-                            setPosterFailure(frame.index);
-                          }
+                          else if (active) setBrokenPosterKey(frame.key);
                         }}
                       />
                     );

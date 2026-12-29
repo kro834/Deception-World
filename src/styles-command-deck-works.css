@@ -2176,6 +2176,24 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     border-block-end: 3px solid transparent;
   }
 
+  @supports (grid-template-rows: subgrid) {
+    /* A wrapped name grows its row across all three tabs. The marks' row
+       includes the 20px track and the tabs' 3px top padding. */
+    .command-deck:not(#d) .command-deck-works .command-deck-scene-buttons {
+      grid-template-rows: minmax(23px, max-content) auto auto;
+      row-gap: 0;
+    }
+
+    .command-deck-works .command-deck-scene-buttons > a:is([data-work]) {
+      grid-row: 1 / -1;
+      grid-template-rows: subgrid;
+    }
+
+    .command-deck-works .command-deck-scene-buttons :is(strong, .command-deck-scene-ja) {
+      align-self: start;
+    }
+  }
+
   .command-deck-works .command-deck-scene-buttons > a.is-selected {
     border-block-end-color: var(--work-accent);
   }

@@ -5187,6 +5187,8 @@ export function mountRexonanceAssembly(runway, config, environment = window) {
         // (A page's layer came or went over the resting frame: drawn again.)
         (!coveredAt || coveredDrawn === Boolean(!wire && nano && coveredAt(lastProgress, runway)))
       ) {
+        // A reused canvas frame can straddle a HUD boundary on the long Rexonance runway.
+        if (runway.id === "assembly-runway" && progress !== hud.progress) updateHud(progress);
         // (Back on screen, a change that waited there goes on.)
         // (A change that is owed or held: this frame may take it on.)
         const open = Boolean(formPlay?.open);

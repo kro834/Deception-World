@@ -81,7 +81,8 @@ test("archive rails capture contact and release through the shared viewport owne
     /html\[data-android-renderer\] \.form-archive-switcher\.liquid-swipe-tabs[^}]*touch-action: none;/,
   );
   assert.match(liquidRail, /try \{ root\.setPointerCapture\(gesture\.pointerId\); \} catch/);
-  assert.match(liquidRail, /if \(e\.target === root && gesture\) cancel\(\);/);
+  assert.match(liquidRail, /if \(e\.target === root\) cancelPointer\(e\);/);
+  assert.match(liquidRail, /if \(gesture && gesture\.pointerId === e\.pointerId\) cancel\(\);/);
   assert.match(liquidRail, /acquireViewportScrollLock\(\{ rail: true \}\)/);
   assert.match(liquidRail, /releasePageLock\?\.\(\)/);
   const frosted = readFileSync(new URL("../src/styles-frosted-controls.css", import.meta.url), "utf8");

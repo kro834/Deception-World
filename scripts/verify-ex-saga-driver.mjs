@@ -15,6 +15,41 @@ const browser = await (engine === "webkit" ? webkit : chromium).launch({
   ...(engine === "chromium" ? { channel: browserChannel() } : {}),
   proxy: { server: "http://127.0.0.1:1", bypass: new URL(base).hostname },
 });
+
+async function checkRealmRoyalCycle(page) {
+  const dossier = `${base}/riders/realm`;
+  const equipment = `${base}/ex-saga-driver`;
+  const finalStage = `${base}/final-stage#realm-royal`;
+  await page.goto(`${dossier}#form-records`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.driverReady === true);
+  const equipmentLink = page.locator('#form-records a[href="/ex-saga-driver"]');
+  await equipmentLink.scrollIntoViewIfNeeded();
+  await equipmentLink.press("Enter");
+  await page.waitForURL(equipment);
+
+  const coreLink = page
+    .locator(".exd-core-row")
+    .filter({ hasText: "Reastra Core & Legends Roulette" })
+    .getByRole("link", { name: "ファイナルステージ記録" });
+  await coreLink.scrollIntoViewIfNeeded();
+  await coreLink.press("Enter");
+  await page.waitForURL((url) => url.pathname === "/final-stage");
+  assert.equal(page.url(), finalStage, "CORE-07 opens the Realm Royal record");
+  await page.locator(".fst-page #realm-royal").waitFor();
+
+  const person = page.getByRole("link", { name: "レルムの人物・能力を見る" });
+  await person.scrollIntoViewIfNeeded();
+  await person.press("Enter");
+  await page.waitForURL(dossier);
+  await page.goBack();
+  await page.waitForURL(finalStage);
+  await page.locator(".fst-page #realm-royal").waitFor();
+  await page.goBack();
+  await page.waitForURL(equipment);
+  await coreLink.waitFor();
+  console.log(`PASS ${engine}: Realm dossier → CORE-07 → Realm Royal → dossier and Back`);
+}
+
 try {
   // Keep the double-failure run in a fresh context. WebKit can reuse a
   // decoded plate across a reload without issuing either blocked request.
@@ -118,6 +153,10 @@ try {
         await ready(".exd-split-img.is-right", paths[2]);
         assert.deepEqual(errors, []);
         console.log(`PASS ${engine} ${width}px: reselection after two failed requests`);
+        if (width === 390) {
+          await checkRealmRoyalCycle(page);
+          assert.deepEqual(errors, []);
+        }
         continue;
       }
       await ready('.exd-stage-img[data-visible="true"]', paths[2]);
@@ -238,6 +277,15 @@ try {
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
         "horizontal overflow",
       );
+
+      if (width === 390) {
+        const recordLink = page.getByRole("link", { name: "ファイナルステージ記録", exact: true });
+        await recordLink.tap();
+        await page.waitForURL((url) => url.pathname === "/final-stage");
+        assert.equal(new URL(page.url()).hash, "#realm-royal", "CORE-07 record destination");
+        await page.getByRole("region", { name: "仮面ライダーレルムロイヤルの記録" }).waitFor();
+        console.log(`PASS ${engine} ${width}px: CORE-07 opens the Realm Royal record`);
+      }
 
       assert.deepEqual(errors, []);
       console.log(`PASS ${engine} ${width}px: deferred, stale, retry and comparison controls`);

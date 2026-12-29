@@ -107,7 +107,79 @@ async function checkReadingHistory(page, kind, cardId) {
   }
 }
 
+async function checkNotFoundRecovery() {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce",
+  });
+  prepareContext(context);
+  await context.addInitScript(() => {
+    document.addEventListener("deception-world:startup-ready", () => {
+      document.documentElement.dataset.qaReady = "true";
+    });
+  });
+  const page = await context.newPage();
+  activePage = page;
+  watchPage(page);
+  const open404 = async () => {
+    const response = await page.goto(new URL("/missing-record-discovery", base).href);
+    assert.equal(response.status(), 404);
+    await page.locator("html[data-qa-ready]").waitFor({ state: "attached" });
+  };
+  const tabTo = async (href) => {
+    const link = page.locator(`.recovery-tiles > a[href="${href}"]`);
+    await link.waitFor();
+    for (let stop = 0; stop < 10; stop++) {
+      if (await link.evaluate((node) => document.activeElement === node)) return link;
+      await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+    }
+    assert.fail(`Tab did not reach ${href} on the 404`);
+  };
+  await open404();
+  await tabTo("/search");
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/search");
+  await page.waitForFunction(() => document.activeElement?.id === "search-title");
+
+  // A visit in another tab changes local history while a reader is on the 404.
+  const fixtureUrl = new URL("/record-discovery-history-fixture", base).href;
+  await context.route(fixtureUrl, (route) => route.fulfill({ contentType: "text/html", body: "" }));
+  const peer = await context.newPage();
+  await peer.goto(fixtureUrl);
+  const visit = (id) =>
+    peer.evaluate((id) => {
+      localStorage.setItem(
+        "dw-library-v1",
+        JSON.stringify({ version: 1, bookmarks: [], recent: [{ id, at: Date.now() }] }),
+      );
+    }, id);
+  await visit("dream-case-2");
+  await open404();
+  const chapter = "/dream-chapter#dream-case-2";
+  const link = await tabTo(chapter);
+  const name = await link.getAttribute("aria-label");
+  await page.evaluate(() => {
+    window.addEventListener("storage", (event) => {
+      if (event.key === "dw-library-v1") document.documentElement.dataset.qaHistoryChanged = "true";
+    });
+  });
+  await visit("dream-case-3");
+  await page.locator("html[data-qa-history-changed]").waitFor({ state: "attached" });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const middle = page.locator(".recovery-tiles > a").nth(1);
+  assert.ok(await middle.evaluate((node) => document.activeElement === node));
+  assert.equal(await middle.getAttribute("href"), chapter, "focused link keeps its destination");
+  assert.equal(await middle.getAttribute("aria-label"), name, "focused link keeps its name");
+  await page.keyboard.press("Enter");
+  await page.waitForURL(`**${chapter}`);
+  await page.waitForFunction(() => document.activeElement?.id === "dream-case-2");
+  report.push({ engine, notFoundDestinationAndFocus: true });
+  await context.close();
+  console.log(`PASS ${engine}/1440: 404 keyboard focus and stable recovery destination`);
+}
+
 try {
+  if (!selectedWidth || selectedWidth === 1440) await checkNotFoundRecovery();
   for (const viewport of [
     { width: 390, height: 844 },
     { width: 1024, height: 1366 },

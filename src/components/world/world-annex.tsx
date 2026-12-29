@@ -793,7 +793,12 @@ function useMeasuredGlossaryCards() {
     const cards = Array.from(root.children) as HTMLElement[];
     let observer: IntersectionObserver | undefined;
     let width = -1;
+    let frame = 0;
     const clear = () => {
+      if (frame) {
+        window.cancelAnimationFrame(frame);
+        frame = 0;
+      }
       observer?.disconnect();
       observer = undefined;
       for (const card of cards) {
@@ -837,7 +842,12 @@ function useMeasuredGlossaryCards() {
     const resize = new ResizeObserver(([entry]) => {
       if (!entry || entry.contentRect.width === width) return;
       width = entry.contentRect.width;
-      refresh();
+      // Releasing cached heights can resize the register during delivery.
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        refresh();
+      });
     });
     resize.observe(root);
     // A loaded font can change a previously measured paragraph without changing

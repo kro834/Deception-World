@@ -29,6 +29,8 @@ function mount({ supported = true } = {}) {
   const root = { children: cards };
   const ios = [],
     ros = [];
+  const frames = new Map();
+  let nextFrame = 0;
   class IO {
     constructor(fn) {
       this.fn = fn;
@@ -68,7 +70,16 @@ function mount({ supported = true } = {}) {
     IO,
     RO,
     { supports: () => supported },
-    { matchMedia: () => columns },
+    {
+      matchMedia: () => columns,
+      requestAnimationFrame(callback) {
+        frames.set(++nextFrame, callback);
+        return nextFrame;
+      },
+      cancelAnimationFrame(frame) {
+        frames.delete(frame);
+      },
+    },
     { fonts },
     () => ({
       paddingTop: "10px",
@@ -81,10 +92,17 @@ function mount({ supported = true } = {}) {
     cards,
     ios,
     ros,
+    frames,
     fonts,
     columns,
     result,
     cleanup,
+    paint() {
+      for (const [frame, callback] of [...frames]) {
+        frames.delete(frame);
+        callback();
+      }
+    },
     reveal: (card = cards[0], visible = true) =>
       ios
         .at(-1)
@@ -123,16 +141,29 @@ test("width, font and column changes discard measured heights, including callbac
   read();
   assert.equal(state.cards[0].dataset.readingMeasured, "true");
   const stale = state.ios[0];
-  state.ros[0].fn([{ contentRect: { width: 320 } }]);
+  const resize = (width, height = 844) => state.ros[0].fn([{ contentRect: { width, height } }]);
+  resize(390);
+  assert.equal(
+    state.cards[0].dataset.readingMeasured,
+    "true",
+    "keep layout writes out of resize delivery",
+  );
+  resize(320);
+  assert.equal(state.frames.size, 1, "coalesce width changes before paint");
+  state.paint();
   assert.ok(!state.cards[0].dataset.readingMeasured);
+  resize(320, 700);
+  assert.equal(state.frames.size, 0, "height-only delivery does not reset the cache");
   for (const isIntersecting of [true, false])
     stale.fn([{ target: state.cards[0], isIntersecting, boundingClientRect: { height: 120 } }]);
   assert.ok(!state.cards[0].dataset.readingMeasured);
   read();
   assert.equal(state.cards[0].dataset.readingMeasured, "true");
+  resize(390);
   state.fonts.status = "loading";
   state.fonts.dispatchEvent(new Event("loading"));
   assert.ok(!state.cards[0].dataset.readingMeasured);
+  assert.equal(state.frames.size, 0, "font invalidation consumes the queued refresh");
   state.fonts.status = "loaded";
   state.fonts.dispatchEvent(new Event("loadingdone"));
   state.reveal(state.cards[0], false);
@@ -142,7 +173,10 @@ test("width, font and column changes discard measured heights, including callbac
   state.columns.matches = true;
   state.columns.dispatchEvent(new Event("change"));
   assert.ok(!state.cards[0].dataset.readingMeasured);
+  resize(320);
+  assert.equal(state.frames.size, 1);
   state.cleanup();
+  assert.equal(state.frames.size, 0, "unmount cancels the queued refresh");
 });
 
 test("only measured single-column static terms defer rendering, while hashes, focus, print and unsupported CSS retain normal layout", () => {

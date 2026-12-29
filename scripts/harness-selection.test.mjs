@@ -55,6 +55,7 @@ function fixture(t) {
     "route-warmup-deadline",
     "skip-link-fallback",
     "world-section-nav",
+    "world-slide-hover",
     "episode-reading",
     "iphone-edge-menu",
     "compact-menu-motion",
@@ -77,6 +78,7 @@ function fixture(t) {
     "world-archive-tools",
     "world-map-startup",
     "world-map-chronology",
+    "world-map-touch",
     "exhibition-discovery",
     "exhibition-tours",
     "saga-cinema-transition",
@@ -98,6 +100,22 @@ function fixture(t) {
   }
   return { root, write };
 }
+
+test("World slide hover changes require the local mixed-input browser regression", (t) => {
+  const { root } = fixture(t);
+  for (const file of [
+    "src/lib/press-feedback.js",
+    "src/styles-dossier-reader.css",
+    "src/styles-saga-streamline.css",
+    "src/styles-world-refine.css",
+  ]) {
+    const plan = planChecks({ files: [file], root });
+    const check = plan.checks.find(({ id }) => id === "verify-world-slide-hover");
+    assert.ok(check, file);
+    assert.equal(check.localOnly, true);
+    assert.equal(check.requiresProductionBuild, true);
+  }
+});
 
 test("a Gallery edit selects existing area and direct source tests only", (t) => {
   const { root, write } = fixture(t);
@@ -160,6 +178,13 @@ test("recovery scenarios follow the specific controls and use the loopback previ
     ["src/lib/world-map-data.ts", "world-map-startup"],
     ["src/lib/world-map-search.ts", "world-map-startup"],
     ["src/styles-world-map.css", "world-map-startup"],
+    ["src/components/world-map/world-map-motion.ts", "world-map-touch"],
+    ["src/components/world-map/world-map.tsx", "world-map-touch"],
+    ["src/components/world-map/world-map-layout.ts", "world-map-touch"],
+    ["src/components/world-map/world-map-history.ts", "world-map-touch"],
+    ["src/lib/world-map-data.ts", "world-map-touch"],
+    ["src/routes/world-map.tsx", "world-map-touch"],
+    ["src/styles-world-map.css", "world-map-touch"],
     ["src/components/skip-link.tsx", "skip-link-fallback"],
     ["src/routes/__root.tsx", "skip-link-fallback"],
     ["src/styles-route-transitions.css", "skip-link-fallback"],
@@ -217,7 +242,9 @@ test("recovery scenarios follow the specific controls and use the loopback previ
     if (["login-chunk-navigation", "quick-search-recovery", "archive-query-hydration"].includes(id)) {
       assert.deepEqual(check.browsers, ["chrome", "webkit"]);
     }
-    if (["world-map-startup", "skip-link-fallback", "compact-menu-motion"].includes(id)) {
+    if (
+      ["world-map-startup", "world-map-touch", "skip-link-fallback", "compact-menu-motion"].includes(id)
+    ) {
       assert.ok(check.requiresProductionBuild);
       const channel = check.env.PW_BROWSER_CHANNEL;
       assert.deepEqual(check.browsers, id === "compact-menu-motion" ? [channel, "webkit"] : [channel]);
@@ -377,6 +404,7 @@ test("a regular World or login edit does not select the map, skip or menu suites
   const plan = planChecks({ root, files: ["src/routes/world.tsx", "src/routes/login.tsx"] });
   for (const id of [
     "world-map-startup",
+    "world-map-touch",
     "skip-link-fallback",
     "iphone-edge-menu",
     "orbit-menu-dossier",
@@ -474,6 +502,7 @@ test("browser plans distinguish configurable channels from pinned Chrome and Web
     "world-reader-journey",
     "world-reading-recovery",
     "world-map-startup",
+    "world-map-touch",
     "world-archive-tools",
     "archive-history-navigation",
     "exhibition-tours",

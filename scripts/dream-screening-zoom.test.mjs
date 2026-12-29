@@ -25,6 +25,7 @@ function mountRoom() {
   const slots = [];
   let cursor;
   let finish;
+  let disposals = 0;
   const controls = new Map();
   const jsx = (type, props) => {
     controls.set(props["data-poster-index"] ?? props.className ?? type, props);
@@ -56,6 +57,9 @@ function mountRoom() {
           new Promise((resolve) => {
             finish = resolve;
           }),
+        dispose: () => {
+          disposals += 1;
+        },
       }),
     },
     "@/lib/image-recovery": { useImageRecovery() {} },
@@ -92,6 +96,7 @@ function mountRoom() {
     zoomed: () => controls.get("dream-screening-zoom")["aria-pressed"],
     status: () => controls.get("dream-screening-status").children,
     current: () => [0, 1, 2].find((i) => controls.get(i)["aria-current"] === "true"),
+    disposals: () => disposals,
   };
 }
 
@@ -106,6 +111,7 @@ for (const ready of [true, false]) {
     else room.click("dream-screening-zoom");
     assert.equal(room.zoomed(), true);
     assert.equal(room.status(), "", "zoom immediately dismisses the pending selection");
+    assert.equal(room.disposals(), 1, "zoom releases the pending image loader");
     await room.settle(ready);
     assert.equal(room.zoomed(), true);
     assert.equal(room.current(), 0);

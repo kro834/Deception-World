@@ -278,6 +278,21 @@ test("unrelated routes, changed destination hashes, abandoned navigation and exp
   );
 });
 
+test("the opening width survives stored journeys and expires when Forward revives the record", () => {
+  const trip = state.makeRecordReturn(
+    { ...input, source: { ...input.source, viewportWidth: 1440 } },
+    now,
+  );
+  const opened = state.advanceRecordReturn(trip, input.target, now + 1).context;
+  const saved = state.parseRecordReturn(JSON.stringify(opened), now + 2);
+  const first = state.advanceRecordReturn(saved, sourceLocation, now + 3);
+  assert.equal(first.restore.source.viewportWidth, 1440);
+  const forward = state.advanceRecordReturn(first.context, input.target, now + 4);
+  const second = state.advanceRecordReturn(forward.context, sourceLocation, now + 5);
+  assert.equal(second.restore.source.viewportWidth, undefined);
+  assert.equal(second.restore.scroll, false);
+});
+
 function openingHarness() {
   let time = now;
   const events = new Map();
@@ -708,6 +723,9 @@ function arrivalHarness({
   query = input.source.search,
   rawSearch,
   pathname = "/search",
+  openingWidth,
+  currentWidth = 320,
+  cardRect = { top: 100, bottom: 212 },
 } = {}) {
   const frames = new Map(),
     timers = new Map(),
@@ -730,7 +748,11 @@ function arrivalHarness({
         ? "library-browser-title"
         : "record-results-heading",
     getClientRects: () => [{}],
-    closest: () => null,
+    getBoundingClientRect: () => cardRect,
+    closest: (selector) =>
+      selector === ".search-page"
+        ? { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 64 }) }) }
+        : null,
     matches: () => card,
     set tabIndex(value) {
       assert.equal(value, -1);
@@ -753,6 +775,8 @@ function arrivalHarness({
   };
   const window = {
     location: { pathname, search: rawSearch ?? defaultStringifySearch(query) },
+    innerWidth: currentWidth,
+    innerHeight: 700,
     requestAnimationFrame(callback) {
       frames.set(++serial, callback);
       return serial;
@@ -805,7 +829,10 @@ function arrivalHarness({
     },
   });
   const source = state.makeRecordReturn(
-    { ...input, source: { ...input.source, pathname, cardId, search: query } },
+    {
+      ...input,
+      source: { ...input.source, pathname, cardId, search: query, viewportWidth: openingWidth },
+    },
     now,
   ).source;
   const stop = exports.watchRecordReturnArrival(source, !native);
@@ -872,6 +899,24 @@ test("native Back and a missing saved card never overwrite the reader's scroll p
     h.expire(240);
     assert.deepEqual(h.counts(), { focus: 1, scroll: 0 });
     h.blur();
+  }
+});
+
+test("Back after a people search reflow reveals the focused card only if it is out of view", () => {
+  const below = { top: 1194, bottom: 1306 };
+  const behindHeader = { top: -48, bottom: 64 };
+  for (const [options, scroll] of [
+    [{ openingWidth: 1440, cardRect: below }, 1],
+    [{ openingWidth: 390, currentWidth: 1440, cardRect: behindHeader }, 1],
+    [{ openingWidth: 1440 }, 0],
+    [{ openingWidth: 320, cardRect: below }, 0],
+    [{ cardRect: below }, 0],
+    [{ openingWidth: 1440, cardRect: below, card: false }, 0],
+  ]) {
+    const h = arrivalHarness({ ...options, native: true });
+    h.flush();
+    h.expire(240);
+    assert.deepEqual(h.counts(), { focus: 1, scroll }, JSON.stringify(options));
   }
 });
 

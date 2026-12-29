@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
+import { CAST_SIDE_STORAGE_KEY } from "../src/lib/cast-side.ts";
 import { checkedUrl } from "./browser-guard.mjs";
 import { browserChannel } from "./harness/runtime.mjs";
 import { showMenuRow } from "./verify-menu-region.mjs";
@@ -97,6 +98,13 @@ async function checkCastReturn(width, height) {
   const reducedMotion = width === 320 ? "reduce" : "no-preference";
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
   try {
+    if (width === 320) {
+      await context.addInitScript(({ origin, key }) => {
+        if (window === window.top && location.origin === origin) {
+          localStorage.setItem(key, "rider");
+        }
+      }, { origin: new URL(base).origin, key: CAST_SIDE_STORAGE_KEY });
+    }
     if (width === 1024) {
       await context.addInitScript((origin) => {
         // Only seed the app. Embedded media can have an opaque origin.
@@ -114,6 +122,8 @@ async function checkCastReturn(width, height) {
     const hash = width === 320 ? "wa-person-yuma" : "cast-roster";
     await page.goto(new URL(`/world#${hash}`, base).href);
     await ready(page);
+    if (width === 320)
+      assert.equal(await page.locator("html").getAttribute("data-side"), "rider");
     if (width === 1024)
       assert.equal(await page.locator("html").getAttribute("data-world-effects"), "economy");
     const filters = page.locator(".wa-directory-controls");
@@ -155,6 +165,12 @@ async function checkCastReturn(width, height) {
     if (keyboard) await opener.press("Enter");
     else await opener.click();
     await page.waitForURL(dossier.href);
+    await page.locator('#dossier-profile[tabindex="-1"]').waitFor({ state: "attached" });
+    assert.equal(
+      await page.locator(".dossier-orbit").getAttribute("data-part"),
+      "dossier-profile",
+      "a cast roster portrait opens the person's profile",
+    );
     const sourceY = await page.evaluate(() => window.castDepartureY);
     assert.ok(Number.isFinite(sourceY), "the original document handled the activation");
     for (let visit = 0; visit < (keyboard ? 2 : 1); visit++) {

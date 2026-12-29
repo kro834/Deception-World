@@ -5078,7 +5078,28 @@ html:not([data-embedded-archive]) #edition-panel-realm#edition-panel-realm #real
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%2F-.%3A%2B%23%25%26%C2%B7%7C%3C%3E%20" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/archive-command.css?v=20261220-filter">
-<link rel="stylesheet" href="/archive-mobile-stability.css?v=20261205-anchor-reveal">
+<style>
+html[data-embedded-archive][data-defer-archive-portraits] .form-chip:not([data-archive-portrait-ready]) {
+  --chip-art: none;
+}
+</style>
+<script>
+(() => {
+  if (typeof IntersectionObserver !== "function") return;
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      target.setAttribute("data-archive-portrait-ready", "");
+      observer.unobserve(target);
+    }
+  }, { root: document, rootMargin: "192px", scrollMargin: "112px" });
+  document.documentElement.setAttribute("data-defer-archive-portraits", "");
+  document.addEventListener("DOMContentLoaded", () => {
+    for (const chip of document.querySelectorAll(".progression .form-chip")) observer.observe(chip);
+  }, { once: true });
+})();
+</script>
+<link rel="stylesheet" href="/archive-mobile-stability.css?v=20261229-ability-scroll">
 <script src="/archive-scroll-stability.js?v=20261215-history" defer></script>
 <script src="/archive-zeus-bridge.js?v=20261229-zoom" defer></script>
 <script src="/archive-state-bridge.js?v=20261220-fonts" defer></script>

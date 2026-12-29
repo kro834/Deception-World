@@ -23,18 +23,19 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function runtime() {
+function runtime({ globals, ShaderPass = class {} } = {}) {
   const requests = [];
   const closed = [];
   const engine = {};
   runInNewContext(burnCode, {
+    ...globals,
     exports: engine,
     require(name) {
       if (name === "@/lib/rendering-profile") return { hasConstrainedResources: () => false };
       if (name === "./opening-timing") return timing;
       if (name === "./opening-gl") {
         return {
-          ShaderPass: class {},
+          ShaderPass,
           loadGlImage(source) {
             const pending = deferred();
             requests.push({ source, ...pending });
@@ -140,4 +141,64 @@ test("the current opening's identical logo layers share one owned bitmap", async
   assert.equal(assets.first, assets.final);
   ui.engine.releaseOpeningBurn();
   assert.deepEqual(ui.closed, [logo]);
+});
+
+test("resizing the burn repaints its last frame only when the drawing buffer changes", async () => {
+  let resize;
+  let width = 320;
+  const draws = [];
+  const canvas = Object.assign(new EventTarget(), { setAttribute() {}, remove() {} });
+  const ui = runtime({
+    globals: {
+      window: { matchMedia: () => ({ matches: false }), clearTimeout() {} },
+      document: Object.assign(new EventTarget(), { createElement: () => canvas }),
+      navigator: {},
+      performance: { now: () => 0 },
+      ResizeObserver: class {
+        constructor(callback) {
+          resize = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    },
+    ShaderPass: class {
+      async compile() {}
+      resize(width, height) {
+        this.size = { width, height, scale: 1, rung: 0 };
+        return this.size;
+      }
+      set(name, value) {
+        if (name === "uTime") this.time = value;
+      }
+      draw() {
+        draws.push({ width: this.size.width, time: this.time });
+      }
+      dispose() {}
+    },
+  });
+  const prepared = ui.engine.prepareOpeningBurn("logo.webp", "logo.webp", 640);
+  ui.requests[0].resolve(image("logo"));
+  await prepared;
+  assert.ok(ui.engine.primeOpeningBurn());
+  await Promise.resolve();
+
+  const box = { getBoundingClientRect: () => ({ left: 0, top: 0, bottom: 180, width, height: 180 }) };
+  const run = ui.engine.runOpeningBurn({
+    lockup: { dataset: {} },
+    host: { ...box, append() {} },
+    logoBox: box,
+    audit: true,
+  });
+  assert.equal(run.tier, "webgl");
+  run.seek(1.25);
+  width = 480;
+  resize();
+  resize();
+  assert.deepEqual(draws, [
+    { width: 320, time: 0 },
+    { width: 320, time: 1.25 },
+    { width: 480, time: 1.25 },
+  ]);
+  run.dispose();
 });

@@ -574,7 +574,7 @@ html:not([data-family="dream"])
     html[data-family="world"]
       body
       main.site-shell.film-edition.mirage-edition
-      :is(.rider-dossier-open, .world-column-slide-open):hover:not(#saga) {
+      :is(.rider-dossier-open, .world-column-slide-open):hover:where(:root:not([data-touch-input]) *):not(#saga) {
       border-color: rgb(var(--saga-pink-rgb) / 64%) !important;
       box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 22%),

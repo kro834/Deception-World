@@ -1067,6 +1067,7 @@ export function DreamChapter() {
   const [posterRevision, setPosterRevision] = useState(0);
   const [posterControlsFocused, setPosterControlsFocused] = useState(false);
   const [screeningActive, setScreeningActive] = useState(false);
+  const [screeningFallbackIndex, setScreeningFallbackIndex] = useState<number | null>(null);
   const [posterInView, setPosterInView] = useState(false);
   const [pageVisible, setPageVisible] = useState(false);
   const posterVisible = posterInView && pageVisible;
@@ -1142,6 +1143,11 @@ export function DreamChapter() {
   const posterSelectionId = useRef(0);
   const pendingPosterIndex = useRef<number | null>(null);
   const posterLoader = useRef<ReturnType<typeof createReadyPosterLoader> | null>(null);
+  const posterAutoplayRun = useRef<{
+    failures: number;
+    requested: boolean;
+    pending?: Promise<boolean>;
+  }>({ failures: 0, requested: false });
   const activePoster = DREAM_POSTERS[posterIndex];
   const previousPoster = previousPosterIndex == null ? null : DREAM_POSTERS[previousPosterIndex];
   // The first image can fail before hydration. Its status is independent of
@@ -1526,6 +1532,7 @@ export function DreamChapter() {
     if (replace) setPosterRevision((version) => version + 1);
     setPosterImageFailed(false);
     setPosterLoadFailed(false);
+    setScreeningFallbackIndex(null);
     setPosterIndex((current) => {
       const wrapped = ((next % DREAM_POSTERS.length) + DREAM_POSTERS.length) % DREAM_POSTERS.length;
       // The outgoing copy would request the failed URL again, even if a
@@ -1536,10 +1543,11 @@ export function DreamChapter() {
   }, []);
 
   const selectPoster = useCallback(
-    (next: number) => {
+    (next: number, source: "console" | "screening" = "console") => {
       const wrapped = ((next % DREAM_POSTERS.length) + DREAM_POSTERS.length) % DREAM_POSTERS.length;
       const selection = ++posterSelectionId.current;
       pendingPosterIndex.current = wrapped;
+      setScreeningFallbackIndex(null);
       setPosterLoading(true);
       setPosterLoadFailed(false);
       void loadPoster(wrapped).then((ready) => {
@@ -1548,6 +1556,9 @@ export function DreamChapter() {
         if (ready) {
           commitPoster(wrapped);
           revealPosterTab(posterStageRef.current, wrapped);
+        } else if (source === "screening") {
+          // The room's full image has its own decode and retry gate.
+          setScreeningFallbackIndex(wrapped);
         }
         setPosterLoadFailed(!ready);
         setPosterLoading(false);
@@ -1564,44 +1575,68 @@ export function DreamChapter() {
   };
 
   useEffect(() => {
+    // A different poster or an explicit LOCK / UNLOCK starts a new run.
+    posterAutoplayRun.current = { failures: 0, requested: false };
+  }, [posterIndex, posterLocked]);
+
+  useEffect(() => {
     if (
       posterLocked ||
       posterShuffling ||
       posterLoading ||
       posterControlsFocused ||
       screeningActive ||
-      !posterVisible ||
+      !posterInView ||
       !posterMotionEnabled ||
       menuOpen ||
       character != null ||
       dolminenceRecord != null
     )
       return;
-    let cancelled = false;
+    const run = posterAutoplayRun.current;
+    const retryDelays = [5200, 10_400, 20_800, 30_000, 30_000];
+    if (run.failures > retryDelays.length) return;
     const selection = posterSelectionId.current;
-    let retryDelay = 5200;
-    let timer: number;
+    const next = (posterIndex + 1) % DREAM_POSTERS.length;
+    let generation = 0;
+    let timer = 0;
     const advance = () => {
+      if (document.hidden || run.failures > retryDelays.length) return;
       if (posterHeld.current) {
         timer = window.setTimeout(advance, 5200);
         return;
       }
-      const next = (posterIndex + 1) % DREAM_POSTERS.length;
-      void loadPoster(next, "low").then((ready) => {
-        if (cancelled || selection !== posterSelectionId.current) return;
-        if (posterHeld.current) timer = window.setTimeout(advance, 5200);
-        else if (ready) commitPoster(next);
-        else {
-          // A temporary network failure must not silently stop unlocked autoplay.
-          timer = window.setTimeout(advance, retryDelay);
-          retryDelay = Math.min(retryDelay * 2, 30_000);
-        }
+      run.requested = true;
+      const request = generation;
+      // Count each response once even when visibility changes during decode.
+      run.pending ??= loadPoster(next, "low").then((ready) => {
+        run.pending = undefined;
+        if (!ready) run.failures += 1;
+        return ready;
+      });
+      void run.pending.then((ready) => {
+        if (request !== generation || document.hidden || selection !== posterSelectionId.current ||
+            run.failures > retryDelays.length) return;
+        if (ready && !posterHeld.current) commitPoster(next);
+        else timer = window.setTimeout(advance, ready ? 5200 : retryDelays[run.failures - 1]);
       });
     };
-    timer = window.setTimeout(advance, 5200);
-    return () => {
-      cancelled = true;
+    const pause = () => {
+      generation += 1;
       window.clearTimeout(timer);
+    };
+    const syncVisibility = () => {
+      // A decode can settle before React flushes the visibility update.
+      pause();
+      if (document.hidden || run.failures > retryDelays.length) return;
+      // Resume after a fresh interval without resetting the failure budget.
+      timer = window.setTimeout(advance, retryDelays[run.failures - 1] ?? 5200);
+    };
+    document.addEventListener("visibilitychange", syncVisibility);
+    syncVisibility();
+    return () => {
+      document.removeEventListener("visibilitychange", syncVisibility);
+      pause();
     };
   }, [
     commitPoster,
@@ -1609,14 +1644,14 @@ export function DreamChapter() {
     character,
     dolminenceRecord,
     menuOpen,
-    posterIndex,
     posterLocked,
     posterMotionEnabled,
     posterShuffling,
     posterLoading,
     posterControlsFocused,
     screeningActive,
-    posterVisible,
+    posterIndex,
+    posterInView,
   ]);
 
   useEffect(() => {
@@ -1630,7 +1665,11 @@ export function DreamChapter() {
       dolminenceRecord
     )
       return;
+    const run = posterAutoplayRun.current;
+    if (run.requested) return;
     const timer = window.setTimeout(() => {
+      if (run !== posterAutoplayRun.current || run.requested) return;
+      run.requested = true;
       void loadPoster((posterIndex + 1) % DREAM_POSTERS.length, "low");
     }, 1200);
     return () => window.clearTimeout(timer);
@@ -1697,6 +1736,7 @@ export function DreamChapter() {
     if (shuffleActive.current) return;
     const draw = drawPoster(DREAM_POSTERS.length, posterIndex, shuffleSeen.current, window.crypto);
     cancelShuffle();
+    setScreeningFallbackIndex(null);
     shuffleActive.current = true;
     const runId = shuffleRunId.current;
     const active = () => shuffleActive.current && shuffleRunId.current === runId;
@@ -1983,19 +2023,26 @@ export function DreamChapter() {
               />
               <b>{activePoster.alt}</b>
               <DreamScreeningLauncher
-                index={posterIndex}
+                index={screeningFallbackIndex ?? posterIndex}
                 selecting={posterLoading || posterShuffling}
                 stageVisible={posterInView}
                 interrupted={
-                  posterLoadFailed || menuOpen || character != null || dolminenceRecord != null
+                  (posterLoadFailed && screeningFallbackIndex == null) ||
+                  menuOpen ||
+                  character != null ||
+                  dolminenceRecord != null
                 }
                 onActiveChange={handleScreeningActive}
                 onSelection={(selected) => {
                   const image = currentPosterRef.current;
                   // Reuse a healthy picture on return. A broken or retry-pinned
                   // node still needs the normal same-tab recovery path.
-                  if (selected !== posterIndex || !image?.naturalWidth || !image.hasAttribute("srcset"))
-                    selectPoster(selected);
+                  if (
+                    selected !== posterIndex ||
+                    !image?.naturalWidth ||
+                    !image.hasAttribute("srcset")
+                  )
+                    selectPoster(selected, "screening");
                 }}
               />
             </figcaption>

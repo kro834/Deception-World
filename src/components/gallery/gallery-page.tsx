@@ -167,14 +167,13 @@ const subscribeToHydration = () => () => {};
 const isClientSnapshot = () => true;
 const isServerSnapshot = () => false;
 
-// A viewer navigation does not change the cards behind it. A single favorite
-// or title change should still update the affected card immediately.
-// Removing a favorite or resetting the top work can move focus before
-// Enter is released. Do not activate the newly focused control on repeat.
-function preventRepeatedPreference(event: ReactKeyboardEvent<HTMLButtonElement>) {
+// An action can move focus to another button before Enter is released.
+function preventRepeatedButtonEnter(event: ReactKeyboardEvent<HTMLButtonElement>) {
   if (event.key === "Enter" && event.repeat) event.preventDefault();
 }
 
+// A viewer navigation does not change the cards behind it. A single favorite
+// or title change should still update the affected card immediately.
 const GalleryGridCard = memo(function GalleryGridCard({
   work, hang, firstThumbnail, density, title, favorite, returnTarget, openWork, changeFavorite,
 }: {
@@ -281,8 +280,8 @@ const GalleryGridCard = memo(function GalleryGridCard({
           type="button"
           className="gallery-favorite-toggle"
           aria-pressed={favorite}
-          aria-label={`${numberFor(work)}を${favorite ? "お気に入りから解除" : "お気に入りに追加"}`}
-          onKeyDown={preventRepeatedPreference}
+          aria-label={`${numberFor(work)}のお気に入り`}
+          onKeyDown={preventRepeatedButtonEnter}
           onClick={(event) => changeFavorite(work.id, event)}
         >
           {/* 2026-12-17: the heart alone; the button's name above keeps the words. */}
@@ -2104,7 +2103,7 @@ export function GalleryPage() {
                     type="button"
                     className="gallery-feature-save"
                     ref={saveFeatureRef}
-                    onKeyDown={preventRepeatedPreference}
+                    onKeyDown={preventRepeatedButtonEnter}
                     aria-pressed={savedFeaturedId === featured.id}
                     aria-disabled={savedFeaturedId === featured.id}
                     onClick={() => {
@@ -2117,7 +2116,7 @@ export function GalleryPage() {
                     <button
                       type="button"
                       className="gallery-feature-reset"
-                      onKeyDown={preventRepeatedPreference}
+                      onKeyDown={preventRepeatedButtonEnter}
                       onClick={() => {
                         // Only a successful reset removes this button.
                         if (changeFeature(null)) saveFeatureRef.current?.focus({ preventScroll: true });
@@ -2187,7 +2186,7 @@ export function GalleryPage() {
               <button
                 type="button"
                 ref={favoritesFilterRef}
-                onKeyDown={preventRepeatedPreference}
+                onKeyDown={preventRepeatedButtonEnter}
                 className="gallery-favorites-filter"
                 aria-pressed={favoritesOnly}
                 onClick={() => setFavoritesOnly((current) => !current)}
@@ -2382,6 +2381,7 @@ export function GalleryPage() {
                     className="gallery-personal-add"
                     disabled={!communityReady || communityBusy}
                     aria-describedby="gallery-community-privacy gallery-community-limits"
+                    onKeyDown={preventRepeatedButtonEnter}
                     onClick={() => communityInputRef.current?.click()}
                   >
                     {communityBusy ? "処理しています…" : "自分の画像を追加"}
@@ -2665,6 +2665,7 @@ export function GalleryPage() {
                     type="button"
                     className="gallery-viewer-close"
                     aria-pressed={favorites.includes(selected.id)}
+                    aria-label={`${numberFor(selected)}のお気に入り`}
                     disabled={editing || confirmDelete}
                     onClick={() => changeFavorite(selected.id)}
                   >

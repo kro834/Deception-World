@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { setImmediate } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { createEntryPlayback, ENTRY_PREPARE_MS } from "../src/lib/entry-playback.ts";
 import {
@@ -22,6 +23,7 @@ import {
   SUITUP_REGIONS,
   buildSuitupPlates,
 } from "../src/lib/extreme-suitup-geometry.ts";
+import { mountExtremeSuitup } from "../src/lib/extreme-suitup-engine.ts";
 
 /* EXTREME SAGA's entry suit-up (owner, 2026-11-11): mechanical plates
    deploying in the route transition screen only. */
@@ -104,6 +106,111 @@ test("the playback pauses its watchdog while hidden, and the renderer its clock"
   assert.match(engine, /t \+= Math\.min\(64, delta\)/);
   // A device that cannot keep up drops to 1x (smooth on slow phones).
   assert.match(engine, /dprLimit = 1;/);
+});
+
+test("returning to the entry holds its last phase and canvas resolution", async (t) => {
+  const frames = new Map();
+  let nextFrame = 0;
+  const window = {
+    devicePixelRatio: 2,
+    matchMedia: () => ({ matches: false }),
+    addEventListener() {},
+    removeEventListener() {},
+    requestAnimationFrame(run) {
+      frames.set(++nextFrame, run);
+      return nextFrame;
+    },
+    cancelAnimationFrame: (id) => frames.delete(id),
+  };
+  // Canvas operations are inert here. The mounted renderer still runs its
+  // actual clock, visibility handler and backing-store sizing.
+  class ImageData {
+    constructor(width, height) {
+      this.data = new Uint8ClampedArray(width * height * 4);
+    }
+  }
+  const gradient = { addColorStop() {} };
+  const noop = () => {};
+  const context = new Proxy(
+    {
+      getImageData: (_x, _y, width, height) => new ImageData(width, height),
+      createLinearGradient: () => gradient,
+      createRadialGradient: () => gradient,
+    },
+    { get: (target, key) => target[key] ?? noop },
+  );
+  const makeCanvas = () => ({
+    style: {},
+    getContext: () => context,
+    getBoundingClientRect: () => ({ width: 800, height: 540 }),
+  });
+  const document = Object.assign(new EventTarget(), { hidden: false, createElement: makeCanvas });
+  const globals = {
+    window,
+    document,
+    ImageData,
+    Image: class {
+      naturalWidth = 8;
+      naturalHeight = 12;
+      async decode() {}
+    },
+    Path2D: class {
+      moveTo() {}
+      lineTo() {}
+      closePath() {}
+    },
+  };
+  const canvas = makeCanvas();
+  const playback = createEntryPlayback();
+  const originalGlobals = new Map();
+  let dispose;
+  t.after(() => {
+    try {
+      dispose?.();
+    } finally {
+      playback.cancel();
+      for (const [name, descriptor] of originalGlobals) {
+        if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+        else delete globalThis[name];
+      }
+    }
+  });
+  for (const [name, value] of Object.entries(globals)) {
+    originalGlobals.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+  }
+  const phases = [];
+  dispose = mountExtremeSuitup(canvas, playback, { onFrame: (time) => phases.push(time) });
+  await setImmediate();
+
+  const paint = (time) => {
+    assert.equal(frames.size, 1, "exactly one frame is scheduled");
+    const [id, run] = frames.entries().next().value;
+    frames.delete(id);
+    run(time);
+  };
+  for (let time = 0; time <= 160; time += 16) paint(time);
+  assert.equal(phases.at(-1), 160);
+  const width = canvas.width;
+  assert.equal(width, 2 * parseFloat(canvas.style.width));
+
+  const visibility = (hidden) => {
+    document.hidden = hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  visibility(true);
+  const queuedWhileHidden = frames.size;
+  visibility(false);
+  paint(6160);
+  assert.equal(phases.at(-1), 160, "the hidden interval does not advance the assembly");
+  assert.equal(canvas.width, width, "the hidden interval does not lower the canvas DPR");
+  assert.equal(queuedWhileHidden, 0);
+  paint(6176);
+  assert.equal(phases.at(-1), 176);
+
+  paint(6276);
+  assert.equal(phases.at(-1), 240, "visible slow frames retain the 64 ms cap");
+  assert.equal(canvas.width, width / 2, "a slow visible frame can still reduce DPR");
 });
 
 test("the art and the engine load only when the sequence mounts (no eager download elsewhere)", () => {

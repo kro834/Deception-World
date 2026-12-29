@@ -598,29 +598,36 @@ export const SEARCH_DOCUMENTS: readonly SearchCatalogueDocument[] = [
     to: "/dream-chapter",
     hash: "dream-roster-" + person.id,
   })),
-  ...DREAM_CHARACTERS.map((person): SearchCatalogueDocument => ({
-    id: "dream-dossier-" + person.id,
-    title: person.name,
-    category: "people",
-    description: person.role,
-    body: person.sections
-      .flatMap((section) => [
-        section.title,
-        ...(section.lead ? [section.lead] : []),
-        ...(section.paragraphs ?? []),
-        ...(section.items ?? []).map((item) => item.name + " " + item.body),
-      ])
-      .join("\n"),
-    keywords: [
-      "DREAM CHAPTER",
-      "ドリームチャプター",
-      person.roman,
-      person.role,
-      ...person.profile.map((row) => row.value),
-    ],
-    to: "/dream-chapter",
-    hash: "dream-character-" + person.id,
-  })),
+  ...DREAM_CHARACTERS.map((person): SearchCatalogueDocument => {
+    const hash = "dream-character-" + person.id;
+    const trueName = person.profile.find(({ label }) => label === "TRUE NAME")?.value;
+    return {
+      id: "dream-dossier-" + person.id,
+      title: person.name,
+      category: "people",
+      description: person.role,
+      body: person.sections
+        .flatMap((section) => [
+          section.title,
+          ...(section.lead ? [section.lead] : []),
+          ...(section.paragraphs ?? []),
+          ...(section.items ?? []).map((item) => item.name + " " + item.body),
+        ])
+        .join("\n"),
+      keywords: [
+        "DREAM CHAPTER",
+        "ドリームチャプター",
+        person.roman,
+        person.role,
+        ...person.profile.map((row) => row.value),
+      ],
+      to: "/dream-chapter",
+      hash,
+      namedTarget: trueName
+        ? { names: [trueName], hash, snippet: `${trueName}｜${person.role}` }
+        : undefined,
+    };
+  }),
   ...DREAM_DOLMINENCE.map((record): SearchCatalogueDocument => ({
     id: "dream-dolminence-" + record.id,
     title: record.name,

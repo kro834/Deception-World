@@ -29,7 +29,7 @@ export type SearchDocument = {
   /** A summary card (e.g. the World roster) that defers to the person's own
    * dossier when both match. */
   secondary?: boolean;
-  /** Exact, space-free names for a card within a shared dossier. Not ranking aliases. */
+  /** An excerpt and anchor for exact name matches, applied after ranking. */
   namedTarget?: { names: readonly string[]; hash: string; snippet: string };
   /** Dossier chapters inside `body`; a body hit opens `#character-section-NN`. */
   sections?: readonly SearchSection[];
@@ -525,12 +525,15 @@ function describeMatch(
 ): Pick<SearchResult, "snippet" | "hash" | "section" | "passage" | "snippetRanges"> {
   const { document } = entry;
   const words = terms.map((term) => term.text);
-  const target = document.namedTarget;
-  if (target && tier !== "text" && target.names.includes(words.join(""))) {
+  const target = tier === "text" ? undefined : document.namedTarget;
+  const matchedName = target?.names
+    .map(normalizeSearchText)
+    .find((name) => name.replace(/\s+/g, "") === words.join(""));
+  if (target && matchedName) {
     return {
       hash: target.hash,
       snippet: target.snippet,
-      snippetRanges: findMatchRanges(target.snippet, words),
+      snippetRanges: findMatchRanges(target.snippet, [...words, matchedName]),
     };
   }
   if (document.passages && tier === "text") {

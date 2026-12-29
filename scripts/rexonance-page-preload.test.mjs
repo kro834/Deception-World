@@ -76,11 +76,12 @@ const success = [
   { status: "success", links: [
     { rel: "stylesheet", href: "/top.css" },
     { rel: "stylesheet", href: "/top.css" },
+    { rel: "stylesheet", href: "/page.css" },
     { rel: "preload", as: "font", href: "/head.woff2" },
   ] },
 ];
 
-test("the landing page retains one low-priority hero and each head hint once", async () => {
+test("speculative landing-page preparation warms styles and artwork but leaves fonts to entry", async () => {
   const f = pageFixture();
   let calls = 0;
   const load = async () => { calls++; return success; };
@@ -91,7 +92,10 @@ test("the landing page retains one low-priority hero and each head hint once", a
   await f.run();
   assert.equal(calls, 1);
   assert.deepEqual(f.images.map((i) => [i.src, i.fetchPriority]), [[REXONANCE_SITE_ARTWORK.standard, "low"]]);
-  assert.deepEqual(f.hints.map((h) => [h.as, h.fetchpriority]), [["style", "low"], ["font", "low"]]);
+  assert.deepEqual(f.hints.map((h) => [h.rel, h.as, h.href, h.fetchpriority]), [
+    ["preload", "style", "/top.css", "low"],
+    ["preload", "style", "/page.css", "low"],
+  ]);
 });
 
 for (const reason of ["offline", "hidden", "saveData", "unrelated navigation", "route exit", "cancel"]) {

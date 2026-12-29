@@ -545,46 +545,30 @@ export function scheduleRexonancePagePreload(preload: () => Promise<unknown>, de
         // page must not start a batch of style requests after we leave it.
         if (!eligible() || !Array.isArray(matches) || !matches.length ||
             matches.some((match) => match.status === "error")) return;
-        // The route's head links (its stylesheets and fonts), once each. Not on
+        // Warm the route's stylesheets once each. The destination's font
+        // hints belong to navigation because opening the menu alone does not
+        // use those faces. Skip sheet hints on
         // /extreme-saga or /far-from-saga: Chrome logged ~20 "preloaded but
         // not used" warnings there for Rexonance-only sheets, so the route
-        // chunk stays warm and its stylesheets/fonts are left to load on
+        // chunk stays warm and its stylesheets are left to load on
         // arrival.
         if (/^\/(extreme-saga|far-from-saga|illusionculum-saga)/.test(pathname)) {
           pagePreloaded = true;
           return;
         }
         for (const match of matches as {
-          links?: {
-            rel?: string;
-            as?: string;
-            type?: string;
-            href?: string;
-            crossOrigin?: string;
-          }[];
+          links?: { rel?: string; href?: string }[];
         }[]) {
           for (const link of match.links ?? []) {
-            if (!link.href) continue;
+            if (link.rel !== "stylesheet" || !link.href) continue;
             if (document.head.querySelector(`link[href="${CSS.escape(link.href)}"]`)) continue;
-            if (link.rel === "stylesheet") {
-              const hint = Object.assign(document.createElement("link"), {
-                rel: "preload",
-                as: "style",
-                href: link.href,
-              });
-              hint.setAttribute("fetchpriority", "low");
-              document.head.append(hint);
-            } else if (link.rel === "preload" && link.as === "font") {
-              const hint = Object.assign(document.createElement("link"), {
-                rel: "preload",
-                as: "font",
-                type: link.type ?? "font/woff2",
-                href: link.href,
-                crossOrigin: link.crossOrigin ?? "anonymous",
-              });
-              hint.setAttribute("fetchpriority", "low");
-              document.head.append(hint);
-            }
+            const hint = Object.assign(document.createElement("link"), {
+              rel: "preload",
+              as: "style",
+              href: link.href,
+            });
+            hint.setAttribute("fetchpriority", "low");
+            document.head.append(hint);
           }
         }
         pagePreloaded = true;

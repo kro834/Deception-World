@@ -572,6 +572,7 @@ export function watchRecordArrival(path: string, hash?: string, options?: Record
       stop();
       return;
     }
+    if (target.closest("[inert]")) return;
     const ownedTab = !target.matches("a[href],button,input,select,textarea,summary,[tabindex]");
     if (ownedTab) {
       target.tabIndex = -1;
@@ -615,9 +616,15 @@ export function watchRecordArrival(path: string, hash?: string, options?: Record
   const observer = new MutationObserver(schedule);
   observer.observe(root, {
     attributes: true,
-    attributeFilter: ["data-loading", "data-route-cover"],
+    attributeFilter: ["data-loading", "data-route-cover", "inert"],
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  // The rendered archive switcher becomes focusable when its frame reports ready.
+  observer.observe(document.body, {
+    attributes: true,
+    childList: true,
+    subtree: true,
+    attributeFilter: ["inert"],
+  });
   const deadline = window.setTimeout(stop, 15000);
   document.addEventListener("pointerdown", stop, true);
   document.addEventListener("wheel", stop, { capture: true, passive: true });

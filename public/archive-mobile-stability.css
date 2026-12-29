@@ -459,6 +459,23 @@ html[data-embedded-archive="true"]
   }
 }
 
+/* The sticky name and one ability column need about 14rem. Release the
+   horizontal pinning when the scrollport is narrower, including when the
+   reader enlarges the text. The headers still follow vertical scrolling. */
+html[data-embedded-archive="true"]
+  :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)
+  [aria-labelledby$="ability-title-v5"] > .table-responsive {
+  container: archive-ability-table / inline-size;
+}
+
+@container archive-ability-table (max-width: 14rem) {
+  html[data-embedded-archive="true"]
+    :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)
+    .ability-table th:first-child {
+    left: auto;
+  }
+}
+
 /* Under 390px the four section links outgrew their pill: 2形態比較 was cut to
    2形態比 at 360px (a Galaxy) and 375px, with nothing to say the nav scrolls.
    A slightly tighter header and link spacing lets all four fit from 360px,

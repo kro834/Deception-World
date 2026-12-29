@@ -1,0 +1,15 @@
+[
+  "scripts/brand-check.mjs",
+  "scripts/brand-check.test.mjs",
+  "scripts/grok-pwa-plugin.test.mjs",
+  "scripts/grok-pwa-shared.mjs",
+  "src/components/cinematic/title-sequence.tsx",
+  "src/components/world/manager-stub.tsx",
+  "src/components/world/pickup-scroll-reset.ts",
+  "src/components/world/rider-page.tsx",
+  "src/components/world/world-home.tsx",
+  "src/lib/liquid/boot.js",
+  "src/lib/preview-host-bridge.ts",
+  "src/styles-world-addon.css",
+  "src/styles.css"
+]

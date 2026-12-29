@@ -286,6 +286,18 @@ test("dossier hero sizes never ask for less than the frame's cover crop needs", 
   }
 });
 
+test("Alain hero sizes account for the portrait ring on phones", () => {
+  assert.match(read("src/styles-people-plate.css"), /--d1-room-w: min\(240px, 100vw - 144px\);/);
+  for (const source of ["/character-luna.jpeg", "/character-terra.jpeg"]) {
+    const { aspect } = DOSSIER_HERO_IMAGES[source];
+    assert.equal(
+      dossierImage(source).sizes,
+      `(max-width: 560px) min(240px, calc(100vw - 144px)), ${dossierHeroSizes(aspect)}`,
+      source,
+    );
+  }
+});
+
 test("each hero and its navigation warm-ups ask with one srcset and sizes", () => {
   const stub = read("src/components/world/manager-stub.tsx");
   const related = read("src/components/world/related-page.tsx");

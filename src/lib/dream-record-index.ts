@@ -140,7 +140,8 @@ export function filterDreamRecords(
   return records.filter((record) => {
     if (caseFilter && String(record.case) !== caseFilter) return false;
     if (placeFilter && record.place !== placeFilter) return false;
-    if (personFilter && !record.cast.includes(personFilter)) return false;
+    if (personFilter && !record.cast.some((name) => normalizeFilter(name) === personFilter))
+      return false;
     if (terms.length) {
       const text = normalizeDreamRecordSearch(
         [

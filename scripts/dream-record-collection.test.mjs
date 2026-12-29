@@ -311,6 +311,7 @@ test("cross-tab saves and clear sync once without writes; unrelated events and c
 
 test("a later read denial retains the latest in-memory ids while applying an explicit save", () => {
   let denied = false;
+  let writes = 0;
   const collection = createDreamRecordCollection([1, 2], {
     localStorage: {
       getItem() {
@@ -318,13 +319,15 @@ test("a later read denial retains the latest in-memory ids while applying an exp
         return JSON.stringify({ version: 1, ids: [1] });
       },
       setItem() {
-        assert.fail("no writes after denied reads");
+        writes += 1;
+        throw new Error("write denied");
       },
     },
   });
   denied = true;
   assert.deepEqual(collection.setSaved(2, true), { ids: [1, 2], available: false });
   assert.deepEqual(collection.refresh(), { ids: [1, 2], available: false });
+  assert.equal(writes, 0, "no writes after denied reads");
 });
 
 test("removing a focused saved card prefers its next neighbor, previous, then collection control", () => {

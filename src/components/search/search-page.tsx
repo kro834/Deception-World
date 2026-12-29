@@ -88,8 +88,8 @@ export function SearchPage({
   query: string;
   category: string;
   shown: number;
-  onQueryChange: (value: string) => void;
-  onCategoryChange: (value: string) => void;
+  onQueryChange: (value: string, clearCategory?: boolean) => void;
+  onCategoryChange: (value: string, query?: string) => void;
   onShownChange: (count: number, query: string) => void;
 }) {
   useWorldMode();
@@ -128,6 +128,8 @@ export function SearchPage({
   const typed = useDeferredValue(draft);
   const resultsCurrent = typed === draft;
   const trimmed = typed.trim();
+  // A blank draft is still the index. Keep spacing in actual search terms.
+  const urlDraft = draft.trim() ? draft : "";
   const all = useMemo(() => searchDocuments(SEARCH_DOCUMENTS, typed), [typed]);
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -203,23 +205,35 @@ export function SearchPage({
 
   // Keep ?q= in step with the field, after a pause in typing.
   useEffect(() => {
-    if (composing || draft === writtenRef.current) return;
+    if (composing || urlDraft === writtenRef.current) return;
     const timer = window.setTimeout(() => {
       queryTimerRef.current = undefined;
-      writtenRef.current = draft;
-      onQueryChangeRef.current(draft);
+      writtenRef.current = urlDraft;
+      onQueryChangeRef.current(urlDraft);
     }, URL_DELAY_MS);
     queryTimerRef.current = timer;
     return () => window.clearTimeout(timer);
-  }, [composing, draft]);
+  }, [composing, urlDraft]);
 
   const flushQuery = () => {
     window.clearTimeout(queryTimerRef.current);
     queryTimerRef.current = undefined;
-    if (draft !== writtenRef.current) {
-      writtenRef.current = draft;
-      onQueryChange(draft);
+    if (urlDraft !== writtenRef.current) {
+      writtenRef.current = urlDraft;
+      onQueryChange(urlDraft);
     }
+  };
+
+  const changeCategory = (next: string) => {
+    if (composing) {
+      onCategoryChange(next);
+      return;
+    }
+    // Save the displayed query with the category before Back can cancel typing's URL update.
+    window.clearTimeout(queryTimerRef.current);
+    queryTimerRef.current = undefined;
+    writtenRef.current = urlDraft;
+    onCategoryChange(next, urlDraft);
   };
 
   const activeOption = resultsCurrent && active >= 0 ? options[active] : undefined;
@@ -246,14 +260,17 @@ export function SearchPage({
     setDraft(value);
   };
 
-  const setQuery = (value: string, focus = true) => {
+  const setQuery = (value: string, clearCategory = false) => {
     pendingResultsFocus.current = null;
     window.clearTimeout(queryTimerRef.current);
     queryTimerRef.current = undefined;
     setDraft(value);
-    writtenRef.current = value;
-    onQueryChange(value);
-    if (focus) focusInput();
+    const normalized = value.trim() ? value : "";
+    if (normalized || writtenRef.current || clearCategory) {
+      writtenRef.current = normalized;
+      onQueryChange(normalized, clearCategory);
+    }
+    focusInput();
   };
 
   const focusResults = useCallback(() => {
@@ -286,29 +303,29 @@ export function SearchPage({
       // A visible card can still belong to the previous draft. Its saved return
       // location must contain the card that was opened.
       if (!resultsCurrent) return;
-      if (draft.trim()) rememberSearch(draft);
+      if (urlDraft) rememberSearch(urlDraft);
       window.clearTimeout(queryTimerRef.current);
       queryTimerRef.current = undefined;
-      writtenRef.current = draft;
+      writtenRef.current = urlDraft;
       void openResult(
         result,
         fromKeyboard,
         {
           pathname: "/search",
-          search: { q: draft, category, shown },
+          search: { q: urlDraft, category, shown },
           cardId: recordReturnCardId("search", result.document.id),
         },
-        draft.trim() ? `「${draft.trim()}」` : undefined,
+        urlDraft ? `「${urlDraft.trim()}」` : undefined,
       );
     },
-    [category, draft, openResult, resultsCurrent, shown],
+    [category, openResult, resultsCurrent, shown, urlDraft],
   );
 
   const choose = (option: Option, fromKeyboard: boolean) => {
     if (option.kind === "result") open(option.result, fromKeyboard);
     else if (resultsCurrent) {
       setSelection(null);
-      onCategoryChange(option.category);
+      changeCategory(option.category);
       inputRef.current?.focus({ preventScroll: true });
       if (fromKeyboard) revealInput();
     }
@@ -389,8 +406,14 @@ export function SearchPage({
               method="get"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (composing || performance.now() - compositionEndedRef.current < 50) return;
-                if (draft.trim()) rememberSearch(draft);
+                // Clicking the button can commit the IME as focus leaves the field.
+                if (
+                  composing ||
+                  (performance.now() - compositionEndedRef.current < 50 &&
+                    event.currentTarget.ownerDocument.activeElement === inputRef.current)
+                )
+                  return;
+                if (urlDraft) rememberSearch(urlDraft);
                 flushQuery();
                 if (resultsCurrent) focusResults();
                 else pendingResultsFocus.current = { draft, category };
@@ -520,7 +543,7 @@ export function SearchPage({
                   aria-pressed={category === item.id}
                   onClick={() => {
                     pendingResultsFocus.current = null;
-                    onCategoryChange(item.id);
+                    changeCategory(item.id);
                   }}
                 >
                   {item.label}
@@ -540,7 +563,7 @@ export function SearchPage({
                       ?.querySelector<HTMLElement>('[data-category-id="all"]')
                       ?.focus({ preventScroll: true });
                     pendingResultsFocus.current = null;
-                    onCategoryChange("all");
+                    changeCategory("all");
                   }}
                 >
                   {selectedLabel}
@@ -629,7 +652,7 @@ export function SearchPage({
                           if (!resultsCurrent) return;
                           pendingResultsFocus.current = { draft, category: option.category };
                           setSelection(null);
-                          onCategoryChange(option.category);
+                          changeCategory(option.category);
                         }}
                       >
                         <span className="search-more-peek" aria-hidden="true">
@@ -674,9 +697,9 @@ export function SearchPage({
                 // delayed query-only write would reset the page size to 24.
                 window.clearTimeout(queryTimerRef.current);
                 queryTimerRef.current = undefined;
-                writtenRef.current = draft;
+                writtenRef.current = urlDraft;
                 revealedFromRef.current = shown;
-                onShownChange(shown + PAGE_SIZE, draft);
+                onShownChange(shown + PAGE_SIZE, urlDraft);
               }}
             >
               さらに {Math.min(PAGE_SIZE, filtered.length - shown)} 件を表示
@@ -694,14 +717,21 @@ export function SearchPage({
                 id !== category && counts.get(id) ? [[id, counts.get(id) ?? 0] as const] : [],
               )}
               suggestions={suggestions}
-              onSuggest={setQuery}
+              onSuggest={(term) => {
+                const matches = category === "all" ? [] : searchDocuments(SEARCH_DOCUMENTS, term);
+                // Widen only when the correction leads to results outside the selected category.
+                const clearCategory =
+                  matches.length > 0 &&
+                  !matches.some((result) => result.document.category === category);
+                setQuery(term, clearCategory);
+              }}
               onCategory={(id) => {
                 // The empty state (and the pressed button) leaves with the change.
-                onCategoryChange(id);
+                changeCategory(id);
                 focusResults();
               }}
               onClearCategory={() => {
-                onCategoryChange("all");
+                changeCategory("all");
                 focusResults();
               }}
               onClearQuery={() => setQuery("")}

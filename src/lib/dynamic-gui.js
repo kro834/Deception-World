@@ -37,17 +37,19 @@ export function watchDynamicGui(doc = document) {
   const view = doc.defaultView;
   if (!view || typeof view.IntersectionObserver !== "function") return () => {};
 
+  /** @type {Set<Element>} */
+  const pending = new Set();
   /** @param {Element} el */
   const see = (el) => {
     if (!el.hasAttribute(SEEN)) el.setAttribute(SEEN, "");
+    if (pending.delete(el)) io.unobserve(el);
   };
 
   const io = new view.IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting || entry.intersectionRatio > 0) {
+        if (pending.has(entry.target) && (entry.isIntersecting || entry.intersectionRatio > 0)) {
           see(entry.target);
-          io.unobserve(entry.target);
         }
       }
     },
@@ -60,7 +62,11 @@ export function watchDynamicGui(doc = document) {
       scope instanceof view.Element && scope.matches(REVEAL)
         ? [scope, ...scope.querySelectorAll(REVEAL)]
         : [...scope.querySelectorAll(REVEAL)];
-    for (const el of list) if (!el.hasAttribute(SEEN)) io.observe(el);
+    for (const el of list) {
+      if (!el.isConnected || el.hasAttribute(SEEN) || pending.has(el)) continue;
+      pending.add(el);
+      io.observe(el);
+    }
   };
 
   // Progress rail fallback.
@@ -102,6 +108,7 @@ export function watchDynamicGui(doc = document) {
 
   const mo = new view.MutationObserver((records) => {
     let rail = false;
+    let removed = false;
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (node.nodeType !== 1) continue;
@@ -110,10 +117,18 @@ export function watchDynamicGui(doc = document) {
         if (!rail && (el.matches(RAIL) || el.querySelector(RAIL))) rail = true;
       }
       for (const node of record.removedNodes) {
-        if (node.nodeType === 1 && !rail) {
-          const el = /** @type {Element} */ (node);
-          if (el.matches(RAIL) || el.querySelector(RAIL)) rail = true;
-        }
+        if (node.nodeType !== 1) continue;
+        removed = true;
+        const el = /** @type {Element} */ (node);
+        if (!rail && (el.matches(RAIL) || el.querySelector(RAIL))) rail = true;
+      }
+    }
+    if (removed) {
+      // This watcher outlives the route. Keep moved nodes and release departed ones.
+      for (const el of pending) {
+        if (el.isConnected) continue;
+        pending.delete(el);
+        io.unobserve(el);
       }
     }
     if (rail) syncRail();
@@ -136,6 +151,7 @@ export function watchDynamicGui(doc = document) {
     view.clearTimeout(safety);
     mo.disconnect();
     io.disconnect();
+    pending.clear();
     if (rails) {
       view.removeEventListener("scroll", onScroll);
       view.removeEventListener("resize", onScroll);
