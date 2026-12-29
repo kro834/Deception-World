@@ -22,6 +22,11 @@ try {
       const trigger = document.querySelector("#realm-royal button.form-pickup-plus");
       return trigger && Object.keys(trigger).some((key) => key.startsWith("__reactProps"));
     });
+    // A direct link holds its landing place for about a second and yields only
+    // to a reader's own input. Let that finish before the script moves the page.
+    await page.waitForFunction(
+      () => !document.documentElement.hasAttribute("data-route-scroll-settling"),
+    );
     await page.waitForTimeout(1500);
     const trigger = page.locator("#realm-royal button.form-pickup-plus");
     await trigger.scrollIntoViewIfNeeded();

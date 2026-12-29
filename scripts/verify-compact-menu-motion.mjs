@@ -96,6 +96,40 @@ async function placeCompactLauncher(page, label) {
   }
 }
 
+/** What the first wait still lacked. Read only after it has run out, and never
+ * for long: a page that does not answer is itself the finding. */
+function readiness(page) {
+  let timer;
+  return Promise.race([
+    page.evaluate(async () => {
+      const root = document.documentElement;
+      const drawn = await new Promise((resolve) => {
+        requestAnimationFrame(() => resolve(true));
+        setTimeout(() => resolve(false), 500);
+      });
+      return JSON.stringify({
+        button: !!document.querySelector('button[aria-label*="メニューを開く"]'),
+        ipadMenu: root.dataset.ipadMenu,
+        phoneMenu: root.dataset.phoneLandscapeMenu,
+        ipadExit: root.style.getPropertyValue("--ipad-header-exit-distance"),
+        phoneChrome: root.style.getPropertyValue("--phone-landscape-chrome-height"),
+        loading: root.hasAttribute("data-loading"),
+        settling: root.hasAttribute("data-route-scroll-settling"),
+        body: getComputedStyle(document.body).position,
+        document: document.readyState,
+        hidden: document.hidden,
+        frameIn500ms: drawn,
+        ms: Math.round(performance.now()),
+      });
+    }),
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, 3000, "no answer in 3 s");
+    }),
+  ])
+    .catch((error) => error.message.split("\n")[0])
+    .finally(() => clearTimeout(timer));
+}
+
 await mkdir(dir, { recursive: true });
 const results = [];
 for (const [name, engine] of [
@@ -137,7 +171,10 @@ for (const [name, engine] of [
           },
           null,
           { timeout: 20000 },
-        );
+        ).catch(async (error) => {
+          console.error(`${label}: /world was not ready`, await readiness(page));
+          throw error;
+        });
         await page.evaluate(() => {
           document.documentElement.style.scrollBehavior = "auto";
         });
