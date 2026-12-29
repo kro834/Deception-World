@@ -20,18 +20,18 @@ function isNotch(event, mode) {
 
 /** @param {() => boolean} dragging
  *  @param {(step: number) => void} turn
- *  @param {() => number} now
- *  @returns {(event: WheelEvent) => void} */
+ *  @param {() => number} now */
 export function makeOrbitWheelHandler(dragging, turn, now = () => performance.now()) {
   let pending = 0;
   let lastSample = -Infinity;
   let lockedUntil = -Infinity;
-  // The stream the wheel is in: what kind it is, when it last moved, and the
-  // direction it has already turned the dial (0 while it has not).
+  // A smooth stream spends its direction on a turn or an explicit selection.
   let notched = false;
   let lastEvent = -Infinity;
+  let lastDirection = 0;
   let spent = 0;
-  return (event) => {
+  /** @param {WheelEvent} event */
+  function onWheel(event) {
     // Read deltaMode first: on some browsers doing so affects delta units.
     const mode = event.deltaMode;
     const dy = event.deltaY;
@@ -57,8 +57,9 @@ export function makeOrbitWheelHandler(dragging, turn, now = () => performance.no
     }
     lastEvent = time;
     const direction = Math.sign(dy);
+    lastDirection = direction;
     if (!notched && spent) {
-      // The rest of the swipe and its momentum: the region has turned.
+      // Keep consuming this direction without turning again.
       if (direction === spent) {
         pending = 0;
         return;
@@ -79,5 +80,12 @@ export function makeOrbitWheelHandler(dragging, turn, now = () => performance.no
     lockedUntil = time + LOCK_MS;
     spent = step;
     turn(step);
+  }
+  return {
+    onWheel,
+    cancelMomentum() {
+      pending = 0;
+      spent = lastDirection;
+    },
   };
 }

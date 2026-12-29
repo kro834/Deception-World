@@ -4,6 +4,9 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import * as jsx from "react/jsx-runtime";
 import ts from "typescript";
+import * as passwordLimits from "../src/lib/auth/email-password.ts";
+
+const { SITE_PASSWORD_MIN, SITE_PASSWORD_MAX } = passwordLimits;
 
 const source = readFileSync(
   new URL("../src/components/account/login-page.tsx", import.meta.url),
@@ -17,9 +20,8 @@ const code = ts.transpileModule(source, {
   },
 }).outputText;
 
-// Keep the real login JSX and state across session updates. No sign-in client
-// or credentials are needed to check whether React removes an existing input.
-function mount(mode = "local") {
+// Keep the real login JSX and state across session updates and form submissions.
+function mount(mode = "local", { authClient, page = new EventTarget() } = {}) {
   const slots = [];
   const effects = [];
   let index;
@@ -47,16 +49,24 @@ function mount(mode = "local") {
     "@tanstack/react-router": {
       getRouteApi: () => ({ useSearch: () => ({ returnTo: "/world" }), useLoaderData: () => mode }),
     },
+    "@/lib/auth/email-password": passwordLimits,
     "@/lib/auth/use-current-user": { useCurrentUserState: () => session },
-    "@/lib/auth/client": { GROK_PROVIDERS: [{ providerId: "fixture", label: "Fixture" }] },
+    "@/lib/auth/client": {
+      authClient,
+      GROK_PROVIDERS: [{ providerId: "fixture", label: "Fixture" }],
+    },
     "@/lib/zeus-surface": { ZEUS_SURFACE_EVENT: "fixture" },
   };
   const exports = {};
   runInNewContext(code, {
     exports,
     Event,
-    window: new EventTarget(),
+    window: page,
     document: new EventTarget(),
+    HTMLElement: class {},
+    FormData: function FixtureFormData(fields) {
+      this.get = (name) => fields.values ? fields.values.get(name) : fields[name] ?? null;
+    },
     require: (name) => modules[name] ?? {},
   });
   return (update = {}) => {
@@ -124,3 +134,144 @@ test("no credentials form before the first session answer or in another login mo
     assert.equal(render({ sessionError: false })("form").length, mode === "local" ? 1 : 0);
   }
 });
+
+function credentialForm(registering = false) {
+  const requests = [];
+  const redirects = [];
+  const page = Object.assign(new EventTarget(), {
+    location: { replace: (path) => redirects.push(path) },
+  });
+  const render = mount("local", {
+    page,
+    authClient: {
+      [registering ? "signUp" : "signIn"]: {
+        email() {
+          const reply = Promise.withResolvers();
+          requests.push(reply);
+          return reply.promise;
+        },
+      },
+    },
+  });
+  if (registering)
+    render()("button")
+      .find(({ props }) => props.className === "dw-account-mode")
+      .props.onClick();
+  const form = () => render()("form")[0].props;
+  const event = {
+    currentTarget: {
+      displayName: "Fixture member",
+      email: "member@example.invalid",
+      password: "fixture-only-password",
+    },
+    preventDefault() {},
+  };
+  return { form, event, requests, redirects, page };
+}
+
+for (const registering of [false, true]) {
+  test(`the ${registering ? "registration" : "login"} form sends once before re-render and can retry after an error`, async () => {
+    const { form, event, requests, redirects } = credentialForm(registering);
+    const { onSubmit } = form();
+    const first = onSubmit(event);
+    const repeat = onSubmit(event);
+    const sent = requests.length;
+    assert.equal(form()["aria-busy"], true);
+    for (const request of requests) {
+      if (registering) request.reject(new Error("fixture network error"));
+      else request.resolve({ error: { code: "INVALID_EMAIL_OR_PASSWORD", status: 401 } });
+    }
+    await Promise.all([first, repeat]);
+    assert.equal(sent, 1);
+    assert.equal(form()["aria-busy"], false);
+
+    const retry = form().onSubmit(event);
+    assert.equal(requests.length, 2);
+    requests[1].resolve({ data: {} });
+    await retry;
+    assert.deepEqual(redirects, ["/world"]);
+    assert.equal(form()["aria-busy"], true);
+  });
+}
+
+test("a credential response from before a persisted pageshow cannot complete a newer attempt", async () => {
+  const { form, event, requests, redirects, page } = credentialForm();
+  const first = form().onSubmit(event);
+  const restored = new Event("pageshow");
+  Object.defineProperty(restored, "persisted", { value: true });
+  page.dispatchEvent(restored);
+  const afterBack = form();
+  assert.equal(afterBack["aria-busy"], false);
+
+  const retry = afterBack.onSubmit(event);
+  requests[0].resolve({ data: {} });
+  await first;
+  assert.deepEqual(redirects, []);
+  assert.equal(form()["aria-busy"], true);
+
+  requests[1].resolve({ data: {} });
+  await retry;
+  assert.deepEqual(redirects, ["/world"]);
+});
+
+for (const [invalidLength, validLength] of [
+  [SITE_PASSWORD_MIN - 1, SITE_PASSWORD_MIN],
+  [SITE_PASSWORD_MAX + 1, SITE_PASSWORD_MAX],
+]) {
+  test(`registration checks a filled password of length ${invalidLength} before requesting signup`, async () => {
+    const requests = [];
+    const authClient = {
+      signUp: {
+        async email({ name, email, password }) {
+          requests.push({ name, email, password });
+          return { error: { status: 400 } };
+        },
+      },
+    };
+    const render = mount("local", { authClient });
+    render()("button")
+      .find(({ props }) => props.className === "dw-account-mode")
+      .props.onClick();
+
+    const values = new FormData();
+    values.set("displayName", "　模擬会員　");
+    values.set("email", "member@example.invalid");
+    values.set("password", "x".repeat(invalidLength));
+    let passwordFocused = false;
+    const form = {
+      values,
+      querySelector(selector) {
+        assert.equal(selector, 'input[name="password"]');
+        return {
+          focus() {
+            passwordFocused = true;
+          },
+        };
+      },
+    };
+    const submit = () =>
+      render()("form")[0].props.onSubmit({ currentTarget: form, preventDefault() {} });
+
+    await submit();
+    assert.equal(requests.length, 0);
+    assert.equal(passwordFocused, true);
+    const rejected = render();
+    assert.equal(rejected("form")[0].props["aria-busy"], false);
+    const alert = rejected("p").find(({ props }) => props.role === "alert");
+    assert.ok(alert?.props.id, "the action error must have an accessible name target");
+    for (const field of rejected("input")) assert.equal(field.props["aria-describedby"], alert.props.id);
+    const submitButton = rejected("button").find(({ props }) => props.type === "submit");
+    assert.equal(submitButton?.props["aria-describedby"], alert.props.id);
+    assert.match(
+      alert?.props.children.props.text,
+      new RegExp(`${SITE_PASSWORD_MIN}〜${SITE_PASSWORD_MAX}`),
+    );
+
+    const corrected = " " + "x".repeat(validLength - 2) + " ";
+    values.set("password", corrected);
+    await submit();
+    assert.deepEqual(requests, [
+      { name: "模擬会員", email: "member@example.invalid", password: corrected },
+    ]);
+  });
+}

@@ -4,10 +4,11 @@
  * the two apart. The choice is applied before paint by COLOUR_RANGE_SCRIPT
  * (device-profile-gate.js); nobody else's page changes. */
 export const COLOUR_RANGE_KEY = "deception-world:colour-range:v1";
-export type ColourRange = "unavailable" | "off" | "on";
+export type ColourRange = "unavailable" | "disabled" | "off" | "on";
 
 const P3 = "(color-gamut: p3)";
 const MONITOR = "(hover: hover) and (pointer: fine)";
+const DEFAULT_COLOURS = "(forced-colors: none) and (prefers-contrast: no-preference)";
 
 /** Offered only where it can matter: a P3 screen has the colours already. */
 export function getColourRange(): ColourRange {
@@ -18,12 +19,13 @@ export function getColourRange(): ColourRange {
     window.matchMedia(P3).matches
   )
     return "unavailable";
+  // The wide-colour styles and canvas output use the same accessibility gate.
+  if (!window.matchMedia(DEFAULT_COLOURS).matches) return "disabled";
   return root.dataset.colourRange === "wide" ? "on" : "off";
 }
 
-/** A window can move to another screen. */
 export function subscribeColourRange(changed: () => void) {
-  const queries = [P3, MONITOR].map((query) => window.matchMedia(query));
+  const queries = [P3, MONITOR, DEFAULT_COLOURS].map((query) => window.matchMedia(query));
   for (const query of queries) query.addEventListener("change", changed);
   return () => {
     for (const query of queries) query.removeEventListener("change", changed);

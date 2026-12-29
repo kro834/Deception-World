@@ -83,7 +83,7 @@ const sources = new Set<string>(dossierImageSources);
 const managerWebp = new Set(["/manager-lejas.jpeg"]);
 
 type HeroVariant = { path: string; width: number; build?: boolean };
-type HeroImage = { source: string; variants: HeroVariant[]; aspect: number };
+type HeroImage = { source: string; variants: HeroVariant[]; aspect: number; sizes?: string };
 
 // The rider dossier's compact opening portrait and the orbit's decorative
 // form preview are not the full pictures in the identity and form records.
@@ -169,10 +169,13 @@ const portraitHero = (full: string, height: number): HeroImage => {
   // The aspect is the full delivery file's (its height is given), even when a
   // wider step drawn from the supplied file follows it.
   const width = (set.variants.find((variant) => variant.path === full) ?? set.variants[0]).width;
+  const aspect = width / height;
   return {
     source: set.source,
     variants: set.variants.map(({ path, width: size }) => ({ path, width: size })),
-    aspect: width / height,
+    aspect,
+    // Bound the phone slot by the ring's --d1-room-w (styles-people-plate.css).
+    sizes: `(max-width: 560px) min(240px, calc(100vw - 144px)), ${dossierHeroSizes(aspect)}`,
   };
 };
 export const DOSSIER_HERO_IMAGES: Record<string, HeroImage> = {
@@ -226,7 +229,7 @@ export function dossierImage(source: string): { srcSet?: string; sizes?: string 
   if (hero) {
     return {
       srcSet: hero.variants.map(({ path: file, width }) => `${file} ${width}w`).join(", "),
-      sizes: dossierHeroSizes(hero.aspect),
+      sizes: hero.sizes ?? dossierHeroSizes(hero.aspect),
     };
   }
   // Partner/related slots. The rider portraits are selected separately above.

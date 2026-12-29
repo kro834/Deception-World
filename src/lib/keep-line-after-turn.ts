@@ -10,7 +10,7 @@ const WATCH_MS = 1000;
 const GESTURES = ["pointerdown", "touchstart", "wheel", "keydown", "hashchange", "popstate"];
 // These hold or place the page themselves.
 const HELD =
-  "[data-loading], [data-route-cover], [data-route-restoring], [data-dialog-open], [data-side-menu-open]";
+  "[data-loading], [data-route-cover], [data-route-restoring], [data-route-scroll-settling], [data-dialog-open], [data-side-menu-open]";
 
 /** An iPhone's Safari. An iPad keeps its page in place through a split view,
  * which is not a turn. */

@@ -185,6 +185,43 @@ test("a try that does not settle in time starts the next; the slow one is still 
   assert.deepEqual(await result, { late: true });
 });
 
+test("a timed-out chunk that fails during backoff uses a fresh URL on the next try", async () => {
+  const time = clock();
+  const original = Promise.withResolvers();
+  const imported = [];
+  const errors = [];
+  let loads = 0;
+  const result = importWithRetry(
+    () => {
+      loads += 1;
+      return original.promise;
+    },
+    {
+      ...time,
+      attempts: 2,
+      timeoutMs: 1800,
+      importUrl: (url) => {
+        imported.push(url);
+        return Promise.resolve({ ok: true });
+      },
+      onError: (error, attempt) => errors.push([error.message, attempt]),
+    },
+  ).catch((error) => error);
+
+  await time.run(1800);
+  original.reject(chromiumError());
+  await time.run(CHUNK_RETRY_DELAYS[0] - 1);
+  assert.deepEqual(imported, [], "the original backoff still applies");
+  await time.run(1);
+
+  assert.equal(loads, 1, "the failed original must not use the last attempt");
+  assert.equal(imported.length, 1);
+  assert.match(imported[0], /assembly-movie-DowOyPFG\.js\?retry=1-/);
+  assert.deepEqual(await result, { ok: true });
+  assert.deepEqual(errors, [["chunk import timed out after 1800 ms", 1]]);
+  assert.equal(time.pending(), 0);
+});
+
 test("a cancelled import (the component unmounted) stops retrying", async () => {
   const time = clock();
   let cancelled = false;

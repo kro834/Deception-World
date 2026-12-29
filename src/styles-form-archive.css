@@ -1350,3 +1350,10 @@ main#form-archive-main.form-archive-page:not(#v5fa#v5fa#v5fa) > #form-archive-fr
   border-radius: 0;
   box-shadow: none;
 }
+
+/* The phone dock is fixed to the iframe, where the host's safe area is unavailable. */
+@media (max-width: 620px) {
+  main#form-archive-main.form-archive-page:not(#v5fa#v5fa#v5fa) > #form-archive-frame {
+    height: calc(100% - var(--archive-toolbar-height) - env(safe-area-inset-bottom, 0px));
+  }
+}

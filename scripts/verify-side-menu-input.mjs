@@ -19,6 +19,101 @@ async function tabTo(page, selector, limit, key) {
   assert.fail(`Tab did not reach ${selector}`);
 }
 
+async function verifySettingsKeyboardFocus(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  try {
+    await page.route("**/*", (route) => {
+      const request = route.request();
+      return new URL(request.url()).origin === base && ["GET", "HEAD"].includes(request.method())
+        ? route.continue() : route.abort();
+    });
+    const session = await page.context().newCDPSession(page);
+    const setGamut = (value) => session.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "color-gamut", value }],
+    });
+    await setGamut("srgb");
+    await page.goto(`${base}/library`, { waitUntil: "domcontentloaded" });
+    const opener = '.side-panel-trigger[data-ring-scroll][aria-controls="site-side-panel"]';
+    await page.locator(opener).waitFor();
+    await tabTo(page, opener, 8, "Tab");
+    await page.keyboard.press("Enter");
+    await page.locator(`${panel} .side-panel-close:focus`).waitFor();
+    await tabTo(page, selected, 3, "Tab");
+    await page.keyboard.press("End");
+    await page.locator(`${selected}#command-atlas-tab-system:focus`).waitFor();
+    await page.keyboard.press("Enter");
+
+    const settings = page.getByRole("tabpanel", { name: "設定", exact: true });
+    const top = settings.getByRole("link", { name: "トップ", exact: true });
+    const range = `${panel} #command-atlas-system .colour-range-toggle`;
+    await tabTo(page, range, 5, "Tab");
+    await setGamut("p3");
+    await page.locator(range).waitFor({ state: "detached" });
+    assert.ok(await top.evaluate((link) => link.matches(":focus-visible")),
+      "when the focused colour-range switch disappears, keyboard focus moves to the next settings row");
+
+    await setGamut("srgb");
+    await page.locator(range).waitFor();
+    assert.ok(await top.evaluate((link) => link === document.activeElement),
+      "returning colour-range switch leaves the current focus alone");
+    await page.keyboard.press("Shift+Tab");
+    await page.locator(`${range}:focus-visible`).waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(`${opener}:focus`).waitFor();
+    assert.deepEqual(errors, []);
+    console.log("PASS Chromium settings focus across a colour-gamut change");
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkOrbitSelectionOnFocus(page) {
+  const menu = page.getByRole("dialog", { name: "サイトメニュー", exact: true });
+  const dial = menu.getByRole("tablist", { name: "メニューの領域", exact: true });
+  const focusedTab = (name) =>
+    dial.getByRole("tab", { name, exact: true, selected: true }).and(page.locator(":focus"));
+  await page.keyboard.press("End");
+  await focusedTab("設定").waitFor();
+
+  const name = "ギャラリー・お知らせ";
+  await dial.getByRole("tab", { name, exact: true }).evaluate((tab) => {
+    // Inspect the state at focus time. Waiting for the next frame misses the mismatch.
+    tab.addEventListener(
+      "focus",
+      () => {
+        const controlled = tab.ownerDocument.getElementById(tab.getAttribute("aria-controls"));
+        window.orbitSelectionOnFocus = {
+          selected: tab.getAttribute("aria-selected"),
+          tabIndex: tab.tabIndex,
+          panelVisible: Boolean(controlled?.getClientRects().length),
+        };
+      },
+      { once: true },
+    );
+  });
+  await page.keyboard.press("ArrowLeft");
+  const tab = focusedTab(name);
+  await tab.waitFor();
+  const controlled = menu.getByRole("tabpanel", { name, exact: true });
+  await controlled.waitFor();
+  assert.equal(await controlled.getAttribute("id"), await tab.getAttribute("aria-controls"));
+  assert.deepEqual(await page.evaluate(() => window.orbitSelectionOnFocus), {
+    selected: "true",
+    tabIndex: 0,
+    panelVisible: true,
+  });
+
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await focusedTab("ページ内").waitFor();
+}
+
 async function wheel(page) {
   const next = await page.locator(selected).evaluate((tab) => {
     const sibling = tab.nextElementSibling ?? tab.parentElement.firstElementChild;
@@ -220,6 +315,70 @@ async function checkFocusedRow(page, row, width, height) {
   );
 }
 
+async function verifyShortGalleryTabCycle(browser, engine) {
+  const page = await browser.newPage({
+    viewport: { width: 568, height: 320 },
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  const tabKey = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  const reverseTab = `Shift+${tabKey}`;
+  const opener = '.command-deck .side-panel-trigger[aria-controls="site-side-panel"]';
+  const close = page.locator(`${panel} .side-panel-close:focus`);
+  const announcement = page.locator(`${panel} .side-panel-announcement-trigger:focus`);
+  const gallery = page.locator(`${panel} #command-atlas-information a[href="/gallery"]:focus`);
+  const checkCaption = async (key) => {
+    await page.keyboard.press(key);
+    await gallery.waitFor();
+    const bounds = await gallery.evaluate(async (link) => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const menu = link.closest("aside");
+      const box = menu.getBoundingClientRect();
+      const style = getComputedStyle(menu);
+      const caption = link.querySelector(":scope > span").getBoundingClientRect();
+      return {
+        focused: document.hasFocus() && document.activeElement === link,
+        top: caption.top,
+        bottom: caption.bottom,
+        head: box.top + parseFloat(style.scrollPaddingTop),
+        dial: box.bottom - parseFloat(style.scrollPaddingBottom),
+      };
+    });
+    assert.ok(
+      bounds.focused && bounds.top >= bounds.head - 1 && bounds.bottom <= bounds.dial + 1,
+      `${engine} ${key}: gallery caption must stay between the header and dial: ${JSON.stringify(bounds)}`,
+    );
+  };
+  try {
+    await page.route("**/*", (route) =>
+      new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
+    );
+    await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+    await tabTo(page, opener, 16, tabKey);
+    await page.keyboard.press("Enter");
+    await close.waitFor();
+    await tabTo(page, selected, 3, tabKey);
+    await page.keyboard.press("End");
+    await page.locator(`${selected}[id="command-atlas-tab-system"]:focus`).waitFor();
+    await page.keyboard.press("ArrowLeft");
+    await page.locator(`${selected}[id="command-atlas-tab-information"]:focus`).waitFor();
+
+    await checkCaption(tabKey);
+    await page.keyboard.press(tabKey);
+    await announcement.waitFor();
+    await page.keyboard.press(tabKey);
+    await close.waitFor();
+    await page.keyboard.press(reverseTab);
+    await announcement.waitFor();
+    await checkCaption(reverseTab);
+    await page.keyboard.press("Escape");
+    await page.locator(`${opener}[aria-expanded="false"]:focus`).waitFor();
+    console.log(`PASS ${engine} short homepage menu cycles with a readable gallery caption`);
+  } finally {
+    await page.close();
+  }
+}
+
 // A desktop pointer keeps the dial below the list at this width. The
 // touch-only rotation above the phone breakpoint uses a different layout.
 async function verifyShortWindow(browser, engine) {
@@ -289,12 +448,154 @@ async function verifyShortWindow(browser, engine) {
       });
       assert.ok(search.hit && search.fits && search.width >= 44 && search.height >= 44, JSON.stringify(search));
     }
+    // A 640 × 552 content viewport at 200% zoom reflows to 320 × 276.
+    await checkFocusedRow(page, row, 320, 276);
+    const close = await page.locator(`${panel} .side-panel-close`).boundingBox();
+    assert.ok(
+      close && close.y >= 0 && close.y + close.height <= page.viewportSize().height,
+      "the close button stays visible as the zoomed menu scrolls",
+    );
     await page.keyboard.press("Escape");
     await page.locator(panel).waitFor({ state: "hidden" });
     assert.deepEqual(errors, []);
     console.log(`PASS ${engine} short pointer window: visible row and seven usable dial controls`);
   } finally {
     await page.close();
+  }
+}
+
+async function verifyHomeStoryTitles(browser, engine) {
+  const page = await browser.newPage({
+    hasTouch: true,
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
+  );
+  try {
+    for (const [width, height] of [[320, 568], [480, 320], [540, 320], [568, 320]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(base, { waitUntil: "domcontentloaded" });
+      await page.getByRole("button", { name: "メニューを開く", exact: true }).tap();
+      const stories = page.locator("#command-atlas-tab-stories");
+      for (let i = 0; i < 7 && await stories.getAttribute("aria-selected") !== "true"; i++) {
+        await page.locator(selected).press("ArrowRight");
+      }
+      const films = page.locator(
+        `${panel}[data-orbit-region="stories"] .side-panel-links > a:is(.side-panel-cinema-link, [href^="/dream-chapter"])`,
+      );
+      await films.last().locator("img").waitFor({ state: "visible" });
+      await page.evaluate(() => document.fonts.ready);
+      const titles = await films.locator(":scope > span").evaluateAll((labels) =>
+        labels.map((label) => {
+          const box = label.getBoundingClientRect();
+          const phrases = [...label.querySelectorAll(".side-panel-phrase")];
+          const fragments = phrases.flatMap((phrase) => {
+            const range = document.createRange();
+            range.selectNodeContents(phrase);
+            return [...range.getClientRects()];
+          });
+          const style = getComputedStyle(label);
+          const inlineSize = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) -
+            parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+          const shortTouch = matchMedia("(pointer: coarse) and (orientation: landscape) and (min-width: 480px) and (max-height: 560px)").matches;
+          const cramped = shortTouch && inlineSize < 12 * parseFloat(style.fontSize) - 1;
+          const link = label.parentElement;
+          const row = link.getBoundingClientRect();
+          const list = link.parentElement.getBoundingClientRect();
+          const listStyle = getComputedStyle(link.parentElement);
+          const listInlineSize = list.width - parseFloat(listStyle.paddingLeft) -
+            parseFloat(listStyle.paddingRight) - parseFloat(listStyle.borderLeftWidth) -
+            parseFloat(listStyle.borderRightWidth);
+          const portrait = link.querySelector(".menu-portrait")?.getBoundingClientRect();
+          return {
+            text: label.textContent,
+            fits: fragments.length > 0 && fragments.every((rect) =>
+              rect.left >= box.left - 1 && rect.right <= box.right + 1
+            ),
+            targetFits: row.width >= 44 && row.height >= 44,
+            narrowLayoutFits: !shortTouch || listInlineSize >= 244 ||
+              (listStyle.containerName === "story-links" && portrait && portrait.bottom <= box.top + 1 &&
+                getComputedStyle(link).gridTemplateColumns.trim().split(/\s+/).length === 1),
+            wrapModeFits: !cramped || (style.containerName === "story-caption" &&
+              phrases.length > 0 && phrases.every((phrase) => {
+                const style = getComputedStyle(phrase);
+                return style.whiteSpace === "normal" && style.wordBreak === "normal";
+              })),
+          };
+        }),
+      );
+      assert.equal(titles.length, 2, `${width}×${height}: both film titles`);
+      assert.deepEqual(titles.filter(({ fits }) => !fits), [], `${width}×${height}: clipped film titles`);
+      assert.deepEqual(titles.filter(({ targetFits }) => !targetFits), [], `${width}×${height}: film hit target smaller than 44px`);
+      assert.deepEqual(titles.filter(({ narrowLayoutFits }) => !narrowLayoutFits), [], `${width}×${height}: narrow film column needs the whole row for its title`);
+      assert.deepEqual(titles.filter(({ wrapModeFits }) => !wrapModeFits), [], `${width}×${height}: narrow film titles need normal Japanese line breaks`);
+    }
+    console.log(`PASS ${engine} home Stories titles at 320×568, 480×320, 540×320 and 568×320`);
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkReducedMotionSwitch(page, opener) {
+  const animationNames = () =>
+    page.locator(panel).evaluate((menu) => {
+      const sky = menu.querySelector(".orbit-sky");
+      const group = menu.querySelector(`#command-atlas-${menu.dataset.orbitRegion}`);
+      const parts = [
+        sky.querySelector("svg"),
+        sky.querySelector(".orbit-trace"),
+        group.querySelector(".side-panel-links > a"),
+      ];
+      const names = [
+        ...parts.filter(Boolean).map((element) => getComputedStyle(element).animationName),
+        getComputedStyle(sky, "::before").animationName,
+        getComputedStyle(sky, "::after").animationName,
+        getComputedStyle(group.querySelector("p"), "::after").animationName,
+      ];
+      return [...new Set(names.flatMap((name) => name.split(/,\s*/))
+        .filter((name) => /^(orbit-|w16-orbit-)/.test(name)))].sort();
+    });
+  const setReducedMotion = async (mode) => {
+    await page.emulateMedia({ reducedMotion: mode });
+    await page.waitForFunction(
+      (reduced) => matchMedia("(prefers-reduced-motion: reduce)").matches === reduced,
+      mode === "reduce",
+    );
+    // Media query matches can update before its change event is delivered.
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+  };
+  for (const startingMotion of ["no-preference", "reduce"]) {
+    await setReducedMotion(startingMotion);
+    await opener.press("Enter");
+    await page.locator(`${panel} .side-panel-close:focus`).waitFor();
+    await tabTo(page, `${selected}:focus`, 6, "Tab");
+    await page.keyboard.press("End");
+    const settings = page.locator(`${selected}#command-atlas-tab-system:focus`);
+    await settings.waitFor();
+    if (startingMotion === "no-preference") {
+      assert.ok((await animationNames()).includes("orbit-glint"), "the settings turn can animate");
+      await setReducedMotion("reduce");
+    }
+    assert.deepEqual(await animationNames(), [], "reduced motion leaves the settings still");
+    const quality = page.locator(panel).getByRole("button", { name: "高品質", exact: true });
+    const qualityBefore = await quality.getAttribute("aria-pressed");
+    await setReducedMotion("no-preference");
+    assert.deepEqual(await animationNames(), [], "restoring motion must not replay the open menu or its last turn");
+    assert.equal(await settings.count(), 1, "settings selection and focus are retained");
+    assert.equal(await quality.getAttribute("aria-pressed"), qualityBefore);
+
+    await page.keyboard.press("ArrowLeft");
+    await page.locator(`${selected}#command-atlas-tab-information:focus`).waitFor();
+    const newTurn = await animationNames();
+    assert.ok(newTurn.includes("orbit-glint") && newTurn.includes("w16-orbit-cascade-y"));
+    assert.ok(!newTurn.includes("orbit-wave"), "a new turn must not replay the menu entrance");
+    await page.keyboard.press("Escape");
+    await page.locator('.side-panel-trigger[aria-expanded="false"]:focus').waitFor();
+    await page.locator("#site-side-panel .orbit-sky").waitFor({ state: "detached" });
   }
 }
 
@@ -313,21 +614,32 @@ async function verifyOrbitMotion(browser, engine) {
     new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
   );
   try {
-    await page.goto(base + "/world", { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() =>
+    const worldReady = () => page.waitForFunction(() =>
       document.documentElement.dataset.worldPageVisible === "true" &&
       !document.querySelector("html[data-loading], html[data-route-scroll-settling], .load-gate"),
     );
+    await page.goto(base + "/world", { waitUntil: "domcontentloaded" });
+    await worldReady();
     const opener = page.getByRole("button", { name: "メニューを開く", exact: true });
     const sky = page.locator("#site-side-panel .orbit-sky");
+    const caption = page.locator(`${panel} #command-atlas-sections .command-atlas-scene > figcaption`);
+    const captionFilter = () => caption.evaluate((node) => getComputedStyle(node).filter);
+    await checkReducedMotionSwitch(page, opener);
+    console.log(`PASS ${engine} live reduced-motion changes keep the settings still and return motion on input`);
     await opener.tap();
     await page.locator(`${selected}[aria-controls="command-atlas-sections"]`).waitFor();
+    assert.equal(
+      await sky.evaluate((el) => getComputedStyle(el, "::before").animationName),
+      "orbit-wave",
+      "a fresh opening still animates",
+    );
     await page.waitForFunction(() => {
       const menu = document.querySelector("#site-side-panel");
       return menu?.dataset.open === "true" && !menu.hasAttribute("data-orbit-snap") &&
         menu.getAnimations().length === 0 && menu.querySelector(".orbit-sky svg")?.getAnimations().length === 0;
     });
     assert.equal(await sky.locator(".orbit-trace").count(), 0, "no turn while placing the dial");
+    assert.match(await captionFilter(), /drop-shadow\(/, "high quality keeps the caption shadows");
     await page.locator("#command-atlas-tab-special").tap();
 
     const checkTurn = async (region, direction, motion) => {
@@ -388,9 +700,22 @@ async function verifyOrbitMotion(browser, engine) {
 
     for (const mode of ["reduce", "economy"]) {
       await page.emulateMedia({ reducedMotion: mode === "reduce" ? "reduce" : "no-preference" });
-      if (mode === "economy")
-        await page.evaluate(() => document.documentElement.dataset.worldEffects = "economy");
+      if (mode === "economy") {
+        await opener.tap();
+        await page.locator("#command-atlas-tab-system").tap();
+        const lightweight = page.locator(panel).getByRole("button", { name: "軽量", exact: true });
+        await Promise.all([
+          page.waitForEvent("framenavigated", { predicate: (frame) => frame === page.mainFrame() }),
+          lightweight.tap(),
+        ]);
+        await worldReady();
+        assert.equal(await page.locator("html").getAttribute("data-world-effects"), "economy");
+      }
       await opener.tap();
+      if (mode === "economy") {
+        await caption.waitFor();
+        assert.equal(await captionFilter(), "none", "lightweight removes the caption's drop-shadow filters");
+      }
       await page.locator("#command-atlas-tab-special").tap();
       await checkTurn("special", "next", false);
       await page.keyboard.press("Escape");
@@ -401,6 +726,128 @@ async function verifyOrbitMotion(browser, engine) {
   } finally {
     await page.close();
   }
+}
+
+async function verifyDreamCurrentSection(browser, engine) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  try {
+    page.setDefaultTimeout(10000);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      return url.origin === base && !url.pathname.startsWith("/api/")
+        ? route.continue()
+        : route.abort();
+    });
+    const path = "/dream-chapter";
+    const response = await page.goto(base + path, { waitUntil: "domcontentloaded" });
+    assert.equal(response.status(), 200);
+    await page.waitForFunction(() =>
+      document.documentElement.hasAttribute("data-press-ready") &&
+      !document.querySelector("html[data-loading], .load-gate"),
+    );
+    const opener = page.locator(".dream-site-header .side-panel-trigger");
+    const sectionTab = page.locator("#command-atlas-tab-sections");
+    const sectionLinks = "#command-atlas-sections .side-panel-links > a";
+    const showSections = async () => {
+      await opener.tap();
+      await page.locator(`${panel}:focus`).waitFor();
+      assert.equal(
+        await page.locator(selected).getAttribute("aria-controls"),
+        "command-atlas-stories",
+      );
+      const story = page.locator('#command-atlas-stories a[href="/dream-chapter#top"]');
+      assert.equal(await story.getAttribute("aria-current"), "page");
+      await sectionTab.tap();
+      await page.locator(sectionLinks).first().waitFor();
+    };
+
+    const ids = ["posters", "characters"];
+    const marks = [];
+    await showSections();
+    for (const id of ids) {
+      const href = `${path}#${id}`;
+      await page.locator(`${sectionLinks}[href="${href}"]`).tap();
+      await page.waitForURL(base + href);
+      await page.locator(panel).waitFor({ state: "hidden" });
+      await page.locator(`.dream-chapter-nav a[href="#${id}"][aria-current="location"]`).waitFor();
+      const readingScroll = await page.evaluate(() => scrollY);
+      await showSections();
+      assert.equal(
+        await page.evaluate(() => scrollY),
+        readingScroll,
+        "menu opening keeps the reading position",
+      );
+      marks.push(
+        await page
+          .locator(`${sectionLinks}[aria-current="location"]`)
+          .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+      );
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(
+      marks,
+      ids.map((id) => [`${path}#${id}`]),
+      "only the chapter being read is marked",
+    );
+    console.log(`PASS ${engine} Dream menu follows both visited chapter links`);
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkCurrentSectionBackground(page) {
+  const selector = `${panel} #command-atlas-sections .side-panel-links > a[aria-current="location"]`;
+  const row = page.locator(selector);
+  await row.waitFor();
+  const background = () => row.evaluate((element) => {
+    const { backgroundColor, backgroundImage } = getComputedStyle(element);
+    return { backgroundColor, backgroundImage };
+  });
+  const ordinary = await background();
+  assert.match(ordinary.backgroundImage, /^linear-gradient\(/, "the ordinary current row keeps its gradient");
+  try {
+    await page.emulateMedia({ contrast: "more" });
+    assert.ok(await page.evaluate(() => matchMedia("(prefers-contrast: more)").matches));
+    const highContrast = await background();
+    assert.equal(highContrast.backgroundImage, "none", "high contrast removes the current row's translucent gradient");
+    assert.match(highContrast.backgroundColor, /^rgb\(/, "high contrast paints an opaque current row");
+    assert.ok(await row.evaluate((element) => !element.getAnimations().some(
+      (animation) => animation.transitionProperty === "background-color" && animation.playState === "running",
+    )), "high contrast does not fade the row in from transparency");
+
+    await page.emulateMedia({ forcedColors: "active" });
+    assert.ok(await page.evaluate(() => matchMedia("(forced-colors: active)").matches));
+    const systemHighlight = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.cssText = "position: fixed; visibility: hidden; forced-color-adjust: none; background-color: Highlight; color: HighlightText";
+      document.body.append(probe);
+      const { backgroundColor, color } = getComputedStyle(probe);
+      probe.remove();
+      return { backgroundColor, color };
+    });
+    await page.waitForFunction(({ selector, systemHighlight }) => {
+      const element = document.querySelector(selector);
+      if (!element) return false;
+      const style = getComputedStyle(element);
+      return style.backgroundImage === "none" && style.backgroundColor === systemHighlight.backgroundColor &&
+        style.color === systemHighlight.color;
+    }, { selector, systemHighlight });
+  } finally {
+    await page.emulateMedia({ contrast: "no-preference", forcedColors: "none" });
+  }
+  await page.waitForFunction(({ selector, ordinary }) => {
+    const element = document.querySelector(selector);
+    if (!element) return false;
+    const { backgroundColor, backgroundImage } = getComputedStyle(element);
+    return backgroundColor === ordinary.backgroundColor && backgroundImage === ordinary.backgroundImage;
+  }, { selector, ordinary });
 }
 
 async function verify(browser, engine) {
@@ -448,7 +895,10 @@ async function verify(browser, engine) {
   await tabTo(page, trigger, 16, tabKey);
   await page.keyboard.press("Enter");
   await page.locator(`${panel} .side-panel-close:focus`).waitFor();
+  await checkCurrentSectionBackground(page);
   await tabTo(page, selected, 3, tabKey);
+  await checkOrbitSelectionOnFocus(page);
+  console.log(`PASS ${engine} the named orbit tab and panel are selected before focus moves`);
   if (engine === "chrome") {
     await checkShortDrag(page);
     await checkShortDrag(page, true);
@@ -460,6 +910,30 @@ async function verify(browser, engine) {
   // Let the dial's 160 ms wheel lock expire before a second deliberate turn.
   await page.waitForTimeout(200);
   await wheel(page);
+  // Begin a smooth stream after the previous wheel has gone quiet. Deliver
+  // the samples and End together so device and runner timing cannot split it.
+  await page.waitForTimeout(260);
+  const wheelSelection = await page.locator(`${selected}:focus`).evaluate(async (tab) => {
+    const dial = tab.closest('[role="tablist"]');
+    const sample = (deltaY) =>
+      !dial.dispatchEvent(new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true }));
+    const first = sample(6);
+    const end = !tab.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true }),
+    );
+    const tail = [3, 2, 2, 1].map(sample);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return {
+      consumed: first && end && tail.every(Boolean),
+      selected: dial.querySelector('[aria-selected="true"][tabindex="0"]')?.id,
+      focused: document.activeElement?.id,
+    };
+  });
+  assert.deepEqual(
+    wheelSelection,
+    { consumed: true, selected: "command-atlas-tab-system", focused: "command-atlas-tab-system" },
+    "End keeps the last planet selected and focused through the previous wheel stream",
+  );
   await page.keyboard.press("Escape");
   await restored();
   console.log(`PASS ${engine} wheel from a tab and a row, Enter, Escape and opener focus`);
@@ -648,6 +1122,63 @@ async function verify(browser, engine) {
   assert.deepEqual(errors, [], "uncaught browser errors");
 }
 
+async function verifyHomeEscapeBeforeFocus(browser, engine) {
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  try {
+    await page.route("**/*", (route) =>
+      new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
+    );
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "CloseWatcher", { configurable: true, value: undefined });
+    });
+    page.setDefaultTimeout(15000);
+    await page.goto(base, { waitUntil: "domcontentloaded", timeout: 30000 });
+    const trigger = ".command-deck-menu .side-panel-trigger[data-ring-scroll]";
+    const restored = page.locator(`${trigger}[aria-expanded="false"]:focus`);
+    const tabKey = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+    await page.locator('#site-side-panel[data-react-controlled="true"]').waitFor({
+      state: "attached",
+      timeout: 30000,
+    });
+    await tabTo(page, trigger, 16, tabKey);
+    const viewportState = () =>
+      page.evaluate(() => [
+        document.documentElement.style.overflow,
+        document.body.style.overflow,
+        scrollY,
+      ]);
+    const before = await viewportState();
+    // Keep the same focus gap as a slow first paint, without depending on frame timing.
+    const delayFocus = await page.addStyleTag({
+      content: "#site-side-panel .side-panel-close { visibility: hidden !important }",
+    });
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      () =>
+        document.documentElement.dataset.sideMenuOpen === "true" &&
+        document.activeElement === document.body,
+    );
+    await page.keyboard.press("Escape");
+    await page.locator('#site-side-panel[data-open="false"][inert]').waitFor({ state: "attached" });
+    await restored.waitFor();
+    assert.equal(await page.locator("html[data-side-menu-open]").count(), 0);
+    assert.deepEqual(await viewportState(), before, "Escape releases the background scroll lock");
+
+    await delayFocus.evaluate((style) => style.remove());
+    await page.keyboard.press("Enter");
+    await page.locator(`${panel} .side-panel-close:focus`).waitFor();
+    await page.keyboard.press("Escape");
+    await restored.waitFor();
+    console.log(`PASS ${engine} Home Escape closes before initial focus and restores the opener`);
+  } finally {
+    await page.close();
+  }
+}
+
 for (const engine of (process.env.MENU_ENGINES || "chrome").split(",")) {
   assert.ok(["chrome", "webkit"].includes(engine), `Unsupported browser ${engine}`);
   const browser = await (engine === "webkit"
@@ -658,9 +1189,14 @@ for (const engine of (process.env.MENU_ENGINES || "chrome").split(",")) {
           : { channel: process.env.PW_BROWSER_CHANNEL || "chrome" },
       ));
   try {
+    if (engine === "chrome") await verifySettingsKeyboardFocus(browser);
     await verifyOrbitMotion(browser, engine);
     await verify(browser, engine);
     await verifyShortWindow(browser, engine);
+    await verifyShortGalleryTabCycle(browser, engine);
+    await verifyHomeStoryTitles(browser, engine);
+    await verifyDreamCurrentSection(browser, engine);
+    await verifyHomeEscapeBeforeFocus(browser, engine);
   } catch (error) {
     for (const page of browser.contexts().flatMap((context) => context.pages())) await describeStall(page);
     throw error;

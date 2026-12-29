@@ -13,6 +13,8 @@ const base = process.env.BASE_URL || "http://127.0.0.1:8082";
 const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
 const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36";
+const IPAD_UA =
+  "Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1";
 // Headless Chrome reports the host's cores; pin a capable device.
 const CAPABLE = () => {
   for (const [key, value] of [
@@ -129,6 +131,42 @@ async function checkArtwork(page, name) {
     return failures;
   });
   assert.deepEqual(problems, [], name + " artwork");
+}
+
+// The landscape iPad story uses the wall's inner gutters around its copy.
+{
+  const { context, page, errors } = await openWorld({
+    viewport: { width: 1024, height: 768 },
+    deviceScaleFactor: 2,
+    userAgent: IPAD_UA,
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  try {
+    await page.waitForSelector('html[data-ipad-viewport="contained"]');
+    await page.locator('.world-stage-actions a[href="#story"]').tap();
+    await page.waitForURL("**/world#story");
+    const story = page.locator("#story > .story-layout");
+    await story.scrollIntoViewIfNeeded();
+    const { leadGap, textWidth } = await story.evaluate(async (layout) => {
+      await document.fonts.ready;
+      const heading = layout.querySelector(".story-heading").getBoundingClientRect();
+      const copy = layout.querySelector(".story-copy");
+      const lead = copy.querySelector(".story-lead").getBoundingClientRect();
+      const style = getComputedStyle(copy);
+      return {
+        leadGap: lead.top - heading.bottom,
+        textWidth: copy.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+      };
+    });
+    console.log(JSON.stringify({ check: "ipad-landscape-story-density", leadGap, textWidth }));
+    assert.ok(leadGap >= 0 && leadGap <= 32, `iPad: heading to synopsis is ${leadGap}px`);
+    assert.ok(textWidth >= 400, `iPad: synopsis text measure is ${textWidth}px`);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
 }
 
 // Anchor landings: the landscape phones fail without the scroll-margin-aware

@@ -478,14 +478,28 @@ function revealFocusedMenuRow(panel: HTMLElement, headOnly = false) {
     !item.getClientRects().length
   )
     return;
-  revealMenuBox(panel, restingBox(item, panel), 0, headOnly);
+  revealMenuBox(panel, item, 0, headOnly);
 }
 
-function revealMenuBox(panel: HTMLElement, row: { top: number; bottom: number }, gap = 0, headOnly = false) {
+function revealMenuBox(panel: HTMLElement, item: HTMLElement, gap = 0, headOnly = false) {
   const style = window.getComputedStyle(panel);
   const viewport = panel.getBoundingClientRect();
   const top = viewport.top + (parseFloat(style.scrollPaddingTop) || 0);
   const bottom = viewport.bottom - Math.max(gap, parseFloat(style.scrollPaddingBottom) || 0);
+  const row = restingBox(item, panel);
+  // In a short window the gallery cover is taller than the space above the
+  // dial. Keep its caption and lower focus edge clear when the cover scrolls.
+  if (
+    row.bottom - row.top > bottom - top &&
+    item.matches('#command-atlas-information a[href="/gallery"]')
+  ) {
+    const caption = item.querySelector<HTMLElement>(":scope > span");
+    if (caption) {
+      const label = restingBox(caption, panel);
+      row.top = label.top;
+      if (row.bottom - row.top > bottom - top) row.bottom = label.bottom;
+    }
+  }
   if (row.top < top) {
     // Share the spare height between both edges, without scrolling a row
     // that is only just covered all the way down to the dial.
@@ -913,6 +927,7 @@ export function SideMenuLayer({
     settledOrbitTurnRef.current = orbitTurn;
   }, [orbitTurn]);
   const orbitDialRef = useRef<HTMLElement>(null);
+  const cancelOrbitMomentumRef = useRef<() => void>(null);
   const orbitDragFrameRef = useRef(0);
   const orbitSkipClickRef = useRef(false);
   const orbitPointerRef = useRef<{
@@ -929,6 +944,28 @@ export function SideMenuLayer({
   const orbitIndex =
     ((Math.round(orbitTurn) % ORBIT_REGIONS.length) + ORBIT_REGIONS.length) % ORBIT_REGIONS.length;
   const orbitRegion = ORBIT_REGIONS[orbitIndex][0];
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    if (!isOpen) {
+      delete panel.dataset.orbitSkipEntrance;
+      delete panel.dataset.orbitSkipTurn;
+      return;
+    }
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!reducedMotion) return;
+    const settle = ({ matches }: MediaQueryList | MediaQueryListEvent) => {
+      if (!matches) return;
+      panel.dataset.orbitSkipEntrance = "";
+      panel.dataset.orbitSkipTurn = "";
+    };
+    // The media query cancels the active animation. Keep that entrance
+    // settled until the menu reopens, and the rows until the region changes.
+    if (reducedMotion.matches) settle(reducedMotion);
+    else delete panel.dataset.orbitSkipTurn;
+    reducedMotion.addEventListener?.("change", settle);
+    return () => reducedMotion.removeEventListener?.("change", settle);
+  }, [isOpen, orbitRegion]);
   const showSagaArt = painted && orbitRegion === "special";
   const showStoryArt = painted && orbitRegion === "stories";
   const showPersonArt = painted && orbitRegion === "riders";
@@ -941,11 +978,13 @@ export function SideMenuLayer({
     }, 85);
     return () => window.clearTimeout(timer);
   }, [isOpen, orbitRegion, pathname, router]);
-  const turnOrbitTo = (index: number) =>
+  const turnOrbitTo = (index: number) => {
+    cancelOrbitMomentumRef.current?.();
     setOrbitSelection((selection) => {
       const count = ORBIT_REGIONS.length;
       return commitOrbitTurn(selection, nearestOrbitTurn(selection.turn, index, count), count);
     });
+  };
   const orbitPointerAngle = (event: PointerEvent<HTMLElement>, centerX: number, centerY: number) =>
     (Math.atan2(event.clientY - centerY, event.clientX - centerX) * 180) / Math.PI;
   // The dial owns its own drag: it never starts the panel's swipe-to-close.
@@ -1023,6 +1062,7 @@ export function SideMenuLayer({
       const released = Number(dial?.style.getPropertyValue("--orbit-turn") || state.turn);
       dial?.style.setProperty("--orbit-turn", String(turn));
       if (commit) {
+        cancelOrbitMomentumRef.current?.();
         setOrbitSelection((selection) =>
           commitOrbitTurn(selection, turn, ORBIT_REGIONS.length, released),
         );
@@ -1085,11 +1125,15 @@ export function SideMenuLayer({
     if (next < 0) return;
     event.preventDefault();
     releaseOrbitForKeyboard();
-    if (step) {
-      setOrbitSelection((selection) => commitOrbitTurn(selection, selection.turn + step, count));
-    } else {
-      turnOrbitTo(next);
-    }
+    // Commit the selected tab and its panel before handing over keyboard focus.
+    flushSync(() => {
+      if (step) {
+        cancelOrbitMomentumRef.current?.();
+        setOrbitSelection((selection) => commitOrbitTurn(selection, selection.turn + step, count));
+      } else {
+        turnOrbitTo(next);
+      }
+    });
     orbitDialRef.current
       ?.querySelector<HTMLElement>(`#command-atlas-tab-${ORBIT_REGIONS[next][0]}`)
       ?.focus({ preventScroll: true });
@@ -1098,15 +1142,17 @@ export function SideMenuLayer({
     const dial = orbitDialRef.current;
     if (!dial || !isOpen) return;
     // The wheel over the dial turns it one detent at a time.
-    const onWheel = makeOrbitWheelHandler(
+    const { onWheel, cancelMomentum } = makeOrbitWheelHandler(
       () => orbitPointerRef.current !== null,
       (step) =>
         setOrbitSelection((selection) =>
           commitOrbitTurn(selection, selection.turn + step, ORBIT_REGIONS.length),
         ),
     );
+    cancelOrbitMomentumRef.current = cancelMomentum;
     dial.addEventListener("wheel", onWheel, { passive: false });
     return () => {
+      cancelOrbitMomentumRef.current = null;
       dial.removeEventListener("wheel", onWheel);
     };
   }, [isOpen]);
@@ -1255,9 +1301,9 @@ export function SideMenuLayer({
         target.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
       ).find((item) => item.getClientRects().length > 0);
       if (!control) return;
-      // Protect the whole resting row from the dial, even during its rise.
+      // Reveal the control at its resting position, even during its rise.
       // Only the panel scrolls; the locked document stays in place.
-      revealMenuBox(panel, restingBox(control, panel), 16);
+      revealMenuBox(panel, control, 16);
       control.focus({ preventScroll: true });
     }
   };
@@ -1348,9 +1394,10 @@ export function SideMenuLayer({
     });
   }, [isOpen, pathname, reDiveReached]);
   useLayoutEffect(() => {
-    if (!isOpen || !panelRef.current || (!isSpecialSite && !menuPage)) return;
+    if (!isOpen || !panelRef.current || (!isSpecialSite && context !== "movie" && !menuPage))
+      return;
     markCurrentMenuSection(panelRef.current, pathname);
-  }, [isOpen, pathname, isSpecialSite, menuPage, availableSectionIds]);
+  }, [isOpen, pathname, isSpecialSite, context, menuPage, availableSectionIds]);
   // Choose after refreshing the chapter marks. A dossier's current chapter
   // precedes its file in DOM order. The open-time section lists (including
   // a newly reached RE DIVE) can finish mounting in a second layout pass.
@@ -1526,10 +1573,9 @@ export function SideMenuLayer({
       : document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    // Android's back gesture (and Esc from outside the menu) asks the
-    // browser's CloseWatcher to close the menu instead of leaving the page.
-    // Feature-detected, and no history entries are touched; the panel's own
-    // Escape handler cancels its key, so Esc inside the menu closes it once.
+    // Android's back gesture asks the browser's CloseWatcher to close the
+    // menu without leaving the page. Escape handlers cancel the key before
+    // a watcher can close the menu as a second response.
     const Watcher = (window as unknown as { CloseWatcher?: new () => SideMenuCloseWatcher })
       .CloseWatcher;
     let watcher: SideMenuCloseWatcher | null = null;
@@ -1545,6 +1591,24 @@ export function SideMenuLayer({
         watcher = null;
       }
     }
+    // While initial focus waits for the panel or its close button to become
+    // visible, Escape can reach the body. Keep keyboard dismissal available.
+    const onEscapeBeforeFocus = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.key !== "Escape" ||
+        (event.target !== document.body && event.target !== root) ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        panel.inert ||
+        announcementRef.current?.open
+      ) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat) return;
+      sideMenuRestoreFocusRef.current = true;
+      onOpenChange?.(false);
+    };
     let followFocusedRow = true;
     let alignFrame = 0;
     let alignTimer = 0;
@@ -1659,6 +1723,7 @@ export function SideMenuLayer({
       passive: false,
     });
     document.addEventListener("focusin", containBackgroundFocus, true);
+    document.addEventListener("keydown", onEscapeBeforeFocus);
     panel.addEventListener("keydown", onNavigationInput, true);
     panel.addEventListener("pointerdown", onNavigationInput, true);
     let focusFrame = 0;
@@ -1771,6 +1836,7 @@ export function SideMenuLayer({
       document.removeEventListener("touchmove", containBackgroundScroll, true);
       document.removeEventListener("wheel", containBackgroundScroll, true);
       document.removeEventListener("focusin", containBackgroundFocus, true);
+      document.removeEventListener("keydown", onEscapeBeforeFocus);
       // The page-wide releases together, as on opening (D1): the inert page,
       // the scroll lock and the open flag. Released before focus returns: an
       // inert opener cannot take it.

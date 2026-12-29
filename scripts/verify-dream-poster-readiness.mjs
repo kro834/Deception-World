@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
-import { DREAM_POSTERS } from "../src/components/dream-chapter/dream-chapter-data.ts";
-import { DREAM_PROGRAMME_PRINTS } from "../src/lib/thumbnail-images.ts";
+import { assertPosterSelection, posterForPath, tabId } from "./dream-poster-readiness.mjs";
 
-// The same artwork can now be served by a Gallery reprint. Drive network
-// faults by actual candidates and selection claims by the visible tab, not a
-// filename convention. These two posters aren't used as static Act stills.
+// These two posters aren't used as static Act stills.
 const firstTarget = 2;
 const newerTarget = 5;
-const tabId = (index) => `dream-poster-tab-${index}`;
-const posterForPath = new Map(DREAM_POSTERS.flatMap(({ src }, index) =>
-  [src, ...DREAM_PROGRAMME_PRINTS[src].variants.map(({ path }) => path)]
-    .map((path) => [path, index]),
-));
+
+function readSelection(page) {
+  return page.evaluate(() => {
+    const image = document.querySelector(".dream-poster-current > img");
+    return {
+      selected: document.querySelector('.dream-poster-thumbnails [role="tab"][aria-selected="true"]')
+        ?.id,
+      labelledBy: image?.parentElement?.getAttribute("aria-labelledby"),
+      path: image?.currentSrc ? new URL(image.currentSrc).pathname : null,
+      loaded: Boolean(image?.complete && image.naturalWidth > 0),
+    };
+  });
+}
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
 const engine = process.env.PW_ENGINE || "chromium";
@@ -83,18 +88,19 @@ for (const scenario of ["selection", "latest-selection", "failed-selection", "sh
       }
     }
     await page.waitForTimeout(scenario === "autoplay" ? 8500 : 3500);
-    const result = await page.evaluate(() => {
+    const samples = await page.evaluate(() => {
       window.samplePosters = false;
       return {
         ...window.posterReadiness,
-        selected: document.querySelector('.dream-poster-thumbnails [aria-selected="true"]')?.id,
         busy: document.querySelector(".dream-poster-shuffle")?.getAttribute("aria-busy"),
       };
     });
+    const result = { ...samples, ...(await readSelection(page)) };
     console.log(engine, scenario, result);
     assert.ok(result.frames > 20);
     assert.equal(result.missing, 0, `${scenario}: an undecoded poster replaced the visible image`);
     assert.equal(result.busy, "false");
+    assertPosterSelection(result, scenario);
     if (scenario === "selection" || scenario === "failed-selection" || scenario === "latest-selection") {
       assert.ok(delayed.has(firstTarget), "the selected poster actually encountered the network delay");
     }
@@ -120,8 +126,7 @@ for (const scenario of ["selection", "latest-selection", "failed-selection", "sh
       await page.waitForFunction((id) =>
         document.getElementById(id)?.getAttribute("aria-selected") === "true", tabId(firstTarget),
       );
-      assert.equal(await page.locator(".dream-poster-current img").evaluate((image) =>
-        image.complete && image.naturalWidth > 0), true);
+      assertPosterSelection(await readSelection(page), `${scenario} retry`);
       console.log(engine, "failed image retried successfully");
     }
     assert.deepEqual(errors, []);

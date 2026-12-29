@@ -57,6 +57,7 @@ test("download identifies the same ZIP retry and offers inspection without start
 function recovery(recent) {
   const { RecoveryTiles } = load("src/components/library/recovery-tiles.tsx", {
     "@tanstack/react-router": router,
+    "@/components/shared-navigation-context": { useLoadGate: () => ({}) },
     "@/lib/library-data": {
       LIBRARY_ENTRIES: [
         { id: "world", path: "/world", title: "ワールド" },
@@ -90,7 +91,7 @@ test("404 continues the actual previous chapter and retains its fragment", () =>
 });
 
 test("404 keeps library and search usable when saved history has no remaining record", () => {
-  const html = renderToStaticMarkup(recovery([{ id: "removed" }])());
+  const html = renderToStaticMarkup(jsx.jsx(recovery([{ id: "removed" }]), {}));
   assert.match(html, /href="\/library"/);
   assert.match(html, /href="\/search"/);
   assert.doesNotMatch(html, /CONTINUE|最近読んだ資料/);

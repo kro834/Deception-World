@@ -9,6 +9,7 @@ export function installStylesheetRecovery(environment) {
   const { document } = environment;
   document.currentScript?.remove();
   const started = Date.now();
+  const assetRoot = `${environment.location.origin}/assets/`;
   const settled = new WeakSet();
   const second = new Map();
   let lastArrival = 0;
@@ -21,6 +22,36 @@ export function installStylesheetRecovery(environment) {
     const { media } = link;
     link.addEventListener("load", () => (link.media = media), { once: true });
     link.media = "not all";
+  };
+  const retry = (link, failed = false) => {
+    const again = link.cloneNode();
+    again.href = `${link.href}${link.href.includes("?") ? "&" : "?"}retry=1`;
+    settled.add(again);
+    // A preload neither holds first paint nor makes window.load wait for a
+    // stalled retry. Keep its place and promote it only once bytes arrive.
+    again.rel = "preload";
+    again.as = "style";
+    const answered = () => {
+      if (failed || settled.has(link)) return;
+      settled.add(link);
+      release(link);
+    };
+    if (!failed) {
+      second.set(link, again);
+      link.addEventListener("load", () => {
+        // A late successful original owns the slot if the copy has not applied.
+        if (again.sheet) return;
+        second.delete(link);
+        again.remove();
+      }, { once: true });
+    }
+    again.addEventListener("load", () => {
+      if (!again.isConnected) return;
+      if (!failed) again.addEventListener("load", answered, { once: true });
+      again.rel = "stylesheet";
+    }, { once: true });
+    if (!failed) again.addEventListener("error", answered, { once: true });
+    link.after(again);
   };
   const wait = () => {
     environment.clearTimeout(timer);
@@ -37,29 +68,31 @@ export function installStylesheetRecovery(environment) {
         settled.add(link);
         release(link);
         // WebKit holds the paint for a sheet a script has added, too.
-        if (!copy.sheet) release(copy);
+        if (copy.rel === "stylesheet" && !copy.sheet) release(copy);
         continue;
       }
-      const again = link.cloneNode();
-      again.href = `${link.href}${link.href.includes("?") ? "&" : "?"}retry=1`;
-      settled.add(again);
-      second.set(link, again);
-      // Either answer ends the wait: the copy's rules stand in the sheet's
-      // place, or the page goes on without them.
-      const answered = () => {
-        if (settled.has(link)) return;
-        settled.add(link);
-        release(link);
-      };
-      again.addEventListener("load", answered, { once: true });
-      again.addEventListener("error", answered, { once: true });
-      link.after(again);
+      retry(link);
     }
     wait();
   };
+  const buildSheet = (link) =>
+    link.parentNode === document.head &&
+    link.href.startsWith(assetRoot) &&
+    /^[\w.-]+-[\w-]{8}\.css$/.test(link.href.slice(assetRoot.length));
+  const rejected = (link) => {
+    if (settled.has(link)) return;
+    settled.add(link);
+    const copy = second.get(link);
+    if (copy) {
+      if (copy.rel === "stylesheet" && !copy.sheet) release(copy);
+    } else if (buildSheet(link) && environment.navigator?.onLine !== false) {
+      retry(link, true);
+    }
+  };
   const arrived = ({ type, target }) => {
     if (target?.rel !== "stylesheet") return;
-    if (type === "error" || target.sheet) settled.add(target);
+    if (type === "error") rejected(target);
+    else if (target.sheet) settled.add(target);
     lastArrival = Date.now() - started;
     wait();
   };
@@ -67,6 +100,20 @@ export function installStylesheetRecovery(environment) {
     environment.clearTimeout(timer);
     document.removeEventListener("load", arrived, true);
     document.removeEventListener("error", arrived, true);
+    // WebKit can report a failed sheet after DOMContentLoaded, even when
+    // .sheet is already populated. Hand only the initial loader-owned links
+    // their pending terminal event; don't extend the global watcher/timer.
+    for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+      if (settled.has(link) || !buildSheet(link)) continue;
+      const href = link.href;
+      const finish = ({ type }) => {
+        link.removeEventListener("error", finish);
+        link.removeEventListener("load", finish);
+        if (type === "error" && link.href === href && link.rel === "stylesheet") rejected(link);
+      };
+      link.addEventListener("error", finish);
+      link.addEventListener("load", finish);
+    }
   };
   document.addEventListener("load", arrived, true);
   document.addEventListener("error", arrived, true);

@@ -76,7 +76,7 @@ test("a keyboard skip hands focus on, and a held key presses once", () => {
     /if \(e\.repeat\) \{\s*if \(e\.key === "Enter" \|\| e\.key === " "\) e\.preventDefault\(\);\s*return;/,
   );
   assert.match(title, /keyboardFocusRef\.current = e\.detail === 0;\s*skip\(\);/);
-  assert.match(title, /keyboardFocusRef\.current = e\.detail === 0;\s*replay\(\);/);
+  assert.match(title, /keyboardFocusRef\.current = e\.detail === 0;\s*replay\(e\.isTrusted\);/);
   assert.match(title, /next\.focus\(\{ preventScroll: true \}\)/);
   // Focus now rests on a button, so the letters must not be gated on buttons.
   assert.match(

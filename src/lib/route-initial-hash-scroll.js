@@ -14,6 +14,18 @@ function installInitialHashScroll(environment) {
   let first = Infinity;
   let intent = -Infinity;
   let read = false;
+  // On a fresh Saga gallery landing, hydration can start after the finger
+  // lands but before the compatibility click. Moving the page then can open
+  // the neighbouring second poster. Yield only while that real press is held.
+  const sagaGalleryArrival = !returning && environment.location.pathname === "/saga-cinema" && hash === "#visuals";
+  let galleryPress = null;
+  const beginGalleryPress = (e) => {
+    if (!e.isTrusted || e.defaultPrevented || e.pointerType !== "touch" || !e.isPrimary || e.button !== 0) return;
+    if (e.target?.closest?.("#open-gallery, #visual-feature")) galleryPress = e.pointerId;
+  };
+  const endGalleryPress = (e) => {
+    if (e.isTrusted && e.pointerId === galleryPress) galleryPress = null;
+  };
   const input = (e) => {
     if (!e.isTrusted || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.type === "wheel" && !e.deltaY) return;
@@ -48,6 +60,10 @@ function installInitialHashScroll(environment) {
   const exits = ["hashchange", "popstate", "pagehide"];
   const stopInput = () => {
     for (const name of inputs) environment.removeEventListener(name, input, true);
+    if (sagaGalleryArrival) {
+      environment.removeEventListener("pointerdown", beginGalleryPress, true);
+      for (const name of ["pointerup", "pointercancel"]) environment.removeEventListener(name, endGalleryPress, true);
+    }
     environment.removeEventListener("scroll", scroll);
   };
   const take = () => {
@@ -55,12 +71,17 @@ function installInitialHashScroll(environment) {
     for (const name of exits) environment.removeEventListener(name, take);
     delete environment.__dwTakeInitialHashScroll;
     if (savedKey && savedKey !== environment.history?.state?.__TSR_key) return "";
-    return read && environment.location.href === href ? href : "";
+    return (read || galleryPress !== null) && environment.location.href === href ? href : "";
   };
   environment.__dwTakeInitialHashScroll = take;
   // React can stop keydown at document capture while a route is pending.
   for (const name of inputs)
     environment.addEventListener(name, input, { capture: true, passive: true });
+  if (sagaGalleryArrival) {
+    environment.addEventListener("pointerdown", beginGalleryPress, { capture: true, passive: true });
+    for (const name of ["pointerup", "pointercancel"])
+      environment.addEventListener(name, endGalleryPress, { capture: true, passive: true });
+  }
   for (const name of exits) environment.addEventListener(name, take);
   environment.addEventListener("scroll", scroll, { passive: true });
 }

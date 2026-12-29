@@ -11,6 +11,9 @@ const master = readFileSync(
 const keydownListener = master.match(
   / {2}document\.addEventListener\('keydown', event => \{[\s\S]*?\n {2}\}\);/,
 )?.[0];
+const lightboxKeydown = master.match(
+  / {2}lightbox\.addEventListener\('keydown', event => \{[\s\S]*?\n {2}\}\);/,
+)?.[0];
 assert.ok(keydownListener, "archive keyboard listener exists");
 
 test("the generated Realm controller keeps the same modal keyboard guard", () => {
@@ -76,6 +79,63 @@ test("an enlarged archive image owns search, Tab, and Escape keys", () => {
     }
     assert.deepEqual(harness.calls, []);
   }
+});
+
+test("the image lightbox wraps focus around its current Tab stops", () => {
+  assert.ok(lightboxKeydown, "the lightbox handles Tab at its boundaries");
+  assert.ok(createRealmArchiveMotion(master).includes(lightboxKeydown));
+
+  const document = { activeElement: null };
+  const button = (hidden) => ({
+    hidden,
+    tabIndex: 0,
+    focus() {
+      document.activeElement = this;
+    },
+  });
+  const close = button(false);
+  const retry = button(true);
+  let onKeyDown;
+  vm.runInNewContext(lightboxKeydown, {
+    document,
+    lightbox: {
+      addEventListener(_name, handler) {
+        onKeyDown = handler;
+      },
+      querySelectorAll: () => [close, retry],
+    },
+  });
+  const press = (properties = {}) => {
+    const event = {
+      key: "Tab",
+      defaultPrevented: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+      ...properties,
+    };
+    onKeyDown(event);
+    return event.defaultPrevented;
+  };
+
+  close.focus();
+  assert.equal(press(), true, "Tab stays on Close while it is the only control");
+  assert.equal(press({ shiftKey: true }), true, "Shift+Tab stays on Close too");
+  assert.equal(document.activeElement, close);
+
+  retry.hidden = false;
+  assert.equal(press(), false, "native Tab can reach the visible retry");
+  assert.equal(press({ shiftKey: true }), true, "Shift+Tab wraps from Close to Retry");
+  assert.equal(document.activeElement, retry);
+  assert.equal(press({ shiftKey: true }), false, "native Shift+Tab can return to Close");
+  assert.equal(press(), true, "Tab wraps from Retry to Close");
+  assert.equal(document.activeElement, close);
+
+  retry.hidden = true;
+  assert.equal(press({ shiftKey: true }), true, "a recovered image removes Retry from the cycle");
+  assert.equal(document.activeElement, close);
+  assert.equal(press({ isComposing: true }), false);
+  assert.equal(press({ keyCode: 229 }), false);
 });
 
 test("search and selector Escape keep working when no image modal is open", () => {

@@ -144,6 +144,11 @@ try {
       page.setDefaultTimeout(10_000);
       page.setDefaultNavigationTimeout(45_000);
       page.on("pageerror", (error) => mock.issues.push(error.message));
+      // Keep interception registered for the entire selection journey. Removing
+      // the last listener then adding a waiter can race the browser's asynchronous
+      // file chooser interception update on the next fresh Enter.
+      let chooserEvents = 0;
+      if (scenario === "selection") page.on("filechooser", () => { chooserEvents++; });
       const entry = scenario === "selection" ? "/gallery" : "/gallery#gallery-account";
       await page.goto(new URL(entry, base).href, { waitUntil: "domcontentloaded" });
       if (scenario === "selection") {
@@ -200,10 +205,43 @@ try {
         await choose();
         assert.equal(await items.count(), 1, "picker cancellation must retain the original image");
         assert.match(await items.innerText(), /first\.png/);
-        await cancel.press("Enter");
-        await submit.waitFor({ state: "hidden" });
-        assert.ok(await chooser.evaluate((button) => button === document.activeElement));
-        await choose(a);
+        const pickerInput = controls.locator('input[type="file"]');
+        await pickerInput.evaluate((input) => {
+          input.addEventListener("click", () => input.setAttribute("data-picker-clicked", ""), {
+            once: true,
+          });
+        });
+        const beforeHold = chooserEvents;
+        try {
+          await cancel.focus();
+          await page.keyboard.down("Enter");
+          await submit.waitFor({ state: "hidden" });
+          assert.ok(await chooser.evaluate((button) => button === document.activeElement));
+          await page.keyboard.down("Enter");
+          await page.keyboard.down("Enter");
+        } finally {
+          await page.keyboard.up("Enter");
+        }
+        assert.deepEqual(
+          {
+            clicked: (await pickerInput.getAttribute("data-picker-clicked")) !== null,
+            reopened: chooserEvents !== beforeHold,
+          },
+          { clicked: false, reopened: false },
+          "holding Enter while cancelling must leave the picker closed",
+        );
+        const [picker] = await Promise.all([
+          page.waitForEvent("filechooser"),
+          page.keyboard.press("Enter"),
+        ]);
+        await picker.setFiles(a);
+        await items.filter({ hasText: "first.png" }).waitFor();
+        assert.equal(chooserEvents, beforeHold + 1, "the fresh Enter must open exactly one picker");
+        assert.equal((await pickerInput.getAttribute("data-picker-clicked")) !== null, true,
+          "the fresh activation must click the file input");
+        await choose(b);
+        await items.filter({ hasText: "second.png" }).waitFor();
+        assert.equal(await items.count(), 1, "a valid replacement must replace the original image");
         await choose(...Array.from({ length: 6 }, (_, i) => file(`${i}.png`)));
         await error.filter({ hasText: "5枚まで" }).waitFor();
         assert.equal(await items.count(), 0, "invalid replacement left the old image selected");

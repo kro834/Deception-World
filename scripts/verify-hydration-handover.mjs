@@ -181,26 +181,38 @@ try {
     console.log(`/ex-saga-driver: the bar stays while the page scrolls (${engine})`);
   }
 
-  for (const moveOn of [false, true]) {
+  for (const action of ["wait", "scroll", "hide and return"]) {
     const { page, release, close } = await open("/riders/saga", PHONE);
     const tab = page.locator("#dossier-orbit-tab-dossier-index");
     assert.equal(await tab.getAttribute("aria-selected"), "false");
     await page.evaluate(() => {
-      window.__presses = 0;
+      window.__presses = [];
       addEventListener("click", (event) => {
-        if (event.target.closest('[role="tab"]')) window.__presses += 1;
+        if (event.target.closest('[role="tab"]')) window.__presses.push(event.isTrusted);
       });
     });
     await tab.tap();
-    if (moveOn) await page.mouse.wheel(0, 60);
+    assert.deepEqual(await page.evaluate(() => window.__presses), [true]);
+    if (action === "scroll") await page.mouse.wheel(0, 60);
+    if (action === "hide and return") {
+      await page.evaluate(() => {
+        // Deliver both visibility events before a readiness poll can run.
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        try {
+          document.dispatchEvent(new Event("visibilitychange"));
+        } finally {
+          Reflect.deleteProperty(document, "hidden");
+        }
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+    }
     await page.waitForTimeout(200);
     await release();
-    assert.equal(await tab.getAttribute("aria-selected"), String(!moveOn));
-    assert.equal(await page.evaluate(() => window.__presses), moveOn ? 1 : 2);
+    const answered = action === "wait";
+    assert.equal(await tab.getAttribute("aria-selected"), String(answered), action);
+    assert.deepEqual(await page.evaluate(() => window.__presses), answered ? [true, false] : [true], action);
     await close();
-    console.log(
-      `/riders/saga: an early press is ${moveOn ? "dropped once the reader scrolls on" : "answered once"} (${engine})`,
-    );
+    console.log(`/riders/saga: ${action} after an early press (${engine})`);
   }
   console.log(`hydration hand-over: ok (${engine})`);
 } finally {

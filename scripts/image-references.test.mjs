@@ -168,7 +168,11 @@ test("the World's server-rendered first print still reports a failure that settl
   // React only hears an onError fired after hydration, so the element is read once on mount.
   assert.match(
     home,
-    /useEffect\(\(\) => \{\s*const image = shellRef\.current\?\.querySelector<HTMLImageElement>\(\s*'#poster-stage \.world-stage-image\[data-layer="current"\]',\s*\);\s*if \(image\?\.complete && image\.naturalWidth === 0 && image\.getAttribute\("src"\)\) \{\s*setBrokenPosterKey\(0\);\s*setPosterFailure\(0\);\s*\}\s*\}, \[\]\);/,
+    /useEffect\(\(\) => \{\s*const image = shellRef\.current\?\.querySelector<HTMLImageElement>\(\s*'#poster-stage \.world-stage-image\[data-layer="current"\]',\s*\);\s*if \(image\?\.complete && image\.naturalWidth === 0 && image\.getAttribute\("src"\)\) \{\s*setBrokenPosterKey\(0\);\s*\}\s*\}, \[\]\);/,
+  );
+  assert.match(
+    home,
+    /const showCurrentPosterFailure =\s*brokenPosterKey === posterFrames\.current\.key &&\s*posterFrames\.pending === null &&\s*!posterResetting &&\s*!shuffling;\s*const posterFailure = failedPosterRequest \?\? \(showCurrentPosterFailure \? poster : null\);/,
   );
   assert.match(home, /id="poster-stage"/);
   assert.match(home, /data-layer=\{layer\}/);

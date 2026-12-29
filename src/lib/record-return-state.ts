@@ -20,6 +20,7 @@ export type RecordReturnSource = {
   pathname: "/search" | "/library";
   search: Query;
   cardId: string;
+  viewportWidth?: number;
 };
 export type RecordReturnContext = {
   version: 1;
@@ -29,7 +30,12 @@ export type RecordReturnContext = {
   target: { pathname: string; search: Query; hash: string };
 };
 export type RecordReturnInput = {
-  source: { pathname: string; search?: Record<string, unknown>; cardId: string };
+  source: {
+    pathname: string;
+    search?: Record<string, unknown>;
+    cardId: string;
+    viewportWidth?: number;
+  };
   target: RecordReturnLocation;
 };
 
@@ -79,7 +85,7 @@ export function recordReturnSourceSearch(pathname: string, value: unknown): Quer
         : undefined;
   if (queryValue !== undefined) {
     const q = pathname === "/search" ? queryValue.slice(0, 120) : queryValue.slice(0, 160).trim();
-    if (q) query.q = q;
+    if (q.trim()) query.q = q;
   }
   if (pathname === "/search") {
     if (isSearchCategory(value.category) && value.category !== "all")
@@ -138,6 +144,11 @@ export function makeRecordReturn(
   const search = recordReturnSourceSearch(source.pathname, source.search ?? {});
   const query = targetQuery(target.search ?? {});
   const hash = cleanHash(target.hash);
+  const width = source.viewportWidth;
+  const viewportWidth =
+    source.pathname === "/search" && typeof width === "number" && Number.isSafeInteger(width) && width > 0
+      ? width
+      : undefined;
   if (
     !search ||
     !query ||
@@ -159,6 +170,7 @@ export function makeRecordReturn(
       pathname: source.pathname as RecordReturnSource["pathname"],
       search,
       cardId: source.cardId,
+      ...(viewportWidth === undefined ? {} : { viewportWidth }),
     },
     target: { pathname: target.pathname, search: query, hash },
   };
@@ -232,7 +244,16 @@ export function advanceRecordReturn(
   if (matchesRecordReturnTarget(context, location)) {
     // Only a history traversal can revive the old reading entry. Opening
     // this record again from the list starts a fresh "leaving" capture.
-    if (context.phase === "source" && !traversal) return { context: null };
+    if (context.phase === "source") {
+      if (!traversal) return { context: null };
+      // The results may have moved since the first return. Retire the width
+      // from the opening so it cannot override a later saved scroll position.
+      const source =
+        context.source.viewportWidth === undefined
+          ? context.source
+          : { ...context.source, viewportWidth: undefined };
+      return { context: { ...context, source, phase: "reading" } };
+    }
     return {
       context:
         context.phase === "reading" || context.phase === "returning"

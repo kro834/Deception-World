@@ -105,12 +105,15 @@ function harness(overrides = {}) {
   );
   const context = {
     window: clock,
+    document: Object.assign(new EventTarget(), { hidden: false }),
     posterLocked: false,
     posterShuffling: false,
     posterLoading: false,
     posterControlsFocused: false,
     posterHeld: { current: false },
     screeningActive: false,
+    posterInView: true,
+    // Replay the same cases against the previous derived visibility guard.
     posterVisible: true,
     posterMotionEnabled: true,
     menuOpen: false,
@@ -118,6 +121,7 @@ function harness(overrides = {}) {
     dolminenceRecord: null,
     posterIndex: 0,
     posterSelectionId: { current: 0 },
+    posterAutoplayRun: { current: { failures: 0, requested: false } },
     DREAM_POSTERS: [{ src: "one" }, { src: "two" }, { src: "three" }],
     loadPoster(index, priority) {
       loads.push({ index, priority });
@@ -136,6 +140,10 @@ function harness(overrides = {}) {
     loads,
     loader,
     cleanup,
+    setVisible(visible) {
+      context.document.hidden = !visible;
+      context.document.dispatchEvent(new Event("visibilitychange"));
+    },
     fire(delay) {
       const next = [...timers].find(([, timer]) => timer.delay === delay);
       assert.ok(next, `a ${delay}ms timer must be scheduled`);
@@ -167,6 +175,7 @@ test("opening the room preserves a pending manual choice but still stops shuffle
       shuffleTimers: { current: [] },
       setPosterShuffling() {},
       setPosterLoadFailed() {},
+      setScreeningFallbackIndex: (value) => assert.equal(value, null),
       setPosterLoading(value) { context.loading = value; },
       setScreeningActive(value) { context.screeningActive = value; },
       posterVisible: true,
@@ -204,11 +213,14 @@ test("leaving the room reuses only an unchanged healthy programme image", () => 
       const context = {
         posterIndex: 4,
         currentPosterRef: { current: { naturalWidth, hasAttribute: (name) => name === "srcset" && hasSet } },
-        selectPoster: (index) => requests.push(index),
+        selectPoster: (index, source) => requests.push([index, source]),
       };
       runInNewContext(script, context);
       context.closeRoom(next);
-      assert.deepEqual(requests, next === 4 && naturalWidth && hasSet ? [] : [next]);
+      assert.deepEqual(
+        requests,
+        next === 4 && naturalWidth && hasSet ? [] : [[next, "screening"]],
+      );
     }
   }
 });
@@ -231,6 +243,7 @@ test("a decoded selection restores a failed or retry-pinned tab without fading i
         setPreviousPosterIndex: (value) => { previous = value; },
         setPosterImageFailed: (value) => assert.equal(value, false),
         setPosterLoadFailed: (value) => assert.equal(value, false),
+        setScreeningFallbackIndex: (value) => assert.equal(value, null),
       };
       runInNewContext(script, context);
       context.commit(next);
@@ -270,7 +283,7 @@ test("autoplay retries a timeout and load failure, then publishes only a decoded
   h.loader.dispose();
 });
 
-test("repeated failures back off to a bounded thirty-second interval", async () => {
+test("autoplay backs off through five retries, then stops even after the stage leaves view", async () => {
   const h = harness();
   h.fire(5200);
   for (const delay of [5200, 10400, 20800, 30000, 30000]) {
@@ -279,11 +292,56 @@ test("repeated failures back off to a bounded thirty-second interval", async () 
     assert.equal(h.timers.size, 1);
     h.fire(delay);
   }
+  h.images.at(-1).fail();
+  await settle();
+  assert.equal(h.loads.length, 6);
+  assert.equal(h.timers.size, 0, "the sixth failure does not schedule a seventh attempt");
   assert.deepEqual(h.commits, []);
   h.cleanup();
-  h.loader.dispose();
-  await settle();
+  h.context.posterInView = h.context.posterVisible = false;
+  assert.equal(h.context.startAutoplay(), undefined);
+  h.context.posterInView = h.context.posterVisible = true;
+  assert.equal(h.context.startAutoplay(), undefined, "returning to the same poster keeps the cutoff");
   assert.equal(h.timers.size, 0);
+  h.loader.dispose();
+});
+
+test("tab visibility cannot bypass the failure budget or commit a stale poster", async () => {
+  const h = harness();
+  for (const delay of [5200, 5200, 10400, 20800, 30000, 30000]) {
+    h.fire(delay);
+    h.setVisible(false);
+    h.images.at(-1).fail();
+    await settle();
+    assert.equal(h.timers.size, 0);
+    h.setVisible(true);
+  }
+  assert.deepEqual(h.commits, []);
+  assert.equal(h.loads.length, 6);
+  assert.equal(h.timers.size, 0, "resuming the tab must not issue a seventh request");
+  h.cleanup();
+  h.loader.dispose();
+});
+
+test("a pause keeps a later failure and restarting the effect shares the pending load", async () => {
+  const h = harness();
+  h.fire(5200);
+  h.cleanup();
+  const resumed = h.context.startAutoplay();
+  h.fire(5200);
+  assert.equal(h.loads.length, 1);
+  h.images[0].fail();
+  await settle();
+  resumed();
+  const cleanup = h.context.startAutoplay();
+  h.fire(5200);
+  cleanup();
+  h.images[1].fail();
+  await settle();
+  const latest = h.context.startAutoplay();
+  assert.equal([...h.timers.values()][0]?.delay, 10_400);
+  latest();
+  h.loader.dispose();
 });
 
 test("cleanup removes a scheduled retry without starting another request", async () => {
@@ -356,7 +414,7 @@ test("all autoplay pause guards leave requests and timers untouched", () => {
     { posterLoading: true },
     { posterControlsFocused: true },
     { screeningActive: true },
-    { posterVisible: false },
+    { posterInView: false, posterVisible: false },
     { posterMotionEnabled: false },
     { menuOpen: true },
     { character: {} },
@@ -366,6 +424,44 @@ test("all autoplay pause guards leave requests and timers untouched", () => {
     assert.equal(h.cleanup, undefined);
     assert.equal(h.timers.size, 0);
     assert.equal(h.loads.length, 0);
+    h.loader.dispose();
+  }
+});
+
+test("a queued autoplay deadline cannot start a load once the document is hidden", () => {
+  const h = harness();
+  h.context.document.hidden = true;
+  h.fire(5200);
+  assert.deepEqual(h.loads, []);
+  assert.equal(h.timers.size, 0);
+  h.cleanup();
+  h.loader.dispose();
+});
+
+test("hiding discards the pending autoplay result and returning starts a full interval", async () => {
+  for (const returnBeforeDecode of [false, true]) {
+    const h = harness();
+    h.fire(5200);
+    h.images[0].load();
+    h.setVisible(false);
+    if (returnBeforeDecode) h.setVisible(true);
+    h.images[0].resolve();
+    await settle();
+    assert.deepEqual(h.commits, []);
+    assert.equal(h.timers.size, returnBeforeDecode ? 1 : 0);
+
+    if (!returnBeforeDecode) h.setVisible(true);
+    assert.equal(h.timers.size, 1);
+    h.fire(5200);
+    h.images[1].load();
+    h.images[1].resolve();
+    await settle();
+    assert.deepEqual(h.commits, [1]);
+
+    h.cleanup();
+    h.setVisible(false);
+    h.setVisible(true);
+    assert.equal(h.timers.size, 0);
     h.loader.dispose();
   }
 });

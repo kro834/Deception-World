@@ -254,7 +254,7 @@ export function runOpeningBurn({
   let raf = 0;
   let endTimer = 0;
   let lastDraw = Number.NEGATIVE_INFINITY;
-  let elapsed = 0;
+  let lastDrawnTime = 0;
   let resizeObserver: ResizeObserver | null = null;
   const startedAt = performance.now();
   const frameTimes: number[] = [];
@@ -286,6 +286,7 @@ export function runOpeningBurn({
     pass.set("uFlame", uniforms.uFlame);
     pass.set("uCool", uniforms.uCool);
     pass.draw();
+    lastDrawnTime = T;
   };
 
   const releaseGl = () => {
@@ -329,8 +330,7 @@ export function runOpeningBurn({
     if (disposed || ended) return;
     // Wall clock: the title's CSS timeline runs on the compositor, and the burn
     // keeps pace with it (a hitch drops frames instead of drifting).
-    elapsed = (now - startedAt) / 1000;
-    const T = Math.max(0, elapsed);
+    const T = Math.max(0, (now - startedAt) / 1000);
     if (stats.cadenceMs === null) {
       frameTimes.push(now);
       if (frameTimes.length >= 9) {
@@ -383,7 +383,12 @@ export function runOpeningBurn({
     canvas.addEventListener("webglcontextlost", onContextLost);
     layout();
     const active: ShaderPass = pass;
-    resizeObserver = new ResizeObserver(() => layout());
+    resizeObserver = new ResizeObserver(() => {
+      const { width, height } = active.size;
+      layout();
+      // Resizing clears the canvas after this frame's animation callbacks.
+      if (active.size.width !== width || active.size.height !== height) draw(lastDrawnTime);
+    });
     resizeObserver.observe(host);
     // Frame 0 is the ice logo itself: the canvas and the DOM layer swap in one frame.
     draw(0);
@@ -407,7 +412,6 @@ export function runOpeningBurn({
 
   const seek = (T: number) => {
     if (disposed) return;
-    elapsed = T;
     if (tier === "webgl") {
       if (T >= OPENING_BURN.handOff[0]) {
         if (!ended) finish();

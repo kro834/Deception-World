@@ -11,17 +11,23 @@ export function SearchRoutePage() {
       query={q}
       category={category}
       shown={shown}
-      onQueryChange={(query) => {
+      onQueryChange={(query, clearCategory) => {
         void navigate({
-          search: (previous) => ({ ...previous, q: query || undefined, shown: undefined }),
+          search: (previous) => ({
+            ...previous,
+            q: query || undefined,
+            category: clearCategory ? undefined : previous.category,
+            shown: undefined,
+          }),
           replace: true,
           resetScroll: false,
         });
       }}
-      onCategoryChange={(next) => {
+      onCategoryChange={(next, query) => {
         void navigate({
           search: (previous) => ({
             ...previous,
+            q: query === undefined ? previous.q : query || undefined,
             category: next === "all" ? undefined : next,
             shown: undefined,
           }),

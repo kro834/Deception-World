@@ -180,6 +180,16 @@ test("native viewer owns and releases the shared viewport lock and dismisses on 
   assert.match(component, /plan.kind === "none"[\s\S]*?setSelectedId\(null\)/);
 });
 
+test("the open gallery viewer clears backdrop blur in prefixed WebKit and other browsers", () => {
+  const focusCss = readFileSync(
+    new URL("../src/styles-gallery-viewer-focus.css", import.meta.url),
+    "utf8",
+  );
+  const backdrop = focusCss.match(/&::backdrop\s*\{([^}]*)\}/)?.[1];
+  assert.ok(backdrop, "the focused viewer has a backdrop rule");
+  assert.match(backdrop, /-webkit-backdrop-filter:\s*none;\s+backdrop-filter:\s*none;/);
+});
+
 test("viewer exposes dialog names, keyboard dismissal, live position, and image recovery", () => {
   assert.match(component, /aria-haspopup="dialog"/);
   assert.match(component, /aria-controls="gallery-viewer"/);

@@ -181,6 +181,57 @@ async function checkFirstScreen(page, label, singleArtwork = false) {
   return geometry;
 }
 
+async function checkWorkTabWrapping(page) {
+  // Exercise the same folded labels in both engines without changing the
+  // viewport or the size of poster controls elsewhere on the page.
+  const enlarged = await page.addStyleTag({
+    content: `.command-deck .command-deck-works .command-deck-scene-buttons :is(strong, .command-deck-scene-ja) {
+      font-size: 24px !important;
+    }`,
+  });
+  try {
+    await page.evaluate(() => document.fonts.ready);
+    const tablist = page.getByRole("tablist", { name: "作品を切り替える" });
+    const tabs = await tablist.getByRole("tab").evaluateAll((nodes) =>
+      nodes.map((tab) => {
+        const english = tab.querySelector("strong");
+        const japanese = tab.querySelector(".command-deck-scene-ja");
+        const index = tab.querySelector(".command-deck-work-index");
+        const box = tab.getBoundingClientRect();
+        const bounds = (label) => label.getBoundingClientRect();
+        const fits = (label) => {
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          return [...range.getClientRects()].every((r) =>
+            !r.width || (r.left >= box.left - 1 && r.right <= box.right + 1 &&
+              r.top >= box.top - 1 && r.bottom <= box.bottom + 1),
+          );
+        };
+        return {
+          work: tab.dataset.work,
+          english: bounds(english).top,
+          japanese: bounds(japanese).top,
+          index: bounds(index).top,
+          wrapped: [english, japanese].some((label) =>
+            bounds(label).height > 1.5 * parseFloat(getComputedStyle(label).lineHeight),
+          ),
+          fits: [english, japanese, index].every(fits),
+        };
+      }),
+    );
+    assert.equal(tabs.length, 3);
+    assert.ok(tabs.some((tab) => tab.wrapped), "enlarged work labels wrap");
+    for (const row of ["english", "japanese", "index"]) {
+      const tops = tabs.map((tab) => tab[row]);
+      assert.ok(Math.max(...tops) - Math.min(...tops) <= 1, `unaligned ${row}: ${JSON.stringify(tabs)}`);
+    }
+    assert.ok(tabs.every((tab) => tab.fits), `clipped work label: ${JSON.stringify(tabs)}`);
+    return tabs;
+  } finally {
+    await enlarged.evaluate((style) => style.remove());
+  }
+}
+
 // Decoding the new print does not retire the outgoing image. At measured
 // stops and the wrap back to 01, wait for both on the expected stage.
 // Keep the rapid thumbnail reversal and the Dream 02 → Sweet War switch intact.
@@ -560,6 +611,7 @@ for (const engine of engines) {
           assert.notEqual(await currentPrint(page), first, "reload draws a different World print");
         }
         const geometry = { world: await checkFirstScreen(page, `${profile} World`) };
+        if (width === 320 || width === 390) geometry.wrappedTabs = await checkWorkTabWrapping(page);
         if (engine === "chromium" && width === 1440 && height === 900) {
           // A full-screen laptop may reserve space above the toolbar.
           const session = await context.newCDPSession(page);

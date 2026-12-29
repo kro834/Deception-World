@@ -13,7 +13,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useElementScrollRestoration, useRouter, useRouterState } from "@tanstack/react-router";
-import { episodeReadingHistory } from "@/lib/episode-reading-history";
+import { episodeReadingHistory, watchEpisodeReloadDisclosures } from "@/lib/episode-reading-history";
 import { EPISODE_CHAPTERS } from "@/lib/menu-page-context";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { isWorldEpisodeSceneId } from "@/lib/episode-scene-paths";
@@ -163,7 +163,7 @@ function galleryTall(page: EpisodePageData) {
   return Math.min(Math.max(...tall), opening < 1 ? opening * 1.25 : 9);
 }
 
-// A discussion link that names one of the gallery's stills brings that still.
+// A picture comment return can select one of the gallery's stills.
 const STILL_HASH = /^#discussion-(?:picture-|ep\d+-still-)/;
 
 /**
@@ -183,6 +183,7 @@ function GlimpseSwitcher({
   discussionEnabled = false,
   initialIndex,
   start,
+  deferStartOnDiscussionReturn = false,
   peak,
   lit,
 }: {
@@ -195,6 +196,8 @@ function GlimpseSwitcher({
   initialIndex?: number;
   /** The still a new reader finds, by the window; the first if left out. */
   start?: { wide: number; upright: number };
+  /** Keep the server's selection while a picture comment return is restored. */
+  deferStartOnDiscussionReturn?: boolean;
   /** The page's one great picture: it stands in its own light and builds itself. */
   peak?: PeakTone;
   /** The one picture whose light the place around this switcher has. */
@@ -212,7 +215,10 @@ function GlimpseSwitcher({
     const upright = window.matchMedia("(max-width: 899px) and (orientation: portrait)").matches;
     const first = upright ? start.upright : start.wide;
     rootRef.current.dataset.start = String(first);
-    if (initialIndex === undefined && !STILL_HASH.test(window.location.hash)) setIndex(first);
+    // The shared picture index can restore a linked still after the viewport
+    // start. A return to the cover leaves the gallery on its viewport start.
+    const restoring = deferStartOnDiscussionReturn && STILL_HASH.test(window.location.hash);
+    if (initialIndex === undefined && !restoring) setIndex(first);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival: a later run would undo the reader's choice.
   }, []);
   const baseId = useId();
@@ -296,10 +302,15 @@ function GlimpseSwitcher({
     setAnnounced(`${glimpses[target].label} ${target + 1} / ${count}`);
   };
   const stageRef = useRef<HTMLDivElement>(null);
+  // Match the artwork viewer's maximum finger travel on wide touch displays.
   useEffect(
-    () => watchArtworkStage(stageRef.current, count > 1 ? (step) => go(index + step) : null),
+    () => watchArtworkStage(
+      stageRef.current,
+      count > 1 ? (step) => go(index + step) : null,
+      fullFrame ? 96 : undefined,
+    ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- go is rebuilt on every render from these.
-    [count, glimpses, index],
+    [count, fullFrame, glimpses, index],
   );
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -503,6 +514,9 @@ function EpisodeStory({
     return restoreEpisodeSceneEarlyOpen(story.current);
   }, []);
   useLayoutEffect(() => {
+    if (story.current) return watchEpisodeReloadDisclosures(story.current, path);
+  }, [path]);
+  useLayoutEffect(() => {
     if (!isWorldEpisodeSceneId(hash)) return;
     const target = document.getElementById(hash);
     if (!target || !story.current?.contains(target)) return;
@@ -676,8 +690,14 @@ export function EpisodePage({ no }: { no: string }) {
   const saved = episodeReadingHistory.read(no, router.history.location.state.__TSR_key);
   useEffect(() => router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
     const root = mainRef.current;
-    if (!root || fromLocation?.pathname !== episodePagePath(no) ||
-        toLocation.pathname === fromLocation.pathname) return;
+    if (!root || fromLocation?.pathname.toLowerCase().replace(/\/$/, "") !== episodePagePath(no))
+      return;
+    const fold = root.querySelector<HTMLDetailsElement>(".ep-story-more");
+    const { hash } = fromLocation;
+    const sceneInFold = isWorldEpisodeSceneId(hash) && fold?.querySelector(`#${hash}`);
+    // A chapter link within this episode also leaves the scene's history entry.
+    if (toLocation.pathname === fromLocation.pathname &&
+        (toLocation.hash === hash || !sceneInFold)) return;
     const currentStill = (id: string) => {
       const tabs = root.querySelectorAll(`#${id} [role="tab"]`);
       return Math.max(0, [...tabs].findIndex((tab) => tab.getAttribute("aria-selected") === "true"));
@@ -685,12 +705,9 @@ export function EpisodePage({ no }: { no: string }) {
     const openReferences = [...root.querySelectorAll<HTMLElement>("[data-episode-scene-references][open]")]
       .map((reference) => reference.dataset.episodeSceneReferences!);
     const sceneIndexOpen = root.querySelector<HTMLDetailsElement>(".ep-scene-index")?.open === true;
-    const fold = root.querySelector<HTMLDetailsElement>(".ep-story-more");
-    const { hash } = fromLocation;
-    const closedScene = fold && !fold.open && isWorldEpisodeSceneId(hash) && fold.querySelector(`#${hash}`);
     episodeReadingHistory.save(no, fromLocation.state.__TSR_key, {
       storyOpen: fold?.open === true,
-      ...(closedScene ? { closedScene: hash } : {}),
+      ...(sceneInFold && !fold?.open ? { closedScene: hash } : {}),
       galleryIndex: currentStill("ep-gallery"),
       galleryStart: Number(root.querySelector<HTMLElement>("#ep-gallery .ep-glimpse")?.dataset.start ?? 0),
       previewIndex: currentStill("ep-next"),
@@ -895,6 +912,7 @@ export function EpisodePage({ no }: { no: string }) {
             glimpses={page.stills}
             initialIndex={saved?.galleryIndex}
             start={galleryStart(page)}
+            deferStartOnDiscussionReturn={no >= "06"}
             label={`EP.${page.no}の画像集`}
             fullFrame
             showLabel={false}

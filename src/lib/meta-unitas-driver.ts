@@ -162,6 +162,9 @@ export function mountUnitasDriver(runway: HTMLElement, invalidate: () => void) {
         refresh();
       },
       () => {
+        // The static driver has taken over, so no later seek will use the film.
+        detach?.();
+        detach = undefined;
         sample = null;
         refresh();
       },

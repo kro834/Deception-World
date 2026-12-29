@@ -6,6 +6,7 @@ import {
   DREAM_STORY_CROSSINGS,
 } from "../src/components/dream-chapter/dream-chapter-data.ts";
 import { DREAM_CHRONICLE } from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 // Physical lines in the 58,405-line attachment supplied on 2026-10-12.
 // 2026/10/08 and 2026/10/12 are chat-post dates, not elapsed story days.
@@ -45,13 +46,14 @@ test("new events identify their source revision and preserve the battle-opening 
   );
 });
 
+const octoberSource = privateTestSource("DREAM_TIMELINE_SOURCE");
 test(
   "new full utterances, narration and headings match the supplied attachment",
   {
-    skip: !process.env.DREAM_TIMELINE_SOURCE,
+    skip: octoberSource.skip,
   },
   () => {
-    const lines = readFileSync(process.env.DREAM_TIMELINE_SOURCE, "utf8").split(/\r?\n/);
+    const lines = readFileSync(octoberSource.path, "utf8").split(/\r?\n/);
     if (lines.at(-1) === "") lines.pop();
     assert.equal(lines.length, 58405);
     for (const event of additions) {
@@ -100,10 +102,11 @@ test("November 26 appends Case 5 scenes in post order and stops at the swing", (
   assert.match(synopsis.at(-1), /早苗.*拳が止まる.*元のゼッツダークネス.*セブンのベルトに向け、電圧をまとった拳を振り抜いた。$/);
 });
 
+const november26Source = privateTestSource("DREAM_NOV26_SOURCE");
 test("November 26 export matches the previous endpoint and every added excerpt", {
-  skip: !process.env.DREAM_NOV26_SOURCE,
+  skip: november26Source.skip,
 }, () => {
-  const lines = readFileSync(process.env.DREAM_NOV26_SOURCE, "utf8").split(/\r?\n/);
+  const lines = readFileSync(november26Source.path, "utf8").split(/\r?\n/);
   if (lines.at(-1) === "") lines.pop();
   assert.equal(lines.length, 63274);
   const previous = DREAM_CHRONICLE[74];
@@ -138,10 +141,11 @@ test("November 29 follows Case 5 to the discovery of Saku and One's transformati
   assert.match(summary[4], /培養ポッドで眠る怪作.*ロードナイトに変身.*シエルへ向けた。$/);
 });
 
+const november29Source = privateTestSource("DREAM_NOV29_SOURCE");
 test("November 29 titles and complete passages match their physical source lines", {
-  skip: !process.env.DREAM_NOV29_SOURCE,
+  skip: november29Source.skip,
 }, () => {
-  const lines = readFileSync(process.env.DREAM_NOV29_SOURCE, "utf8").split(/\r?\n/);
+  const lines = readFileSync(november29Source.path, "utf8").split(/\r?\n/);
   assert.ok(lines[63273].includes("電圧をまとったその拳"));
   for (const event of november29) {
     assert.ok(lines[Number(event.title.lines) - 1].includes(event.title.text));
@@ -244,10 +248,11 @@ test("December 14 continues the rescue and opens Case 6 at the confirmed boundar
   ]);
 });
 
+const december14Source = privateTestSource("DREAM_DEC14_SOURCE");
 test("December 14 chronology excerpts and chapter boundary match the supplied source", {
-  skip: !process.env.DREAM_DEC14_SOURCE,
+  skip: december14Source.skip,
 }, () => {
-  const lines = readFileSync(process.env.DREAM_DEC14_SOURCE, "utf8").split(/\r?\n/);
+  const lines = readFileSync(december14Source.path, "utf8").split(/\r?\n/);
   if (lines.at(-1) === "") lines.pop();
   assert.equal(lines.length, 67832);
   assert.match(lines[67666], /𝓡𝓮𝓼𝓲𝓼𝓽 𝓓𝓮𝓼𝓹𝓪𝓲𝓻\..*𝐶𝑎𝑠𝑒 6 零れる/);
@@ -283,9 +288,9 @@ test("December 22 preserves the original Case 6 entries and follows each front t
   assert.equal(december22.at(-1).lines, "70722,70726");
 });
 
-const sourceDec22 = process.env.DREAM_DEC22_SOURCE;
-test("December 22 Dream chronology quotes match the supplied export", { skip: !sourceDec22 }, () => {
-  const lines = readFileSync(sourceDec22, "utf8").split(/\r?\n/);
+const sourceDec22 = privateTestSource("DREAM_DEC22_SOURCE");
+test("December 22 Dream chronology quotes match the supplied export", { skip: sourceDec22.skip }, () => {
+  const lines = readFileSync(sourceDec22.path, "utf8").split(/\r?\n/);
   if (lines.at(-1) === "") lines.pop();
   assert.equal(lines.length, 70726);
   assert.match(lines[67818], /計画以上、予想以上の大当たり/);
@@ -322,9 +327,9 @@ test("the December 25 revision places the shrine before the two simultaneous exc
 
 // Preserve the old source check for the five records that were reordered or
 // expanded. The new export also revises the colour of Remnon's blade.
-const sourceDec23 = process.env.DREAM_DEC23_SOURCE;
-test("unchanged excerpts still correspond to the December 23 edition", { skip: !sourceDec23 }, () => {
-  const lines = readFileSync(sourceDec23, "utf8").trimEnd().split(/\r?\n/);
+const sourceDec23 = privateTestSource("DREAM_DEC23_SOURCE");
+test("unchanged excerpts still correspond to the December 23 edition", { skip: sourceDec23.skip }, () => {
+  const lines = readFileSync(sourceDec23.path, "utf8").trimEnd().split(/\r?\n/);
   assert.equal(lines.length, 71460);
   for (const [index, titleLine, refs] of [
     [0, 70847, [70792, 70886, 70909]],
@@ -344,9 +349,9 @@ test("unchanged excerpts still correspond to the December 23 edition", { skip: !
   }
 });
 
-const sourceDec25 = process.env.DREAM_DEC25_SOURCE;
-test("December 25 chronicle headings and excerpts match their original lines in order", { skip: !sourceDec25 }, () => {
-  const lines = readFileSync(sourceDec25, "utf8").trimEnd().split(/\r?\n/);
+const sourceDec25 = privateTestSource("DREAM_DEC25_SOURCE");
+test("December 25 chronicle headings and excerpts match their original lines in order", { skip: sourceDec25.skip }, () => {
+  const lines = readFileSync(sourceDec25.path, "utf8").trimEnd().split(/\r?\n/);
   assert.equal(lines.length, 71497);
   let previous = 70734;
   for (const event of december25) {

@@ -1023,6 +1023,44 @@ const engineConfig = {
   glow: [],
 };
 
+test("the Rexonance HUD leaves and returns to completion on a one-pixel scrub without repainting", async () => {
+  const t = environment();
+  const travel = 2946;
+  const completionPixel = Math.ceil(ASSEMBLY_BEATS.complete * travel);
+  let pixels = completionPixel;
+  t.runway.id = "assembly-runway";
+  t.runway.dataset.form = "standard";
+  t.runway.offsetHeight = t.runway.querySelector(".rzn-frame").offsetHeight + travel;
+  t.runway.getBoundingClientRect = () => ({ top: 63 - pixels, height: t.runway.offsetHeight });
+  const config = {
+    ...engineConfig,
+    size: { width: 40, height: 80 },
+    pieces: [{ id: "leg", group: "legs", x: 10, y: 40, w: 20, h: 30, seat: [20, 50] }],
+    core: [20, 36],
+    visor: [20, 10],
+    fire: false,
+  };
+  const dispose = mountRexonanceAssembly(t.runway, config, t.env);
+  try {
+    t.observers[0].callback([{ isIntersecting: true }]);
+    await until(() => t.runway.dataset.rznState === "live" && t.frames.size, "scene ready");
+    t.flush();
+    assert.equal(t.runway.dataset.rznPhase, "complete");
+    t.drawCalls.length = 0;
+    for (const complete of [false, true]) {
+      pixels = complete ? completionPixel : completionPixel - 1;
+      t.listeners.get("window:scroll")();
+      t.flush();
+      assert.equal(t.runway.dataset.rznPhase, complete ? "complete" : "ignite");
+      assert.equal(t.runway.hasAttribute("data-rzn-complete"), complete);
+      assert.equal(t.runway.hasAttribute("data-rzn-form-complete"), complete);
+    }
+    assert.equal(t.drawCalls.length, 0, "the canvas reuses the settled frame");
+  } finally {
+    dispose();
+  }
+});
+
 test("a one-pixel scrub across the MAX or ULTRA kindle updates both canvas and HUD in either direction", async () => {
   const forms = { max: "/max.webp", ultra: "/ultra.webp" };
   for (const form of Object.keys(forms)) {

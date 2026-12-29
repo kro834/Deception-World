@@ -208,12 +208,12 @@ function mountRail(boxes, { classes = ["liquid-swipe-tabs"], cover, rexonance = 
   const dispose = context.initRail(root);
   flushFrames();
 
-  const pointer = (type, x, y, target = tabs[0], pointerType = "touch") =>
+  const pointer = (type, x, y, target = tabs[0], pointerType = "touch", pointerId = 7) =>
     root.dispatch(type, {
       isPrimary: true,
       pointerType,
       button: 0,
-      pointerId: 7,
+      pointerId,
       clientX: x,
       clientY: y,
       timeStamp: type === "pointerdown" ? 1 : 20,
@@ -358,6 +358,67 @@ test("a controlled rollback during a drag permits the same selection on release"
     ui.dispose();
   }
 });
+
+test("a second touch outside a rail aborts the drag and restores the selected tab", () => {
+  const ui = mountRail([cell(0, 0), cell(50, 0), cell(100, 0)]);
+  const selections = [];
+  ui.root.addEventListener("railselect", (event) => selections.push(event.detail.index));
+  try {
+    ui.pointer("pointerdown", 75, 25, ui.tabs[1]);
+    ui.pointer("pointermove", 125, 25);
+    ui.flushFrames();
+    assert.equal(ui.root.dataset.railLock, "true");
+    assert.equal(ui.tabs[2].getAttribute("data-liquid-contact"), "true");
+
+    ui.win.dispatch("pointerdown", { pointerId: 8, pointerType: "touch", isPrimary: false });
+    assert.equal(ui.root.dataset.railLock, undefined);
+    assert.equal(ui.root.dataset.liquidPressed, "false");
+    assert.equal(ui.root.dataset.liquidDragging, "false");
+    assert.equal(ui.root.dataset.liquidHeld, "false");
+    assert.equal(ui.tabs[2].getAttribute("data-liquid-contact"), null);
+    assert.equal(ui.lens.style.transform, "translate3d(0.00px,0.00px,0)");
+
+    ui.pointer("pointerup", 125, 25);
+    ui.tabs[1].dispatch("click", { detail: 1 });
+    assert.deepEqual(selections, []);
+    assert.equal(ui.tabs[0].tabIndex, 0);
+
+    ui.pointer("pointerdown", 75, 25, ui.tabs[1]);
+    ui.pointer("pointerup", 75, 25, ui.tabs[1]);
+    assert.deepEqual(selections, [1]);
+    assert.equal(ui.tabs[1].tabIndex, 0);
+    assert.equal(ui.root.dataset.railLock, undefined);
+  } finally {
+    ui.dispose();
+  }
+});
+
+for (const event of ["pointercancel", "lostpointercapture"]) {
+  test(`an old touch's ${event} leaves a new trackpad press active`, () => {
+    const ui = mountRail([cell(0, 0), cell(50, 0)]);
+    const selections = [];
+    ui.root.addEventListener("railselect", (event) => selections.push(event.detail.index));
+    try {
+      ui.pointer("pointerdown", 25, 25);
+      ui.win.dispatch("pointerdown", {
+        pointerId: 8, pointerType: "mouse", button: 0, isPrimary: true,
+      });
+      ui.pointer("pointerdown", 75, 25, ui.tabs[1], "mouse", 8);
+      assert.equal(ui.root.dataset.railLock, "true");
+
+      const target = event === "pointercancel" ? ui.win : ui.root;
+      target.dispatch(event, { pointerId: 7 });
+      assert.equal(ui.root.dataset.railLock, "true");
+      assert.equal(ui.tabs[1].getAttribute("data-liquid-contact"), "true");
+
+      ui.pointer("pointerup", 75, 25, ui.tabs[1], "mouse", 8);
+      assert.deepEqual(selections, [1]);
+      assert.equal(ui.root.dataset.railLock, undefined);
+    } finally {
+      ui.dispose();
+    }
+  });
+}
 
 for (const cancelEvent of ["pointercancel", "blur"]) {
   test(`a controlled rollback during a drag restores the lens on ${cancelEvent}`, () => {
@@ -777,6 +838,53 @@ for (const [name, interrupt] of Object.entries({
   });
 }
 
+
+const retiredTouch = { pointerId: 7, pointerType: "touch" };
+for (const [name, endTouch] of Object.entries({
+  "pointer cancellation": (ui) => {
+    ui.win.dispatch("pointercancel", { ...retiredTouch });
+    ui.root.dispatch("pointercancel", { ...retiredTouch });
+  },
+  "capture loss": (ui) => {
+    ui.root.dispatch("lostpointercapture", { ...retiredTouch });
+    ui.pointer("pointerup", 75, 25, ui.tabs[1]);
+    ui.tabs[1].dispatch("click", { detail: 1, ...retiredTouch });
+  },
+  "direct tap": (ui) => {
+    ui.pointer("pointerup", 75, 25, ui.tabs[1]);
+    ui.tabs[1].dispatch("click", { detail: 1, ...retiredTouch });
+  },
+  "compatibility click": (ui) => {
+    ui.pointer("pointerup", 75, 25, ui.tabs[1]);
+    ui.tabs[1].dispatch("click", { detail: 1 });
+  },
+})) {
+  test(`a trackpad press survives the previous rider touch's ${name}`, () => {
+    const ui = riderGrid();
+    const selections = [];
+    ui.root.addEventListener("railselect", (event) => selections.push(event.detail.index));
+    try {
+      ui.pointer("pointerdown", 75, 25, ui.tabs[1]);
+      if (name === "capture loss") ui.advance(350);
+      ui.win.dispatch("pointerdown", { pointerType: "mouse", pointerId: 1, button: 0, isPrimary: true });
+      ui.pointer("pointerdown", 75, 75, ui.tabs[3], "mouse", 1);
+      assert.equal(ui.root.dataset.railLock, "true");
+
+      endTouch(ui);
+      assert.equal(ui.root.dataset.railLock, "true", "the trackpad still owns the scroll lock");
+      assert.deepEqual(selections, [], "the superseded touch must not select");
+      ui.pointer("pointerup", 75, 75, ui.tabs[3], "mouse", 1);
+      assert.deepEqual(selections, [3]);
+      assert.equal(ui.root.dataset.railLock, undefined);
+
+      ui.pointer("pointerdown", 75, 25, ui.tabs[1]);
+      ui.pointer("pointerup", 75, 25, ui.tabs[1]);
+      assert.deepEqual(selections, [3, 1], "a fresh touch still selects once");
+    } finally {
+      ui.dispose();
+    }
+  });
+}
 
 test("arrival relayout bursts do not measure under the cover and settle once after release", () => {
   const ui = mountRail([cell(0, 0), cell(50, 0)], { cover: "covering" });

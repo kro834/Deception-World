@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { prefersLightweightRendering } from "../src/lib/rendering-profile.js";
 import {
+  confirmRenderQuality,
   readRenderQuality,
   RENDER_QUALITY_KEY,
   RENDER_QUALITY_HISTORY_KEY,
@@ -103,6 +104,65 @@ test("blocked localStorage retains the newer per-entry choice and preserves Tans
   assert.equal(saveRenderQuality("high", storage, undefined, history), true);
   assert.equal(readRenderQuality(storage, history), "high");
 });
+
+test("reselecting the active fallback repairs corrupt storage once quota recovers", () => {
+  let raw = "{broken";
+  let full = true;
+  const storage = {
+    getItem: () => raw,
+    setItem(key, value) {
+      assert.equal(key, RENDER_QUALITY_KEY);
+      if (full) throw new DOMException("Fixture storage limit", "QuotaExceededError");
+      raw = value;
+    },
+  };
+  const route = { __TSR_index: 3, key: "router-key" };
+  const entry = { quality: "lightweight", revision: 12 };
+  const history = {
+    state: { ...route, [RENDER_QUALITY_HISTORY_KEY]: entry },
+    replaceState(state) {
+      this.state = state;
+    },
+  };
+  const before = history.state;
+  assert.equal(confirmRenderQuality("lightweight", storage, history), true);
+  assert.equal(raw, "{broken");
+  assert.equal(history.state, before);
+
+  full = false;
+  assert.equal(confirmRenderQuality("lightweight", storage, history), true);
+  assert.deepEqual(JSON.parse(raw), entry);
+  assert.deepEqual(history.state, route);
+  assert.equal(readRenderQuality(storage), "lightweight");
+});
+
+test("reselecting quality respects the newer saved choice and leaves implicit defaults alone", () => {
+  const newer = '{"quality":"high","revision":20}';
+  let raw = newer;
+  const writes = [];
+  const storage = { getItem: () => raw, setItem: (...args) => writes.push(args) };
+  const history = {
+    state: { [RENDER_QUALITY_HISTORY_KEY]: { quality: "lightweight", revision: 12 } },
+  };
+  assert.equal(confirmRenderQuality("lightweight", storage, history), false);
+  assert.equal(confirmRenderQuality("high", storage, history), true);
+  raw = "{broken";
+  assert.equal(confirmRenderQuality("high", storage, { state: {} }), true);
+  assert.deepEqual(writes, []);
+});
+
+test("reselecting an active newer entry promotes its revision even for the same stored quality", () => {
+  let raw = '{"quality":"lightweight","revision":10}';
+  const storage = { getItem: () => raw, setItem: (_key, value) => { raw = value; } };
+  const state = { router: "current", [RENDER_QUALITY_HISTORY_KEY]: { quality: "lightweight", revision: 20 } };
+  const history = { state, replaceState(next) { this.state = next; } };
+  assert.equal(confirmRenderQuality("lightweight", storage, history), true);
+  assert.equal(JSON.parse(raw).revision, 20);
+  assert.deepEqual(history.state, { router: "current" });
+  const older = { state: { [RENDER_QUALITY_HISTORY_KEY]: { quality: "high", revision: 15 } } };
+  assert.equal(readRenderQuality(storage, older), "lightweight");
+});
+
 test("newer history quality wins over an old readable saved value in helper and prepaint", async () => {
   const storage = {
     getItem: () => "lightweight",
@@ -123,6 +183,26 @@ test("newer history quality wins over an old readable saved value in helper and 
   history.state[RENDER_QUALITY_HISTORY_KEY] = { quality: "lightweight", revision: 2 };
   assert.equal(prepaint({ history, localStorage: { getItem: () => "high" } }, {}), true);
 });
+
+test("quoted quality strings fall back consistently in settings and before paint", async (t) => {
+  const { DEVICE_RULES } = await import("../src/lib/device-profile-gate.js");
+  const prepaint = new Function("window", "n", `${DEVICE_RULES}; return economy;`);
+  const quoted = JSON.stringify("lightweight");
+  for (const [label, stored, entry, expected] of [
+    ["quoted storage value", quoted, undefined, "high"],
+    ["quoted history value", null, quoted, "high"],
+    ["valid legacy value", "lightweight", JSON.stringify("high"), "lightweight"],
+    ["valid history fallback", quoted, { quality: "lightweight", revision: 1 }, "lightweight"],
+  ]) {
+    await t.test(label, () => {
+      const localStorage = { getItem: () => stored };
+      const history = { state: { [RENDER_QUALITY_HISTORY_KEY]: entry } };
+      assert.equal(prepaint({ history, localStorage }, {}), expected === "lightweight");
+      assert.equal(readRenderQuality(localStorage, history), expected);
+    });
+  }
+});
+
 test("speculative Meta warmup has network gates while explicit preparation remains available", () => {
   const source = readFileSync(
     new URL("../src/lib/meta-unitas-entry-gate.ts", import.meta.url),

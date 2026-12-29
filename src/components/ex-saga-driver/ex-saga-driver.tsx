@@ -1072,6 +1072,7 @@ export function ExSagaDriverPage() {
                     <div className="exd-core-action">
                       <GuardedLink
                         to={core.href}
+                        hash={core.hash}
                         assets={[]}
                         className="exd-row-link"
                       >

@@ -676,7 +676,8 @@ export function createWordPortalController(
     if (phase === "open") close();
   };
   const onWheel = (event: WheelEvent) => {
-    if (phase !== "open" || mode !== "desk") return;
+    // Chromium sends trackpad pinches as Ctrl-wheel events for native page zoom.
+    if (phase !== "open" || mode !== "desk" || event.ctrlKey) return;
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? H : 1;
     size = Math.max(

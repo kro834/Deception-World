@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { readRenderQuality, saveRenderQuality, type RenderQuality } from "@/lib/render-quality";
+import {
+  confirmRenderQuality,
+  readRenderQuality,
+  saveRenderQuality,
+  type RenderQuality,
+} from "@/lib/render-quality";
 
 /** Standalone control for the World menu; parent owns placement. */
 export function RenderQualityControl() {
@@ -15,8 +20,7 @@ export function RenderQualityControl() {
   }, []);
 
   const choose = (next: RenderQuality) => {
-    // The choice already in force (shown and saved) needs no save or reload.
-    if (next === quality && readRenderQuality() === next) return;
+    if (next === quality && confirmRenderQuality(next)) return;
     if (saveRenderQuality(next)) {
       setQuality(next);
       setError("");

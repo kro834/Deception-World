@@ -529,35 +529,22 @@ export function mountExtremeSuitup(
     resized = true;
   };
   window.addEventListener("resize", onResize);
-  const onVisibility = () => {
-    if (document.hidden) playback.pause();
-    else playback.resume();
-  };
-  document.addEventListener("visibilitychange", onVisibility);
-
-  const width = pickExtremeSuitupWidth(ART_H * scale, dpr);
-  loadArt(extremeSuitupSource(width))
-    .then((art) => {
-      if (disposed) return;
-      prepared = prepare(art);
-      buildDevice(prepared);
-      raf = window.requestAnimationFrame(frame);
-    })
-    .catch(() => {
-      if (!disposed) playback.fail();
-    });
 
   let t = 0;
-  let last = -1;
-  let started = false;
+  let last: number | null = null;
   let slow = 16;
   let frames = 0;
+  const requestFrame = () => {
+    if (raf || !prepared || document.hidden) return;
+    if (playback.state === "preparing" || playback.state === "playing") {
+      raf = window.requestAnimationFrame(frame);
+    }
+  };
   const frame = (now: number) => {
     raf = 0;
-    if (disposed || !prepared) return;
-    if (playback.state !== "preparing" && playback.state !== "playing") return;
+    if (disposed || !prepared || document.hidden) return;
     if (playback.frame(now) === null) return;
-    if (started) {
+    if (last !== null) {
       const delta = Math.max(0, now - last);
       t += Math.min(64, delta);
       slow = slow * 0.85 + Math.min(100, delta) * 0.15;
@@ -567,7 +554,6 @@ export function mountExtremeSuitup(
         resized = true;
       }
     }
-    started = true;
     last = now;
     if (resized) {
       resized = false;
@@ -577,8 +563,33 @@ export function mountExtremeSuitup(
     draw(prepared, t);
     options.onFrame?.(t);
     if (t >= EXTREME_SUITUP_END_MS + EXTREME_SUITUP_HOLD_MS) playback.complete();
-    else raf = window.requestAnimationFrame(frame);
+    else requestFrame();
   };
+  const onVisibility = () => {
+    if (document.hidden) {
+      // Keep hidden time out of both the phase and the resolution decision.
+      last = null;
+      playback.pause();
+      if (raf) window.cancelAnimationFrame(raf);
+      raf = 0;
+    } else {
+      playback.resume();
+      requestFrame();
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+
+  const width = pickExtremeSuitupWidth(ART_H * scale, dpr);
+  loadArt(extremeSuitupSource(width))
+    .then((art) => {
+      if (disposed) return;
+      prepared = prepare(art);
+      buildDevice(prepared);
+      requestFrame();
+    })
+    .catch(() => {
+      if (!disposed) playback.fail();
+    });
 
   const base = () => ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
   const blit = () => ctx.setTransform(1, 0, 0, 1, Math.round(dpr * ox), Math.round(dpr * oy));

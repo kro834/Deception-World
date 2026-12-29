@@ -69,6 +69,49 @@ async function checkChapterHistoryFocus(page) {
   await landed(page, "dream-case-5");
 }
 
+async function checkEncodedChapterHistory(page) {
+  const encoded = "#dream-case-%33";
+  const invalid = "#dream-case-%E0%A4%A";
+  const next = "#dream-case-4";
+  const index = page.locator(".dream-reader-index");
+  const selected = index.locator("a[aria-current=location]");
+  const waitForHash = (hash) => page.waitForURL((url) => url.hash === hash);
+  const opened = async (no) => {
+    await page.locator(`#dream-case-${no}[open]`).waitFor({ state: "attached" });
+    await selected.and(index.locator(`a[href="#dream-case-${no}"]`)).waitFor({ state: "attached" });
+  };
+
+  await page.goto("about:blank");
+  await page.goto(`${base}/dream-chapter#dream-chapter-index`, { waitUntil: "domcontentloaded" });
+  await page.locator(".dream-reading-entry button:enabled").waitFor({ state: "attached" });
+  await page.evaluate((hash) => { location.hash = hash; }, encoded);
+  await waitForHash(encoded);
+  await opened(3);
+  await page.locator("#dream-case-3 > summary").press("Space");
+  await page.locator("#dream-case-3:not([open])").waitFor({ state: "attached" });
+
+  await page.evaluate((hash) => { location.hash = hash; }, invalid);
+  await waitForHash(invalid);
+  await selected.waitFor({ state: "detached" });
+  assert.equal(await page.locator(".dream-story-case[open]").count(), 0);
+  await index.locator(`a[href="${next}"]`).press("Enter");
+  await waitForHash(next);
+  await opened(4);
+
+  await page.goBack();
+  await waitForHash(invalid);
+  await selected.waitFor({ state: "detached" });
+  await page.goBack();
+  await waitForHash(encoded);
+  await opened(3);
+  await page.goForward();
+  await waitForHash(invalid);
+  await selected.waitFor({ state: "detached" });
+  await page.goForward();
+  await waitForHash(next);
+  await opened(4);
+}
+
 async function checkBulkChapterFocus(page) {
   await page.goto("about:blank");
   await page.goto(`${base}/dream-chapter#dream-chapter-index`, { waitUntil: "domcontentloaded" });
@@ -418,6 +461,7 @@ try {
     if (viewport.width === 390) {
       await checkOpenerAtScreenEdge(page);
       await checkPreviewHistory(page);
+      await checkEncodedChapterHistory(page);
       // With motion on, a list opened at 90% scale can move the final
       // entry a screen below the fragment after the entrance settles.
       await page.emulateMedia({ reducedMotion: "no-preference" });

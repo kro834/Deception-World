@@ -22,6 +22,10 @@ export function installEarlyPress(environment = globalThis.window) {
     press = null;
     environment.clearTimeout(timer);
   };
+  const onVisibility = () => {
+    // The page can become visible again before the next readiness check.
+    if (document.hidden) clear();
+  };
   const start = () => {
     started = true;
   };
@@ -96,12 +100,14 @@ export function installEarlyPress(environment = globalThis.window) {
     environment.removeEventListener("click", capture, true);
     for (const type of moved) environment.removeEventListener(type, clear, true);
     for (const type of left) environment.removeEventListener(type, clear);
+    document.removeEventListener("visibilitychange", onVisibility);
     document.removeEventListener("deception-world:startup-ready", start);
   };
   environment.addEventListener("click", capture, true);
   for (const type of moved)
     environment.addEventListener(type, clear, { capture: true, passive: true });
   for (const type of left) environment.addEventListener(type, clear);
+  document.addEventListener("visibilitychange", onVisibility);
   document.addEventListener("deception-world:startup-ready", start);
 }
 

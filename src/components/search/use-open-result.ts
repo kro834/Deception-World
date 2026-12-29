@@ -63,7 +63,16 @@ export function useOpenResult() {
           })
         )
           return;
-        captured = captureRecordReturn({ source: context.source, target }, true);
+        captured = captureRecordReturn(
+          {
+            source: {
+              ...context.source,
+              viewportWidth: document.category === "people" ? window.innerWidth : undefined,
+            },
+            target,
+          },
+          true,
+        );
       } else clearRecordReturn();
       try {
         watchRecordArrival(document.to, hash, { stylesheet: landingCssUrl, label, code: "HIT" });

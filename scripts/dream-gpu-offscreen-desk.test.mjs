@@ -159,11 +159,16 @@ for (const [hasIO, fault] of [
         querySelectorAll: () => [],
       };
       const root = { dataset: {} };
+      let deskQueries = 0;
       const doc = Object.assign(new EventTarget(), {
         body: {},
         hidden: false,
         documentElement: root,
-        querySelector: (s) => (s === ".dream-programme-desk" ? desk : null),
+        querySelector(selector) {
+          if (selector !== ".dream-programme-desk") return null;
+          deskQueries++;
+          return desk;
+        },
       });
       const change = (attribute, key, value) => {
         if (value == null) delete root.dataset[key];
@@ -268,15 +273,20 @@ for (const [hasIO, fault] of [
       });
       if (!hasIO) {
         change("data-dream-reading-open", "dreamReadingOpen", "true");
+        doc.hidden = true;
         gpuInit.resolve(device);
       }
       [stopOverlay, stopDesk] = await Promise.all([initOverlay, initDesk]);
       if (!hasIO) {
+        assert.equal(intervals.size, 0, "mounting in a hidden tab does not start polling");
         assert.equal(frames.size, 0, "GPU initialization behind the reading room waits to draw");
         canvas.dispatchEvent(new Event("paint"));
         assert.deepEqual([submits, captures, paintRequests], [0, 0, 0]);
+        doc.hidden = false;
+        doc.dispatchEvent(new Event("visibilitychange"));
         change("data-dream-reading-open", "dreamReadingOpen");
       }
+      assert.equal(intervals.size, 1, "the two renderers share one foreground desk poll");
       const proximity = observations.find((io) => io.options.rootMargin === "160px 0px");
       if (hasIO) assert.ok(proximity?.targets.has(canvas), "observe the real Tier A canvas box");
       const report = (isIntersecting) => proximity?.callback([{ target: canvas, isIntersecting }]);
@@ -324,11 +334,15 @@ for (const [hasIO, fault] of [
 
       doc.hidden = true;
       doc.dispatchEvent(new Event("visibilitychange"));
+      assert.equal(intervals.size, 0, "hiding the tab with the room open clears the desk poll");
       change("data-dream-reading-open", "dreamReadingOpen");
       assert.equal(frames.size, 0, "closing the room in a hidden tab cannot wake the renderers");
       change("data-world-effects", "worldEffects", "economy");
+      const beforeReturn = deskQueries;
       doc.hidden = false;
       doc.dispatchEvent(new Event("visibilitychange"));
+      assert.equal(deskQueries, beforeReturn + 1, "the foreground return checks the desk immediately");
+      assert.equal(intervals.size, 1, "the foreground return restarts the shared desk poll");
       assert.equal(frames.size, 0, "tab return in economy mode leaves both renderers stopped");
       reducedMotion.matches = true;
       reducedMotion.dispatchEvent(new Event("change"));
@@ -339,6 +353,7 @@ for (const [hasIO, fault] of [
       assert.equal(frames.size, 2, "returning to regular motion queues one frame per canvas");
       doc.dispatchEvent(new Event("visibilitychange"));
       assert.equal(frames.size, 2, "duplicate visibility notifications cannot fork either loop");
+      assert.equal(intervals.size, 1, "duplicate visibility notifications cannot fork the poll");
       assert.ok(paintRequests > covered[4], "resume requests a fresh HTML-in-canvas capture");
       canvas.dispatchEvent(new Event("paint"));
       tick(3040);
@@ -350,10 +365,13 @@ for (const [hasIO, fault] of [
       change("data-dream-reading-open", "dreamReadingOpen", "true");
       deskOwner.abort();
       assert.equal(destroy.mock.callCount(), 1);
+      assert.equal(intervals.size, 1, "the overlay still owns the shared desk poll");
       dispose();
       change("data-dream-reading-open", "dreamReadingOpen");
       assert.equal(destroy.mock.callCount(), 2, "aborting and disposing cannot destroy twice");
       assert.equal(frames.size, 0);
+      doc.dispatchEvent(new Event("visibilitychange"));
+      assert.equal(intervals.size, 0, "retiring both renderers stops polling across visibility changes");
       assert.ok(!proximity?.targets.size);
       assert.equal(getEventListeners(doc, "visibilitychange").length, 0);
       assert.equal(getEventListeners(reducedMotion, "change").length, 0);

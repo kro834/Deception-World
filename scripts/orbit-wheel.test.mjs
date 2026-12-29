@@ -6,7 +6,7 @@ function fixture() {
   let tick = 0,
     dragging = false;
   const turns = [];
-  const handler = makeOrbitWheelHandler(
+  const { onWheel, cancelMomentum } = makeOrbitWheelHandler(
     () => dragging,
     (step) => turns.push(step),
     () => tick,
@@ -18,12 +18,13 @@ function fixture() {
       deltaMode: 0,
       ...options,
     });
-    handler(event);
+    onWheel(event);
     return event.defaultPrevented;
   }
   return {
     turns,
     wheel,
+    cancelMomentum,
     advance: (ms) => {
       tick += ms;
     },
@@ -119,6 +120,35 @@ test("the next swipe turns again once the stream has gone quiet", () => {
   assert.deepEqual(f.turns, [1, 1, -1]);
 });
 
+test("a direct selection spends a trackpad stream that has yet to turn the dial", () => {
+  const f = fixture();
+  f.wheel(6);
+  f.advance(16);
+  f.cancelMomentum();
+  for (const dy of [3, 2, 2, 1]) {
+    f.advance(16);
+    assert.equal(f.wheel(dy), true);
+  }
+  assert.deepEqual(f.turns, []);
+  f.advance(260);
+  f.wheel(9);
+  assert.deepEqual(f.turns, [1]);
+});
+
+test("a drag selection also spends wheel samples ignored during the drag", () => {
+  const f = fixture();
+  f.drag(true);
+  f.wheel(6);
+  f.drag(false);
+  f.cancelMomentum();
+  f.advance(16);
+  f.wheel(9);
+  assert.deepEqual(f.turns, []);
+  f.advance(16);
+  f.wheel(-9);
+  assert.deepEqual(f.turns, [-1], "a new direction can still turn the dial");
+});
+
 test("a reversal mid-stream turns back at once, and only once", () => {
   const f = fixture();
   swipe(f);
@@ -139,6 +169,7 @@ test("a notched mouse wheel reporting pixels keeps one region a notch", () => {
   const f = fixture();
   const notch = (dy) => f.wheel(dy, { wheelDeltaY: dy > 0 ? -120 : 120 });
   notch(100);
+  f.cancelMomentum();
   f.advance(220);
   notch(100);
   f.advance(220);

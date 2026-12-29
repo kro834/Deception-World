@@ -49,6 +49,18 @@
   }
 }
 
+/* In the landscape iPad story, the wall's padding already provides the
+   gutters beside the artwork and below the heading. */
+@media (min-width: 1000px) and (max-width: 1366px) and (min-height: 561px) and (orientation: landscape) {
+  html[data-family="world"][data-ipad-viewport="contained"]:root
+    body
+    main.site-shell.film-edition.mirage-edition
+    > #story
+    > .story-layout {
+    gap: 0;
+  }
+}
+
 /* Six portraits keep their names and faces readable at the middle touch
    widths rather than crossing directly from three columns to six. */
 @media (min-width: 861px) and (max-width: 1100px) and (min-height: 501px) and (max-height: 1400px) and (min-aspect-ratio: 2/3) and (max-aspect-ratio: 2/1) and (any-pointer: coarse) {

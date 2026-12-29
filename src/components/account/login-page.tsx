@@ -32,9 +32,12 @@ export function Login() {
     sessionPending;
   const [registering, setRegistering] = useState(false);
   const [pending, setPending] = useState(false);
+  // Submit events can reach the handler twice before the pending render.
+  const credentialsRequest = useRef<symbol | null>(null);
   const [error, setError] = useState<string | null>(
     authError ? "ログインが完了しませんでした。もう一度お試しください。" : null,
   );
+  const errorId = error ? "dw-login-action-error" : undefined;
   const signedIn = Boolean(!isPending && user && !user.isDevFallback);
   const localForm = loginMode === "local" && !signedIn;
   const sessionBlocked = isPending || Boolean(sessionError);
@@ -73,7 +76,9 @@ export function Login() {
   // this page from the back/forward cache with the redirect still pending.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) setPending(false);
+      if (!event.persisted) return;
+      credentialsRequest.current = null;
+      setPending(false);
     };
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
@@ -97,15 +102,26 @@ export function Login() {
 
   async function submitCredentials(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (credentialsDisabled) return;
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "").trim();
-    const password = String(form.get("password") ?? "");
+    if (credentialsDisabled || credentialsRequest.current) return;
+    const request = Symbol();
+    credentialsRequest.current = request;
 
-    rememberFocus();
-    setPending(true);
-    setError(null);
     try {
+      const form = new FormData(event.currentTarget);
+      const email = String(form.get("email") ?? "").trim();
+      const password = String(form.get("password") ?? "");
+
+      // Password managers can fill values outside the browser's length constraints.
+      if (registering && (password.length < SITE_PASSWORD_MIN || password.length > SITE_PASSWORD_MAX)) {
+        setError(`パスワードは${SITE_PASSWORD_MIN}〜${SITE_PASSWORD_MAX}文字で入力してください。`);
+        event.currentTarget.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
+        credentialsRequest.current = null;
+        return;
+      }
+
+      rememberFocus();
+      setPending(true);
+      setError(null);
       const { data, error: failure } = registering
         ? await authClient.signUp.email({
             name: String(form.get("displayName") ?? "").trim(),
@@ -114,28 +130,29 @@ export function Login() {
           })
         : await authClient.signIn.email({ email, password });
 
-      if (failure || !data) {
-        if (failure?.status === 429) {
-          setError("試行回数の上限に達しました。少し待ってからもう一度お試しください。");
-        } else if (!registering && failure?.code === "INVALID_EMAIL_OR_PASSWORD") {
-          setError("メールアドレスまたはパスワードが正しくありません。");
-        } else {
-          setError(
-            registering
-              ? "登録できませんでした。入力内容を確認して、もう一度お試しください。"
-              : "ログインできませんでした。もう一度お試しください。",
-          );
-        }
-        setPending(false);
+      if (credentialsRequest.current !== request) return;
+      if (!failure && data) {
+        // Refresh session-dependent server reads without leaving the completed login in Back history.
+        window.location.replace(returnTo);
         return;
       }
-
-      // Refresh session-dependent server reads without leaving the completed login in Back history.
-      window.location.replace(returnTo);
+      if (failure?.status === 429) {
+        setError("試行回数の上限に達しました。少し待ってからもう一度お試しください。");
+      } else if (!registering && failure?.code === "INVALID_EMAIL_OR_PASSWORD") {
+        setError("メールアドレスまたはパスワードが正しくありません。");
+      } else {
+        setError(
+          registering
+            ? "登録できませんでした。入力内容を確認して、もう一度お試しください。"
+            : "ログインできませんでした。もう一度お試しください。",
+        );
+      }
     } catch {
-      setPending(false);
+      if (credentialsRequest.current !== request) return;
       setError("通信に失敗しました。接続を確認して、もう一度お試しください。");
     }
+    credentialsRequest.current = null;
+    setPending(false);
   }
 
   async function leave() {
@@ -165,7 +182,7 @@ export function Login() {
           </div>
           <h1>{signedIn ? "アカウント" : registering ? "会員登録" : "ログイン"}</h1>
           {error && (
-            <p className="dw-account-error" role="alert">
+            <p id={errorId} className="dw-account-error" role="alert">
               <RingCopy text={error} />
             </p>
           )}
@@ -225,6 +242,7 @@ export function Login() {
                   <input
                     name="displayName"
                     autoComplete="nickname"
+                    aria-describedby={errorId}
                     required
                     // Sent trimmed: spaces alone (full-width included) would register an empty name.
                     pattern=".*\S.*"
@@ -239,6 +257,7 @@ export function Login() {
                   name="email"
                   type="email"
                   autoComplete="username"
+                  aria-describedby={errorId}
                   required
                   maxLength={254}
                   disabled={credentialsDisabled}
@@ -250,13 +269,19 @@ export function Login() {
                   name="password"
                   type="password"
                   autoComplete={registering ? "new-password" : "current-password"}
+                  aria-describedby={errorId}
                   minLength={registering ? SITE_PASSWORD_MIN : undefined}
                   maxLength={SITE_PASSWORD_MAX}
                   required
                   disabled={credentialsDisabled}
                 />
               </label>
-              <button type="submit" className="is-primary" disabled={credentialsDisabled}>
+              <button
+                type="submit"
+                className="is-primary"
+                aria-describedby={errorId}
+                disabled={credentialsDisabled}
+              >
                 <span>{registering ? "登録してログイン" : "ログイン"}</span>
                 <ArrowRight size={17} aria-hidden="true" />
               </button>

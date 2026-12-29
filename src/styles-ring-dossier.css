@@ -669,6 +669,22 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   font-size: 12px;
 }
 
+/* Dark numerals stay readable across the Six's lit rank seal. */
+html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+  body
+  .manager-pagination[data-numerals="roman"]
+  .dossier-roster:has(> li:nth-child(6):last-child)
+  > li.is-current
+  > span
+  > i {
+  background: radial-gradient(
+    circle at 35% 28%,
+    color-mix(in srgb, var(--ring-key) 64%, #ffffff),
+    color-mix(in srgb, var(--ring-key) 36%, #aaa498) 78%
+  );
+  color: #101722;
+}
+
 html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
   body
   .manager-pagination
@@ -1863,6 +1879,18 @@ html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
       top: var(--sd-head);
       height: var(--sd-stage-h);
       margin-top: var(--sd-head);
+    }
+
+    /* Place each button on the wide stage before applying hover and press
+       transforms. Scaling a translated button also scales the orbit radius. */
+    html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+      body
+      main.manager-page
+      .dossier-orbit-ring
+      > button {
+      top: calc(sin(var(--d1-a)) * var(--d1-ry));
+      left: calc(cos(var(--d1-a)) * var(--d1-r));
+      transform: scale(var(--d1-s));
     }
 
     html[data-family="dossier"]:not(#r):not(#r):not(#r):not(#r):not(#r)

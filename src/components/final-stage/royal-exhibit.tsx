@@ -215,6 +215,19 @@ export default function RoyalExhibit({
     readingTop.current = null;
   }, [form]);
 
+  useLayoutEffect(() => {
+    const exhibit = exhibitRef.current;
+    if (!exhibit) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Each new cue may animate. Once interrupted, this cue stays still.
+    exhibit.toggleAttribute("data-cue-still", motion.matches);
+    const settle = (event: MediaQueryListEvent) => {
+      if (event.matches) exhibit.setAttribute("data-cue-still", "");
+    };
+    motion.addEventListener("change", settle);
+    return () => motion.removeEventListener("change", settle);
+  }, [form, cue]);
+
   return (
     <section
       ref={exhibitRef}

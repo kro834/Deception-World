@@ -518,6 +518,7 @@ function NativeLink({ to, hash, children, ...props }) {
 function recoveryMarkup(recent) {
   const { RecoveryTiles } = load("src/components/library/recovery-tiles.tsx", (name) => {
     if (name === "@tanstack/react-router") return { Link: NativeLink };
+    if (name === "@/components/shared-navigation-context") return { useLoadGate: () => ({}) };
     if (name === "@/lib/library-data")
       return {
         LIBRARY_ENTRIES: [

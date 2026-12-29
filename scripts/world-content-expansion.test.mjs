@@ -8,6 +8,7 @@ import {
   WORLD_LOCATIONS,
   WORLD_QUOTES,
 } from "../src/components/world/world-annex-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 // Public story dialogue only. Physical lines identify the private attachment
 // reviewed in docs/world-content-source-review-20261006.md; it is never copied
@@ -57,9 +58,9 @@ test("selected World dialogue preserves source wording and speakers", () => {
   );
 });
 
-const sourcePath = process.env.WORLD_CONTENT_SOURCE;
-test("selected dialogue matches the reviewed attachment's physical lines", { skip: !sourcePath }, () => {
-  const sourceLines = readFileSync(sourcePath, "utf8").split(/\r?\n/);
+const source = privateTestSource("WORLD_CONTENT_SOURCE");
+test("selected dialogue matches the reviewed attachment's physical lines", { skip: source.skip }, () => {
+  const sourceLines = readFileSync(source.path, "utf8").split(/\r?\n/);
   for (const { physicalLine, text, by } of selectedLines) {
     const sourceLine = sourceLines[physicalLine - 1];
     const start = sourceLine.indexOf("「");

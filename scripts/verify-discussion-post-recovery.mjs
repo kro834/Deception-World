@@ -38,10 +38,11 @@ async function leaveWithHome(page) {
 }
 
 async function fixture(t, {
-  signedIn = true, holdViewer, refreshFailures = [], holdRefresh = false, holdRetry, viewport, existing = [],
+  signedIn = true, holdViewer, refreshFailures = [], holdRefresh = false, holdRetry, viewport, existing = [], picture = false,
 } = {}) {
   const context = await browser.newContext({
     viewport: viewport ?? { width: 390, height: 844 },
+    isMobile: picture,
     hasTouch: true,
     reducedMotion: "reduce",
     serviceWorkers: "block",
@@ -66,7 +67,8 @@ async function fixture(t, {
     if (origin !== base) return servePostResource(route, "/world/ep/06", unexpected);
     if (method === "GET" && pathname === "/api/auth/get-session")
       return route.fulfill({ json: signedIn ? member : null });
-    if (pathname === "/api/discussion" && searchParams.get("target") === target) {
+    const thread = searchParams.get("target");
+    if (pathname === "/api/discussion" && (thread === target || (picture && thread?.startsWith("image:")))) {
       const view = searchParams.get("view");
       if (method === "GET" && view === "viewer") {
         if (holdViewer && searchParams.get("commentIds")) await holdViewer;
@@ -94,7 +96,7 @@ async function fixture(t, {
       }
       if (method === "POST" && view === null && reply && signedIn) {
         const post = request.postDataJSON();
-        if (post.action === "post" && post.target === target) {
+        if (post.action === "post" && post.target === thread) {
           posts.push(post);
           const outcome = await reply.promise;
           if (outcome === "invalid") return route.fulfill({ json: { ok: false } });
@@ -121,11 +123,18 @@ async function fixture(t, {
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
   page.on("pageerror", (error) => unexpected.push(error.message));
-  await page.goto(`${base}/world/ep/06#discussion-world-ep-06`, {
+  const hash = picture ? "" : "#discussion-world-ep-06";
+  await page.goto(`${base}/world/ep/06${hash}`, {
     waitUntil: "domcontentloaded",
     timeout: 45_000,
   });
-  const section = page.locator(`[data-discussion-page="${target}"]`);
+  if (picture) {
+    await page.waitForFunction(() => document.documentElement.dataset.worldPageVisible === "true");
+    await page.locator(".discussion-trigger--cover").first().tap();
+  }
+  const section = picture
+    ? page.locator("dialog.discussion-dialog[open]")
+    : page.locator(`[data-discussion-page="${target}"]`);
   const input = section.getByLabel("コメントを書く", { exact: true });
   const submit = section.locator('.discussion-form button[type="submit"]');
   const alert = section.getByRole("alert");
@@ -232,6 +241,59 @@ async function fixture(t, {
   }
   return { page, section, input, submit, send, signOut, posts, accepted, alert, reads: () => reads };
 }
+
+test("the cover comment editor stays reachable when the visual viewport shrinks", async (t) => {
+  const { page, section, input, posts } = await fixture(t, {
+    picture: true,
+    viewport: { width: 844, height: 390 },
+  });
+  await input.tap();
+  await page.keyboard.type("Local draft");
+  const background = () => page.evaluate(() => ({ y: scrollY, bodyTop: document.body.style.top }));
+  const originalBackground = await background();
+  // Model a keyboard that resizes the visual viewport alone, with Safari's
+  // possible vertical pan. The editor, dialog scroll and hit testing are real.
+  await page.evaluate(() => {
+    const viewport = window.visualViewport;
+    Object.defineProperties(viewport, {
+      height: { configurable: true, value: 220 },
+      offsetTop: { configurable: true, value: 22 },
+    });
+    viewport.dispatchEvent(new Event("resize"));
+  });
+  await page.waitForFunction(() => document.querySelector(".discussion-dialog[open]")
+    ?.style.getPropertyValue("--discussion-viewport-height") === "220px");
+  const geometry = await input.evaluate((field) => {
+    const dialog = field.closest("dialog");
+    const viewport = window.visualViewport;
+    const heading = dialog.querySelector(".discussion-dialog-head").getBoundingClientRect();
+    const start = dialog.getBoundingClientRect().top + dialog.clientTop;
+    const box = field.getBoundingClientRect();
+    const top = Math.max(viewport.offsetTop, start, heading.bottom);
+    const bottom = Math.min(viewport.offsetTop + viewport.height, start + dialog.clientHeight);
+    const hit = document.elementFromPoint(box.left + box.width / 2, (box.top + box.bottom) / 2);
+    return { top, bottom, fieldTop: box.top, fieldBottom: box.bottom, hit: hit === field };
+  });
+  assert.ok(geometry.fieldTop >= geometry.top && geometry.fieldBottom <= geometry.bottom && geometry.hit,
+    `focused editor is outside the visible scrollport: ${JSON.stringify(geometry)}`);
+  assert.ok(await input.evaluate((field) => field === document.activeElement));
+  assert.equal(await input.inputValue(), "Local draft");
+  assert.deepEqual(await background(), originalBackground);
+
+  // A pan after manual scrolling must not bring the field back over the thread.
+  await section.evaluate((dialog) => {
+    dialog.scrollTop = 0;
+    const viewport = window.visualViewport;
+    Object.defineProperty(viewport, "offsetTop", { configurable: true, value: 30 });
+    viewport.dispatchEvent(new Event("scroll"));
+  });
+  await page.waitForFunction(() => document.querySelector(".discussion-dialog[open]")
+    ?.style.getPropertyValue("--discussion-viewport-top") === "30px");
+  assert.equal(await section.evaluate((dialog) => dialog.scrollTop), 0);
+  await section.getByRole("button", { name: "閉じる", exact: true }).tap();
+  await section.waitFor({ state: "detached" });
+  assert.equal(posts.length, 0);
+});
 
 const landscape = { width: 667, height: 375 };
 // Playwright considers an offscreen element visible. Measure it without scrolling it into view.

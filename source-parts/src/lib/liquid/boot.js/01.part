@@ -176,10 +176,20 @@ function initRail(root) {
     releasePageLock?.();
     releasePageLock = null;
   };
+  // A touch can still generate a click while a trackpad owns the rail.
+  // Keep one blocked click per pointer type, until that type presses again.
+  const blockedClicks = new Map();
+  let compatibilityClickType = null;
+  const blockedClickType = ({ pointerId, pointerType }) =>
+    pointerId !== undefined && blockedClicks.get(pointerType) === pointerId ? pointerType : null;
+  const blockClick = ({ pointerId, pointerType }) => {
+    blockedClicks.set(pointerType, pointerId);
+    compatibilityClickType = pointerType;
+  };
   // An armed touch owns only its contact outline. Release it when the
   // browser takes the finger for a page scroll, without ever locking the page.
   const disarm = (suppressClick = false) => {
-    if (suppressClick) swallowClick = true;
+    if (suppressClick) blockClick(gesture);
     clearTimeout(holdTimer);
     delete root.dataset.liquidArmed;
     tabs().forEach(t => t.removeAttribute('data-liquid-arming'));

@@ -3,11 +3,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { COLOUR_RANGE_KEY, getColourRange } from "../src/lib/colour-range.ts";
+import { COLOUR_RANGE_KEY, getColourRange, subscribeColourRange } from "../src/lib/colour-range.ts";
 import { DEVICE_PROFILE_SCRIPT } from "../src/lib/device-profile-gate.js";
 
-const CONDITION =
-  "screen and (color-gamut: p3) and (forced-colors: none) and (prefers-contrast: no-preference)";
+const DEFAULT_COLOURS = "(forced-colors: none) and (prefers-contrast: no-preference)";
+const CONDITION = `screen and (color-gamut: p3) and ${DEFAULT_COLOURS}`;
 const sheet = (...texts) => ({ cssRules: texts.map((mediaText) => ({ media: { mediaText } })) });
 
 function start(saved) {
@@ -84,7 +84,9 @@ test("the switch is offered on a monitor that does not report the wide colours",
   });
   globalThis.document = { documentElement: root };
   globalThis.window = {
-    matchMedia: (query) => ({ matches: matching.some((part) => query.includes(part)) }),
+    matchMedia: (query) => ({
+      matches: query === DEFAULT_COLOURS || matching.some((part) => query.includes(part)),
+    }),
   };
   assert.equal(getColourRange(), "unavailable", "a phone");
   matching = ["pointer: fine", "color-gamut"];
@@ -95,4 +97,41 @@ test("the switch is offered on a monitor that does not report the wide colours",
   assert.equal(getColourRange(), "on");
   root.dataset.worldEffects = "economy";
   assert.equal(getColourRange(), "unavailable");
+});
+
+test("the switch follows OS colour preferences and resumes the saved choice", (t) => {
+  const root = { dataset: { colourRange: "wide" } };
+  const defaultColours = Object.assign(new EventTarget(), { matches: true });
+  const queries = new Map([
+    ["(color-gamut: p3)", Object.assign(new EventTarget(), { matches: false })],
+    ["(hover: hover) and (pointer: fine)", Object.assign(new EventTarget(), { matches: true })],
+    [DEFAULT_COLOURS, defaultColours],
+  ]);
+  globalThis.document = { documentElement: root };
+  globalThis.window = { matchMedia: (query) => queries.get(query) };
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.window;
+  });
+
+  const states = [];
+  const unsubscribe = subscribeColourRange(() => states.push(getColourRange()));
+  const setDefaultColours = (matches) => {
+    defaultColours.matches = matches;
+    defaultColours.dispatchEvent(new Event("change"));
+  };
+  assert.equal(getColourRange(), "on");
+  setDefaultColours(false);
+  assert.equal(getColourRange(), "disabled");
+  assert.equal(root.dataset.colourRange, "wide");
+  setDefaultColours(true);
+  assert.deepEqual(states, ["disabled", "on"]);
+
+  unsubscribe();
+  setDefaultColours(false);
+  delete root.dataset.colourRange;
+  assert.equal(getColourRange(), "disabled");
+  setDefaultColours(true);
+  assert.equal(getColourRange(), "off");
+  assert.deepEqual(states, ["disabled", "on"]);
 });

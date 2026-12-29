@@ -43,7 +43,7 @@ const KNOWN_BYTES: Record<string, number> = {
   "/saga-extreme-middle-20261006.webp": 332708,
   "/final-stage-logo.webp": 106600,
   [SWEET_WAR_LOGO]: 80038,
-  [FAR_FROM_SAGA_KEY_VISUAL.src]: 475884,
+  [assetKey(FAR_FROM_SAGA_KEY_VISUAL.src)]: 475884,
   [ILLUSIONCULUM_HERO.src]: 434218,
   [ILLUSIONCULUM_ENTRY_CUTOUT.src]: 315494,
   [ILLUSIONCULUM_RX_UNDERSUIT]: 83972,

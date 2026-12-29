@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
+import { checkGalleryShortLandscape } from "./gallery-short-landscape-viewer.mjs";
 
 const base = process.env.BASE_URL ?? "http://127.0.0.1:4413";
 const output = process.env.OUTPUT_DIR ?? "output/playwright/gallery-controls-focus";
@@ -60,6 +61,8 @@ for (const engine of ["chromium", "webkit"]) {
     ? webkit.launch()
     : chromium.launch({ channel: "chrome" }));
   try {
+    await checkGalleryShortLandscape(browser, base);
+    results.push({ engine, width: 568, height: 260, check: "short-landscape-shuffle", pass: true });
     for (const width of [320, 390]) {
       const context = await browser.newContext({ viewport: { width, height: 640 } });
       try {

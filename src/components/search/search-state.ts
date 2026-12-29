@@ -18,10 +18,11 @@ export function clipSearchQuery(value: string): string {
 
 export function validateSearchState(search: Record<string, unknown>): SearchState {
   const query = search.q;
-  const q =
+  const clipped =
     query === null || ["string", "number", "boolean"].includes(typeof query)
       ? clipSearchQuery(String(query))
       : undefined;
+  const q = clipped?.trim() ? clipped : undefined;
   const category = isSearchCategory(search.category)
     ? String(search.category)
     : undefined;

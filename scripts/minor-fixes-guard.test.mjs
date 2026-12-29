@@ -3,6 +3,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
 import { noteBackdropPress, pressBeganOnBackdrop } from "../src/lib/backdrop-press.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -63,10 +65,57 @@ test("API routes answer unsupported methods with 405 naming their real methods",
   }
 });
 
+// Exercise the actual React effect rather than its former one-line spelling.
+// A real Back/Forward cache restore must release both the visible pending
+// state and the credentials guard, whereas a normal pageshow must not.
+function verifyLoginPageShow() {
+  const filename = "src/components/account/login-page.tsx";
+  const source = ts.createSourceFile(filename, read(filename), ts.ScriptTarget.Latest, true);
+  const effects = [];
+  function findEffect(node) {
+    if (ts.isCallExpression(node) && node.expression.getText(source) === "useEffect") {
+      const effect = node.arguments[0]?.getText(source);
+      if (effect?.includes('addEventListener("pageshow", onPageShow)')) effects.push(effect);
+    }
+    ts.forEachChild(node, findEffect);
+  }
+  findEffect(source);
+  assert.equal(effects.length, 1, "one login pageshow effect must exist");
+  const script = ts.transpileModule(`globalThis.cleanup = (${effects[0]})();`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+
+  const window = new EventTarget();
+  const calls = [];
+  const request = Symbol("credentials in flight");
+  const credentialsRequest = { current: request };
+  const context = {
+    window,
+    credentialsRequest,
+    setPending(pending) {
+      calls.push(pending);
+    },
+  };
+  runInNewContext(script, context);
+  const show = (persisted) =>
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+
+  show(false);
+  assert.deepEqual(calls, [], "ordinary pageshow must leave an active submission pending");
+  assert.equal(credentialsRequest.current, request);
+  show(true);
+  assert.deepEqual(calls, [false], "BFCache restore must clear the pending state");
+  assert.equal(credentialsRequest.current, null, "BFCache restore must invalidate an old request");
+  assert.equal(typeof context.cleanup, "function");
+  context.cleanup();
+  credentialsRequest.current = request;
+  show(true);
+  assert.deepEqual(calls, [false], "unmount must remove the pageshow listener");
+  assert.equal(credentialsRequest.current, request);
+}
+
 test("small regressions stay fixed", () => {
-  const login = read("src/components/account/login-page.tsx");
-  assert.match(login, /if \(event\.persisted\) setPending\(false\)/);
-  assert.match(login, /addEventListener\("pageshow", onPageShow\)/);
+  verifyLoginPageShow();
   assert.match(read("src/routes/__root.tsx"), /name: "robots", content: "noindex"/);
   assert.match(read("src/routes/index.tsx"), /lazy\(\(\) => loadDashboard\(\)/);
   assert.match(

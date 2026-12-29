@@ -26,7 +26,11 @@ const browser = await chromium.launch(
 );
 
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    serviceWorkers: "block",
+  });
   await page.route("**/*", (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -65,14 +69,32 @@ try {
   const loginUrl = page.url();
   assert.equal(new URL(loginUrl).searchParams.get("returnTo"), returnUrl.pathname + returnUrl.hash);
 
+  const password = page.getByLabel("パスワード", { exact: true });
+  const rejected = "メールアドレスまたはパスワードが正しくありません。";
   await page.getByLabel("メールアドレス").fill(user.email);
-  await page.getByLabel("パスワード", { exact: true }).fill("fixture-only-incorrect");
-  await login.click();
-  await page.getByText("メールアドレスまたはパスワードが正しくありません。", { exact: true }).waitFor();
+  await password.fill("fixture-only-incorrect");
+  await page.keyboard.press("Tab");
+  assert.ok(await login.evaluate((button) => button === document.activeElement));
+  await page.keyboard.press("Enter");
+  await page.getByRole("alert").filter({ hasText: rejected }).waitFor();
+  await page.waitForFunction(() =>
+    document.activeElement?.matches('.dw-account-form button[type="submit"]'),
+  );
+  const accessibility = await page.context().newCDPSession(page);
+  const { nodes } = await accessibility.send("Accessibility.getFullAXTree");
+  await accessibility.detach();
+  const focusedButton = nodes.find(
+    ({ role, properties }) =>
+      role?.value === "button" &&
+      properties?.some(({ name, value }) => name === "focused" && value.value === true),
+  );
+  assert.equal(focusedButton?.description?.value?.replace(/\s/g, ""), rejected);
   assert.equal(page.url(), loginUrl);
 
-  await page.getByLabel("パスワード", { exact: true }).fill("fixture-only-accepted");
-  await login.click();
+  await page.keyboard.press("Shift+Tab");
+  assert.ok(await password.evaluate((input) => input === document.activeElement));
+  await password.fill("fixture-only-accepted");
+  await page.keyboard.press("Enter");
   await page.waitForURL(returnUrl.href);
   await discussion.getByLabel("コメントを書く").waitFor();
   assert.equal(attempts, 2);

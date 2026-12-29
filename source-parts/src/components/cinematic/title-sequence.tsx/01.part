@@ -93,16 +93,15 @@ const loadDiveEngine = () =>
 // Most taps last longer than this, and a flick usually cancels the pointer
 // sooner; a quicker tap primes at pointerup (as RISING THE WORLD does).
 const DIVE_TOUCH_PRIME_DELAY_MS = 60;
+const failedAtmosphereVideos = new WeakSet<HTMLVideoElement>();
 
-function playAtmosphere(video: HTMLVideoElement) {
-  if (!video.src) {
-    // Keep the same composition and frame rate. 2026-11-23 (owner: phones
-    // equal PC in high quality mode): phones play the desktop edition too (a
-    // portrait screen covers the 16:9 frame at well over 960 device pixels);
-    // only the lightweight renderer takes the 960 px edition.
-    video.src = prefersLightweightRendering() ? "/atmosphere-960.mp4" : "/atmosphere.mp4";
-  }
-  void video.play().catch(() => undefined);
+function restoreAtmospherePoster(video: HTMLVideoElement) {
+  if (video.error?.code !== MediaError.MEDIA_ERR_DECODE) return;
+  // Reset a failed decoder's last frame to the poster. Replay mounts a new
+  // video, so resuming this take cannot request the failed clip again.
+  failedAtmosphereVideos.add(video);
+  video.removeAttribute("src");
+  video.load();
 }
 
 // スキップ and もう一度 share one spot and the end still replaces the void, so
@@ -432,6 +431,7 @@ export function TitleSequence() {
   const [economyOpening, setEconomyOpening] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
   const [audit] = useState(openingAuditRequested);
+  const [videoKey, setVideoKey] = useState(0);
   const stageRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const logoRef = useRef<HTMLImageElement>(null);
@@ -454,6 +454,8 @@ export function TitleSequence() {
   // Decided once per mount, so an effect re-run cannot consume the replay flag twice.
   const skipIntroRef = useRef<boolean | null>(null);
   const videoStartTimerRef = useRef<number | null>(null);
+  const videoAutoplayBlockedRef = useRef(false);
+  const videoPlayAttemptRef = useRef(0);
   const burnTimerRef = useRef<number | null>(null);
   const burnModuleRef = useRef<BurnEngine | null>(null);
   const burnRunRef = useRef<BurnRun | null>(null);
@@ -774,6 +776,33 @@ export function TitleSequence() {
     window.__openingBurnStats = burnRunRef.current.stats;
   }, []);
 
+  const playAtmosphere = useCallback((video: HTMLVideoElement) => {
+    if (failedAtmosphereVideos.has(video)) return;
+    if (!video.src) {
+      // Keep the same composition and frame rate. 2026-11-23 (owner: phones
+      // equal PC in high quality mode): phones play the desktop edition too (a
+      // portrait screen covers the 16:9 frame at well over 960 device pixels);
+      // only the lightweight renderer takes the 960 px edition.
+      video.src = prefersLightweightRendering() ? "/atmosphere-960.mp4" : "/atmosphere.mp4";
+    }
+    const attempt = ++videoPlayAttemptRef.current;
+    const isCurrent = () =>
+      videoRef.current === video &&
+      attempt === videoPlayAttemptRef.current &&
+      !failedAtmosphereVideos.has(video);
+    void video.play().then(
+      () => {
+        // A successful retry restores the ordinary delayed replay path.
+        if (isCurrent()) videoAutoplayBlockedRef.current = false;
+      },
+      (error: unknown) => {
+        if (isCurrent() && error instanceof DOMException && error.name === "NotAllowedError") {
+          videoAutoplayBlockedRef.current = true;
+        }
+      },
+    );
+  }, []);
+
   const begin = useCallback(() => {
     // The initial delayed start can outlive an ENTER pressed on the first
     // frame. A departed/skipped title must never restart behind the route
@@ -786,7 +815,7 @@ export function TitleSequence() {
       burnTimerRef.current = window.setTimeout(() => startBurn(), OPENING_BURN.start * 1000);
     }
     const video = videoRef.current;
-    if (video) {
+    if (video && !video.src) {
       video.currentTime = 0;
       if (videoStartTimerRef.current != null) window.clearTimeout(videoStartTimerRef.current);
       // The atmosphere clip stays off the critical
@@ -807,7 +836,7 @@ export function TitleSequence() {
         }, 900);
       }
     }
-  }, [audit, economyOpening, startBurn]);
+  }, [audit, economyOpening, playAtmosphere, startBurn]);
 
   const finish = useCallback(() => {
     if (phaseRef.current !== "idle" && phaseRef.current !== "playing") return;
@@ -861,7 +890,7 @@ export function TitleSequence() {
     finish();
   }, [finish]);
 
-  const replay = useCallback(() => {
+  const replay = useCallback((trustedInput: boolean) => {
     if (phaseRef.current !== "complete") return;
     phaseRef.current = "idle";
     entryPendingRef.current = null;
@@ -874,9 +903,30 @@ export function TitleSequence() {
       videoStartTimerRef.current = null;
     }
     video?.pause();
+    if (
+      trustedInput &&
+      video &&
+      videoAutoplayBlockedRef.current &&
+      !failedAtmosphereVideos.has(video) &&
+      !audit &&
+      !economyOpening &&
+      !hasEconomyOpeningProfile() &&
+      document.visibilityState === "visible" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      // Try again on this element while the replay gesture can authorize play().
+      video.currentTime = 0;
+      playAtmosphere(video);
+    } else {
+      // A replaced or failed video must not carry a previous denial or a
+      // pending play() result into the newly mounted video.
+      videoPlayAttemptRef.current += 1;
+      videoAutoplayBlockedRef.current = false;
+      setVideoKey((key) => key + 1);
+    }
     setPhase("idle");
     setReplayKey((k) => k + 1);
-  }, [stopBurn, releaseWorld]);
+  }, [audit, economyOpening, playAtmosphere, stopBurn, releaseWorld]);
 
   // The next control takes focus only after a keyboard press, so a tap or a
   // click never leaves a ring behind. It is enabled in the same commit.
@@ -1031,6 +1081,10 @@ export function TitleSequence() {
     if (!logo) return releaseCover(owner);
 
     const video = videoRef.current;
+    // currentSrc can still name the failed clip after load() resets to the poster.
+    const videoSrc = video && !failedAtmosphereVideos.has(video)
+      ? video.currentSrc || video.src || undefined
+      : undefined;
     const started = beginOpeningHandoff({
       logoRect: logo.getBoundingClientRect(),
       videoRect: video?.getBoundingClientRect(),
@@ -1042,7 +1096,7 @@ export function TitleSequence() {
           : undefined,
       lineRect: line?.getBoundingClientRect(),
       logoSrc: logo.currentSrc || logo.src || undefined,
-      videoSrc: video?.currentSrc || video?.src || undefined,
+      videoSrc,
       videoPoster: video?.poster || undefined,
       videoCurrentTime: video?.currentTime ?? 0,
       videoPlaying: Boolean(video && !video.paused),
@@ -1129,7 +1183,7 @@ export function TitleSequence() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pageshow", handlePageShow);
     };
-  }, [abandon, audit, economyOpening, prepareDive, restoreTitleAfterEntry, releaseWorld]);
+  }, [abandon, audit, economyOpening, playAtmosphere, prepareDive, restoreTitleAfterEntry, releaseWorld]);
 
   // ?opening-audit: a frame-exact clock for the flash audit and the contact
   // sheets (scripts/verify-opening-cinematic.mjs). Nothing runs on timers.
@@ -1208,7 +1262,7 @@ export function TitleSequence() {
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
         keyboardFocusRef.current = true;
-        replay();
+        replay(e.isTrusted);
       } else if (phase === "complete" && e.key === "Enter" && !isInteractive) {
         // A tap leaves focus on <body>, so a hardware Enter (iPad keyboard)
         // enters the world as the tap does. A focused button or link keeps
@@ -1293,7 +1347,7 @@ export function TitleSequence() {
       </div>
       <div className="cine-camera" aria-hidden="true">
         <video
-          key={`atm-${replayKey}`}
+          key={videoKey}
           ref={videoRef}
           className="cine-atmosphere"
           poster="/atmosphere-poster.jpg"
@@ -1301,6 +1355,7 @@ export function TitleSequence() {
           playsInline
           preload="none"
           loop
+          onError={(event) => restoreAtmospherePoster(event.currentTarget)}
         />
         <div className="cine-light-field" />
         <CinematicDepthField />
@@ -1444,7 +1499,7 @@ export function TitleSequence() {
             if (e.detail > 0 && performance.now() - completedAtRef.current < REPLAY_GUARD_MS)
               return;
             keyboardFocusRef.current = e.detail === 0;
-            replay();
+            replay(e.isTrusted);
           }}
           aria-keyshortcuts="R"
         >

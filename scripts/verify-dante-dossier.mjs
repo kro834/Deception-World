@@ -19,6 +19,52 @@ const ready = (page) =>
 const show = (locator) =>
   locator.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
 
+async function verifyCharacterProfileSemantics() {
+  const portraits = [
+    ["dante", "ダンテ。上下とも黒い服で、片手を腰に当てて立っている。"],
+    ["luna", "ルナ・アレイン。長い銀髪で、黒いマントをまとっている。"],
+    ["terra", "テラ・アレイン。金髪で、肩に金色の房飾りが付いた上着を着ている。"],
+    [
+      "yoake-mamori",
+      "夜明護尊。黒い長髪で、白いシャツに黒い上着を羽織っている。周囲に青い球体が浮かぶ。",
+    ],
+  ];
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  page.setDefaultTimeout(15000);
+  try {
+    for (const [id, description] of portraits) {
+      await page.goto(`${base}/characters/${id}`);
+      await ready(page);
+      const main = page.locator("main.manager-page");
+      const portrait = main.locator("#dossier-profile .manager-portrait-frame img");
+      assert.equal(
+        await portrait.and(main.getByRole("img", { name: description, exact: true })).count(),
+        1,
+        `${id}: the profile portrait has its appearance as its accessible name`,
+      );
+      const title = main.getByRole("heading", { level: 1 });
+      assert.equal(await title.count(), 1, `${id}: the profile has one level 1 heading`);
+      assert.equal(await title.getAttribute("id"), "main");
+
+      await main.getByRole("tab", { name: "人物資料", exact: true }).click();
+      const chapter = main.locator("#character-section-01");
+      const chapterTitle = chapter.getByRole("heading", { level: 2 });
+      await chapterTitle.waitFor({ state: "visible" });
+      assert.equal(await chapterTitle.getAttribute("id"), "character-section-title-01");
+      assert.equal(await chapter.getAttribute("aria-labelledby"), "character-section-title-01");
+      assert.equal(await title.count(), 1, `${id}: the file title stays exposed on the chapter tab`);
+      assert.equal(await title.getAttribute("id"), "main");
+      console.log(`${engineName} 390: ${id} portrait and heading levels passed`);
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function verifyQuoteClearance() {
   const page = await browser.newPage({
     viewport: { width: 320, height: 720 },
@@ -93,6 +139,9 @@ async function verifyQuoteClearance() {
 }
 
 try {
+  const { verifyCharacterDossierTextZoom } = await import("./character-dossier-text-zoom.mjs");
+  await verifyCharacterDossierTextZoom(browser, base);
+  await verifyCharacterProfileSemantics();
   await verifyQuoteClearance();
   for (const viewport of [
     { width: 320, height: 740 },

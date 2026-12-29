@@ -294,9 +294,7 @@
   const ensureSummary = (side) => {
     let summary = side.querySelector(":scope > .compare-advantage-summary");
     if (summary instanceof HTMLElement) return summary;
-    summary = document.createElement("div");
-    summary.className = "compare-advantage-summary";
-    summary.setAttribute("role", "status");
+    summary = element("div", "compare-advantage-summary", { role: "group" });
     summary.innerHTML = '<span>CATALOG EDGE</span><b>--</b><small>判定中</small>';
     const stack = side.querySelector(":scope > .compare-card-stack");
     side.insertBefore(summary, stack || null);
@@ -308,16 +306,15 @@
     const count = summary.querySelector("b");
     const label = summary.querySelector("small");
     summary.dataset.advantage = String(leads);
-    if (count) count.textContent = sameForm ? "=" : comparable ? String(leads).padStart(2, "0") : "--";
-    if (label) label.textContent = sameForm ? "同一形態" : comparable ? "優位項目" : "判定可能項目なし";
-    summary.setAttribute(
-      "aria-label",
-      sameForm
-        ? "同じ形態を比較中"
-        : comparable
-          ? `${leads}項目で比較優位`
-          : "判定可能な共通スペックがありません",
-    );
+    if (count) setText(count, sameForm ? "=" : comparable ? String(leads).padStart(2, "0") : "--");
+    if (label) setText(label, sameForm ? "同一形態" : comparable ? "優位項目" : "判定可能項目なし");
+    const description = sameForm
+      ? "同じ形態を比較中"
+      : comparable
+        ? `${leads}項目で比較優位`
+        : "判定可能な共通スペックがありません";
+    if (summary.getAttribute("aria-label") !== description) summary.setAttribute("aria-label", description);
+    return description;
   };
 
   /* Spec difference. One aligned row per numeric field, so both forms read
@@ -613,7 +610,8 @@
     root.dataset.compareDiffRows = String(rows.length);
   };
 
-  const refreshRoot = (root) => {
+  const refreshRoot = (comparison) => {
+    const { root, status } = comparison;
     const sideA = root.querySelector(".compare-side-a");
     const sideB = root.querySelector(".compare-side-b");
     if (!(sideA instanceof HTMLElement) || !(sideB instanceof HTMLElement)) return;
@@ -657,8 +655,13 @@
       }
     });
     const sameForm = cardA.dataset.formId === cardB.dataset.formId;
-    updateSummary(sideA, leadsA, comparable, sameForm);
-    updateSummary(sideB, leadsB, comparable, sameForm);
+    const descriptionA = updateSummary(sideA, leadsA, comparable, sameForm);
+    const descriptionB = updateSummary(sideB, leadsB, comparable, sameForm);
+    const pair = `${cardA.dataset.formId}::${cardB.dataset.formId}`;
+    if (pair !== comparison.pair && !root.classList.contains("is-range-scrubbing")) {
+      comparison.pair = pair;
+      setText(status, sameForm || !comparable ? descriptionA : `フォームAは${descriptionA}、フォームBは${descriptionB}。`);
+    }
     sideA.classList.toggle("is-catalog-leader", leadsA > leadsB);
     sideB.classList.toggle("is-catalog-leader", leadsB > leadsA);
     renderDiff(root, sideA, sideB, cardA, cardB);
@@ -671,13 +674,21 @@
   const initialize = () => {
     const roots = [...document.querySelectorAll(ROOT_SELECTOR)];
     if (!roots.length) return;
+    const comparisons = roots.map((root) => {
+      // The outcome is announced as one unit after a pair change. Keep the
+      // region in the tree before the analyzer starts on input or proximity.
+      const status = element("div", "sr-only compare-result-status", { role: "status", "aria-atomic": "true" });
+      root.append(status);
+      const pair = [...root.querySelectorAll(".compare-native-select")].map((select) => select.value).join("::");
+      return { root, status, pair };
+    });
     let frame = 0;
     let started = false;
     const refresh = () => {
       if (frame) cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         frame = 0;
-        roots.forEach(refreshRoot);
+        comparisons.forEach(refreshRoot);
       });
     };
     // The analyzer sits a few screens into the archive. Measuring its two

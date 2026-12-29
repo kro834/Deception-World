@@ -4,6 +4,7 @@ import test from "node:test";
 import { DREAM_CASES } from "../src/components/dream-chapter/dream-chapter-data.ts";
 import { DREAM_CHRONICLE } from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 test("October 18 story distinguishes designs, hypotheses and unfinished battles", () => {
   const world = WORLD_EPISODE_NOTES[2].synopsis.join("");
@@ -24,8 +25,9 @@ test("October 18 story distinguishes designs, hypotheses and unfinished battles"
     [50, 51, 52, 53].map((no) => [no, "2026-10-18"]));
 });
 
-test("new archive excerpts match October 18 attachment exactly", { skip: !process.env.DREAM_OCT18_SOURCE }, () => {
-  const lines = readFileSync(process.env.DREAM_OCT18_SOURCE, "utf8").split(/\r?\n/);
+const source = privateTestSource("DREAM_OCT18_SOURCE");
+test("new archive excerpts match October 18 attachment exactly", { skip: source.skip }, () => {
+  const lines = readFileSync(source.path, "utf8").split(/\r?\n/);
   for (const event of DREAM_CHRONICLE.slice(49, 53)) {
     const text = event.text ?? event.segments.map(({ text }) => text).join("");
     assert.equal(text, lines[Number(event.lines) - 1].trim(), `event ${event.no}`);

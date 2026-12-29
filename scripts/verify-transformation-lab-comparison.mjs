@@ -825,8 +825,8 @@ try {
     console.log("Passed full-body height and sole alignment at both aspect ratios.");
 
     // No animated engines are running here. Overlap the independent static
-    // settling windows in separate contexts, retaining all four direct loads.
-    async function checkStill(width, mode) {
+    // settling windows in separate contexts.
+    async function checkStill(width, mode, rider = "rexonance") {
       const still = await browser.newPage({
         viewport: { width, height: width === 320 ? 740 : 844 },
         reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
@@ -835,10 +835,16 @@ try {
         if (mode === "economy") {
           await still.addInitScript(() => localStorage.setItem("deception-world:render-quality:v1", "lightweight"));
         }
-        await still.goto(url + "?rider=rexonance&at=1");
-        const stage = still.locator('.lab-stage[data-rider="rexonance"][data-fallback]');
-        await stage.locator(".rx-prism-finish[data-ready]").waitFor({ state: "visible" });
-        assert.equal(await stage.locator(".rx-prism-growth[data-ready]").count(), 0);
+        await still.goto(url + `?rider=${rider}&at=1`);
+        const stage = still.locator(`.lab-stage[data-rider="${rider}"][data-fallback]`);
+        if (rider === "rexonance") {
+          await stage.locator(".rx-prism-finish[data-ready]").waitFor({ state: "visible" });
+          assert.equal(await stage.locator(".rx-prism-growth[data-ready]").count(), 0);
+        } else {
+          const artwork = stage.locator("img.lab-static").first();
+          await artwork.waitFor({ state: "visible" });
+          await artwork.evaluate((image) => image.decode());
+        }
         await still.locator(".zeus-button").first().waitFor({ state: "visible" });
         // Check the settled position, after the stage has switched to its
         // static layout and the floating control has chosen its final side.
@@ -859,13 +865,19 @@ try {
             fits: note.left >= 0 && note.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth,
           };
         });
-        assert.deepEqual(layout, { static: true, clear: true, unobstructed: true, fits: true }, mode);
+        assert.deepEqual(
+          layout,
+          { static: true, clear: true, unobstructed: true, fits: true },
+          `${rider}, ${width}px, ${mode}`,
+        );
       } finally {
         await still.close();
       }
     }
     for (const mode of ["reduce", "economy"]) {
-      await Promise.all([checkStill(320, mode), checkStill(390, mode)]);
+      const checks = [checkStill(320, mode), checkStill(390, mode)];
+      if (mode === "economy") checks.push(checkStill(390, mode, "far-from"));
+      await Promise.all(checks);
       console.log("Passed full-body clearance at 320 and 390:", mode);
     }
     console.log("Passed full-body clearance under reduced motion and economy.");

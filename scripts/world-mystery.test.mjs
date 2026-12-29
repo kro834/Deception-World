@@ -12,6 +12,7 @@ import {
   WORLD_MYSTERY_QUOTES,
 } from "../src/components/world/world-mystery-data.ts";
 import { WORLD_QUOTES } from "../src/components/world/world-annex-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const home = read("src/components/world/world-home.tsx");
@@ -133,11 +134,12 @@ test("the four new quotes are exact excerpts, appended without rewriting the ear
   );
 });
 
+const rexSource = privateTestSource("WORLD_MYSTERY_REX_SOURCE");
 test(
   "optional owner source confirms both Rex excerpts verbatim",
-  { skip: !process.env.WORLD_MYSTERY_REX_SOURCE },
+  { skip: rexSource.skip },
   () => {
-    const source = readFileSync(process.env.WORLD_MYSTERY_REX_SOURCE, "utf8");
+    const source = readFileSync(rexSource.path, "utf8");
     for (const quote of WORLD_MYSTERY_QUOTES.filter(({ source }) => source === "rex-record")) {
       assert.ok(source.includes(quote.text), quote.text);
     }

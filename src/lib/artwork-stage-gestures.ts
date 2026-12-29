@@ -25,6 +25,7 @@ export function gallerySwipeStep(
 export function watchArtworkStage(
   stage: HTMLElement | null,
   move: ((step: -1 | 1) => void) | null,
+  maximumThreshold?: number,
 ) {
   if (!stage) return;
   const view = stage.ownerDocument.defaultView;
@@ -155,6 +156,7 @@ export function watchArtworkStage(
           first,
           { x: touch.clientX, y: touch.clientY, at: event.timeStamp },
           width,
+          maximumThreshold,
         );
         if (step) move(step);
       },

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { WORLD_EPISODE_NOTES } from "../src/components/world/world-annex-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 const ep4 = WORLD_EPISODE_NOTES.find(({ no }) => no === "04");
 const ep5 = WORLD_EPISODE_NOTES.find(({ no }) => no === "05");
@@ -45,9 +46,9 @@ test("EP5 follows the rescue signal and ends as Varg approaches the UK branch", 
 });
 
 // The owner-supplied LINE export is only needed for this optional evidence check.
-const sourcePath = process.env.WORLD_TIMELINE_20261126_SOURCE;
-test("the latest story boundary and quotations match the supplied export", { skip: !sourcePath }, () => {
-  const lines = readFileSync(sourcePath, "utf8").split(/\r?\n/);
+const source = privateTestSource("WORLD_TIMELINE_20261126_SOURCE");
+test("the latest story boundary and quotations match the supplied export", { skip: source.skip }, () => {
+  const lines = readFileSync(source.path, "utf8").split(/\r?\n/);
   assert.match(lines[13467 - 1], /トークルーム名を「𝐸𝑃𝟓「来訪」」に変更しました/);
   for (const [index, line] of [13485, 13618].entries()) {
     assert.equal(lines[line - 1].trim().replace(/^「|」$/g, ""), ep5.lines[index].text);
@@ -57,9 +58,9 @@ test("the latest story boundary and quotations match the supplied export", { ski
   assert.ok(lines.slice(13660).some((line) => line.includes("その声が、波紋のように優しく響き渡った")));
 });
 
-const extendedSourcePath = process.env.WORLD_TIMELINE_20261129_SOURCE;
-test("the EP5 continuation matches the supplied export through its latest line", { skip: !extendedSourcePath }, () => {
-  const lines = readFileSync(extendedSourcePath, "utf8").split(/\r?\n/);
+const extendedSource = privateTestSource("WORLD_TIMELINE_20261129_SOURCE");
+test("the EP5 continuation matches the supplied export through its latest line", { skip: extendedSource.skip }, () => {
+  const lines = readFileSync(extendedSource.path, "utf8").split(/\r?\n/);
   const evidence = [
     [13661, /お帰りなさい、悠真♡/],
     [13743, /暫定“犬”が出現した/],

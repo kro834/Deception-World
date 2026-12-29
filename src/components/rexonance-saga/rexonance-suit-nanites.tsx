@@ -223,6 +223,9 @@ export function SuitNanites({ onReady }: { onReady: (rich: boolean) => void }) {
         // The figure's transforms are translations, alike on both rects.
         const outer = flightCanvas.getBoundingClientRect();
         const inner = box.getBoundingClientRect();
+        const boxStyle = getComputedStyle(box);
+        const boxWidth = Number.parseFloat(boxStyle.width);
+        const boxHeight = Number.parseFloat(boxStyle.height);
         const dpr = globalThis.devicePixelRatio || 1;
         const exact = (value: number) => Math.abs(value - Math.round(value)) < 1e-3;
         // The CSS px that are whole in every pixel: 1 at 1x and 2x, 2 at 1.5x.
@@ -244,14 +247,13 @@ export function SuitNanites({ onReady }: { onReady: (rich: boolean) => void }) {
         // whole-pixel offset. Chrome snapped its figure-sized layer (856
         // backing px over 428.22 CSS px, shown at 858 device px) apart from
         // the bled one, leaving 0.16 device px across at each hand-off; two
-        // identical boxes snap alike, so a plate changes canvas in place. The
-        // finished frame moves by that same sub-pixel snap. Touch screens do
-        // not bleed: both canvases stay on the figure's box, as before.
+        // identical boxes snap alike, so a plate changes canvas in place.
         settledCanvas.width = width;
         settledCanvas.height = height;
         flightCanvas.width = width;
         flightCanvas.height = height;
-        if (left + top + right + bottom > 0)
+        const hasBleed = left + top + right + bottom > 0;
+        if (hasBleed)
           for (const canvas of [settledCanvas, flightCanvas])
             Object.assign(canvas.style, {
               left: `${-left}px`,
@@ -373,14 +375,9 @@ export function SuitNanites({ onReady }: { onReady: (rich: boolean) => void }) {
               className: "rx-suit-field",
             });
             if (!layer) return;
+            const { left, top, width, height } = flightCanvas.style;
             for (const canvas of layer.canvases) {
-              if (left + top + right + bottom > 0)
-                Object.assign(canvas.style, {
-                  left: `${-left}px`,
-                  top: `${-top}px`,
-                  width: `calc(100% + ${left + right}px)`,
-                  height: `calc(100% + ${top + bottom}px)`,
-                });
+              Object.assign(canvas.style, { left, top, width, height });
               box.insertBefore(canvas, settledCanvas);
             }
             layer.resize(fieldWidth, fieldHeight, globalThis.devicePixelRatio || 1);
@@ -933,7 +930,32 @@ export function SuitNanites({ onReady }: { onReady: (rich: boolean) => void }) {
             paintLights(settled);
           }
         };
+        // The paint origin and backing last for the call. After the first
+        // size change, scale that same pixel-aligned box with the figure.
+        const resize =
+          hasBleed && boxWidth > 0 && boxHeight > 0 && typeof ResizeObserver === "function"
+            ? new ResizeObserver(([entry]) => {
+                const { width: nextWidth, height: nextHeight } = entry.contentRect;
+                if (
+                  !nextWidth ||
+                  !nextHeight ||
+                  (Math.abs(nextWidth - boxWidth) < 0.5 && Math.abs(nextHeight - boxHeight) < 0.5)
+                )
+                  return;
+                resize?.disconnect();
+                const bleed = {
+                  left: `${(-100 * left) / boxWidth}%`,
+                  top: `${(-100 * top) / boxHeight}%`,
+                  width: `${100 + (100 * (left + right)) / boxWidth}%`,
+                  height: `${100 + (100 * (top + bottom)) / boxHeight}%`,
+                };
+                for (const canvas of [settledCanvas, flightCanvas, ...(field?.canvases ?? [])])
+                  Object.assign(canvas.style, bleed);
+              })
+            : null;
+        resize?.observe(box);
         stop = () => {
+          resize?.disconnect();
           if (!finished) work.drawing -= 1;
           finished = true;
           releaseField();

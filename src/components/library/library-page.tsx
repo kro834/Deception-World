@@ -669,7 +669,12 @@ export function LibraryPage({
                 aria-label="資料室の絞り込み"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  if (composingRef.current || performance.now() - compositionEndedRef.current < 50)
+                  // Clicking the button can commit the IME as focus leaves the field.
+                  if (
+                    composingRef.current ||
+                    (performance.now() - compositionEndedRef.current < 50 &&
+                      event.currentTarget.ownerDocument.activeElement === inputRef.current)
+                  )
                     return;
                   quietFlush();
                   resultsRef.current?.focus({ preventScroll: true });

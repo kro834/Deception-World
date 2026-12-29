@@ -93,6 +93,10 @@ function page({ path = "/riders/saga" } = {}) {
       return event;
     },
     fire: (event) => fire(window, { type: event }),
+    setHidden(hidden) {
+      window.document.hidden = hidden;
+      fire(window.document, { type: "visibilitychange" });
+    },
     pass(ms) {
       for (const end = now + ms; now < end; ) {
         now += 10;
@@ -104,7 +108,7 @@ function page({ path = "/riders/saga" } = {}) {
       }
     },
     waiting: () => timers.filter(({ run }) => run).length,
-    listening: () => [...(listeners.get(window)?.values() ?? [])].flat().length,
+    listening: () => [...listeners.values()].flatMap((types) => [...types.values()].flat()).length,
   };
 }
 
@@ -169,6 +173,21 @@ test("the reader who moved on is left alone", () => {
     p.pass(500);
     assert.deepEqual(p.pressed, [], name);
     assert.equal(p.waiting(), 0, name);
+  }
+});
+
+test("leaving and returning between readiness checks drops the early press", () => {
+  for (const beforeHide of [0, 300]) {
+    const p = page();
+    const tab = p.button();
+    p.press(tab);
+    p.pass(beforeHide);
+    p.setHidden(true);
+    p.setHidden(false);
+    p.hydrate(tab);
+    p.pass(500);
+    assert.equal(p.pressed.length, 0, `press held for ${beforeHide} ms before hiding`);
+    assert.equal(p.waiting(), 0);
   }
 });
 

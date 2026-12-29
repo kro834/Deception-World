@@ -33,11 +33,14 @@ export type FarFromStageArtwork = {
 // them. Originals narrower than 1280 px are never enlarged, so their "-1280"
 // file keeps the original's width (ミドル, ハイ and マックス since the owner's
 // corrected visuals of 2026-10-22).
+// The four corrected visuals replaced long-lived files in place. Their cache
+// revisions are the first 16 hex digits of the SHA-256 of the delivery WebPs
+// in FAR_FROM_SAGA_ARTWORK_WIDTHS order, checked by far-from-saga-image-cache.test.
 export const FAR_FROM_SAGA_ARTWORK: Record<FarFromStageKey, FarFromStageArtwork> = {
-  middle: { src: `${FOLDER}/middle-1280.webp`, width: 1092, height: 1500 },
-  high: { src: `${FOLDER}/high-1280.webp`, width: 1086, height: 1448 },
-  xhigh: { src: `${FOLDER}/xhigh-1280.webp`, width: 1280, height: 1716 },
-  max: { src: `${FOLDER}/max-1280.webp`, width: 1125, height: 1500 },
+  middle: { src: `${FOLDER}/middle-1280.webp?v=cda618a0092abf24`, width: 1092, height: 1500 },
+  high: { src: `${FOLDER}/high-1280.webp?v=8728b4c0fed50de4`, width: 1086, height: 1448 },
+  xhigh: { src: `${FOLDER}/xhigh-1280.webp?v=eaa16519a2cf9d37`, width: 1280, height: 1716 },
+  max: { src: `${FOLDER}/max-1280.webp?v=d22414b9a697d2e2`, width: 1125, height: 1500 },
   ultra: { src: `${FOLDER}/ultra-1280.webp`, width: 1280, height: 1716 },
 };
 
@@ -69,13 +72,13 @@ export const FAR_FROM_SAGA_MENU_TILE = `${FOLDER}/middle-tile-400.webp`;
  * hero and the stage panel so they all fetch the same candidate). */
 export function farFromImage(stage: FarFromArtworkKey, lazyLayout = false) {
   const { src, width: intrinsic } = STAGE_ASSETS[stage];
-  const stem = src.replace(/-1280\.webp$/, "");
   return {
     // Each candidate is described by its real width (a file is never wider
     // than its original).
-    srcSet: FAR_FROM_SAGA_ARTWORK_WIDTHS.map(
-      (width) => `${stem}-${width}.webp ${Math.min(width, intrinsic)}w`,
-    ).join(", "),
+    srcSet: FAR_FROM_SAGA_ARTWORK_WIDTHS.map((width) => {
+      const candidate = src.replace(/-1280\.webp(?=\?|$)/, `-${width}.webp`);
+      return `${candidate} ${Math.min(width, intrinsic)}w`;
+    }).join(", "),
     sizes: (lazyLayout ? "auto, " : "") + "(max-width: 767px) 100vw, 64vw",
   };
 }

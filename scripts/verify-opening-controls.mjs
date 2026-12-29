@@ -4,6 +4,7 @@
 // Emulated browser sizes do not constitute physical iPad Safari verification.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit } from "playwright";
@@ -301,6 +302,137 @@ async function waitForWorld(page) {
   await page.waitForURL((url) => url.pathname === "/world", { timeout: 15000 });
 }
 
+async function checkRejectedAutoplay(input, decodeWhileBlocked = false) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: input === "touch",
+    serviceWorkers: "block",
+  });
+  try {
+    await context.addInitScript(() => {
+      const play = HTMLMediaElement.prototype.play;
+      const attempts = (window.__openingAutoplayAttempts = []);
+      let replayInput;
+      // Model a policy that accepts play() only inside the trusted replay event.
+      window.addEventListener(
+        "click",
+        (event) => {
+          if (event.isTrusted && event.target.closest?.(".cine-btn-secondary")) replayInput = event;
+        },
+        true,
+      );
+      window.addEventListener(
+        "keydown",
+        (event) => {
+          if (event.isTrusted && event.key.toLowerCase() === "r") replayInput = event;
+        },
+        true,
+      );
+      HTMLMediaElement.prototype.play = function () {
+        if (!this.matches(".cine-atmosphere")) return play.call(this);
+        const direct = Boolean(replayInput && replayInput.eventPhase !== Event.NONE);
+        attempts.push(direct);
+        return direct || window.__allowOrdinaryAtmosphere
+          ? play.call(this)
+          : Promise.reject(new DOMException("Autoplay blocked by the test policy", "NotAllowedError"));
+      };
+    });
+
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(home, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => window.__openingAutoplayAttempts.length > 0);
+    const video = page.locator(".cine-atmosphere");
+    assert.equal(
+      await video.evaluate((element) => element.paused && element.currentTime === 0),
+      true,
+      "a denied opening stays on its poster",
+    );
+    assert.equal(await video.getAttribute("poster"), "/atmosphere-poster.jpg");
+    assert.equal(await video.getAttribute("src"), "/atmosphere.mp4");
+
+    if (decodeWhileBlocked) {
+      // Exercise the overlap with the pending-denial path without depending
+      // on decoder timing; native decode failure is tested separately below.
+      await video.evaluate((element) => {
+        window.__failedOpeningElement = element;
+        Object.defineProperty(element, "error", {
+          configurable: true,
+          value: { code: MediaError.MEDIA_ERR_DECODE },
+        });
+        element.dispatchEvent(new Event("error"));
+        delete element.error;
+        window.__allowOrdinaryAtmosphere = true;
+      });
+      assert.equal(await video.getAttribute("src"), null);
+    }
+
+    const enter = page.locator(".cine-btn-primary");
+    const ready = page.locator('.cine-stage[data-opening-entry="ready"]');
+    assert.equal(await enter.isEnabled(), false, "blocked playback leaves the title playing");
+    await page.keyboard.press("Escape");
+    await ready.waitFor();
+    assert.equal(await enter.isEnabled(), true, "skip still settles a blocked opening");
+    if (input === "touch") {
+      // Clear the intended SKIP-to-replay double-tap guard.
+      await page.waitForTimeout(650);
+      await page.getByRole("button", { name: "もう一度" }).tap();
+    } else {
+      await page.keyboard.press("r");
+    }
+
+    await page.locator(".cine-stage.is-playing").waitFor();
+    await page.waitForFunction(() => window.__openingAutoplayAttempts.length >= 2);
+    assert.deepEqual(
+      await page.evaluate(() => window.__openingAutoplayAttempts),
+      [false, !decodeWhileBlocked],
+      `${input}: a denial retries directly but a failed decoder starts a new delayed take`,
+    );
+    await page.waitForFunction(() => {
+      const element = document.querySelector(".cine-atmosphere");
+      return !element.paused && element.currentTime > 1;
+    });
+
+    await page.keyboard.press("Escape");
+    await ready.waitFor();
+    assert.equal(await video.evaluate((element) => element.paused), true);
+    assert.equal(await enter.isEnabled(), true);
+    assert.deepEqual(
+      await page.evaluate(() => window.__openingAutoplayAttempts),
+      [false, !decodeWhileBlocked],
+    );
+    if (decodeWhileBlocked) {
+      assert.equal(await video.evaluate((element) => element !== window.__failedOpeningElement), true);
+    } else {
+      await video.evaluate((element) => {
+        window.__recoveredOpeningElement = element;
+        window.__allowOrdinaryAtmosphere = true;
+      });
+      if (input === "touch") {
+        await page.waitForTimeout(650);
+        await page.getByRole("button", { name: "もう一度" }).tap();
+      } else {
+        await page.keyboard.press("r");
+      }
+      await page.locator(".cine-stage.is-playing").waitFor();
+      await page.waitForFunction(() => window.__openingAutoplayAttempts.length >= 3);
+      assert.deepEqual(
+        await page.evaluate(() => window.__openingAutoplayAttempts),
+        [false, true, false],
+        "a successful recovery does not keep the next replay in the direct denial path",
+      );
+      assert.equal(await video.evaluate((element) => element !== window.__recoveredOpeningElement), true);
+      await page.keyboard.press("Escape");
+      await ready.waitFor();
+    }
+    assert.deepEqual(errors, []);
+    console.log(JSON.stringify({ engine, input, openingAutoplayRecovery: "passed" }));
+  } finally {
+    await context.close();
+  }
+}
+
 async function checkNormalControls(profile) {
   const context = await browser.newContext({ viewport: profile.viewport, hasTouch: true });
   const page = await context.newPage();
@@ -411,7 +543,72 @@ async function checkShortcutDestinations() {
   }
 }
 
+async function checkAtmosphereDecodeFallback() {
+  const context = await browser.newContext({
+    viewport: { width: 760, height: 640 },
+    reducedMotion: "no-preference",
+  });
+  try {
+    const page = await context.newPage();
+    const film = await readFile(new URL("../public/atmosphere.mp4", import.meta.url));
+    // Keep the header and first samples so Chromium starts playback before
+    // reporting a native decode error. Replay gets the intact clip.
+    await page.route(
+      "**/atmosphere.mp4",
+      (route) => route.fulfill({
+        contentType: "video/mp4",
+        headers: { "cache-control": "no-store" },
+        body: film.subarray(0, 80_000),
+      }),
+      { times: 1 },
+    );
+    await page.addInitScript(() => {
+      document.addEventListener("error", ({ target }) => {
+        if (
+          target instanceof HTMLVideoElement &&
+          target.matches(".cine-atmosphere") &&
+          target.error?.code === MediaError.MEDIA_ERR_DECODE
+        ) {
+          window.__atmosphereDecodeFailureTime = target.currentTime;
+        }
+      }, true);
+    });
+
+    await page.goto(home, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => window.__atmosphereDecodeFailureTime > 0);
+    const video = page.locator(".cine-atmosphere");
+    assert.deepEqual(
+      await video.evaluate((element) => ({
+        source: element.getAttribute("src"),
+        poster: element.getAttribute("poster"),
+        ready: element.readyState !== HTMLMediaElement.HAVE_NOTHING,
+      })),
+      { source: null, poster: "/atmosphere-poster.jpg", ready: false },
+      "a mid-playback decode error restores the original atmosphere poster",
+    );
+    await page.locator(".cine-stage.is-playing").evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    assert.equal(await video.getAttribute("src"), null, "resuming never restarts the failed take");
+
+    await page.keyboard.press("Escape");
+    await page.locator(".cine-stage.is-complete").waitFor();
+    await page.getByRole("button", { name: "もう一度", exact: true }).press("Enter");
+    await page.locator(".cine-stage.is-playing").waitFor();
+    await page.waitForFunction(() => {
+      const element = document.querySelector(".cine-atmosphere");
+      return element?.currentTime > 0 && element.error === null;
+    });
+    console.log(JSON.stringify({ engine, atmosphereDecodeFallback: "poster, resume and replay passed" }));
+  } finally {
+    await context.close();
+  }
+}
+
 try {
+  for (const input of ["touch", "keyboard"]) await checkRejectedAutoplay(input);
+  await checkRejectedAutoplay("keyboard", true);
+  if (engine !== "webkit") await checkAtmosphereDecodeFallback();
   await checkWorkIndexReturn();
   for (const profile of profiles) {
     await checkNormalControls(profile);

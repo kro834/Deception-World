@@ -9,6 +9,7 @@ import {
   SKIN_ENTRY,
   SKIN_CELL_POSE,
   SkinCells,
+  SkinRenderer,
   SKIN_WHOLE,
   TELOBOROS_SKIN_FIELD,
   createSkinFrame,
@@ -219,3 +220,49 @@ test("the scroll's last wave does not re-form on the closed visor", () => {
   assert.deepEqual(entry, wave(baseline, nearVisor, SKIN_ENTRY, 1800), "entry has its own unmodified clock");
   assert.deepEqual(wave(cells, elsewhere, SKIN_SCROLL, 0.8), wave(baseline, elsewhere, SKIN_SCROLL, 0.8));
 });
+
+// Deterministic ownership checks, not GPU performance tests. The browser driver
+// separately checks live bindings, fallback pixels and reuse of the same canvas.
+for (const fault of ["fragment compile", "third texture", "texture upload"]) {
+  test(`a partial skin initialization releases everything after ${fault} failure`, () => {
+    const live = new Map();
+    const allocate = kind => {
+      const handle = {};
+      live.set(handle, kind);
+      return handle;
+    };
+    const release = handle => { if (handle) assert.ok(live.delete(handle)); };
+    let failureReached = false;
+    let shaderCount = 0;
+    let textureCount = 0;
+    const noop = () => {};
+    const gl = {
+      getExtension: () => null,
+      createProgram: () => allocate("program"), deleteProgram: release,
+      createShader() { shaderCount++; return allocate("shader"); },
+      shaderSource: noop, compileShader: noop, attachShader: noop, deleteShader: release,
+      getShaderParameter() {
+        if (fault !== "fragment compile" || shaderCount !== 2) return true;
+        failureReached = true; return false;
+      },
+      getShaderInfoLog: () => "simulated shader compile failure",
+      linkProgram: noop, getProgramParameter: () => true, useProgram: noop,
+      createBuffer: () => allocate("buffer"), deleteBuffer: release,
+      bindBuffer: noop, bufferData: noop, getAttribLocation: () => 0,
+      enableVertexAttribArray: noop, vertexAttribPointer: noop, getUniformLocation: () => null,
+      createTexture() {
+        if (++textureCount !== 3 || fault !== "third texture") return allocate("texture");
+        failureReached = true; return null;
+      },
+      deleteTexture: release, activeTexture: noop, bindTexture: noop, pixelStorei: noop, texParameteri: noop,
+      texImage2D() {
+        if (fault !== "texture upload" || textureCount !== 2) return;
+        failureReached = true; throw Error("simulated upload failure");
+      },
+    };
+    const canvas = { getContext: () => gl, removeEventListener: noop };
+    assert.equal(SkinRenderer.create(canvas, { art: {}, field: {}, base: {} }, [16, 16]), null);
+    assert.equal(failureReached, true);
+    assert.deepEqual([...live.values()], [], "no owned WebGL handles survive the fallback");
+  });
+}

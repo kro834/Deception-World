@@ -531,7 +531,7 @@ export function WorldHome() {
   } = useDecodedArtworkFrames();
   const poster = posterFrames.current.index;
   const prevPoster = posterFrames.previous?.index ?? null;
-  const [posterFailure, setPosterFailure] = useState<number | null>(null);
+  const [failedPosterRequest, setPosterFailure] = useState<number | null>(null);
   const [brokenPosterKey, setBrokenPosterKey] = useState<number | null>(null);
   const posterRestoring = useRef(false);
   const [posterResetting, setPosterResetting] = useState(false);
@@ -541,6 +541,13 @@ export function WorldHome() {
   const posterControlsFocusedRef = useRef(false);
   const posterControlContacts = useRef(new Set<number>());
   const [shuffling, setShuffling] = useState(false);
+  // A failed selection keeps its retry while an older frame can still emit errors.
+  const showCurrentPosterFailure =
+    brokenPosterKey === posterFrames.current.key &&
+    posterFrames.pending === null &&
+    !posterResetting &&
+    !shuffling;
+  const posterFailure = failedPosterRequest ?? (showCurrentPosterFailure ? poster : null);
   const [ambientPaused, setAmbientPaused] = useState(
     () => typeof document !== "undefined" && (document.hidden || openingHandoffHolds()),
   );

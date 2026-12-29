@@ -32,6 +32,7 @@ import { createViewportResizeFilter } from "@/lib/viewport-resize";
 import { drawPoster } from "@/lib/poster-shuffle";
 import { usePosterAction, watchPosterSwipe } from "@/lib/poster-swipe";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
+import { imageRetrySource } from "@/lib/image-recovery";
 import { warmWorldSwaps } from "./world-swap-warmups";
 import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
@@ -43,6 +44,20 @@ import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { PosterLight, WorldPosterReel } from "./world-poster-reel";
 import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
 import { WorldChapterRail, WorldContents, WorldSpecialDoors } from "./world-special";
+
+function worldPosterImage(source: string, retryAt?: number) {
+  const delivery = posterImage(source);
+  if (!retryAt) return delivery;
+  const retry = (path: string) => imageRetrySource(path, retryAt);
+  return {
+    ...delivery,
+    src: retry(delivery.src ?? source),
+    srcSet: delivery.srcSet
+      ?.split(", ")
+      .map((candidate) => candidate.replace(/^\S+/, retry))
+      .join(", "),
+  };
+}
 
 const POSTER_SHUFFLE_PREVIEW_START_MS = 160;
 const POSTER_SHUFFLE_PREVIEW_CUTOFF_MS = 350;

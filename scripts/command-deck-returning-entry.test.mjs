@@ -46,6 +46,20 @@ test("storage being blocked must not break either page", () => {
   assert.deepEqual(writes, [[WORLD_ENTRY_KEY, "1"]]);
 });
 
+test("both staff registration links open the dashboard with no referrer", () => {
+  const registration = readFileSync(new URL("../src/routes/staff-registration.tsx", import.meta.url), "utf8");
+  assert.match(registration, /"Referrer-Policy": "no-referrer"/u);
+  const links = [...registration.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gu)]
+    .filter(([, , content]) => /ホーム[にへ]戻る/u.test(content));
+  assert.equal(links.length, 2);
+  for (const [, href] of links) {
+    const { pathname: path, search, hash } = new URL(href, "https://deception-world.vercel.app");
+    assert.equal(path, "/");
+    assert.deepEqual(redirects({ path, search, hash }), [], href);
+    assert.equal(search, "?view=works");
+  }
+});
+
 test("returning check is attached to the dashboard head; successful World mount saves the marker", () => {
   const home = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
   const world = readFileSync(new URL("../src/components/world/world-home.tsx", import.meta.url), "utf8");

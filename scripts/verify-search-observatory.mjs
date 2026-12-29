@@ -81,7 +81,91 @@ async function overflow(page) {
   );
 }
 
+async function verifyEmptyRecovery(page) {
+  const origin = new URL(base).origin;
+  await page.route((url) => url.origin !== origin, (route) => route.abort());
+  const missing = await page.goto(new URL("/search/missing-record", base).href);
+  assert.equal(missing.status(), 404);
+  await page.locator('.recovery-tiles a[href="/search"]').press("Enter");
+  await page.waitForURL((url) => url.pathname === "/search");
+  await page.waitForFunction(() =>
+    Object.keys(document.querySelector("#record-query") ?? {}).some((key) =>
+      key.startsWith("__reactProps$"),
+    ),
+  );
+
+  const field = page.locator("#record-query");
+  await page.locator('.search-ring button[data-category-id="riders"]').click();
+  await page.waitForURL((url) => url.searchParams.get("category") === "riders");
+  for (const [query, candidate, category, destination] of [
+    ["vandel", "VANDAL", "riders", "/riders/vandal"],
+    ["ぜうず", "ゼウス", null, "/managers/zeus"],
+  ]) {
+    await field.fill(query);
+    await page.waitForURL((url) => url.searchParams.get("q") === query);
+    const correction = page.locator(".search-empty").getByRole("button", {
+      name: candidate,
+      exact: true,
+    });
+    await correction.press("Enter");
+    await page.waitForURL((url) =>
+      url.pathname === "/search" && url.searchParams.get("q") === candidate,
+    );
+    assert.equal(new URL(page.url()).searchParams.get("category"), category);
+    await page.locator(`.search-result-card[href^="${destination}"]`).first().waitFor();
+    assert.equal(await field.inputValue(), candidate);
+    assert.equal(await field.evaluate((node) => node === document.activeElement), true);
+  }
+}
+
 try {
+  const recovery = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  await verifyEmptyRecovery(recovery);
+  await recovery.close();
+  report.push({ emptyRecovery: true });
+  console.log(`PASS ${engine}: the 404 search link and spelling corrections recover usable results`);
+
+  // Applying a filter before the typing debounce still leaves a complete history entry.
+  const filterHistory = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  await ready(filterHistory, "/library");
+  const fullTextSearch = filterHistory.getByRole("link", { name: "全文検索", exact: true });
+  await fullTextSearch.click();
+  await filterHistory.waitForURL((url) => url.pathname === "/search");
+  const queryField = filterHistory.locator("#record-query");
+  const peopleFilter = filterHistory.locator('.search-ring button[data-category-id="people"]');
+  const selectedPeople = peopleFilter.and(filterHistory.locator('[aria-pressed="true"]'));
+  await queryField.waitFor();
+  const historyLength = await filterHistory.evaluate(() => history.length);
+  const pausedAt = Date.now() + 5000;
+  await filterHistory.clock.install({ time: pausedAt - 1000 });
+  await filterHistory.clock.pauseAt(pausedAt);
+  await queryField.fill("ゼウス");
+  await peopleFilter.click();
+  await filterHistory.waitForURL((url) => url.searchParams.get("category") === "people");
+  await selectedPeople.waitFor();
+  const queryAfterFilter = new URL(filterHistory.url()).searchParams.get("q");
+  await filterHistory.goBack({ waitUntil: "commit" });
+  await filterHistory.waitForURL((url) => url.pathname === "/library");
+  await fullTextSearch.waitFor();
+  await filterHistory.clock.resume();
+  await filterHistory.goForward({ waitUntil: "commit" });
+  await filterHistory.waitForURL((url) => url.pathname === "/search");
+  await selectedPeople.waitFor();
+  assert.equal(await queryField.inputValue(), "ゼウス", "Forward restores the filtered search field");
+  assert.equal(new URL(filterHistory.url()).searchParams.get("q"), "ゼウス");
+  assert.equal(queryAfterFilter, "ゼウス", "the classification commits the current search term");
+  assert.equal(await filterHistory.evaluate(() => history.length), historyLength);
+  await filterHistory.close();
+  report.push({ filterHistory: true });
+
   // A slow first load must not let Enter follow the link behind the dialog.
   const cold = await browser.newPage({ reducedMotion: "reduce" });
   await ready(cold, "/library");
@@ -342,6 +426,34 @@ try {
   await reader.locator(`.search-result-card[href="/dream-chapter#${passage}"]`).waitFor();
   console.log(`PASS ${engine}: deep Dream result lands clear of the bar (${at.top}px)`);
   await reader.close();
+
+  const blankBrowse = await browser.newPage({ reducedMotion: "reduce" });
+  await blankBrowse.addInitScript(() => {
+    if (localStorage.getItem("dw-search-recent-v1") === null) {
+      localStorage.setItem("dw-search-recent-v1", JSON.stringify(["既存の検索"]));
+    }
+  });
+  await ready(blankBrowse, "/search?category=world&shown=48");
+  const blankField = blankBrowse.locator("#record-query");
+  await blankField.fill(" 　");
+  await blankField.press("Enter");
+  await blankBrowse.waitForFunction(() => document.activeElement?.id === "record-results-heading");
+  assert.deepEqual(
+    await blankBrowse.evaluate(() => JSON.parse(localStorage.getItem("dw-search-recent-v1"))),
+    ["既存の検索"],
+    "submitting only spaces leaves recent searches intact",
+  );
+  await blankBrowse.locator('.search-result-card[href="/world#world-column-01"]').click();
+  await blankBrowse.waitForURL("**/world#world-column-01");
+  await blankBrowse.goBack({ waitUntil: "commit" });
+  await blankBrowse.waitForURL((url) => url.pathname === "/search");
+  const browseParams = new URL(blankBrowse.url()).searchParams;
+  assert.equal(browseParams.has("q"), false, "Back lands on the index with no search term");
+  assert.equal(browseParams.get("category"), "world");
+  assert.equal(browseParams.get("shown"), "48");
+  await blankBrowse.locator(".search-result-card").nth(47).waitFor({ state: "attached" });
+  await blankBrowse.close();
+  console.log(`PASS ${engine}: blank search and Back preserve the expanded index and recent searches`);
 
   const landscape = await browser.newPage({
     viewport: { width: 667, height: 375 },

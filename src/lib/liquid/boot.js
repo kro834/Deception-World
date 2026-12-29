@@ -176,10 +176,20 @@ function initRail(root) {
     releasePageLock?.();
     releasePageLock = null;
   };
+  // A touch can still generate a click while a trackpad owns the rail.
+  // Keep one blocked click per pointer type, until that type presses again.
+  const blockedClicks = new Map();
+  let compatibilityClickType = null;
+  const blockedClickType = ({ pointerId, pointerType }) =>
+    pointerId !== undefined && blockedClicks.get(pointerType) === pointerId ? pointerType : null;
+  const blockClick = ({ pointerId, pointerType }) => {
+    blockedClicks.set(pointerType, pointerId);
+    compatibilityClickType = pointerType;
+  };
   // An armed touch owns only its contact outline. Release it when the
   // browser takes the finger for a page scroll, without ever locking the page.
   const disarm = (suppressClick = false) => {
-    if (suppressClick) swallowClick = true;
+    if (suppressClick) blockClick(gesture);
     clearTimeout(holdTimer);
     delete root.dataset.liquidArmed;
     tabs().forEach(t => t.removeAttribute('data-liquid-arming'));
@@ -187,8 +197,8 @@ function initRail(root) {
     pending = null;
   };
   const cancel = () => {
-    if (gesture) swallowClick = true;
     if (gesture?.hold === 'armed') { disarm(true); return; }
+    if (gesture) blockClick(gesture);
     const pointerId = gesture?.pointerId;
     const wasActive = Boolean(gesture);
     gesture = null;
@@ -201,6 +211,9 @@ function initRail(root) {
     reset();
     unlockPage();
     if (wasActive) settle(active);
+  };
+  const cancelPointer = (e) => {
+    if (gesture && gesture.pointerId === e.pointerId) cancel();
   };
 
   const process = () => {
@@ -326,8 +339,9 @@ function initRail(root) {
   on(root, 'pointerdown', (e) => {
     if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || gesture) return;
     // A drag's click can target the capturing rail itself instead of a tab.
-    // That stale suppression must not consume a later, independent press.
-    swallowClick = false;
+    // A fresh press clears stale suppression for its own pointer type.
+    blockedClicks.delete(e.pointerType);
+    compatibilityClickType = null;
     if (holdToDrag && e.pointerType === 'touch') { arm(e); return; }
     const list = tabs();
     let target = e.target.closest('button[role="tab"]');
@@ -412,6 +426,9 @@ function initRail(root) {
   });
 
   const finish = (e) => {
+    // Compatibility MouseEvents can lack pointer identity. Remember the
+    // physical release so they can still be blocked after a handoff.
+    compatibilityClickType = blockedClickType(e);
     if (!gesture || gesture.pointerId !== e.pointerId) return;
     const g = gesture;
     // A release may arrive before the coalesced move frame. It must not
@@ -448,7 +465,7 @@ function initRail(root) {
       const px = g.linearAxis === 'vertical' ? startGeo.x + startGeo.width / 2 : (e.clientX - g.rect.left) / g.sx - (g.grabX || 0);
       const py = g.linearAxis === 'horizontal' ? startGeo.y + startGeo.height / 2 : (e.clientY - g.rect.top) / (g.sy || 1) - (g.grabY || 0);
       const idx = nearestTab(px, py, g.geos);
-      swallowClick = true;
+      blockClick(g);
       gesture = null; reset(); unlockPage(); select(idx);
       requestAnimationFrame(() => { if (!disposed && !gesture) settle(active); });
       return;
@@ -460,12 +477,12 @@ function initRail(root) {
     requestAnimationFrame(() => { if (!disposed && !gesture) settle(active); });
   };
   on(root, 'pointerup', finish);
-  on(root, 'pointercancel', () => cancel());
+  on(root, 'pointercancel', cancelPointer);
   on(root, 'lostpointercapture', (e) => {
     // Touch pointers are implicitly captured by the pressed tab on Android.
     // Moving capture to the rail emits a bubbling lostpointercapture from that
-    // child; only cancel when the rail itself actually loses capture.
-    if (e.target === root && gesture) cancel();
+    // child. Only the rail losing capture of the active pointer cancels it.
+    if (e.target === root) cancelPointer(e);
   });
   on(root, 'contextmenu', (e) => e.preventDefault());
   if (holdToDrag) {
@@ -483,14 +500,14 @@ function initRail(root) {
   // outside the rail, app backgrounding or route transition can never leave
   // the document-wide touchmove lock behind.
   window.addEventListener('pointerup', finish, true);
-  window.addEventListener('pointercancel', cancel, true);
+  window.addEventListener('pointercancel', cancelPointer, true);
   window.addEventListener('blur', cancel);
   window.addEventListener('pagehide', cancel);
   const cancelOtherTouch = (event) => {
     if (!gesture || event.pointerId === gesture.pointerId) return;
-    // Mouse and touch can each be primary. Drop the old lock before a
-    // different input starts, including a trackpad click during a hold.
-    if ((holdToDrag && gesture.pointerType === 'touch' && event.pointerType === 'touch') ||
+    // A second finger cancels the selection even if it lands outside the rail.
+    // Mouse and touch can each be primary; let the incoming input take over.
+    if ((gesture.pointerType === 'touch' && event.pointerType === 'touch') ||
         (event.isPrimary && event.button === 0 && event.pointerType !== gesture.pointerType)) cancel();
   };
   const cancelWithEscape = (event) => {
@@ -518,12 +535,15 @@ function initRail(root) {
   };
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
-  let swallowClick = false;
   tabs().forEach((t, i) => on(t, 'click', (ev) => {
-    if (swallowClick) {
-      swallowClick = false;
-      // Keyboard/assistive activation has no pointer click to suppress.
-      if (ev.detail !== 0) { ev.preventDefault(); ev.stopPropagation(); return; }
+    // Keyboard/assistive activation has no pointer click to suppress.
+    const blockedType = blockedClickType(ev) ?? compatibilityClickType;
+    compatibilityClickType = null;
+    if (ev.detail !== 0 && blockedType !== null) {
+      blockedClicks.delete(blockedType);
+      ev.preventDefault();
+      ev.stopPropagation();
+      return;
     }
     select(i); settle(i);
   }));
@@ -616,7 +636,7 @@ function initRail(root) {
     ro = 0;
     resizeObserver.disconnect();
     window.removeEventListener('pointerup', finish, true);
-    window.removeEventListener('pointercancel', cancel, true);
+    window.removeEventListener('pointercancel', cancelPointer, true);
     window.removeEventListener('blur', cancel);
     window.removeEventListener('pagehide', cancel);
     window.removeEventListener('pointerdown', cancelOtherTouch, true);

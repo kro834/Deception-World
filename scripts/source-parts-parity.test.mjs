@@ -28,7 +28,10 @@ function fixture(t) {
   const entry = join(root, "scripts", "sync-source-parts.mjs");
   mkdirSync(dirname(entry));
   copyFileSync(script, entry);
-  function group(target, source, chunks) {
+  const declared = [];
+  const manifest = join(dirname(entry), "sync-source-parts.groups.json");
+  writeFileSync(manifest, JSON.stringify(declared));
+  function group(target, source, chunks, { registered = true } = {}) {
     const dir = join(root, "source-parts", target);
     mkdirSync(dir, { recursive: true });
     if (source !== undefined) {
@@ -41,9 +44,14 @@ function fixture(t) {
       utimesSync(file, 1_000_000_000, 1_000_000_000);
       return file;
     });
+    if (registered) {
+      declared.push(target);
+      writeFileSync(manifest, JSON.stringify(declared));
+    }
     return {
       contents: () => files.map((file) => readFileSync(file, "utf8")),
       times: () => files.map((file) => statSync(file).mtimeMs),
+      removeParts: () => rmSync(dir, { recursive: true }),
     };
   }
   const run = (...args) => spawnSync(process.execPath, [entry, ...args], { encoding: "utf8" });
@@ -98,4 +106,30 @@ test("missing source files and unknown requested groups still fail", (t) => {
   const unknown = run("src/unknown.ts");
   assert.notEqual(unknown.status, 0);
   assert.match(unknown.stderr, /Synchronized 0 of 1 requested source groups/);
+});
+
+test("losing all parts of a declared group fails check and sync", (t) => {
+  const { group, run } = fixture(t);
+  const target = "src/lost.ts";
+  const lost = group(target, "kept", ["kept"]);
+  const intact = "src/intact.ts";
+  group(intact, "stable", ["stable"]);
+  assert.equal(run("--check").status, 0);
+
+  lost.removeParts();
+  for (const args of [["--check"], ["--check", target], []]) {
+    const result = run(...args);
+    assert.notEqual(result.status, 0, result.stdout);
+    assert.match(result.stderr, /Missing source parts: src[\\/]lost\.ts/);
+  }
+  assert.equal(run("--check", intact).status, 0);
+});
+
+test("a discovered group must be registered even if its parts match", (t) => {
+  const { group, run } = fixture(t);
+  group("src/new.ts", "new", ["new"], { registered: false });
+
+  const result = run("--check");
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(result.stderr, /Unregistered source-part group: src[\\/]new\.ts/);
 });

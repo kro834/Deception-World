@@ -143,7 +143,8 @@ test("the new housing hides the former buckle and leaves the rest of the wearer 
 });
 
 test("the scroll close-up and waist use one decoded sample, including on Ultra, then release it", async () => {
-  for (const mode of ["small", "wide", "entry", "saveData"]) {
+  for (const mode of ["small", "wide", "entry", "saveData", "full-response"]) {
+    const fullResponse = mode === "full-response";
     const film = new Film();
     const plate = Object.assign(new EventTarget(), {
       complete: true,
@@ -168,7 +169,10 @@ test("the scroll close-up and waist use one decoded sample, including on Ultra, 
     const doc = {
       defaultView: {
         innerWidth: mode === "wide" ? 1440 : 390,
-        fetch: async () => new Response(new Uint8Array(2), { status: 206 }),
+        fetch: async () =>
+          fullResponse
+            ? new Response("whole movie", { status: 200, headers: { "Content-Type": "video/mp4" } })
+            : new Response(new Uint8Array(2), { status: 206 }),
         navigator: { connection: { saveData: mode === "saveData" } },
       },
       createElement: (tag) => (tag === "video" ? film : { getContext: () => ctx }),
@@ -186,12 +190,18 @@ test("the scroll close-up and waist use one decoded sample, including on Ultra, 
         calls.push(args);
       },
     };
-    await Promise.resolve();
+    await new Promise((resolve) => setImmediate(resolve));
     scene.draw(body, 0.2, "standard");
     if (mode === "entry" || mode === "saveData") {
       assert.equal(film.src, undefined);
     } else {
-      assert.equal(film.src, mode === "wide" ? UNITAS_FILM : UNITAS_FILM_SMALL);
+      const src = film.src;
+      if (fullResponse) {
+        assert.match(src, /^blob:/);
+        assert.equal(await (await fetch(src)).text(), "whole movie");
+      } else {
+        assert.equal(src, mode === "wide" ? UNITAS_FILM : UNITAS_FILM_SMALL);
+      }
       assert.equal(film.muted, true);
       film.readyState = 1;
       film.fire("loadedmetadata");
@@ -203,6 +213,9 @@ test("the scroll close-up and waist use one decoded sample, including on Ultra, 
         "the image survived the next seek",
       );
       film.fire("error");
+      if (fullResponse) {
+        await assert.rejects(fetch(src), "a failed film is released while the runway stays mounted");
+      }
     }
     scene.draw(body, 0.6, "ultra");
     assert.equal(ctx.fillStyle !== undefined, true, "platinum emission applied");

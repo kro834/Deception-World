@@ -130,6 +130,7 @@ export interface ExSagaCoreEntry {
   readonly callSignature: string;
   readonly summary: string;
   readonly href: string;
+  readonly hash?: string;
   readonly linkLabel: string;
   readonly tone: "cyan" | "ice" | "split" | "violet" | "gold" | "crimson";
 }
@@ -959,6 +960,7 @@ export const EX_SAGA_COMPATIBLE_CORES: readonly ExSagaCoreEntry[] = [
     summary:
       "レジェンズエッジの柄とローアの『受け口』を介して EX-SD11 系バス規格と系譜を共有するベル・アレインの王権構成。外部接続ルーレットとの同期によりステージ5の極致出力を引き出す。",
     href: "/final-stage",
+    hash: "realm-royal",
     linkLabel: "ファイナルステージ記録",
     tone: "crimson",
   },

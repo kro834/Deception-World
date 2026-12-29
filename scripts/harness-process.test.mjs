@@ -9,10 +9,12 @@ import { launch, waitForPreview } from "./harness/runtime.mjs";
 
 const sha = "a".repeat(40);
 const url = "http://127.0.0.1:8082";
+const skipWithoutProcessGroups =
+  process.platform === "win32" ? "Requires POSIX process-group signaling" : false;
 
 test(
   "stop escalates only within the owned POSIX group when a grandchild has independent pipes",
-  { skip: process.platform === "win32", timeout: 15_000 },
+  { skip: skipWithoutProcessGroups, timeout: 15_000 },
   async (t) => {
     const grandchild = `
       process.on("SIGTERM", () => {});
@@ -69,7 +71,7 @@ test("a log write error stops the child and fails the check", { timeout: 15_000 
 test(
   "stop signals a grandchild holding the output pipe after its group leader exits",
   {
-    skip: process.platform === "win32",
+    skip: skipWithoutProcessGroups,
     timeout: 10_000,
   },
   async (t) => {

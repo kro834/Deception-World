@@ -7,14 +7,19 @@ import { PORTRAIT, type PortraitSources } from "./use-teloboros-portrait-armor";
 const MASK_WIDTH = 114;
 const MASK_HEIGHT = 152;
 const PAINT_ASSET_WAIT_MS = 1800;
+const VISOR_HANDOFF = 0.57;
+const VISOR_EDGE_WIDTH = 0.06;
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
-function handoff(x: number, y: number) {
+function handoff(x: number, y: number, stagger = 0) {
   const side = Math.abs(x - 0.52);
-  if (y < 0.235 && side < 0.116) return 0.57;
+  // Hold the visor together and ease from its beat into the surrounding armor.
+  const distance = Math.hypot(Math.max(0, side - 0.116), Math.max(0, y - 0.235));
+  const edge = clamp(distance / VISOR_EDGE_WIDTH);
   const shoulder = clamp((0.29 - Math.abs(y - 0.27)) / 0.19);
   const belt = clamp(1 - Math.abs(y - 0.54) / 0.28);
-  return 0.35 + side * 0.27 + (1 - shoulder) * 0.095 + belt * 0.045 + y * 0.11;
+  const armor = 0.35 + side * 0.27 + (1 - shoulder) * 0.095 + belt * 0.045 + y * 0.11 + stagger;
+  return VISOR_HANDOFF + (armor - VISOR_HANDOFF) * edge * edge * (3 - 2 * edge);
 }
 
 const HANDOFF_RADIUS = 0.022;
@@ -44,12 +49,9 @@ function buildPortraitField() {
     const row = Math.floor(index / MASK_WIDTH);
     const x = (col + 0.5) / MASK_WIDTH;
     const y = (row + 0.5) / MASK_HEIGHT;
-    const onVisor = y < 0.235 && Math.abs(x - 0.52) < 0.116;
-    // Keep the face together and stagger the edge of each armor panel in cells.
-    if (onVisor) return handoff(x, y);
     const tile = Math.floor(col / 2 + (row % 4 < 2 ? 0.5 : 0)) + Math.floor(row / 2) * MASK_WIDTH;
     const stagger = (cellNoise((tile + 1) * 1193) - 0.5) * 0.045;
-    return handoff(x, y) + stagger;
+    return handoff(x, y, stagger);
   });
 
   const firstHandoff = Math.min(...handoffMask) - HANDOFF_RADIUS;
@@ -158,7 +160,7 @@ export function PortraitArmor({ form, from, sources, onSettle }: {
   form: TeloborosForm;
   from: TeloborosForm;
   sources: PortraitSources;
-  onSettle: (form: TeloborosForm) => void;
+  onSettle: (form: TeloborosForm, paintedToEnd?: boolean) => void;
 }) {
   const overlay = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -234,7 +236,7 @@ export function PortraitArmor({ form, from, sources, onSettle }: {
       lastPaint.current = now;
       if (!layer.paint(progress)) return settle();
       if (!node.hasAttribute("data-ready")) node.dataset.ready = "";
-      if (motion.settled) onSettle(form);
+      if (motion.settled) onSettle(form, true);
       else frame = requestAnimationFrame(paint);
     };
     surface.addEventListener("contextlost", settle, { once: true });

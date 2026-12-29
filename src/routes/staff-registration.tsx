@@ -95,7 +95,7 @@ function StaffRegistration() {
         <i className="dw-account-plate" aria-hidden="true" />
         <section className="dw-account-card" aria-labelledby="staff-registration-title">
           <div className="dw-account-head">
-            <a className="dw-account-back" href="/">
+            <a className="dw-account-back" href="/?view=works">
               <ArrowLeft size={16} aria-hidden="true" /> ホームに戻る
             </a>
           </div>
@@ -162,7 +162,7 @@ function StaffRegistration() {
           <nav className="dw-account-destinations" aria-label="サイト内の移動">
             <a
               className={`dw-account-action-link${isRegistered ? " is-primary" : ""}`}
-              href="/"
+              href="/?view=works"
             >
               <span>ホームへ戻る</span>
               <ArrowRight size={16} aria-hidden="true" />

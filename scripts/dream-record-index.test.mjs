@@ -38,6 +38,39 @@ test("filter options derive unique canonical values in stable order", () => {
   });
 });
 
+test("published person facets keep the same Chronicle IDs across NFKC spellings", () => {
+  const options = buildDreamRecordOptions(DREAM_CHRONICLE);
+  for (const [name, expected] of [
+    ["コードナンバー：ワン", [78, 80, 94, 99, 114, 116, 117, 118]],
+    ["コードナンバー：ナイン", [77, 82, 83, 87]],
+  ]) {
+    const normalized = name.normalize("NFKC");
+    assert.ok(options.people.includes(name));
+    assert.ok(!options.people.includes(normalized));
+    for (const person of [name, normalized]) {
+      const matches = filterDreamRecords(DREAM_CHRONICLE, { person, query: normalized });
+      assert.deepEqual(matches.map(({ no }) => no), expected, person);
+      assert.ok(matches.every(({ cast }) => cast.includes(name)));
+    }
+  }
+});
+
+test("a full-width cast selection composes with CASE and place in a saved record pool", () => {
+  const saved = DREAM_CHRONICLE.filter(({ no }) => [78, 114, 116, 118].includes(no));
+  const filters = {
+    query: "コードナンバー:ワン",
+    case: "6",
+    person: "コードナンバー：ワン",
+    place: "ドルミネンス本部・トレーニングルーム",
+  };
+  assert.deepEqual(filterDreamRecords(saved, filters).map(({ no }) => no), [114, 118]);
+  const facets = buildDreamRecordFacets(saved, filters);
+  assert.deepEqual({ ...facets.cases }, { 5: 1, 6: 2 });
+  assert.equal(facets.people[filters.person], 2);
+  assert.equal(facets.places[filters.place], 2);
+  assert.equal(facets.places["ドルミネンス本部・夢の異界"], 1);
+});
+
 test("facet counts omit only their own selection and keep the query and other conditions", () => {
   const facets = buildDreamRecordFacets(records, { case: "1", person: "シエル", place: "人里" });
   assert.equal(facets.cases["0"], 1);

@@ -19,7 +19,7 @@ Theo Browne 氏の解説記事 [What is a "harness"?](https://t3.gg/blog/post/wh
 
 ### 2.1 `t3.json` によるプロジェクトアクション共有
 
-リポジトリ直下の `t3.json` は [公式 `t3.json` スキーマ (`https://t3.codes/schema/t3.json`)](https://fide.work/docs/t3-json) に準拠し、以下を宣言しています。
+リポジトリ直下の `t3.json` は [公式 `t3.json` スキーマ (`https://t3.codes/schema/t3.json`)](https://t3.codes/schema/t3.json) に準拠し、以下を宣言しています。
 
 - **`defaultThreadEnvMode: "worktree"`**: 新規スレッドの既定を独立 Git worktree とし、複数エージェント同時稼働時のファイル競合を防止します。
 - **`Setup Worktree`（`runOnWorktreeCreate: true`, `async: false`）**: 新規 worktree 生成時に `node scripts/t3-worktree.mjs setup` を完了してからエージェントを開始します。

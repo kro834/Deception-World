@@ -125,11 +125,14 @@ export const ILLUSIONCULUM_DETAIL_CROPS = [
 /** srcset / sizes for one form's key visual (shared by the preload, the
  * hero and the forms panel, so they all fetch the same candidate). */
 export function illusionculumImage(key: IllusionculumFormKey, _lazyLayout = false) {
-  const stem = `${ILLUSIONCULUM_ARTWORK_FOLDER}/${ILLUSIONCULUM_FORM_STEMS[key]}`;
+  const stem = ILLUSIONCULUM_FORM_STEMS[key];
   return {
-    srcSet: ILLUSIONCULUM_ARTWORK_WIDTHS.map((width) => `${stem}-${width}.webp ${width}w`).join(
-      ", ",
-    ),
+    srcSet: ILLUSIONCULUM_ARTWORK_WIDTHS.map((width) => {
+      // The 640px files are byte-identical. Separate larger URLs keep a
+      // cached hero from overriding the form panel's smaller mobile choice.
+      const deliveryStem = key === "standard" && width === 640 ? ILLUSIONCULUM_HERO_STEM : stem;
+      return `${ILLUSIONCULUM_ARTWORK_FOLDER}/${deliveryStem}-${width}.webp ${width}w`;
+    }).join(", "),
     // Phones take the 640 candidate (memory: four key visuals at 1280 px
     // decoded ~40 MB on their own; 2026-10-24 crash margin).
     // ("auto" would take the laid-out width and override that, so it is

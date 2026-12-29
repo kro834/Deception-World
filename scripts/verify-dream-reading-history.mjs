@@ -1,4 +1,4 @@
-// DREAM_PROFILES=compact,desktop DREAM_CASES=search,keyboard,chapter,chain,mixed,skip,chronicle,previous,results PW_ENGINE=chromium|webkit
+// DREAM_PROFILES=compact,desktop DREAM_CASES=search,keyboard,chapter,chain,mixed,skip,chronicle,previous,keyboard-previous,results,case-six-reload PW_ENGINE=chromium|webkit
 import assert from "node:assert/strict";
 import { base, runReadingCases } from "./reading-history-browser.mjs";
 import { checkedUrl } from "./browser-guard.mjs";
@@ -8,6 +8,7 @@ const paragraph = "#dream-case-0-paragraph-1";
 const next = '#dream-case-0 .dream-reader-pagination a[href="#dream-case-1"]';
 const other = "#dream-case-2-paragraph-3";
 const chronicleStart = "#dream-chronicle-event-125";
+const caseSix = "#dream-case-6";
 
 async function snapshot(page, selector, label) {
   const point = await page.locator(selector).evaluate(async (node) => {
@@ -183,11 +184,15 @@ async function checkFilteredHistory(page, documentId) {
   assert.ok(restored.focused, "Back returns keyboard reading to this result");
 }
 
-async function checkPreviousChapter(page, profile) {
+async function checkPreviousChapter(page, profile, keyboard) {
   const link = '#dream-case-6 .dream-reader-pagination a[href="#dream-case-5"]';
-  const idle = await center(page, link);
+  const heading = keyboard ? "#dream-case-5 > summary" : "#dream-case-5";
+  const idle = await center(page, link, keyboard);
   let start = idle;
-  if (profile === "compact") await page.locator(link).tap();
+  if (keyboard) {
+    assert.ok(start.focused);
+    await page.keyboard.press("Enter");
+  } else if (profile === "compact") await page.locator(link).tap();
   else {
     // The button lifts on hover. Compare both the hovered and resting
     // positions with their own departures, keeping the same 4px limit.
@@ -196,20 +201,50 @@ async function checkPreviousChapter(page, profile) {
     await page.locator(link).click();
   }
   await page.waitForURL(`**${path}#dream-case-5`);
-  const title = await snapshot(page, "#dream-case-5", "previous chapter");
-  assert.ok(title.visible && title.open);
-  await checkVisits(page, [[link, start], ["#dream-case-5", title, "Forward"]]);
+  const title = await snapshot(page, heading, "previous chapter");
+  assert.ok(title.visible && title.open && (!keyboard || title.focused));
+  await checkVisits(page, [[link, start, "Back", keyboard], [heading, title, "Forward", keyboard]]);
   // A later Forward needs to resume the reader, not replay the original jump.
   const passage = "#dream-case-5-paragraph-11";
   if (profile !== "compact") await page.mouse.move(4, 4);
   const reading = await center(page, passage);
-  await checkVisits(page, [[link, idle], [passage, reading, "Forward"]]);
+  await checkVisits(page, [[link, idle, "Back", keyboard], [passage, reading, "Forward", keyboard]]);
+}
+
+async function checkCaseSixReload(page, documentId) {
+  const first = await snapshot(page, caseSix, "direct CASE 6 link");
+  assert.ok(first.open && first.visible);
+  const passage = "#dream-case-6-paragraph-8";
+  await page.locator(passage).evaluate((node) => {
+    const { top, bottom } = node.getBoundingClientRect();
+    const inset = document.querySelector(".dream-chapter-nav").getBoundingClientRect().bottom;
+    window.scrollBy({ top: (top + bottom - inset - innerHeight) / 2, behavior: "instant" });
+  });
+  const saved = await snapshot(page, passage, "departure");
+  assert.ok(saved.open && saved.visible && saved.y - first.y > 300, "read away from the CASE 6 heading");
+  await search(page, documentId);
+  const back = await revisit(page, passage, saved);
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.documentElement.dataset.scrollMotionReady === "true");
+  const reloaded = await snapshot(page, caseSix, "explicit Reload");
+  assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
+  assert.notEqual(reloaded.documentId, documentId);
+  assert.ok(reloaded.open && reloaded.visible && Math.abs(reloaded.top - first.top) <= 4);
+  assert.ok(back.focused, "Back must move focus from the offscreen search hit to the returned passage");
 }
 
 async function checkDreamReadingHistory(page, profile, scenario) {
   const mixed = scenario === "mixed" || scenario === "skip";
   const chapter = mixed || scenario === "chapter" || scenario === "chain";
-  const initial = { chronicle: chronicleStart, previous: "#dream-case-6", results: "#dream-record-explorer" };
+  const previous = scenario === "previous" || scenario === "keyboard-previous";
+  const initial = {
+    chronicle: chronicleStart,
+    previous: caseSix,
+    "keyboard-previous": caseSix,
+    results: "#dream-record-explorer",
+    "case-six-reload": caseSix,
+  };
   const hash = initial[scenario] ?? (chapter ? "#dream-case-2" : "");
   const start = new URL(path + hash, checkedUrl(base)).href;
   await page.goto(start, { waitUntil: "domcontentloaded" });
@@ -225,11 +260,12 @@ async function checkDreamReadingHistory(page, profile, scenario) {
     return id;
   });
   assert.equal(await page.locator("#dream-case-0[open]").count(), 0);
+  if (scenario === "case-six-reload") return checkCaseSixReload(page, documentId);
   if (scenario === "chronicle") return checkChronicleHistory(page, documentId, profile);
   if (scenario === "results") return checkFilteredHistory(page, documentId);
-  if (scenario === "previous") {
+  if (previous) {
     await snapshot(page, "#dream-case-6", "direct chapter link");
-    return checkPreviousChapter(page, profile);
+    return checkPreviousChapter(page, profile, scenario === "keyboard-previous");
   }
   if (chapter) {
     await page.locator("#dream-case-2[open]").waitFor();
@@ -269,6 +305,6 @@ async function checkDreamReadingHistory(page, profile, scenario) {
 
 await runReadingCases({
   prefix: "DREAM",
-  cases: ["search", "keyboard", "chapter", "chain", "mixed", "skip", "chronicle", "previous", "results"],
+  cases: ["search", "keyboard", "chapter", "chain", "mixed", "skip", "chronicle", "previous", "keyboard-previous", "results", "case-six-reload"],
   check: checkDreamReadingHistory,
 });

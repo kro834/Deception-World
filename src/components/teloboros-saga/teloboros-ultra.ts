@@ -26,11 +26,12 @@ export type UltraPlay = {
   /** Keeps the star field inside this element's box (the suit-up's column). */
   within?: HTMLElement;
   swap: () => void;
+  done?: () => void;
 };
 
 /** One field per change. Retiring before the chunk arrives must not start a stale burst. */
 export function startUltraStars(play: UltraPlay): UltraStarsPlayback {
-  let cancelled = false;
+  let finished = false;
   let swapped = false;
   let playback: UltraStarsPlayback | null = null;
   const swap = () => {
@@ -38,9 +39,15 @@ export function startUltraStars(play: UltraPlay): UltraStarsPlayback {
     swapped = true;
     play.swap();
   };
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    swap();
+    play.done?.();
+  };
   void import("@/lib/teloboros-ultra-stars").then(
     (stars) => {
-      if (cancelled) return;
+      if (finished) return;
       playback = stars.playUltraStars({
         kind: play.kind,
         figure: play.figure,
@@ -49,14 +56,13 @@ export function startUltraStars(play: UltraPlay): UltraStarsPlayback {
         within: play.within,
         rect: (out: ArtRect) => stars.fitRect(play.figure, play.natural, play.fit, play.positionY, out),
         swap,
+        done: finish,
       });
     },
-    swap,
+    finish,
   );
-  const stop = () => {
-    cancelled = true;
-    if (playback) playback.stop();
-    else swap();
+  return {
+    stop: () => { if (playback) playback.stop(); else finish(); },
+    retire: () => { if (playback) playback.retire(); else finish(); },
   };
-  return { stop, retire: () => { if (playback) playback.retire(); else stop(); } };
 }

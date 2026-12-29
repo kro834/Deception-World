@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DREAM_CASES } from "../src/components/dream-chapter/dream-chapter-data.ts";
 import { DREAM_CHRONICLE } from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 // October 27 attachment (60,120 physical lines): the party enters the Dolminence headquarters
 // and the final battle continues across Gensokyo. The source stays outside the repository;
@@ -23,8 +24,9 @@ test("October 27 story enters the headquarters and keeps the final battle unfini
   );
 });
 
-test("October 27 excerpts match the attachment exactly", { skip: !process.env.DREAM_OCT27_SOURCE }, () => {
-  const lines = readFileSync(process.env.DREAM_OCT27_SOURCE, "utf8").split(/\r?\n/);
+const source = privateTestSource("DREAM_OCT27_SOURCE");
+test("October 27 excerpts match the attachment exactly", { skip: source.skip }, () => {
+  const lines = readFileSync(source.path, "utf8").split(/\r?\n/);
   for (const event of additions) {
     const texts = event.segments ? event.segments.map(({ text }) => text) : [event.text];
     const anchors = event.lines.split(",").map(Number);

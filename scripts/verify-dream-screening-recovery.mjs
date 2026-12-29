@@ -257,32 +257,64 @@ try {
     await closePage(test);
   }
 
-  // Hold poster 03 while reselecting the displayed poster 01. Resolving the
-  // stale request must never commit poster 03.
-  {
-    const test = await freshPage("latest-choice-wins");
+  // Hold poster 03 while reselecting or zooming the displayed poster 01.
+  // Revisiting poster 03 must succeed while its abandoned response is held.
+  for (const zoom of [false, true]) {
+    const test = await freshPage(zoom ? "zoom-cancels-pending" : "latest-choice-wins");
     const { page } = test;
     await open(page);
+    const target = dialog(page).locator('[data-poster-index="2"]');
+    const zoomControl = dialog(page).locator(".dream-screening-zoom");
+    const source = `**/${stem(2)}`;
     let release;
-    let intercepted;
-    const caught = new Promise((resolve) => { intercepted = resolve; });
     const gate = new Promise((resolve) => { release = resolve; });
-    await page.route(`**/${stem(2)}`, async (route) => {
-      intercepted();
-      await gate;
-      await route.continue().catch(() => undefined);
-    });
-    await page.locator('[data-poster-index="2"]').click();
-    await caught;
-    await page.locator('[data-poster-index="0"]').click();
-    await page.waitForFunction(() => !document.querySelector(".dream-screening-status")?.textContent?.includes("読み込み中"));
-    release();
-    await page.waitForTimeout(500);
-    assert.match(await shown(page), /dream-chapter-poster-01-delivery\.webp$/);
-    assert.equal(await page.locator(".dream-screening-count").innerText(), "01 / 15");
-    await page.screenshot({ path: `${output}/04-latest-wins.png` });
-    report.push({ scenario: "latest-choice-wins", passed: true });
-    await closePage(test);
+    await page.route(
+      source,
+      async (route) => {
+        await gate;
+        await route.continue().catch(() => undefined);
+      },
+      { times: 1 },
+    );
+    try {
+      const [pending] = await Promise.all([page.waitForRequest(source), target.click()]);
+      await target.click();
+      assert.equal(pending.failure(), null, "the same pending choice keeps its request");
+
+      const cancelled = page.waitForEvent("requestfailed", {
+        predicate: (request) => request === pending,
+        timeout: 4000,
+      });
+      const [abandoned] = await Promise.all([
+        cancelled,
+        zoom ? page.keyboard.press("z") : dialog(page).locator('[data-poster-index="0"]').click(),
+      ]);
+      assert.equal(abandoned.failure()?.errorText, "net::ERR_ABORTED");
+      await page.waitForFunction(
+        () => !document.querySelector(".dream-screening-status")?.textContent,
+      );
+      assert.match(await shown(page), /dream-chapter-poster-01-delivery\.webp$/);
+      assert.equal(await page.locator(".dream-screening-count").innerText(), "01 / 15");
+      if (zoom) {
+        assert.equal(await zoomControl.getAttribute("aria-pressed"), "true");
+        await page.keyboard.press("z");
+      } else {
+        await page.screenshot({ path: `${output}/04-latest-wins.png` });
+      }
+
+      await target.click();
+      await page.waitForFunction((file) => {
+        const image = document.querySelector(".dream-screening-picture img");
+        return (
+          image?.getAttribute("src")?.endsWith(file) && image.complete && image.naturalWidth > 0
+        );
+      }, stem(2));
+      assert.equal(await target.getAttribute("aria-current"), "true");
+      report.push({ scenario: test.name, passed: true });
+    } finally {
+      release();
+      await closePage(test);
+    }
   }
 
   // A late decode after closing must not reopen the dialog or retain the body
@@ -319,6 +351,70 @@ try {
     await page.screenshot({ path: `${output}/05-after-close.png` });
     report.push({ scenario: "close-during-pending", passed: true });
     await closePage(test);
+  }
+
+  // The console uses a responsive image of its own. Its decode timeout must
+  // leave the room's last visible poster available when the reader reopens it.
+  for (const reopenPending of [false, true]) {
+    const test = await freshPage(
+      reopenPending ? "reopen-before-console-timeout" : "reopen-after-console-timeout",
+    );
+    const { page } = test;
+    const trigger = page.locator(".dream-screening-trigger");
+    const filename = stem(2);
+    await open(page);
+    await dialog(page).locator('[data-poster-index="2"]').click();
+    await page.waitForFunction((filename) => {
+      const image = document.querySelector(".dream-screening-picture img");
+      return image?.src.endsWith(filename) && image.complete && image.naturalWidth > 0;
+    }, filename);
+    const decodeGate = await page.evaluateHandle((filename) => {
+      const decode = HTMLImageElement.prototype.decode;
+      const gate = { held: false, release: () => {} };
+      const wait = new Promise((resolve) => {
+        gate.release = () => {
+          HTMLImageElement.prototype.decode = decode;
+          resolve();
+        };
+      });
+      HTMLImageElement.prototype.decode = function () {
+        if (!this.isConnected && this.sizes && this.src.endsWith(filename)) {
+          gate.held = true;
+          return wait.then(() => decode.call(this));
+        }
+        return decode.call(this);
+      };
+      return gate;
+    }, filename);
+    try {
+      await dialog(page).locator(".dream-screening-close").click();
+      await dialog(page).waitFor({ state: "detached" });
+      await page.waitForFunction((gate) => gate.held, decodeGate, { timeout: 5000 });
+      await page.locator('#dream-poster-panel[aria-busy="true"]').waitFor({ state: "attached" });
+      if (reopenPending) await trigger.click();
+      const consolePanel = page.locator('#dream-poster-panel[aria-busy="false"]');
+      await consolePanel.waitFor({ state: "attached" });
+      assert.equal(await consolePanel.getAttribute("aria-labelledby"), "dream-poster-tab-0");
+      if (!reopenPending) await trigger.click();
+      await page.waitForFunction(() =>
+        document.querySelector(".dream-screening-dialog[open], .dream-screening-trigger:enabled"),
+      );
+      assert.equal(await dialog(page).count(), 1, "the room opens after the console timeout");
+      await page.waitForFunction(() => {
+        const image = document.querySelector(".dream-screening-picture img");
+        return image?.complete && image.naturalWidth > 0;
+      });
+      assert.equal(await shown(page), "/" + filename, "reopening keeps the last decoded poster");
+      assert.equal(
+        await dialog(page).locator('[aria-current="true"]').getAttribute("data-poster-index"),
+        "2",
+      );
+      report.push({ scenario: test.name, passed: true });
+    } finally {
+      await decodeGate.evaluate((gate) => gate.release());
+      await decodeGate.dispose();
+      await closePage(test);
+    }
   }
 
   await writeFile(`${output}/report.json`, JSON.stringify({ base, report }, null, 2));

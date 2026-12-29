@@ -1112,8 +1112,18 @@ function makeTheatre() {
     }
     refresh();
   };
-  observeDesk();
-  const watch = setInterval(observeDesk, 800);
+  let watch;
+  const syncDeskWatch = () => {
+    if (document.hidden) {
+      clearInterval(watch);
+      watch = undefined;
+    } else if (watch === undefined) {
+      observeDesk();
+      watch = setInterval(observeDesk, 800);
+    }
+  };
+  document.addEventListener("visibilitychange", syncDeskWatch);
+  syncDeskWatch();
   document.addEventListener("pointerover", onOver, { passive: true });
   document.addEventListener("pointerdown", onDown, { passive: true });
   document.addEventListener("pointerup", onUp, { passive: true });
@@ -1160,6 +1170,7 @@ function makeTheatre() {
     },
     dispose() {
       clearInterval(watch);
+      document.removeEventListener("visibilitychange", syncDeskWatch);
       io?.disconnect();
       proximity?.disconnect();
       mo?.disconnect();

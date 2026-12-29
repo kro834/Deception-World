@@ -144,6 +144,67 @@ test("offline and restricted connections can recover without remounting; closing
   assert.equal(restricted.images.length, 1);
 });
 
+test("reconnection retries only the late failures from a parallel sticker batch", async () => {
+  const h = host();
+  const stop = h.exports.scheduleGalleryStickerWarmup(["a", "b", "c", "d", "e"]);
+  h.menu(true);
+  h.run();
+  assert.equal(h.images.length, 3);
+
+  h.navigator.onLine = false;
+  h.navigator.onLine = true;
+  h.listeners.get("online")();
+  h.run();
+  assert.equal(h.images.length, 3, "reconnection joins the in-flight batch");
+
+  h.images[0].reject(Error("late offline failure"));
+  h.images[1].resolve();
+  h.images[2].reject(Error("late offline failure"));
+  await flush();
+  h.run();
+  assert.deepEqual(h.images.slice(3).map((image) => image.src), ["d", "e", "a"]);
+  assert.equal(h.timers.size, 3, "the retries share the existing three slots");
+
+  h.images[3].resolve();
+  h.images[4].resolve();
+  h.images[5].reject(Error("still unavailable"));
+  await flush();
+  h.run();
+  assert.deepEqual(h.images.slice(6).map((image) => image.src), ["c"]);
+  h.images[6].resolve();
+  await flush();
+  h.run();
+  assert.equal(h.images.length, 7, "no repeat retry or duplicate successful decode");
+  stop();
+  assert.equal(h.timers.size, 0);
+  assert.equal(h.listeners.size, 0);
+});
+
+test("closing the menu after reconnection pauses retries for the old batch", async () => {
+  const h = host();
+  const stop = h.exports.scheduleGalleryStickerWarmup(["a", "b", "c", "d"]);
+  h.menu(true);
+  h.run();
+  h.navigator.onLine = false;
+  h.navigator.onLine = true;
+  h.listeners.get("online")();
+  h.run();
+  h.menu(false);
+  h.images[0].reject(Error("late offline failure"));
+  h.images[1].resolve();
+  h.images[2].resolve();
+  await flush();
+  h.run();
+  assert.equal(h.images.length, 3);
+
+  h.menu(true);
+  h.run();
+  assert.deepEqual(h.images.slice(3).map((image) => image.src), ["d", "a"]);
+  stop();
+  assert.equal(h.timers.size, 0);
+  assert.equal(h.idle.size, 0);
+});
+
 test("a stuck sticker batch releases all three slots and ignores a late decode from the expired request", async () => {
   const h = host();
   const stop = h.exports.scheduleGalleryStickerWarmup(["a", "b", "c", "d", "e"]);

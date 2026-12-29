@@ -2144,13 +2144,15 @@ html [data-skip-native-target]:target {
 }
 
 html [data-skip-native-target]:target:focus-visible,
+html #command-deck-main:target:focus-visible,
 html .saga-cinema main[data-skip-native-target]:target:focus-visible .logo-crop,
 html .dream-hero-copy:has(> #dream-title[data-skip-native-target]:target:focus-visible) {
   outline: 2px solid rgb(255 240 181 / 80%);
   outline-offset: 8px;
 }
 
-html :is(main, section)[data-skip-native-target]:target:focus-visible {
+html :is(main, section)[data-skip-native-target]:target:focus-visible,
+html #command-deck-main:target:focus-visible {
   outline-offset: -4px;
 }
 

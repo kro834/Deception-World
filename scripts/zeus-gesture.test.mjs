@@ -644,6 +644,44 @@ const secretUp = (ui, down, overrides = {}) => {
   return event;
 };
 
+test("a secondary pen context press does not arm or activate Ciel", () => {
+  const ui = mount({ secret: true });
+  const pendingTimers = ui.timers.size;
+  const down = secretDown(ui, { pointerType: "pen", button: 2 });
+  const menu = new Event("contextmenu", { cancelable: true });
+  ui.handlers.onContextMenu(menu);
+  const armedHold = ui.timers.size > pendingTimers;
+  secretUp(ui, down);
+
+  assert.deepEqual(
+    {
+      menuSuppressed: menu.defaultPrevented,
+      armedHold,
+      returns: ui.navigated(),
+      taps: ui.secretTaps.length,
+    },
+    { menuSuppressed: true, armedHold: false, returns: 0, taps: 0 },
+  );
+});
+
+test("a secondary pen context press leaves the current Ciel touch drag active", () => {
+  const ui = mount();
+  ui.hold();
+  const pen = { pointerId: 2, pointerType: "pen", isPrimary: true, button: 2 };
+  ui.win.dispatchEvent(Object.assign(new Event("pointerdown"), pen));
+  const down = secretDown(ui, pen);
+  const menu = new Event("contextmenu", { cancelable: true });
+  ui.handlers.onContextMenu(menu);
+  secretUp(ui, down);
+
+  assert.equal(menu.defaultPrevented, true);
+  assert.equal(ui.button.dataset.dragging, "true");
+  assert.equal(ui.navigated(), 0);
+  ui.handlers.onPointerUp(ui.event(ui.origin.x - 20, ui.origin.y - 20));
+  assert.equal(ui.button.dataset.dragging, "false");
+  assert.equal(ui.saved.length, 1);
+});
+
 test("the secret sees one valid pointer tap before ordinary navigation and never its compatibility click", () => {
   const ui = mount({ secret: true });
   const down = secretDown(ui);

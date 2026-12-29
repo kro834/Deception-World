@@ -879,6 +879,15 @@ html[data-mode="world"]
   border-radius: 0;
 }
 
+/* Both deliveries of the Custom action print are 1240 × 1268. */
+html[data-mode="world"]
+  .form-pickup-dialog[data-form-theme="custom"]:not(.is-rexonance-dialog, .fst-pickup-dialog)
+  .form-pickup-layout
+  > figure
+  > img[src^="/overzetts-custom-20261024/rider-over-zeztz-custom-action"] {
+  aspect-ratio: auto 1240 / 1268;
+}
+
 /* ダンテ's forms are drawn on paper: the stage is that paper. */
 html[data-mode="world"]
   .dante-page

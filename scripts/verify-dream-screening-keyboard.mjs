@@ -251,24 +251,41 @@ async function verifyFrameKeys(page, label, exerciseRetry) {
         return {
           x: frame.left + panel.clientLeft + panel.clientWidth / 2 - art.left - art.width / 2,
           y: frame.top + panel.clientTop + panel.clientHeight / 2 - art.top - art.height / 2,
+          spareWidth: panel.clientWidth - art.width,
           spareHeight: panel.clientHeight - art.height,
         };
       });
     const original = page.viewportSize();
+    const landscape = { width: 844, height: 390 };
     await press("z");
     await press("ArrowRight");
     await press("ArrowDown");
     const pan = await point();
     assert.ok(pan.x > 40 && pan.y > 0, "inspection starts away from the centre");
-    await page.setViewportSize({ width: 844, height: 390 });
+    await page.setViewportSize(landscape);
     const rotated = await point();
     assert.ok(Math.abs(rotated.x - pan.x) <= 2, "rotation keeps the inspected column");
     assert.ok(Math.abs(rotated.y - pan.y) <= 2, "rotation keeps the inspected row");
+    await page.setViewportSize(original);
+    for (let step = 0; step < 4; step += 1) await press("ArrowRight");
+    const nearEdge = await point();
+    await page.setViewportSize(landscape);
+    const clamped = await point();
+    assert.ok(clamped.x < nearEdge.x - 2, "landscape shortens the available pan");
+    assert.ok(Math.abs(clamped.x + clamped.spareWidth / 2) <= 2, "pan stops at the artwork edge");
+    await page.setViewportSize(original);
+    const restored = await point();
+    assert.ok(Math.abs(restored.x - nearEdge.x) <= 2, "the inspected column returns after clamping");
+
     await page.setViewportSize({ width: 1920, height: 1080 });
     const wide = await point();
+    assert.ok(wide.spareWidth > 0 && Math.abs(wide.x) <= 1, "fitting artwork centres horizontally");
     assert.ok(wide.spareHeight > 0 && Math.abs(wide.y) <= 1, "short artwork centres vertically");
-    await press("z");
     await page.setViewportSize(original);
+    const narrow = await point();
+    assert.ok(Math.abs(narrow.x - restored.x) <= 2, "the inspected column returns after fitting");
+    assert.ok(Math.abs(narrow.y - restored.y) <= 2, "the inspected row returns after fitting");
+    await press("z");
   }
   for (const [key, index] of [
     ["ArrowRight", 0],

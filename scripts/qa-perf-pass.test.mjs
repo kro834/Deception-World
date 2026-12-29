@@ -195,7 +195,7 @@ test("the poster deck: one WebP per poster, the same pixels as the JPEG, a fract
   // Each mounted frame, including the currently decoded and staged one, uses the same delivery helper.
   assert.match(
     home,
-    /\[posterFrames.previous, posterFrames.current, posterFrames.pending\]\.map[\s\S]*?key=\{frame.key\}[\s\S]*?\{\.\.\.posterImage\(art.src\)\}/,
+    /\[posterFrames.previous, posterFrames.current, posterFrames.pending\]\.map[\s\S]*?key=\{frame.key\}[\s\S]*?\{\.\.\.worldPosterImage\(art.src, frame.retryAt\)\}/,
   );
   // Autoplay, warmup and shuffle use the same delivery-aware loader as Dream.
   assert.match(

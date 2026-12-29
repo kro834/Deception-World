@@ -64,7 +64,7 @@
     ro = 0;
     resizeObserver.disconnect();
     window.removeEventListener('pointerup', finish, true);
-    window.removeEventListener('pointercancel', cancel, true);
+    window.removeEventListener('pointercancel', cancelPointer, true);
     window.removeEventListener('blur', cancel);
     window.removeEventListener('pagehide', cancel);
     window.removeEventListener('pointerdown', cancelOtherTouch, true);

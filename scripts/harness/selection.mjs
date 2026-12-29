@@ -141,6 +141,8 @@ function probeRoutesFor(source, areas) {
     return ["/exhibition", "/world/ep/01"];
   if (source === "scripts/verify-exhibition-tours.mjs") return ["/gallery-tours", "/exhibition"];
   if (source === "scripts/verify-artwork-recovery-layout.mjs") return ["/gallery-tours", "/saga-cinema"];
+  if (source === "scripts/verify-over-zeztz-custom-art-layout.mjs")
+    return ["/riders/over-zeztz"];
   if (tourPrintSource.test(source)) return ["/gallery-tours"];
   const print = episodePrintSource.exec(source);
   if (print) return print[1] ? [`/world/ep/${print[1]}`] : ["/world/ep/03", "/world/ep/06"];
@@ -226,6 +228,10 @@ const localProductionChecks = [
     match:
       /\/(?:gallery-page|gallery-preferences|dream-reader-state|dream-reading-room|dream-story-navigation)\.[jt]sx?$/,
     env: { T3_VERIFIER_LOCK: "parent" },
+  },
+  {
+    id: "render-quality-recovery",
+    match: /\/(?:render-quality(?:-control)?\.tsx?|device-profile-gate\.js)$/,
   },
   {
     id: "dream-reading-room-recovery",
@@ -342,6 +348,14 @@ const browserSuites = [
     timeoutMs: 600000,
   },
   {
+    id: "home-menu-mixed-input",
+    match:
+      /^(?:src\/(?:styles-(?:command-deck-horizon|command-chrome)\.css|components\/command-deck\/home-side-menu\.tsx|lib\/press-feedback\.js)|scripts\/verify-home-menu-mixed-input\.mjs)$/,
+    browsers: ["chromium"],
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
     id: "command-deck-startup",
     match:
       /^(?:src\/(?:components\/(?:command-deck\/|load-gate[^/]*\.tsx$|(?:route-scroll-[^/]+|shared-navigation-(?:shell|context))\.tsx?$)|lib\/shared-navigation-start\.ts$|routes\/(?:index|__root)\.tsx$)|scripts\/verify-command-deck-startup\.mjs$)/,
@@ -402,6 +416,13 @@ const browserSuites = [
     artifactDirEnv: "QA_SCREENSHOT_DIR",
   },
   {
+    id: "route-sheet-recovery",
+    browsers: ["chromium"],
+    match: /^(?:src\/lib\/route-sheets\.ts|scripts\/verify-route-sheet-recovery\.mjs)$/,
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
     id: "route-warmup-deadline",
     browsers: ["chromium"],
     match: /(?:load(?:ing)?-gate|route-warmup-deadline)/,
@@ -412,6 +433,13 @@ const browserSuites = [
     id: "world-section-nav",
     browsers: ["chromium"],
     areas: ["world"],
+  },
+  {
+    id: "world-slide-hover",
+    match: /^src\/(?:lib\/press-feedback\.js|styles-(?:dossier-reader|saga-streamline|world-refine)\.css)$/,
+    browsers: ["chromium"],
+    requiresProductionBuild: true,
+    localOnly: true,
   },
   // A checks each marked paragraph and its hit targets on both engines.
   // The longer Chromium-only gesture and return journeys remain available
@@ -461,6 +489,13 @@ const browserSuites = [
     match:
       /\/(?:world-chrome|external-cinema-link|world-annex(?:-data)?|dream-chapter(?:-data)?)\.tsx?$|\/styles-(?:ring-chrome|world-cast-directory|dream-annex)\.css$/,
     browsers: ["chromium", "webkit"],
+    localOnly: true,
+    requiresProductionBuild: true,
+  },
+  {
+    id: "dossier-roster-contrast",
+    match: /^(?:src\/styles-ring-dossier\.css|scripts\/verify-dossier-roster-contrast\.mjs)$/,
+    browsers: ["chromium"],
     localOnly: true,
     requiresProductionBuild: true,
   },
@@ -797,6 +832,13 @@ const browserSuites = [
     env: { PW_ENGINE: "chromium", PW_WIDTH: "" },
   },
   {
+    id: "over-zeztz-custom-art-layout",
+    match: /^(?:src\/styles-pickup-cinema\.css|scripts\/verify-over-zeztz-custom-art-layout\.mjs)$/,
+    browsers: ["chromium"],
+    localOnly: true,
+    requiresProductionBuild: true,
+  },
+  {
     id: "content-protection",
     match: /(?:content-protection)/,
   },
@@ -838,6 +880,14 @@ const browserSuites = [
     id: "poster-touch",
     match: /\/(?:poster-(?:shuffle|swipe)\.ts|world-home\.tsx|world-poster-reel\.(?:tsx|css)|dream-chapter\.tsx|styles-dream-film\.css)$/,
     browsers: ["chrome", "webkit"],
+    requiresProductionBuild: true,
+    localOnly: true,
+  },
+  {
+    id: "world-map-touch",
+    match:
+      /^src\/(?:(?:routes|components\/world-map)\/world-map\.tsx|components\/world-map\/world-map-(?:history|layout|motion)\.ts|lib\/world-map-data\.ts|styles-world-map\.css)$/,
+    browsers: ["chromium"],
     requiresProductionBuild: true,
     localOnly: true,
   },

@@ -32,6 +32,7 @@ import { createViewportResizeFilter } from "@/lib/viewport-resize";
 import { drawPoster } from "@/lib/poster-shuffle";
 import { usePosterAction, watchPosterSwipe } from "@/lib/poster-swipe";
 import { createReadyPosterLoader } from "@/lib/ready-poster-loader";
+import { imageRetrySource } from "@/lib/image-recovery";
 import { warmWorldSwaps } from "./world-swap-warmups";
 import { useDecodedArtworkFrames } from "@/components/artwork-stage/use-decoded-artwork-frames";
 import { useDialogHistoryDismiss } from "./use-dialog-history-dismiss";
@@ -43,6 +44,20 @@ import { ArtworkStage } from "@/components/artwork-stage/artwork-stage";
 import { PosterLight, WorldPosterReel } from "./world-poster-reel";
 import { PosterDiscussionSlot } from "@/components/artwork-stage/poster-discussion-slot";
 import { WorldChapterRail, WorldContents, WorldSpecialDoors } from "./world-special";
+
+function worldPosterImage(source: string, retryAt?: number) {
+  const delivery = posterImage(source);
+  if (!retryAt) return delivery;
+  const retry = (path: string) => imageRetrySource(path, retryAt);
+  return {
+    ...delivery,
+    src: retry(delivery.src ?? source),
+    srcSet: delivery.srcSet
+      ?.split(", ")
+      .map((candidate) => candidate.replace(/^\S+/, retry))
+      .join(", "),
+  };
+}
 
 const POSTER_SHUFFLE_PREVIEW_START_MS = 160;
 const POSTER_SHUFFLE_PREVIEW_CUTOFF_MS = 350;
@@ -1116,7 +1131,7 @@ export function WorldHome() {
   } = useDecodedArtworkFrames();
   const poster = posterFrames.current.index;
   const prevPoster = posterFrames.previous?.index ?? null;
-  const [posterFailure, setPosterFailure] = useState<number | null>(null);
+  const [failedPosterRequest, setPosterFailure] = useState<number | null>(null);
   const [brokenPosterKey, setBrokenPosterKey] = useState<number | null>(null);
   const posterRestoring = useRef(false);
   const [posterResetting, setPosterResetting] = useState(false);
@@ -1126,6 +1141,13 @@ export function WorldHome() {
   const posterControlsFocusedRef = useRef(false);
   const posterControlContacts = useRef(new Set<number>());
   const [shuffling, setShuffling] = useState(false);
+  // A failed selection keeps its retry while an older frame can still emit errors.
+  const showCurrentPosterFailure =
+    brokenPosterKey === posterFrames.current.key &&
+    posterFrames.pending === null &&
+    !posterResetting &&
+    !shuffling;
+  const posterFailure = failedPosterRequest ?? (showCurrentPosterFailure ? poster : null);
   const [ambientPaused, setAmbientPaused] = useState(
     () => typeof document !== "undefined" && (document.hidden || openingHandoffHolds()),
   );
@@ -1818,7 +1840,6 @@ export function WorldHome() {
     );
     if (image?.complete && image.naturalWidth === 0 && image.getAttribute("src")) {
       setBrokenPosterKey(0);
-      setPosterFailure(0);
     }
   }, []);
   const current = POSTERS[poster];
@@ -1830,10 +1851,12 @@ export function WorldHome() {
     cancelPosterShuffle();
     const runId = shuffleRunId.current;
     const retryControl = retry ? document.activeElement : null;
-    if (!retry) setPosterFailure(null);
+    setPosterFailure(retry ? next : null);
     setPosterResetting(true);
+    const retrying = retry || (next === poster && brokenPosterKey === posterFrames.current.key);
     const ready = await goPoster(next, {
-      retry: retry || (next === poster && brokenPosterKey === posterFrames.current.key),
+      retry: retrying,
+      retryAt: retrying ? Date.now() : undefined,
     });
     if (shuffleRunId.current !== runId) return;
     if (ready && retryControl && retryControl === document.activeElement) {
@@ -2184,7 +2207,7 @@ export function WorldHome() {
                         src={art.src}
                         width={art.width}
                         height={art.height}
-                        {...posterImage(art.src)}
+                        {...worldPosterImage(art.src, frame.retryAt)}
                         alt={active ? art.alt : ""}
                         fetchPriority={
                           frame.key === 0 ||
@@ -2202,10 +2225,7 @@ export function WorldHome() {
                         }}
                         onError={() => {
                           if (staged) settlePosterFrame(frame, false);
-                          else if (active) {
-                            setBrokenPosterKey(frame.key);
-                            setPosterFailure(frame.index);
-                          }
+                          else if (active) setBrokenPosterKey(frame.key);
                         }}
                       />
                     );

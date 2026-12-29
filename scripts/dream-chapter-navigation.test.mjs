@@ -181,7 +181,7 @@ function routedReader({ lateNative = false, restoreScroll } = {}) {
   visit(h, "#dream-case-2", "start");
   const route = (hash, key, action = "PUSH", pathname = "/dream-chapter", index = 0, state = {}) => {
     const location = (hash, key) => ({
-      pathname, hash: hash.slice(1), href: pathname + hash, state: { __TSR_key: key },
+      pathname, hash: decodeURI(hash.slice(1)), href: pathname + hash, state: { __TSR_key: key },
     });
     const fromLocation = location(h.environment.location.hash, h.environment.navigation.currentEntry.key);
     const toLocation = location(hash, key);
@@ -343,6 +343,37 @@ test("Back keeps the visible paragraph after an earlier search case expands, inc
   assert.equal(h.focus(), 0);
   h.cleanup();
 });
+
+// Back can put the right paragraph on screen while the old chapter still owns
+// the Tab starting point. Rehome only that offscreen hit, never another control.
+for (const [label, top, bottom, kind, shouldMove] of [
+  ["above the sticky reader", -140, -10, "other-paragraph", true],
+  ["below the viewport", 780, 910, "other-paragraph", true],
+  ["still visible", 70, 140, "other-paragraph", false],
+  ["a user-selected link", 780, 910, "other-link", false],
+  ["in the same chapter", 780, 910, "same-paragraph", false],
+]) {
+  test(`Back to a passage with the previous focus ${label}`, () => {
+    const h = readingReturn();
+    const passage = h.targets["dream-case-2-paragraph-3"];
+    let focused = false;
+    passage.focus = (options) => {
+      assert.deepEqual(options, { preventScroll: true });
+      focused = true;
+    };
+    h.root.ownerDocument.activeElement = {
+      closest: (selector) => selector === ".dream-story-case" ? h.chapters[kind === "same-paragraph" ? 2 : 0] : null,
+      matches: (selector) => selector === "[data-dream-reading-paragraph]" && kind !== "other-link",
+      getBoundingClientRect: () => ({ top, bottom }),
+    };
+    h.route("#dream-case-2", "start", "BACK");
+    h.place(1773);
+    h.flush();
+    assert.equal(h.top(), 332);
+    assert.equal(focused, shouldMove);
+    h.cleanup();
+  });
+}
 
 test("Forward also restores the search hit when Back changes the height of the chapter preview", () => {
   const h = readingReturn("#dream-case-0");
@@ -650,6 +681,45 @@ test("initial, native click and history targets open one fold without closing ot
   h.environment.location.hash = "#cases";
   h.historyListeners.get("popstate")();
   assert.equal(h.state().current, null);
+  h.cleanup();
+});
+
+test("an encoded chapter or paragraph resolves after traversing invalid fragments", () => {
+  const chapter = "#dream-case-%32";
+  const h = setup(chapter);
+  assert.deepEqual(h.state(), { current: "2", open: ["2"] });
+
+  h.chapters[2].open = false;
+  for (const invalid of ["#dream-case-9", "#dream-case-%E0%A4%A", "#dream-case-%2532"]) {
+    visit(h, invalid, invalid);
+    assert.deepEqual(h.state(), { current: null, open: [] });
+    assert.equal(h.frames.size, 0);
+  }
+
+  visit(h, chapter, "original-entry");
+  assert.deepEqual(h.state(), { current: "2", open: ["2"] });
+  assert.equal(h.environment.location.hash, chapter);
+
+  h.chapters[2].open = false;
+  visit(h, "#dream-case-2-paragraph-%33", "paragraph-entry");
+  assert.deepEqual(h.state(), { current: "2", open: ["2"] });
+  h.cleanup();
+});
+
+test("an encoded chronicle event opens and focuses the same target as its plain URL", () => {
+  const h = setup("#dream%2Dchronicle-event-%32%35");
+  h.flush();
+  assert.equal(h.chronicle.open, true);
+  assert.deepEqual(h.state(), { current: "3", open: [] });
+  assert.deepEqual(h.landings, ["dream-chronicle-event-25"]);
+  assert.equal(h.focus(), 1);
+  h.cleanup();
+});
+
+test("a router navigation to an encoded chapter synchronizes the reader", () => {
+  const h = routedReader();
+  h.route("#dream-case-%33", "result");
+  assert.deepEqual(h.state(), { current: "3", open: ["2", "3"] });
   h.cleanup();
 });
 
@@ -1266,4 +1336,94 @@ test("an exact chronicle link measures the full list, including a repeated visit
     h.environment.location.hash = hash;
   }
   h.cleanup();
+});
+
+test("keyboard Forward restores the paragraph past a percent-encoded chapter heading", () => {
+  for (const hash of ["#dream-case-2", "#dream-case-%32"]) {
+    const h = routedReader();
+    visit(h, "#dream-case-3", "first");
+    const chapter = h.chapters[2];
+    const paragraph = h.targets["dream-case-2-paragraph-3"];
+    let top = 214;
+    let focused = 0;
+    const summary = chapter.querySelector("summary");
+    summary.getBoundingClientRect = () => ({ top: -300, bottom: -250 });
+    chapter.querySelector = () => summary;
+    chapter.getBoundingClientRect = () => ({ top: -1000, bottom: 1200 });
+    chapter.querySelectorAll = () => [paragraph];
+    paragraph.getBoundingClientRect = () => ({ top, bottom: top + 420 });
+    paragraph.focus = (options) => {
+      assert.deepEqual(options, { preventScroll: true });
+      focused++;
+    };
+    h.environment.scrollBy = (options) => { top -= options.top; };
+    const opener = followCrossLink(h, hash, "second", ".dream-reader-pagination", 0);
+    h.route("#dream-case-3", "first", "BACK");
+    h.flush();
+    assert.equal(opener.focused, 1);
+    top = 1200;
+    h.route(hash, "second", "FORWARD");
+    h.flush();
+    assert.equal(top, 214, hash);
+    assert.equal(focused, 1, hash);
+    h.cleanup();
+  }
+});
+
+test("a pagination opener restored by Back is not a new keyboard reading position", () => {
+  for (const [lateNative, reading] of [
+    [false, "none"], [true, "none"], [false, "wheel"], [true, "wheel"],
+    [false, "offscreen"], [true, "offscreen"],
+  ]) {
+    const h = routedReader({ lateNative });
+    const index = "#dream-chapter-index";
+    const case4 = "#dream-case-4";
+    const case5 = "#dream-case-5";
+    h.chapters[2].open = false;
+    visit(h, index, "index");
+    const indexLink = followCrossLink(h, case4, "case4", ".dream-reader-index");
+    const nextLink = followCrossLink(h, case5, "case5", ".dream-reader-pagination");
+    const fourth = h.chapters[4];
+    const fifth = h.chapters[5];
+    let top = -1600;
+    const summary = fourth.querySelector("summary");
+    summary.getBoundingClientRect = () => ({ top: -250, bottom: -200 });
+    fourth.querySelector = () => summary;
+    fourth.getBoundingClientRect = () => ({ top: top - 500, bottom: top + 900 });
+    fifth.getBoundingClientRect = () => ({ top: 110, bottom: 1000 });
+    fifth.querySelectorAll = () => [];
+    let paragraphFocus = 0;
+    const paragraph = {
+      id: "dream-case-4-paragraph-1",
+      matches: (selector) => selector === "[data-dream-reading-paragraph]",
+      closest: () => fourth,
+      getBoundingClientRect: () => ({ top, bottom: top + 170 }),
+      focus: () => paragraphFocus++,
+    };
+    h.targets[paragraph.id] = paragraph;
+    fourth.querySelectorAll = () => [paragraph];
+    h.environment.scrollBy = ({ top: dy }) => { top -= dy; };
+    h.route(case4, "case4", "BACK");
+    h.flush();
+    assert.equal(nextLink.focused, 1);
+    h.root.ownerDocument.activeElement = nextLink;
+    top = 224;
+    fifth.getBoundingClientRect = () => ({ top: 800, bottom: 2000 });
+    if (reading === "wheel") h.historyListeners.get("wheel")();
+    if (reading === "offscreen") nextLink.top = -100;
+    h.route(index, "index", "BACK");
+    h.flush();
+    assert.equal(indexLink.focused, 1);
+    h.root.ownerDocument.activeElement = indexLink;
+    h.route(case4, "case4", "FORWARD");
+    h.flush();
+    assert.equal(paragraphFocus, reading === "none" ? 0 : 1,
+      "only a new reading position receives paragraph focus");
+    if (reading === "none") assert.equal(h.landings.at(-1), case4.slice(1),
+      "Forward returns to the chapter heading after the restored opener");
+    h.route(case5, "case5", "FORWARD");
+    h.flush();
+    assert.equal(h.landings.at(-1), case5.slice(1));
+    h.cleanup();
+  }
 });

@@ -261,7 +261,7 @@ function identityStem(source) {
 // renditions follow their source and must be rebuilt when the art changes.
 const primarySources = new Map();
 const authoredMasters = new Set([
-  ...Object.values(FAR_FROM_SAGA_ARTWORK).map(({ src }) => src),
+  ...Object.values(FAR_FROM_SAGA_ARTWORK).map(({ src }) => src.split("?")[0]),
   FAR_FROM_SAGA_ULTRA_BASE.src,
   ...Object.keys(FAR_FROM_ULTRA_ART).map((key) => farFromUltraSrc(key, 1024)),
   ...Object.values(ILLUSIONCULUM_ARTWORK).map(({ src }) => src),

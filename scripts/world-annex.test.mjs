@@ -200,6 +200,10 @@ test("world-home preserves its layout and copy outside explicitly approved edits
   const finaleDelivery = "{...posterImage(WORLD_ENTER_ASSETS[0], WORLD_FINALE_SIZES)}";
   assert.equal(homeView.split(finaleDelivery).length, 2, "one finale slot");
   assert.ok(homeView.includes('className="finale-backdrop" aria-hidden="true">\n            <img\n              ' + finaleDelivery));
+  // Only the print's delivery URLs can change on retry. Keep the existing
+  // markup pin, with the responsive candidates checked by the browser verifier.
+  const posterRetryDelivery = "{...worldPosterImage(art.src, frame.retryAt)}";
+  assert.equal(homeView.split(posterRetryDelivery).length, 2, "one World poster delivery slot");
   // The redesigned World adds direct cast links after the story heading and
   // in-place rider browsing. Check those additions before retaining the
   // existing fingerprint for all of the original content and layout.
@@ -232,6 +236,7 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     .replace(riderBrowse, "")
     .replace(riderLiveHeading, 'aria-label={`仮面ライダー${rider.ja}`}')
     .replace(finaleDelivery, "{...posterImage(WORLD_ENTER_ASSETS[0])}")
+    .replace(posterRetryDelivery, "{...posterImage(art.src)}")
     .replace(placeholderTabs, '$&\n          aria-controls="manager-panel-$1"')
     .replace(
       riderDelivery,

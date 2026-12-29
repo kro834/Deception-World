@@ -196,6 +196,8 @@ export default function QuickSearchDialog({
       documents && trimmed && !results.length ? suggestSearchQueries(documents, trimmed, 3) : [],
     [documents, results.length, trimmed],
   );
+  // A suggestion from the previous query could replace the new draft.
+  const showSearchFeedback = Boolean(documents && trimmed && query === trimmed);
 
   useEffect(() => {
     if (failed || !open || composing) {
@@ -739,7 +741,7 @@ export default function QuickSearchDialog({
             ) : null}
           </div>
         ) : null}
-        {documents && trimmed && !results.length ? (
+        {showSearchFeedback && !results.length ? (
           <div className="quick-search-empty" role="status">
             <p>一致する資料が見つかりませんでした。</p>
             {suggestions.length ? (
@@ -767,7 +769,7 @@ export default function QuickSearchDialog({
               <kbd>↑↓</kbd>で選択・<kbd>Enter</kbd>で開く・<kbd>Esc</kbd>で消去、もう一度で閉じる
             </span>
             <span className="quick-search-count" role="status">
-              {documents && trimmed
+              {showSearchFeedback
                 ? `${results.length}件${results.length > visibleCount ? `・${visibleCount}件を表示` : ""}`
                 : ""}
             </span>

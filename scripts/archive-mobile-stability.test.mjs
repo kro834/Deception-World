@@ -4,6 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 const route = readFileSync(new URL("../src/routes/form-archive.tsx", import.meta.url), "utf8");
+const hostStyles = readFileSync(new URL("../src/styles-form-archive.css", import.meta.url), "utf8");
 const mobileStyles = readFileSync(
   new URL("../public/archive-mobile-stability.css", import.meta.url),
   "utf8",
@@ -18,6 +19,14 @@ const embeddedArchives = [
   new URL("../public/saga-form-archive-embedded.html", import.meta.url),
   new URL("../public/realm-form-archive-embedded.html", import.meta.url),
 ];
+
+test("the host reserves the bottom safe area while the phone dock is available", () => {
+  assert.match(
+    hostStyles,
+    /@media \(max-width: 620px\) \{[^{}]*#form-archive-frame \{[^}]*height: calc\(100% - var\(--archive-toolbar-height\) - env\(safe-area-inset-bottom, 0px\)\);/,
+    "the archive iframe must end above the host inset on phone widths",
+  );
+});
 
 test("the app uses memory-safe embedded archives and recreates the iframe when switching", () => {
   assert.match(route, /\/saga-form-archive-embedded\.html/);
@@ -82,8 +91,8 @@ test("embedded archives externalize base64 images and load the mobile stability 
     assert.match(html, /data-embedded-archive="true"/);
     assert.match(html, /data-archive-kind="(?:saga|realm)"/);
     assert.match(html, /archive-mobile-stability\.css/);
-    // The comparison anchor needs the detail section's actual height.
-    assert.match(html, /archive-mobile-stability\.css\?v=20261205-anchor-reveal/);
+    // Both archives need the current anchor and ability table fixes even with cached CSS.
+    assert.match(html, /archive-mobile-stability\.css\?v=20261229-ability-scroll/);
     assert.match(html, /archive-scroll-stability\.js\?v=20261215-history/);
     assert.equal(html.match(/archive-art-recovery\.js\?v=1/g)?.length, 1);
     assert.equal(html.match(/archive-art-recovery\.css\?v=1/g)?.length, 1);

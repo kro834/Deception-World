@@ -237,6 +237,113 @@ async function checkStartupRecovery(page, documents, target, kind) {
   });
 }
 
+async function checkStalePublicDocument() {
+  const path = "/world";
+  const target = url(`${path}#poster-stage`);
+  const response = await fetch(url(path), {
+    headers: { accept: "text/html" },
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("vercel-cdn-cache-control") ?? "", /stale-while-revalidate/);
+  const html = await response.text();
+  const entry = html.match(
+    /<script type="module" async="" src="(\/assets\/index-[\w-]{8}\.js)"/,
+  )?.[1];
+  assert.ok(entry, "Expected the production startup module");
+  const retiredEntry = "/assets/index-dwOld206.js";
+  const retiredDependency = "/assets/startup-shared-dwOld206.js";
+  const staleHtml = html.replaceAll(entry, retiredEntry);
+
+  for (const missing of [retiredEntry, retiredDependency]) {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+      serviceWorkers: "block",
+    });
+    try {
+      await context.addInitScript(() => {
+        document.addEventListener("deception-world:startup-ready", () =>
+          performance.mark("startup-ready"),
+        );
+      });
+      const documents = [];
+      let misses = 0;
+      // The shared cache keeps serving the old shell for the bare URL. It
+      // leaves requests with a query to the current production preview.
+      await context.route("**/*", (route) => {
+        const request = route.request();
+        const location = new URL(request.url());
+        if (location.origin !== base.origin || request.method() !== "GET") return route.abort();
+        if (request.isNavigationRequest() && location.pathname === path) {
+          documents.push(location.search);
+          if (documents.length > 2) return route.abort();
+          if (!location.search) return route.fulfill({ contentType: "text/html", body: staleHtml });
+        }
+        if (location.pathname === missing) {
+          misses++;
+          return route.fulfill({ status: 404, body: "retired chunk" });
+        }
+        if (location.pathname === retiredEntry) {
+          // A browser can still have the old entry, while an import from it
+          // has been retired. The native entry script then fails as a unit.
+          return route.fulfill({
+            contentType: "text/javascript",
+            body: `import ${JSON.stringify(retiredDependency)};`,
+          });
+        }
+        return route.continue();
+      });
+      const page = await context.newPage();
+      const shell = await page.goto(target, { waitUntil: "commit" });
+      assert.equal(shell?.status(), 200);
+      const notice = page.locator("#startup-recovery");
+      await notice.waitFor({ state: "visible" });
+      assert.ok(misses > 0);
+      assert.deepEqual(documents, [""], "A missing startup module must not navigate on its own");
+      await page.locator(".hero#top h1").waitFor();
+      const historyLength = await page.evaluate(() => {
+        // A formerly hydrated entry already has the router's history key.
+        const key = "world-before-release";
+        history.replaceState({ __TSR_index: 0, __TSR_key: key, key, reader: "kept" }, "", location.href);
+        return history.length;
+      });
+
+      const [fresh] = await Promise.all([
+        page.waitForResponse((result) =>
+          result.request().isNavigationRequest() && new URL(result.url()).pathname === path,
+        ),
+        notice.getByRole("button", { name: "ページを再読み込み" }).press("Enter"),
+      ]);
+      assert.match(new URL(fresh.url()).search, /^\?__dw_startup_reload=[a-z0-9]+$/);
+      assert.equal(fresh.status(), 200);
+      assert.equal(await fresh.headerValue("vercel-cdn-cache-control"), null);
+      await page.waitForFunction(() => performance.getEntriesByName("startup-ready").length === 1);
+      await notice.waitFor({ state: "hidden" });
+      assert.equal(await page.locator('body > script[type="module"]').getAttribute("src"), entry);
+      assert.equal(page.url(), target);
+      assert.deepEqual(
+        await page.evaluate(() => [
+          history.length,
+          history.state.__TSR_key,
+          history.state.reader,
+          performance.getEntriesByType("navigation")[0].type,
+        ]),
+        [historyLength, "world-before-release", "kept", "reload"],
+      );
+      assert.equal(documents.length, 2);
+      results.push({
+        flow: "stale public HTML → reader reload → current startup",
+        missing,
+        recovered: page.url(),
+      });
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 // A modulepreload can stall before React starts. Inspect the document's live
 // capture listeners without patching the page or reading React's private keys.
 async function documentCapture(page) {
@@ -442,6 +549,7 @@ async function checkReading(javaScriptEnabled) {
 }
 
 try {
+  await checkStalePublicDocument();
   await checkReading(false);
   await checkReading(true);
   console.log(JSON.stringify({ target: base.origin, results }, null, 2));

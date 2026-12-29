@@ -123,7 +123,14 @@ test("a resize that is no turn, a pinch zoom and a held page are left alone", ()
   zoomed.move(8400);
   assert.equal(zoomed.view.scrollY, 8400);
 
-  for (const flag of ["data-loading", "data-dialog-open", "data-side-menu-open"]) {
+  for (const flag of [
+    "data-loading",
+    "data-route-cover",
+    "data-route-restoring",
+    "data-route-scroll-settling",
+    "data-dialog-open",
+    "data-side-menu-open",
+  ]) {
     const held = phone();
     held.flags.add(flag);
     keepLineAfterTurn(held.page, held.view);
@@ -131,6 +138,21 @@ test("a resize that is no turn, a pinch zoom and a held page are left alone", ()
     held.move(8400);
     assert.equal(held.view.scrollY, 8400, flag);
   }
+});
+
+test("a World section landing ends an active turn watch", () => {
+  const { view, page, turn, move, flags, listening } = phone();
+  keepLineAfterTurn(page, view);
+  turn(true, 8000);
+
+  flags.add("data-route-scroll-settling");
+  move(8400);
+  assert.equal(view.scrollY, 8400);
+  assert.equal(listening(), 1);
+
+  flags.delete("data-route-scroll-settling");
+  move(8500);
+  assert.equal(view.scrollY, 8500);
 });
 
 test("only an iPhone's Safari listens, and leaving the page ends it", () => {

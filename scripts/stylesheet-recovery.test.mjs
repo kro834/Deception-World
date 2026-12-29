@@ -5,12 +5,16 @@ import { runInNewContext } from "node:vm";
 import { createHeadInjector } from "./grok-pwa-shared.mjs";
 import { STYLESHEET_RECOVERY_SCRIPT } from "../src/lib/stylesheet-recovery.js";
 
+const origin = "https://example.test";
+const builtSheet = `${origin}/assets/styles-inner-interface-B9rDSnk0.css`;
+
 /* A stylesheet that never answers must not keep the page blank. These tests
    run the exact head script against a document whose sheets settle by hand. */
 function head(...hrefs) {
   let now = 0;
   let timer = null;
   const capture = { load: new Set(), error: new Set() };
+  const headElement = {};
   const links = [];
   const makeLink = (href, media = "") => {
     const own = { load: [], error: [] };
@@ -19,11 +23,20 @@ function head(...hrefs) {
       href,
       media,
       sheet: null,
+      parentNode: headElement,
+      get isConnected() { return links.includes(link); },
       addEventListener: (type, listener) => own[type].push(listener),
+      removeEventListener(type, listener) {
+        own[type] = own[type].filter((candidate) => candidate !== listener);
+      },
       cloneNode: () => makeLink(link.href, link.media),
       after: (copy) => links.splice(links.indexOf(link) + 1, 0, copy),
+      remove() {
+        const index = links.indexOf(link);
+        if (index !== -1) links.splice(index, 1);
+      },
       settle(type = "load") {
-        if (type === "load") link.sheet = {};
+        if (type === "load" && link.rel === "stylesheet") link.sheet = {};
         for (const listener of [...capture[type]]) listener({ type, target: link });
         for (const listener of own[type].splice(0)) listener({ type, target: link });
       },
@@ -34,8 +47,9 @@ function head(...hrefs) {
   let removed = 0;
   let parsed = null;
   const document = {
+    head: headElement,
     currentScript: { remove: () => removed++ },
-    querySelectorAll: () => [...links],
+    querySelectorAll: () => links.filter((link) => link.rel === "stylesheet"),
     addEventListener(type, listener, options) {
       if (type === "DOMContentLoaded") {
         parsed = listener;
@@ -49,6 +63,8 @@ function head(...hrefs) {
   };
   const window = {
     document,
+    location: { origin },
+    navigator: { onLine: true },
     setTimeout: (callback, delay) => ((timer = { callback, at: now + delay, delay }), timer),
     clearTimeout: (id) => {
       if (timer === id) timer = null;
@@ -57,6 +73,7 @@ function head(...hrefs) {
   runInNewContext(STYLESHEET_RECOVERY_SCRIPT, { window, Date: { now: () => now } });
   return {
     links,
+    navigator: window.navigator,
     removed: () => removed,
     hrefs: () => links.map((link) => link.href),
     delay: () => timer?.delay,
@@ -86,6 +103,99 @@ test("sheets that arrive, or fail, are left alone and the watch ends with the pa
   assert.equal(page.listeners(), 0);
 });
 
+test("a failed initial built sheet gets one non-blocking retry in its original cascade position", () => {
+  const page = head("/a.css", builtSheet, "/c.css");
+  const failed = page.links[1];
+  failed.media = "screen and (min-width: 380px)";
+  failed.sheet = {}; // Some browsers expose an empty sheet for an HTTP error.
+  failed.settle("error");
+  assert.deepEqual(page.hrefs(), ["/a.css", builtSheet, `${builtSheet}?retry=1`, "/c.css"]);
+  const copy = page.links[2];
+  assert.equal(failed.media, "screen and (min-width: 380px)");
+  assert.equal(copy.rel, "preload", "a pending retry cannot hold the page");
+  assert.equal(copy.as, "style");
+  assert.equal(page.delay(), 12_000, "other pending sheets keep their original first wait");
+  page.parsed();
+  copy.settle();
+  assert.equal(copy.rel, "stylesheet", "returned styles still apply after the parser finishes");
+  assert.equal(copy.media, failed.media);
+  assert.equal(page.listeners(), 0);
+});
+
+test("explicit failures do not retry other origins, body sheets or a failed retry", () => {
+  const page = head(
+    builtSheet,
+    builtSheet.replace(origin, "https://other.test"),
+    `${builtSheet}?retry=1`,
+    `${builtSheet}#part`,
+    `${origin}/archive.css`,
+    `${origin}/assets/styles-body-A1b2C3d4.css`,
+  );
+  const start = [...page.links];
+  start.at(-1).parentNode = {};
+  for (const link of start) link.settle("error");
+  const copy = page.links[1];
+  assert.equal(copy.href, `${builtSheet}?retry=1`);
+  copy.settle("error");
+  assert.equal(copy.rel, "preload");
+  page.pass(60_000);
+  assert.deepEqual(page.links, [start[0], copy, ...start.slice(1)]);
+});
+
+test("if the original fails after the stalled retry starts, its pending copy stops blocking", () => {
+  const page = head(builtSheet);
+  page.pass(12_000);
+  const [original, copy] = page.links;
+  assert.equal(copy.media, "");
+  original.settle("error");
+  assert.equal(copy.rel, "preload", "the one pending retry cannot hold paint or load");
+  assert.equal(copy.media, "", "a pending preload retains the intended media");
+  page.parsed();
+  copy.settle();
+  assert.equal(copy.rel, "stylesheet");
+  copy.settle();
+  assert.equal(copy.media, "");
+  assert.equal(page.links.length, 2);
+});
+
+test("a terminal error after the parser, including WebKit's non-null error sheet, retries once without restarting the watcher", () => {
+  const page = head(builtSheet);
+  const [original] = page.links;
+  original.sheet = {};
+  page.parsed();
+  assert.equal(page.listeners(), 0);
+  original.settle("error");
+  const copy = page.links[1];
+  assert.equal(copy?.href, `${builtSheet}?retry=1`);
+  original.settle("error");
+  copy.settle();
+  assert.equal(copy.rel, "stylesheet");
+  assert.equal(page.links.length, 2);
+  assert.equal(page.delay(), undefined);
+});
+
+test("document-ready handoff leaves settled or repurposed initial links alone", () => {
+  for (const disposition of ["success", "moved", "changed-address"]) {
+    const page = head(builtSheet);
+    const [original] = page.links;
+    page.parsed();
+    if (disposition === "success") original.settle();
+    if (disposition === "moved") original.parentNode = {};
+    if (disposition === "changed-address") original.href = builtSheet.replace("inner", "other");
+    original.settle("error");
+    assert.equal(page.links.length, 1, disposition);
+    assert.equal(page.delay(), undefined, disposition);
+  }
+});
+
+test("an offline explicit error does not spend its one request while disconnected", () => {
+  const page = head(builtSheet);
+  page.navigator.onLine = false;
+  page.links[0].settle("error");
+  page.pass(60_000);
+  assert.deepEqual(page.hrefs(), [builtSheet]);
+});
+
 test("a sheet that never answers is asked for once more, in its own place, and the copy frees the page", () => {
   const page = head("/a.css", "/b.css?v=1", "/c.css");
   page.links[0].settle();
@@ -96,12 +206,34 @@ test("a sheet that never answers is asked for once more, in its own place, and t
   assert.deepEqual(page.hrefs(), ["/a.css", "/b.css?v=1", "/b.css?v=1&retry=1", "/c.css"]);
   const [, stalled, copy] = page.links;
   assert.equal(stalled.media, "", "still holding the paint: the styles may be a moment away");
+  assert.equal(copy.rel, "preload");
+  assert.equal(copy.as, "style");
+  copy.settle();
+  assert.equal(copy.rel, "stylesheet");
+  assert.equal(stalled.media, "", "the copy still has to apply");
   copy.settle();
   assert.equal(stalled.media, "not all");
   stalled.settle();
   assert.equal(stalled.media, "", "a late original counts again, in the same place");
   page.pass(60_000);
   assert.equal(page.links.length, 4, "never a third request");
+});
+
+test("an original sheet that arrives first removes its pending retry", () => {
+  const page = head("/a.css", "/b.css", "/c.css");
+  const [first, original, last] = page.links;
+  first.settle();
+  last.settle();
+  page.pass(12_000);
+  assert.deepEqual(page.hrefs(), ["/a.css", "/b.css", "/b.css?retry=1", "/c.css"]);
+  const pending = page.links[2];
+  original.settle();
+  pending.settle(); // A detached, already-queued preload event cannot promote the copy.
+  assert.equal(pending.rel, "preload");
+  assert.deepEqual(page.hrefs(), ["/a.css", "/b.css", "/c.css"]);
+  assert.equal(original.media, "");
+  page.pass(60_000);
+  assert.equal(page.links.length, 3, "a successful original never needs another retry");
 });
 
 test("if the second request brings nothing either, the page is shown and a late sheet still applies", () => {
@@ -115,7 +247,8 @@ test("if the second request brings nothing either, the page is shown and a late 
   assert.equal(stalled.media, "");
   page.pass(1);
   assert.equal(stalled.media, "not all");
-  assert.equal(copy.media, "not all", "WebKit holds the paint for the copy as well");
+  assert.equal(copy.rel, "preload", "the pending copy cannot hold the first paint");
+  copy.settle();
   copy.settle();
   assert.equal(copy.media, "", "whichever arrives first applies");
   assert.equal(stalled.media, "not all");

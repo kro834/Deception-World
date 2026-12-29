@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DREAM_CASES } from "../src/components/dream-chapter/dream-chapter-data.ts";
 import { DREAM_CHRONICLE } from "../src/components/dream-chapter/dream-chapter-extra-data.ts";
+import { privateTestSource } from "./helpers/private-test-source.mjs";
 
 // Revised November 1 attachment: 60,602 physical lines. Keep the private export
 // outside the repository; opt in with DREAM_NOV01_SOURCE=/absolute/path/to/export.
@@ -49,11 +50,12 @@ test("CASE 5 preserves the November 1 hostage crisis and the subsequent encounte
   assert.match(DREAM_CASES[5].paragraphs[28], /ゲイザーゼロを倒した.*怪作を捜し、本部の最奥へ向かう。$/);
 });
 
+const source = privateTestSource("DREAM_NOV01_SOURCE");
 test(
   "November 1 excerpts and headings match their physical source lines exactly",
-  { skip: !process.env.DREAM_NOV01_SOURCE },
+  { skip: source.skip },
   () => {
-    const lines = readFileSync(process.env.DREAM_NOV01_SOURCE, "utf8").split(/\r?\n/);
+    const lines = readFileSync(source.path, "utf8").split(/\r?\n/);
     // A terminal newline is a separator, not an additional physical line.
     if (lines.at(-1) === "") lines.pop();
     assert.equal(lines.length, 60602, "unexpected source revision or physical line count");

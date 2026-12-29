@@ -6,7 +6,11 @@ import { isDeepStrictEqual } from "node:util";
 import { chromium } from "playwright";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8082";
-const browser = await chromium.launch({ channel: process.env.PW_BROWSER_CHANNEL || "chrome" });
+const browser = await chromium.launch(
+  process.env.PW_EXECUTABLE_PATH
+    ? { executablePath: process.env.PW_EXECUTABLE_PATH }
+    : { channel: process.env.PW_BROWSER_CHANNEL || "chrome" },
+);
 const results = [];
 const check = (name, pass, detail = "") => {
   results.push({ name, pass });
@@ -34,6 +38,70 @@ async function openMenu(page) {
   await page.locator(".side-panel-trigger").first().click();
   await page.locator('#site-side-panel[data-open="true"]').waitFor();
   await settle(page, 1500);
+}
+
+async function checkWideDossierHit(width, height, id) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    reducedMotion: "no-preference",
+    serviceWorkers: "block",
+  });
+  try {
+    const origin = new URL(base).origin;
+    await page.route("**/*", (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin !== origin || !["GET", "HEAD"].includes(request.method()))
+        return route.abort();
+      if (url.pathname === "/api/auth/get-session") return route.fulfill({ json: null });
+      return route.continue();
+    });
+    await page.goto(`${base}/riders/saga`, { waitUntil: "domcontentloaded" });
+    const tab = page.locator(`#dossier-orbit-tab-${id}`);
+    await tab.waitFor();
+    await page.waitForFunction(() => {
+      const ring = document.querySelector(".dossier-orbit-ring");
+      return (
+        !document.querySelector("html[data-loading], html[data-route-scroll-settling], .load-gate") &&
+        !ring.getAnimations({ subtree: true }).some((animation) => animation.playState === "running")
+      );
+    });
+    // Aim just inside the edge facing the hub. A locator click would chase
+    // the new centre after hover and miss the button moving off the pointer.
+    const point = await tab.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const hub = button.parentElement.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      const radius = box.height / 2 - 6;
+      return { x: Math.round(x), y: Math.round(y + Math.sign(hub.y - y) * radius) };
+    });
+    const hit = () =>
+      tab.evaluate((button, { x, y }) => button.contains(document.elementFromPoint(x, y)), point);
+    const atRest = await hit();
+    await page.mouse.move(point.x, point.y);
+    await settle(page, 310);
+    const hovered = await hit();
+    await page.mouse.down();
+    await settle(page, 120);
+    const pressed = await hit();
+    await page.mouse.up();
+    await settle(page, 250);
+    const label = `${width}x${height} /riders/saga ${id}`;
+    check(
+      `${label}: the same inner point hits before and during the press`,
+      atRest && hovered && pressed,
+      [atRest, hovered, pressed].join(),
+    );
+    check(
+      `${label}: a single click opens the part`,
+      (await part(page)) === id &&
+        (await tab.getAttribute("aria-selected")) === "true" &&
+        new URL(page.url()).hash === `#${id}`,
+    );
+  } finally {
+    await page.close();
+  }
 }
 
 async function checkChapterSkip(page, hash) {
@@ -106,6 +174,9 @@ async function checkChapterSkip(page, hash) {
 }
 
 try {
+  await checkWideDossierHit(1920, 1080, "form-records");
+  await checkWideDossierHit(3840, 2160, "identity-records");
+
   // A streamed dossier must remain a readable document without the orbit.
   {
     const page = await browser.newPage({

@@ -11,7 +11,8 @@ function choice(value: unknown): Choice | undefined {
   if (valid(value)) return { quality: value, revision: 0 };
   if (typeof value === "string") {
     try {
-      return choice(JSON.parse(value));
+      // Match the pre-paint gate by decoding the stored record once.
+      value = JSON.parse(value);
     } catch {
       return undefined;
     }
@@ -45,15 +46,54 @@ function savedChoices(storage?: Pick<Storage, "getItem">, history?: QualityHisto
   } catch {
     /* entry can survive reload */
   }
-  return { entry, saved };
+  const active = entry && (!saved || entry.revision > saved.revision) ? entry : saved;
+  return { entry, saved, active };
 }
 export function readRenderQuality(
   storage?: Pick<Storage, "getItem">,
   history?: QualityHistory,
 ): RenderQuality {
-  const { entry, saved } = savedChoices(storage, history);
-  return (entry && (!saved || entry.revision > saved.revision) ? entry : saved)?.quality ?? "high";
+  return savedChoices(storage, history).active?.quality ?? "high";
 }
+
+function writeSavedChoice(choice: Choice, storage?: Pick<Storage, "setItem">): boolean {
+  try {
+    const target = storage ?? (typeof window === "undefined" ? undefined : window.localStorage);
+    target?.setItem(RENDER_QUALITY_KEY, JSON.stringify(choice));
+    return Boolean(target);
+  } catch {
+    return false;
+  }
+}
+
+function writeEntryChoice(choice: Choice | undefined, history?: QualityHistory): boolean {
+  try {
+    const target = historySource(history);
+    if (!target) return false;
+    const state = { ...(target.state && typeof target.state === "object" ? target.state : {}) };
+    if (choice) state[RENDER_QUALITY_HISTORY_KEY] = choice;
+    else delete state[RENDER_QUALITY_HISTORY_KEY];
+    target.replaceState(state, "");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A reselected quality needs no reload. Retry storage for the active history fallback. */
+export function confirmRenderQuality(
+  quality: RenderQuality,
+  storage?: Pick<Storage, "getItem" | "setItem">,
+  history?: QualityHistory,
+): boolean {
+  const { entry, active } = savedChoices(storage, history);
+  if ((active?.quality ?? "high") !== quality) return false;
+  // An older saved value with the same quality still has an obsolete revision.
+  if (entry && active === entry && writeSavedChoice(entry, storage))
+    writeEntryChoice(undefined, history);
+  return true;
+}
+
 let lastRevision = 0;
 /** Global successful choices supersede older entry fallbacks, including Back.
  * Only failed storage writes create entry fallbacks; router fields are retained. */
@@ -74,27 +114,8 @@ export function saveRenderQuality(
     ),
   };
   lastRevision = next.revision;
-  let storageSaved = false;
-  try {
-    const target = storage ?? (typeof window === "undefined" ? undefined : window.localStorage);
-    target?.setItem(RENDER_QUALITY_KEY, JSON.stringify(next));
-    storageSaved = Boolean(target);
-  } catch {
-    /* use current history entry */
-  }
-  let entrySaved = false;
-  try {
-    const target = historySource(history);
-    if (target) {
-      const state = { ...(target.state && typeof target.state === "object" ? target.state : {}) };
-      if (storageSaved) delete state[RENDER_QUALITY_HISTORY_KEY];
-      else state[RENDER_QUALITY_HISTORY_KEY] = next;
-      target.replaceState(state, "");
-      entrySaved = true;
-    }
-  } catch {
-    /* a newer global revision supersedes any older entry */
-  }
+  const storageSaved = writeSavedChoice(next, storage);
+  const entrySaved = writeEntryChoice(storageSaved ? undefined : next, history);
   if (!storageSaved && !entrySaved) return false;
   const html = root ?? (typeof document === "undefined" ? undefined : document.documentElement);
   if (quality === "lightweight") html?.setAttribute("data-world-effects", "economy");

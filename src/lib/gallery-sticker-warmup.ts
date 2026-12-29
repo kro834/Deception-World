@@ -10,9 +10,10 @@ const STICKER_BATCH_SIZE = 3;
 const STICKER_IDLE_TIMEOUT_MS = 250;
 const STICKER_TIMEOUT_MS = 12000;
 
+type PendingSticker = { cancel: () => void; retryOnFailure: boolean };
 const held: HTMLImageElement[] = [];
 const ready = new Set<string>();
-const pending = new Map<string, () => void>();
+const pending = new Map<string, PendingSticker>();
 const queued = new Set<string>();
 const queueOrder: string[] = [];
 
@@ -91,6 +92,11 @@ function mayWarmStickers() {
     !["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
 }
 
+function queueSticker(source: string) {
+  queued.add(source);
+  queueOrder.push(source);
+}
+
 function pumpStickerQueue() {
   if (warmupPaused || typeof Image === "undefined" || !mayWarmStickers()) return;
   while (pending.size < STICKER_BATCH_SIZE && queueOrder.length > 0) {
@@ -103,19 +109,23 @@ function pumpStickerQueue() {
     // A stalled decoder cannot hold all three slots indefinitely. Each
     // completion owns one reservation, even after the menu opens again.
     const cancel = () => finish(false);
+    const request = { cancel, retryOnFailure: false };
     const timer = typeof window === "undefined" ? 0 : window.setTimeout(cancel, STICKER_TIMEOUT_MS);
     const finish = (decoded: boolean) => {
-      if (pending.get(source) !== cancel) return;
+      if (pending.get(source) !== request) return;
       pending.delete(source);
       if (timer) window.clearTimeout(timer);
       image.onload = image.onerror = null;
       if (decoded) {
         ready.add(source);
         held.push(image);
-      } else if (!image.complete) image.src = "";
+      } else {
+        if (!image.complete) image.src = "";
+        if (request.retryOnFailure && !warmupPaused) queueSticker(source);
+      }
       scheduleNextBatch(false);
     };
-    pending.set(source, cancel);
+    pending.set(source, request);
     if (typeof image.decode === "function") {
       image.src = source;
       try {
@@ -131,16 +141,19 @@ function pumpStickerQueue() {
   }
 }
 
-/** Keep successful decodes; retry only failed sources on a later menu opening.
+/** Keep successful decodes; retry failed sources on a later menu opening or reconnect.
  * Defers the first batch by 1 animation frame and caps concurrency at 3 across
  * rapid open/close cycles without duplicating work or dropping queued items. */
-export function warmGalleryStickers(sources: readonly string[]) {
+export function warmGalleryStickers(sources: readonly string[], retryPending = false) {
   if (typeof Image === "undefined") return;
   warmupPaused = false;
   for (const source of sources) {
-    if (!source || ready.has(source) || pending.has(source) || queued.has(source)) continue;
-    queued.add(source);
-    queueOrder.push(source);
+    if (!source || ready.has(source) || queued.has(source)) continue;
+    const request = pending.get(source);
+    if (request) {
+      // An offline request may fail after the reconnect pass joins it.
+      if (retryPending) request.retryOnFailure = true;
+    } else queueSticker(source);
   }
   if (queueOrder.length === 0) return;
   scheduleNextBatch(true);
@@ -153,13 +166,16 @@ export function scheduleGalleryStickerWarmup(sources: readonly string[]) {
   const root = document.documentElement;
   let disposed = false;
   let deferred = false;
+  let retryPending = false;
   let idle = 0;
   let timer = 0;
   const warm = () => {
     idle = timer = 0;
     if (disposed || !root.hasAttribute("data-side-menu-open")) return;
     deferred = !mayWarmStickers();
-    if (!deferred) warmGalleryStickers(sources);
+    if (deferred) return;
+    warmGalleryStickers(sources, retryPending);
+    retryPending = false;
   };
   const run = () => {
     if (disposed || idle || timer || !root.hasAttribute("data-side-menu-open")) return;
@@ -171,6 +187,7 @@ export function scheduleGalleryStickerWarmup(sources: readonly string[]) {
   };
   const pause = () => {
     warmupPaused = true;
+    retryPending = false;
     if (idle && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
     if (timer) window.clearTimeout(timer);
     idle = timer = 0;
@@ -190,17 +207,22 @@ export function scheduleGalleryStickerWarmup(sources: readonly string[]) {
     if (deferred) run();
     else scheduleNextBatch(true);
   };
+  const onOnline = () => {
+    if (disposed || !root.hasAttribute("data-side-menu-open")) return;
+    retryPending = true;
+    run();
+  };
   const connection = stickerConnection();
-  window.addEventListener("online", run);
+  window.addEventListener("online", onOnline);
   document.addEventListener("visibilitychange", resume);
   connection?.addEventListener?.("change", resume);
   return () => {
     disposed = true;
     pause();
-    window.removeEventListener("online", run);
+    window.removeEventListener("online", onOnline);
     document.removeEventListener("visibilitychange", resume);
     connection?.removeEventListener?.("change", resume);
     observer.disconnect();
-    pending.forEach((cancel) => cancel());
+    pending.forEach((request) => request.cancel());
   };
 }

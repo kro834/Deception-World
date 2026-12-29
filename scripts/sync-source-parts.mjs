@@ -42,8 +42,26 @@ function splitAtLineBoundaries(content, count) {
   );
 }
 
+const partGroups = listPartGroups(partsRoot);
+// The inventory survives removal of a group's last part.
+const declared = new Set(
+  JSON.parse(readFileSync(new URL("./sync-source-parts.groups.json", import.meta.url), "utf8"))
+    .map((target) => target.replaceAll("/", sep)),
+);
+const targets = requested.size ? requested : new Set([...declared, ...partGroups.keys()]);
+for (const target of targets) {
+  const registered = declared.has(target);
+  const hasParts = partGroups.has(target);
+  if (registered && !hasParts) throw new Error(`Missing source parts: ${target}`);
+  if (!registered && hasParts) {
+    throw new Error(
+      `Unregistered source-part group: ${target}. Add it to scripts/sync-source-parts.groups.json.`,
+    );
+  }
+}
+
 let synced = 0;
-for (const [relativeTarget, partFiles] of listPartGroups(partsRoot)) {
+for (const [relativeTarget, partFiles] of partGroups) {
   if (requested.size && !requested.has(relativeTarget)) continue;
   const target = resolve(root, relativeTarget);
   if (!existsSync(target)) throw new Error(`Missing authoritative source: ${relativeTarget}`);

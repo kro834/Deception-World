@@ -2631,10 +2631,12 @@ function ZeusButton({
     // Another finger belongs to native pinch/scroll immediately; do not
     // leave the first finger's pending hold armed until its next movement.
     const cancelOnAnotherPointer = (event: PointerEvent) => {
+      // A secondary click from a mouse or pen cannot take over the hold.
+      if (event.pointerType !== "touch" && event.button !== 0) return;
       if (
         (activePointer.current != null || secretPress.current) &&
         event.pointerId !== (activePointer.current ?? secretPress.current?.id) &&
-        (event.pointerType !== "mouse" || (event.isPrimary && event.button === 0))
+        (event.pointerType !== "mouse" || event.isPrimary)
       ) {
         cancelDanglingPointer();
       }
@@ -2809,11 +2811,7 @@ function ZeusButton({
           : "シエルボタン。押すとトップへ戻り、長押しすると移動できます"
       }
       onPointerDownCapture={(event) => {
-        if (
-          !onSecretTap ||
-          !event.isPrimary ||
-          (event.pointerType === "mouse" && event.button !== 0)
-        ) {
+        if (!onSecretTap || !event.isPrimary || event.button !== 0) {
           secretPress.current = null;
           onSecretReset?.();
           return;
@@ -2863,7 +2861,7 @@ function ZeusButton({
       }}
       onPointerDown={(event) => {
         if (navigating) return;
-        if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+        if (!event.isPrimary || event.button !== 0) return;
         if (activePointer.current != null) return;
         const target = event.currentTarget;
         cancelPlacement();
