@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 const workflow = readFileSync(new URL("../.github/workflows/deploy-main.yml", import.meta.url), "utf8");
@@ -21,6 +21,8 @@ const times = {
   rx6: [1797495843142, 1797495869775], rx7: [1797495838375, 1797495864751],
   dream0: [1797495829857, 1797495961309], dream1: [1797495831785, 1797495942272],
   meta0: [1797495817390, 1797495967240], meta1: [1797495821666, 1797495894499],
+  // Synthetic synchronized Teloboros pair, both within the original window.
+  teloboros0: [1797495820000, 1797495920000], teloboros1: [1797495821000, 1797495951000],
 };
 const outputs = (rerun = []) => Object.fromEntries(
   Object.entries(times).map(([key, span]) => [key, [...span, rerun.includes(key) ? 2 : 1].join(",")]),
@@ -40,6 +42,15 @@ test("each suite still has 180 seconds in every attempt, runner start skew inclu
   assert.equal(deadline(together).ok, true);
   assert.equal(deadline({ ...together, dream1: "1797495829856,1797495942272,1" }).ok, false);
   assert.equal(deadline({ ...together, rx0: "1797497256936,1797497436937,2" }).ok, false);
+  assert.equal(deadline({ ...together, teloboros1: "1797495821000,1797496000001,1" }).ok, false,
+    "each Teloboros engine is under 180s, but their complete span exceeds it");
+  assert.equal(deadline({ ...together, teloboros1: "1797495821000,1797496000000,1" }).ok, true);
+  assert.equal(deadline({ ...together, teloboros0: undefined }).ok, false);
+  assert.equal(deadline({ ...together, teloboros1: undefined }).ok, false);
+  assert.equal(deadline({ ...together, teloboros1: "1797495821000,1797495951000,2" }).ok, false,
+    "both Teloboros engines must pass in the same attempt");
+  assert.equal(deadline({ ...together, teloboros0: "1797495820000,1797495920000,2",
+    teloboros1: "1797495821000,1797495951000,2" }).ok, true);
   for (const value of [undefined, "", "1797495829857,1797495961309", "1797495829857,1797495829857,1"])
     assert.equal(deadline({ ...together, meta1: value }).ok, false, String(value));
 });
@@ -50,4 +61,31 @@ test("every timed partition names its attempt", () => {
   assert.equal(written.length, 2);
   for (const line of written) assert.match(line, /=\$\{start\},\$\{end\},\$\{attempt\}\\n/);
   assert.match(checks, /const attempt = process\.env\.GITHUB_RUN_ATTEMPT;/);
+});
+
+test("both independent Teloboros engine partitions must complete the full verifier", async () => {
+  const { assertTeloborosEnginePass, browserShardCount, partitionBrowserChecks, selectTeloborosAssemblyProfiles,
+    splitBrowserSuites, rexonanceCiProfiles } = await import("./browser-case-groups.mjs");
+  const { planChecks } = await import("./harness/selection.mjs");
+  const files = readdirSync(new URL("../src", import.meta.url), { recursive: true })
+    .filter(file => /\.(?:[jt]sx?|css)$/.test(file)).map(file => "src/" + file);
+  const plan = planChecks({ files, full: true });
+  const checks = plan.checks.filter(check => check.kind === "browser");
+  const parts = Array.from({ length: browserShardCount }, (_, i) => partitionBrowserChecks(checks, i, browserShardCount));
+  assert.equal(browserShardCount, 14);
+  assert.deepEqual(parts.slice(12).map(p => p.partition), [["chrome"], ["webkit"]]);
+  assert.ok(parts.slice(12).every(p => p.selected[0].id === "verify-teloboros-assembly" && p.selected[0].timeoutMs === 180000));
+  for (const check of checks) {
+    const count = check.id === "verify-rexonance-operability" ? rexonanceCiProfiles.length
+      : splitBrowserSuites.some(s => s.id === check.id) ? 2 : 1;
+    assert.equal(parts.flatMap(p => p.selected).filter(c => c === check).length, count, check.id);
+  }
+  assert.deepEqual(selectTeloborosAssemblyProfiles().map(([name, , w, h]) => [name,w,h]), [["chrome",320,568],["webkit",390,844]]);
+  for (const engine of ["chrome","webkit"]) assert.deepEqual(selectTeloborosAssemblyProfiles(engine).map(p => p[0]), [engine]);
+  for (const engine of ["", "chromium", "bogus"]) assert.throws(() => selectTeloborosAssemblyProfiles(engine));
+  const marker = (engine) => engine + " passed: pinned controls, distinct Max and Ultra assembly, reversible Ultra scrubbing, live reduced motion, art-exact end, close-up return, scroll pixel reversal, no cell atlas and static document; skin live";
+  assert.doesNotThrow(() => assertTeloborosEnginePass(marker("chrome"), "chrome"));
+  assert.doesNotThrow(() => assertTeloborosEnginePass(marker("webkit"), "webkit"));
+  for (const output of ["", marker("webkit"), marker("chrome") + "\n" + marker("webkit"), marker("chrome") + "\n" + marker("chrome")])
+    assert.throws(() => assertTeloborosEnginePass(output, "chrome"));
 });

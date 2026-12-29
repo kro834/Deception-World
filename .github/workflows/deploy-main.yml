@@ -79,10 +79,12 @@ jobs:
       dream1: ${{ steps.browser.outputs.dream1 }}
       meta0: ${{ steps.browser.outputs.meta0 }}
       meta1: ${{ steps.browser.outputs.meta1 }}
+      teloboros0: ${{ steps.browser.outputs.teloboros0 }}
+      teloboros1: ${{ steps.browser.outputs.teloboros1 }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -132,7 +134,7 @@ jobs:
           node <<'JS'
           const assert = require('node:assert/strict');
           const results = JSON.parse(process.env.RESULTS);
-          for (const [key, count] of [['rx', 8], ['dream', 2], ['meta', 2]]) {
+          for (const [key, count] of [['rx', 8], ['dream', 2], ['meta', 2], ['teloboros', 2]]) {
             const spans = Array.from({length: count}, (_, i) => {
               const value = results[key + i];
               assert.match(value, /^\d+,\d+,\d+$/);
@@ -140,6 +142,10 @@ jobs:
               assert.ok(end > start && start > 0 && attempt > 0);
               return {start, end, attempt};
             });
+            // Teloboros was originally one invocation with both engines.
+            // Both independent engines must pass in the same attempt and
+            // together fit that original wall-clock window.
+            if (key === 'teloboros') assert.equal(new Set(spans.map(s => s.attempt)).size, 1);
             // "Re-run failed jobs" keeps the partitions that already passed.
             // Their clocks are from another attempt, so a span across both
             // only measures the wait before the rerun. Time each by itself.

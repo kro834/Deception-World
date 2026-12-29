@@ -1,6 +1,6 @@
 // Each matrix job has a clean checkout and its own production preview.
 // Use the harness plan, locks, environment and time limits without fail-fast.
-import { dreamStageProfiles, metaEntryCases } from "./browser-case-groups.mjs";
+import { assertTeloborosEnginePass, partitionBrowserChecks, rexonanceCiProfiles as profiles } from "./browser-case-groups.mjs";
 import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,37 +21,11 @@ assert.ok(Number.isInteger(total) && total > 0 && total <= checks.length);
 assert.ok(Number.isInteger(shard) && shard >= 0 && shard < total);
 // The eight independent Chrome contexts share one wall-clock budget. Their
 // time envelope is checked by the next job, including any runner start skew.
-const rx = checks.find((check) => check.id === "verify-rexonance-operability");
-assert.ok(rx && rx.timeoutMs === 180000);
-const profiles = ["desktop", "laptop-breakpoint", "tablet-breakpoint", "fold-cover",
-  "phone-390", "tablet-portrait", "reduced-motion", "forced-colors"];
-assert.ok(total >= profiles.length);
+const { rx, selected, slot, suite, partition } = partitionBrowserChecks(checks, shard, total);
 const source = readFileSync(rx.args[0], "utf8").split("const profiles = [")[1].split("];")[0];
 assert.deepEqual(Array.from(source.matchAll(/name: "([^"]+)"/g), (m) => m[1]), profiles);
-// The remaining four runners start two independent suites in pairs. Keep
-// the original suite deadline across both halves, including runner skew.
-assert.equal(total, 12);
-const split = [
-  { id: "verify-dream-chapter-stage", key: "dream", filter: "CASES", count: 7,
-    names: dreamStageProfiles.map(([name]) => name) },
-  { id: "verify-meta-unitas-entry", key: "meta", filter: "ENTRY_CASE", count: 9,
-    names: metaEntryCases },
-];
-const selected = checks.filter((check, i) =>
-  check !== rx && !split.some(suite => suite.id === check.id) && i % total === shard);
-const slot = shard - profiles.length;
-const suite = split[Math.floor(slot / 2)];
-let partition;
-if (suite) {
-  const check = checks.find(check => check.id === suite.id);
-  assert.equal(check.timeoutMs, 180000);
-  const names = suite.names;
-  assert.equal(names.length, suite.count);
-  assert.equal(new Set(names).size, suite.count);
-  partition = names.filter((_, i) => i % 2 === slot % 2);
-  selected.unshift(check);
-}
-if (profiles[shard]) selected.unshift(rx);
+// The paired Dream, Meta and Teloboros checks retain their original
+// suite-wide wall-clock deadline, including the independent runners' skew.
 // The deadline job times each attempt by itself when only some shards rerun.
 const attempt = process.env.GITHUB_RUN_ATTEMPT;
 assert.match(attempt, /^[1-9]\d*$/);
@@ -88,8 +62,13 @@ try {
     } else {
       if (check.id === suite?.id) {
         const end = Date.now();
-        const report = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
-        assert.deepEqual(report.results.map(r => [r.name, r.status]), partition.map(name => [name, "PASS"]));
+        if (suite.key === "teloboros") {
+          assert.equal(partition.length, 1);
+          assertTeloborosEnginePass(readFileSync(log, "utf8"), partition[0]);
+        } else {
+          const report = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
+          assert.deepEqual(report.results.map(r => [r.name, r.status]), partition.map(name => [name, "PASS"]));
+        }
         appendFileSync(process.env.GITHUB_OUTPUT, `${suite.key}${slot % 2}=${start},${end},${attempt}\n`);
         console.log("PASS", partition, start, end);
       }
