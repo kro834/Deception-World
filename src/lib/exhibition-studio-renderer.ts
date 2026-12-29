@@ -50,6 +50,8 @@ export interface ExhibitionStudioOptions {
   artworkWidth: number;
   artworkHeight: number;
   quality: "high" | "cinema";
+  /** Start at the already selected angle when rebuilding a room. */
+  initialView?: ExhibitionStudioView;
   signal?: AbortSignal;
   /** Returns a wake-up promise while the initial draw is blocked. */
   waitForActivation?: () => Promise<void> | undefined;
@@ -203,7 +205,9 @@ export async function createExhibitionStudio(
   let ready = false;
   let frameId = 0;
   let renderCount = 0;
-  let view: ExhibitionStudioView = "front";
+  // A replacement canvas already has a selected camera. Its first ready
+  // frame must use that angle rather than drawing front and animating back.
+  let view: ExhibitionStudioView = options.initialView ?? "front";
   let width = 1;
   let height = 1;
   let pixelRatio = 1;

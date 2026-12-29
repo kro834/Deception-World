@@ -197,6 +197,7 @@ function StudioView({
             artworkWidth,
             artworkHeight,
             quality,
+            initialView: viewRef.current,
             signal: controller.signal,
             waitForActivation,
             subscribeToActivity(update) {

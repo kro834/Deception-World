@@ -427,13 +427,14 @@ function runtimeFixture({
     },
     create(
       signal,
-      { onStatus, waitForActivation, subscribeToActivity, artworkUrl = "/unchanged-original.webp" } = {},
+      { onStatus, waitForActivation, subscribeToActivity, initialView, artworkUrl = "/unchanged-original.webp" } = {},
     ) {
       return api.createExhibitionStudio(canvas, {
         artworkUrl,
         artworkWidth: 100,
         artworkHeight: 100,
         quality,
+        initialView,
         signal,
         waitForActivation,
         subscribeToActivity,
@@ -445,6 +446,24 @@ function runtimeFixture({
     },
   };
 }
+
+test("a recreated renderer draws its preserved camera on the first frame without a front-view dolly", async () => {
+  for (const selected of ["front", "oblique", "room"]) {
+    const f = runtimeFixture();
+    const renderer = await f.create(undefined, { initialView: selected });
+    const diagnostics = renderer.getDiagnostics();
+    assert.equal(diagnostics.view, selected);
+    assert.equal(diagnostics.renderCount, 1, "first ready already shows the chosen view");
+    const expected = geometry.getExhibitionCamera(diagnostics.frame, 800, 600, selected);
+    f.camera().position.toArray().forEach((value, index) => near(value, expected.position[index]));
+    renderer.setView(selected);
+    assert.equal(f.frames.size, 0, "restoring the already selected view does not schedule a dolly");
+    assert.equal(f.calls.render, 1);
+    renderer.setView(selected === "front" ? "oblique" : "front");
+    assert.equal(f.frames.size, 1, "a genuine new angle still schedules its draw");
+    renderer.dispose();
+  }
+});
 
 test("renderer uses the unchanged decoded source with full UVs, real wall contact, glass and physical lighting", async () => {
   const f = runtimeFixture();
@@ -1442,6 +1461,7 @@ test("context-loss retry retains the selected camera and aborts the superseded s
   f.render();
   f.button("斜めから").props.onClick();
   const previousOptions = f.options;
+  assert.equal(previousOptions.initialView, "front");
   previousOptions.onStatus("context-lost");
   f.render();
   assert.equal(f.stage().props["data-studio-ready"], "false");
@@ -1453,6 +1473,7 @@ test("context-loss retry retains the selected camera and aborts the superseded s
   await flushPromises();
   f.render();
   assert.equal(f.stage().props["data-studio-ready"], "true");
+  assert.equal(f.options.initialView, "oblique", "retry creates the preserved view before its first frame");
   assert.deepEqual(f.calls.views, ["front", "oblique", "oblique"]);
   previousOptions.onStatus("error");
   f.render();
