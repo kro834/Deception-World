@@ -30,22 +30,22 @@ exports.mount = AppGuards;
 exports.restore = () => !readerScrolledBeforeFirstRender();
 `);
 
-function landing(type = "navigate", hash = "#library-main", hiddenCopy = false, key) {
+function landing(type = "navigate", hash = "#library-main", hiddenCopy = false, key, pathname = "/library") {
   const listeners = new Map();
   const window = {
-    location: new URL("https://example.org/library?view=works" + hash),
+    location: new URL(`https://example.org${pathname}?view=works${hash}`),
     history: key ? { state: { __TSR_key: key } } : undefined,
     performance: { getEntriesByType: () => [{ type }] },
     scrollY: 0,
     setTimeout: (fn) => fn(),
     addEventListener(name, fn, options) {
       assert.ok(!listeners.has(name), name);
-      if (["keydown", "wheel", "touchmove"].includes(name))
+      if (["keydown", "wheel", "touchmove", "pointerdown", "pointerup", "pointercancel"].includes(name))
         assert.deepEqual([options?.capture, options?.passive], [true, true]);
       listeners.set(name, fn);
     },
     removeEventListener(name, fn, capture) {
-      if (["keydown", "wheel", "touchmove"].includes(name)) assert.equal(capture, true);
+      if (["keydown", "wheel", "touchmove", "pointerdown", "pointerup", "pointercancel"].includes(name)) assert.equal(capture, true);
       if (listeners.get(name) === fn) listeners.delete(name);
     },
   };
@@ -132,6 +132,50 @@ test("a fresh hash visit keeps a manual read made before either first-render cal
       assert.deepEqual([...ui.listeners.keys()], ["hashchange", "popstate", "pagehide"]);
       await ui.check({ restore: false, align: false, gateFirst });
     }
+  }
+});
+
+const sagaGalleryPress = (overControl = true, properties = {}) => ({
+  pointerType: "touch", isPrimary: true, button: 0, pointerId: 7,
+  target: { closest: (selector) => overControl && selector === "#open-gallery, #visual-feature" },
+  ...properties,
+});
+
+test("the Saga gallery's first real touch keeps its target through hydration", async () => {
+  for (const gateFirst of [true, false]) {
+    const ui = landing("navigate", "#visuals", false, undefined, "/saga-cinema");
+    ui.scroll(6633, 100);
+    ui.emit("pointerdown", sagaGalleryPress());
+    // The other contact cannot release this still-held press.
+    ui.emit("pointerup", { pointerId: 9 });
+    await ui.check({ restore: false, align: false, gateFirst });
+  }
+});
+
+test("only a still-held trusted primary Saga visual-control touch defers the initial landing", async () => {
+  for (const end of ["pointerup", "pointercancel"]) {
+    const ui = landing("navigate", "#visuals", false, undefined, "/saga-cinema");
+    ui.scroll(6633, 100);
+    ui.emit("pointerdown", sagaGalleryPress());
+    ui.emit(end, { pointerId: 7 });
+    await ui.check();
+  }
+  for (const properties of [
+    { isTrusted: false }, { isPrimary: false }, { pointerType: "mouse" }, { button: 2 },
+    { defaultPrevented: true }, { target: { closest: () => false } },
+  ]) {
+    const ui = landing("navigate", "#visuals", false, undefined, "/saga-cinema");
+    ui.emit("pointerdown", sagaGalleryPress(true, properties));
+    await ui.check();
+  }
+  await landing("navigate", "#visuals", false, undefined, "/saga-cinema").check();
+  for (const [type, hash, pathname] of [
+    ["navigate", "#visuals", "/world"], ["navigate", "#films", "/saga-cinema"],
+    ["reload", "#visuals", "/saga-cinema"], ["back_forward", "#visuals", "/saga-cinema"],
+  ]) {
+    const ui = landing(type, hash, false, type === "navigate" ? undefined : "saved", pathname);
+    ui.emit("pointerdown", sagaGalleryPress());
+    await ui.check();
   }
 });
 
