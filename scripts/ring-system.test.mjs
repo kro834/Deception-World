@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
+import postcss from "postcss";
 import {
   RING_LINK_HANG,
   RING_LINK_STEP_MS,
@@ -79,10 +80,50 @@ test("the root links the ring sheets and mounts the helper", () => {
   assert.match(bundle, /styles-fx-motion\.css";\n@import "\.\/styles-ring\.css";\n@import "\.\/styles-ring-chrome\.css";/);
 });
 
+// The contrast surface must be opaque on its first frame. A literal reset in
+// its accessibility query disables transitions; it must not require motion.
+const contrastQueries = new Set(["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)"]);
+function motionGateSource(css) {
+  const sheet = postcss.parse(css);
+  sheet.walkDecls("transition", (decl) => {
+    if (decl.value !== "none" || decl.important) return;
+    for (let parent = decl.parent; parent; parent = parent.parent) {
+      if (parent.type !== "atrule" || parent.name !== "media") continue;
+      const queries = postcss.list.comma(parent.params);
+      if (queries.length && queries.every((query) => contrastQueries.has(query))) {
+        decl.remove(); // This declaration only, never a rule or a sibling.
+        return;
+      }
+    }
+  });
+  return sheet.toString();
+}
+
+test("only literal transition resets within an accessibility-only query need no motion gate", () => {
+  const declarations = (source) => {
+    const kept = [];
+    postcss.parse(motionGateSource(source)).walkDecls((decl) => kept.push(decl.toString()));
+    return kept;
+  };
+  const contrast = "@media (prefers-contrast: more), (prefers-reduced-transparency: reduce)";
+  const scoped = (list) => `.panel { ${contrast} { & a { ${list}; } } }`;
+  assert.deepEqual(declarations(scoped("transition: none")), []);
+  for (const active of [
+    "transition: opacity 200ms", "transition: none, opacity 200ms", "transition: var(--motion)",
+    "transition: none !important", "transition-property: none", "animation: none", "animation: turn 1s infinite",
+  ]) {
+    assert.deepEqual(declarations(scoped(`transition: none; ${active}`)), [active], active);
+  }
+  for (const query of ["", "@media (min-width: 800px)", "@media (prefers-contrast: more), all"]) {
+    const rule = ".panel { transition: none; }";
+    assert.deepEqual(declarations(query ? `${query} { ${rule} }` : rule), ["transition: none"], query || "unscoped");
+  }
+});
+
 test("every ring sheet gates its motion on reduced motion and economy, and never loops", () => {
   assert.ok(sheets.length >= 4, sheets.join());
   for (const file of sheets) {
-    const css = strip(read(file));
+    const css = motionGateSource(strip(read(file)));
     const noPref = blocksOf(css, /@media[^{]*prefers-reduced-motion: no-preference[^{]*\{/g);
     const keyframes = blocksOf(css, /@keyframes [^{]+\{/g);
     for (const line of css.matchAll(/^\s*(?:animation|transition)(?:-[a-z-]+)?:/gm)) {

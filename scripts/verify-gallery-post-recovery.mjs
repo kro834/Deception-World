@@ -144,6 +144,11 @@ try {
       page.setDefaultTimeout(10_000);
       page.setDefaultNavigationTimeout(45_000);
       page.on("pageerror", (error) => mock.issues.push(error.message));
+      // Keep interception registered for the entire selection journey. Removing
+      // the last listener then adding a waiter can race the browser's asynchronous
+      // file chooser interception update on the next fresh Enter.
+      let chooserEvents = 0;
+      if (scenario === "selection") page.on("filechooser", () => { chooserEvents++; });
       const entry = scenario === "selection" ? "/gallery" : "/gallery#gallery-account";
       await page.goto(new URL(entry, base).href, { waitUntil: "domcontentloaded" });
       if (scenario === "selection") {
@@ -206,11 +211,7 @@ try {
             once: true,
           });
         });
-        let reopened = false;
-        const recordPicker = () => {
-          reopened = true;
-        };
-        page.on("filechooser", recordPicker);
+        const beforeHold = chooserEvents;
         try {
           await cancel.focus();
           await page.keyboard.down("Enter");
@@ -220,10 +221,12 @@ try {
           await page.keyboard.down("Enter");
         } finally {
           await page.keyboard.up("Enter");
-          page.off("filechooser", recordPicker);
         }
         assert.deepEqual(
-          { clicked: (await pickerInput.getAttribute("data-picker-clicked")) !== null, reopened },
+          {
+            clicked: (await pickerInput.getAttribute("data-picker-clicked")) !== null,
+            reopened: chooserEvents !== beforeHold,
+          },
           { clicked: false, reopened: false },
           "holding Enter while cancelling must leave the picker closed",
         );
@@ -233,6 +236,9 @@ try {
         ]);
         await picker.setFiles(a);
         await items.filter({ hasText: "first.png" }).waitFor();
+        assert.equal(chooserEvents, beforeHold + 1, "the fresh Enter must open exactly one picker");
+        assert.equal((await pickerInput.getAttribute("data-picker-clicked")) !== null, true,
+          "the fresh activation must click the file input");
         await choose(b);
         await items.filter({ hasText: "second.png" }).waitFor();
         assert.equal(await items.count(), 1, "a valid replacement must replace the original image");

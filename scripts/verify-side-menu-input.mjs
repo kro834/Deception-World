@@ -490,21 +490,47 @@ async function verifyHomeStoryTitles(browser, engine) {
       const titles = await films.locator(":scope > span").evaluateAll((labels) =>
         labels.map((label) => {
           const box = label.getBoundingClientRect();
-          const fragments = [...label.querySelectorAll(".side-panel-phrase")].flatMap((phrase) => {
+          const phrases = [...label.querySelectorAll(".side-panel-phrase")];
+          const fragments = phrases.flatMap((phrase) => {
             const range = document.createRange();
             range.selectNodeContents(phrase);
             return [...range.getClientRects()];
           });
+          const style = getComputedStyle(label);
+          const inlineSize = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) -
+            parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+          const shortTouch = matchMedia("(pointer: coarse) and (orientation: landscape) and (min-width: 480px) and (max-height: 560px)").matches;
+          const cramped = shortTouch && inlineSize < 12 * parseFloat(style.fontSize) - 1;
+          const link = label.parentElement;
+          const row = link.getBoundingClientRect();
+          const list = link.parentElement.getBoundingClientRect();
+          const listStyle = getComputedStyle(link.parentElement);
+          const listInlineSize = list.width - parseFloat(listStyle.paddingLeft) -
+            parseFloat(listStyle.paddingRight) - parseFloat(listStyle.borderLeftWidth) -
+            parseFloat(listStyle.borderRightWidth);
+          const portrait = link.querySelector(".menu-portrait")?.getBoundingClientRect();
           return {
             text: label.textContent,
             fits: fragments.length > 0 && fragments.every((rect) =>
               rect.left >= box.left - 1 && rect.right <= box.right + 1
             ),
+            targetFits: row.width >= 44 && row.height >= 44,
+            narrowLayoutFits: !shortTouch || listInlineSize >= 244 ||
+              (listStyle.containerName === "story-links" && portrait && portrait.bottom <= box.top + 1 &&
+                getComputedStyle(link).gridTemplateColumns.trim().split(/\s+/).length === 1),
+            wrapModeFits: !cramped || (style.containerName === "story-caption" &&
+              phrases.length > 0 && phrases.every((phrase) => {
+                const style = getComputedStyle(phrase);
+                return style.whiteSpace === "normal" && style.wordBreak === "normal";
+              })),
           };
         }),
       );
       assert.equal(titles.length, 2, `${width}×${height}: both film titles`);
       assert.deepEqual(titles.filter(({ fits }) => !fits), [], `${width}×${height}: clipped film titles`);
+      assert.deepEqual(titles.filter(({ targetFits }) => !targetFits), [], `${width}×${height}: film hit target smaller than 44px`);
+      assert.deepEqual(titles.filter(({ narrowLayoutFits }) => !narrowLayoutFits), [], `${width}×${height}: narrow film column needs the whole row for its title`);
+      assert.deepEqual(titles.filter(({ wrapModeFits }) => !wrapModeFits), [], `${width}×${height}: narrow film titles need normal Japanese line breaks`);
     }
     console.log(`PASS ${engine} home Stories titles at 320×568, 480×320, 540×320 and 568×320`);
   } finally {

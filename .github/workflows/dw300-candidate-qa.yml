@@ -24,7 +24,7 @@ jobs:
         shell: bash
         env:
           REVIEWED_BASE: 89b3243897e4ce62b8887501b6379adc5a7b01a6
-          REVIEWED_TREE: 4d3528bec6e7b2224a000af4a99a12b7e334252a
+          REVIEWED_TREE: 5cb2bc1372c5fe3db10eeca8b09503eb3fb5850b
           QA_FILE: .github/workflows/dw300-candidate-qa.yml
         run: |
           set -euo pipefail

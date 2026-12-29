@@ -3880,10 +3880,45 @@ html[data-press-ready]
       container: story-caption / inline-size;
     }
 
-    /* A film's eleven-character title needs room beside its artwork. */
+    /* Very narrow lists cannot hold the poster and a readable title on
+       the same row. Reuse the narrow-phone poster-above-title arrangement
+       for the two film links, based on available space, not screen width. */
+    & [data-atlas-group="stories"] .side-panel-links {
+      container: story-links / inline-size;
+    }
+
+    @container story-links (inline-size < 245px) {
+      & [data-atlas-group="stories"] .side-panel-links > a:is(.side-panel-cinema-link, [href^="/dream-chapter"]) {
+        --poster-width: 100%;
+        --poster-height: 56px;
+        grid-template: auto / minmax(0, 1fr);
+        grid-auto-rows: auto;
+        gap: 6px 0;
+        padding: 6px 10px 8px 6px;
+      }
+
+      & [data-atlas-group="stories"] .side-panel-links > a:is(.side-panel-cinema-link, [href^="/dream-chapter"]) > .menu-portrait {
+        grid-area: 1 / 1;
+      }
+
+      & [data-atlas-group="stories"] .side-panel-links > a:is(.side-panel-cinema-link, [href^="/dream-chapter"]) > span {
+        grid-area: 2 / 1;
+        align-self: auto;
+        padding-left: 4px;
+      }
+
+      & [data-atlas-group="stories"] .side-panel-links > a.side-panel-cinema-link > i {
+        grid-area: 3 / 1;
+        margin-left: 4px;
+      }
+    }
+
+    /* Keep normal Japanese break opportunities in a cramped title column
+       instead of relying only on keep-all's emergency wrapping. */
     @container story-caption (inline-size < 12em) {
       & [data-atlas-group="stories"] .side-panel-links > a > span > .side-panel-phrase {
         white-space: normal;
+        word-break: normal;
       }
     }
   }
