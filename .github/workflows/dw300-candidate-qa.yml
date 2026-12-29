@@ -1,0 +1,241 @@
+name: DW300 candidate QA (no deploy)
+
+on:
+  push:
+    branches: [dw300-candidate-qa-20261230]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dw300-candidate-qa-20261230
+  cancel-in-progress: false
+
+jobs:
+  candidate-identity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Attest reviewed code tree and base before executing project code
+        shell: bash
+        env:
+          REVIEWED_BASE: 89b3243897e4ce62b8887501b6379adc5a7b01a6
+          REVIEWED_TREE: 6a6d75a7360c7061c5d9334ed6277fd387eccfe5
+          QA_FILE: .github/workflows/dw300-candidate-qa.yml
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "kro834/Deception-World"
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/dw300-candidate-qa-20261230
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$REVIEWED_TREE" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$REVIEWED_BASE" "$GITHUB_SHA"
+          test "$(git cat-file -t "$GITHUB_SHA:$QA_FILE")" = blob
+          if git cat-file -e "$REVIEWED_BASE:$QA_FILE" 2>/dev/null; then
+            echo "Temporary workflow must not already exist on the reviewed base." >&2
+            exit 1
+          fi
+          git diff --exit-code --quiet "$REVIEWED_BASE" "$GITHUB_SHA" -- .github/workflows ":(exclude)$QA_FILE"
+          tmp=$(mktemp -d "$RUNNER_TEMP/dw300-identity.XXXXXX")
+          trap 'rm -f "$tmp/git-index" "$tmp/git-index.lock"; rmdir "$tmp"' EXIT
+          export GIT_INDEX_FILE="$tmp/git-index"
+          git read-tree "$GITHUB_SHA"
+          git update-index --force-remove -- "$QA_FILE"
+          actual=$(git write-tree)
+          printf 'Reviewed base: %s\nCandidate commit: %s\nCode tree (excluding only %s): %s\n' "$REVIEWED_BASE" "$GITHUB_SHA" "$QA_FILE" "$actual"
+          test "$actual" = "$REVIEWED_TREE"
+
+  integration-browser-checks:
+    needs: candidate-identity
+    if: github.ref == 'refs/heads/dw300-candidate-qa-20261230'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install WebKit and Ubuntu dependencies
+        timeout-minutes: 50
+        run: bash scripts/ci-install-webkit.sh
+      - name: Verify production build and supplemental browser scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          npm run prebuild
+          node_modules/.bin/vite build
+          export BASE_URL=http://127.0.0.1:4597
+          PREVIEW_PORT=4597 node scripts/preview-production.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$BASE_URL/" >/dev/null
+          node scripts/verify-startup-bundle.mjs
+          node scripts/verify-opening-audio-lifecycle.mjs
+          node scripts/verify-dream-dialog-history.mjs
+          node scripts/verify-rexonance-loading-recovery.mjs
+          PW_ENGINE=webkit PW_PROFILE='' node scripts/verify-rexonance-operability.mjs
+      - name: Check all static gates in the common harness
+        run: npm run harness -- run --full --no-browser --base-ref 00c344120f90deb7f3b93eb6a287407d75e763f3
+
+      - name: Identify failing static checks
+        if: failure()
+        run: |
+          for log in artifacts/harness/*/logs/*-test.log; do
+            if test -f "$log"; then
+              grep -E -A 14 '^not ok |^✖ ' "$log" | head -c 6000 | sed 's/^/  | /' || true
+              tail -10 "$log" | sed 's/^/  | /'
+            fi
+          done
+
+  browser-matrix:
+    permissions:
+      contents: read
+      actions: read
+    needs: candidate-identity
+    if: github.ref == 'refs/heads/dw300-candidate-qa-20261230'
+    runs-on: ubuntu-latest
+    outputs:
+      rx0: ${{ steps.browser.outputs.rx0 }}
+      rx1: ${{ steps.browser.outputs.rx1 }}
+      rx2: ${{ steps.browser.outputs.rx2 }}
+      rx3: ${{ steps.browser.outputs.rx3 }}
+      rx4: ${{ steps.browser.outputs.rx4 }}
+      rx5: ${{ steps.browser.outputs.rx5 }}
+      rx6: ${{ steps.browser.outputs.rx6 }}
+      rx7: ${{ steps.browser.outputs.rx7 }}
+      dream0: ${{ steps.browser.outputs.dream0 }}
+      dream1: ${{ steps.browser.outputs.dream1 }}
+      meta0: ${{ steps.browser.outputs.meta0 }}
+      meta1: ${{ steps.browser.outputs.meta1 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install WebKit and Ubuntu dependencies
+        timeout-minutes: 50
+        run: bash scripts/ci-install-webkit.sh
+      - name: Prepare browser build
+        shell: bash
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          npm run --silent harness -- plan --full --memory --base-ref 00c344120f90deb7f3b93eb6a287407d75e763f3 > "$RUNNER_TEMP/plan.json"
+          npm run prebuild
+          node_modules/.bin/vite build
+      - name: Wait for browser suite peers
+        timeout-minutes: 55
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-browser-ready.mjs "${{ matrix.shard }}"
+      - name: Run all planned browser checks across independent runners
+        id: browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          export BASE_URL=http://127.0.0.1:4597
+          PREVIEW_PORT=4597 node scripts/preview-production.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node scripts/ci-browser-checks.mjs "$RUNNER_TEMP/plan.json" "${{ matrix.shard }}" "${{ strategy.job-total }}"
+
+  browser-deadline:
+    needs: browser-matrix
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require each complete browser suite within its original 180 second window
+        env:
+          RESULTS: ${{ toJSON(needs.browser-matrix.outputs) }}
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const results = JSON.parse(process.env.RESULTS);
+          for (const [key, count] of [['rx', 8], ['dream', 2], ['meta', 2]]) {
+            const spans = Array.from({length: count}, (_, i) => {
+              const value = results[key + i];
+              assert.match(value, /^\d+,\d+,\d+$/);
+              const [start, end, attempt] = value.split(',').map(Number);
+              assert.ok(end > start && start > 0 && attempt > 0);
+              return {start, end, attempt};
+            });
+            // "Re-run failed jobs" keeps the partitions that already passed.
+            // Their clocks are from another attempt, so a span across both
+            // only measures the wait before the rerun. Time each by itself.
+            for (const attempt of new Set(spans.map(s => s.attempt))) {
+              const own = spans.filter(s => s.attempt === attempt);
+              const elapsed = Math.max(...own.map(s => s.end)) - Math.min(...own.map(s => s.start));
+              console.log(key, own.length, 'of', count, 'partitions took', elapsed, 'ms in attempt', attempt);
+              assert.ok(elapsed <= 180000);
+            }
+          }
+          JS
+
+  candidate-supplemental:
+    needs: [integration-browser-checks, browser-deadline]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install WebKit and Ubuntu dependencies
+        timeout-minutes: 50
+        run: bash scripts/ci-install-webkit.sh
+      - name: Verify five DW300 browser scenarios on a normal local build
+        shell: bash
+        run: |
+          set -euo pipefail
+          google-chrome --version
+          npm run prebuild
+          node_modules/.bin/vite build
+          export BASE_URL=http://127.0.0.1:4597
+          PREVIEW_PORT=4597 node scripts/preview-production.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$BASE_URL/" >/dev/null
+          node scripts/verify-archive-modal-keyboard.mjs
+          node scripts/verify-dossier-reveal-observers.mjs
+          PW_ENGINE=chromium node scripts/verify-dream-poster-readiness.mjs
+          PW_ENGINE=webkit node scripts/verify-dream-poster-readiness.mjs
+          node scripts/verify-rexonance-nanite-turn.mjs
+      - name: Verify account return using the local mocked auth fixture
+        shell: bash
+        env:
+          SITE_AUTH_MODE: local
+          VITE_AUTH_ENABLED: 'true'
+        run: |
+          set -euo pipefail
+          npm run prebuild
+          node_modules/.bin/vite build
+          export BASE_URL=http://127.0.0.1:4598
+          PREVIEW_PORT=4598 node scripts/preview-production.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 1 "$BASE_URL/" >/dev/null
+          node scripts/verify-account-return.mjs
