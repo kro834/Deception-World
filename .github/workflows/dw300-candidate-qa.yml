@@ -24,7 +24,7 @@ jobs:
         shell: bash
         env:
           REVIEWED_BASE: e1bca0c67b7a5dd8608e3c9f20cd21d4918445f6
-          REVIEWED_TREE: 4512ad85dca86180582d83a6071894f860696db4
+          REVIEWED_TREE: f1212bbb8121d92d4ec40b3ac1abd31edb39e82d
           QA_FILE: .github/workflows/dw300-candidate-qa.yml
           PROD_WORKFLOW_FILE: .github/workflows/deploy-main.yml
           PROD_WORKFLOW_BLOB: 8bda0047439b186644e8871d4cb3f9e44afe0da2
