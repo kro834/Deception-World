@@ -9,6 +9,7 @@ import { settleArrivalsOnScroll } from "@/lib/dossier-arrival-follow";
 import { preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { isScrollIntent, scheduleDossierFrame, SCROLL_KEYS } from "@/lib/dossier-anchor-frame";
 import { isWorldReadingSection } from "@/lib/world-reading-section";
+import { isFinalStageRecord } from "@/lib/sweet-war";
 import { parseDreamReaderHash } from "@/lib/dream-reader-hash.js";
 import {
   holdsReturnedFoot,
@@ -138,6 +139,9 @@ function routeHashTarget(hash: string) {
 // Only wait on the layout that actually moves this fragment.
 function hashLayoutPending(hash: string) {
   const { pathname } = window.location;
+  if (pathname === "/final-stage" && isFinalStageRecord(hash)) {
+    return !routeHashTarget(hash);
+  }
   if (pathname === "/world" && /^manager-archive(?:-|$)/.test(hash)) {
     const shell = routeHashTarget(hash)?.closest<HTMLElement>(".site-shell");
     return !shell?.style.getPropertyValue("--film-topbar-height");
@@ -566,7 +570,15 @@ export function AppGuards() {
     } catch {
       /* A malformed hash names no section. */
     }
-    if (!hash || hash === "top" || !document.getElementById(hash)) {
+    // The server always sends Sweet War. A direct archive bookmark can
+    // precede the switch to Final Stage, when none of its sections exist.
+    // Keep the same bounded, input-cancellable alignment as other landings.
+    const archiveArrival =
+      window.location.pathname === "/final-stage" &&
+      isFinalStageRecord(hash) &&
+      (window.performance?.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined)
+        ?.type !== "back_forward";
+    if (!hash || hash === "top" || (!document.getElementById(hash) && !archiveArrival)) {
       releaseScrollMotion();
       return;
     }
@@ -667,6 +679,7 @@ export function AppGuards() {
 
   // Back/Forward to a page that is not whole yet, and a reload at its foot. The
   // button a dossier was opened from is a more exact landmark than its offset.
+  // Like the router, leave a Dream dialog's unlock and chosen link in control.
   useEffect(
     () =>
       watchReturnedPages(router, {
@@ -674,7 +687,8 @@ export function AppGuards() {
           const stops = [watchReadingInput(onInput), watchSkipActivation(onInput)];
           return () => stops.forEach((stop) => stop());
         },
-        skip: () => readRiderReturn()?.viewportFraction != null,
+        skip: () => document.documentElement.hasAttribute("data-dream-dialog-history") ||
+          readRiderReturn()?.viewportFraction != null,
         reloaded: reloadTarget !== null,
         alreadyRead: preserveInitialHashScroll(),
       }),

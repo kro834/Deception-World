@@ -26,7 +26,15 @@ import {
   type MapGroup,
 } from "./world-map-layout";
 import { ARCHIVE_FILES, FACES, WIDE } from "./world-map-art";
-import { flyToCentre, landMap, stillMap, turnDial, type MapScene } from "./world-map-motion";
+import {
+  dialDragOffset,
+  sampleDialDrag,
+  flyToCentre,
+  landMap,
+  stillMap,
+  turnDial,
+  type MapScene,
+} from "./world-map-motion";
 import { withWordBreaks } from "@/lib/name-breaks";
 import { SideMenuLayer, SideMenuTrigger } from "@/components/world/world-chrome";
 import { GuardedLink } from "@/components/load-gate";
@@ -114,8 +122,9 @@ const EARLY_MAP_CONTROLS = `{
 const CENTER: MapView = { x: 0, y: 0, zoom: 1 };
 // The canvas of a 1440px window, so the first render there is already in place.
 const FIRST_SIZE = { width: 984, height: 644 };
-// A finger moves the dial by one record every so many pixels.
-const DIAL_DRAG = 54;
+// A record leaving the dial is no longer a tap or keyboard destination.
+const canChooseNode = (node: Element) =>
+  node.getAttribute("visibility") !== "hidden" && Number(node.getAttribute("opacity") ?? 1) >= 0.5;
 
 // Search inputs strip line breaks. Preserve word boundaries in shared queries
 // and don't mistake that presentation change for an edit during hydration.
@@ -650,6 +659,11 @@ export function WorldMap({
     },
     [dial],
   );
+  const settleDial = useCallback((to: number) => {
+    if (svgRef.current?.contains(document.activeElement)) graphFocus.current = document.activeElement;
+    setShelf({ node: selected.id, q, kind, page: to });
+    setTurn(null);
+  }, [kind, q, selected.id]);
   useLayoutEffect(() => {
     const svg = svgRef.current;
     if (!turning || !svg) return;
@@ -661,14 +675,10 @@ export function WorldMap({
     paintDial(dialAt.current);
     const { to } = turning;
     if (to === undefined) return;
-    const rest = () => {
-      if (svg.contains(document.activeElement)) graphFocus.current = document.activeElement;
-      setShelf({ node: selected.id, q, kind, page: to });
-      setTurn(null);
-    };
+    const rest = () => settleDial(to);
     if (stillMap()) rest();
     else return turnDial(dialAt.current, to, paintDial, rest);
-  }, [kind, paintDial, q, selected.id, turning]);
+  }, [paintDial, settleDial, turning]);
   useLayoutEffect(() => {
     // React only writes what changed since its own last render. After a turn,
     // finished or not, put every record exactly where this render has it.
@@ -692,6 +702,8 @@ export function WorldMap({
     x: number;
     from: number;
     moved: boolean;
+    runX: number;
+    runTime: number;
     last: number;
     time: number;
     speed: number;
@@ -773,19 +785,18 @@ export function WorldMap({
   const hitUnit = Math.min((size.width - 0.5) / size.width, (size.height - 0.5) / size.height);
   const hitRadius = (base: number) => Math.max(base, 22 / (hitUnit * view.zoom));
   const nearestNodeId = (
-    event: { clientX: number; clientY: number; detail: number; target: EventTarget },
+    event: MouseEvent<SVGGElement>,
     own: string,
   ) => {
     // Only the dial's round targets can overlap. A desktop row is its own
     // record's from end to end, however close another row's disc may be.
-    if (event.detail === 0 || !(event.target as Element).matches("circle.wm-node-hit")) return own;
+    if (event.detail === 0 || !(event.target as Element).matches("circle.wm-node-hit"))
+      return canChooseNode(event.currentTarget) ? own : null;
     let best = own;
     let bestDistance = Infinity;
     landMap(svgRef.current);
     for (const node of svgRef.current?.querySelectorAll<SVGGElement>(".wm-node") ?? []) {
-      // While the dial turns, a record leaving it can no longer be chosen.
-      if (node.getAttribute("visibility") === "hidden") continue;
-      if (Number(node.getAttribute("opacity") ?? 1) < 0.5) continue;
+      if (!canChooseNode(node)) continue;
       const disc = node.querySelector(".wm-node-disc")?.getBoundingClientRect();
       if (!disc) continue;
       const distance = Math.hypot(
@@ -903,14 +914,35 @@ export function WorldMap({
     setTurn({ key: dialKey, to });
     setCamera({ node: selected.id, view: CENTER });
   };
-  const releaseDial = () => {
+  const moveDial = (x: number, now: number, svg?: SVGSVGElement) => {
+    const held = spin.current;
+    if (!held || !dial) return;
+    const offset = dialDragOffset(held.x, x);
+    if (!held.moved) {
+      if (offset === undefined) return;
+      held.moved = true;
+      suppressClick.current = true;
+      held.from = turning ? dialAt.current : page;
+      // A final position delivered only on pointerup needs no capture.
+      if (svg) {
+        svg.setPointerCapture(held.pointerId);
+        setTurn({ key: dialKey });
+      }
+    }
+    sampleDialDrag(held, x, now);
+    const at = held.from + (offset ?? 0);
+    const end = dialEnd(dial);
+    // Past either end the dial gives a little, then holds.
+    paintDial(at < 0 ? at / 4 : at > end ? end + (at - end) / 4 : at);
+  };
+  const releaseDial = (now?: number) => {
     const held = spin.current;
     spin.current = null;
     if (!held?.moved || !dial) return;
     const svg = svgRef.current;
     if (svg?.hasPointerCapture(held.pointerId)) svg.releasePointerCapture(held.pointerId);
     // A flick carries on for a moment in its own direction.
-    const carry = performance.now() - held.time < 90 ? held.speed * 170 : 0;
+    const carry = now !== undefined && now - held.time < 90 ? held.speed * 170 : 0;
     const to = Math.max(0, Math.min(dialEnd(dial), Math.round(dialAt.current + carry)));
     setTurn({ key: dialKey, to });
   };
@@ -964,13 +996,22 @@ export function WorldMap({
     }
     if (active instanceof SVGGElement && active === document.activeElement) revealNode(active);
   });
-  const moveNodeFocus = (index: number) => {
+  const moveNodeFocus = (index: number, step = 1) => {
     const list = svgRef.current?.querySelectorAll<SVGGElement>(".wm-node");
     if (!list?.length) return;
-    const wrapped = (index + list.length) % list.length;
-    const target = list[wrapped];
-    if (target === document.activeElement) revealNode(target);
-    else target.focus({ preventScroll: true });
+    // A keyboard step supersedes the automatic turn. Focus a record on the
+    // destination page, not a departing node that React is about to remove.
+    if (turning?.to !== undefined) {
+      paintDial(turning.to);
+      settleDial(turning.to);
+    }
+    for (let count = 0; count < list.length; count++, index += step) {
+      const target = list[(index + list.length) % list.length];
+      if (!canChooseNode(target)) continue;
+      if (target === document.activeElement) revealNode(target);
+      else target.focus({ preventScroll: true });
+      return;
+    }
   };
   // A record's own spoke answers when its row does.
   const lightEdge = (node: SVGGElement, on: boolean) =>
@@ -1446,8 +1487,10 @@ export function WorldMap({
                       x: e.clientX,
                       from: 0,
                       moved: false,
+                      runX: e.clientX,
+                      runTime: e.timeStamp,
                       last: e.clientX,
-                      time: performance.now(),
+                      time: e.timeStamp,
                       speed: 0,
                     };
                     return;
@@ -1475,29 +1518,8 @@ export function WorldMap({
                 }}
                 onPointerMove={(e) => {
                   const held = spin.current;
-                  if (held?.pointerId === e.pointerId && dial) {
-                    if (!held.moved) {
-                      if (Math.abs(e.clientX - held.x) < 8) return;
-                      held.moved = true;
-                      suppressClick.current = true;
-                      held.x = e.clientX;
-                      if (!turning) dialAt.current = page;
-                      held.from = dialAt.current;
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      setTurn({ key: dialKey });
-                      return;
-                    }
-                    const now = performance.now();
-                    const speed = (held.last - e.clientX) / DIAL_DRAG / Math.max(1, now - held.time);
-                    held.speed = held.speed * 0.6 + speed * 0.4;
-                    held.last = e.clientX;
-                    held.time = now;
-                    const at = held.from + (held.x - e.clientX) / DIAL_DRAG;
-                    const end = dialEnd(dial);
-                    // Past either end the dial gives a little, then holds.
-                    paintDial(at < 0 ? at / 4 : at > end ? end + (at - end) / 4 : at);
-                    return;
-                  }
+                  if (held?.pointerId === e.pointerId && dial)
+                    return moveDial(e.clientX, e.timeStamp, e.currentTarget);
                   const active = drag.current;
                   if (!active || active.pointerId !== e.pointerId) return;
                   if (active.pending) {
@@ -1520,7 +1542,10 @@ export function WorldMap({
                   );
                 }}
                 onPointerUp={(e) => {
-                  if (spin.current?.pointerId === e.pointerId) return releaseDial();
+                  if (spin.current?.pointerId === e.pointerId) {
+                    moveDial(e.clientX, e.timeStamp);
+                    return releaseDial(e.timeStamp);
+                  }
                   const active = drag.current;
                   if (active?.pointerId !== e.pointerId) return;
                   drag.current = null;
@@ -1681,25 +1706,29 @@ export function WorldMap({
                           lightEdge(e.currentTarget, true);
                           revealNode(e.currentTarget);
                         }}
-                        onClick={(e) => choose(nearestNodeId(e, p.id))}
+                        onClick={(e) => {
+                          const id = nearestNodeId(e, p.id);
+                          if (id !== null) choose(id);
+                        }}
                         onKeyDown={(e) => {
                           if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
                             return;
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            choose(p.id);
+                            if (canChooseNode(e.currentTarget)) choose(p.id);
+                            else moveNodeFocus(0);
                           } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
                             e.preventDefault();
                             moveNodeFocus(i + 1);
                           } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
                             e.preventDefault();
-                            moveNodeFocus(i - 1);
+                            moveNodeFocus(i - 1, -1);
                           } else if (e.key === "Home") {
                             e.preventDefault();
                             moveNodeFocus(0);
                           } else if (e.key === "End") {
                             e.preventDefault();
-                            moveNodeFocus(points.length - 1);
+                            moveNodeFocus(points.length - 1, -1);
                           }
                         }}
                       >

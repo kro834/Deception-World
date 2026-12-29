@@ -1,3 +1,8 @@
+/* The controller checks that the media-gated sheet really applied. */
+:root {
+  --phone-landscape-sheet: ready;
+}
+
 /* Only the controller's iPhone + coarse + short-landscape gate activates
    these rules. Portrait phones, iPads and desktop chrome keep their skins. */
 html:root[data-phone-landscape-menu="true"] body header[data-phone-landscape-header] {
@@ -167,24 +172,25 @@ html:root[data-phone-landscape-menu="true"]
     0 0 0 6px rgb(240 207 134 / 74%),
     0 10px 24px rgb(0 0 0 / 74%) !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden]
-    body
-    :is(header[data-phone-landscape-header], [data-phone-landscape-nav]) {
-    transition: none !important;
+/* A bar's transition does not inherit into its reading line or edge accents.
+   Keep those in step with the bar when it hides and when it returns. */
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden] body {
+    & :is(header[data-phone-landscape-header], [data-phone-landscape-nav]),
+    & :is(header[data-phone-landscape-header], [data-phone-landscape-nav])::before,
+    & :is(header[data-phone-landscape-header], [data-phone-landscape-nav])::after {
+      transition: none !important;
+    }
   }
 }
-html:root[data-phone-landscape-menu="true"][data-world-effects="economy"]
-  body
-  :is(header[data-phone-landscape-header], [data-phone-landscape-nav]) {
-  transition: none !important;
+html:root[data-phone-landscape-menu="true"][data-world-effects="economy"] body {
+  & :is(header[data-phone-landscape-header], [data-phone-landscape-nav]),
+  & :is(header[data-phone-landscape-header], [data-phone-landscape-nav])::before,
+  & :is(header[data-phone-landscape-header], [data-phone-landscape-nav])::after {
+    transition: none !important;
+  }
 }
 @media (forced-colors: active) {
-  html:root[data-phone-landscape-menu="true"][data-phone-landscape-hidden]
-    body
-    :is(header[data-phone-landscape-header], [data-phone-landscape-nav]) {
-    transition: none !important;
-  }
   html:root[data-phone-landscape-menu="true"]
     body
     .side-panel-trigger[data-phone-landscape-trigger] {

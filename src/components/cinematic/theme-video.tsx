@@ -8,6 +8,15 @@ type ThemeVideoProps = {
   still?: { src?: string; srcSet?: string; sizes?: string; width: number; height: number };
 };
 
+// Before hydration this empty disclosure records a Play request. Repeated
+// taps and Enter presses on Play must not toggle that request back off.
+const EARLY_OPENING_PLAY = `{
+  const opening = document.currentScript?.closest(".theme-video-opening");
+  opening?.querySelector("summary")?.addEventListener("click", (event) => {
+    if (opening.open) event.preventDefault();
+  });
+}`;
+
 // A route restored through history can have the right fragment without a
 // corresponding CSS :target, notably in WebKit.
 function isVideoDestination(target: HTMLElement) {
@@ -148,6 +157,7 @@ export function ThemeVideo({ theme, title, videoId, still }: ThemeVideoProps) {
             <span aria-hidden="true">▶</span>
             {still ? <b>OPを再生</b> : "OPを再生"}
           </summary>
+          <script dangerouslySetInnerHTML={{ __html: EARLY_OPENING_PLAY }} />
         </details>
       ) : playOpening || nearby ? (
         <iframe

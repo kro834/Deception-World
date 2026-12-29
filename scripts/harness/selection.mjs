@@ -825,6 +825,16 @@ const browserSuites = [
     ],
   },
   {
+    id: "final-stage-pickups",
+    areas: ["final-stage"],
+    localOnly: true,
+    requiresProductionBuild: true,
+    variants: [
+      { env: { PW_ENGINE: "chromium" } },
+      { suffix: "-webkit", browsers: ["webkit"], env: { PW_ENGINE: "webkit" } },
+    ],
+  },
+  {
     id: "poster-touch",
     match: /\/(?:poster-(?:shuffle|swipe)\.ts|world-home\.tsx|world-poster-reel\.(?:tsx|css)|dream-chapter\.tsx|styles-dream-film\.css)$/,
     browsers: ["chrome", "webkit"],

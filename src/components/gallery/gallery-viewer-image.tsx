@@ -96,16 +96,18 @@ export function GalleryViewerImage({
   const wasZoomedRef = useRef(false);
   const touchRef = useRef<{ id: number; x: number; y: number; at: number } | null>(null);
   useEffect(() => {
+    if (zoomed || navigationDisabled) return;
     // A second finger or a trackpad click can land outside the viewport.
     // Capture runs before a new primary touch starts its own swipe.
     const cancel = () => { touchRef.current = null; };
     window.addEventListener("pointerdown", cancel, { capture: true, passive: true });
     window.addEventListener("blur", cancel);
     return () => {
-      window.removeEventListener("pointerdown", cancel, true);
+      window.removeEventListener("pointerdown", cancel, { capture: true });
       window.removeEventListener("blur", cancel);
+      cancel();
     };
-  }, []);
+  }, [zoomed, navigationDisabled]);
   const fallbackSource = fittedCommunitySource ?? work.full;
   const hasSeparateMedium = isCommunity
     ? zoomed && fallbackSource !== work.full
@@ -348,6 +350,7 @@ export function GalleryViewerImage({
           // A desktop browser may expose a touch pointer without TouchEvents.
           // Use one stream so a single swipe can only advance once.
           if (
+            event.defaultPrevented ||
             event.pointerType !== "touch" ||
             !event.isPrimary ||
             event.button !== 0 ||
@@ -366,8 +369,13 @@ export function GalleryViewerImage({
         }}
         onPointerMove={(event) => {
           const start = touchRef.current;
-          if (!start || event.pointerId !== start.id) return;
-          if (Math.abs(event.clientY - start.y) > Math.max(12, Math.abs(event.clientX - start.x)))
+          if (!start || event.pointerType !== "touch") return;
+          if (
+            event.pointerId !== start.id ||
+            event.defaultPrevented ||
+            (window.visualViewport?.scale ?? 1) > 1.01 ||
+            Math.abs(event.clientY - start.y) > Math.max(12, Math.abs(event.clientX - start.x))
+          )
             touchRef.current = null;
         }}
         onPointerCancel={(event) => {
@@ -383,7 +391,8 @@ export function GalleryViewerImage({
           const start = touchRef.current;
           if (!start || event.pointerId !== start.id) return;
           touchRef.current = null;
-          if (zoomed || navigationDisabled || (window.visualViewport?.scale ?? 1) > 1.01) return;
+          if (event.defaultPrevented || zoomed || navigationDisabled || (window.visualViewport?.scale ?? 1) > 1.01)
+            return;
           // A finger stroke should not grow with the width of a desktop display.
           const step = gallerySwipeStep(
             start,

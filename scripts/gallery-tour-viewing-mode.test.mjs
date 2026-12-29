@@ -98,6 +98,19 @@ test("work selection starts open, can be hidden, and manual browsing stops autop
   assert.deepEqual(view.changes, []);
 });
 
+test("tabbing into the filmstrip pauses before autoplay can leave focus on an old work", () => {
+  const view = mount({ playing: true });
+  const strip = view.render().find("gallery-tour-filmstrip");
+  strip.props.onFocusCapture?.();
+  const rendered = view.render();
+  assert.equal(rendered.find("gallery-tour-play-button").props["aria-pressed"], false);
+  assert.equal(rendered.tree.props["data-advancing"], undefined);
+  assert.deepEqual(view.changes, []);
+  const current = rendered.nodes.find((node) => node.props?.["aria-current"] === "step");
+  current.props.onKeyDown({ key: "ArrowRight", preventDefault() {} });
+  assert.deepEqual(view.changes, [1]);
+});
+
 test("focused viewing preserves autoplay intent and exposes its own explicit stop control", () => {
   const view = mount({ playing: true });
   view.render().find("gallery-tour-focus-toggle").props.onClick();

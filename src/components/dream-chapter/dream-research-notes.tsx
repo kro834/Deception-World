@@ -70,12 +70,14 @@ export function DreamResearchNotes() {
   const [thought, setThought] = useState("");
   const [editing, setEditing] = useState<ResearchNote | null>(null);
   const pendingSave = useRef(false);
+  const mounted = useRef(false);
   const [saving, setSaving] = useState(false);
   const applyLatest = (latest: ResearchData) => {
     setData(latest);
     setPair((prior) => prior.map((id) => (latest.quotes.some((q) => q.id === id) ? id : "")));
   };
   useEffect(() => {
+    mounted.current = true;
     const refresh = () => {
       try {
         const saved = readResearch(localStorage, DREAM_CASES);
@@ -98,6 +100,7 @@ export function DreamResearchNotes() {
     };
     refresh();
     window.addEventListener("storage", onStorage);
+    window.addEventListener("dream-research-saved", refresh);
     window.addEventListener("pageshow", onPageShow);
     setReady(true);
     const select = () => {
@@ -110,8 +113,10 @@ export function DreamResearchNotes() {
     };
     document.addEventListener("selectionchange", select);
     return () => {
+      mounted.current = false;
       document.removeEventListener("selectionchange", select);
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("dream-research-saved", refresh);
       window.removeEventListener("pageshow", onPageShow);
     };
   }, []);
@@ -125,7 +130,12 @@ export function DreamResearchNotes() {
     pendingSave.current = true;
     setSaving(true);
     try {
-      const result = await commitResearchEdit(edit, () => localStorage, navigator.locks);
+      const result = await commitResearchEdit(edit, () => localStorage, () => navigator.locks);
+      if (!mounted.current) {
+        // A new visit in the same tab will not receive a native storage event.
+        if (!result.error) window.dispatchEvent(new Event("dream-research-saved"));
+        return false;
+      }
       if (result.data) applyLatest(result.data);
       if (result.preserveAsNew) setEditing(null);
       setStatus(result.error || message);
@@ -254,7 +264,7 @@ export function DreamResearchNotes() {
                   onClick={async () => {
                     if (
                       await persist(
-                        { kind: "deleteQuote", id: q.id },
+                        { kind: "deleteQuote", id: q.id, originalNotes: data.notes },
                         "引用と、それを使った考察を削除しました。",
                       )
                     ) {

@@ -117,7 +117,8 @@ function fixture({ ua = "iPhone", landscape = true, dream = false, motion = fals
         ? { left: 772, top: 314, width: 60, height: 60 }
         : { left: 730, top: 8, width: 90, height: 48 };
   const timers = new Map();
-  const reducedMotion = { matches: false, addEventListener() {}, removeEventListener() {} };
+  const reducedMotion = Object.assign(new EventTarget(), { matches: false });
+  const forcedColors = Object.assign(new EventTarget(), { matches: false });
   const frames = new Map();
   const events = new Map();
   const docEvents = new Map();
@@ -143,7 +144,7 @@ function fixture({ ua = "iPhone", landscape = true, dream = false, motion = fals
       query.includes("reduced-motion")
         ? reducedMotion
         : query.includes("forced-colors")
-          ? { matches: false }
+          ? forcedColors
           : media,
     setTimeout: (fn) => {
       timers.set(++counter, fn);
@@ -183,6 +184,7 @@ function fixture({ ua = "iPhone", landscape = true, dream = false, motion = fals
     shell,
     timers,
     reducedMotion,
+    forcedColors,
     doc,
     root,
     header,
@@ -420,16 +422,41 @@ test("phone flight reverses in place and cleans its paint on rotation, route and
   }
 });
 
-test("reduced motion and economy keep the native target without scheduling flight", () => {
-  for (const reduced of [true, false]) {
+test("forced colors, reduced motion and economy keep the native target without scheduling flight", () => {
+  for (const mode of ["forcedColors", "reducedMotion", "economy"]) {
     const f = fixture({ motion: true });
-    f.reducedMotion.matches = reduced;
-    if (!reduced) f.root.setAttribute("data-world-effects", "economy");
+    if (mode === "economy") f.root.setAttribute("data-world-effects", "economy");
+    else f[mode].matches = true;
     const dispose = watchPhoneLandscapeMenu(f.win, f.doc);
     f.scroll(300);
     assert.equal(f.root.getAttribute("data-phone-landscape-hidden"), "true");
     assert.equal(f.root.hasAttribute("data-phone-landscape-motion"), false);
     assert.equal(f.timers.size, 0);
+    f.scroll(0);
+    assert.equal(f.root.getAttribute("data-phone-landscape-hidden"), "false");
+    assert.equal(f.root.hasAttribute("data-phone-landscape-motion"), false);
+    assert.equal(f.timers.size, 0);
+    dispose();
+  }
+});
+
+test("switching forced colors or reduced motion on mid-flight stops the spring immediately", () => {
+  for (const mode of ["forcedColors", "reducedMotion"]) {
+    const f = fixture({ motion: true });
+    const dispose = watchPhoneLandscapeMenu(f.win, f.doc);
+    f.scroll(300);
+    assert.equal(f.root.getAttribute("data-phone-landscape-motion"), "converge");
+    f[mode].matches = true;
+    f[mode].dispatchEvent(new Event("change"));
+    assert.equal(f.root.hasAttribute("data-phone-landscape-motion"), false);
+    assert.equal(f.frames.size, 0);
+    assert.equal(f.timers.size, 0);
+    f.scroll(0);
+    assert.equal(f.root.hasAttribute("data-phone-landscape-motion"), false);
+    f[mode].matches = false;
+    f[mode].dispatchEvent(new Event("change"));
+    f.scroll(300);
+    assert.equal(f.root.getAttribute("data-phone-landscape-motion"), "converge");
     dispose();
   }
 });

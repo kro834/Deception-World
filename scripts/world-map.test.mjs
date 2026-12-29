@@ -762,8 +762,9 @@ new Function("KeyboardEvent", "PointerEvent", "exports", readingInputModule)(
 
 // Reuse the map's actual history observer. Native fragment visits can move
 // focus and scroll before the router sees the new history entry (WebKit).
-function timelineVisit(mode, interruption, input = "keyboard") {
+function timelineVisit(mode, interruption, input = "keyboard", fromView = "timeline") {
   const tapped = input !== "keyboard";
+  const remountEra = fromView !== "timeline";
   const fragment = mode === "era" || mode === "index" || mode === "detail-link";
   const upward = mode === "index";
   const node = mode === "preset" ? "chapter:07" : "person:rex";
@@ -780,10 +781,11 @@ function timelineVisit(mode, interruption, input = "keyboard") {
     state: { __TSR_key: key },
   });
   const search = upward ? "?view=timeline&q=rex&kind=person" : "?view=timeline";
-  const start = location("A", search, upward ? "#era-main-ep-07" : "");
+  const origin = { map: "", list: "?view=list", timeline: search }[fromView];
+  const start = location("A", origin, upward ? "#era-main-ep-07" : "");
   const destination = fragment
     ? location("B", start.search, "#" + targetId)
-    : location("B", start.search + "&node=" + encodeURIComponent(node));
+    : location("B", search + "&node=" + encodeURIComponent(node));
   const parsed = (entry) => ({ ...entry, searchStr: entry.search, hash: entry.hash.slice(1) });
   const events = new Map();
   const listen = (type, callback) => {
@@ -820,7 +822,8 @@ function timelineVisit(mode, interruption, input = "keyboard") {
     body: { matches: () => false },
     documentElement: { matches: () => locked },
     activeElement: null,
-    getElementById: (id) => (id === targetId ? destinationElement : null),
+    getElementById: (id) =>
+      id === targetId && destinationElement.isConnected ? destinationElement : null,
     querySelectorAll: () => [firstCopy, opener],
   };
   class Element {
@@ -876,7 +879,7 @@ function timelineVisit(mode, interruption, input = "keyboard") {
     }
     scrollIntoView() {}
   }
-  const destinationElement = Object.assign(new Element(), { id: targetId });
+  let destinationElement = Object.assign(new Element(), { id: targetId });
   const firstCopy = fragment ? new Link() : new Button();
   const opener = fragment ? new Link() : new Button();
   const field = Object.assign(new Element(), { value: "別の検索" });
@@ -921,6 +924,14 @@ function timelineVisit(mode, interruption, input = "keyboard") {
     events.get("history")({ action: { type }, location: entry });
     beforeMount?.();
     events.get("onBeforeRouteMount")({ fromLocation, toLocation });
+    // The preset remains mounted across views. Its focusable era is removed
+    // on Back and the next copy only exists after Forward's React commit.
+    if (remountEra && type === "BACK") {
+      destinationElement.isConnected = false;
+      if (document.activeElement === destinationElement) document.activeElement = document.body;
+    } else if (remountEra && type === "FORWARD") {
+      destinationElement = Object.assign(new Element(), { id: targetId });
+    }
     router.state.resolvedLocation = toLocation;
     during?.();
     return { fromLocation, toLocation };
@@ -1020,7 +1031,16 @@ function timelineVisit(mode, interruption, input = "keyboard") {
   assert.deepEqual(snapshot.current, record);
   for (const event of inputEvents) assert.equal(events.has(event), false, event);
   assert.equal(field.value, "別の検索");
-  if (interruption && interruption !== "native-restored") {
+  if (interruption?.startsWith("forward-")) {
+    assert.equal(document.activeElement, opener);
+    go("FORWARD", destination, () => {
+      if (interruption === "forward-menu") locked = true;
+      if (interruption === "forward-tab") document.activeElement = field;
+      if (interruption === "forward-wheel") events.get("wheel")?.({});
+    });
+    assert.equal(document.activeElement, interruption === "forward-tab" ? field : opener);
+    assert.deepEqual(calls, [opener], "Forward yields to later input and menu ownership");
+  } else if (interruption && interruption !== "native-restored") {
     assert.equal(calls.length, 0, mode + " " + interruption);
     if (interruption === "tab" || interruption === "typed")
       assert.equal(document.activeElement, field);
@@ -1056,6 +1076,18 @@ function timelineVisit(mode, interruption, input = "keyboard") {
 
 test("timeline Back and Forward follow the preset or the precise repeated person", () => {
   for (const mode of ["preset", "record"]) timelineVisit(mode);
+});
+
+test("keyboard history follows a preset across the map and list when its era unmounts", () => {
+  for (const fromView of ["map", "list"]) {
+    timelineVisit("preset", undefined, "keyboard", fromView);
+    for (const why of [
+      "menu", "typed", "tab", "removed", "another-copy", "same-url",
+      "pointerdown", "wheel", "keydown", "click-before-mount",
+      "forward-menu", "forward-tab", "forward-wheel",
+    ])
+      timelineVisit("preset", why, "keyboard", fromView);
+  }
 });
 
 test("early native fragment scrolling preserves the opener, including repeated era-index links", () => {

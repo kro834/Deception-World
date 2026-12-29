@@ -83,8 +83,8 @@ function setup() {
     reads: () => reads,
     environment,
     revisits: () => revisits,
-    emit(name) {
-      for (const listener of [...(listeners.get(name) ?? [])]) listener();
+    emit(name, event) {
+      for (const listener of [...(listeners.get(name) ?? [])]) listener(event);
     },
     flush(maxDelay = Infinity) {
       for (const [id, timer] of [...timers]) {
@@ -204,6 +204,20 @@ test("a current-fragment revisit waits one frame while holding the materialized 
   h.cleanup();
 });
 
+test("moving focus from the current chapter's link to its summary is not a window blur", () => {
+  const h = setup();
+  const animation = addAnimationFrames(h);
+  h.environment.location = { hash: "#cases" };
+  h.event({ preventDefault() {} });
+  // The reader focuses the summary on the first frame. The link's native
+  // blur travels through the capture phase before the revisit can scroll.
+  h.emit("blur", { type: "blur", target: { tagName: "A" } });
+  animation.flush();
+  assert.equal(h.revisits(), 1);
+  h.cleanup();
+  assert.equal(h.listeners.size, 0);
+});
+
 test("unmount cancels a pending revisit and releases every temporary hold", () => {
   const h = setup();
   const animation = addAnimationFrames(h);
@@ -317,6 +331,28 @@ test("modified, cancelled, unknown and malformed fragment clicks leave layout al
   assert.equal(h.reads(), 0);
   assert.equal(h.timers.size, 0);
   h.cleanup();
+});
+
+test("a current-fragment revisit yields its pending scroll to the next input or history entry", () => {
+  for (const name of ["wheel", "pointerdown", "keydown", "popstate", "pagehide", "blur"]) {
+    const h = setup();
+    const animation = addAnimationFrames(h);
+    h.environment.location = { hash: "#cases" };
+    h.event({ preventDefault() {} });
+    h.emit(name, { type: name, target: h.environment });
+    animation.flush();
+    assert.equal(h.revisits(), 0, name);
+    if (name === "pointerdown") {
+      // Keep WebKit's tap target in place until the compatibility click.
+      assert.equal(h.sections[1].style.contentVisibility, "visible");
+      h.emit("pointerup");
+      h.emit("click");
+    }
+    h.flush();
+    assert.equal(h.listeners.size, 0, name);
+    assert.equal(h.timers.size, 0, name);
+    h.cleanup();
+  }
 });
 
 test("wheel, repeated fragment clicks and unmount release all temporary styles", () => {

@@ -33,16 +33,20 @@ export const LEFT_PLACES_KEY = "dw-left-places-v1";
 const LEFT_PLACES_LIMIT = 64;
 const RETURN_WAIT_MS = 10_000;
 
-function readLeftPlaces(): Map<string, LeftPlace> {
+function readLeftPlaces(cached?: Map<string, LeftPlace>): Map<string, LeftPlace> {
   const places = new Map<string, LeftPlace>();
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(LEFT_PLACES_KEY) ?? "[]");
     for (const [key, x, y, width, end] of saved) {
-      if (typeof key === "string" && [x, y, width, end].every(Number.isFinite))
-        places.set(key, { x, y, width, end });
+      if (typeof key !== "string" || ![x, y, width, end].every(Number.isFinite)) continue;
+      const old = cached?.get(key);
+      // Keep the unfinished-layout flag only for a place that has not changed.
+      places.set(key, old && old.x === x && old.y === y && old.width === width && old.end === end
+        ? old : { x, y, width, end });
     }
   } catch {
     // Blocked or damaged storage: the places last as long as this document.
+    if (cached) return cached;
   }
   return places;
 }
@@ -136,15 +140,41 @@ export function watchReturnedPages(
     return () => {};
   }
   const root = document.documentElement;
-  const places = readLeftPlaces();
+  let places = readLeftPlaces();
+  let readAfterFreeze = false;
+  let { reloaded } = options;
   let current: string | undefined = window.history.state?.__TSR_key;
   // Drop the old offset before both the immediate and the onRendered restore.
   // A later departure records the new position under the same entry key.
   if (current && options.alreadyRead) places.delete(current);
   let traversal: (() => void) | undefined;
   let pending: { key: string; following: boolean; top?: number; stop: () => void } | undefined;
+  let stopReloadGuard: (() => void) | undefined;
+  const finishReload = () => {
+    reloaded = false;
+    stopReloadGuard?.();
+    stopReloadGuard = undefined;
+  };
+  // A full-height page can settle before the router's first onRendered.
+  // The resize observer no longer owns input during that gap.
+  const guardSettledReload = () => {
+    if (!reloaded || pending || stopReloadGuard) return;
+    const stop = options.watchInput(finishReload);
+    const deadline = window.setTimeout(finishReload, RETURN_WAIT_MS);
+    stopReloadGuard = () => {
+      stop();
+      window.clearTimeout(deadline);
+    };
+  };
 
   const leave = (key: string | undefined) => {
+    // A different document can still be saving its offset when pageshow
+    // fires. Read at the first departure after a cache return, before making
+    // new local edits, so a later pagehide cannot erase either visit.
+    if (readAfterFreeze) {
+      readAfterFreeze = false;
+      places = readLeftPlaces(places);
+    }
     if (!key) return;
     if (pending?.key === key && pending.following && pending.top === undefined) {
       // Left again before it was whole. Where it stands now is not where the
@@ -216,8 +246,14 @@ export function watchReturnedPages(
       check(firstLayout);
       firstLayout = false;
     });
-    const timer = window.setTimeout(() => stop(), RETURN_WAIT_MS);
+    const timer = window.setTimeout(() => {
+      finishReload();
+      stop();
+    }, RETURN_WAIT_MS);
     const stopInput = options.watchInput(() => {
+      // The router can still owe this reload its first onRendered. It must
+      // not start following the old place again after the reader took over.
+      finishReload();
       entry.following = false;
       resumeAnchoring();
       if (foot) check();
@@ -231,6 +267,7 @@ export function watchReturnedPages(
       if (pending !== entry) return;
       pending = undefined;
       hold(0);
+      guardSettledReload();
     };
     const entry: NonNullable<typeof pending> = { key, following: true, stop };
     pending = entry;
@@ -257,32 +294,39 @@ export function watchReturnedPages(
       next && places.has(next) && !isSamePage(fromLocation, toLocation) ? pauseScrollAnchoring() : undefined;
     before?.();
   });
-  let { reloaded } = options;
   const stopArriving = router.subscribe("onRendered", ({ fromLocation, toLocation }) => {
     const key = toLocation.state.__TSR_key;
+    const from = fromLocation?.state.__TSR_key ?? (options.reloaded ? current : undefined);
+    const first = reloaded;
+    finishReload();
     current = key;
     // The router's own first render may have sent a reloaded page to its top.
-    if (key && (reloaded || key !== fromLocation?.state.__TSR_key)) arrive(key, !reloaded && isSamePage(fromLocation, toLocation));
-    reloaded = false;
+    if (key && (first || key !== from)) arrive(key, !first && isSamePage(fromLocation, toLocation));
     traversal?.();
     traversal = undefined;
   });
-  const onPageHide = () => {
+  const onPageHide = (event: PageTransitionEvent) => {
+    finishReload();
     leave(current);
     pending?.stop();
     try {
       const saved = [...places].map(([key, { x, y, width, end }]) => [key, x, y, width, end]);
       window.sessionStorage.setItem(LEFT_PLACES_KEY, JSON.stringify(saved));
+      readAfterFreeze = event.persisted;
     } catch {
       // Private or full storage: the next document starts without them.
     }
   };
   window.addEventListener("pagehide", onPageHide);
-  if (reloaded && current) arrive(current);
+  if (reloaded && current) {
+    arrive(current);
+    if (places.has(current)) guardSettledReload();
+  }
   firstArrival?.();
   return () => {
     stopLeaving();
     stopArriving();
+    finishReload();
     pending?.stop();
     traversal?.();
     window.removeEventListener("pagehide", onPageHide);

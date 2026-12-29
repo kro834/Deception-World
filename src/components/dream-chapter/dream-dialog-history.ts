@@ -26,7 +26,7 @@ type DreamHistory = Pick<
 let claims = 0;
 // Token of the entry these dialogs pushed (or adopted) and still sit on.
 let ownToken: string | null = null;
-let releaseTimer: ReturnType<typeof setTimeout> | undefined;
+let cancelRelease: (() => void) | undefined;
 // Entries left by Back/×: Forward onto one returns to the page beneath it.
 const closedTokens = new Set<string>();
 // The router key of the page entry each dialog entry was pushed from.
@@ -103,13 +103,73 @@ function holdRouterScroll(
   });
 }
 
-// The dossier lets go of its opener in the next frame: ask after it.
-function returnFocus(opener?: HTMLElement | null) {
-  if (!opener) return;
-  requestAnimationFrame(() => {
-    if (opener.isConnected && document.activeElement === document.body)
+// A newly selected room disables its launcher while loading and can leave
+// focus on body. Record input from the instant Back lands, before either
+// React's cleanup or the deferred release has had a chance to run.
+function watchBackFocus(history: DreamHistory, token: string, opener?: HTMLElement | null) {
+  if (!opener || !pushedFrom.has(token)) return;
+  const key = pushedFrom.get(token);
+  const actions = ["pointerdown", "touchstart", "wheel", "keydown", "click", "focusin", "pagehide"];
+  let cancelled = false;
+  let closing: DialogReturn | undefined;
+  let heldBeforeBack = false;
+  const cancel = () => {
+    if (cancelled) return;
+    cancelled = true;
+    stopHistory();
+    for (const name of actions) window.removeEventListener(name, onAction, true);
+  };
+  const onAction = (event: Event) => {
+    // Closing the native dialog can briefly restore its button before blur.
+    if (event.type === "focusin" && (event.target === opener || event.target === document.body))
+      return;
+    cancel();
+  };
+  const watchInput = () => {
+    for (const name of actions) window.addEventListener(name, onAction, { capture: true, passive: true });
+  };
+  const restoreIfLost = () => {
+    if (
+      stateOf(history)?.__TSR_key === key &&
+      opener.isConnected &&
+      document.activeElement === document.body
+    )
       opener.focus({ preventScroll: true });
+  };
+  const stopHistory = history.subscribe(({ action }) => {
+    if (closing) {
+      // WebKit can blur the already restored quote button immediately before
+      // popstate. Repair only that exact return, in the same history callback.
+      cancel();
+      if (heldBeforeBack && (action.type === "BACK" || action.type === "GO") &&
+          closing.matches(history.location)) restoreIfLost();
+      return;
+    }
+    if (entryToken(history) === token) return;
+    if (stateOf(history)?.__TSR_key !== key) return cancel();
+    watchInput();
   });
+  const retainOnClose = (visit: DialogReturn) => {
+    if (cancelled) return;
+    closing = visit;
+    watchInput();
+    // Also retire the listeners if Back is blocked or never lands.
+    void visit.ready.then(cancel);
+  };
+  const beforeBack = () => {
+    if (!closing || document.activeElement !== opener) return cancel();
+    heldBeforeBack = true;
+  };
+  const restore = () => {
+    if (cancelled) return;
+    // The dossier itself lets go of the old trigger in the next frame.
+    requestAnimationFrame(() => {
+      if (cancelled) return;
+      cancel();
+      restoreIfLost();
+    });
+  };
+  return { cancel, restore, retainOnClose, beforeBack };
 }
 
 type RouterLike = {
@@ -202,7 +262,10 @@ function rememberDialogReturn(
  * Claim the dialog entry before the scroll lock freezes the page: the router
  * files the reader's offset for the entry beneath as this push leaves it.
  * The returned release takes "navigation" when a link inside the dialog
- * closed it (that link's destination now sits above the entry).
+ * closed it (that link's destination now sits above the entry). A "revisit"
+ * to the same fragment has no new entry and must still step back after paint.
+ * "retain-focus" protects the reading room's own immediate focus restoration
+ * across that step only if the opener actually received focus.
  * `opener` gets focus back when Back closes the dialog onto the page it was
  * opened from, as × and Escape return it; each dialog leaves focus alone on a
  * traversal, which may have gone somewhere else.
@@ -211,9 +274,9 @@ export function claimDreamDialogEntry(router: RouterLike, opener?: HTMLElement |
   const history = router.history;
   if (!usable(history)) return () => {};
   claims += 1;
-  if (releaseTimer !== undefined) dialogReturn?.finish(true);
-  clearTimeout(releaseTimer);
-  releaseTimer = undefined;
+  if (cancelRelease) dialogReturn?.finish(true);
+  cancelRelease?.();
+  cancelRelease = undefined;
   const current = entryToken(history);
   if (current && (current === ownToken || claims === 1)) {
     // Another Dream dialog took over the open entry, or a reload left this
@@ -234,25 +297,30 @@ export function claimDreamDialogEntry(router: RouterLike, opener?: HTMLElement |
     history.flush?.();
     ownToken = token;
   }
+  const focus = watchBackFocus(history, ownToken, opener);
   let released = false;
-  return (reason?: "navigation") => {
+  return (reason?: "navigation" | "revisit" | "retain-focus") => {
     if (released) return;
     released = true;
     claims -= 1;
     const token = ownToken;
     if (reason === "navigation") {
+      focus?.cancel();
       ownToken = null;
       return;
     }
-    clearTimeout(releaseTimer);
+    cancelRelease?.();
     // A dossier that opens another in its place releases and claims within
     // one commit; only a release nothing takes over again steps back.
     const returning = claims === 0 && token && entryToken(history) === token
       ? rememberDialogReturn(router, history, token, pushedFrom.get(token))
       : null;
-    releaseTimer = setTimeout(() => {
-      releaseTimer = undefined;
+    if (reason === "retain-focus" && returning) focus?.retainOnClose(returning);
+    else if (reason) focus?.cancel();
+    const finishRelease = () => {
+      cancelRelease = undefined;
       if (!token || claims > 0 || ownToken !== token) {
+        focus?.cancel();
         returning?.finish(false);
         return;
       }
@@ -261,16 +329,29 @@ export function claimDreamDialogEntry(router: RouterLike, opener?: HTMLElement |
       if (entryToken(history) !== token) {
         // Back already left it.
         if (!returning?.matches(history.location)) returning?.finish(false);
-        if (pushedFrom.has(token) && pushedFrom.get(token) === stateOf(history)?.__TSR_key)
-          returnFocus(opener);
+        focus?.restore();
         return;
       }
+      focus?.beforeBack();
       holdRouterScroll(
         router,
         (arrived) => arrived !== token && entryToken(history) !== token,
       );
       stepOff(history, "back");
-    }, 0);
+    };
+    const deferRelease = () => {
+      const timer = setTimeout(finishRelease, 0);
+      cancelRelease = () => {
+        clearTimeout(timer);
+        focus?.cancel();
+      };
+    };
+    // Publish the return above immediately for any new launcher. Only Back
+    // waits for the queued fragment scroll, which popstate would cancel.
+    if (reason === "revisit") {
+      const frame = requestAnimationFrame(deferRelease);
+      cancelRelease = () => cancelAnimationFrame(frame);
+    } else deferRelease();
   };
 }
 

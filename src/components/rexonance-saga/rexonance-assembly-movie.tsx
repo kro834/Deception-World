@@ -238,7 +238,7 @@ export function AssemblyMovie({
     });
     preferences.observe(runway, {
       attributes: true,
-      attributeFilter: site === "rexonance" ? ["data-rzn-load", "data-form"] : ["data-rzn-load"],
+      attributeFilter: ["data-rzn-load", "data-form"],
     });
     motion.addEventListener("change", cancelQuietRestart);
     document.addEventListener("visibilitychange", cancelQuietRestart);

@@ -464,6 +464,27 @@ test("a connection lost during the delay postpones the one retry until reconnect
   stop();
 });
 
+test("a connection lost after a slide changes does not retain its obsolete retry", () => {
+  for (const change of ["removed", "reused", "recovered"]) {
+    const image = fakeImage({ src: "/first.webp", complete: true });
+    const root = fakeRoot([image]);
+    const view = fakeView();
+    const stop = watchImageRecovery(root, "img", view);
+    assert.equal(view.timers.size, 1);
+    // The slide changes before offline cleanup starts observing removals.
+    if (change === "removed") image.isConnected = false;
+    if (change === "reused") image.setAttribute("src", "/second.webp");
+    if (change === "recovered") image.naturalWidth = 720;
+    view.navigator.onLine = false;
+    view.runTimers();
+    assert.deepEqual(view.listenerCounts(), [0, 0, 0, 0], change);
+    assert.equal(view.timers.size, 0);
+    view.goOnline();
+    assert.equal(image.getAttribute("src"), change === "reused" ? "/second.webp" : "/first.webp");
+    stop();
+  }
+});
+
 test("a picture that already recovered on its own is left responsive", () => {
   const image = fakeImage({ src: "/cover.webp", srcset: "/cover.webp 480w" });
   const root = fakeRoot();

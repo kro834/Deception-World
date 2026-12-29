@@ -24,6 +24,7 @@
     let spinner;
     let hintTimer;
     let retryTimer;
+    let pendingReconnect;
     let pending = false;
     let disposed = false;
     let canRetry = false;
@@ -55,6 +56,9 @@
       }
       retryButton.hidden = false;
       updateAvailability();
+      const candidates = pendingReconnect;
+      pendingReconnect = undefined;
+      if (candidates && navigator.onLine !== false) reconnect(candidates);
     };
     const updateAvailability = () => {
       if (retryButton) {
@@ -105,6 +109,7 @@
       pending = false;
       setBusy(false);
       if (image.naturalWidth > 0) {
+        pendingReconnect = undefined;
         canRetry = false;
         delete image.dataset.archiveArt;
         restoreFocus();
@@ -117,7 +122,15 @@
     };
     const reconnect = (candidates) => {
       updateAvailability();
-      if (!canRetry || pending || automaticRetries.has(original) || !current()) return;
+      if (navigator.onLine === false || automaticRetries.has(original) || !current()) return;
+      // Let the original finish first. If it stalls or fails later, there
+      // may be no second online event. Keep the URL shared with the lightbox.
+      if (pending) {
+        // Join a newly opened lightbox, or reuse the retry it already issued.
+        if (!pendingReconnect?.has(original)) pendingReconnect = candidates;
+        return;
+      }
+      if (!canRetry) return;
       automaticRetries.add(original);
       if (!candidates.has(original)) candidates.set(original, createRetrySource(original));
       retry(candidates.get(original));

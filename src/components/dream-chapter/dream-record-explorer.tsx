@@ -125,33 +125,32 @@ export function DreamRecordExplorer() {
   const keepKeyboardFocus = (event: MouseEvent<HTMLElement>) => {
     if (event.detail === 0) pendingFocus.current = "results";
   };
+  // Both a storage event and our own locked reread can reveal a removal
+  // from another tab. Only replace focus if the current card disappears.
+  const applyCollection = (next: DreamRecordCollectionState) => {
+    if (savedOnlyRef.current && pendingFocus.current === null) {
+      const rendered = [...saveButtons.current.entries()];
+      const focused = rendered.findIndex(([, button]) =>
+        button.closest(".dream-record-card")?.contains(document.activeElement),
+      );
+      if (focused >= 0 && !next.ids.includes(rendered[focused][0])) {
+        const neighbors = [...rendered.slice(focused + 1), ...rendered.slice(0, focused).reverse()];
+        pendingFocus.current = neighbors.find(([id]) => next.ids.includes(id))?.[0] ?? "collection";
+      }
+    }
+    setCollection(next);
+  };
   useEffect(() => {
-    const current = createDreamRecordCollection(DREAM_RECORD_IDS, window);
+    let active = true;
+    const current = createDreamRecordCollection(DREAM_RECORD_IDS, window, (next) => {
+      if (active) applyCollection(next);
+    });
     collectionRef.current = current;
     setCollection(current.snapshot());
     setCollectionReady(true);
-    const stopWatching = watchDreamRecordCollection(
-      current,
-      (next) => {
-        if (savedOnlyRef.current) {
-          const rendered = [...saveButtons.current.entries()];
-          const focused = rendered.findIndex(([, button]) =>
-            button.closest(".dream-record-card")?.contains(document.activeElement),
-          );
-          if (focused >= 0 && !next.ids.includes(rendered[focused][0])) {
-            const neighbors = [
-              ...rendered.slice(focused + 1),
-              ...rendered.slice(0, focused).reverse(),
-            ];
-            pendingFocus.current =
-              neighbors.find(([id]) => next.ids.includes(id))?.[0] ?? "collection";
-          }
-        }
-        setCollection(next);
-      },
-      window,
-    );
+    const stopWatching = watchDreamRecordCollection(current, applyCollection, window);
     return () => {
+      active = false;
       stopWatching();
       collectionRef.current = null;
     };
@@ -230,13 +229,17 @@ export function DreamRecordExplorer() {
           record.no,
         ) ?? "collection";
     }
-    const next = current.setSaved(record.no, !removing);
+    setCollectionMessage("");
+    const next = current.setSaved(record.no, !removing, (settled) => {
+      if (collectionRef.current !== current) return;
+      applyCollection(settled);
+      setCollectionMessage(
+        removing
+          ? `「${record.title.text}」を手控えから外しました。`
+          : `「${record.title.text}」を${settled.available ? "手控えに保存しました。" : "このページの間だけ手控えに残しました。"}`,
+      );
+    });
     setCollection(next);
-    setCollectionMessage(
-      removing
-        ? `「${record.title.text}」を手控えから外しました。`
-        : `「${record.title.text}」を${next.available ? "手控えに保存しました。" : "このページの間だけ手控えに残しました。"}`,
-    );
   };
   const followClue = (key: "person" | "place", value: string) => {
     setFilters({ query: "", case: "", person: "", place: "", [key]: value });
@@ -261,6 +264,7 @@ export function DreamRecordExplorer() {
         className="dream-record-collection"
         aria-labelledby="dream-record-collection-title"
         data-count={collectionReady ? collection.ids.length : 0}
+        data-pending={collection.pendingIds ? "true" : undefined}
       >
         <div className="dream-record-collection-heading">
           <h4 id="dream-record-collection-title">記録の手控え</h4>
@@ -301,7 +305,9 @@ export function DreamRecordExplorer() {
           aria-live="polite"
           aria-atomic="true"
         >
-          {collectionMessage}
+          {collection.pendingIds
+            ? "手控えを保存中です。完了までこのページを開いておいてください。"
+            : collectionMessage}
         </p>
       </div>
 
@@ -454,6 +460,12 @@ export function DreamRecordExplorer() {
       {results.length ? (
         <ol className="dream-record-results">
           {visibleResults.map((record) => {
+            const saved = savedIds.has(record.no);
+            const waiting = collection.pendingIds?.includes(record.no)
+              ? saved
+                ? "保存待ち"
+                : "解除待ち"
+              : "";
             const neighbours = dreamRecordNeighbours(DREAM_CHRONICLE, record.no);
             const links = resolveDreamRecordLinks(record, {
               cases: DREAM_CASES,
@@ -464,7 +476,7 @@ export function DreamRecordExplorer() {
               <li key={record.no}>
                 <article
                   className="dream-record-card"
-                  data-saved={savedIds.has(record.no) ? "true" : undefined}
+                  data-saved={saved ? "true" : undefined}
                 >
                   <p className="dream-record-meta">
                     <span>
@@ -490,12 +502,17 @@ export function DreamRecordExplorer() {
                     type="button"
                     className="dream-record-save"
                     disabled={!collectionReady}
-                    aria-pressed={savedIds.has(record.no)}
-                    aria-label={`${record.title.text}：${savedIds.has(record.no) ? "手控えから外す" : "手控えに残す"}`}
+                    data-pending={waiting ? "true" : undefined}
+                    aria-pressed={saved}
+                    aria-label={`${record.title.text}：${waiting ? `${waiting}・` : ""}${saved ? "手控えから外す" : "手控えに残す"}`}
                     onClick={() => toggleSaved(record)}
                   >
-                    <span aria-hidden="true">{savedIds.has(record.no) ? "✓" : "＋"}</span>
-                    {savedIds.has(record.no) ? "手控えに記録済み · 外す" : "手控えに残す"}
+                    <span aria-hidden="true">{saved ? "✓" : "＋"}</span>
+                    {waiting
+                      ? `${waiting} · ${saved ? "外す" : "残す"}`
+                      : saved
+                        ? "手控えに記録済み · 外す"
+                        : "手控えに残す"}
                   </button>
                   <p className="dream-record-excerpt">
                     {highlighted(dreamRecordExcerpt(record, 132, filters.query))}

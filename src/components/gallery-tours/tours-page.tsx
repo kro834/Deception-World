@@ -27,17 +27,20 @@ function TourShareLink({ tourId, workId }: { tourId: string; workId: string }) {
   const mountedRef = useRef(true);
   const copyingRef = useRef(false);
   const fallbackAttemptRef = useRef(0);
+  const fallbackFocus = useRef<AbortController | null>(null);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      fallbackFocus.current?.abort();
     };
   }, []);
   useEffect(() => {
-    if (fallback) {
-      fallbackRef.current?.focus({ preventScroll: true });
-      fallbackRef.current?.select();
-    }
+    const focus = fallbackFocus.current;
+    if (!fallback || !focus || focus.signal.aborted) return;
+    focus.abort();
+    fallbackRef.current?.focus({ preventScroll: true });
+    fallbackRef.current?.select();
   }, [fallback]);
 
   async function copyLink() {
@@ -49,8 +52,18 @@ function TourShareLink({ tourId, workId }: { tourId: string; workId: string }) {
     setCopying(true);
     setMessage("");
     setFallback(null);
+    // A clipboard permission prompt can outlive the user's next action. Still offer
+    // the URL on failure, but don't pull focus back and pause a newly started tour.
+    fallbackFocus.current?.abort();
+    const focus = new AbortController();
+    fallbackFocus.current = focus;
+    const cancel = () => focus.abort();
+    for (const type of ["pointerdown", "keydown", "focusin", "wheel", "visibilitychange"]) {
+      document.addEventListener(type, cancel, { capture: true, passive: true, signal: focus.signal });
+    }
     try {
       await navigator.clipboard.writeText(link.href);
+      focus.abort();
       if (mountedRef.current) setMessage("この作品から始まるツアーのリンクをコピーしました。");
     } catch {
       if (mountedRef.current) {

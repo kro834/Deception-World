@@ -7,6 +7,54 @@ const output = process.env.OUTPUT_DIR ?? "output/playwright/gallery-controls-foc
 const results = [];
 await mkdir(output, { recursive: true });
 
+async function checkDiscoveryFocus(page, label) {
+  const search = page.locator(".gallery-search input");
+  const filter = page.locator(".gallery-favorites-filter");
+  const order = page.locator(".gallery-order select");
+  const heart = (id) => page.locator(`[data-gallery-artwork="${id}"] .gallery-favorite-toggle`);
+  const expectFocus = async (target, step) => {
+    const state = await target.evaluate((button) => {
+      const { top, bottom } = button.getBoundingClientRect();
+      const bar = document.querySelector(".gallery-topbar").getBoundingClientRect();
+      return {
+        focused: document.activeElement === button,
+        visible: top >= bar.bottom - 1 && bottom <= innerHeight + 1,
+      };
+    });
+    assert.deepEqual(state, { focused: true, visible: true }, `${label} ${step}`);
+  };
+  await search.fill("001–003");
+  await order.selectOption("newest");
+  for (const id of ["g03", "g02", "g01"]) await heart(id).press("Enter");
+  await filter.press("Enter");
+  const holdEnter = async () => {
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+  };
+  // Key repeats go to the new focus target, never to a re-focused locator.
+  await heart("g02").focus();
+  await holdEnter();
+  assert.equal(await page.locator("[data-gallery-artwork]").count(), 2, "one press removes one work");
+  await expectFocus(heart("g01"), "next heart in newest-first order");
+  await page.keyboard.press("Space");
+  await expectFocus(heart("g03"), "previous heart after removing the last row");
+  await holdEnter();
+  await expectFocus(filter, "empty favorites");
+  assert.equal(await filter.getAttribute("aria-pressed"), "true", "held Enter keeps the filter on");
+  await page.locator(".gallery-empty button").press("Enter");
+  await expectFocus(search, "empty result reset");
+  assert.equal(await filter.getAttribute("aria-pressed"), "false");
+  assert.equal(await search.inputValue(), "");
+  await page.keyboard.type("003");
+  assert.equal(await page.locator("[data-gallery-artwork]").count(), 1);
+  await page.locator(".gallery-reset-filter").press("Space");
+  await expectFocus(search, "browse panel reset");
+  assert.equal(await search.inputValue(), "");
+  assert.equal(await order.inputValue(), "newest", "reset keeps the chosen sort order");
+}
+
 for (const engine of ["chromium", "webkit"]) {
   const browser = await (engine === "webkit"
     ? webkit.launch()
@@ -163,6 +211,7 @@ for (const engine of ["chromium", "webkit"]) {
           await filter.press("Enter");
           await opener.waitFor();
         }
+        await checkDiscoveryFocus(page, `${engine} ${width}`);
         assert.deepEqual(errors, []);
         results.push({ engine, width, height: 640, before, steps, documentBefore, pass: true });
       } finally {

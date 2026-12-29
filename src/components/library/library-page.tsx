@@ -124,6 +124,10 @@ function EntryCard({
       data-record-saved={bookmarked ? "true" : undefined}
       data-cast-card={cast ? "true" : undefined}
       style={cast ? ({ "--cast-tone": cast.tone } as ReturnType<typeof titleRunStyle>) : undefined}
+      onKeyDown={(event) => {
+        // Removing a saved card moves focus to another card's link before keyup.
+        if (event.key === "Enter" && event.repeat) event.preventDefault();
+      }}
       onClickCapture={(event) => {
         if (
           event.defaultPrevented ||
@@ -578,7 +582,12 @@ export function LibraryPage({
         ),
       };
     }
-    setBookmark(id, active);
+    if (!setBookmark(id, active)) {
+      // A second identical failure may not rerun the focus effect. A later
+      // storage change from another tab must never complete this request.
+      bookmarkFocusRef.current = undefined;
+      bookmarkScrollCommitRef.current = false;
+    }
   };
   useEffect(() => {
     const pending = bookmarkFocusRef.current;

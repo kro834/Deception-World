@@ -300,6 +300,13 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
   const toggleZoom = () => {
     if (!imageReady) return;
     if (!zoomed) {
+      // Zoom inspects the visible poster. A previously requested picture
+      // must not interrupt that inspection when it finishes decoding.
+      if (pendingIndexRef.current != null) {
+        selectionRef.current?.invalidate();
+        pendingIndexRef.current = null;
+        setRequestedIndex(null);
+      }
       const active = document.activeElement;
       zoomReturnFocusRef.current =
         active instanceof HTMLButtonElement && dialogRef.current?.contains(active)

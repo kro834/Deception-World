@@ -6,6 +6,8 @@ import { chromium, webkit } from "playwright";
 // Only ephemeral browser-local preferences are changed. Shared GET responses are fixtures;
 // any attempted public mutation or auth request is blocked and fails the regression.
 const base = process.env.BASE_URL || "http://127.0.0.1:4265";
+const origin = new URL(base).origin;
+assert.match(origin, /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/, "local preview only");
 const output = resolve(
   process.env.PW_OUTPUT || "output/playwright/gallery-sol-batch/personal-browser",
 );
@@ -37,7 +39,8 @@ const card = (page, id) => page.locator(`[data-gallery-artwork="${id}"]`);
 const favorite = (page, id) => card(page, id).locator(".gallery-favorite-toggle");
 // 2026-11-28: the top artwork's link is the stage's own a.gallery-feature-open (gallery
 // redesign 2026-11-18, cbc1877d); it no longer sits inside figure.gallery-feature.
-const hero = (page) => page.locator("a.gallery-feature-open[aria-haspopup=dialog]");
+const hero = (page) =>
+  page.locator(".artwork-stage__image--current a.gallery-feature-open[aria-haspopup=dialog]");
 
 async function open(page, id) {
   await card(page, id).locator(".gallery-work-open").focus();
@@ -131,21 +134,29 @@ for (const [engine, type] of [
     ]) {
       for (const mode of ["normal", "getter", "read", "write", "quota"]) {
         const label = `${engine}-${viewport.width}-${mode}`;
-        const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+        const context = await browser.newContext({ viewport, reducedMotion: "reduce", serviceWorkers: "block" });
         const mutations = [];
         const errors = [];
         try {
           await context.route("**/*", async (route) => {
             const request = route.request();
             const url = new URL(request.url());
+            // Session hydration reads the signed-out state on each page.
+            // Serve just that read here, never an actual auth or upload request.
+            if (url.origin === origin && request.method() === "GET" &&
+                url.pathname === "/api/auth/get-session" && !request.postData()) {
+              return route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+            }
             if (!["GET", "HEAD"].includes(request.method()) || /\/auth\//.test(url.pathname)) {
               mutations.push(`${request.method()} ${url.pathname}`);
               return route.abort();
             }
+            if (url.origin !== origin) return route.abort();
             if (url.pathname === "/api/gallery/config")
               return route.fulfill({ json: { ready: false } });
             if (url.pathname === "/api/gallery")
               return route.fulfill({ json: { posts: [], titles: {} } });
+            if (url.pathname.startsWith("/api/")) return route.abort();
             return route.continue();
           });
           await context.addInitScript(
@@ -306,15 +317,30 @@ for (const [engine, type] of [
             await visibleText(page, "dialog [data-gallery-favorite-feedback]", favoriteUnsaved);
           if (featureFails) await visibleText(page, "dialog [role=alert]", featureUnsaved);
           await close(page);
+          const second = await context.newPage();
+          await second.goto(`${base}/gallery`, { waitUntil: "domcontentloaded" });
+          const save = page.locator(".gallery-feature-save");
           if (mode === "normal") {
+            // Saving from the viewer must retire the preview in the source
+            // entry. A reload would hide a preview pinned in that tab.
+            await second.evaluate((key) => window.__personalNative.setItem(key, "g04"), featureKey);
+            await page.locator('.artwork-stage__image--current a.gallery-feature-open[href*="g04-"]').waitFor();
+            await page.getByRole("button", { name: "次のトップ作品をプレビュー" }).click();
+            await page.locator('.artwork-stage__image--current a.gallery-feature-open[href*="g05-"]').waitFor();
+            await second.evaluate((key) => window.__personalNative.setItem(key, "g01"), featureKey);
+            await page.waitForFunction((key) =>
+              window.__personalStorageEvents.filter((value) => value === key).length >= 2, featureKey);
+            assert.match(await hero(page).getAttribute("href"), /g05-/, "keep an unsaved preview");
+            await save.click();
+            assert.equal(await page.evaluate(key => window.__personalNative.getItem(key), featureKey), "g05");
+            await second.evaluate((key) => window.__personalNative.setItem(key, "g01"), featureKey);
+            await page.locator('.artwork-stage__image--current a.gallery-feature-open[href*="g01-"]').waitFor();
             await page.reload({ waitUntil: "domcontentloaded" });
             await page.locator(".gallery-arrival").waitFor({ state: "hidden" });
             await pressed(page, "g01", true);
             await pressed(page, "g09", true);
             assert.match(await hero(page).getAttribute("href"), /g01-/);
           }
-          const second = await context.newPage();
-          await second.goto(`${base}/gallery`, { waitUntil: "domcontentloaded" });
           await second.evaluate(
             ({ favoriteKey, featureKey }) => {
               window.__personalNative.setItem(favoriteKey, JSON.stringify(["g09", "g10"]));
@@ -372,6 +398,28 @@ for (const [engine, type] of [
               0,
               "explicit successful action clears favorite warning",
             );
+            if (mode === "quota") {
+              assert.equal(await save.getAttribute("aria-pressed"), "false");
+              assert.equal(await save.getAttribute("aria-disabled"), "false");
+              await save.press("Enter");
+              assert.equal(await page.evaluate(key => window.__personalNative.getItem(key), featureKey), "g01");
+              assert.equal(await save.getAttribute("aria-pressed"), "true");
+              await page.evaluate(() => { window.__personalStorageMode = "quota"; });
+              const reset = page.locator(".gallery-feature-reset");
+              await reset.focus();
+              await page.keyboard.press("Enter");
+              await visibleText(page, ".gallery-feature-feedback[role=alert]", featureUnsaved);
+              assert.ok(await reset.evaluate(el => el === document.activeElement), "failed reset retains focus");
+              assert.equal(await page.evaluate(key => window.__personalNative.getItem(key), featureKey), "g01");
+              await page.evaluate(() => { window.__personalStorageMode = "none"; });
+              await page.keyboard.down("Enter");
+              await reset.waitFor({ state: "detached" });
+              assert.ok(await save.evaluate(el => el === document.activeElement), "successful reset returns focus");
+              await page.keyboard.down("Enter");
+              await page.keyboard.up("Enter");
+              assert.equal(await page.evaluate(key => window.__personalNative.getItem(key), featureKey), null,
+                "a held key must not immediately save the default work");
+            }
             await open(page, "g01");
             await feature(page);
             await close(page);

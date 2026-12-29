@@ -279,7 +279,13 @@ function mount(initial = {}, savedState = {}, browser = {}) {
       if (name === "@/lib/record-return-state")
         return { captureRecordReturn: (value) => captures.push(value), recordReturnCardId: cardId };
       if (name === "./library-store")
-        return { useLibraryStore: () => store, setBookmark: (id) => toggles.push(id) };
+        return {
+          useLibraryStore: () => store,
+          setBookmark(id) {
+            toggles.push(id);
+            return !browser.refuseBookmarks;
+          },
+        };
       if (name === "./library-hub") return { LibraryHub: Symbol("Hub") };
       if (name === "./library-inquiry") return { LibraryInquiry: Symbol("Inquiry") };
       if (name === "./record-art") return { RecordArtFrame: Symbol("Art") };
@@ -900,6 +906,54 @@ test("removing a saved result keeps focus on a remaining card or the results sta
   h.store.saved = { ...h.store.saved, bookmarks: [] };
   h.render();
   assert.deepEqual(plain(h.focused.at(-1)), { id: "results", options: { preventScroll: true } });
+});
+
+test("holding Enter after removing a saved result cannot open the newly focused record", async () => {
+  const h = mount(
+    { scope: "saved", kind: "person" },
+    { saved: { version: 1, bookmarks: ["saga", "realm"], recent: [] } },
+  );
+  const press = (card, repeat, activate) => {
+    const article = card.type(card.props);
+    let prevented = false;
+    article.props.onKeyDown?.({ key: "Enter", repeat, preventDefault: () => (prevented = true) });
+    // A native button/link synthesizes a click on each uncancelled Enter keydown.
+    if (!prevented) activate(article);
+  };
+  h.target("realm");
+  press(h.cards()[0], false, (article) => {
+    nodes(article, (node) => node.type === "button")[0].props.onClick();
+  });
+  assert.deepEqual(h.toggles, ["saga"]);
+  h.store.saved = { ...h.store.saved, bookmarks: ["realm"] };
+  h.render();
+  assert.equal(h.focused.at(-1).id, "realm");
+  const open = (article) => article.props.onClickCapture(clickEvent());
+  press(h.cards()[0], true, open);
+  await settle();
+  assert.equal(h.departures.length, 0);
+  press(h.cards()[0], false, open);
+  await settle();
+  assert.deepEqual(h.departures.map((item) => item.to), ["/riders/realm"]);
+});
+
+test("repeating a denied removal cannot give a later storage event a focus request", () => {
+  const h = mount(
+    { scope: "saved" },
+    { saved: { version: 1, bookmarks: ["saga", "realm"], recent: [] } },
+    { refuseBookmarks: true },
+  );
+  h.target("realm");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    h.cards()[0].props.onBookmark("saga", false);
+    h.store.error = "保存できませんでした。";
+    h.render();
+  }
+  assert.equal(h.focused.length, 0);
+  h.store.saved = { ...h.store.saved, bookmarks: ["realm"] };
+  h.store.error = "";
+  h.render();
+  assert.deepEqual(h.focused, [], "another tab removed the record, not this reader");
 });
 
 test("a failed save keeps the known saved shelf and the original button focus", () => {

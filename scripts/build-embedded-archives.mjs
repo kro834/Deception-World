@@ -12,7 +12,7 @@ const stabilityStylesheet =
 const stabilityScript = '<script src="/archive-scroll-stability.js?v=20261215-history" defer></script>';
 // Reports the archive's titles and controls to the page, so the
 // floating Zeus button keeps off them inside this sandboxed frame too.
-const zeusBridgeScript = '<script src="/archive-zeus-bridge.js?v=20261224-marks" defer></script>';
+const zeusBridgeScript = '<script src="/archive-zeus-bridge.js?v=20261229-zoom" defer></script>';
 // Carries the reader's form and compared pair between the page URL and this
 // sandboxed frame (the page passes them in the frame's #fragment).
 const stateBridgeScript = '<script src="/archive-state-bridge.js?v=20261220-fonts" defer></script>';

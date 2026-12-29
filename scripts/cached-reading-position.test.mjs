@@ -43,6 +43,7 @@ function mount(path = map, width = 390, beforeMount) {
   const flags = new Set();
   const root = {
     style: {}, dataset: {}, scrollHeight: 30897,
+    hasAttribute: (name) => flags.has(name),
     matches: (selector) => [...flags].some((name) => selector.includes("[" + name + "]")),
   };
   const timeline = { style: { overflowY: "visible" }, scrollTop: 0 };
@@ -119,8 +120,41 @@ function mount(path = map, width = 390, beforeMount) {
     assert.equal(frames.size + history.size + rendered.size + loading.size, 0);
     assert.equal(getEventListeners(window, "pagehide").length, 0);
   };
-  return { window, document, timeline, router, entry, flags, fire, flush, scrolls, stop, rendered, history, stored };
+  return { window, document, timeline, router, entry, flags, fire, flush, scrolls, stop, rendered, loading, history, stored };
 }
+
+test("returning from a Dream dossier to the current fragment keeps the chosen heading", () => {
+  const { window, document, entry, flags, loading, rendered, scrolls, stop } =
+    mount("/dream-chapter#relations");
+  const dialog = {
+    ...entry,
+    state: { __TSR_key: "dossier", __TSR_index: 3, dreamDialogEntry: "person" },
+  };
+  const travel = (fromLocation, toLocation) => {
+    window.history.state = toLocation.state;
+    for (const listener of loading) listener({ fromLocation, toLocation });
+    for (const listener of rendered) listener({ fromLocation, toLocation });
+  };
+  document.documentElement.scrollHeight = 65_000;
+  window.scrollY = 32_576;
+  flags.add("data-dream-dialog-history");
+  travel(entry, dialog);
+  // Reuse the current #relations URL. The dossier has already placed the
+  // heading below the header when the delayed history render comes in.
+  window.scrollY = 120;
+  travel(dialog, entry);
+  assert.equal(window.scrollY, 120);
+  assert.equal(scrolls.length, 0);
+
+  flags.delete("data-dream-dialog-history");
+  const other = { ...entry, state: { __TSR_key: "other", __TSR_index: 3 } };
+  window.scrollY = 4720;
+  travel(entry, other);
+  window.scrollY = 0;
+  travel(other, entry);
+  assert.equal(window.scrollY, 4720, "ordinary Back still restores the reader");
+  stop();
+});
 
 test("Safari's cached World and timeline visits recover a lost outer position once", () => {
   for (const [path, width, y] of [[map, 390, 26030], [map, 820, 23874], [world, 820, 6919]]) {

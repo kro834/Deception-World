@@ -66,10 +66,12 @@ export function watchAssemblyRestart(
   environment: RestartEnvironment & Pick<Window, "addEventListener" | "removeEventListener">,
   cancel: () => void,
 ) {
-  const allowed = () => assemblyRestartAllowed(runway, environment);
+  // The other selectors request autoplay for Ultra, but switching back
+  // to a regular form issues no new restart to replace a pending one.
+  const form = runway.dataset.form;
+  const allowed = () => form === runway.dataset.form && assemblyRestartAllowed(runway, environment);
   if (site !== "rexonance") return { allowed, stop() {} };
   const { document } = environment;
-  const form = runway.dataset.form;
   const hash = document.location?.hash;
   const onHash = () => cancel();
   // The side menu's GuardedLink stops propagation and uses pushState.
@@ -89,7 +91,7 @@ export function watchAssemblyRestart(
   environment.addEventListener("click", onChapter, capture);
   environment.addEventListener("hashchange", onHash);
   return {
-    allowed: () => form === runway.dataset.form && hash === document.location?.hash && allowed(),
+    allowed: () => hash === document.location?.hash && allowed(),
     stop() {
       environment.removeEventListener("click", onChapter, capture);
       environment.removeEventListener("hashchange", onHash);

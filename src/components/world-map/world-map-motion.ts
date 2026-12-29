@@ -86,6 +86,36 @@ export function landMap(svg: SVGSVGElement | null) {
   for (const animation of svg?.getAnimations?.({ subtree: true }) ?? []) animation.finish();
 }
 
+const DIAL_DRAG = 54;
+
+/** Measure from contact, even if the browser coalesces a drag into one event. */
+export function dialDragOffset(startX: number, x: number) {
+  const distance = startX - x;
+  if (Math.abs(distance) < 8) return;
+  return (distance - Math.sign(distance) * 8) / DIAL_DRAG;
+}
+
+// Use the whole uninterrupted direction, including any initial hold. That
+// gives the same release speed whether the browser reports one move or many.
+export function sampleDialDrag(
+  held: { runX: number; runTime: number; last: number; time: number; speed: number },
+  x: number,
+  time: number,
+) {
+  // A vertical move or stationary release cannot restart the flick clock.
+  if (x === held.last) return;
+  if ((held.last - x) * held.speed < 0) {
+    held.runX = held.last;
+    held.runTime = held.time;
+  }
+  const duration = Math.max(1, time - held.runTime);
+  // Retain the 60 Hz response for an ordinary constant-speed drag.
+  const response = 1 - 0.6 ** ((duration * 60) / 1000);
+  held.speed = ((held.runX - x) / DIAL_DRAG / duration) * response;
+  held.last = x;
+  held.time = time;
+}
+
 /** Turn the dial from one place to another, then report. Returns its cancel. */
 export function turnDial(
   from: number,

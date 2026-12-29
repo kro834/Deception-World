@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
@@ -270,12 +271,13 @@ test("the last saved artwork remains resumable and offers a separate restart act
   assert.deepEqual(starts, [[tour.id, last], [tour.id]]);
 });
 
-test("manual sharing stays natively editable and each failed retry resets the canonical URL", () => {
-  const href = "https://example.test/gallery-tours?tour=starlight&work=g05";
-  const values = ["", { href, attempt: 1 }, false];
-  const updates = [];
+function mountShare(clipboard) {
+  const values = [];
   const refs = [];
+  const effects = [];
+  const document = new EventTarget();
   let state = 0;
+  let refIndex = 0;
   const exports = {};
   runInNewContext(
     ts.transpileModule(`${source}\nexport { TourShareLink };`, {
@@ -284,45 +286,111 @@ test("manual sharing stays natively editable and each failed retry resets the ca
     {
       exports,
       URL,
+      document,
+      AbortController,
       window: { location: { origin: "https://example.test" } },
-      navigator: { clipboard: undefined },
+      navigator: { clipboard },
       require(name) {
         if (name === "react")
           return {
-            useState: () => {
+            useState: (initial) => {
               const index = state++;
-              return [values[index], (next) => updates.push([index, next])];
+              if (!(index in values)) values[index] = initial;
+              return [values[index], (next) => (values[index] = next)];
             },
-            useRef: (value) => {
-              const ref = { current: value };
-              refs.push(ref);
-              return ref;
-            },
-            useEffect() {},
+            useRef: (value) => (refs[refIndex++] ??= { current: value }),
+            useEffect: (effect) => effects.push(effect),
           };
         if (name === "react/jsx-runtime") return require(name);
         return {};
       },
     },
   );
-  const tree = exports.TourShareLink({ tourId: "starlight", workId: "g05" });
-  const input = tree.props.children.find((node) => node.type === "input");
+  function render() {
+    state = 0;
+    refIndex = 0;
+    effects.length = 0;
+    const tree = exports.TourShareLink({ tourId: "starlight", workId: "g05" });
+    return {
+      button: tree.props.children.find((node) => node.type === "button"),
+      input: tree.props.children.find((node) => node?.type === "input"),
+    };
+  }
+  render();
+  const unmount = effects[0]();
+  return { document, render, unmount, showFallback: () => effects[1]() };
+}
+
+const tourLink = "https://example.test/gallery-tours?tour=starlight&work=g05";
+test("manual sharing stays natively editable and each failed retry resets the canonical URL", () => {
+  const view = mountShare(undefined);
+  view.render().button.props.onClick();
+  const { input, button } = view.render();
   assert.equal(input.props.type, "url");
   assert.equal(input.props.readOnly, undefined);
   assert.equal(input.props.value, undefined);
-  assert.equal(input.props.defaultValue, href);
+  assert.equal(input.props.defaultValue, tourLink);
   assert.equal(input.key, "1");
+  const events = [];
+  input.props.ref.current = {
+    focus: () => events.push("focus"),
+    select: () => events.push("select"),
+  };
+  view.showFallback();
+  assert.deepEqual(events, ["focus", "select"]);
   let selected = false;
   input.props.onFocus({ currentTarget: { select: () => (selected = true) } });
   assert.equal(selected, true);
 
   // A synchronous clipboard failure is batched by React, so clearing the field alone
   // need not unmount it. A new key must restore the canonical URL after manual edits.
-  refs.at(-1).current = 1;
-  const button = tree.props.children.find((node) => node.type === "button");
   button.props.onClick();
-  const fallback = updates.findLast(([index, value]) => index === 1 && value !== null)[1];
-  assert.equal(fallback.href, href);
-  assert.equal(fallback.attempt, 2);
-  assert.equal(refs[2].current, false);
+  const retry = view.render();
+  assert.equal(retry.input.props.defaultValue, tourLink);
+  assert.equal(retry.input.key, "2");
+  assert.equal(retry.button.props["aria-disabled"], undefined);
+  view.unmount();
+});
+
+test("a late clipboard failure offers a link without taking focus from newer input", async () => {
+  for (const event of ["pointerdown", "keydown", "focusin", "wheel", "visibilitychange", null]) {
+    const copy = Promise.withResolvers();
+    const view = mountShare({ writeText: () => copy.promise });
+    view.render().button.props.onClick();
+    if (event) view.document.dispatchEvent(new Event(event));
+    copy.reject(new Error("denied"));
+    await new Promise((resolve) => setImmediate(resolve));
+    const { input } = view.render();
+    assert.equal(input.props.defaultValue, tourLink);
+    const calls = [];
+    input.props.ref.current = {
+      focus: () => calls.push("focus"),
+      select: () => calls.push("select"),
+    };
+    view.showFallback();
+    assert.deepEqual(calls, event ? [] : ["focus", "select"], event);
+    assert.equal(getEventListeners(view.document, "focusin").length, 0);
+    view.unmount();
+  }
+});
+
+test("successful copy and leaving a pending copy both release input listeners", async () => {
+  for (const leave of [false, true]) {
+    const copy = Promise.withResolvers();
+    const view = mountShare({ writeText: () => copy.promise });
+    view.render().button.props.onClick();
+    if (leave) view.unmount();
+    else {
+      copy.resolve();
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    for (const type of ["pointerdown", "keydown", "focusin", "wheel", "visibilitychange"]) {
+      assert.equal(getEventListeners(view.document, type).length, 0, type);
+    }
+    if (leave) {
+      copy.reject(new Error("denied after leaving"));
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(view.render().input, undefined);
+    } else view.unmount();
+  }
 });

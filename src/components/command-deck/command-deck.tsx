@@ -1517,7 +1517,9 @@ export function CommandDeck({
                             if (staged) settle(frame, false);
                             else if (active) {
                               setBrokenArtworkKey(frame.key);
-                              if (inScene && (frame.key !== 0 || requestedArtwork.current === frame.index)) {
+                              // A responsive source can fail on the outgoing print
+                              // while the next selection is decoding or awaiting commit.
+                              if (inScene && requestedArtwork.current === frame.index) {
                                 setPosterFailure((failed) => failed ?? frame.index);
                               }
                             }

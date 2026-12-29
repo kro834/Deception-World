@@ -473,6 +473,55 @@ async function checkReplayDirection() {
   }
 }
 
+async function checkFailedComparisonArt() {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true,
+  });
+  const art = "/meta-unitas-rx-suit-20261023/ultra.webp";
+  let failed = false;
+  await page.route((asset) => asset.pathname === art, async (route) => {
+    // Automatic recovery also requests this URL. Keep failing it until
+    // the reader has actually activated the button, even during tap setup.
+    if (await page.evaluate(() => window.labRetryPressed === true)) return route.continue();
+    failed = true;
+    return route.abort("failed");
+  });
+  try {
+    await page.goto(url + "?rider=illusionculum&compare=meta-unitas&compareForm=ultra&side=b&zoom=head&at=0.945");
+    const panel = page.locator('.lab-side-b .lab-stage[data-rider="meta-unitas"]');
+    const retry = panel.getByRole("button", { name: "再読み込み", exact: true });
+    await panel.locator('[data-rzn-form-load="error"][data-rzn-load="ready"]').waitFor();
+    assert.ok(failed, "the selected form request failed");
+    await panel.getByText(/変身素材を読み込めませんでした/).waitFor({ timeout: 2000 });
+    const clearance = await panel.evaluate((root) => {
+      const label = root.querySelector("h2").getBoundingClientRect();
+      const message = root.querySelector(".lab-stage-status").getBoundingClientRect();
+      const button = root.querySelector(".lab-stage-status button").getBoundingClientRect();
+      return { gap: label.top - message.bottom, width: button.width, height: button.height };
+    });
+    assert.ok(clearance.gap >= 0 && clearance.width >= 44 && clearance.height >= 44,
+      "readable caption and retry control: " + JSON.stringify(clearance));
+    const restored = page.waitForResponse((response) =>
+      response.ok() && new URL(response.url()).pathname === art,
+    );
+    await panel.evaluate((root) => {
+      root.addEventListener("click", (event) => {
+        if (event.isTrusted && event.target.closest(".lab-stage-status button"))
+          window.labRetryPressed = true;
+      }, true);
+    });
+    await retry.tap();
+    assert.ok(await page.evaluate(() => window.labRetryPressed === true));
+    await restored;
+    await panel.locator('[data-form="ultra"][data-zoom="head"][data-rzn-drawn-at="0.945"]').waitFor();
+    await retry.waitFor({ state: "detached" });
+    assert.equal(await page.getByRole("slider").inputValue(), "0.945");
+    console.log("Passed form failure, legible recovery and retry at the saved beat.");
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkSlowFormLink() {
   const page = await browser.newPage({
     viewport: { width: 320, height: 740 },
@@ -526,6 +575,7 @@ try {
     await checkNaturalLoop();
     await checkReplayDirection();
     await checkSlowFormLink();
+    await checkFailedComparisonArt();
     const page = await browser.newPage({
       viewport: { width: 768, height: 1024 },
       isMobile: true,

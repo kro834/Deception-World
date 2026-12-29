@@ -36,14 +36,15 @@ test("a component's own sheet is in the server's head, after the route's, once",
   assert.ok(html.endsWith("<body><a>term</a><a>term</a></body></html>"), html);
 });
 
-// <link precedence> holds back whatever renders it. Under the router's outlet that is the whole page:
+// A <link precedence> holds back whatever renders it. Under the router's outlet that is the whole page:
 // the old one is hidden behind an empty fallback for at least 300 ms. Only a component with a boundary of
 // its own, one outside the outlet, or one whose page opens under a cover may use it.
+// Keep inline styles with a precedence in this inventory as well.
 test("no page waits bare for a component's sheet", () => {
   const files = readdirSync(join(root, "src"), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && /\.(?:tsx|jsx)$/.test(entry.name))
     .map((entry) => relative(root, join(entry.parentPath, entry.name)))
-    .filter((path) => /<link\b[^>]*\bprecedence=/.test(read(path)))
+    .filter((path) => /<(?:link|style)\b[^>]*\bprecedence=/.test(read(path)))
     .sort();
   assert.deepEqual(files, [
     "src/components/command-deck/home-side-menu.tsx",

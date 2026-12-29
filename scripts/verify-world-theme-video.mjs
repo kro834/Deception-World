@@ -354,7 +354,7 @@ async function checkEarlyQuoteFocus() {
   }
 }
 
-async function checkEarlyOpening(path, expectedUrl, { keyboard = false } = {}) {
+async function checkEarlyOpening(path, expectedUrl, { keyboard = false, repeat = false } = {}) {
   const { context, page, openingRequests, errors } = await worldSession(390);
   const gate = Promise.withResolvers();
   const isEntry = (url) => url.origin === base.origin && /\/assets\/index-[\w-]+\.js$/.test(url.pathname);
@@ -370,9 +370,13 @@ async function checkEarlyOpening(path, expectedUrl, { keyboard = false } = {}) {
     const play = page.locator("#op .theme-video-play");
     await play.waitFor();
     const { x, y } = await hitPoint(play);
-    if (keyboard) await play.press("Enter");
-    else await page.touchscreen.tap(x, y);
+    const activate = () => keyboard ? play.press("Enter") : page.touchscreen.tap(x, y);
+    await activate();
     assert.equal(await page.locator("#op details[open]").count(), 1, "early activation is preserved");
+    if (repeat) {
+      await activate();
+      assert.equal(await page.locator("#op details[open]").count(), 1, "a second Play keeps the pending request");
+    }
     assert.equal(await page.locator("#op iframe").count(), 0);
     assert.deepEqual(openingRequests, []);
 
@@ -386,7 +390,7 @@ async function checkEarlyOpening(path, expectedUrl, { keyboard = false } = {}) {
     assert.deepEqual(openingRequests, [expectedUrl]);
     if (keyboard) assert.equal(await watch.evaluate((node) => document.activeElement === node), true);
     assert.deepEqual(errors, []);
-    console.log(`PASS ${path}: early OP ${keyboard ? "keyboard activation" : "tap"} starts one player after hydration`);
+    console.log(`PASS ${path}: early OP ${repeat ? "double " : ""}${keyboard ? "keyboard activation" : "tap"} starts one player after hydration`);
   } finally {
     gate.resolve();
     await context.close();
@@ -397,6 +401,8 @@ try {
   await checkEarlyQuoteFocus();
   await checkEarlyOpening("/world", opUrl);
   await checkEarlyOpening("/dream-chapter", dreamOpUrl, { keyboard: true });
+  await checkEarlyOpening("/world", opUrl, { repeat: true });
+  await checkEarlyOpening("/world", opUrl, { repeat: true, keyboard: true });
   for (const width of [320, 390, 1280]) {
     const { context, page, requests, errors, openingRequests } = await worldSession(width);
     try {

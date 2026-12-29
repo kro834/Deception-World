@@ -227,25 +227,115 @@ test("only the displayed poster attempt can time out or report failure", () => {
   assert.equal(deadlines.size, 0, "closing clears the current deadline");
 });
 
-test("a new poster choice keeps the previous image visible until its own established fade", async () => {
-  const source = ts.createSourceFile("saga-cinema.tsx", page, ts.ScriptTarget.ESNext, true);
-  let callback;
+// Run the component's real callbacks with controllable poster responses and clocks.
+const heroSource = ts.createSourceFile("saga-cinema.tsx", page, ts.ScriptTarget.ESNext, true);
+function heroControl(selector, context) {
+  let expression;
   function visit(node) {
-    if (ts.isVariableDeclaration(node) && node.name.getText(source) === "selectHero")
-      callback = node.initializer.arguments[0].getText(source);
+    if (ts.isVariableDeclaration(node) && node.name.getText(heroSource) === selector) {
+      const value = node.initializer;
+      expression = (selector === "selectHero" ? value.arguments[0] : value).getText(heroSource);
+    }
+    if (
+      selector instanceof RegExp &&
+      ts.isCallExpression(node) &&
+      /^use(?:Layout)?Effect$/.test(node.expression.getText(heroSource))
+    ) {
+      const callback = node.arguments[0].getText(heroSource);
+      if (selector.test(callback)) expression = callback;
+    }
     ts.forEachChild(node, visit);
   }
-  visit(source);
-  assert.ok(callback);
-  const code = ts.transpileModule(`(${callback})`, {
+  visit(heroSource);
+  assert.ok(expression, String(selector));
+  const code = ts.transpileModule(`(${expression})`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
+  return runInNewContext(code, context);
+}
 
+test("cinema follows the last hero visibility in a batch and ignores a released observer", () => {
+  const hero = {};
+  const changes = [];
+  let deliver;
+  const scope = {
+    heroRef: { current: hero },
+    setHeroVisible: (value) => changes.push(value),
+    IntersectionObserver: class {
+      constructor(callback) { deliver = callback; }
+      observe(target) { assert.equal(target, hero); }
+      disconnect() {}
+    },
+  };
+  scope.window = scope;
+  const release = heroControl(/\bsetHeroVisible\(/, scope)();
+  const enter = { target: hero, isIntersecting: true };
+  const leave = { target: hero, isIntersecting: false };
+  deliver([enter, leave]);
+  assert.deepEqual(changes, [false]);
+  deliver([leave, enter]);
+  release();
+  deliver([leave]);
+  assert.deepEqual(changes, [false, true]);
+});
+
+test("enabling the rotation waits for the manual choice, then advances from that poster", async () => {
+  const loads = new Map();
+  const timers = new Map();
+  const scope = {
+    calm: false, visible: true, heroVisible: true, menuOpen: false, modalOpen: false,
+    automatic: false, manualPending: false, heroIndex: 3,
+    cinemaWrap: (index) => index % 4,
+    selectionRef: { current: 0 }, autoSelectionRef: { current: -1 },
+    requestedHeroRef: { current: 3 }, committedHeroRef: { current: 3 },
+    mountedRef: { current: true }, timersRef: { current: new Set() },
+    setAutomatic(value) { scope.automatic = value; },
+    setManualPending(value) { scope.manualPending = value; },
+    setHeroIndex(value) { scope.heroIndex = value; },
+    setHeroChanging() {},
+    loadCinemaPoster(index) {
+      const request = Promise.withResolvers();
+      loads.set(index, request);
+      return request.promise;
+    },
+    setTimeout(run, delay) { timers.set(delay, run); return delay; },
+    clearTimeout(delay) { timers.delete(delay); },
+  };
+  scope.selectHero = heroControl("selectHero", scope);
+  const schedule = heroControl(/\bselectHero\(/, scope);
+  const render = () => {
+    scope.autoRunning = heroControl("autoRunning", scope);
+    schedule();
+  };
+  const choice = scope.selectHero(1, true);
+  scope.automatic = true;
+  render();
+  timers.get(6500)?.();
+  assert.deepEqual([...loads.keys()], [1], "a late second poster must not be replaced by the first");
+  assert.equal(scope.autoRunning, false, "the progress bar waits for the chosen poster");
+  loads.get(1).resolve();
+  await new Promise(setImmediate);
+  assert.equal(heroControl("autoRunning", scope), false, "the manual fade still owns the screen");
+  timers.get(170)();
+  await choice;
+  assert.equal(scope.heroIndex, 1);
+  render();
+  assert.equal(scope.autoRunning, true);
+  timers.get(6500)();
+  assert.deepEqual([...loads.keys()], [1, 2]);
+  loads.get(2).resolve();
+  await new Promise(setImmediate);
+  timers.get(170)();
+  await new Promise(setImmediate);
+  assert.equal(scope.heroIndex, 2);
+});
+
+test("a new poster choice keeps the previous image visible until its own established fade", async () => {
   const loads = new Map();
   const timers = [];
   const changing = [];
   const chapters = [];
-  const select = runInNewContext(code, {
+  const select = heroControl("selectHero", {
     calm: false,
     cinemaWrap: (value) => value,
     selectionRef: { current: 0 },
@@ -254,6 +344,7 @@ test("a new poster choice keeps the previous image visible until its own establi
     mountedRef: { current: true },
     timersRef: { current: new Set() },
     setAutomatic() {},
+    setManualPending() {},
     setHeroChanging: (visible) => changing.push(visible),
     setHeroIndex: (index) => chapters.push(index),
     loadCinemaPoster(index) {

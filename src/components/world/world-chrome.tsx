@@ -1038,6 +1038,12 @@ export function SideMenuLayer({
       focusSelectedOrbitTab(dial);
     }
   }
+  const releaseOrbitForKeyboard = () => {
+    if (!orbitPointerRef.current) return;
+    // The previous press can still produce a click when the pointer lifts.
+    orbitSkipClickRef.current = true;
+    finishOrbitDrag(false);
+  };
   const onOrbitPointerEnd = (event: PointerEvent<HTMLElement>) => {
     if (orbitPointerRef.current?.id !== event.pointerId) return;
     if (event.type === "lostpointercapture" && event.target !== event.currentTarget) return;
@@ -1078,6 +1084,7 @@ export function SideMenuLayer({
           : -1;
     if (next < 0) return;
     event.preventDefault();
+    releaseOrbitForKeyboard();
     if (step) {
       setOrbitSelection((selection) => commitOrbitTurn(selection, selection.turn + step, count));
     } else {
@@ -2243,6 +2250,7 @@ export function SideMenuLayer({
                   // Enter or Space on a planet goes on into its rows: the
                   // region is in the layout before focus moves there.
                   if (event.detail === 0) {
+                    releaseOrbitForKeyboard();
                     flushSync(() => turnOrbitTo(index));
                     jumpAtlasGroup(group, true, index === orbitIndex);
                   } else {

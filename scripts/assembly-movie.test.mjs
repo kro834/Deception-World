@@ -1880,6 +1880,51 @@ test("a pending Rexonance guide restart yields to chapter 03 before the scene is
   assert.equal(run(({ chapter }) => chapter("#stages"), "far-from"), true);
 });
 
+test("an Ultra replay waiting for suit assets belongs only to the selected form", () => {
+  for (const site of ["far-from", "meta-unitas", "illusionculum"]) {
+    const t = environment({ load: "preparing" });
+    t.control.dataset.site = site;
+    t.runway.dataset.form = "ultra";
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    const select = (form) => {
+      t.runway.dataset.form = form;
+      for (const observer of t.mutations)
+        if (observer.options.attributeFilter.includes("data-form"))
+          observer.callback([{ attributeName: "data-form" }]);
+    };
+    try {
+      // The local selector follows the runway. A non-Ultra selection
+      // updates the form without requesting another automatic play.
+      const y = t.top + t.travel + 930;
+      t.user.scroll(y);
+      assert.equal(requestAssemblyRestart(t.runway), true);
+      assert.equal(t.control.dataset.state, "loading");
+      select("standard");
+      t.setLoad("ready");
+      assert.equal(t.scrollY(), y, site);
+      assert.equal(t.control.dataset.state, "idle", site);
+      assert.equal(t.frames.size, 0, site);
+
+      t.setLoad("preparing");
+      select("ultra");
+      assert.equal(requestAssemblyRestart(t.runway), true);
+      select("standard");
+      select("ultra");
+      t.setLoad("ready");
+      assert.equal(t.scrolls.length, 0, "returning to Ultra alone does not revive the old request");
+
+      t.setLoad("preparing");
+      assert.equal(requestAssemblyRestart(t.runway), true);
+      t.setLoad("ready");
+      t.setLoad("ready");
+      assert.equal(t.scrolls.length, 1, "a new request plays exactly once");
+      assert.equal(t.control.dataset.state, "playing", site);
+    } finally {
+      dispose();
+    }
+  }
+});
+
 test("the still tier rejects form autoplay and cancels a request queued before motion was reduced", () =>
   withTimers(() => {
     const t = environment({ load: "preparing" });
@@ -1931,6 +1976,63 @@ test("再読み込み pressed offline waits for the network: the page is not tra
     dispose();
     assert.equal(online(), undefined);
     assert.equal(reloads, 1);
+  }));
+
+function withOfflineReload(check) {
+  return withTimers(() => {
+    const t = environment({ load: "error" });
+    let reloads = 0;
+    t.env.location = { reload: () => (reloads += 1) };
+    t.env.navigator = { onLine: false };
+    const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+    try {
+      t.observers[0].callback([{ isIntersecting: true }]);
+      t.runway.addEventListener(MOVIE_RETRY_EVENT, () => {
+        t.setLoad("loading");
+        t.setLoad("error");
+      });
+      t.play.fire("click");
+      for (const delay of MOVIE_LOAD_RETRY_DELAYS) mock.timers.tick(delay);
+      assert.equal(t.control.dataset.state, "error");
+      t.play.fire("click");
+      const reconnect = () => t.windowListeners.get("online")?.();
+      assert.equal(reloads, 0);
+      assert.equal(typeof t.windowListeners.get("online"), "function");
+      check(t, reconnect, () => reloads);
+    } finally {
+      dispose();
+    }
+  });
+}
+
+test("a second explicit reload works when a suspended tab missed the online event", () =>
+  withOfflineReload((t, reconnect, reloads) => {
+    t.env.navigator.onLine = true;
+    t.mini.fire("click");
+    assert.equal(reloads(), 1);
+    assert.equal(t.windowListeners.has("online"), false);
+    reconnect();
+    assert.equal(reloads(), 1);
+  }));
+
+test("a stale online event cannot reload the movie after the connection drops again", () =>
+  withOfflineReload((t, reconnect, reloads) => {
+    reconnect();
+    assert.equal(reloads(), 0);
+    t.env.navigator.onLine = true;
+    reconnect();
+    assert.equal(reloads(), 1);
+  }));
+
+test("a recovered scene retires the offline reload before it can interrupt playback", () =>
+  withOfflineReload((t, reconnect, reloads) => {
+    t.setLoad("ready");
+    t.play.fire("click");
+    assert.equal(t.control.dataset.state, "playing");
+    t.env.navigator.onLine = true;
+    reconnect();
+    assert.equal(reloads(), 0);
+    assert.equal(t.windowListeners.has("online"), false);
   }));
 
 test("a scene that recovers by itself after the retries ran out (the network back) reads 再生 again, and plays", () =>

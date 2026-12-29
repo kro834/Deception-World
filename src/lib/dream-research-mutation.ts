@@ -11,7 +11,7 @@ import {
 /** Represent the user's one operation, never an entire tab's old collection. */
 export type ResearchEdit =
   | { kind: "addQuote"; quote: ResearchQuote }
-  | { kind: "deleteQuote"; id: string }
+  | { kind: "deleteQuote"; id: string; originalNotes: readonly ResearchNote[] }
   | { kind: "saveNote"; note: ResearchNote; original: ResearchNote | null }
   | { kind: "deleteNote"; original: ResearchNote };
 
@@ -22,6 +22,8 @@ type EditResult = {
 };
 const failure =
   "端末に保存できませんでした。入力内容を残しています。空き容量や保存設定をご確認ください。";
+const deleteConflict =
+  "別のタブで更新されたため削除しませんでした。最新の考察を確認してください。";
 
 function sameNote(a: ResearchNote | undefined, b: ResearchNote) {
   return (
@@ -49,14 +51,22 @@ export function applyResearchEdit(data: ResearchData, edit: ResearchEdit): EditR
       return { data, error: "引用は100件まで保存できます。不要な引用を削除してください。" };
     return { data: { ...data, quotes: [...data.quotes, q] } };
   }
-  if (edit.kind === "deleteQuote") return { data: removeResearchQuote(data, edit.id) };
+  if (edit.kind === "deleteQuote") {
+    // The reader agreed to remove the related notes visible at the time of
+    // the click. A different tab may have added or revised one before our lock.
+    for (const note of data.notes) {
+      if (
+        note.quoteIds.includes(edit.id) &&
+        !sameNote(edit.originalNotes.find((prior) => prior.id === note.id), note)
+      )
+        return { data, error: deleteConflict };
+    }
+    return { data: removeResearchQuote(data, edit.id) };
+  }
   if (edit.kind === "deleteNote") {
     const current = data.notes.find((n) => n.id === edit.original.id);
     if (current && !sameNote(current, edit.original))
-      return {
-        data,
-        error: "別のタブで更新されたため削除しませんでした。最新の考察を確認してください。",
-      };
+      return { data, error: deleteConflict };
     return { data: { ...data, notes: data.notes.filter((n) => n.id !== edit.original.id) } };
   }
   const { note, original } = edit;
@@ -98,7 +108,7 @@ export function applyResearchEdit(data: ResearchData, edit: ResearchEdit): EditR
 export async function commitResearchEdit(
   edit: ResearchEdit,
   getStorage: () => Pick<Storage, "getItem" | "setItem">,
-  locks?: Pick<LockManager, "request">,
+  locks?: Pick<LockManager, "request"> | (() => Pick<LockManager, "request"> | undefined),
 ): Promise<EditResult> {
   const apply = () => {
     const storage = getStorage();
@@ -113,7 +123,9 @@ export async function commitResearchEdit(
       : { data: latest.data, error: failure };
   };
   try {
-    return locks ? await locks.request(DREAM_RESEARCH_KEY, apply) : apply();
+    // The getter itself can throw in a storage-restricted window.
+    const manager = typeof locks === "function" ? locks() : locks;
+    return manager ? await manager.request(DREAM_RESEARCH_KEY, apply) : apply();
   } catch {
     return { error: failure };
   }

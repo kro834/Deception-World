@@ -55,6 +55,7 @@ export function useGalleryPersonalPreferences(artworkIds: readonly string[]) {
       );
       currentRef.current = next;
       setPreferences(next);
+      return next;
     },
     [artworkIds],
   );
@@ -63,6 +64,7 @@ export function useGalleryPersonalPreferences(artworkIds: readonly string[]) {
     featureResolved,
     favorites: preferences.favorites,
     featuredId: preferences.featuredId,
+    featurePending: preferences.featurePending,
     favoriteStatus: preferences.favoriteStatus,
     favoriteError: preferences.favoriteError,
     featureStatus: preferences.featureStatus,

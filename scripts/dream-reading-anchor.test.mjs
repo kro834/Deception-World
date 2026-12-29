@@ -632,6 +632,44 @@ test("an explicit paragraph jump cancels a pending resize correction", () => {
   controller.dispose();
 });
 
+test("scrolling while the settings fold resizes the sheet supersedes its pending correction", () => {
+  for (const framesBeforeScroll of [0, 1, 2]) {
+    const f = resizingFixture();
+    f.land(7);
+    const controller = f.mount();
+    f.flush();
+    f.resize(360, 420);
+    for (let i = 0; i < framesBeforeScroll; i++) f.flush();
+    f.scroll(900);
+    const destination = f.scroller.scrollTop;
+    f.flush();
+    f.flush();
+    f.flush();
+    assert.equal(f.scroller.scrollTop, destination, `scrolled after ${framesBeforeScroll} frames`);
+    assert.equal(f.pin.current, null);
+    assert.equal(f.counts.at(-1), 8);
+    assert.equal(f.frames.size, 0);
+    controller.dispose();
+  }
+});
+
+test("a browser clamp during reflow still restores the pre-resize line", () => {
+  const f = resizingFixture();
+  f.land(9);
+  const controller = f.mount();
+  f.flush();
+  const anchor = f.captureReadingAnchor(f.scroller);
+  const before = f.scroller.scrollTop;
+  f.resize(900, 454);
+  // The browser clamps scrollTop immediately when the wider paper becomes shorter.
+  f.scroller.scrollTop = before;
+  assert.ok(f.scroller.scrollTop < before);
+  f.flush();
+  assert.equal(f.glyphTop(anchor), anchor.top);
+  assert.equal(f.counts.at(-1), 9);
+  controller.dispose();
+});
+
 test("a deliberate jump updates the remembered line even before its scroll event", () => {
   const f = resizingFixture();
   const controller = f.mount();

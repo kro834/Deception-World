@@ -124,18 +124,27 @@ export function createLabUrlWriter(
   let pending = null;
   const flush = () => {
     timer = null;
-    const url = pending;
+    const request = pending;
     pending = null;
-    if (url == null) return;
+    if (!request) return;
     try {
-      history.replaceState(history.state, "", url);
+      // A programmatic navigation can commit without a click or popstate,
+      // while the outgoing lab is still mounted behind the next page.
+      const state = history.state;
+      if (request.key !== state?.__TSR_key || request.from !== globalThis.location?.href) return;
+      history.replaceState(state, "", request.url);
     } catch {
       /* flood guard or a detached document: the next write retries */
     }
   };
   return {
     write(url) {
-      pending = url;
+      try {
+        pending = { url, key: history.state?.__TSR_key, from: globalThis.location?.href };
+      } catch {
+        pending = null;
+        return;
+      }
       if (timer == null) timer = schedule(flush, delay);
     },
     flush() {

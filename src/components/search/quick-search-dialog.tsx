@@ -125,13 +125,13 @@ export default function QuickSearchDialog({
       closeDialog(dialog);
       onClose();
     });
-    // An ordinary close must allow the selected result to open on the next
-    // frame. Only leaving this route or traversing history cancels that handoff.
+    // An ordinary close lets the selected result open on the next frame.
+    // Reopening sooner supersedes that selection, even on the same route.
     return () => {
       stop();
       cancelNavigation();
     };
-  }, [closeDialog, onClose, pathname]);
+  }, [closeDialog, onClose, pathname, session]);
 
   const closeThen = useCallback(
     (action: () => void) => {

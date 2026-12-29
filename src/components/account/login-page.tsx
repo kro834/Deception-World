@@ -36,6 +36,16 @@ export function Login() {
     authError ? "ログインが完了しませんでした。もう一度お試しください。" : null,
   );
   const signedIn = Boolean(!isPending && user && !user.isDevFallback);
+  const localForm = loginMode === "local" && !signedIn;
+  const sessionBlocked = isPending || Boolean(sessionError);
+  const credentialsDisabled = pending || sessionBlocked;
+  // A background session check can fail on tab return. Keep the browser's
+  // existing fields through the retry, without copying their values into state.
+  const [hasShownForm, setHasShownForm] = useState(false);
+  useEffect(() => {
+    if (!sessionBlocked || !localForm) setHasShownForm(localForm);
+  }, [localForm, sessionBlocked]);
+
   // Disabling the control that sent a request drops its focus to the page;
   // when the request fails (or Back restores the page), give it back.
   const focusAfterPending = useRef<HTMLElement | null>(null);
@@ -87,7 +97,7 @@ export function Login() {
 
   async function submitCredentials(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (credentialsDisabled) return;
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
@@ -201,9 +211,11 @@ export function Login() {
                 <LogOut size={17} aria-hidden="true" />
               </button>
             </div>
-          ) : loginMode === "local" ? (
+          ) : null}
+          {localForm && (!sessionBlocked || hasShownForm) && (
             <form
               className="dw-account-actions dw-account-form"
+              style={sessionBlocked ? { display: "none" } : undefined}
               aria-busy={pending}
               onSubmit={submitCredentials}
             >
@@ -217,7 +229,7 @@ export function Login() {
                     // Sent trimmed: spaces alone (full-width included) would register an empty name.
                     pattern=".*\S.*"
                     maxLength={80}
-                    disabled={pending}
+                    disabled={credentialsDisabled}
                   />
                 </label>
               )}
@@ -229,7 +241,7 @@ export function Login() {
                   autoComplete="username"
                   required
                   maxLength={254}
-                  disabled={pending}
+                  disabled={credentialsDisabled}
                 />
               </label>
               <label>
@@ -241,17 +253,17 @@ export function Login() {
                   minLength={registering ? SITE_PASSWORD_MIN : undefined}
                   maxLength={SITE_PASSWORD_MAX}
                   required
-                  disabled={pending}
+                  disabled={credentialsDisabled}
                 />
               </label>
-              <button type="submit" className="is-primary" disabled={pending}>
+              <button type="submit" className="is-primary" disabled={credentialsDisabled}>
                 <span>{registering ? "登録してログイン" : "ログイン"}</span>
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
               <button
                 className="dw-account-mode"
                 type="button"
-                disabled={pending}
+                disabled={credentialsDisabled}
                 onClick={() => {
                   setError(null);
                   setRegistering(!registering);
@@ -265,7 +277,8 @@ export function Login() {
                 </p>
               )}
             </form>
-          ) : (
+          )}
+          {loginMode === "broker" && !signedIn && !sessionBlocked && (
             <div className="dw-account-actions" aria-busy={pending}>
               {GROK_PROVIDERS.map(({ providerId, label }) => (
                 <button

@@ -177,7 +177,8 @@ function tab(storage = new Map(), { width = 1440, height: screen = 900, key = "a
     listening: () => input !== undefined,
     skip: (value) => (skip = value),
     expire: () => [...timers.keys()].forEach((callback) => callback()),
-    pagehide: () => listeners.get("pagehide")?.(),
+    pagehide: (persisted = false) => listeners.get("pagehide")?.({ persisted }),
+    pageshow: () => listeners.get("pageshow")?.({ persisted: true }),
     settled: () =>
       observers.size === 0 &&
       input === undefined &&
@@ -329,6 +330,99 @@ test("a reload finds the same place, also when the router's first render goes to
   ui.window.scrollY = 9000;
   ui.rendered("a");
   assert.equal(ui.window.scrollY, 9000);
+});
+
+for (const reason of ["reader input", "pagehide"]) {
+  test(`the first render cannot restart a pending reload cancelled by ${reason}`, () => {
+    const storage = new Map();
+    const before = tab(storage);
+    before.read(42_109, 30_000);
+    before.pagehide();
+    const ui = tab(storage, { reloaded: true });
+    ui.grow({ contents: 13_738 });
+    assert.equal(ui.window.scrollY, 12_838);
+    if (reason === "reader input") ui.input();
+    else {
+      ui.pagehide(true);
+      ui.pageshow();
+    }
+    ui.window.scrollY = 10_000;
+    ui.rendered("a");
+    ui.grow({ contents: 42_109 });
+    assert.equal(ui.window.scrollY, 10_000);
+    assert.ok(ui.settled());
+    ui.go("a", "b", { contents: 900 });
+    ui.go("b", "a", { contents: 42_109, restored: 30_000 });
+    assert.equal(ui.window.scrollY, 10_000, "a later visit uses the new reading position");
+  });
+}
+
+for (const layout of ["complete at mount", "complete before first render"]) {
+  test(`reader input still wins with the restored layout ${layout}`, () => {
+    const storage = new Map();
+    const before = tab(storage);
+    before.read(42_109, 30_000);
+    before.pagehide();
+    const ui = tab(storage, { reloaded: true });
+    if (layout === "complete at mount") {
+      ui.stop();
+      ui.read(42_109, 0);
+      ui.stop = ui.start();
+    } else {
+      ui.grow({ contents: 42_109 });
+    }
+    assert.equal(ui.window.scrollY, 30_000);
+    ui.input();
+    ui.window.scrollY = 10_000;
+    ui.rendered("a");
+    assert.equal(ui.window.scrollY, 10_000);
+    assert.ok(ui.settled());
+  });
+}
+
+test("a cached document does not erase a later visit when it leaves again", () => {
+  const storage = new Map();
+  const ui = tab(storage);
+  ui.read(42_109, 6900);
+  ui.pagehide(true);
+  // Another document was read in this tab before Back resumed the first one.
+  const saved = JSON.parse(storage.get(LEFT_PLACES_KEY));
+  saved.push(["b", 0, 2500, ui.window.innerWidth, 4181]);
+  storage.set(LEFT_PLACES_KEY, JSON.stringify(saved));
+  ui.pageshow();
+  ui.read(42_109, 7200);
+  ui.pagehide();
+  const forward = tab(storage, { key: "b", reloaded: true });
+  assert.deepEqual(reloadedPlace(), { scrollX: 0, scrollY: 2500 });
+  forward.grow({ contents: 4181 });
+  assert.equal(forward.window.scrollY, 2500, "Forward rebuilt the second document");
+  forward.go("b", "a", { contents: 42_109 });
+  assert.equal(forward.window.scrollY, 7200, "Back still finds the first document's newer place");
+});
+
+test("a thawed document picks up writes that reach its storage after pageshow", () => {
+  for (const viaRoute of [false, true]) {
+    const storage = new Map();
+    const ui = tab(storage);
+    ui.read(42_109, 660);
+    ui.pagehide(true);
+    ui.pageshow();
+    // A different renderer's pagehide write becomes visible after resume.
+    const saved = JSON.parse(storage.get(LEFT_PLACES_KEY));
+    saved.push(["b", 0, 1270, ui.window.innerWidth, 5610]);
+    storage.set(LEFT_PLACES_KEY, JSON.stringify(saved));
+    ui.read(42_109, 770);
+    if (viaRoute) {
+      ui.go("a", "c", { contents: 6700 });
+      ui.window.scrollY = 840;
+    }
+    ui.pagehide();
+    const records = JSON.parse(storage.get(LEFT_PLACES_KEY));
+    const offsets = Object.fromEntries(records.map(([key, , y]) => [key, y]));
+    assert.equal(offsets.b, 1270, "Forward must still find the other document");
+    assert.equal(offsets.a, 770, "the latest reading position remains authoritative");
+    if (viaRoute) assert.equal(offsets.c, 840);
+  }
 });
 
 const phone = { width: 390, height: 844 };

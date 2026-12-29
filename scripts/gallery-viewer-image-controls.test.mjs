@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
+import { getEventListeners } from "node:events";
+import ts from "typescript";
 import {
   galleryImagePanPosition,
   galleryImageResizePosition,
   galleryImageRetrySource,
+  gallerySwipeStep,
 } from "../src/components/gallery/gallery-viewer-state.ts";
 
 const viewport = {
@@ -16,6 +19,86 @@ const viewport = {
   left: 150,
   top: 250,
 };
+
+test("only a single uninterrupted touch can swipe the viewer to another work", () => {
+  const source = readFileSync(
+    new URL("../src/components/gallery/gallery-viewer-image.tsx", import.meta.url), "utf8",
+  );
+  const tracking = source.slice(source.indexOf("const touchRef ="), source.indexOf("const fallbackSource ="));
+  const handlers = source.slice(source.indexOf("onPointerDown="), source.indexOf('\n      >\n        <div className="gallery-image-canvas"'));
+  const window = Object.assign(new EventTarget(), { innerWidth: 390, visualViewport: { scale: 1 } });
+  const moves = [];
+  let cleanup;
+  const image = runInNewContext(ts.transpileModule(tracking + "\n<div " + handlers + " />;", {
+    fileName: "viewer.tsx",
+    compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React },
+  }).outputText, {
+    window, Element: class {}, gallerySwipeStep, zoomed: false, navigationDisabled: false,
+    React: { createElement: (_, props) => props }, useRef: (current) => ({ current }),
+    useEffect: (effect) => { cleanup = effect(); }, onMove: (step) => moves.push(step),
+  });
+  const finger = (pointerId, clientX) => ({
+    pointerId, clientX, clientY: 250, pointerType: "touch", isPrimary: pointerId === 1, button: 0,
+  });
+  const start = (x = 280, props = {}) => {
+    window.dispatchEvent(new Event("pointerdown"));
+    image.onPointerDown({ ...finger(1, x), timeStamp: 0, ...props });
+  };
+  const end = (id = 1, x = 120, props = {}) =>
+    image.onPointerUp({ ...finger(id, x), timeStamp: 200, ...props });
+  try {
+    start();
+    // A second finger touches the toolbar and lifts before the image finger moves.
+    window.dispatchEvent(Object.assign(new Event("pointerdown"), finger(2, 140)));
+    image.onPointerMove(finger(1, 160));
+    end();
+    assert.deepEqual(moves, [], "the second finger never had to land on the image");
+    start();
+    window.visualViewport.scale = 1.5;
+    end();
+    window.visualViewport.scale = 1;
+    start();
+    image.onPointerMove(finger(2, 160));
+    end();
+    start();
+    image.onPointerMove({ ...finger(1, 160), defaultPrevented: true });
+    end();
+    start(280, { defaultPrevented: true });
+    end();
+    start();
+    end(1, 120, { defaultPrevented: true });
+    start();
+    window.visualViewport.scale = 1.5;
+    image.onPointerMove(finger(1, 160));
+    window.visualViewport.scale = 1;
+    end();
+    start();
+    end(2);
+    start();
+    image.onPointerCancel(finger(1, 240));
+    end();
+    start();
+    image.onLostPointerCapture(finger(1, 240));
+    end();
+    start();
+    window.dispatchEvent(new Event("blur"));
+    end();
+    start();
+    image.onPointerMove({ ...finger(1, 277), clientY: 298 });
+    end();
+    assert.deepEqual(moves, []);
+    start();
+    end();
+    end();
+    start(120);
+    end(1, 280);
+    assert.deepEqual(moves, [1, -1]);
+  } finally {
+    cleanup?.();
+  }
+  assert.equal(getEventListeners(window, "pointerdown").length, 0);
+  assert.equal(getEventListeners(window, "blur").length, 0);
+});
 
 test("zoom observes the canvas and waits for extent changes before remembering position", () => {
   const source = readFileSync(

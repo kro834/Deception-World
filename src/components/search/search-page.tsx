@@ -90,7 +90,7 @@ export function SearchPage({
   shown: number;
   onQueryChange: (value: string) => void;
   onCategoryChange: (value: string) => void;
-  onShownChange: (value: number) => void;
+  onShownChange: (count: number, query: string) => void;
 }) {
   useWorldMode();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -669,8 +669,14 @@ export function SearchPage({
               type="button"
               className="search-more"
               onClick={() => {
+                if (!resultsCurrent || composing) return;
+                // Save the draft and this expansion as one URL change. The
+                // delayed query-only write would reset the page size to 24.
+                window.clearTimeout(queryTimerRef.current);
+                queryTimerRef.current = undefined;
+                writtenRef.current = draft;
                 revealedFromRef.current = shown;
-                onShownChange(shown + PAGE_SIZE);
+                onShownChange(shown + PAGE_SIZE, draft);
               }}
             >
               さらに {Math.min(PAGE_SIZE, filtered.length - shown)} 件を表示

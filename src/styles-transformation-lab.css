@@ -877,6 +877,12 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+/* In a comparison the caption occupies its own row. Bound the overlay to
+   the artwork instead, even if the name wraps or the retry button appears. */
+.lab-stages[data-compare="true"] .lab-stage > .lab-stage-status {
+  grid-row: 1 / 2;
+  bottom: clamp(12px, 5svh, 40px);
+}
 .lab-controls {
   margin-top: 16px;
   padding: 20px 24px;
@@ -1847,6 +1853,7 @@ html:is([data-world-effects="economy"], [data-rzn-constrained])
 }
 .lab-stages:has(.rx-prism-finish) .lab-stage[data-fallback] > .lab-stage-status {
   position: relative;
+  grid-row: auto;
   inset: auto;
   margin: 0 12px 10px;
   padding-block: 6px;

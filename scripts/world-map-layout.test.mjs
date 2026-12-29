@@ -10,6 +10,7 @@ import {
   layoutWorldMap,
   nameSeams,
 } from "../src/components/world-map/world-map-layout.ts";
+import { dialDragOffset, sampleDialDrag } from "../src/components/world-map/world-map-motion.ts";
 
 // Wider than the page's fonts set: 12.25-17px Noto Sans JP, measured 2026-12-17.
 const em = (text) =>
@@ -131,6 +132,51 @@ test("the dial reaches every neighbour and shows each name whole", () => {
       }
       assert.equal(reached.size, neighbors.length, centre.id);
     }
+});
+
+test("dial drags keep the tap threshold and the full displacement in either direction", () => {
+  assert.equal(dialDragOffset(200, 193), undefined);
+  assert.equal(dialDragOffset(200, 207), undefined);
+  assert.equal(dialDragOffset(200, 192), 0);
+  assert.equal(dialDragOffset(200, 84), 2);
+  assert.equal(dialDragOffset(200, 316), -2);
+  assert.equal(dialDragOffset(200, 138), 1);
+});
+
+function sampleStroke(points) {
+  const held = { runX: 200, runTime: 0, last: 200, time: 0, speed: 0 };
+  for (const [x, time] of points) sampleDialDrag(held, x, time);
+  return held;
+}
+
+test("a flick carries the same distance with sparse or frequent events, including after holding", () => {
+  for (const distance of [-116, -50, 50, 116]) {
+    for (const hold of [0, 600]) {
+      const duration = Math.abs(distance) === 50 ? 60 : 200;
+      const single = sampleStroke([[200 - distance, hold + duration]]);
+      assert.ok(single.speed * distance > 0);
+      for (const samples of [2, 3, 6, 12, 24, 48]) {
+        const points = Array.from({ length: samples }, (_, i) => [
+          200 - (i + 1) * distance / samples,
+          hold + (i + 1) * duration / samples,
+        ]);
+        assert.ok(Math.abs(sampleStroke(points).speed - single.speed) < 1e-12);
+      }
+      const reversed = sampleStroke([[200 - distance, hold + duration], [200, hold + duration + 100]]);
+      assert.ok(reversed.speed * distance < 0, "a reversal changes direction");
+    }
+  }
+  assert.ok(Number.isFinite(sampleStroke([[150, 0]]).speed));
+});
+
+test("a release-only coordinate and a repeated stationary point do not change the flick", () => {
+  const once = sampleStroke([[84, 200]]);
+  assert.equal(once.time, 200);
+  assert.equal(Math.round(dialDragOffset(200, 84) + once.speed * 170), 4);
+  assert.deepEqual(sampleStroke([[84, 200], [84, 270]]), once);
+  assert.deepEqual(sampleStroke([[84, 200], [84, 270], [84, 350]]), once);
+  const half = sampleStroke([[142, 100], [84, 200]]);
+  assert.ok(Math.abs(half.speed - once.speed) < 1e-12);
 });
 
 test("events are grouped by their work, the other kinds by kind", () => {

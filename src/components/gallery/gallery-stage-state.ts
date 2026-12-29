@@ -1,12 +1,28 @@
 // Preview choices belong to one history entry, independently of saved preferences.
-const previews = new Map<string, string>();
+type StagePreview = { id: string; awaitingSave?: string | null };
+const previews = new Map<string, StagePreview>();
+
 export function readGalleryStagePreview(entry: string): string | null {
-  return previews.get(entry) ?? null;
+  return previews.get(entry)?.id ?? null;
 }
-export function rememberGalleryStagePreview(entry: string, id: string | null) {
+
+export function rememberGalleryStagePreview(entry: string, id: string | null, awaitingSave?: string | null) {
   if (id === null) previews.delete(entry);
-  else previews.set(entry, id);
+  else previews.set(entry, { id, awaitingSave });
 }
+
+export function copyGalleryStagePreview(from: string, to: string) {
+  const preview = previews.get(from);
+  if (preview) previews.set(to, preview);
+  else previews.delete(to);
+}
+
+// Only a failed write follows a matching storage confirmation. An ordinary
+// preview is a deliberate choice, even if a different tab saves that work.
+export function confirmGalleryStagePreview(entry: string, saved: string | null) {
+  return previews.get(entry)?.awaitingSave === saved && previews.delete(entry);
+}
+
 export function resolveGalleryStageArtwork<T extends { id: string }>(
   artworks: readonly T[],
   preview: string | null,

@@ -135,6 +135,77 @@ async function checkCaseFiveNoteReturn(page) {
   await landed(page, chronicle.slice(1));
 }
 
+async function checkOpenerAtScreenEdge(page) {
+  const note = "#dream-case-note-5";
+  const chronicle = "#dream-chronicle-case-5";
+  const opener = `${note} a[href="${chronicle}"]`;
+  const link = page.locator(opener);
+  await page.goto("about:blank");
+  await page.goto(`${base}/dream-chapter${note}`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() =>
+    document.documentElement.dataset.scrollMotionReady === "true" &&
+    !document.documentElement.matches("[data-loading], [data-route-scroll-settling]") &&
+    document.querySelector('.dream-reader-index a[href="#dream-case-5"][aria-current]'),
+  );
+  await page.evaluate(() => document.fonts.ready);
+  for (const edge of ["header", "bottom"]) {
+    const clipped = await link.evaluate((element, edge) => {
+      const bar = document.querySelector(".dream-chapter-nav").getBoundingClientRect().bottom;
+      const box = element.getBoundingClientRect();
+      const desired = edge === "header" ? bar - box.height / 2 : innerHeight - 9;
+      window.scrollBy({ top: box.top - desired, behavior: "instant" });
+      element.focus({ preventScroll: true });
+      const { top, bottom } = element.getBoundingClientRect();
+      return edge === "header" ? top < bar && bottom > bar : top < innerHeight && bottom > innerHeight;
+    }, edge);
+    assert.ok(clipped, `start with the link partly hidden at the ${edge}`);
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`**${chronicle}`);
+    await landed(page, chronicle.slice(1));
+    await page.goBack();
+    await page.waitForURL(`**${note}`);
+    await focusedOpener(page, opener);
+  }
+}
+
+async function focusedOpener(page, selector) {
+  await page.waitForFunction((selector) => {
+    const element = document.activeElement;
+    if (!element?.matches(selector)) return false;
+    const { top, bottom } = element.getBoundingClientRect();
+    const nav = document.querySelector(".dream-chapter-nav").getBoundingClientRect();
+    return top >= nav.bottom && bottom <= innerHeight;
+  }, selector);
+}
+
+async function checkPreviewHistory(page) {
+  for (const [hash, control, link] of [
+    ["#dream-chapter-stage", "input[type=range]", ".dream-chapter-stage-enter"],
+    ["#dream-chrono-bridge", '[role="tab"][aria-selected="true"]', ".dream-chrono-bridge-primary"],
+  ]) {
+    await page.goto("about:blank");
+    await page.goto(`${base}/dream-chapter${hash}`, { waitUntil: "domcontentloaded" });
+    await page.locator(".dream-reading-entry button:enabled").waitFor({ state: "attached" });
+    await page.locator(`${hash} ${control}`).focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    const opener = `${link}[href="#dream-case-5"]`;
+    await page.locator(opener).evaluate((element) => {
+      element.scrollIntoView({ block: "center", behavior: "instant" });
+      element.focus({ preventScroll: true });
+    });
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**#dream-case-5");
+    await landed(page, "dream-case-5");
+    await page.goBack();
+    await page.waitForURL(`**${hash}`);
+    await focusedOpener(page, opener);
+    await page.goForward();
+    await page.waitForURL("**#dream-case-5");
+    await landed(page, "dream-case-5");
+  }
+}
+
 try {
   for (const viewport of [
     { width: 320, height: 640 },
@@ -345,6 +416,8 @@ try {
     }
     if (viewport.width <= 390) await checkBulkChapterFocus(page);
     if (viewport.width === 390) {
+      await checkOpenerAtScreenEdge(page);
+      await checkPreviewHistory(page);
       // With motion on, a list opened at 90% scale can move the final
       // entry a screen below the fragment after the entrance settles.
       await page.emulateMedia({ reducedMotion: "no-preference" });

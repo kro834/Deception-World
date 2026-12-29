@@ -485,6 +485,7 @@ export function GalleryTourTheatre({
               hidden={focused || !filmstripOpen}
               role="group"
               aria-label="巡回する作品"
+              onFocusCapture={() => setPlaying(false)}
             >
               {tour.stops.map((item, itemIndex) => {
                 const thumbnail = getTourArtwork(item.artworkId);

@@ -14,7 +14,7 @@ import { preload } from "react-dom";
 import { isFinalStageRecord } from "@/lib/sweet-war";
 import { GALLERY_CURTAIN_STICKERS } from "@/components/gallery/gallery-curtain-stickers";
 import { scheduleGalleryStickerWarmup } from "@/lib/gallery-sticker-warmup";
-import { DeferredCoreFonts, DeferredDisplayFonts } from "@/components/site-display-fonts";
+import { DeferredCoreFonts, DeferredDisplayFonts, DeferredDreamFonts } from "@/components/site-display-fonts";
 import {
   createRootRoute,
   HeadContent,
@@ -714,7 +714,7 @@ export const Route = createRootRoute({
 });
 
 // The published Japanese glyphs are served locally. Request the supplemental
-// faces after hydration so a slow external stylesheet cannot hold the cover.
+// faces after document load so a slow external stylesheet cannot hold it open.
 // The local sheet comes last for the same priority on direct and in-app visits.
 // On an in-app visit both are fetched as soon as Dream is asked for, and linked
 // in the commit that shows it: seventy faces arriving on the page being left
@@ -730,7 +730,7 @@ function DreamFontLinks({ shown }: { shown: boolean }) {
   return (
     <>
       {hydrated ? (
-        <link rel="stylesheet" href={DREAM_FONTS_URL} />
+        <DeferredDreamFonts href={DREAM_FONTS_URL} subset={fontSubsetsDreamCss} />
       ) : (
         <noscript><link rel="stylesheet" href={DREAM_FONTS_URL} /></noscript>
       )}

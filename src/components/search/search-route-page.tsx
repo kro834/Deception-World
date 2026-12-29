@@ -29,9 +29,9 @@ export function SearchRoutePage() {
           resetScroll: false,
         });
       }}
-      onShownChange={(next) => {
+      onShownChange={(next, query) => {
         void navigate({
-          search: (previous) => ({ ...previous, shown: next }),
+          search: (previous) => ({ ...previous, q: query || undefined, shown: next }),
           replace: true,
           resetScroll: false,
         });

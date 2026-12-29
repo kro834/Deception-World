@@ -34,22 +34,70 @@ const clock = findBody(source, (node) => {
   return effect?.getText(source).includes("advanceLab(") ? effect : null;
 });
 
-const evaluate = (fn, scope) =>
+const evaluate = (fn, scope, file = source) =>
   runInNewContext(
-    ts.transpileModule("(" + fn.getText(source) + ")", {
+    ts.transpileModule("(" + fn.getText(file) + ")", {
       compilerOptions: { target: ts.ScriptTarget.ESNext },
     }).outputText,
     scope,
   );
 
-test("Back and Forward preserve a selection made within the URL write delay", () => {
+test("a failed form without a painted frame offers a retry at any beat and waits for an actual redraw", () => {
+  const stageFile = new URL("./lab-stage.tsx", filename);
+  const stage = ts.createSourceFile(
+    stageFile.pathname, readFileSync(stageFile, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
+  );
+  const sync = findBody(stage, (node) =>
+    ts.isVariableDeclaration(node) && node.name.getText(stage) === "sync" ? node.initializer : null);
+  const dataset = { form: "ultra", rznLoad: "ready", rznFormLoad: "error" };
+  const playhead = { current: 0.945 };
+  let status, ready;
+  const update = evaluate(sync, {
+    runway: { dataset }, playhead, setStatus: (value) => { status = value; },
+    readyCallback: { current: (value) => { ready = value; } },
+  }, stage);
+  const check = (expected) => {
+    update();
+    assert.equal(status, expected);
+    assert.equal(ready, expected === "ready");
+  };
+  // Direct generation (e.g. Meta Unitas Ultra) cannot draw without the artwork.
+  check("error");
+  playhead.current = 0.62;
+  check("error");
+  dataset.rznFormLoad = "loading";
+  check("loading");
+  dataset.rznFormLoad = "ready";
+  check("loading");
+  dataset.rznDrawnAt = "0.62";
+  check("ready");
+  // A standard suit already drawn before a later form change can still play.
+  dataset.rznFormLoad = "error";
+  check("ready");
+  playhead.current = 0.945;
+  check("error");
+  dataset.form = "standard";
+  check("ready");
+  dataset.rznLoad = "static";
+  check("static");
+});
+
+function checkLabHistoryReturn({ playing = false, flush = false } = {}) {
   const effect = (expression) => findBody(source, (node) => {
     if (!ts.isCallExpression(node) || node.expression.getText(source) !== "useEffect") return null;
     return node.arguments[0]?.getText(source).includes(expression) ? node.arguments[0] : null;
   });
   const initialUrl = "http://127.0.0.1:8157/transformation-lab?at=0.62&compare=far-from&zoom=head";
   const handlers = new Map();
-  const history = { state: { __TSR_key: "lab-pending-selection" }, replaceState: assert.fail };
+  const key = "lab-selection-" + playing + "-" + flush;
+  let pending;
+  const history = {
+    state: { __TSR_key: key },
+    replaceState(_state, _title, url) {
+      assert.ok(flush, "Back should cancel the delayed write");
+      view.location.href = url;
+    },
+  };
   const view = {
     history, location: new URL(initialUrl),
     addEventListener(type, handler) { handlers.set(type, handler); },
@@ -66,7 +114,7 @@ test("Back and Forward preserve a selection made within the URL write delay", ()
     setPlaying(value) { scope.playing = value; },
     setState(value) { scope.state = value; scope.current.current = value; },
     createLabUrlWriter: (history, options) => createLabUrlWriter(history, {
-      ...options, schedule: () => 1, cancel() {},
+      ...options, schedule(callback) { pending = callback; return 1; }, cancel() { pending = null; },
     }),
     rememberLocalHistoryReturn: (value) => rememberLocalHistoryReturn(value, view),
     readLocalHistoryReturn: () => readLocalHistoryReturn(view),
@@ -75,26 +123,41 @@ test("Back and Forward preserve a selection made within the URL write delay", ()
   const queueWrite = evaluate(effect("urlWriter.current?.write"), scope);
   const unmount = mount();
   assert.equal(scope.state.progress, 0.62);
-  const next = { ...scope.state, progress: 0.945 };
+  const next = playing
+    ? { ...scope.state, progress: 0.65, speed: 0.25, direction: -1, loop: true }
+    : { ...scope.state, progress: 0.945 };
+  scope.setPlaying(playing);
   scope.setState(next);
   queueWrite();
   assert.equal(view.location.href, initialUrl);
+  if (flush) pending?.();
+  const returnUrl = view.location.href;
 
   scope.location = view.location = new URL("http://127.0.0.1:8157/world");
   history.state = { __TSR_key: "lab-pending-selection-world" };
   handlers.get("popstate")();
   unmount();
 
-  scope.location = view.location = new URL(initialUrl);
+  scope.location = view.location = new URL(returnUrl);
   history.state = { __TSR_key: "lab-fresh-entry" };
   const unmountFresh = mount();
-  assert.equal(scope.state.progress, 0.62, "a fresh visit to the same URL uses that URL");
+  assert.deepEqual(scope.state, parseLabState(view.location.search), "a fresh visit uses the URL");
   unmountFresh();
 
-  history.state = { __TSR_key: "lab-pending-selection" };
+  history.state = { __TSR_key: key };
   const unmountForward = mount();
   assert.deepEqual(scope.state, next);
+  assert.equal(scope.playing, false, "Forward restores a paused moment");
   unmountForward();
+}
+
+test("Back and Forward preserve a selection made within the URL write delay", () => {
+  checkLabHistoryReturn();
+});
+
+test("Back and Forward preserve speed, loop and direction chosen during live comparison", () => {
+  checkLabHistoryReturn({ playing: true, flush: true });
+  checkLabHistoryReturn({ playing: true });
 });
 
 test("copying live freezes the pending rendered moment, link and confirmation together", async () => {

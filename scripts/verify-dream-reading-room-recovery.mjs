@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium, webkit } from "playwright";
 import { localEnvironment, localUrl } from "./harness/runtime.mjs";
+import { DREAM_FONTS_URL } from "../src/lib/site-fonts.ts";
 
 const base = localUrl(process.env.BASE_URL || "http://127.0.0.1:8586");
 const kind = process.env.BROWSER || "chrome";
@@ -455,6 +456,59 @@ try {
       wrapsBothDirections: true,
     });
     await context.close();
+  }
+
+  // A deferred external stylesheet may still hold up newer local sheets in
+  // WebKit. Exercise both rooms with an unanswered font, then its late arrival.
+  {
+    const context = await localContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    const gate = Promise.withResolvers();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, JSON.stringify({
+        version: 1, size: "standard", spacing: "standard", bookmark: { caseNo: "5", paragraph: 7 },
+      }));
+    }, storageKey);
+    await page.route((url) => url.href === DREAM_FONTS_URL, async (route) => {
+      await gate.promise;
+      await route.fulfill({ contentType: "text/css", body: ":root{--dream-test-font:ready}" }).catch(() => {});
+    });
+    try {
+      await Promise.all([
+        page.waitForRequest((request) => request.url() === DREAM_FONTS_URL, { timeout: 15000 }),
+        ready(page),
+      ]);
+      await openRoom(page);
+      const visible = () => page.locator(".dream-reading-scroll").evaluate((node) => {
+        const area = node.getBoundingClientRect();
+        const mark = node.querySelector('[data-room-paragraph="7"]').getBoundingClientRect();
+        return node.clientHeight > 0 && node.clientHeight < innerHeight &&
+          mark.top < Math.min(innerHeight, area.bottom) && mark.bottom > Math.max(0, area.top);
+      });
+      assert.equal(await visible(), true, "the saved paragraph is visible while the font is pending");
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !history.state?.dreamDialogEntry && !document.querySelector("dialog[open]"));
+      await page.locator(".dream-screening-trigger").click();
+      const screen = page.locator(".dream-screening-dialog[open]");
+      await screen.locator(".dream-screening-zoom:enabled").waitFor();
+      assert.equal(await screen.locator(".zeus-button:visible").count(), 0);
+      assert.equal(await screen.locator(".dream-screening-picture").evaluate((node) =>
+        node.clientHeight > 0 && node.clientHeight < innerHeight), true);
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !history.state?.dreamDialogEntry && !document.querySelector("dialog[open]"));
+      await openRoom(page);
+      gate.resolve();
+      await page.waitForFunction(() =>
+        getComputedStyle(document.documentElement).getPropertyValue("--dream-test-font").trim() === "ready");
+      assert.equal(await visible(), true, "the supplemental sheet does not displace the bookmark");
+      assert.deepEqual(errors, []);
+      report.checks.push({ scenario: "both-rooms-before-supplemental-fonts", passed: true });
+    } finally {
+      gate.resolve();
+      await context.close();
+    }
   }
 
   console.log(JSON.stringify(report, null, 2));

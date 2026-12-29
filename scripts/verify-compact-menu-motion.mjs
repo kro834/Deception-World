@@ -277,6 +277,11 @@ for (const [name, engine] of [
       });
       const page = await context.newPage();
       try {
+        const standaloneSheets = [];
+        page.on("request", (request) => {
+          const path = new URL(request.url()).pathname;
+          if (/\/styles-phone-landscape-menu(?:-[\w-]+)?\.css$/.test(path)) standaloneSheets.push(path);
+        });
         if (mode === "forced") await page.emulateMedia({ forcedColors: "active" });
         if (mode === "reduced") await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto(`${base}/dream-chapter`, { waitUntil: "domcontentloaded" });
@@ -296,20 +301,61 @@ for (const [name, engine] of [
           await page.evaluate(() =>
             document.documentElement.setAttribute("data-world-effects", "economy"),
           );
-        await page.evaluate(() => scrollTo({ top: 800, behavior: "instant" }));
-        await page.waitForTimeout(300);
-        const state = await page.evaluate(() => ({
-          hidden: document.documentElement.dataset.phoneLandscapeHidden,
-          motion: document.documentElement.dataset.phoneLandscapeMotion,
-          header: getComputedStyle(document.querySelector("[data-phone-landscape-header]"))
-            .transition,
-          nav: getComputedStyle(document.querySelector("[data-phone-landscape-nav]")).transition,
-        }));
-        assert.equal(state.hidden, "true", `${name} ${mode}: did not scroll`);
-        assert.equal(state.motion, undefined, `${name} ${mode}: motion still active`);
-        assert.equal(state.header, "none", `${name} ${mode}: header transition remains`);
-        assert.equal(state.nav, "none", `${name} ${mode}: nav transition remains`);
-        results.push({ name, mode, ...state });
+        const trace = await page.evaluate(async (mode) => {
+          const root = document.documentElement;
+          const header = document.querySelector("[data-phone-landscape-header]");
+          const nav = document.querySelector("[data-phone-landscape-nav]");
+          const trigger = header.querySelector("[data-phone-landscape-trigger]");
+          const active = {
+            forced: matchMedia("(forced-colors: active)").matches,
+            reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+            economy: root.dataset.worldEffects === "economy",
+          }[mode];
+          // A progress line can finish its transition before the settled check.
+          // Limit the trace to the two bars and their pseudo-elements.
+          const transitions = [];
+          const record = (event) => {
+            if (event.target !== event.currentTarget) return;
+            const bar = event.target === header ? "header" : "nav";
+            transitions.push(`${bar}${event.pseudoElement} ${event.propertyName}`);
+          };
+          const steps = [];
+          for (const bar of [header, nav]) bar.addEventListener("transitionrun", record);
+          for (const top of [800, 0]) {
+            scrollTo({ top, behavior: "instant" });
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            const { x, y, width, height } = trigger.getBoundingClientRect();
+            steps.push({
+              hidden: root.dataset.phoneLandscapeHidden,
+              motion: root.dataset.phoneLandscapeMotion,
+              header: getComputedStyle(header).transition,
+              nav: getComputedStyle(nav).transition,
+              width, height,
+              hit: trigger.contains(document.elementFromPoint(x + width / 2, y + height / 2)),
+            });
+          }
+          for (const bar of [header, nav]) bar.removeEventListener("transitionrun", record);
+          const sheets = document.querySelectorAll('style[data-href~="dw-phone-landscape-menu"]').length;
+          return { active, transitions, steps, sheets };
+        }, mode);
+        const label = `${name} ${mode}`;
+        await writeFile(`${dir}/${name}-${mode}.json`, JSON.stringify({ ...trace, standaloneSheets }, null, 2));
+        assert.equal(trace.active, true, `${label}: requested mode did not activate`);
+        const [state, returned] = trace.steps;
+        assert.equal(state.hidden, "true", `${label}: did not scroll`);
+        assert.equal(returned.hidden, "false", `${label}: did not return`);
+        for (const step of trace.steps) {
+          assert.equal(step.motion, undefined, `${label}: motion still active`);
+          assert.equal(step.header, "none", `${label}: header transition remains`);
+          assert.equal(step.nav, "none", `${label}: nav transition remains`);
+          assert.ok(step.hit, `${label}: launcher does not receive hits`);
+          const size = step.hidden === "true" ? 60 : 44;
+          assert.ok(step.width >= size && step.height >= size, `${label}: launcher too small`);
+        }
+        assert.deepEqual(trace.transitions, [], `${label}: bar moved during scroll or return`);
+        assert.deepEqual(standaloneSheets, [], `${label}: layout still depends on a separate request`);
+        assert.equal(trace.sheets, 1, `${label}: expected one shared landscape style`);
+        results.push({ name, mode, ...state, returned, transitions: trace.transitions });
       } finally {
         await context.close();
       }

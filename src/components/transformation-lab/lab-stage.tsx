@@ -146,15 +146,18 @@ export function LabStage({
     delete runway.dataset.rznFormLoad;
     const sync = () => {
       const base = runway.dataset.rznLoad || "loading";
+      // Some forms need their own artwork from the very first frame. A failed
+      // request then has no drawn-at marker, even before the usual form beat.
+      const needsFrame = !runway.dataset.rznDrawnAt;
       const formLoading =
-        runway.dataset.form !== "standard" && playhead.current > 0.915
+        runway.dataset.form !== "standard" && (needsFrame || playhead.current > 0.915)
           ? runway.dataset.rznFormLoad || "loading"
           : null;
       const state =
-        base === "ready" && (!runway.dataset.rznDrawnAt || formLoading === "loading")
-          ? "loading"
-          : base === "ready" && formLoading === "error"
-            ? "error"
+        base === "ready" && formLoading === "error"
+          ? "error"
+          : base === "ready" && (needsFrame || formLoading === "loading")
+            ? "loading"
             : base;
       setStatus(state);
       readyCallback.current(state === "ready");

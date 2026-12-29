@@ -8,6 +8,20 @@ const original = thought("original", "old");
 const data = () => ({ version: 1, quotes: [...quotes], notes: [original] });
 const save = (note, prior = null) => ({ kind: "saveNote", note, original: prior });
 
+test("denied access to the Web Locks getter leaves the draft and storage alone", async () => {
+  let requested = false;
+  let checked = false;
+  const reply = await commitResearchEdit(
+    save(thought("draft", "pending")),
+    () => { requested = true; throw new Error("should not read"); },
+    () => { checked = true; throw new DOMException("Denied", "SecurityError"); },
+  );
+  assert.equal(checked, true);
+  assert.equal(requested, false);
+  assert.match(reply.error, /入力内容を残しています/);
+  assert.equal(reply.data, undefined);
+});
+
 test("stale tab additions merge with latest, even on engines without Web Locks", async () => {
   let serialized = JSON.stringify(data());
   const storage = () => ({
@@ -60,6 +74,58 @@ test("stale updates and deletes cannot overwrite another tab's revised thought",
   assert.equal(applyResearchEdit(current, { kind: "deleteNote", original }).data, current);
   assert.ok(applyResearchEdit(current, { kind: "deleteNote", original }).error);
 });
+test("deleting a quote cannot cascade to a new or revised note unseen before the lock", async () => {
+  for (const notes of [
+    [original, thought("added", "new in the other tab")],
+    [thought("original", "revised in the other tab")],
+    [{ ...original, quoteIds: ["b", "a"] }],
+  ]) {
+    const displayed = data();
+    const latest = { ...displayed, notes };
+    let serialized = JSON.stringify(displayed);
+    let writes = 0;
+    const storage = () => ({
+      getItem: () => serialized,
+      setItem: (_key, value) => {
+        writes++;
+        serialized = value;
+      },
+    });
+    const result = await commitResearchEdit(
+      { kind: "deleteQuote", id: "a", originalNotes: displayed.notes },
+      storage,
+      {
+        async request(_name, remove) {
+          serialized = JSON.stringify(latest);
+          return remove();
+        },
+      },
+    );
+    assert.equal(writes, 0);
+    assert.ok(result.error);
+    assert.deepEqual(result.data, latest);
+    assert.deepEqual(JSON.parse(serialized), latest);
+    const retry = await commitResearchEdit(
+      { kind: "deleteQuote", id: "a", originalNotes: result.data.notes },
+      storage,
+    );
+    assert.equal(retry.error, undefined);
+    assert.equal(writes, 1);
+    assert.deepEqual(JSON.parse(serialized), { version: 1, quotes: [quotes[1]], notes: [] });
+  }
+});
+test("deleting a quote still preserves unrelated edits and allows already removed notes", () => {
+  const unrelated = { id: "other", quoteIds: ["b", "c"], thought: "edited elsewhere" };
+  const current = { ...data(), quotes: [...quotes, { ...quotes[0], id: "c" }], notes: [unrelated] };
+  const result = applyResearchEdit(current, {
+    kind: "deleteQuote",
+    id: "a",
+    originalNotes: [original],
+  });
+  assert.equal(result.error, undefined);
+  assert.deepEqual(result.data.notes, [unrelated]);
+  assert.deepEqual(result.data.quotes, current.quotes.slice(1));
+});
 test("deleted notes and references are not resurrected", () => {
   const deleted = { ...data(), notes: [] };
   assert.equal(
@@ -76,7 +142,11 @@ test("deduplicate simultaneous quote additions and apply limits to current stora
   );
   const full = { ...data(), notes: Array.from({ length: 100 }, (_, i) => thought(String(i), "x")) };
   assert.ok(applyResearchEdit(full, save(thought("new", "too many"))).error);
-  const remove = applyResearchEdit(data(), { kind: "deleteQuote", id: "a" }).data;
+  const remove = applyResearchEdit(data(), {
+    kind: "deleteQuote",
+    id: "a",
+    originalNotes: [original],
+  }).data;
   assert.deepEqual(remove.notes, []);
   assert.deepEqual(remove.quotes, [quotes[1]]);
 });
@@ -120,7 +190,10 @@ test("one unreadable entry neither blocks later edits nor is discarded by them",
     saved.data.notes.map((n) => n.id),
     ["original", "new"],
   );
-  const removed = await commitResearchEdit({ kind: "deleteQuote", id: "b" }, storage);
+  const removed = await commitResearchEdit(
+    { kind: "deleteQuote", id: "b", originalNotes: saved.data.notes },
+    storage,
+  );
   assert.equal(removed.error, undefined);
   assert.deepEqual(removed.data, { version: 1, quotes: [quotes[0]], notes: [] });
   const stored = JSON.parse(serialized);

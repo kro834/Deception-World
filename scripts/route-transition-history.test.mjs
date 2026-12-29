@@ -169,6 +169,7 @@ function mount(
   {
     controllerLoaded = true,
     hiddenPanel = false,
+    hasTarget = () => true,
     intersectionObserver,
     navigationType = "navigate",
     savedWindow,
@@ -268,7 +269,7 @@ function mount(
     getElementsByTagName: (name) => name === "main" ? mains : [],
     querySelectorAll: (selector) => (selector === "main h1" && mains.length ? [heading] : []),
     documentElement: root,
-    getElementById: (hash) => ({
+    getElementById: (hash) => !hasTarget(hash) ? null : ({
       closest: (selector) => (selector.includes("#dossier-index") ? panel : null),
       scrollIntoView: () => alignments.push(hash),
     }),
@@ -1859,6 +1860,56 @@ for (const pathname of [
     ui.cleanup();
   });
 }
+
+test("a Final Stage bookmark can arrive after the Sweet War markup is replaced", async () => {
+  for (const [hash, late] of [["riders", false], ["characters", true]]) {
+    let mounted = false;
+    const ui = mount("/final-stage#" + hash, {
+      controllerLoaded: false,
+      hasTarget: () => mounted,
+    });
+    assert.deepEqual(ui.alignments, [], "the front page has no archive sections");
+    if (late) {
+      await ui.flushFrames();
+      await ui.flushFrames();
+      for (const delay of [90, 150, 240, 420]) {
+        assert.ok(ui.pendingTimerDelays().includes(delay));
+        await ui.flushTimers();
+      }
+    }
+    mounted = true;
+    await ui.flushFrames();
+    assert.deepEqual(ui.alignments, [hash], "land on the first frame with the record");
+    await flushUntil(ui, () => !ui.root.dataset.routeScrollSettling, "release the scroll hold", { timers: true });
+    ui.cleanup();
+  }
+});
+
+test("late Final Stage sections cannot override other fragments, history or reader input", async () => {
+  for (const action of ["unknown", "other page", "back_forward", "BACK", "wheel", "Tab", "new hash"]) {
+    const href = action === "unknown" ? "/final-stage#unrelated" :
+      action === "other page" ? "/world#riders" : "/final-stage#riders";
+    let mounted = false;
+    const ui = mount(href, {
+      controllerLoaded: false,
+      hasTarget: () => mounted,
+      navigationType: action === "back_forward" ? "back_forward" : "navigate",
+      savedWindow: action === "back_forward" ? { scrollX: 0, scrollY: 1234 } : undefined,
+    });
+    if (action === "BACK") ui.history("BACK", href, { __TSR_key: "previous" });
+    if (action === "wheel") ui.doc.dispatchEvent(new Event("wheel"));
+    if (action === "Tab") ui.key("Tab");
+    if (action === "new hash") ui.location.hash = "#characters";
+    mounted = true;
+    for (let i = 0; i < 8; i++) {
+      await ui.flushFrames();
+      await ui.flushTimers();
+    }
+    assert.deepEqual(ui.alignments, [], action);
+    assert.equal(ui.root.dataset.routeScrollSettling, undefined, action);
+    ui.cleanup();
+  }
+});
 
 test("a hidden dossier chapter gets the full alignment sequence after its panel opens", async () => {
   const ui = mount("/characters/dante#character-section-04", { hiddenPanel: true });

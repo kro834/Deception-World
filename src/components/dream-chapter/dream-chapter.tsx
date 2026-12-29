@@ -92,7 +92,7 @@ import { DreamCinemaEffects } from "./dream-cinema-effects";
 import { DreamStageLantern } from "./dream-stage-lantern";
 import { DreamGlossarySearch } from "./dream-glossary-search";
 import { DreamDossierGuide } from "./dream-dossier-guide";
-import { claimDreamDialogEntry, watchDreamDialogEntries } from "./dream-dialog-history";
+import { claimDreamDialogEntry, readDreamDialogReturn, watchDreamDialogEntries } from "./dream-dialog-history";
 import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import {
   DreamChapterCompanion,
@@ -336,6 +336,40 @@ function resolveDossierRelations(id: string) {
   );
 }
 
+// A guarded route calls beforeNavigate without a click. A native fragment
+// opens a new entry only when the hash changes. The stable-fragment listener
+// handles revisits with preventDefault and scrolls the unlocked page itself.
+function dossierLinkDismissal(event?: MouseEvent<HTMLAnchorElement>): "navigation" | "revisit" | null {
+  if (!event) return "navigation";
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    return null;
+  if (event.currentTarget.hash === window.location.hash) return "revisit";
+  return event.defaultPrevented ? null : "navigation";
+}
+
+// A new launcher can already be waiting by the time the old card gets its
+// focus back. Even a disabled launcher leaves focus on body, so check input
+// as well as the active element before moving or clearing focus.
+function settleDossierFocus(trigger: HTMLButtonElement | null, restore: boolean) {
+  if (!trigger?.isConnected) return;
+  if (!restore) trigger.blur();
+  const events = new AbortController();
+  const cancel = () => events.abort();
+  const options = { capture: true, signal: events.signal };
+  for (const name of ["pointerdown", "keydown", "click", "pagehide"])
+    window.addEventListener(name, cancel, options);
+  window.addEventListener("focusin", (event) => {
+    if (event.target !== trigger) cancel();
+  }, options);
+  window.requestAnimationFrame(() => {
+    if (events.signal.aborted) return;
+    cancel();
+    if (!trigger.isConnected) return;
+    if (restore && document.activeElement === document.body) trigger.focus({ preventScroll: true });
+    if (!restore && document.activeElement === trigger) trigger.blur();
+  });
+}
+
 function DossierContent({
   character,
   onSelect,
@@ -345,7 +379,7 @@ function DossierContent({
   character: DreamCharacter;
   onSelect?: (next: DreamCharacter) => void;
   onSelectDolminence?: (next: DreamDolminence) => void;
-  onClose?: () => void;
+  onClose?: (event?: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const dossierRef = useRef<HTMLDivElement>(null);
   const [plateFocus, setPlateFocus] = useState<"split" | "primary" | "secondary">("split");
@@ -508,7 +542,7 @@ function DossierContent({
               <ol className="dream-dossier-relations-grid">
                 {relationTies.map((tie) => (
                   <li key={`${tie.a}/${tie.b}/${tie.label.lines}`}>
-                    <a href="#relations" onClick={() => onClose?.()}>
+                    <a href="#relations" onClick={onClose}>
                       <small>{tie.circle}</small>
                       <strong>
                         {tie.a} ⇄ {tie.b}
@@ -528,7 +562,7 @@ function DossierContent({
               <ol className="dream-dossier-chronicle-grid">
                 {chronicleEvents.slice(0, 12).map((event) => (
                   <li key={event.no}>
-                    <a href={`#dream-chronicle-event-${event.no}`} onClick={() => onClose?.()}>
+                    <a href={`#dream-chronicle-event-${event.no}`} onClick={onClose}>
                       <small>CASE {event.case}</small>
                       <strong>{event.title.text}</strong>
                       <span>{event.place}</span>
@@ -593,12 +627,12 @@ function CharacterDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   // Set when the close came from following a link inside the dossier.
-  const linkDismissed = useRef(false);
+  const linkDismissed = useRef<ReturnType<typeof dossierLinkDismissal>>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !character) return;
-    linkDismissed.current = false;
+    linkDismissed.current = null;
     // Back closes only this file (owner, 2026-12-12); claimed before the lock.
     const releaseEntry = claimDreamDialogEntry(router, openedByKeyboard ? trigger : null);
     if (!dialog.open) dialog.showModal();
@@ -633,16 +667,8 @@ function CharacterDialog({
       stopSettling();
       if (dialog.open) dialog.close();
       unlockViewport();
-      releaseEntry(linkDismissed.current ? "navigation" : undefined);
-      if (linkDismissed.current) {
-        // The link's destination now owns the focus position: handing focus
-        // back to the opening card would take it away from there.
-      } else if (openedByKeyboard && !historyDismissed) {
-        window.requestAnimationFrame(() => trigger?.focus({ preventScroll: true }));
-      } else {
-        trigger?.blur();
-        window.requestAnimationFrame(() => trigger?.blur());
-      }
+      releaseEntry(linkDismissed.current ?? undefined);
+      if (!linkDismissed.current) settleDossierFocus(trigger, openedByKeyboard && !historyDismissed);
     };
   }, [character, onClose, openedByKeyboard, router, trigger]);
 
@@ -682,9 +708,9 @@ function CharacterDialog({
           character={character}
           onSelect={onSelect}
           onSelectDolminence={onSelectDolminence}
-          onClose={() => {
-            linkDismissed.current = true;
-            onClose();
+          onClose={(event) => {
+            linkDismissed.current = dossierLinkDismissal(event);
+            if (linkDismissed.current) onClose();
           }}
         />
       </div>
@@ -701,7 +727,7 @@ function DolminenceContent({
   record: DreamDolminence;
   onSelect?: (next: DreamDolminence) => void;
   onSelectCharacter?: (next: DreamCharacter) => void;
-  onClose?: () => void;
+  onClose?: (event?: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const dossierRef = useRef<HTMLDivElement>(null);
   const [plateFocus, setPlateFocus] = useState<"split" | "primary" | "secondary">("split");
@@ -862,7 +888,7 @@ function DolminenceContent({
               <ol className="dream-dossier-relations-grid">
                 {relationTies.map((tie) => (
                   <li key={`${tie.a}/${tie.b}/${tie.label.lines}`}>
-                    <a href="#relations" onClick={() => onClose?.()}>
+                    <a href="#relations" onClick={onClose}>
                       <small>{tie.circle}</small>
                       <strong>
                         {tie.a} ⇄ {tie.b}
@@ -882,7 +908,7 @@ function DolminenceContent({
               <ol className="dream-dossier-chronicle-grid">
                 {chronicleEvents.slice(0, 12).map((event) => (
                   <li key={event.no}>
-                    <a href={`#dream-chronicle-event-${event.no}`} onClick={() => onClose?.()}>
+                    <a href={`#dream-chronicle-event-${event.no}`} onClick={onClose}>
                       <small>CASE {event.case}</small>
                       <strong>{event.title.text}</strong>
                       <span>{event.place}</span>
@@ -917,12 +943,12 @@ function DolminenceDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   // Set when the close came from following a link inside the dossier.
-  const linkDismissed = useRef(false);
+  const linkDismissed = useRef<ReturnType<typeof dossierLinkDismissal>>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !record) return;
-    linkDismissed.current = false;
+    linkDismissed.current = null;
     // Back closes only this file (owner, 2026-12-12); claimed before the lock.
     const releaseEntry = claimDreamDialogEntry(router, openedByKeyboard ? trigger : null);
     if (!dialog.open) dialog.showModal();
@@ -956,16 +982,8 @@ function DolminenceDialog({
       stopSettling();
       if (dialog.open) dialog.close();
       unlockViewport();
-      releaseEntry(linkDismissed.current ? "navigation" : undefined);
-      if (linkDismissed.current) {
-        // The link's destination now owns the focus position: handing focus
-        // back to the opening card would take it away from there.
-      } else if (openedByKeyboard && !historyDismissed) {
-        window.requestAnimationFrame(() => trigger?.focus({ preventScroll: true }));
-      } else {
-        trigger?.blur();
-        window.requestAnimationFrame(() => trigger?.blur());
-      }
+      releaseEntry(linkDismissed.current ?? undefined);
+      if (!linkDismissed.current) settleDossierFocus(trigger, openedByKeyboard && !historyDismissed);
     };
   }, [onClose, openedByKeyboard, record, router, trigger]);
 
@@ -1005,9 +1023,9 @@ function DolminenceDialog({
           record={record}
           onSelect={onSelect}
           onSelectCharacter={onSelectCharacter}
-          onClose={() => {
-            linkDismissed.current = true;
-            onClose();
+          onClose={(event) => {
+            linkDismissed.current = dossierLinkDismissal(event);
+            if (linkDismissed.current) onClose();
           }}
         />
       </div>
@@ -1209,7 +1227,9 @@ export function DreamChapter() {
 
   // Search links identify the existing record card. The same dialog and its
   // history dismissal/focus cleanup handle direct arrivals and revisits.
-  const openDossier = useCallback((hash: string) => {
+  const pendingDossier = useRef<AbortController | null>(null);
+  useLayoutEffect(() => () => pendingDossier.current?.abort(), []);
+  const openDossier = useCallback((hash: string, keyboard = true) => {
     let id: string;
     try {
       id = decodeURIComponent(hash.replace(/^#/, ""));
@@ -1223,23 +1243,67 @@ export function DreamChapter() {
     // Open and restore focus only within the page that owns this dialog.
     const trigger = pageRef.current?.querySelector(`#${CSS.escape(id)}`);
     if (!(trigger instanceof HTMLButtonElement)) return false;
-    setMenuOpen(false);
-    if (targetCharacter) {
-      characterTriggerRef.current = trigger;
-      setCharacterOpenedByKeyboard(true);
-      setDolminenceRecord(null);
-      setCharacter(targetCharacter);
-    } else if (targetRecord) {
-      dolminenceTriggerRef.current = trigger;
-      setDolminenceOpenedByKeyboard(true);
-      setCharacter(null);
-      setDolminenceRecord(targetRecord);
+    const show = () => {
+      setMenuOpen(false);
+      if (targetCharacter) {
+        characterTriggerRef.current = trigger;
+        setCharacterOpenedByKeyboard(keyboard);
+        setDolminenceRecord(null);
+        setCharacter(targetCharacter);
+      } else if (targetRecord) {
+        dolminenceTriggerRef.current = trigger;
+        setDolminenceOpenedByKeyboard(keyboard);
+        setCharacter(null);
+        setDolminenceRecord(targetRecord);
+      }
+    };
+    pendingDossier.current?.abort();
+    const returning = readDreamDialogReturn(router);
+    if (!returning) show();
+    else {
+      // A previous ×/Escape may still be traversing its own history entry.
+      // Adopting that entry would close the new file as soon as Back lands.
+      const request = new AbortController();
+      pendingDossier.current = request;
+      const cancel = () => request.abort();
+      for (const name of ["pointerdown", "click", "keydown", "wheel", "pagehide"])
+        window.addEventListener(name, cancel, { capture: true, passive: true, signal: request.signal });
+      void returning.ready.then((returned) => {
+        if (pendingDossier.current !== request) return;
+        pendingDossier.current = null;
+        if (request.signal.aborted) return;
+        cancel();
+        if (returned && returning.matches(router.history.location) && pageRef.current?.contains(trigger))
+          show();
+      });
     }
     return true;
-  }, []);
+  }, [router]);
   useLayoutEffect(() => {
     openDossier(dossierHash);
   }, [dossierHash, openDossier]);
+
+  useEffect(() => {
+    if (!/^dream-(?:character|dolminence)-/.test(dossierHash)) return;
+    // Quick search reloads an identical result without changing history.
+    // A fast Back may also resolve page → page if the copy never rendered.
+    let historyChanged = false;
+    const stopHistory = router.history.subscribe(() => { historyChanged = true; });
+    const stopRoute = router.subscribe("onResolved", ({ fromLocation, toLocation }) => {
+      const traversed = historyChanged;
+      historyChanged = false;
+      if (
+        !traversed && toLocation.hash === dossierHash &&
+        fromLocation?.href === toLocation.href &&
+        fromLocation.state.__TSR_key === toLocation.state.__TSR_key &&
+        !("dreamDialogEntry" in toLocation.state)
+      ) openDossier(dossierHash);
+    });
+    return () => {
+      stopHistory();
+      stopRoute();
+    };
+  }, [router, dossierHash, openDossier]);
 
   // Closing a record leaves its fragment in the address bar. Its next explicit
   // link visit still opens the file even though the router's hash is unchanged.
@@ -2107,10 +2171,7 @@ export function DreamChapter() {
                 type="button"
                 className="dw-control-surface"
                 onClick={(event) => {
-                  characterTriggerRef.current = event.currentTarget;
-                  setCharacterOpenedByKeyboard(event.detail === 0);
-                  setDolminenceRecord(null);
-                  setCharacter(item);
+                  openDossier(event.currentTarget.id, event.detail === 0);
                   if (event.detail !== 0) event.currentTarget.blur();
                 }}
                 aria-label={`${item.name} 人物資料を開く`}
@@ -2280,10 +2341,7 @@ export function DreamChapter() {
                 type="button"
                 className="dw-control-surface"
                 onClick={(event) => {
-                  dolminenceTriggerRef.current = event.currentTarget;
-                  setDolminenceOpenedByKeyboard(event.detail === 0);
-                  setCharacter(null);
-                  setDolminenceRecord(record);
+                  openDossier(event.currentTarget.id, event.detail === 0);
                   if (event.detail !== 0) event.currentTarget.blur();
                 }}
                 aria-label={`${record.name} 機密記録を開く`}

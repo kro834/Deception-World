@@ -98,6 +98,8 @@ export function holdFragmentPath(root, target, environment = window) {
   return release;
 }
 
+const revisitInterrupts = ["wheel", "pointerdown", "keydown", "popstate", "pagehide", "blur"];
+
 /** Resolve skipped section heights before the browser starts a native hash
  * scroll. After rotation, content-visibility's remembered heights may still
  * belong to the previous width. Do not replace history, focus or scrolling. */
@@ -106,10 +108,18 @@ export function mountStableFragmentNavigation(root, environment = window) {
   let release = () => {};
   let revisitFrame = null;
   let revisitGeneration = 0;
-  const cancelRevisit = () => {
-    revisitGeneration++;
-    if (revisitFrame !== null) environment.cancelAnimationFrame?.(revisitFrame);
+  const clearRevisit = () => {
     revisitFrame = null;
+    for (const name of revisitInterrupts)
+      environment.removeEventListener(name, cancelRevisit, true);
+  };
+  const cancelRevisit = (event) => {
+    // The link itself blurs when keyboard focus moves into the chapter.
+    if (event?.type === "blur" && event.target !== environment) return;
+    revisitGeneration++;
+    if (revisitFrame === null) return;
+    environment.cancelAnimationFrame?.(revisitFrame);
+    clearRevisit();
   };
   const prepare = (event) => {
     if (
@@ -144,15 +154,19 @@ export function mountStableFragmentNavigation(root, environment = window) {
       const generation = revisitGeneration;
       const revisit = () => {
         if (generation !== revisitGeneration) return;
-        revisitFrame = null;
+        clearRevisit();
         if (environment.location?.hash !== href || !root.contains(target)) return;
         target.scrollIntoView({ block: "start", behavior: "auto" });
       };
       // WebKit needs a rendering opportunity after materializing the rotated
       // path before it resolves the smooth scroll's destination geometry.
-      if (typeof environment.requestAnimationFrame === "function")
+      if (typeof environment.requestAnimationFrame === "function") {
+        // Only the pending jump yields to input. Keep the layout hold through
+        // pointerup and click so WebKit can still activate the new target.
+        for (const name of revisitInterrupts)
+          environment.addEventListener(name, cancelRevisit, { capture: true, passive: true });
         revisitFrame = environment.requestAnimationFrame(revisit);
-      else revisit();
+      } else revisit();
     }
   };
   root.addEventListener("click", prepare);

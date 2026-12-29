@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  confirmGalleryStagePreview,
+  copyGalleryStagePreview,
   galleryCandidateSizes,
   readGalleryStagePreview,
   rememberGalleryStagePreview,
@@ -92,4 +94,22 @@ test("pending or removed previews preserve saved fallback and resolve when commu
     resolveGalleryStageArtwork([fallback], "removed", "also-removed", fallback),
     fallback,
   );
+});
+
+
+test("only confirmation of a failed save or reset retires that entry's temporary print", () => {
+  for (const target of ["g01", null]) {
+    const print = target ?? "g03";
+    rememberGalleryStagePreview("original", print, target);
+    copyGalleryStagePreview("original", "other-entry");
+    assert.equal(confirmGalleryStagePreview("original", "g08"), false);
+    assert.equal(readGalleryStagePreview("original"), print);
+    assert.equal(confirmGalleryStagePreview("original", target), true);
+    assert.equal(readGalleryStagePreview("original"), null);
+    assert.equal(readGalleryStagePreview("other-entry"), print);
+    rememberGalleryStagePreview("other-entry", print);
+    assert.equal(confirmGalleryStagePreview("other-entry", target), false);
+    assert.equal(readGalleryStagePreview("other-entry"), print);
+    rememberGalleryStagePreview("other-entry", null);
+  }
 });

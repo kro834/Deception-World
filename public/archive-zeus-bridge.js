@@ -33,6 +33,12 @@
     ".compare-swap",
     // A picture's comment mark has no words of its own (2026-12-24).
     ".archive-discussion-mark",
+    // A quick scroll can put the zoom target under Ciel before the next
+    // settled report. Keep its starting position off the cover as well.
+    ".cover-gallery img",
+    ".detail-toolbar",
+    // The whole picture opens the lightbox, even if its image has failed.
+    ".form-detail.is-active .art-trigger",
   ].join(",");
   const MAX_BOXES = 480;
 

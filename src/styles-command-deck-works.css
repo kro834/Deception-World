@@ -2089,6 +2089,11 @@ html:not([data-world-effects="economy"]) .command-deck .command-deck-works
     margin-block: 0 calc(-1 * var(--door-out));
   }
 
+  /* The entry links and their shade cover the bottom of this print. */
+  .command-deck[data-scene="world"] .command-deck-poster-placeholder {
+    align-items: start;
+  }
+
   .command-deck[data-scene="world"] .command-deck-works .command-deck-artwork-stage .artwork-stage__controls {
     /* With the bars showing the first screen ends under the door: the switcher
        begins below the fold, whole, instead of being cut by it. */

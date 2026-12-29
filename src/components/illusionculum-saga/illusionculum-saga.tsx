@@ -238,9 +238,12 @@ export function IllusionculumSaga() {
   // the finger instead (one form's words are longer than another's).
   const tabsAnchor = useRef<number | null>(null);
 
-  const selectForm = useCallback((next: IllusionculumFormKey) => {
+  const selectForm = useCallback((next: IllusionculumFormKey, fromTabs = false) => {
     const previous = latestForm.current;
     if (previous === next) return;
+    // A railselect and its click can precede the same layout. Only a new
+    // choice may replace the position saved for that layout.
+    tabsAnchor.current = fromTabs ? (formTabsRef.current?.getBoundingClientRect().top ?? null) : null;
     latestForm.current = next;
     setIllusionculumForm(next);
     const panel = formPanelRef.current?.getBoundingClientRect();
@@ -257,13 +260,7 @@ export function IllusionculumSaga() {
     if (motionAllowed()) setEntrance((count) => count + 1);
   }, []);
   const chooseHere = useCallback(
-    (next: IllusionculumFormKey) => {
-      tabsAnchor.current =
-        next === latestForm.current
-          ? null
-          : (formTabsRef.current?.getBoundingClientRect().top ?? null);
-      selectForm(next);
-    },
+    (next: IllusionculumFormKey) => selectForm(next, true),
     [selectForm],
   );
 

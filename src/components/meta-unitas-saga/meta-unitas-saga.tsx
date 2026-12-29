@@ -189,8 +189,11 @@ export function MetaUnitasSaga() {
   // under the finger instead (one form's words are longer than the other's).
   const tabsAnchor = useRef<number | null>(null);
 
-  const selectStage = useCallback((next: MetaUnitasStageKey, animate = true) => {
+  const selectStage = useCallback((next: MetaUnitasStageKey, fromTabs: boolean) => {
     if (latestStageRef.current === next) return;
+    // A railselect and the following click can share one layout. Ignore
+    // the duplicate before changing the position saved by the first event.
+    tabsAnchor.current = fromTabs ? (stageTabsRef.current?.getBoundingClientRect().top ?? null) : null;
     latestStageRef.current = next;
     setMetaUnitasStage(next);
     // No switch moves the page: note where #stages' panel stands.
@@ -198,7 +201,7 @@ export function MetaUnitasSaga() {
     panelAnchor.current =
       panel && panel.bottom > 0 && panel.top < window.innerHeight ? panel.top : null;
     setStageState(next);
-    const animated = animate && motionAllowed();
+    const animated = fromTabs && motionAllowed();
     if (animated) entranceCount.current += 1;
     const burn = animated && next === "ultra";
     setBurning(burn);
@@ -212,13 +215,7 @@ export function MetaUnitasSaga() {
     [selectStage],
   );
   const chooseHere = useCallback(
-    (next: MetaUnitasStageKey) => {
-      tabsAnchor.current =
-        next === latestStageRef.current
-          ? null
-          : (stageTabsRef.current?.getBoundingClientRect().top ?? null);
-      selectStage(next);
-    },
+    (next: MetaUnitasStageKey) => selectStage(next, true),
     [selectStage],
   );
 

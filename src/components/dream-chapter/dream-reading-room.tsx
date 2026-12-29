@@ -330,6 +330,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
   const referenceTrigger = useRef<HTMLButtonElement>(null);
   const referenceClose = useRef<HTMLButtonElement>(null);
   const referenceOrigin = useRef(0);
+  const referenceLanding = useRef<"word" | "quote" | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const chapterHeading = useRef<HTMLHeadingElement>(null);
@@ -383,22 +384,26 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
   const cielIntroduction = ciel.sections.find((section) => section.title === "概要")!
     .paragraphs![0];
   const closeReference = () => {
+    referenceLanding.current = "word";
     setReferenceOpen(false);
-    requestAnimationFrame(() => {
-      const scroller = viewport.current;
-      const target = referenceTrigger.current;
-      if (!scroller || !target) return;
-      const bounds = target.getBoundingClientRect();
-      const space = Math.max(0, scroller.clientHeight - bounds.height);
-      const inset = Math.min(8, space / 2);
-      const top = Math.max(inset, Math.min(referenceOrigin.current, space - inset));
-      scroller.scrollTop += bounds.top - scroller.getBoundingClientRect().top - top;
-      target.focus({ preventScroll: true });
-      readingViewport.current?.remember();
-    });
   };
   useLayoutEffect(() => {
     if (referenceOpen) referenceClose.current?.focus({ preventScroll: true });
+    else if (referenceLanding.current === "word") {
+      // Return as soon as the print is removed. A deferred frame could
+      // otherwise pull focus and scroll back after a newer paragraph jump.
+      referenceLanding.current = null;
+      const scroller = viewport.current;
+      const target = referenceTrigger.current;
+      if (scroller && target) {
+        const bounds = target.getBoundingClientRect();
+        const space = Math.max(0, scroller.clientHeight - bounds.height);
+        const inset = Math.min(8, space / 2);
+        const top = Math.max(inset, Math.min(referenceOrigin.current, space - inset));
+        scroller.scrollTop += bounds.top - scroller.getBoundingClientRect().top - top;
+        target.focus({ preventScroll: true });
+      }
+    }
     // Opening or removing a portrait changes the paper intentionally.
     // Discard any old end marker or text node from the previous view.
     readingViewport.current?.remember();
@@ -410,34 +415,16 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       personTarget.paragraphId !== "dream-person-ciel-section-2-paragraph-1"
     )
       return;
+    referenceLanding.current = "quote";
     firstLanding.current = 1;
     setTurnDirection(null);
     setChapter("0");
     setReferenceOpen(true);
   }, [personTarget]);
 
-  // Wait for the chapter and its material to commit before looking up the
-  // destination. A frame queued with setReferenceOpen can run before React
-  // has mounted that paragraph, especially during a fresh modal entry.
-  useLayoutEffect(() => {
-    if (!personTarget || chapter !== "0" || !referenceOpen) return;
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
-        const paragraph = dialog.current?.querySelector<HTMLElement>("#dream-room-ciel-overview-1");
-        const scroller = viewport.current;
-        if (!paragraph || !scroller) return;
-        scroller.scrollTop +=
-          paragraph.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 24;
-        paragraph.focus({ preventScroll: true });
-        readingViewport.current?.remember();
-        referenceOrigin.current = 24;
-        const { start, end } = personTarget;
-        if (start !== undefined && end !== undefined)
-          selectDreamQuoteRange(paragraph, cielIntroduction, start, end);
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [personTarget, chapter, referenceOpen, cielIntroduction]);
+  const cancelQuoteLanding = () => {
+    if (referenceLanding.current === "quote") referenceLanding.current = null;
+  };
   const close = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
@@ -506,7 +493,9 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       release();
       modal.removeEventListener("click", onAnchorClick);
       window.removeEventListener("hashchange", dismissForAnchor);
-      releaseEntry(followedAnchor ? "navigation" : undefined);
+      if (followedAnchor) releaseEntry("navigation");
+      else if (closing.current && !historyDismissed) releaseEntry("retain-focus");
+      else releaseEntry();
       if (window.location.pathname === origin?.pathname) {
         if (!historyDismissed && trigger?.isConnected) trigger.focus({ preventScroll: true });
       }
@@ -534,6 +523,34 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
     }
   }, [chapter]);
 
+  // Wait for the material to mount, then snapshot focus and position after
+  // our own chapter reset. Never replay a quote over newer reader input.
+  useLayoutEffect(() => {
+    if (!personTarget || chapter !== "0" || !referenceOpen || referenceLanding.current !== "quote")
+      return;
+    const focus = document.activeElement;
+    const top = viewport.current?.scrollTop ?? 0;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (referenceLanding.current !== "quote") return;
+        referenceLanding.current = null;
+        const scroller = viewport.current;
+        if (!scroller || document.activeElement !== focus || scroller.scrollTop !== top) return;
+        const paragraph = dialog.current?.querySelector<HTMLElement>("#dream-room-ciel-overview-1");
+        if (!paragraph) return;
+        scroller.scrollTop +=
+          paragraph.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 24;
+        paragraph.focus({ preventScroll: true });
+        readingViewport.current?.remember();
+        referenceOrigin.current = 24;
+        const { start, end } = personTarget;
+        if (start !== undefined && end !== undefined)
+          selectDreamQuoteRange(paragraph, cielIntroduction, start, end);
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [personTarget, chapter, referenceOpen, cielIntroduction]);
+
   useLayoutEffect(() => {
     const scroller = viewport.current;
     const anchor = readingAnchor.current;
@@ -556,6 +573,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
   }, [chapter]);
 
   const select = (no: string) => {
+    referenceLanding.current = null;
     setReferenceOpen(false);
     setStatus("");
     if (no === chapter) return;
@@ -571,6 +589,7 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
     select(no);
   };
   const jumpToParagraph = (targetNo: number) => {
+    referenceLanding.current = null;
     const scroller = viewport.current;
     const target = scroller?.querySelector<HTMLElement>(`[data-room-paragraph="${targetNo}"]`);
     if (scroller && target) {
@@ -613,6 +632,9 @@ export function DreamReadingRoom({ trigger, onClose, personTarget, resume }: Pro
       data-spacing={spacing}
       data-turn-direction={turnDirection ?? undefined}
       aria-label="ドリームチャプター 読書室"
+      onKeyDownCapture={cancelQuoteLanding}
+      onPointerDownCapture={cancelQuoteLanding}
+      onWheelCapture={cancelQuoteLanding}
       onKeyDown={(event) => {
         if (event.key !== "Tab" || event.ctrlKey || event.metaKey) return;
         const stops = [

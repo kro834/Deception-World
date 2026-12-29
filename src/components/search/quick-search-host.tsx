@@ -240,7 +240,8 @@ export function QuickSearchHost() {
           !event.defaultPrevented &&
           !event.ctrlKey &&
           !event.metaKey &&
-          !event.altKey &&
+          // macOS WebKit uses Option+Tab to reach links and buttons.
+          (!event.altKey || event.key === "Tab") &&
           !event.isComposing &&
           event.keyCode !== 229
         ) {

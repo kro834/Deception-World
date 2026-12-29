@@ -240,7 +240,15 @@ function RiderPickup({
     window.requestAnimationFrame(clearPointerFocus);
     resetScroll();
   };
-  useEffect(() => () => cancelScrollReset.current?.(), []);
+  useEffect(
+    () => () => {
+      cancelScrollReset.current?.();
+      // A route change can unmount the record before its native close event.
+      returnToPlace.current?.(false);
+      returnToPlace.current = null;
+    },
+    [],
+  );
   useDialogHistoryDismiss(dlg, () => {
     pointerOpened.current = true;
     returnToPlace.current?.(false);
@@ -279,6 +287,7 @@ function RiderPickup({
           </div>
           <SlideOpenControl
             buttonRef={opener}
+            cancelPendingOnDismissKey
             className="form-pickup-plus fst-pickup-plus"
             ariaControls={dialogId}
             ariaLabel={`仮面ライダー${name}をピックアップ`}
@@ -315,8 +324,10 @@ function RiderPickup({
           cancelScrollReset.current?.();
           cancelScrollReset.current = null;
         }}
-        onClose={() => {
-          if (!dlg.current?.open) onOpenChange?.(false);
+        onClose={(event) => {
+          // The preceding close may arrive after the reader has opened this record again.
+          if (event.currentTarget.open) return;
+          onOpenChange?.(false);
           resetScroll();
         }}
         onCancel={(event) => {

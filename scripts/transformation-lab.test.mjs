@@ -139,6 +139,28 @@ test("direct playback keeps deterministic field and particles while ordinary scr
   assert.match(engine, /config.directProgress \|\| coarse.matches/);
 });
 
+test("a pending lab update belongs only to the history entry that scheduled it", () => {
+  const writes = [];
+  const history = {
+    state: { __TSR_key: "comparison" },
+    replaceState(state, _title, url) { writes.push([state.__TSR_key, url]); },
+  };
+  let run;
+  const writer = createLabUrlWriter(history, {
+    schedule(callback) { run = callback; return 1; },
+    cancel() { run = undefined; },
+  });
+  writer.write("?at=0.63&speed=0.25");
+  // A router push can update the address before unmount, without a native popstate.
+  history.state = { __TSR_key: "search" };
+  run();
+  assert.deepEqual(writes, []);
+  history.state = { __TSR_key: "comparison" };
+  writer.write("?at=0.85");
+  writer.flush();
+  assert.deepEqual(writes, [["comparison", "?at=0.85"]]);
+});
+
 test("a seek drag stays under WebKit's 100 replaceState per 10 s flood guard", () => {
   // WebKit throws SecurityError past 100 writes in 10 s; a thrown effect put
   // the route's load-error page over the lab mid-transformation.

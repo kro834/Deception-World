@@ -181,7 +181,7 @@ export function watchMapHistory(router: RegisteredRouter, controls: Controls) {
     | {
         key: string;
         source: Element;
-        target?: HTMLElement | null;
+        target?: HTMLElement | string | null;
         position?: ReadingJump["position"];
         departureY?: number;
       }
@@ -387,8 +387,10 @@ export function watchMapHistory(router: RegisteredRouter, controls: Controls) {
         redo &&
         forward.position?.keyboard !== false &&
         source === forward.opener.deref()
-      )
-        arrival = { key, source, target: document.getElementById(forward.target) };
+      ) {
+        // The destination era may not exist until React mounts the timeline.
+        arrival = { key, source, target: forward.target };
+      }
       if (svgRef.current?.parentElement?.contains(source)) {
         graphFocus.current = source;
         arrival = { key, source };
@@ -429,7 +431,9 @@ export function watchMapHistory(router: RegisteredRouter, controls: Controls) {
   const stopScroll = router.subscribe("onRendered", ({ toLocation }) => {
     if (input?.key === toLocation.state.__TSR_key) stopInput();
     if (!arrival || arrival.key !== toLocation.state.__TSR_key) return;
-    const { source, target, position, departureY } = arrival;
+    const { source, position, departureY } = arrival;
+    const target =
+      typeof arrival.target === "string" ? document.getElementById(arrival.target) : arrival.target;
     arrival = undefined;
     const active = document.activeElement;
     if (target && readingBlocked()) return;
@@ -454,7 +458,14 @@ export function watchMapHistory(router: RegisteredRouter, controls: Controls) {
         target.focus({ preventScroll: true });
       return;
     }
-    if (target && source === active && target.getClientRects().length) {
+    // Leaving the timeline removes the focused era, dropping focus to body.
+    // Only its original, still-mounted preset may reclaim that lost focus.
+    const removedEra =
+      active === document.body &&
+      !source.isConnected &&
+      target instanceof HTMLButtonElement &&
+      target.matches(".wm-chrono-presets > button");
+    if (target && (source === active || removedEra) && target.getClientRects().length) {
       target.focus({ preventScroll: true });
       if (target instanceof HTMLAnchorElement)
         target.scrollIntoView({ block: "nearest", inline: "nearest" });

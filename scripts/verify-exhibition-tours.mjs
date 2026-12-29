@@ -151,7 +151,42 @@ try {
     "false",
   );
   record("menu stops autoplay through close and interval");
-  await page.locator('.gallery-tour-filmstrip button[aria-current="step"]').focus();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: () =>
+          new Promise((_, reject) => {
+            window.__denyTourCopy = () => reject(new Error("QA delayed clipboard denial"));
+          }),
+      },
+    }),
+  );
+  await page.getByRole("button", { name: "この場面のリンクをコピー", exact: true }).click();
+  await page.getByRole("button", { name: "コピー中", exact: true }).waitFor();
+  const play = page.locator(".gallery-tour-play-button");
+  await play.press("Enter");
+  assert.equal(await play.getAttribute("aria-pressed"), "true");
+  await page.evaluate(() => window.__denyTourCopy());
+  const delayedLink = page.getByRole("textbox", { name: "この場面のツアーリンク" });
+  await delayedLink.waitFor();
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  assert.equal(await delayedLink.inputValue(), stoppedUrl);
+  assert.equal(await play.evaluate((button) => document.activeElement === button), true);
+  assert.equal(await play.getAttribute("aria-pressed"), "true");
+  record("a delayed copy failure keeps resumed playback and focus while offering the link");
+
+  const selectedWork = page.locator('.gallery-tour-filmstrip button[aria-current="step"]');
+  await selectedWork.focus();
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".gallery-tour-play-button")?.getAttribute("aria-pressed") === "false",
+  );
+  assert.equal(page.url(), stoppedUrl);
+  assert.equal(await selectedWork.evaluate((button) => document.activeElement === button), true);
+  record("returning keyboard focus to the filmstrip pauses on the selected work");
   await page.keyboard.press("End");
   await ready(page);
   await page.waitForFunction(

@@ -28,6 +28,40 @@ async function ready(page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+async function checkPresetHistory(page) {
+  await page.goto(new URL("/world-map?q=EP06&kind=event", base).href, { waitUntil: "domcontentloaded" });
+  await ready(page);
+  const preset = page.locator(".wm-chrono-presets > button").last();
+  const selected = () => page.locator("#wm-selected-record h2").textContent();
+  for (const view of ["map", "list"]) {
+    if (view === "list") await page.locator('.wm-display-mode button[value="list"]').press("Enter");
+    const workspace = page.locator(`.wm-workspace[data-view="${view}"]`);
+    await workspace.waitFor();
+    const origin = page.url();
+    const record = await selected();
+    const back = async () => {
+      await page.goBack();
+      await page.waitForURL(origin);
+      await workspace.waitFor();
+      assert.ok(await preset.evaluate((el) => document.activeElement === el), `Back to ${view} preset`);
+      assert.equal(await page.locator(era).count(), 0);
+      assert.equal(await selected(), record);
+      assert.equal(await page.locator(".wm-search input").inputValue(), "EP06");
+      assert.equal(await page.locator('.wm-filters button[value="event"]').getAttribute("aria-pressed"), "true");
+    };
+    await preset.press("Enter");
+    await page.waitForFunction((id) => document.activeElement?.id === id, eraId);
+    await snapshot(page);
+    const destination = page.url();
+    await back();
+    await page.goForward();
+    await page.waitForURL(destination);
+    await page.locator(era).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.id), eraId, `Forward from ${view}`);
+    await back();
+  }
+}
+
 async function snapshot(page) {
   // Wait for layout and scroll restoration to stop moving across successive paints.
   return page.evaluate(async () => {
@@ -285,6 +319,7 @@ try {
           await page.screenshot({ path: join(output, `map-${width}x${height}-${fragment}.png`) });
         }
       }
+      if (width === 1440) await checkPresetHistory(page);
       assert.deepEqual(errors, [], `no uncaught error on the ${width}×${height} chronology`);
       if (width !== 390) continue;
       const link = page.locator(`${era} a.is-episode-direct`);
@@ -315,6 +350,7 @@ try {
       await page.waitForURL(filtered.href);
       assert.equal(await page.locator(".wm-search input").inputValue(), "RAGNAROK");
       assert.equal(await page.locator('.wm-filters button[value="event"]').getAttribute("aria-pressed"), "true");
+      await checkPresetHistory(page);
       assert.deepEqual(errors, [], "fragment arrival and Back produce no uncaught errors");
     } finally {
       await context.close();

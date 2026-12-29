@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
-import { holdGalleryKeyboardAnchor, readGalleryViewerRecord } from "../src/components/gallery/gallery-viewer-state.ts";
+import { holdGalleryKeyboardAnchor, readGalleryViewerRecord, settleGalleryViewerReturn } from "../src/components/gallery/gallery-viewer-state.ts";
 import { createMemoryHistory } from "@tanstack/history";
 import { isCommunityGalleryId } from "../src/components/gallery/gallery-community-client.ts";
 import * as artworkLinks from "../src/components/gallery/gallery-artwork-link.ts";
@@ -272,7 +272,7 @@ function pendingLink(kind = "direct", hash = "#gallery-collection", communityLoa
     discussionGalleryTarget: (id) => "image:gallery-" + id,
     discussionAnchor: (target) => "discussion-" + target.split(":")[1],
     galleryViewerOpenerSelector: () => "", setSelectedId: (id) => { if (id) selected.push(id); },
-    visitedGalleryEntries: new Set(), readGalleryStagePreview() {}, rememberGalleryStagePreview() {}, setPreviewId() {},
+    visitedGalleryEntries: new Set(), readGalleryStagePreview() {}, copyGalleryStagePreview() {}, setPreviewId() {},
     setLinkNotice(next) { notice = typeof next === "function" ? next(notice) : next; },
     setEditing() {}, setTitleSaveFeedback() {}, setSaveError() {},
     setConfirmDelete() {}, setTitleConflict() {}, setResumeDiscussion() {}, setDiscussionHash() {},
@@ -318,6 +318,56 @@ function pendingLink(kind = "direct", hash = "#gallery-collection", communityLoa
     },
   };
 }
+
+test("a late listing cannot reopen a dismissed viewer while its Back is in flight", async () => {
+  const ui = pendingLink("restored", "#gallery-collection", false);
+  try {
+    await ui.finish();
+    assert.deepEqual(ui.selected, ["g05"]);
+    const { context, history } = ui;
+    const back = history.back;
+    let requests = 0, releases = 0, closeModal;
+    history.back = () => { requests++; };
+    Object.assign(context, {
+      prepareGalleryViewerStyle: () => null,
+      viewerOpen: true, viewerActiveRef: { current: false }, favoritesFilterRef: { current: null },
+      acquireViewportScrollLock: () => () => { releases++; },
+      settleGalleryViewerReturn,
+      useLayoutEffect: (effect) => { closeModal = effect(); },
+      resetEditor() {},
+    });
+    context.dialogRef.current = {
+      open: false, showModal() { this.open = true; }, close() { this.open = false; },
+      focus() {}, addEventListener() {}, removeEventListener() {},
+    };
+    context.document.body = { dataset: {} };
+    context.router.subscribe = () => () => {};
+    Object.assign(ui.view, { scrollY: 370, setTimeout: () => 1, clearTimeout() {} });
+    const start = page.indexOf("  useLayoutEffect(() => {\n    const dialog = dialogRef.current;\n    if (!viewerOpen");
+    const end = page.indexOf("  }, [viewerOpen, router]);", start);
+    assert.ok(start >= 0 && end > start);
+    const close = page.slice(page.indexOf("const closeViewer ="), page.indexOf("const moveWork ="));
+    runInNewContext(ts.transpileModule(page.slice(start, end) + "}, []);\n" + close + "\ncloseViewer();", {
+      compilerOptions: { target: ts.ScriptTarget.ES2022 },
+    }).outputText, context);
+    closeModal();
+    assert.equal(requests, 1);
+    assert.equal(context.dialogRef.current.open, false);
+    ui.postsArrive();
+    assert.deepEqual(ui.selected, ["g05"], "a resubscription must not replay the closing entry");
+    assert.equal(releases, 0, "the closing viewer still owns the frozen position");
+    back();
+    context.finishReturnRef.current();
+    assert.equal(releases, 1);
+    assert.equal(history.location.href, ui.base);
+    history.forward();
+    assert.deepEqual(ui.selected, ["g05", "g05"], "explicit Forward can reopen the same entry");
+    assert.equal(history.location.href, ui.href);
+    assert.equal(requests, 1);
+  } finally {
+    ui.cleanup();
+  }
+});
 
 // The entrance's end and the listing's arrival rerun the effect with no navigation.
 for (const [label, open, entry, cleared] of [

@@ -132,6 +132,7 @@ export function SagaCinema() {
   const [galleryRetry, setGalleryRetry] = useState<{ index: number; attempt: number } | null>(null);
   const [galleryPosterFailed, setGalleryPosterFailed] = useState(false);
   const [automatic, setAutomatic] = useState(false);
+  const [manualPending, setManualPending] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -139,7 +140,10 @@ export function SagaCinema() {
   const [toast, setToast] = useState("");
   const { calm, ready, visible } = useCinemaPreferences();
   const modalOpen = detailOpen || galleryOpen;
-  const autoRunning = automatic && heroVisible && visible && !modalOpen && !menuOpen && !calm;
+  // If rotation is enabled during a manual load, start its clock and progress
+  // bar from the chosen poster, even when that load takes longer than a turn.
+  const autoRunning =
+    automatic && !manualPending && heroVisible && visible && !modalOpen && !menuOpen && !calm;
   const hero = SAGA_CINEMA_FILMS[heroIndex];
   const detail = SAGA_CINEMA_FILMS[detailIndex];
   const gallery = SAGA_CINEMA_FILMS[galleryIndex];
@@ -218,6 +222,7 @@ export function SagaCinema() {
   const closeAll = useCallback(() => {
     selectionRef.current += 1;
     requestedHeroRef.current = committedHeroRef.current;
+    setManualPending(false);
     setHeroChanging(false);
     galleryFromDetailRef.current = false;
     [galleryRef, detailRef].forEach((ref) => {
@@ -280,12 +285,20 @@ export function SagaCinema() {
 
   useEffect(() => {
     if (!heroRef.current || !("IntersectionObserver" in window)) return;
+    let active = true;
     const observer = new IntersectionObserver(
-      (entries) => setHeroVisible(entries.some((entry) => entry.isIntersecting)),
+      (entries) => {
+        // A single delivery may contain both the entry and the exit of this hero.
+        const last = entries.at(-1);
+        if (active && last) setHeroVisible(last.isIntersecting);
+      },
       { rootMargin: "0px 0px -8%", threshold: 0 },
     );
     observer.observe(heroRef.current);
-    return () => observer.disconnect();
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -300,13 +313,16 @@ export function SagaCinema() {
       requestedHeroRef.current = index;
       // A superseded fade must not hide the current artwork while the next one loads.
       setHeroChanging(false);
-      if (manual) setAutomatic(false);
-      else autoSelectionRef.current = selection;
+      if (manual) {
+        setManualPending(true);
+        setAutomatic(false);
+      } else autoSelectionRef.current = selection;
       try {
         await loadCinemaPoster(index);
       } catch {
         if (!mountedRef.current || selection !== selectionRef.current) return;
         requestedHeroRef.current = committedHeroRef.current;
+        setManualPending(false);
         setHeroChanging(false);
         setAutomatic(false);
         showToast(POSTER_RETRY_MESSAGE);
@@ -326,6 +342,7 @@ export function SagaCinema() {
       if (!mountedRef.current || selection !== selectionRef.current) return;
       committedHeroRef.current = index;
       setHeroIndex(index);
+      setManualPending(false);
       setHeroChanging(false);
     },
     [calm, showToast],

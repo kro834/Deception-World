@@ -18,22 +18,24 @@ type ReloadEnvironment = {
  * dropped (the control that asked is gone). */
 export function createOnlineReload(environment: ReloadEnvironment = window) {
   let waiting = false;
-  const reload = () => (environment.location ?? globalThis.location)?.reload();
-  const onOnline = () => {
-    cancel();
-    reload();
-  };
+  const connected = () => (environment.navigator ?? globalThis.navigator)?.onLine !== false;
   const cancel = () => {
     if (!waiting) return;
     waiting = false;
     environment.removeEventListener("online", onOnline);
   };
+  const reload = () => {
+    cancel();
+    (environment.location ?? globalThis.location)?.reload();
+  };
+  function onOnline() {
+    // A queued event can arrive after the connection has dropped again.
+    if (waiting && connected()) reload();
+  }
   const request = () => {
+    // A frozen tab may have missed the event. Recheck on every explicit press.
+    if (connected()) return reload();
     if (waiting) return;
-    if ((environment.navigator ?? globalThis.navigator)?.onLine !== false) {
-      reload();
-      return;
-    }
     waiting = true;
     environment.addEventListener("online", onOnline);
   };

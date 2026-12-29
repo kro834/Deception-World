@@ -71,6 +71,8 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
   let changed = false;
   const refs = [];
   const frames = [];
+  const timers = new Map();
+  let timerId = 0;
   const events = [];
   const surfaceEvents = [];
   const onClose = () => events.push(["close"]);
@@ -80,6 +82,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
   let refIndex = 0;
   let tree;
   let open = true;
+  let session = 1;
   let now = 1000;
   let query = "";
   let category = "all";
@@ -120,8 +123,8 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
       },
       getComputedStyle: (node) => node.style,
       requestAnimationFrame: (action) => frames.push(action),
-      setTimeout: () => 1,
-      clearTimeout() {},
+      setTimeout: (fn) => { timers.set(++timerId, fn); return timerId; },
+      clearTimeout: (id) => timers.delete(id),
     },
     require: function loadModule(name) {
       if (name === "./use-recent-search-focus") {
@@ -236,6 +239,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
           query,
           category,
           shown: 24,
+          onShownChange: (count, term) => events.push(["expand", count, term]),
           onCategoryChange: (value) => {
             category = value;
             events.push(["category", value]);
@@ -247,6 +251,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
         })
       : exports.default({
           open,
+          session,
           pathname: "/world",
           takeSeed: () => ({ text: "", submitted: false }),
           onClose,
@@ -286,12 +291,14 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
   render();
   return {
     events,
+    timers,
     surfaceEvents,
     frames,
     leave: (name) => listeners.dispatchEvent(new Event(name)),
     find,
     press,
     setOpen(value) {
+      if (value && !open) session++;
       open = value;
       render();
     },
@@ -1219,6 +1226,23 @@ function observeSearchResultsFocus(page) {
   };
 }
 
+test("expansion commits the visible query and count without a later reset to page one", () => {
+  const { page } = fullSearchWithGroup();
+  page.click((node) => node.props?.["data-category-id"] === "people");
+  page.searchResults.set("人物", Array.from({ length: 46 }, (_, i) => ({
+    document: { id: "person-" + i, category: "people", to: "/characters" },
+  })));
+  page.type("人物");
+  page.events.length = 0;
+  assert.equal(page.timers.size, 1, "the draft has not reached the URL yet");
+  page.click((node) => node.props?.className === "search-more");
+  for (const callback of page.timers.values()) callback();
+  assert.deepEqual(page.events, [["expand", 48, "人物"]]);
+  page.type("別の検索語", "人物");
+  page.click((node) => node.props?.className === "search-more");
+  assert.equal(page.events.filter(([event]) => event === "expand").length, 1, "ignore stale results");
+});
+
 test("opening a classification from its show-all link moves focus to the new results", () => {
   const { page } = fullSearchWithGroup();
   observeSearchResultsFocus(page);
@@ -1664,6 +1688,26 @@ test("leaving the page cancels both loading and next-frame search navigation", (
       assert.equal(dialog.frames.length, 0, event);
       assert.equal(dialog.events.some(([kind]) => kind === "go"), false);
     }
+  }
+});
+
+test("reopening before the next frame leaves the new session free to submit or dismiss", () => {
+  for (const submit of [true, false]) {
+    const dialog = searchFixture(false, { runEffects: true });
+    dialog.type("ゼウス");
+    dialog.press("Enter");
+    dialog.setOpen(false);
+    assert.equal(dialog.frames.length, 1, "ordinary close still allows navigation");
+    dialog.setOpen(true);
+    if (submit) {
+      dialog.type("ライダー");
+      dialog.press("Enter");
+    }
+    dialog.setOpen(false);
+    assert.equal(dialog.frames.length, submit ? 1 : 0);
+    if (submit) dialog.flushFrame();
+    const targets = dialog.events.filter(([kind]) => kind === "go").map(([, route]) => route.search.q);
+    assert.deepEqual(targets, submit ? ["ライダー"] : []);
   }
 });
 

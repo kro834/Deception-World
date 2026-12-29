@@ -253,15 +253,18 @@ export function TransformationLab() {
       urlWriter.current = null;
     };
   }, [cancelLeave, atLab]);
+  // While playing, bookmark explicit transport changes, never each clock tick.
+  // A seek or a stage selection pauses playback and pins the full state again.
+  const pausedSelection = playing ? null : state;
   useEffect(() => {
-    if (!hydrated || playing || !atLab()) return;
+    if (!hydrated || !atLab()) return;
     const url = new URL(location.href);
-    url.search = labSearch(state);
+    url.search = labSearch(current.current);
     // Back can leave before the throttled write. Keep the selection for this
     // exact history entry until the URL catches up, without writing to Back's target.
     rememberLocalHistoryReturn({ value: url.search });
     urlWriter.current?.write(url.href);
-  }, [state, hydrated, playing, atLab]);
+  }, [pausedSelection, state.speed, state.loop, direction, hydrated, atLab]);
   useEffect(() => {
     if (!playing || !ready) return;
     let frame = 0;

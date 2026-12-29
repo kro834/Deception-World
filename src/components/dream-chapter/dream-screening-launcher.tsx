@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "@tanstack/react-router";
 import type { DreamScreeningRoom } from "./dream-screening-room";
 import { prepareScreeningStyle } from "./dream-screening-style";
+import { readDreamDialogReturn } from "./dream-dialog-history";
 import { keepRetriedImport } from "@/lib/chunk-retry.js";
 
 type ScreeningRoom = typeof DreamScreeningRoom;
@@ -32,6 +33,7 @@ export function DreamScreeningLauncher({
   const [hydrated, setHydrated] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const generation = useRef(0);
+  const returning = useRef<ReturnType<typeof readDreamDialogReturn>>(null);
   const restoreFocus = useRef(false);
   const seenGallery = useRef(false);
 
@@ -44,6 +46,7 @@ export function DreamScreeningLauncher({
 
   useLayoutEffect(() => {
     if (!loading) {
+      returning.current = null;
       seenGallery.current = false;
       // The pending button was disabled. Wait until it can receive focus again.
       if (restoreFocus.current && document.activeElement === document.body)
@@ -110,6 +113,12 @@ export function DreamScreeningLauncher({
     window.addEventListener("pagehide", cancel, options);
     const href = router.history.location.href;
     const stopHistory = router.history.subscribe(({ action, location }) => {
+      // Only the previous dialog's own Back belongs to this opening.
+      // Image changes can re-subscribe before the return has rendered.
+      if ((action.type === "BACK" || action.type === "GO") && returning.current?.matches(location)) {
+        returning.current = null;
+        return;
+      }
       if (action.type !== "REPLACE" || location.href !== href) cancel();
     });
     return () => {
@@ -120,6 +129,8 @@ export function DreamScreeningLauncher({
 
   const open = async () => {
     const request = ++generation.current;
+    const previousRoom = readDreamDialogReturn(router);
+    returning.current = previousRoom?.matches(router.history.location) ? null : previousRoom;
     const hadFocus = document.activeElement === triggerRef.current;
     onActiveChange(true);
     seenGallery.current = stageVisible;
@@ -132,6 +143,9 @@ export function DreamScreeningLauncher({
       const [module] = await Promise.all([
         loadScreeningRoom({ isCancelled: () => request !== generation.current }),
         prepareScreeningStyle(),
+        previousRoom?.ready.then((returned) => {
+          if (!returned) throw new Error("Screening room history return unavailable");
+        }),
       ]);
       if (request !== generation.current) return;
       setRoom(() => module.DreamScreeningRoom);

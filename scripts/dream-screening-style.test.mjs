@@ -116,6 +116,7 @@ function mountLauncher(initiallyVisible = true, stageBox) {
   const slots = [];
   let cursor;
   let history;
+  let returning = null;
   let changed;
   const router = {
     history: {
@@ -152,6 +153,7 @@ function mountLauncher(initiallyVisible = true, stageBox) {
     "react-dom": { createPortal: (node) => node },
     "@tanstack/react-router": { useRouter: () => router },
     "./dream-screening-style": { prepareScreeningStyle: style.prepare },
+    "./dream-dialog-history": { readDreamDialogReturn: () => returning },
     "@/lib/chunk-retry.js": { keepRetriedImport: () => async () => ({ DreamScreeningRoom: () => null }) },
   };
   const context = { exports: {}, document: { body: {} }, AbortController, window: keys, require: (id) => modules[id] };
@@ -165,7 +167,7 @@ function mountLauncher(initiallyVisible = true, stageBox) {
       cursor = 0;
       changed = false;
       tree = context.exports.DreamScreeningLauncher({
-        index, selecting, interrupted, stageVisible, onActiveChange,
+        index, selecting, interrupted, stageVisible, onActiveChange, onSelection() {},
       });
     } while (changed);
     const [button, error, room] = tree.props.children;
@@ -185,6 +187,28 @@ function mountLauncher(initiallyVisible = true, stageBox) {
     settle: async (outcome = "onload") => {
       style.links.at(-1)[outcome]();
       await new Promise((resolve) => setImmediate(resolve));
+    },
+    // The room and stylesheet are now cached. Hold the old room's Back
+    // separately from its onRendered, just like the dialog history helper.
+    reopen(index = 0, alreadyArrived = false) {
+      render(index).room.onClose(index);
+      const { promise, resolve } = Promise.withResolvers();
+      const page = { href: router.history.location.href, state: { __TSR_key: "page" } };
+      if (alreadyArrived) router.history.location = page;
+      returning = { ready: promise, matches: (location) => location === page };
+      render(index).button.onClick();
+      render(index);
+      return {
+        arrive(type = "BACK", location = page) {
+          router.history.location = location;
+          history({ action: { type }, location });
+        },
+        async finish(accepted = true) {
+          returning = null;
+          resolve(accepted);
+          await new Promise((done) => setImmediate(done));
+        },
+      };
     },
     keydown: (event) => keys.dispatchEvent(event),
     scroll: () => keys.dispatchEvent(new Event("scroll")),
@@ -304,5 +328,73 @@ test("leaving the programme or opening another panel cancels a pending room only
   h.render(4, false, false, true);
   assert.equal(h.render(4, false, false, false).room.initialIndex, 4, "preserve the open viewer");
   assert.deepEqual(h.active, [true]);
+  h.unmount();
+});
+
+test("a cached reopening waits for the previous Back and its rendered page", async () => {
+  const h = mountLauncher();
+  await h.settle();
+  const back = h.reopen(4);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(h.render(4).button.disabled, true, "the old dialog entry is still current");
+  assert.equal(h.render(4).room, undefined);
+  back.arrive();
+  assert.equal(h.render(4).button.disabled, true, "Back alone has not rendered the page");
+  await back.finish();
+  assert.equal(h.render(4).room.initialIndex, 4);
+  assert.deepEqual(h.active, [true, false, true]);
+  h.unmount();
+});
+
+test("a closing GO does not cancel the picture chosen before reopening", async () => {
+  const h = mountLauncher();
+  await h.settle();
+  const back = h.reopen();
+  h.render(0, true);
+  back.arrive("GO");
+  await back.finish();
+  assert.equal(h.render(0, true).button.disabled, true);
+  assert.equal(h.render(7).room.initialIndex, 7);
+  h.unmount();
+});
+
+test("only the closing traversal is exempt from cancelling a reopening", async () => {
+  for (const action of ["Escape", "other-entry", "FORWARD", "second-Back", "already-arrived"]) {
+    const h = mountLauncher();
+    await h.settle();
+    const back = h.reopen(0, action === "already-arrived");
+    if (action === "already-arrived") back.arrive();
+    if (action === "Escape") h.cancel("Escape");
+    if (action === "other-entry")
+      back.arrive("BACK", { href: "/dream-chapter#posters", state: { __TSR_key: "other" } });
+    if (action === "FORWARD") back.arrive("FORWARD");
+    if (action === "second-Back") {
+      back.arrive();
+      // The same request can subscribe again while its image loads.
+      assert.equal(h.render(0, true).button.disabled, true, "first Back was expected");
+      back.arrive();
+    }
+    await back.finish();
+    const state = h.render(2);
+    assert.equal(state.room, undefined, action);
+    assert.equal(state.button.disabled, false, action);
+    assert.equal(state.error, null, action);
+    assert.deepEqual(h.active, [true, false, true, false], action);
+    h.unmount();
+  }
+});
+
+test("an expired return reports a retry instead of reclaiming the obsolete entry", async () => {
+  const h = mountLauncher();
+  await h.settle();
+  const back = h.reopen();
+  await back.finish(false);
+  const failed = h.render();
+  assert.equal(failed.room, undefined);
+  assert.ok(failed.error);
+  assert.equal(failed.button.disabled, false);
+  failed.button.onClick();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(h.render(3).room.initialIndex, 3);
   h.unmount();
 });

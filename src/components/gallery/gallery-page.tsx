@@ -5,6 +5,8 @@ import { getBearerToken } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { discussionGalleryTarget } from "@/lib/discussion/registry";
 import {
+  confirmGalleryStagePreview,
+  copyGalleryStagePreview,
   galleryCandidateSizes,
   readGalleryStagePreview,
   rememberGalleryStagePreview,
@@ -167,6 +169,12 @@ const isServerSnapshot = () => false;
 
 // A viewer navigation does not change the cards behind it. A single favorite
 // or title change should still update the affected card immediately.
+// Removing a favorite or resetting the top work can move focus before
+// Enter is released. Do not activate the newly focused control on repeat.
+function preventRepeatedPreference(event: ReactKeyboardEvent<HTMLButtonElement>) {
+  if (event.key === "Enter" && event.repeat) event.preventDefault();
+}
+
 const GalleryGridCard = memo(function GalleryGridCard({
   work, hang, firstThumbnail, density, title, favorite, returnTarget, openWork, changeFavorite,
 }: {
@@ -178,7 +186,7 @@ const GalleryGridCard = memo(function GalleryGridCard({
   favorite: boolean;
   returnTarget: boolean;
   openWork: (event: MouseEvent<HTMLAnchorElement>, work: GalleryCollectionArtwork) => void;
-  changeFavorite: (id: string) => void;
+  changeFavorite: (id: string, event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const discussionTarget = discussionGalleryTarget(work.id);
   // The peak breaks out of the wall's measure wherever its row is its own.
@@ -274,7 +282,8 @@ const GalleryGridCard = memo(function GalleryGridCard({
           className="gallery-favorite-toggle"
           aria-pressed={favorite}
           aria-label={`${numberFor(work)}を${favorite ? "お気に入りから解除" : "お気に入りに追加"}`}
-          onClick={() => changeFavorite(work.id)}
+          onKeyDown={preventRepeatedPreference}
+          onClick={(event) => changeFavorite(work.id, event)}
         >
           {/* 2026-12-17: the heart alone; the button's name above keeps the words. */}
           <Heart size={20} strokeWidth={1.8} aria-hidden="true" />
@@ -308,8 +317,8 @@ export function GalleryPage() {
   useLayoutEffect(() => {
     setPreviewId(readGalleryStagePreview(stageEntry.current));
   }, []);
-  const previewArtwork = (id: string) => {
-    rememberGalleryStagePreview(stageEntry.current, id);
+  const previewArtwork = (id: string | null, awaitingSave?: string | null) => {
+    rememberGalleryStagePreview(stageEntry.current, id, awaitingSave);
     setPreviewId(id);
   };
   const keyboardPreviewRef = useRef<HTMLButtonElement | null>(null);
@@ -476,6 +485,7 @@ export function GalleryPage() {
     favorites,
     featureResolved,
     featuredId,
+    featurePending,
     favoriteStatus,
     favoriteError,
     featureStatus: featureMessage,
@@ -504,6 +514,30 @@ export function GalleryPage() {
     selectedId,
     selectionDirectionRef,
   );
+  const discoveryFocus = useRef<{ button: HTMLButtonElement; index?: number } | null>(null);
+  const rememberDiscoveryFocus = useCallback((event: MouseEvent<HTMLButtonElement>, id?: string) => {
+    if (event.detail !== 0 || document.activeElement !== event.currentTarget) return;
+    discoveryFocus.current = {
+      button: event.currentTarget,
+      index: id === undefined ? undefined : works.findIndex((work) => work.id === id),
+    };
+  }, [works]);
+  const restoreDiscoveryFocus = () => {
+    // Consume the request on this commit only. A newly focused control takes precedence.
+    const pending = discoveryFocus.current;
+    discoveryFocus.current = null;
+    if (!pending || pending.button.isConnected || document.activeElement !== document.body) return;
+    if (pending.index === undefined) {
+      const controls = favoritesFilterRef.current?.closest(".gallery-discovery-controls");
+      focusGalleryPostAction(controls?.querySelector<HTMLInputElement>(".gallery-search input"));
+      return;
+    }
+    // The next heart takes the removed one's index, or the preceding heart is now last.
+    const hearts = gridRef.current?.querySelectorAll<HTMLButtonElement>(".gallery-favorite-toggle");
+    focusGalleryPostAction(
+      hearts?.[Math.min(pending.index, hearts.length - 1)] ?? favoritesFilterRef.current,
+    );
+  };
   const discoverySummary = {
     query,
     categoryLabel:
@@ -541,6 +575,12 @@ export function GalleryPage() {
     viewerModeRef.current,
   );
   const viewerOpen = selected !== null;
+  // A failed write is visible in this tab but must still be retryable.
+  const savedFeaturedId = featurePending ? null : featuredId;
+  useLayoutEffect(() => {
+    if (featureResolved && !featurePending && !featureError &&
+        confirmGalleryStagePreview(stageEntry.current, featuredId)) setPreviewId(null);
+  }, [featureResolved, featurePending, featureError, featuredId, previewId]);
   const featured = resolveGalleryStageArtwork(
     allArtworks,
     previewId,
@@ -826,7 +866,8 @@ export function GalleryPage() {
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) continue;
-          entry.target.dataset.galleryEnter = "true";
+          if (!entry.target.hasAttribute("data-gallery-enter"))
+            entry.target.dataset.galleryEnter = "true";
           observer.unobserve(entry.target);
         }
       },
@@ -980,13 +1021,17 @@ export function GalleryPage() {
           return () => window.clearTimeout(timer);
         },
         leaveEntry: () => {
+          const here = router.history.location;
           if (
             ownEntry &&
             readGalleryViewerRecord(
-              (router.history.location.state as { galleryViewer?: unknown }).galleryViewer,
+              (here.state as { galleryViewer?: unknown }).galleryViewer,
             )
-          )
+          ) {
+            // A listing update can resubscribe before the asynchronous Back arrives.
+            closingViewerEntryRef.current = here.state.__TSR_key ?? here;
             router.history.back();
+          }
         },
         finish,
       });
@@ -1077,7 +1122,7 @@ export function GalleryPage() {
               !visitedGalleryEntries.has(entry) &&
               (replacing || from.hash !== here.hash)
             )
-              rememberGalleryStagePreview(entry, readGalleryStagePreview(stageEntry.current));
+              copyGalleryStagePreview(stageEntry.current, entry);
             stageEntry.current = entry;
             setPreviewId(readGalleryStagePreview(entry));
           }
@@ -1466,18 +1511,22 @@ export function GalleryPage() {
       if (dialogRef.current?.open) revealGalleryControl(ref.current);
     });
   }, []);
-  const changeFavorite = useCallback((id: string) => {
+  const changeFavorite = useCallback((id: string, event?: MouseEvent<HTMLButtonElement>) => {
+    if (favoritesOnly && event) rememberDiscoveryFocus(event, id);
     updateFavorite(id);
     revealPersonalFeedback(favoriteFeedbackRef);
-  }, [revealPersonalFeedback, updateFavorite]);
+  }, [favoritesOnly, rememberDiscoveryFocus, revealPersonalFeedback, updateFavorite]);
   const changeFeature = (id: string | null) => {
-    updateFeature(id);
-    setPreviewId(id);
-    if (id) rememberGalleryStagePreview(stageEntry.current, id);
-    else rememberGalleryStagePreview(stageEntry.current, null);
+    const next = updateFeature(id);
+    // On failure keep the unsaved print across a trip to the exhibition.
+    // On success the saved value owns the display, including cross-tab updates.
+    if (next.featurePending) previewArtwork(id ?? GALLERY_DEFAULT_ARTWORK.id, id);
+    else previewArtwork(null);
     revealPersonalFeedback(featureFeedbackRef);
+    return !next.featurePending;
   };
-  const resetDiscovery = () => {
+  const resetDiscovery = (event: MouseEvent<HTMLButtonElement>) => {
+    rememberDiscoveryFocus(event);
     setQuery("");
     setCategory("all");
     setFavoritesOnly(false);
@@ -1732,6 +1781,8 @@ export function GalleryPage() {
     [hangWorks, works, display.preferences.density],
   );
   useGalleryTitleRoom(gridRef, works, titles);
+  // Reveal the remaining heart only after the captions have sized the new rows.
+  useLayoutEffect(restoreDiscoveryFocus);
   const cards = useMemo(() => works.map((work, index) => (
     <GalleryGridCard
       key={work.id}
@@ -2053,21 +2104,23 @@ export function GalleryPage() {
                     type="button"
                     className="gallery-feature-save"
                     ref={saveFeatureRef}
-                    aria-pressed={featuredId === featured.id}
-                    aria-disabled={featuredId === featured.id}
+                    onKeyDown={preventRepeatedPreference}
+                    aria-pressed={savedFeaturedId === featured.id}
+                    aria-disabled={savedFeaturedId === featured.id}
                     onClick={() => {
-                      if (featuredId !== featured.id) changeFeature(featured.id);
+                      if (savedFeaturedId !== featured.id) changeFeature(featured.id);
                     }}
                   >
-                    {featuredId === featured.id ? "トップに設定済み" : "トップに飾る"}
+                    {savedFeaturedId === featured.id ? "トップに設定済み" : "トップに飾る"}
                   </button>
-                  {featuredId && (
+                  {(featuredId || featurePending) && (
                     <button
                       type="button"
                       className="gallery-feature-reset"
+                      onKeyDown={preventRepeatedPreference}
                       onClick={() => {
-                        changeFeature(null);
-                        saveFeatureRef.current?.focus({ preventScroll: true });
+                        // Only a successful reset removes this button.
+                        if (changeFeature(null)) saveFeatureRef.current?.focus({ preventScroll: true });
                       }}
                     >
                       初期設定に戻す
@@ -2134,6 +2187,7 @@ export function GalleryPage() {
               <button
                 type="button"
                 ref={favoritesFilterRef}
+                onKeyDown={preventRepeatedPreference}
                 className="gallery-favorites-filter"
                 aria-pressed={favoritesOnly}
                 onClick={() => setFavoritesOnly((current) => !current)}
@@ -2244,6 +2298,12 @@ export function GalleryPage() {
             data-gallery-density={display.preferences.density}
             style={galleryHangGaps(display.preferences.density)}
             ref={gridRef}
+            onFocusCapture={(event) => {
+              // A heart can receive focus before its card first intersects.
+              // Measure at its resting position and don't animate it offscreen.
+              const card = event.target.closest<HTMLElement>("[data-gallery-artwork]");
+              if (card) card.dataset.galleryEnter = "settled";
+            }}
           >
             {cards}
           </div>
@@ -2584,11 +2644,11 @@ export function GalleryPage() {
                   <button
                     type="button"
                     className="gallery-viewer-close"
-                    aria-pressed={featuredId === selected.id}
+                    aria-pressed={savedFeaturedId === selected.id}
                     disabled={editing || confirmDelete}
                     onClick={() => changeFeature(selected.id)}
                   >
-                    {featuredId === selected.id ? "トップに設定済み" : "トップに飾る"}
+                    {savedFeaturedId === selected.id ? "トップに設定済み" : "トップに飾る"}
                   </button>
                   {canEditSelectedTitle && (
                     <button

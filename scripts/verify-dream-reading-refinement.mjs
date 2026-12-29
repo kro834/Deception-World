@@ -41,15 +41,7 @@ try {
           }),
         );
         if (mode === "economy")
-          Object.defineProperty(navigator, "connection", {
-            configurable: true,
-            value: {
-              saveData: true,
-              effectiveType: "4g",
-              addEventListener() {},
-              removeEventListener() {},
-            },
-          });
+          localStorage.setItem("deception-world:render-quality:v1", "lightweight");
       },
       { mode },
     );
@@ -79,9 +71,14 @@ try {
     const metrics = await room.evaluate((node) => {
       const scroll = node.querySelector(".dream-reading-scroll");
       const p = node.querySelector('[data-room-paragraph="7"]');
+      const bounds = scroll.getBoundingClientRect();
+      const paragraph = p.getBoundingClientRect();
       return {
-        textWidth: p.getBoundingClientRect().width,
+        textWidth: paragraph.width,
         readingHeight: scroll.clientHeight,
+        paragraphVisible: paragraph.top < Math.min(innerHeight, bounds.bottom) &&
+          paragraph.bottom > Math.max(0, bounds.top),
+        fontSize: parseFloat(getComputedStyle(p).fontSize),
         overflow: node.scrollWidth > innerWidth,
         bookmark: node.querySelector("progress").value,
         paragraphControl: [
@@ -92,25 +89,47 @@ try {
       };
     });
     assert.equal(metrics.bookmark, 7, "saved paragraph landing stays pinned");
+    assert.ok(metrics.readingHeight > 0 && metrics.readingHeight < height, "reading viewport fits the room");
+    assert.ok(metrics.paragraphVisible, "saved paragraph is actually visible");
     // Place a known character inside a long paragraph at the reading line.
     await room.evaluate((node) => {
       const scroll = node.querySelector(".dream-reading-scroll");
       const p = node.querySelector('[data-room-paragraph="7"]');
-      const text = [...p.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
-      const range = document.createRange();
-      range.setStart(text, 80);
-      range.setEnd(text, 81);
+      // Phrase layout splits the prose into dw-t / dw-u runs. Follow the same
+      // character across those runs, excluding the printed paragraph number.
+      const probe = () => {
+        const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+        let offset = 80;
+        for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+          if (text.parentElement.closest(".dream-reading-paragraph-number")) continue;
+          if (offset < text.length) {
+            const range = document.createRange();
+            range.setStart(text, offset);
+            range.setEnd(text, offset + 1);
+            if (!range.getBoundingClientRect().height) throw new Error("Invisible reading probe");
+            return range;
+          }
+          offset -= text.length;
+        }
+        throw new Error("Missing character 81 of reading paragraph 7");
+      };
+      const range = probe();
+      const character = range.toString();
       scroll.scrollTop +=
         range.getBoundingClientRect().top -
         scroll.getBoundingClientRect().top -
         Math.min(80, scroll.clientHeight * 0.2);
-      window.__readingProbe = range;
+      window.__readingProbe = () => {
+        const current = probe();
+        if (current.toString() !== character) throw new Error("Reading probe changed character");
+        return current.getBoundingClientRect().top;
+      };
     });
     await page.waitForTimeout(100);
     const lineTop = () =>
       page.evaluate(
         () =>
-          window.__readingProbe.getBoundingClientRect().top -
+          window.__readingProbe() -
           document.querySelector(".dream-reading-scroll").getBoundingClientRect().top,
       );
     const start = await lineTop();
@@ -120,6 +139,10 @@ try {
     const sizeLineHeight = await room
       .locator('[data-room-paragraph="7"]')
       .evaluate((node) => parseFloat(getComputedStyle(node).lineHeight));
+    const largeSize = await room
+      .locator('[data-room-paragraph="7"]')
+      .evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    assert.ok(largeSize > metrics.fontSize, "the text actually grew");
     const beforeSpacing = await lineTop();
     await room.getByRole("button", { name: "行間を広く", exact: true }).click();
     await page.waitForTimeout(100);
@@ -127,6 +150,7 @@ try {
     const spacingLineHeight = await room
       .locator('[data-room-paragraph="7"]')
       .evaluate((node) => parseFloat(getComputedStyle(node).lineHeight));
+    assert.ok(spacingLineHeight > sizeLineHeight, "the line spacing actually grew");
     await page.screenshot({ path: `${output}/${width}x${height}-${mode}.png` });
     if (!baseline) {
       // The probe can wrap onto the line immediately after the anchored line

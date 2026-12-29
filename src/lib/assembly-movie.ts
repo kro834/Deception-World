@@ -1082,6 +1082,8 @@ export function mountAssemblyMovie(
     // Live as soon as this controller is here: a 再生 before the scene is
     // ready waits for it (読み込み中), never a dead button.
     const enabled = tier === "motion";
+    // The engine can recover independently before a delayed online event.
+    if (load === "ready" || !enabled) onlineReload.cancel();
     if (queuedRestart && !queuedRestart.allowed()) cancelQueue();
     if (leaveRestart && !leaveRestart.allowed()) dropLeave();
     play.disabled = !enabled;
@@ -1127,8 +1129,7 @@ export function mountAssemblyMovie(
       : null;
   loadObserver?.observe(runway, {
     attributes: true,
-    attributeFilter: clip || control.dataset.site === "rexonance"
-      ? ["data-rzn-load", "data-form"] : ["data-rzn-load"],
+    attributeFilter: ["data-rzn-load", "data-form"],
   });
   const setShown = (next: boolean) => {
     if (disposed) return;

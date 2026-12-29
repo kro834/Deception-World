@@ -352,6 +352,38 @@ async function checkArtworkRecovery(page) {
   await recovery.waitFor({ state: "detached" });
   assert.ok(await choices.nth(1).evaluate((choice) => choice === document.activeElement));
 
+  const ninthPrint = /\/work-posters\/world-9(?:-640|-960)?\.webp(?:\?|$)/;
+  const ninth = holdUntilReleased(page, ninthPrint);
+  await ninth.armed;
+  const nextRequest = page.waitForRequest(ninthPrint);
+  await choices.nth(8).click();
+  await nextRequest;
+  try {
+    await page.locator(".command-deck-art-strip button[data-pending]").waitFor();
+    // A responsive reload of the outgoing print can fail during the switch.
+    // Keep the new print's loading message clear of both links on the poster.
+    await page.locator(".command-deck-works .artwork-stage__image--current img").dispatchEvent("error");
+    const loading = page.locator(".command-deck-poster-placeholder > span");
+    await loading.waitFor();
+    assert.equal(await recovery.count(), 0, "an obsolete image cannot offer a retry");
+    assert.ok(await loading.evaluate((label) => {
+      const panel = label.closest('[role="tabpanel"]');
+      const frame = label.parentElement.getBoundingClientRect();
+      const bounds = label.getBoundingClientRect();
+      const links = panel.querySelectorAll(".command-deck-enter, .command-deck-featured-jump a");
+      return bounds.top >= frame.top && bounds.bottom <= frame.bottom &&
+        bounds.left >= frame.left && bounds.right <= frame.right && links.length === 2 &&
+        [...links].every((link) => bounds.bottom <= link.getBoundingClientRect().top);
+    }), "pending poster feedback fits above the World and episode links");
+  } finally {
+    ninth.release();
+  }
+  await ninth.handled;
+  await waitForArtwork(page, "world", 8);
+  assert.equal(await recovery.count(), 0);
+  await choices.nth(1).click();
+  await waitForArtwork(page, "world", 1);
+
   const deferredPrint = /\/poster-card-17-delivery\.webp(?:\?|$)/;
   const late = holdUntilReleased(page, deferredPrint);
   await late.armed;

@@ -130,6 +130,7 @@ function harness({
           setBookmark(id, active) {
             if (librarySucceeds) props.saved = storage.setLibraryBookmark(props.saved, id, active);
             else props.error = "保存できませんでした。";
+            return librarySucceeds;
           },
           clearLibraryAll() {
             if (librarySucceeds) props.saved = storage.emptyLibrarySaved();
@@ -168,6 +169,7 @@ function harness({
   render();
   return {
     props,
+    render,
     focuses,
     get browseCalls() {
       return browseCalls;
@@ -272,6 +274,18 @@ test("a denied bookmark removal preserves the row and does not move focus", () =
   assert.equal(h.rows().length, 1);
   assert.equal(h.focuses.length, 0);
   assert.ok(text(h.tree).includes("保存できませんでした。"));
+});
+
+test("a repeated refusal never moves focus when another tab later removes the row", () => {
+  const h = harness({ ids: sampleIds.slice(0, 2), librarySucceeds: false });
+  h.remove(sampleIds[0]);
+  h.remove(sampleIds[0]);
+  assert.equal(h.rows().length, 2);
+  h.props.saved = { ...h.props.saved, bookmarks: [sampleIds[1]] };
+  h.props.error = "";
+  h.render();
+  assert.equal(h.rows().length, 1);
+  assert.deepEqual(h.focuses, []);
 });
 
 test("removing the last preview row focuses the next saved row brought into view", () => {
@@ -503,24 +517,24 @@ test("stale bookmark actions honor the rendered intent and do not write a matchi
   assert.deepEqual(h.api.useLibraryStore().saved.bookmarks, [target]);
   h.stageLaterTabChange([unrelated]); // Storage event has not reached this tab yet.
   h.refuseWrites(true);
-  h.api.setBookmark(target, false);
+  assert.equal(h.api.setBookmark(target, false), true);
   assert.equal(h.writes, 0);
   assert.deepEqual(JSON.parse(h.read()).bookmarks, [unrelated]);
   assert.deepEqual(h.api.useLibraryStore().saved.bookmarks, [unrelated]);
   assert.equal(h.api.useLibraryStore().error, "");
 
   h.stageLaterTabChange([unrelated, target]);
-  h.api.setBookmark(target, true);
+  assert.equal(h.api.setBookmark(target, true), true);
   assert.equal(h.writes, 0);
   assert.deepEqual(JSON.parse(h.read()).bookmarks, [unrelated, target]);
   assert.equal(h.api.useLibraryStore().error, "");
 
-  h.api.setBookmark(target, false);
+  assert.equal(h.api.setBookmark(target, false), false);
   assert.equal(h.writes, 0);
   assert.match(h.api.useLibraryStore().error, /保存できませんでした/);
   assert.deepEqual(h.api.useLibraryStore().saved.bookmarks, [unrelated, target]);
   h.refuseWrites(false);
-  h.api.setBookmark(target, false);
+  assert.equal(h.api.setBookmark(target, false), true);
   assert.equal(h.writes, 1);
   assert.deepEqual(JSON.parse(h.read()).bookmarks, [unrelated]);
   assert.equal(h.api.useLibraryStore().error, "");

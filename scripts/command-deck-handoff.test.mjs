@@ -1376,6 +1376,55 @@ test("late poster completion cannot overwrite a newer thumbnail choice", async (
   ui.unmount();
 });
 
+for (const phase of ["pending", "decoded before commit"]) {
+  test(`a replaced poster's responsive error cannot offer a stale retry while the next is ${phase}`, async () => {
+    for (const scene of [0, 1, 2]) {
+      // Sweet War has a single logo. Reach it from a decoded World print.
+      const logo = scene === 2;
+      const ui = runtime({ scene: logo ? 0 : scene });
+      artworkControls(ui).choices[1].props.onClick();
+      artworkControls(ui).pending.props.children.props.onLoad({ currentTarget: {} });
+      await flush();
+      const { current, choices } = artworkControls(ui);
+      if (logo) {
+        find(ui.tree, (node) => node.props?.id === "command-deck-tab-final").props.onClick({ button: 0, preventDefault() {} });
+      } else {
+        choices[2].props.onClick();
+      }
+      const { pending } = artworkControls(ui);
+      const finish = async () => {
+        pending.props.children.props.onLoad({ currentTarget: {} });
+        await flush();
+      };
+      // A viewport change can request a new source for the still-mounted second
+      // image. Its error can arrive on either side of the new image's decode.
+      if (phase === "decoded before commit") await finish();
+      current.props.children.props.onError();
+      if (phase === "pending") {
+        const waiting = artworkControls(ui);
+        assert.equal(waiting.shown, null, "hide the broken fallback");
+        assert.ok(waiting.pending);
+        assert.equal(waiting.recovery, null, "no failure for the older print");
+        await finish();
+      }
+      const result = artworkControls(ui);
+      assert.equal(result.stage.props.artwork.id, ["world-2", "dream-2", "final-0"][scene]);
+      assert.equal(result.number, logo ? null : "03");
+      assert.ok(result.shown);
+      assert.equal(result.recovery, null, "a stale retry would bring back the second print");
+      assert.equal(ui.saved.at(-1).scene, scene);
+      assert.equal(ui.saved.at(-1).artwork, logo ? 0 : 2);
+      result.current.props.children.props.onError();
+      artworkControls(ui).recovery.props.children[1].props.onClick();
+      const retry = artworkControls(ui);
+      assert.equal(retry.pending.props.children.props.src, result.shown.props.children.props.src);
+      if (logo) assert.equal(retry.choices.length, 0);
+      else assert.equal(retry.choices[2].props["data-pending"], true);
+      ui.unmount();
+    }
+  });
+}
+
 
 test("cold World entry coalesces repeated clicks and waits to paint the cover", async () => {
   const ui = runtime({ cold: true });

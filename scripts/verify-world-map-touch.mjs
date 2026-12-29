@@ -54,12 +54,13 @@ async function open(width, height, isMobile = true) {
     page
       .locator(".wm-canvas svg")
       .evaluate((svg) => svg.scrollIntoView({ block: "center", behavior: "instant" }));
-  const swipe = async ([x, y], dx, dy, end = "touchEnd") => {
+  const swipe = async ([x, y], dx, dy, { steps = 12, whileHeld, end = "touchEnd" } = {}) => {
     await send("touchStart", [[x, y]]);
-    for (let step = 1; step <= 12; step += 1) {
+    for (let step = 1; step <= steps; step += 1) {
       await page.waitForTimeout(16);
-      await send("touchMove", [[x + (dx * step) / 12, y + (dy * step) / 12]]);
+      await send("touchMove", [[x + (dx * step) / steps, y + (dy * step) / steps]]);
     }
+    if (whileHeld) await whileHeld();
     // Standing still first: a flick would carry the dial further.
     await page.waitForTimeout(150);
     await send(end, []);
@@ -109,10 +110,45 @@ try {
       await swipe(from, -116, 0);
       await rest();
       const after = await first();
-      check(after > before, `${width}x${height}: a drag from ${name} turns the dial (${before} -> ${after})`);
+      check(after === before + 2, `${width}x${height}: a drag from ${name} turns the dial (${before} -> ${after})`);
       check((await centre(page)) === "person:yuma", `${width}x${height}: a drag from ${name} chooses nothing`);
       if (after > 1) await back.click();
       await rest();
+    }
+    if (width === 390) {
+      // While held, the dial mounts *all* neighbours. The keyboard can only
+      // move among the same records that a tap could choose at this position.
+      const hub = page.locator(".wm-node.is-selected");
+      const box = await hub.locator(".wm-node-disc").boundingBox();
+      const before = await first();
+      await swipe([box.x + box.width / 2, box.y + box.height / 2], -116, 0, { steps: 1, whileHeld: async () => {
+        const turning = page.locator(".wm-canvas svg[data-turning]");
+        await turning.waitFor();
+        await hub.focus();
+        const visible = await turning.locator(".wm-node").evaluateAll((nodes) =>
+          nodes.filter((node) => node.getAttribute("visibility") !== "hidden" &&
+            Number(node.getAttribute("opacity") ?? 1) >= 0.5).map((node) => node.dataset.nodeId),
+        );
+        assert.ok(visible.length > 2 && visible.length < await turning.locator(".wm-node").count());
+        for (const [key, index] of [["End", -1], ["ArrowLeft", -2], ["Home", 0], ["ArrowRight", 1]]) {
+          await page.keyboard.press(key);
+          const focused = await page.evaluate(() => document.activeElement?.dataset.nodeId);
+          check(focused === visible.at(index), `${key} follows a visible record on the turning dial`);
+        }
+      } });
+      await rest();
+      check(await first() === before + 2, "one coalesced drag still moves two records");
+      check((await centre(page)) === "person:yuma", "keyboard movement during a drag chooses nothing");
+
+      // End pressed during a button-initiated turn must survive the removal
+      // of the old page, not just focus the last outgoing item for one frame.
+      const next = page.getByRole("button", { name: "次の接続", exact: true });
+      await next.click();
+      await hub.focus();
+      await page.keyboard.press("End");
+      await rest();
+      check(await page.locator(".wm-node").last().evaluate(node => node === document.activeElement),
+        "End during a page turn keeps focus on the destination's last connection");
     }
     await close();
   }
@@ -226,7 +262,7 @@ try {
 
     const after = await point();
     assert.ok(after, "the record remains hittable after the pan");
-    await swipe(after, 70, 0, "touchCancel");
+    await swipe(after, 70, 0, { end: "touchCancel" });
     await rest();
     check((await transform()) === panned, "1512x993: cancellation restores the previously committed view");
     check((await centre(page)) === "person:yuma", "1512x993: cancellation does not choose a record");

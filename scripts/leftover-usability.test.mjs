@@ -134,7 +134,11 @@ test("a cold deep link to /world lands in one jump under the header", () => {
   );
   assert.match(
     cold,
-    /if \(!hash \|\| hash === "top" \|\| !document\.getElementById\(hash\)\) \{\s*releaseScrollMotion\(\);/,
+    /const archiveArrival =\s*window\.location\.pathname === "\/final-stage" &&\s*isFinalStageRecord\(hash\) &&/,
+  );
+  assert.match(
+    cold,
+    /if \(!hash \|\| hash === "top" \|\| \(!document\.getElementById\(hash\) && !archiveArrival\)\) \{\s*releaseScrollMotion\(\);\s*return;/,
   );
   assert.match(
     cold,

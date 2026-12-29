@@ -415,9 +415,9 @@ test("a late movie controller honours only the guide's latest uninterrupted repl
       module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
     },
   }).outputText;
-  const run = async (action, site = "rexonance") => {
+  const run = async (action, site = "rexonance", initialForm = "max") => {
     const control = Object.assign(new EventTarget(), { dataset: { site } });
-    const runway = Object.assign(new EventTarget(), { dataset: { form: "max", rznLoad: "ready" } });
+    const runway = Object.assign(new EventTarget(), { dataset: { form: initialForm, rznLoad: "ready" } });
     const document = Object.assign(new EventTarget(), { documentElement: { dataset: {} } });
     const window = Object.assign(new EventTarget(), {
       document, matchMedia: () => new EventTarget(), requestIdleCallback: () => 1,
@@ -509,6 +509,22 @@ test("a late movie controller honours only the guide's latest uninterrupted repl
     input("touchmove", { touches: [{ clientX: 10, clientY: 330 }] });
   }), []);
   assert.deepEqual(await run(({ input }) => input("wheel", { deltaX: 0, deltaY: 30 }), "far-from"), ["max"]);
+  for (const site of ["far-from", "meta-unitas", "illusionculum"]) {
+    assert.deepEqual(await run(({ runway }) => {
+      runway.dataset.form = "standard";
+    }, site, "ultra"), [], site + " changed form just before mount");
+    assert.deepEqual(await run(({ runway, change }) => {
+      runway.dataset.form = "standard";
+      change();
+      runway.dataset.form = "ultra";
+      change();
+    }, site, "ultra"), [], site + " changed away and back without a new request");
+  }
+  assert.deepEqual(await run(({ runway, restart, change }) => {
+    runway.dataset.form = "ultraMore";
+    restart();
+    change();
+  }, "illusionculum", "ultra"), ["ultraMore"], "a new Ultra More replay replaces Ultra");
 });
 
 test("F83: the phases call the forms by the page's word, 形態", () => {

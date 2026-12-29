@@ -87,12 +87,28 @@ function setup({ delayBack = false } = {}) {
   };
   const exports = {};
   const document = { body, activeElement: body };
+  const listeners = new Map();
+  const window = {
+    addEventListener(name, listener) {
+      if (!listeners.has(name)) listeners.set(name, new Set());
+      listeners.get(name).add(listener);
+    },
+    removeEventListener(name, listener) {
+      const group = listeners.get(name);
+      group?.delete(listener);
+      if (!group?.size) listeners.delete(name);
+    },
+  };
+  const input = (type, target = body) => {
+    for (const listener of listeners.get(type) ?? []) listener({ type, target });
+  };
   runInNewContext(compiled, {
     exports,
-    window: {},
+    window,
     Date,
     URLSearchParams,
     requestAnimationFrame: (callback) => frames.push(callback),
+    cancelAnimationFrame: (id) => { frames[id - 1] = null; },
     document: Object.assign(document, {
       documentElement: {
         setAttribute: (name) => attributes.add(name),
@@ -111,6 +127,9 @@ function setup({ delayBack = false } = {}) {
     entries,
     calls,
     attributes,
+    window,
+    input,
+    get inputListeners() { return listeners.size; },
     get index() {
       return index;
     },
@@ -132,7 +151,7 @@ function setup({ delayBack = false } = {}) {
     get subscriptions() {
       return subscribers.size + rendered.size;
     },
-    runFrames: () => frames.splice(0).forEach((callback) => callback()),
+    runFrames: () => frames.splice(0).forEach((callback) => callback?.()),
     document,
     /** The card or button a dialog was opened from. */
     opener(isConnected = true) {
@@ -141,6 +160,7 @@ function setup({ delayBack = false } = {}) {
         focus(options) {
           assert.equal(options?.preventScroll, true, "the page stays where the reader left it");
           document.activeElement = element;
+          input("focusin", element);
         },
       };
       return element;
@@ -186,12 +206,71 @@ test("Back onto the page beneath gives the keyboard its opener back", () => {
   const ui = setup();
   const opener = ui.opener();
   const release = ui.claimDreamDialogEntry(ui.router, opener);
+  ui.render();
   ui.browserBack();
   release();
   ui.runTimers();
   assert.equal(ui.document.activeElement, ui.document.body, "after the dossier's own blur");
+  // Automatic return to the old trigger followed by the dossier's blur is
+  // not a later selection. Body alone gives no evidence of another action.
+  opener.focus({ preventScroll: true });
+  ui.document.activeElement = ui.document.body;
+  ui.input("focusin", ui.document.body);
   ui.runFrames();
   assert.equal(ui.document.activeElement, opener);
+  assert.equal(ui.inputListeners, 0);
+  assert.equal(ui.subscriptions, 0);
+});
+
+for (const moment of ["after Back", "after release", "before paint"]) {
+  test(`a new launcher selected ${moment} keeps its place while disabled`, () => {
+    const ui = setup();
+    const previous = ui.opener();
+    const launch = ui.opener();
+    const release = ui.claimDreamDialogEntry(ui.router, previous);
+    ui.render();
+    const active = [];
+    const cancelOnOtherButton = ({ target }) => { if (target !== launch) active.push(false); };
+    const choose = () => {
+      ui.input("pointerdown", launch);
+      launch.focus({ preventScroll: true });
+      ui.input("click", launch);
+      active.push(true);
+      // The room disables its button for the pending import. A focusin on
+      // another control would now cancel it even though body owns focus.
+      ui.document.activeElement = ui.document.body;
+      ui.window.addEventListener("focusin", cancelOnOtherButton);
+    };
+    ui.browserBack();
+    if (moment === "after Back") choose();
+    release();
+    if (moment === "after release") choose();
+    ui.runTimers();
+    if (moment === "before paint") choose();
+    ui.runFrames();
+    ui.window.removeEventListener("focusin", cancelOnOtherButton);
+    assert.deepEqual(active, [true]);
+    assert.equal(ui.document.activeElement, ui.document.body);
+    assert.equal(ui.inputListeners, 0);
+    assert.equal(ui.subscriptions, 0);
+  });
+}
+
+test("Back's queued focus yields to single gestures, a different target or a newer history entry", () => {
+  for (const action of ["click", "keydown", "pointerdown", "focusin", "pagehide", "other-entry"]) {
+    const ui = setup();
+    const release = ui.claimDreamDialogEntry(ui.router, ui.opener());
+    ui.render();
+    ui.browserBack();
+    release();
+    ui.runTimers();
+    if (action === "other-entry") ui.history.push(ui.history.location.href, {});
+    else ui.input(action, ui.opener());
+    ui.runFrames();
+    assert.equal(ui.document.activeElement, ui.document.body, action);
+    assert.equal(ui.inputListeners, 0, action);
+    assert.equal(ui.subscriptions, 0, action);
+  }
 });
 
 test("focus is not handed back where the reader has gone on", () => {
@@ -240,6 +319,84 @@ test("× or Escape steps back over the entry, so the next Back leaves the page",
   assert.equal(ui.calls.filter((call) => call === "back").length, 1, "release is idempotent");
 });
 
+function closingReader({ retain = true, restored = true } = {}) {
+  const ui = setup({ delayBack: true });
+  ui.entries[0].href = "/dream-chapter#dream-research-notes";
+  const source = ui.opener();
+  const close = ui.claimDreamDialogEntry(ui.router, source);
+  ui.render();
+  // Reading-room cleanup releases the entry, then immediately focuses the
+  // exact quote button. Its deferred history.back() can arrive much later.
+  close(retain ? "retain-focus" : undefined);
+  if (restored) source.focus({ preventScroll: true });
+  return { ui, source };
+}
+
+test("WebKit dropping the quote button just before popstate is repaired on the matching return", () => {
+  const { ui, source } = closingReader();
+  ui.runTimers();
+  assert.equal(ui.document.activeElement, source);
+  ui.document.activeElement = ui.document.body;
+  ui.input("focusout", source);
+  ui.finishBack();
+  assert.equal(ui.document.activeElement, source, "restore on arrival, before a later render or frame");
+  ui.render();
+  assert.equal(ui.inputListeners, 0);
+  assert.equal(ui.subscriptions, 0);
+  assert.deepEqual(ui.calls, ["push", "flush", "back"]);
+});
+
+test("a closing reader lets subsequent input, focus and a new destination win", () => {
+  for (const timing of ["before-step", "in-flight"]) {
+    for (const action of ["pointerdown", "keydown", "wheel", "touchstart", "click", "focusin", "pagehide"]) {
+      const { ui } = closingReader();
+      if (timing === "in-flight") ui.runTimers();
+      const next = ui.opener();
+      if (action === "focusin") next.focus({ preventScroll: true });
+      else ui.input(action, next);
+      // Disabling a new launcher while it loads leaves body focused too.
+      ui.document.activeElement = ui.document.body;
+      if (timing === "before-step") ui.runTimers();
+      ui.finishBack();
+      ui.render();
+      ui.runFrames();
+      assert.equal(ui.document.activeElement, ui.document.body, timing + " " + action);
+      assert.equal(ui.inputListeners, 0);
+      assert.equal(ui.subscriptions, 0);
+    }
+  }
+  for (const change of ["other-key", "other-url", "gone", "not-restored", "ordinary-close"]) {
+    const { ui, source } = closingReader({
+      restored: change !== "not-restored",
+      retain: change !== "ordinary-close",
+    });
+    ui.runTimers();
+    if (change === "other-key") ui.entries[0].state.__TSR_key = "other";
+    if (change === "other-url") ui.entries[0].href = "/dream-chapter#posters";
+    if (change === "gone") source.isConnected = false;
+    ui.document.activeElement = ui.document.body;
+    ui.finishBack();
+    ui.render();
+    ui.runFrames();
+    assert.equal(ui.document.activeElement, ui.document.body, change);
+    assert.equal(ui.inputListeners, 0);
+    assert.equal(ui.subscriptions, 0);
+  }
+});
+
+test("an abandoned reader return cannot take focus when the browser eventually arrives", async () => {
+  const { ui } = closingReader();
+  ui.runTimers();
+  const returning = ui.readDreamDialogReturn(ui.router);
+  ui.runTimers(5000);
+  assert.equal(await returning.ready, false);
+  assert.equal(ui.inputListeners, 0);
+  assert.equal(ui.subscriptions, 0);
+  ui.document.activeElement = ui.document.body;
+  ui.finishBack();
+  assert.equal(ui.document.activeElement, ui.document.body);
+});
+
 test("one file replacing another inside the dialog keeps the single entry", () => {
   const ui = setup();
   const first = ui.claimDreamDialogEntry(ui.router);
@@ -252,6 +409,71 @@ test("one file replacing another inside the dialog keeps the single entry", () =
   ui.runTimers();
   assert.equal(ui.index, 0);
   assert.equal(ui.calls.filter((call) => call === "push").length, 1);
+});
+
+test("switching dossiers or reopening after Back retires the old focus handler", () => {
+  for (const timing of ["switch", "before-timer", "before-frame"]) {
+    const ui = setup();
+    const first = ui.claimDreamDialogEntry(ui.router, ui.opener());
+    ui.render();
+    if (timing !== "switch") ui.browserBack();
+    first();
+    if (timing === "before-frame") ui.runTimers();
+    const opener = ui.opener();
+    const second = ui.claimDreamDialogEntry(ui.router, opener);
+    ui.render();
+    ui.runTimers();
+    ui.runFrames();
+    assert.equal(ui.document.activeElement, ui.document.body, timing);
+    assert.equal(ui.inputListeners, 0);
+    ui.browserBack();
+    second();
+    ui.runTimers();
+    ui.runFrames();
+    assert.equal(ui.document.activeElement, opener, timing);
+    assert.equal(ui.inputListeners, 0);
+    assert.equal(ui.subscriptions, 0);
+  }
+});
+
+test("a same-fragment link registers its return immediately but waits for alignment to step Back", async () => {
+  const ui = setup({ delayBack: true });
+  ui.entries[0].href = "/dream-chapter#relations";
+  const close = ui.claimDreamDialogEntry(ui.router);
+  ui.render();
+  close("revisit");
+  // A launcher can start before the same-fragment scroll's first frame.
+  const returning = ui.readDreamDialogReturn(ui.router);
+  assert.ok(returning);
+  ui.runTimers();
+  assert.deepEqual(ui.calls, ["push", "flush"], "a fast popstate would cancel the queued jump");
+  ui.runFrames();
+  ui.runTimers();
+  assert.deepEqual(ui.calls, ["push", "flush", "back"]);
+  ui.finishBack();
+  assert.ok(returning.matches(ui.history.location));
+  ui.render();
+  assert.equal(await returning.ready, true);
+  assert.equal(ui.subscriptions, 0);
+  ui.claimDreamDialogEntry(ui.router);
+  assert.equal(ui.index, 1, "a new room now owns its own entry");
+});
+
+test("a same-fragment close yields to an earlier Back or a replacement claim", () => {
+  for (const action of ["back", "claim"]) {
+    const ui = setup();
+    const close = ui.claimDreamDialogEntry(ui.router, ui.opener());
+    ui.render();
+    close("revisit");
+    if (action === "back") ui.browserBack();
+    else ui.claimDreamDialogEntry(ui.router);
+    ui.runFrames();
+    ui.runTimers();
+    ui.runFrames();
+    assert.equal(ui.index, action === "back" ? 0 : 1);
+    assert.equal(ui.calls.filter((call) => call === "back").length, action === "back" ? 1 : 0);
+    assert.equal(ui.document.activeElement, ui.document.body, "the old card does not take focus");
+  }
 });
 
 test("immediate re-entry waits only for the closing dialog's own history return", async () => {

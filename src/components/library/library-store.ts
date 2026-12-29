@@ -94,7 +94,7 @@ function update(action: (saved: LibrarySaved) => LibrarySaved) {
   return persist((storage) => writeLibrarySaved(storage, action));
 }
 export function setBookmark(id: string, active: boolean) {
-  update((saved) => setLibraryBookmark(saved, id, active));
+  return update((saved) => setLibraryBookmark(saved, id, active));
 }
 export function recordLibraryVisit(id: string) {
   update((saved) => addLibraryVisit(saved, id, Date.now()));

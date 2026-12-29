@@ -253,6 +253,22 @@ test("Tab releases pending search and leaves Enter to the newly focused page con
   }
 });
 
+test("WebKit Option+Tab leaves a delayed search even after a queued Enter", () => {
+  for (const shiftKey of [false, true]) {
+    const host = hostFixture();
+    const link = new PageElement(["a[href]"]);
+    host.key("k", { ctrlKey: true, target: link });
+    for (const key of "zeus") host.key(key, { target: link });
+    assert.equal(host.key("Enter", { target: link }), true);
+    assert.equal(host.key("Tab", { target: link, altKey: true, shiftKey }), false);
+    const next = new PageElement(["a[href]"]);
+    host.focus(next);
+    assert.equal(host.props().open, false);
+    assert.equal(host.key("Enter", { target: next }), false);
+    assert.deepEqual({ ...host.props().takeSeed() }, { text: "", submitted: false });
+  }
+});
+
 test("clicking a bookmark releases Space and Enter to that same button", () => {
   const host = hostFixture();
   host.route("/library");

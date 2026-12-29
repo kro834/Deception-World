@@ -1,4 +1,4 @@
-// DREAM_PROFILES=compact,desktop DREAM_CASES=search,keyboard,chapter,chain,mixed,skip PW_ENGINE=chromium|webkit
+// DREAM_PROFILES=compact,desktop DREAM_CASES=search,keyboard,chapter,chain,mixed,skip,chronicle,previous,results PW_ENGINE=chromium|webkit
 import assert from "node:assert/strict";
 import { base, runReadingCases } from "./reading-history-browser.mjs";
 import { checkedUrl } from "./browser-guard.mjs";
@@ -7,6 +7,7 @@ const path = "/dream-chapter";
 const paragraph = "#dream-case-0-paragraph-1";
 const next = '#dream-case-0 .dream-reader-pagination a[href="#dream-case-1"]';
 const other = "#dream-case-2-paragraph-3";
+const chronicleStart = "#dream-chronicle-event-125";
 
 async function snapshot(page, selector, label) {
   const point = await page.locator(selector).evaluate(async (node) => {
@@ -26,9 +27,12 @@ async function snapshot(page, selector, label) {
         return {
           top, y: scrollY, key, hash: location.hash, documentId: node.ownerDocument.__dreamHistoryId,
           margin: parseFloat(getComputedStyle(node).scrollMarginTop),
-          open: node.closest("details").open,
+          open: node.matches(".dream-record-title-link")
+            ? node.closest("#dream-record-explorer") !== null
+            : node.closest("details").open,
           visible: bottom > top && top >= bar.bottom - 1 && top < innerHeight - 32,
           focused: document.activeElement === node,
+          containsFocus: node.contains(document.activeElement),
         };
       }
       await new Promise((done) => setTimeout(done, 100));
@@ -86,15 +90,18 @@ async function revisit(page, selector, saved, action = "Back") {
 // Record the Forward result even if one of the preceding positions was wrong.
 async function checkVisits(page, steps) {
   const failures = [];
+  const visits = [];
   for (const [selector, visit, action = "Back", focus = false] of steps) {
     try {
       const returned = await revisit(page, selector, visit, action);
+      visits.push(returned);
       if (focus) assert.ok(returned.focused, `${action} must focus ${selector}`);
     } catch (error) {
       failures.push({ action, selector, key: visit.key, url: page.url(), error: error.message });
     }
   }
   assert.deepEqual(failures, [], "Dream chapter history");
+  return visits;
 }
 
 async function checkTitleChain(page, documentId, saved) {
@@ -124,10 +131,87 @@ async function checkMixedHistory(page, documentId, skip) {
   await checkVisits(page, steps);
 }
 
-async function checkDreamReadingHistory(page, _profile, scenario) {
+async function checkChronicleHistory(page, documentId, profile) {
+  const previous = "#dream-chronicle-event-124";
+  const first = await snapshot(page, chronicleStart, "direct chronicle link");
+  assert.ok(first.visible && first.open);
+  // Scrolling doesn't update the fragment: the reader is now one event
+  // earlier than the URL. Opening CASE 0 also shifts the entire archive.
+  const saved = await center(page, previous);
+  assert.equal(saved.hash, chronicleStart);
+  assert.ok(Math.abs(saved.y - first.y) > 100, "read away from the direct link");
+  const hit = await searchRecord(page, documentId, "CASE 0 交わる", "#dream-case-0");
+  const [, forward] = await checkVisits(page, [
+    [previous, saved, "Back", true],
+    ["#dream-case-0", hit, "Forward"],
+    [previous, saved, "Back", true],
+  ]);
+  assert.ok(forward.containsFocus, "Forward returns keyboard reading to the search hit");
+  if (profile !== "desktop") return;
+  // Keep both titles in the same viewport. Only the reader's choice changes.
+  await page.locator(previous).evaluate((item) =>
+    item.scrollIntoView({ block: "start", behavior: "instant" }),
+  );
+  for (const selector of [previous, chronicleStart]) {
+    const titlesFit = await page.evaluate((selectors) => {
+      const nav = document.querySelector(".dream-chapter-nav").getBoundingClientRect().bottom;
+      return selectors.every((selector) => {
+        const box = document.querySelector(selector + " h3").getBoundingClientRect();
+        return box.top >= nav && box.bottom <= innerHeight;
+      });
+    }, [previous, chronicleStart]);
+    assert.ok(titlesFit, "both chronicle titles are visible before selection");
+    await page.locator(selector + " h3").click();
+    const picked = await snapshot(page, selector, "picked record");
+    assert.ok(picked.focused && picked.visible);
+    await searchRecord(page, documentId, "CASE 0 交わる", "#dream-case-0");
+    assert.ok((await revisit(page, selector, picked)).focused, `restore the chosen ${selector}`);
+  }
+}
+
+async function checkFilteredHistory(page, documentId) {
+  const field = page.locator("#dream-record-query");
+  const query = "ベルベットルーム";
+  await field.fill(query);
+  await page.locator(".dream-record-active-filters").getByText(query, { exact: false }).first().waitFor();
+  const link = '.dream-record-title-link[href="#dream-chronicle-event-2"]';
+  const saved = await center(page, link, true);
+  assert.ok(saved.focused, "start on a filtered record link");
+  await searchRecord(page, documentId, "CASE 0 交わる", "#dream-case-0");
+  const restored = await revisit(page, link, saved);
+  assert.equal(await field.inputValue(), query);
+  assert.ok(restored.focused, "Back returns keyboard reading to this result");
+}
+
+async function checkPreviousChapter(page, profile) {
+  const link = '#dream-case-6 .dream-reader-pagination a[href="#dream-case-5"]';
+  const idle = await center(page, link);
+  let start = idle;
+  if (profile === "compact") await page.locator(link).tap();
+  else {
+    // The button lifts on hover. Compare both the hovered and resting
+    // positions with their own departures, keeping the same 4px limit.
+    await page.locator(link).hover();
+    start = await snapshot(page, link, "hovered departure");
+    await page.locator(link).click();
+  }
+  await page.waitForURL(`**${path}#dream-case-5`);
+  const title = await snapshot(page, "#dream-case-5", "previous chapter");
+  assert.ok(title.visible && title.open);
+  await checkVisits(page, [[link, start], ["#dream-case-5", title, "Forward"]]);
+  // A later Forward needs to resume the reader, not replay the original jump.
+  const passage = "#dream-case-5-paragraph-11";
+  if (profile !== "compact") await page.mouse.move(4, 4);
+  const reading = await center(page, passage);
+  await checkVisits(page, [[link, idle], [passage, reading, "Forward"]]);
+}
+
+async function checkDreamReadingHistory(page, profile, scenario) {
   const mixed = scenario === "mixed" || scenario === "skip";
   const chapter = mixed || scenario === "chapter" || scenario === "chain";
-  const start = new URL(path + (chapter ? "#dream-case-2" : ""), checkedUrl(base)).href;
+  const initial = { chronicle: chronicleStart, previous: "#dream-case-6", results: "#dream-record-explorer" };
+  const hash = initial[scenario] ?? (chapter ? "#dream-case-2" : "");
+  const start = new URL(path + hash, checkedUrl(base)).href;
   await page.goto(start, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => history.state?.__TSR_key &&
     document.documentElement.dataset.scrollMotionReady === "true" &&
@@ -141,6 +225,12 @@ async function checkDreamReadingHistory(page, _profile, scenario) {
     return id;
   });
   assert.equal(await page.locator("#dream-case-0[open]").count(), 0);
+  if (scenario === "chronicle") return checkChronicleHistory(page, documentId, profile);
+  if (scenario === "results") return checkFilteredHistory(page, documentId);
+  if (scenario === "previous") {
+    await snapshot(page, "#dream-case-6", "direct chapter link");
+    return checkPreviousChapter(page, profile);
+  }
   if (chapter) {
     await page.locator("#dream-case-2[open]").waitFor();
     if (mixed) return checkMixedHistory(page, documentId, scenario === "skip");
@@ -179,6 +269,6 @@ async function checkDreamReadingHistory(page, _profile, scenario) {
 
 await runReadingCases({
   prefix: "DREAM",
-  cases: ["search", "keyboard", "chapter", "chain", "mixed", "skip"],
+  cases: ["search", "keyboard", "chapter", "chain", "mixed", "skip", "chronicle", "previous", "results"],
   check: checkDreamReadingHistory,
 });

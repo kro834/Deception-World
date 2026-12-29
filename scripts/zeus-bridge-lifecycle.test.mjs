@@ -181,3 +181,38 @@ test("a BFCache pageshow sends a fresh placement report without waiting for anot
   assert.equal(ui.reports.length, 2);
   assert.equal(ui.reports[1].reason, "load");
 });
+
+test("the active form's artwork is a zoom control even when the image failed", () => {
+  // The 320px Realm view puts the top-left tap inside Ciel's old fallback.
+  // The empty art button has no text from which the bridge can infer its size.
+  const rect = [24, 369.3, 296, 709.3];
+  const ui = mountBridge({ ".form-detail.is-active .art-trigger": rect });
+  ui.flush();
+  assert.deepEqual(Array.from(ui.reports[0].controls, (bounds) => Array.from(bounds)), [rect]);
+  rect[1] = -360;
+  rect[3] = -20;
+  ui.win.dispatchEvent(new Event("scroll"));
+  ui.flush();
+  assert.equal(ui.reports.at(-1).controls.length, 0, "the art releases the space after scrolling away");
+});
+
+test("a scroll from the cover to the form keeps Ciel off the next press and its label", () => {
+  const cover = [0, 98, 320, 418];
+  const toolbar = [23, 756, 297, 848];
+  const artwork = [24, 883, 296, 1223];
+  const ui = mountBridge({
+    ".cover-gallery img": cover,
+    ".detail-toolbar": toolbar,
+    ".form-detail.is-active .art-trigger": artwork,
+  });
+  const reported = () => Array.from(ui.reports.at(-1).controls, (bounds) => Array.from(bounds));
+  ui.flush();
+  assert.deepEqual(reported(), [cover, toolbar]);
+  for (const rect of [cover, toolbar, artwork]) {
+    rect[1] -= 514;
+    rect[3] -= 514;
+  }
+  ui.win.dispatchEvent(new Event("scroll"));
+  ui.flush();
+  assert.deepEqual(reported(), [toolbar, artwork]);
+});

@@ -137,10 +137,19 @@ export function watchImageRecovery(
       }
     };
     function run() {
+      timer = undefined;
+      // The slide may have gone away during the delay, before the offline
+      // observer could see its removal. Don't keep it until the next reconnect.
+      if (!image.isConnected || !image.matches(selector) || !sameSource() || image.naturalWidth > 0) {
+        settle();
+        return;
+      }
+      if (view.navigator.onLine === false) {
+        waitForConnection(run);
+        return;
+      }
       settle();
       // During a new request currentSrc can briefly still name the old file.
-      if (!image.isConnected || !image.matches(selector) || !sameSource() || image.naturalWidth > 0)
-        return;
       if ((wasComplete || pendingAtHydration) && !image.complete) {
         if (srcset && resizeCheck < RESIZE_CHECK_DELAYS.length)
           schedule(RESIZE_CHECK_DELAYS[resizeCheck++]);
@@ -159,12 +168,8 @@ export function watchImageRecovery(
     }
     function schedule(wait: number) {
       pending.set(image, { matches, cancel: settle });
-      if (view.navigator.onLine === false) waitForConnection(run);
-      else timer = view.setTimeout(() => {
-        timer = undefined;
-        if (view.navigator.onLine === false) waitForConnection(run);
-        else run();
-      }, wait);
+      if (view.navigator.onLine === false) run();
+      else timer = view.setTimeout(run, wait);
     }
     schedule(delay);
   };

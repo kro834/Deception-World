@@ -121,6 +121,73 @@ test("clearing search returns focus without scrolling, while other keys preserve
   assert.equal(focusOptions[0].preventScroll, true);
 });
 
+function discoveryAction({
+  id, detail = 0, favoritesOnly = true, inViewer = false, ids = ["g03", "g02", "g01"],
+} = {}) {
+  const page = readFileSync(new URL("../src/components/gallery/gallery-page.tsx", import.meta.url), "utf8");
+  const section = (start, end) => page.slice(page.indexOf(start), page.indexOf(end, page.indexOf(start)));
+  const code = [
+    section("const discoveryFocus =", "const discoverySummary ="),
+    section("const changeFavorite =", "const changeFeature ="),
+    section("const resetDiscovery =", "const writeToken ="),
+    "({ changeFavorite, resetDiscovery, restoreDiscoveryFocus })",
+  ].join("\n");
+  const source = { isConnected: true };
+  const document = { body: {}, activeElement: source };
+  const focus = [];
+  const filter = { closest: () => ({ querySelector: () => "search" }) };
+  const actions = runInNewContext(
+    ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText,
+    {
+      useRef: (current) => ({ current }),
+      useCallback: (change) => change,
+      document, favoritesOnly,
+      works: ids.map((id) => ({ id })),
+      gridRef: { current: { querySelectorAll: () => ids.filter((work) => work !== id) } },
+      favoritesFilterRef: { current: filter },
+      focusGalleryPostAction: (target) => focus.push(target === filter ? "filter" : target),
+      favoriteFeedbackRef: {}, revealPersonalFeedback() {}, updateFavorite() {},
+      setQuery() {}, setCategory() {}, setFavoritesOnly() {},
+    },
+  );
+  const event = { currentTarget: source, detail };
+  if (id) actions.changeFavorite(id, inViewer ? undefined : event);
+  else actions.resetDiscovery(event);
+  return {
+    focus,
+    commit({ connected = false, active = document.body } = {}) {
+      source.isConnected = connected;
+      document.activeElement = active;
+      actions.restoreDiscoveryFocus();
+    },
+  };
+}
+
+test("a removed keyboard control transfers focus once in the current filtered order", () => {
+  for (const [options, expected] of [
+    [{ id: "g02" }, "g01"], [{ id: "g01" }, "g02"],
+    [{ id: "g01", ids: ["g01"] }, "filter"], [{}, "search"],
+  ]) {
+    const action = discoveryAction(options);
+    action.commit();
+    action.commit();
+    assert.deepEqual(action.focus, [expected]);
+  }
+});
+
+test("a pointer, viewer, retained control or new focus never schedules a later grid focus", () => {
+  for (const [options, commit] of [
+    [{ id: "g02", detail: 1 }], [{ detail: 1 }], [{ id: "g02", inViewer: true }],
+    [{ id: "g02", favoritesOnly: false }], [{ id: "g02" }, { connected: true }],
+    [{ id: "g02" }, { active: {} }], [{}, { active: {} }],
+  ]) {
+    const action = discoveryAction(options);
+    action.commit(commit);
+    action.commit();
+    assert.deepEqual(action.focus, []);
+  }
+});
+
 test("display radios preserve native arrows and support Home/End without leaking to the viewer", () => {
   const { exports } = loadComponent("src/components/gallery/gallery-display-settings.tsx");
   for (const tree of [

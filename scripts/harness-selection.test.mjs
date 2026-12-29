@@ -25,6 +25,7 @@ function fixture(t) {
   };
   mkdirSync(join(root, "scripts"));
   for (const name of [
+    "final-stage-pickups",
     "startup-reading",
     "display-typography",
     "liquid-glass-recovery",
@@ -1350,4 +1351,13 @@ test("Liquid Glass recovery covers both engines and all scenarios only on releva
   rmSync(join(root, script));
   const missing = planChecks({ root, files: ["src/lib/button-style.js"] });
   assert.deepEqual(missing.unavailableChecks.map((check) => check.script), [script]);
+});
+
+test("Final Stage records check keyboard dismissal and reading position with both engines", () => {
+  for (const file of ["src/components/final-stage/final-stage.tsx", "scripts/verify-final-stage-pickups.mjs"]) {
+    const plan = planChecks({ files: [file] });
+    const checks = plan.checks.filter((check) => check.id.startsWith("verify-final-stage-pickups"));
+    assert.deepEqual(checks.map((check) => check.env.PW_ENGINE), ["chromium", "webkit"]);
+    assert.ok(checks.every((check) => check.localOnly && check.requiresProductionBuild));
+  }
 });

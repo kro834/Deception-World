@@ -232,7 +232,10 @@ test("fallback faces wait for load, stay before local subsets and survive remoun
     setAttribute(name, value) { this[name] = value; },
     getAttribute(name) { return this[name]; },
     addEventListener(name, fn) { this[name] = fn; },
-    before(link) { links.splice(links.indexOf(this), 0, link); },
+    before(link) {
+      link.mediaOnInsert = link.media;
+      links.splice(links.indexOf(this), 0, link);
+    },
     remove() { links.splice(links.indexOf(this), 1); },
   });
   const core = makeLink("@/styles-font-subsets-core.css?url");
@@ -268,6 +271,7 @@ test("fallback faces wait for load, stay before local subsets and survive remoun
   for (const i of [0, 2]) {
     assert.equal(links[i].rel, "stylesheet");
     assert.equal(links[i].fetchpriority, "low");
+    assert.equal(links[i].mediaOnInsert, undefined, "local styles keep their normal priority");
   }
   links[0].error();
   assert.equal(links.length, 3);
@@ -275,5 +279,39 @@ test("fallback faces wait for load, stay before local subsets and survive remoun
   assert.equal(links.length, 4);
   assert.equal(links[1], core);
   for (const cleanup of cleanups) cleanup();
+  assert.equal(getEventListeners(view, "load").length, 0);
+
+  // On a cold Dream visit a pending external sheet used to block the load
+  // event even though the Japanese subset and reader were already usable.
+  assert.match(read("src/routes/__root.tsx"),
+    /<DeferredDreamFonts href=\{DREAM_FONTS_URL\} subset=\{fontSubsetsDreamCss\}/);
+  document.readyState = "interactive";
+  const dream = makeLink("dream-subset");
+  links.push(dream);
+  const mount = () => module.DeferredDreamFonts({ href: "supplemental", subset: dream.href });
+  mount();
+  assert.equal(links.length, 5, "only the local Dream sheet before load");
+  cleanups.pop()();
+  view.dispatchEvent(new Event("load"));
+  assert.equal(links.length, 5, "leaving before load cancels the supplement");
+  mount();
+  document.readyState = "complete";
+  view.dispatchEvent(new Event("load"));
+  assert.deepEqual(links.slice(4).map((link) => link.href), ["supplemental", dream.href]);
+  assert.equal(links[4].fetchpriority, "low");
+  assert.equal(links[4].mediaOnInsert, "not all", "a late font cannot hold the reading or screening sheet");
+  links[4].sheet = { media: { mediaText: links[4].media } };
+  links[4].load();
+  assert.equal(links[4].sheet.media.mediaText, "all", "apply the loaded supplement");
+  assert.equal(links[4].media, "not all", "changing the link itself would restart a no-store request in WebKit");
+  assert.equal(links[5], dream, "the local subset still wins");
+  cleanups.pop()();
+  assert.deepEqual(links.slice(4), [dream], "remove just this visit's external sheet");
+  mount();
+  assert.equal(links[4].href, "supplemental", "a warm visit needs no second load event");
+  assert.equal(links[4].mediaOnInsert, "not all", "also keep a warm visit non-blocking");
+  links[4].load();
+  assert.equal(links[4].media, "all", "fallback if the sheet is not exposed at load");
+  cleanups.pop()();
   assert.equal(getEventListeners(view, "load").length, 0);
 });

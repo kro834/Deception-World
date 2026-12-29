@@ -364,7 +364,8 @@ export function LibraryHub({
                             ...bookmarks.slice(0, index).reverse(),
                           ].map((item) => item.id),
                         };
-                        setBookmark(entry.id, false);
+                        // Repeated write failures can leave every effect dependency unchanged.
+                        if (!setBookmark(entry.id, false)) removedRef.current = null;
                       }}
                     >
                       解除

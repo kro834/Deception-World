@@ -100,14 +100,18 @@ test("embedded archives externalize base64 images and load the mobile stability 
   }
 });
 
-test("an archive picture stalled past its deadline retries once when the connection returns", () => {
+function watchStalledArtwork() {
   const source = readFileSync(new URL("../public/archive-art-recovery.js", import.meta.url), "utf8");
   const setup = source.slice(source.indexOf("  const loadingHintDelay"), source.indexOf("  function start()"));
   const attributes = new Map([["src", "/archive-media/saga-art.webp"]]);
   const requests = [];
   const handlers = new Map();
   const timers = new Map();
-  const button = { setAttribute() {}, addEventListener() {}, remove() {} };
+  const button = {
+    setAttribute(name, value) { this[name] = value; },
+    addEventListener(type, handler) { this[type] = handler; },
+    remove() {},
+  };
   const surface = { append() {}, setAttribute() {}, removeAttribute() {} };
   const image = {
     currentSrc: "http://127.0.0.1:8157/archive-media/saga-art.webp",
@@ -116,16 +120,22 @@ test("an archive picture stalled past its deadline retries once when the connect
     setAttribute(name, value) { attributes.set(name, value); requests.push(value); },
     closest: () => surface,
     addEventListener: (type, handler) => handlers.set(type, handler),
+    removeEventListener: (type) => handlers.delete(type),
   };
+  const navigator = { onLine: true };
   const watcher = vm.runInNewContext(`${setup}\nwatchArtwork(image, surface, null, new Set());`, {
-    URL, image, surface, performance: { timeOrigin: 1 }, navigator: { onLine: true },
+    URL, image, surface, performance: { timeOrigin: 1 }, navigator,
     document: { baseURI: "http://127.0.0.1:8157/", createElement: () => button },
     window: {
       setTimeout(callback, delay) { timers.set(delay, callback); return delay; },
       clearTimeout: (timer) => timers.delete(timer),
     },
   });
+  return { watcher, requests, attributes, image, button, handlers, timers, navigator };
+}
 
+test("an archive picture stalled past its deadline retries once when the connection returns", () => {
+  const { watcher, requests, attributes, image, button, handlers, timers } = watchStalledArtwork();
   watcher.reconnect(new Map());
   assert.deepEqual(requests, [], "a request within its normal wait is allowed to finish");
   timers.get(8_000)();
@@ -143,6 +153,103 @@ test("an archive picture stalled past its deadline retries once when the connect
   image.naturalWidth = 1200;
   handlers.get("load")();
   assert.equal(button.hidden, true, "a late recovery still clears retry UI");
+});
+
+for (const outcome of ["timeout", "error"]) {
+  test(`a single early online event recovers an archive request after ${outcome}`, () => {
+    const { watcher, requests, image, button, handlers, timers } = watchStalledArtwork();
+    const candidates = new Map();
+    watcher.reconnect(candidates);
+    assert.deepEqual(requests, [], "wait for the original request");
+    if (outcome === "timeout") timers.get(8_000)();
+    else {
+      // The lightbox may already have retried this picture from the same event.
+      candidates.set(image.currentSrc, `${image.currentSrc}?dw-image-retry=lightbox`);
+      image.complete = true;
+      handlers.get("error")();
+    }
+    assert.equal(requests.length, 1, `no second online event is needed after ${outcome}`);
+    assert.equal(requests[0], candidates.get(image.currentSrc), "both views share one retry URL");
+    assert.equal(button["aria-disabled"], "true");
+    button.click();
+    watcher.reconnect(new Map());
+    assert.equal(requests.length, 1, "the automatic retry is already in progress");
+    timers.get(8_000)();
+    assert.equal(button["aria-disabled"], "false");
+    button.click();
+    assert.equal(requests.length, 2, "a manual retry remains available");
+    assert.notEqual(requests[0], requests[1]);
+  });
+}
+
+test("a detail still waiting across two reconnects uses the newly opened lightbox's retry", () => {
+  const detail = watchStalledArtwork();
+  const first = new Map();
+  detail.watcher.reconnect(first);
+  const lightbox = watchStalledArtwork();
+  const latest = new Map();
+  for (const view of [detail, lightbox]) {
+    view.navigator.onLine = false;
+    view.watcher.updateAvailability();
+    view.navigator.onLine = true;
+    view.watcher.reconnect(latest);
+  }
+  lightbox.timers.get(8_000)();
+  detail.image.complete = true;
+  detail.handlers.get("error")();
+  assert.equal(first.size, 0, "do not allocate a second candidate from the old notification");
+  assert.equal(latest.size, 1);
+  assert.deepEqual(detail.requests, [latest.get(detail.image.currentSrc)]);
+  assert.deepEqual(lightbox.requests, detail.requests);
+});
+
+test("a second notification keeps a shared URL already issued to the other view", () => {
+  const detail = watchStalledArtwork();
+  const lightbox = watchStalledArtwork();
+  const first = new Map();
+  detail.watcher.reconnect(first);
+  lightbox.watcher.reconnect(first);
+  lightbox.timers.get(8_000)();
+  const later = new Map();
+  detail.watcher.reconnect(later);
+  lightbox.watcher.reconnect(later);
+  detail.timers.get(8_000)();
+  assert.equal(first.size, 1);
+  assert.equal(later.size, 0);
+  assert.deepEqual(detail.requests, lightbox.requests);
+});
+
+test("a stale online notification leaves the archive retry for the real reconnection", () => {
+  const { watcher, requests, image, handlers, navigator } = watchStalledArtwork();
+  navigator.onLine = false;
+  image.complete = true;
+  handlers.get("error")();
+  watcher.reconnect(new Map());
+  assert.equal(requests.length, 0, "the network is no longer available");
+  navigator.onLine = true;
+  watcher.reconnect(new Map());
+  assert.equal(requests.length, 1);
+});
+
+test("early reconnection cannot retry resolved, abandoned or newly offline artwork", () => {
+  for (const outcome of ["loaded", "switched", "offline"]) {
+    const { watcher, requests, image, handlers, timers, navigator } = watchStalledArtwork();
+    const deadline = timers.get(8_000);
+    watcher.reconnect(new Map());
+    if (outcome === "loaded") {
+      image.complete = true;
+      image.naturalWidth = 1200;
+      handlers.get("load")();
+    } else if (outcome === "switched") watcher.dispose();
+    else navigator.onLine = false;
+    deadline();
+    assert.deepEqual(requests, [], outcome);
+    if (outcome === "offline") {
+      navigator.onLine = true;
+      watcher.reconnect(new Map());
+      assert.equal(requests.length, 1, "the retry budget is still available on reconnection");
+    }
+  }
 });
 
 test("coarse-pointer devices trim continuous GPU effects without removing interactions", () => {

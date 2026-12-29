@@ -18,7 +18,22 @@ const read = (relPath) => readFileSync(new URL(`../${relPath}`, import.meta.url)
 
 function createRoomHarness(initialCase = "1", document) {
   const states = [];
+  const refs = [];
+  const effects = [];
+  const frames = new Map();
+  const releases = [];
+  let onHistory;
+  const history = {
+    subscribe(callback) {
+      onHistory = callback;
+      return () => {
+        onHistory = undefined;
+      };
+    },
+  };
+  let nextFrame = 0;
   let cursor = 0;
+  let refCursor = 0;
   let activeReact = React;
 
   const reactProxy = new Proxy(React, {
@@ -55,14 +70,18 @@ function createRoomHarness(initialCase = "1", document) {
     exports,
     window,
     document,
+    requestAnimationFrame(callback) {
+      frames.set(++nextFrame, callback);
+      return nextFrame;
+    },
+    cancelAnimationFrame: (id) => frames.delete(id),
     getComputedStyle: () => ({ visibility: "visible" }),
     Event,
     localStorage: window.localStorage,
     require(specifier) {
       if (specifier === "react") return reactProxy;
       if (specifier === "react/jsx-runtime") return jsxRuntime;
-      if (specifier === "@tanstack/react-router")
-        return { useRouter: () => ({ history: { subscribe: () => () => {} } }) };
+      if (specifier === "@tanstack/react-router") return { useRouter: () => ({ history }) };
       if (specifier === "@/lib/viewport-scroll-lock.js")
         return { acquireViewportScrollLock: () => () => {} };
       if (specifier === "@/lib/dream-reader-state.js")
@@ -73,7 +92,8 @@ function createRoomHarness(initialCase = "1", document) {
       if (specifier === "../world/use-reading-fit") return { useReadingFit: () => {} };
       if (specifier === "@/lib/dossier-images") return { dossierImage };
       if (specifier === "./dream-quote-range") return { selectDreamQuoteRange };
-      if (specifier === "./dream-dialog-history") return { claimDreamDialogEntry: () => () => {} };
+      if (specifier === "./dream-dialog-history")
+        return { claimDreamDialogEntry: () => (reason) => releases.push(reason) };
       if (specifier === "./dream-chapter-data") return { DREAM_CASES, DREAM_CHARACTERS };
       return require(specifier);
     },
@@ -83,8 +103,8 @@ function createRoomHarness(initialCase = "1", document) {
   activeReact = {
     ...React,
     useId: () => ":r0:",
-    useRef: (init) => ({ current: init }),
-    useEffect: () => {},
+    useRef: (init) => (refs[refCursor++] ??= { current: init }),
+    useEffect: (effect) => effects.push(effect),
     useLayoutEffect(effect) {
       const release = effect();
       if (release) cleanups.push(release);
@@ -139,12 +159,27 @@ function createRoomHarness(initialCase = "1", document) {
     window,
     store,
     initial,
+    releases,
+    back: () => onHistory({ action: { type: "BACK" } }),
+    flushEffects() {
+      for (const effect of effects.splice(0)) {
+        const release = effect();
+        if (release) cleanups.push(release);
+      }
+    },
+    flushFrame() {
+      const pending = [...frames.values()];
+      frames.clear();
+      for (const callback of pending) callback();
+    },
     dispose() {
       for (const cleanup of cleanups.splice(0)) cleanup();
     },
     render(props = { trigger: null, onClose() {} }) {
       this.dispose();
       cursor = 0;
+      refCursor = 0;
+      effects.length = 0;
       const tree = expand(activeReact.createElement(exports.DreamReadingRoom, props));
       return {
         tree,
@@ -254,6 +289,169 @@ test("CASE 0 opens the same full-size Ciel print as the dossier only on request"
   assert.equal(props.srcSet, "/dream-chapter-ciel-delivery.webp");
   assert.deepEqual([props.width, props.height], [1022, 1539]);
 });
+
+test("only an explicit room close retains opener focus across the dialog history step", () => {
+  for (const action of ["close", "Escape", "Back", "hashchange"]) {
+    const document = { activeElement: null, documentElement: { dataset: {} } };
+    const h = createRoomHarness("0", document);
+    h.window.location = { pathname: "/dream-chapter" };
+    const trigger = {
+      isConnected: true,
+      getBoundingClientRect: () => ({ top: 100, height: 48 }),
+      focus({ preventScroll }) {
+        assert.equal(preventScroll, true);
+        document.activeElement = this;
+      },
+    };
+    const modal = Object.assign(new EventTarget(), {
+      showModal() {
+        this.open = true;
+      },
+      close() {
+        this.open = false;
+      },
+    });
+    let closes = 0;
+    const props = {
+      trigger,
+      onClose() {
+        closes++;
+      },
+    };
+    h.render(props).tree.props.ref.current = modal;
+    const view = h.render(props);
+    assert.equal(modal.open, true);
+    if (action === "close") view.click("閉じる ×");
+    else if (action === "Escape") {
+      const event = new Event("cancel", { cancelable: true });
+      view.tree.props.onCancel(event);
+      assert.equal(event.defaultPrevented, true);
+    } else if (action === "Back") h.back();
+    else h.window.dispatchEvent(new Event("hashchange"));
+    h.dispose();
+    const explicit = action === "close" || action === "Escape";
+    assert.equal(closes, 1, action);
+    assert.equal(modal.open, false, action);
+    const reason = explicit ? "retain-focus" : action === "Back" ? undefined : "navigation";
+    assert.deepEqual(h.releases, [reason], action);
+    assert.equal(document.activeElement, explicit ? trigger : null, action);
+  }
+});
+
+function attachReadingTargets(view, document) {
+  const scroller = {
+    scrollTop: 0,
+    clientHeight: 420,
+    getBoundingClientRect: () => ({ top: 0 }),
+  };
+  const target = (top) => ({
+    getBoundingClientRect: () => ({ top: top - scroller.scrollTop, height: 44 }),
+    focus() {
+      document.activeElement = this;
+    },
+  });
+  const word = target(110);
+  const second = target(760);
+  scroller.querySelector = (selector) => (selector === '[data-room-paragraph="2"]' ? second : null);
+  const button = view.findAll((node) => node.props?.className === "dream-scene-word")[0];
+  if (button) button.props.ref.current = word;
+  view.findAll((node) => node.props?.className === "dream-reading-scroll")[0].props.ref.current =
+    scroller;
+  return { scroller, word, second, button, source: target(470) };
+}
+
+function jumpToSecond(view) {
+  view.findAll((node) => node.props?.["aria-label"] === "2段落目へ移動")[0].props.onClick();
+}
+
+test("closing the Ciel print returns to its word without stealing a newer paragraph jump", () => {
+  for (const jump of [false, true]) {
+    const document = { activeElement: null };
+    const h = createRoomHarness("0", document);
+    const { scroller, word, second, button } = attachReadingTargets(h.render(), document);
+    button.props.onClick();
+    const opened = h.render();
+    scroller.scrollTop = 340;
+    opened.click("原画を閉じて本文に戻る");
+    const closed = h.render();
+    if (jump) jumpToSecond(closed);
+    h.flushFrame();
+    assert.equal(scroller.scrollTop, jump ? 736 : 0);
+    assert.equal(document.activeElement, jump ? second : word);
+    h.dispose();
+  }
+});
+
+function pendingCielQuote(initialCase = "0") {
+  const document = { activeElement: null };
+  const h = createRoomHarness(initialCase, document);
+  const props = {
+    trigger: null,
+    onClose() {},
+    personTarget: { id: "ciel", paragraphId: "dream-person-ciel-section-2-paragraph-1" },
+  };
+  const first = h.render(props);
+  h.flushEffects();
+  const { scroller, second, source } = attachReadingTargets(first, document);
+  if (initialCase !== "0") scroller.scrollTop = 350;
+  const opened = h.render(props);
+  opened.tree.props.ref.current = {
+    querySelector: (selector) => (selector === "#dream-room-ciel-overview-1" ? source : null),
+  };
+  return { h, document, opened, scroller, second, source };
+}
+
+test("the initial scroll reset from another bookmarked chapter still reaches the Ciel quote", () => {
+  const { h, document, scroller, source } = pendingCielQuote("5");
+  assert.equal(scroller.scrollTop, 0);
+  h.flushFrame();
+  h.flushFrame();
+  assert.equal(scroller.scrollTop, 446);
+  assert.equal(document.activeElement, source);
+  h.dispose();
+});
+
+test("a newer paragraph jump wins over the pending Ciel quote landing", () => {
+  for (const jump of [false, true]) {
+    const { h, document, opened, scroller, second, source } = pendingCielQuote();
+    h.flushFrame();
+    if (jump) jumpToSecond(opened);
+    h.flushFrame();
+    assert.equal(scroller.scrollTop, jump ? 736 : 446);
+    assert.equal(document.activeElement, jump ? second : source);
+    h.dispose();
+  }
+});
+
+for (const action of ["Tab", "wheel", "pending wheel", "pointer", "focus", "scroll"]) {
+  test(`the pending Ciel quote respects a newer ${action} action`, () => {
+    const { h, document, opened, scroller, second } = pendingCielQuote();
+    const room = opened.tree.props;
+    h.flushFrame();
+    if (action === "Tab") {
+      const stop = { ...second, closest: () => null, getClientRects: () => [{}] };
+      const event = {
+        key: "Tab",
+        currentTarget: { querySelectorAll: () => [stop] },
+        preventDefault() {},
+      };
+      room.onKeyDownCapture(event);
+      room.onKeyDown(event);
+      assert.equal(document.activeElement, stop);
+    } else if (action === "wheel" || action === "pending wheel") {
+      room.onWheelCapture({ deltaY: 112 });
+      if (action === "wheel") scroller.scrollTop = 112;
+    } else if (action === "pointer") room.onPointerDownCapture({ pointerType: "touch" });
+    else if (action === "focus") second.focus();
+    else scroller.scrollTop = 112;
+    const focus = document.activeElement;
+    const top = scroller.scrollTop;
+    h.flushFrame();
+    assert.equal(document.activeElement, focus);
+    assert.equal(scroller.scrollTop, top);
+    h.dispose();
+  });
+}
 
 test("Tab leaves closed reading settings even when their hidden controls still have layout boxes", () => {
   const document = { activeElement: null };
