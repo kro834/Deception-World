@@ -285,24 +285,49 @@ try {
       const compare = archiveDocument.locator('[id$="saga-form-compare-ios"]').last();
       if (width === 320) {
         const nav = archiveDocument.locator(".archive-nav:visible").last();
-        const linksFit = await nav.evaluate((element) => {
-          const bounds = element.getBoundingClientRect();
-          const links = [...element.querySelectorAll("a")].filter((link) =>
-            link.getClientRects().length > 0,
-          );
-          return (
-            links.length === 4 &&
-            getComputedStyle(element).maskImage === "none" &&
-            links.every((link) => {
-              const box = link.getBoundingClientRect();
-              return (
-                box.left >= bounds.left && box.right <= bounds.right &&
-                box.width >= 44 && box.height >= 44
-              );
-            })
-          );
+        const linkLayout = await nav.evaluate((element) => {
+          const linksFit = () => {
+            const bounds = element.getBoundingClientRect();
+            const links = [...element.querySelectorAll("a")].filter((link) =>
+              link.getClientRects().length > 0,
+            );
+            return (
+              links.length === 4 &&
+              getComputedStyle(element).maskImage === "none" &&
+              links.every((link) => {
+                const box = link.getBoundingClientRect();
+                return (
+                  box.left >= bounds.left && box.right <= bounds.right &&
+                  box.width >= 44 && box.height >= 44
+                );
+              })
+            );
+          };
+          const initial = linksFit();
+          // A fast load can reach this check before the original hero entrance
+          // is finished. Probe its fractional translation deterministically,
+          // not by waiting out the animation or rounding a touch target.
+          const header = element.closest(".hero-topline");
+          const animation = header.animate([
+            { opacity: 0, transform: "translate3d(0,-12px,0)" },
+            { opacity: 1, transform: "translate3d(0,0,0)" },
+          ], { duration: 620, easing: "cubic-bezier(.16,.82,.22,1)", fill: "backwards" });
+          animation.pause();
+          try {
+            return {
+              initial,
+              animated: [1, 5, 6, 310].map((time) => {
+                animation.currentTime = time;
+                return { time, fits: linksFit() };
+              }),
+            };
+          } finally {
+            animation.cancel();
+          }
         });
-        assert.ok(linksFit, `${archive} ${width}px: all section links are visible without panning`);
+        assert.ok(linkLayout.initial, `${archive} ${width}px: all section links are visible without panning`);
+        assert.deepEqual(linkLayout.animated.filter(({ fits }) => !fits), [],
+          `${archive} ${width}px: all section links retain 44px targets without panning during the entrance`);
         await nav.getByRole("link", { name: "2形態比較", exact: true }).press("Enter");
         await archiveDocument.waitForFunction(
           (id) => decodeURIComponent(location.hash) === `#${id}`,

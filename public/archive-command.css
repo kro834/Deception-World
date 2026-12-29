@@ -214,7 +214,9 @@ html[data-embedded-archive][data-archive-kind] :is(#saga-forms-performance-v5, #
   html[data-embedded-archive][data-archive-kind] :is(#saga-forms-performance-v5, #edition-panel-realm #realm--saga-forms-performance-v5)[id] .archive-nav a:not(:first-child) {
     display: grid !important;
     place-items: center !important;
-    min-height: 44px !important;
+    /* Keep the measured 44px hit area even during the fractional-pixel
+       translation of the hero header's entrance animation. */
+    min-height: 45px !important;
     height: auto !important;
     padding: 3px 2px !important;
     line-height: 1.25 !important;
