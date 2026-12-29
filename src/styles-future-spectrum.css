@@ -44,11 +44,11 @@ html[data-family] {
   --fx-shift: 0%;
   --fx-glow: 1;
   --fx-bloom: 1;
-  --fx-a: var(--sh-l1, #7ae8ff);
-  --fx-b: #9d86ff;
-  --fx-c: var(--sh-l2, #ff5fc8);
-  --fx-ink: #040a14;
-  --fx-ink-2: #071222;
+  --fx-a: var(--sh-l1, #77d9ee);
+  --fx-b: #a692f2;
+  --fx-c: var(--sh-l2, #f278c0);
+  --fx-ink: #070a10;
+  --fx-ink-2: #0b1019;
   --fx-scan: linear-gradient(transparent, transparent);
 }
 
@@ -75,35 +75,35 @@ html:is(
     [data-family="archive"],
     [data-family="utility"]
   ) {
-  --command-edge: color-mix(in srgb, var(--fx-a) 66%, color-mix(in srgb, var(--fx-b) 24%, transparent));
+  --command-edge: color-mix(in srgb, var(--fx-a) 52%, color-mix(in srgb, var(--fx-b) 18%, transparent));
   --command-metal:
     linear-gradient(
       var(--fx-angle),
       transparent 0%,
-      color-mix(in srgb, var(--fx-a) 16%, transparent) 22%,
-      color-mix(in srgb, var(--fx-b) 12%, transparent) 34%,
-      color-mix(in srgb, var(--fx-c) 8%, transparent) 44%,
-      transparent 60%
+      color-mix(in srgb, var(--fx-a) 10%, transparent) 22%,
+      color-mix(in srgb, var(--fx-b) 7%, transparent) 36%,
+      color-mix(in srgb, var(--fx-c) 5%, transparent) 46%,
+      transparent 62%
     ),
     radial-gradient(
       115% 88% at 100% 0%,
-      color-mix(in srgb, var(--fx-c) 14%, transparent),
-      color-mix(in srgb, var(--fx-b) 6%, transparent) 40%,
+      color-mix(in srgb, var(--fx-c) 8%, transparent),
+      color-mix(in srgb, var(--fx-b) 4%, transparent) 40%,
       transparent 66%
     ),
     linear-gradient(
       180deg,
-      rgb(238 248 255 / 14%),
-      rgb(220 238 248 / 4%) 40%,
-      rgb(2 6 14 / 22%) 56%,
+      rgb(243 246 250 / 10%),
+      rgb(220 232 244 / 3%) 40%,
+      rgb(2 5 10 / 24%) 56%,
       transparent 100%
     );
   --command-ribs: linear-gradient(0deg, transparent, transparent);
 }
 
 /* ---------- 1. The command bars ----------
-   The foot becomes a luminous neon prism line with a soft ambient bloom
-   under the bar (the left-edge seam is retired, 2026-11-26). */
+   Obsidian bar with a quiet 1px specular top edge and a restrained
+   platinum-ice-champagne 1px base line (the left-edge seam is retired). */
 @media (forced-colors: none) {
   html:is(
       [data-family="world"],
@@ -120,51 +120,32 @@ html:is(
       .search-page > header.search-topbar,
       .form-archive-page > header.form-archive-toolbar
     ) {
-    border-bottom-color: color-mix(in srgb, var(--fx-a) 62%, transparent);
+    border-bottom-color: rgb(196 226 248 / 22%);
     background-color: var(--fx-ink);
     background-image:
       linear-gradient(transparent, transparent) /* the left-edge seam, retired 2026-11-26 */,
       linear-gradient(
         90deg,
         transparent 0%,
-        var(--sh-bar-light, var(--fx-a)) 8%,
-        #ffffff 30%,
-        var(--fx-b) 54%,
-        var(--fx-c) 80%,
-        color-mix(in srgb, #f6d89c 88%, var(--fx-c)) 93%,
+        color-mix(in srgb, var(--sh-bar-light, var(--fx-a)) 54%, transparent) 12%,
+        rgb(243 246 250 / 74%) 38%,
+        color-mix(in srgb, var(--fx-b) 42%, transparent) 64%,
+        rgb(229 200 140 / 54%) 88%,
         transparent 100%
       ),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--sh-bar-light, var(--fx-a)) 24%, transparent),
-        color-mix(in srgb, var(--fx-b) 14%, transparent) 46%,
-        color-mix(in srgb, var(--fx-c) 20%, transparent)
-      ),
-      radial-gradient(
-        42% 180% at 100% 100%,
-        color-mix(in srgb, var(--fx-c) 26%, transparent),
-        transparent 72%
-      ),
-      var(--command-metal);
+      linear-gradient(180deg, rgb(243 246 250 / 4%) 0%, transparent 62%);
     background-size:
       100% 100%,
-      100% 2px,
-      100% 100%,
-      100% 100%,
+      100% 1px,
       100% 100%;
     background-position:
       0 0,
       0 100%,
-      0 0,
-      0 0,
       0 0;
     background-repeat: no-repeat;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 44%),
-      0 1px 0 color-mix(in srgb, var(--fx-b) 56%, transparent),
-      0 16px 40px -14px
-        color-mix(in srgb, var(--fx-a) calc(94% * var(--fx-bloom)), transparent),
-      0 10px 28px rgb(0 0 0 / 56%);
+      inset 0 1px 0 rgb(243 246 250 / 14%),
+      0 12px 30px -14px rgb(0 0 0 / 78%);
   }
 
   /* Spectrum jewel-cut rim light on the topbar DW sigil plates. */
@@ -337,9 +318,9 @@ html:is(
    The printed sections keep their chapter colours; the plates on them
    trade the flat offset shadow for a neon rim and an under-bloom. */
 html[data-family="world"] body main.site-shell.film-edition {
-  --fx-a: #6fe9ff;
-  --fx-b: #9d86ff;
-  --fx-c: #ff5fc8;
+  --fx-a: #77d9ee;
+  --fx-b: #a692f2;
+  --fx-c: #f278c0;
 }
 
 /* The world sheets scope by ids (#riders, #manager-archive, …) and the
@@ -528,22 +509,22 @@ html[data-family="dossier"]
 html[data-family="library"]
   body
   :is(.library-page.library-atelier, .search-page.search-observatory).command-records.command-records {
-  --fx-a: #8cecff;
-  --fx-b: #8f8bff;
-  --fx-c: #ff6fcf;
-  --records-line: color-mix(in srgb, #8cecff 34%, transparent);
+  --fx-a: #77d9ee;
+  --fx-b: #a692f2;
+  --fx-c: #f278c0;
+  --records-line: color-mix(in srgb, #77d9ee 28%, transparent);
   --records-panel:
-    linear-gradient(var(--fx-angle), rgb(140 236 255 / 10%), transparent 34%),
-    radial-gradient(90% 70% at 100% 100%, rgb(143 139 255 / 11%), transparent 70%),
-    linear-gradient(135deg, #1d3247b8, #0b1a2bf0 46%, #11233a);
-  --library-prism: linear-gradient(90deg, #8cecff, #8f8bff 52%, #ff6fcf);
-  --search-prism: linear-gradient(90deg, #8cecff, #8f8bff 52%, #ff6fcf);
+    linear-gradient(var(--fx-angle), rgb(119 217 238 / 8%), transparent 34%),
+    radial-gradient(90% 70% at 100% 100%, rgb(166 146 242 / 9%), transparent 70%),
+    linear-gradient(135deg, #142131c4, #09111df0 46%, #0d1624);
+  --library-prism: linear-gradient(90deg, #77d9ee, #a692f2 52%, #e5c88c);
+  --search-prism: linear-gradient(90deg, #77d9ee, #a692f2 52%, #e5c88c);
   background:
-    radial-gradient(ellipse 70% 560px at 82% 0%, rgb(140 236 255 / 20%), transparent 72%),
-    radial-gradient(ellipse 50% 480px at 0% 22%, rgb(143 139 255 / 17%), transparent 72%),
-    radial-gradient(ellipse 60% 620px at 100% 70%, rgb(255 111 207 / 11%), transparent 72%),
-    radial-gradient(ellipse 50% 520px at 10% 100%, rgb(140 236 255 / 9%), transparent 72%),
-    linear-gradient(125deg, #040a12, #0a1828 48%, #060c18);
+    radial-gradient(ellipse 70% 560px at 82% 0%, rgb(119 217 238 / 12%), transparent 72%),
+    radial-gradient(ellipse 50% 480px at 0% 22%, rgb(166 146 242 / 11%), transparent 72%),
+    radial-gradient(ellipse 60% 620px at 100% 70%, rgb(242 120 192 / 7%), transparent 72%),
+    radial-gradient(ellipse 50% 520px at 10% 100%, rgb(119 217 238 / 6%), transparent 72%),
+    linear-gradient(125deg, #06090e, #0a1019 48%, #070a11);
 }
 
 html[data-family="library"]
@@ -597,21 +578,16 @@ html[data-family="library"]
 
 /* ---------- 7. The archives' frames ---------- */
 html[data-family="archive"] body .form-archive-page {
-  --fx-a: #82e9ff;
-  --fx-b: #a28bff;
-  --fx-c: #ff6fd0;
+  --fx-a: #77d9ee;
+  --fx-b: #a692f2;
+  --fx-c: #f278c0;
 }
 
 /* ================================================================
    9. Dynamic spectrum (coordinator review, 2026-10-30)
-   The first pass only tinted. This pass makes the light the subject:
-   nebula fields in cyan, violet and magenta on the grounds, a pastel
-   spectrum fill on every selected or primary control (dark text keeps
-   ≥ 7:1 on it), gradient edge light on the cards, and a spectrum sheen
-   on the hero title. Gradients are written inline (not as tokens) so
-   --fx-angle resolves on each element and the motion layer can turn it
-   per element. The :not(#fx) arguments only match the world sheets' id
-   weight; no element has id "fx".
+   Restrained obsidian nebula grounds, platinum-ice-champagne primary
+   controls (dark text keeps >= 7:1 on it), subtle edge light on cards,
+   and a clean spectrum sheen on hero titles.
    ================================================================ */
 
 /* ---------- 9a. Grounds: nebula fields ---------- */
@@ -621,19 +597,19 @@ html[data-family="archive"] body .form-archive-page {
     main.site-shell.film-edition.mirage-edition
     > .hero:not(#fx):not(#fx):not(#fx) {
     background:
-      radial-gradient(34% 52% at 86% 22%, rgb(157 134 255 / 36%), transparent 70%),
-      radial-gradient(40% 46% at 70% 96%, rgb(255 95 200 / 32%), transparent 72%),
-      radial-gradient(30% 40% at 52% 8%, rgb(111 233 255 / 20%), transparent 70%),
-      radial-gradient(34% 44% at 4% 100%, rgb(111 233 255 / 18%), transparent 72%),
+      radial-gradient(34% 52% at 86% 22%, rgb(166 146 242 / 16%), transparent 70%),
+      radial-gradient(40% 46% at 70% 96%, rgb(242 120 192 / 14%), transparent 72%),
+      radial-gradient(30% 40% at 52% 8%, rgb(119 217 238 / 12%), transparent 70%),
+      radial-gradient(34% 44% at 4% 100%, rgb(119 217 238 / 10%), transparent 72%),
       linear-gradient(
         var(--fx-angle),
         transparent 44%,
-        rgb(111 233 255 / 8%) 50%,
-        rgb(157 134 255 / 13%) 56%,
-        rgb(255 95 200 / 9%) 62%,
+        rgb(119 217 238 / 4%) 50%,
+        rgb(166 146 242 / 6%) 56%,
+        rgb(242 120 192 / 4%) 62%,
         transparent 70%
       ),
-      linear-gradient(90deg, rgb(3 6 12 / 92%) 0%, rgb(3 6 12 / 64%) 42%, rgb(3 6 12 / 18%) 100%);
+      linear-gradient(90deg, rgb(6 9 14 / 92%) 0%, rgb(6 9 14 / 64%) 42%, rgb(6 9 14 / 18%) 100%);
   }
 
   html[data-family="world"]
@@ -641,10 +617,10 @@ html[data-family="archive"] body .form-archive-page {
     main.site-shell.film-edition.mirage-edition
     > nav.ws-contents:not(#fx):not(#fx):not(#fx) {
     background:
-      radial-gradient(48% 72% at 12% 0%, rgb(111 233 255 / 26%), transparent 72%),
-      radial-gradient(42% 62% at 62% 46%, rgb(157 134 255 / 24%), transparent 72%),
-      radial-gradient(52% 72% at 92% 100%, rgb(255 95 200 / 24%), transparent 72%),
-      linear-gradient(170deg, #050b1a 0%, #0a1030 56%, #160b2c 100%);
+      radial-gradient(48% 72% at 12% 0%, rgb(119 217 238 / 13%), transparent 72%),
+      radial-gradient(42% 62% at 62% 46%, rgb(166 146 242 / 12%), transparent 72%),
+      radial-gradient(52% 72% at 92% 100%, rgb(242 120 192 / 12%), transparent 72%),
+      linear-gradient(170deg, #06090e 0%, #0a0f1a 56%, #0f0d1c 100%);
   }
 
   html[data-family="world"]
@@ -652,11 +628,11 @@ html[data-family="archive"] body .form-archive-page {
     main.site-shell.film-edition.mirage-edition
     > #story:not(#fx):not(#fx):not(#fx) {
     background:
-      radial-gradient(60% 620px at 50% 0, rgb(176 200 255 / 22%), transparent 72%),
-      radial-gradient(44% 560px at 100% 26%, rgb(157 134 255 / 26%), transparent 72%),
-      radial-gradient(40% 520px at 0% 62%, rgb(111 233 255 / 14%), transparent 72%),
-      radial-gradient(80% 420px at 50% 100%, rgb(214 120 236 / 24%), transparent 72%),
-      linear-gradient(180deg, #0a1126 0%, #0e1738 34%, #141c46 70%, #1f1446 100%);
+      radial-gradient(60% 620px at 50% 0, rgb(176 206 242 / 12%), transparent 72%),
+      radial-gradient(44% 560px at 100% 26%, rgb(166 146 242 / 13%), transparent 72%),
+      radial-gradient(40% 520px at 0% 62%, rgb(119 217 238 / 9%), transparent 72%),
+      radial-gradient(80% 420px at 50% 100%, rgb(214 134 226 / 12%), transparent 72%),
+      linear-gradient(180deg, #070b14 0%, #0b1122 34%, #0f1428 70%, #131024 100%);
   }
 
   html[data-family="world"]
@@ -664,24 +640,24 @@ html[data-family="archive"] body .form-archive-page {
     main.site-shell.film-edition.mirage-edition
     #riders#riders#riders {
     background:
-      radial-gradient(56% 540px at 100% 0%, rgb(111 233 255 / 20%), transparent 72%),
-      radial-gradient(40% 460px at 36% 46%, rgb(157 134 255 / 15%), transparent 72%),
-      radial-gradient(56% 540px at 0% 100%, rgb(255 95 200 / 18%), transparent 72%),
-      linear-gradient(155deg, #0c1b36 0%, #070d1f 58%, #120a26 100%);
+      radial-gradient(56% 540px at 100% 0%, rgb(119 217 238 / 12%), transparent 72%),
+      radial-gradient(40% 460px at 36% 46%, rgb(166 146 242 / 10%), transparent 72%),
+      radial-gradient(56% 540px at 0% 100%, rgb(242 120 192 / 11%), transparent 72%),
+      linear-gradient(155deg, #0a1220 0%, #06090f 58%, #0d0b18 100%);
   }
 
-  /* The records keep their amber; a magenta and violet band rides over it. */
+  /* The records keep their amber; a restrained rose and violet band rides over it. */
   html[data-family="world"]
     body
     main.site-shell.film-edition.mirage-edition
     > #records:not(#fx):not(#fx):not(#fx) {
     background:
-      radial-gradient(50% 340px at 62% 0, rgb(255 95 200 / 24%), transparent 72%),
-      radial-gradient(40% 520px at 0% 58%, rgb(157 134 255 / 16%), transparent 72%),
-      radial-gradient(40% 480px at 100% 82%, rgb(255 140 90 / 14%), transparent 72%),
-      linear-gradient(rgb(22 26 32), rgb(22 26 32 / 0%) 316.8px),
-      radial-gradient(60% 560px at 50% 0, rgb(255 184 96 / 15%), transparent 72%),
-      linear-gradient(rgb(20 13 7) 0%, rgb(30 21 11) 46%, rgb(22 15 8) 100%);
+      radial-gradient(50% 340px at 62% 0, rgb(242 120 192 / 12%), transparent 72%),
+      radial-gradient(40% 520px at 0% 58%, rgb(166 146 242 / 9%), transparent 72%),
+      radial-gradient(40% 480px at 100% 82%, rgb(229 170 112 / 9%), transparent 72%),
+      linear-gradient(rgb(18 22 28), rgb(18 22 28 / 0%) 316.8px),
+      radial-gradient(60% 560px at 50% 0, rgb(229 184 114 / 12%), transparent 72%),
+      linear-gradient(rgb(18 12 7) 0%, rgb(26 19 11) 46%, rgb(20 14 8) 100%);
   }
 
   /* The cast roster keeps the annex's green as its first light. */
@@ -690,32 +666,32 @@ html[data-family="archive"] body .form-archive-page {
     main.site-shell.film-edition.mirage-edition
     #cast-roster#cast-roster#cast-roster {
     background:
-      radial-gradient(50% 640px at 100% 0%, rgb(109 223 186 / 18%), transparent 72%),
-      radial-gradient(46% 640px at 0% 46%, rgb(157 134 255 / 16%), transparent 72%),
-      radial-gradient(50% 560px at 80% 100%, rgb(111 233 255 / 12%), transparent 72%),
-      linear-gradient(145deg, #0c1f2e, #060c18 55%, #0d0b22);
+      radial-gradient(50% 640px at 100% 0%, rgb(109 223 186 / 12%), transparent 72%),
+      radial-gradient(46% 640px at 0% 46%, rgb(166 146 242 / 10%), transparent 72%),
+      radial-gradient(50% 560px at 80% 100%, rgb(119 217 238 / 9%), transparent 72%),
+      linear-gradient(145deg, #09131c, #06090f 55%, #0a0b16);
   }
 
-  /* Dossier and library grounds: denser nebula. */
+  /* Dossier and library grounds: obsidian depth with restrained nebula. */
   html[data-family="dossier"] body main.manager-page.manager-page.manager-page.manager-page {
     background:
-      radial-gradient(80% 60% at 100% 0%, color-mix(in srgb, var(--sd-accent) 30%, transparent), transparent 62%),
-      radial-gradient(50% 900px at 0% 30%, rgb(157 134 255 / 18%), transparent 70%),
-      radial-gradient(60% 900px at 100% 70%, color-mix(in srgb, var(--fx-c) 16%, transparent), transparent 70%),
-      radial-gradient(50% 700px at 20% 100%, rgb(255 95 200 / 12%), transparent 70%),
-      linear-gradient(180deg, #08101f 0%, #050913 40%, #070816 100%);
+      radial-gradient(80% 60% at 100% 0%, color-mix(in srgb, var(--sd-accent) 16%, transparent), transparent 62%),
+      radial-gradient(50% 900px at 0% 30%, rgb(166 146 242 / 11%), transparent 70%),
+      radial-gradient(60% 900px at 100% 70%, color-mix(in srgb, var(--fx-c) 10%, transparent), transparent 70%),
+      radial-gradient(50% 700px at 20% 100%, rgb(242 120 192 / 8%), transparent 70%),
+      linear-gradient(180deg, #080c14 0%, #06090e 40%, #070912 100%);
   }
 
   html[data-family="library"]
     body
     :is(.library-page.library-atelier, .search-page.search-observatory).command-records.command-records {
     background:
-      radial-gradient(ellipse 60% 640px at 88% 0%, rgb(140 236 255 / 34%), transparent 72%),
-      radial-gradient(ellipse 46% 620px at 0% 14%, rgb(143 139 255 / 32%), transparent 72%),
-      radial-gradient(ellipse 50% 720px at 100% 48%, rgb(255 111 207 / 16%), transparent 72%),
-      radial-gradient(ellipse 50% 720px at 0% 76%, rgb(140 236 255 / 13%), transparent 72%),
-      radial-gradient(ellipse 60% 720px at 70% 100%, rgb(143 139 255 / 16%), transparent 72%),
-      linear-gradient(160deg, #050b18, #0b1630 48%, #100a26);
+      radial-gradient(ellipse 60% 640px at 88% 0%, rgb(119 217 238 / 16%), transparent 72%),
+      radial-gradient(ellipse 46% 620px at 0% 14%, rgb(166 146 242 / 15%), transparent 72%),
+      radial-gradient(ellipse 50% 720px at 100% 48%, rgb(242 120 192 / 10%), transparent 72%),
+      radial-gradient(ellipse 50% 720px at 0% 76%, rgb(119 217 238 / 9%), transparent 72%),
+      radial-gradient(ellipse 60% 720px at 70% 100%, rgb(166 146 242 / 10%), transparent 72%),
+      linear-gradient(160deg, #06090e, #0a101d 48%, #0d0b18);
   }
 
   html[data-family="library"]
@@ -723,20 +699,20 @@ html[data-family="archive"] body .form-archive-page {
     .command-records.command-records.command-records.command-records.search-page
     .search-workbench:nth-child(n) {
     background:
-      linear-gradient(var(--fx-angle), rgb(140 236 255 / 10%), transparent 36%),
-      linear-gradient(135deg, #10243a, #081526 52%, #0c1d30);
+      linear-gradient(var(--fx-angle), rgb(119 217 238 / 8%), transparent 36%),
+      linear-gradient(135deg, #0f1826, #090f1a 52%, #0c1420);
   }
 
   /* The form archive's wrapper around its frame. */
   html[data-family="archive"] body main.form-archive-page.command-archive.command-archive {
     background:
-      radial-gradient(50% 60% at 100% 0%, rgb(130 233 255 / 16%), transparent 70%),
-      radial-gradient(50% 60% at 0% 100%, rgb(162 139 255 / 16%), transparent 70%),
-      #060c18;
+      radial-gradient(50% 60% at 100% 0%, rgb(119 217 238 / 11%), transparent 70%),
+      radial-gradient(50% 60% at 0% 100%, rgb(166 146 242 / 11%), transparent 70%),
+      #06090e;
   }
 }
 
-/* ---------- 9b. Header: spectrum foot, lit current chapter ---------- */
+/* ---------- 9b. Header: quiet 1px spectrum foot, lit current chapter ---------- */
 @media (forced-colors: none) {
   html:is(
       [data-family="world"],
@@ -755,16 +731,12 @@ html[data-family="archive"] body .form-archive-page {
     ) {
     background-size:
       100% 100%,
-      100% 2px,
-      100% 100%,
-      100% 100%,
+      100% 1px,
       100% 100%;
     box-shadow:
-      inset 0 1px 0 rgb(244 252 255 / 34%),
-      0 1px 0 color-mix(in srgb, var(--fx-b) 56%, transparent),
-      0 10px 28px -6px color-mix(in srgb, var(--fx-a) calc(74% * var(--fx-bloom)), transparent),
-      0 20px 48px -18px color-mix(in srgb, var(--fx-c) calc(82% * var(--fx-bloom)), transparent),
-      0 8px 26px rgb(0 0 0 / 50%);
+      inset 0 1px 0 rgb(243 246 250 / 14%),
+      0 1px 0 rgb(196 226 248 / 12%),
+      0 12px 30px -14px rgb(0 0 0 / 78%);
   }
 
   html[data-family="world"]
@@ -773,8 +745,8 @@ html[data-family="archive"] body .form-archive-page {
     > header.topbar
     nav
     a:not(#fx):not(#fx)::after {
-    background: linear-gradient(90deg, var(--fx-a), #ffffff 36%, var(--fx-b) 66%, var(--fx-c));
-    box-shadow: 0 0 16px color-mix(in srgb, var(--fx-a) calc(94% * var(--fx-bloom)), transparent);
+    background: linear-gradient(90deg, var(--fx-a), #f3f6fa 42%, #e5c88c 82%, var(--fx-c));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--fx-a) calc(56% * var(--fx-bloom)), transparent);
   }
 
   html[data-family="world"]
@@ -785,8 +757,8 @@ html[data-family="archive"] body .form-archive-page {
     a[aria-current="location"]:not(#fx):not(#fx) {
     color: #fff;
     background:
-      linear-gradient(0deg, color-mix(in srgb, var(--fx-a) 28%, transparent), color-mix(in srgb, var(--fx-b) 12%, transparent) 60%, transparent);
-    text-shadow: 0 0 18px color-mix(in srgb, var(--fx-a) calc(96% * var(--fx-bloom)), transparent);
+      linear-gradient(0deg, color-mix(in srgb, var(--fx-a) 18%, transparent), color-mix(in srgb, var(--fx-b) 8%, transparent) 60%, transparent);
+    text-shadow: 0 0 14px color-mix(in srgb, var(--fx-a) calc(58% * var(--fx-bloom)), transparent);
   }
 }
 
@@ -826,19 +798,18 @@ html[data-family="archive"] body .form-archive-page {
     background:
       linear-gradient(
         var(--fx-angle),
-        #f2fdff 0%,
-        #c4f2ff 30%,
-        #ddd3ff 64%,
-        #ffd8f2 100%
+        #f6f9fd 0%,
+        #d8f3fc 46%,
+        #9ee5f8 80%,
+        #f1deb4 100%
       )
         padding-box,
-      linear-gradient(90deg, var(--fx-a), var(--fx-b) 50%, var(--fx-c)) border-box !important;
+      linear-gradient(90deg, var(--fx-a), #f3f6fa 50%, #e5c88c) border-box !important;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 82%),
-      inset 0 -1px 0 color-mix(in srgb, var(--fx-b) 28%, transparent),
-      0 0 0 1px color-mix(in srgb, var(--fx-b) 44%, transparent),
-      -8px 10px 30px -12px color-mix(in srgb, var(--fx-a) calc(92% * var(--fx-glow)), transparent),
-      12px 14px 34px -14px color-mix(in srgb, var(--fx-c) calc(86% * var(--fx-glow)), transparent);
+      inset 0 1px 0 rgb(255 255 255 / 72%),
+      inset 0 -1px 0 rgb(6 18 30 / 16%),
+      0 0 0 1px color-mix(in srgb, var(--fx-a) 36%, transparent),
+      0 12px 28px -12px color-mix(in srgb, var(--fx-a) calc(62% * var(--fx-glow)), transparent);
   }
 }
 
@@ -852,17 +823,16 @@ html[data-family="world"]
   .rail-indicator-fill {
   background: linear-gradient(
     var(--fx-angle),
-    #f2fdff 0%,
-    #c4f2ff 30%,
-    #ddd3ff 64%,
-    #ffd8f2 100%
+    #f6f9fd 0%,
+    #d8f3fc 46%,
+    #9ee5f8 80%,
+    #f1deb4 100%
   );
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 86%),
-    inset 0 -1px 0 color-mix(in srgb, var(--fx-b) 26%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--fx-a) 74%, transparent),
-    0 0 26px -6px color-mix(in srgb, var(--fx-a) calc(82% * var(--fx-glow)), transparent),
-    8px 10px 26px -12px color-mix(in srgb, var(--fx-c) calc(72% * var(--fx-glow)), transparent);
+    inset 0 1px 0 rgb(255 255 255 / 76%),
+    inset 0 -1px 0 rgb(6 18 30 / 16%),
+    0 0 0 1px color-mix(in srgb, var(--fx-a) 52%, transparent),
+    0 0 22px -8px color-mix(in srgb, var(--fx-a) calc(56% * var(--fx-glow)), transparent);
 }
 
 /* Light-text tabs (columns, the archive switcher): a dark spectrum glass. */
@@ -906,12 +876,11 @@ html[data-family="library"]
   ):nth-child(n) {
   border-color: transparent;
   background:
-    linear-gradient(var(--fx-angle), #ecfcff 0%, #bdefff 34%, #d8cdff 66%, #ffd3f0 100%) padding-box,
-    linear-gradient(90deg, var(--fx-a), var(--fx-b) 50%, var(--fx-c)) border-box;
+    linear-gradient(var(--fx-angle), #f6f9fd 0%, #d8f3fc 46%, #9ee5f8 80%, #f1deb4 100%) padding-box,
+    linear-gradient(90deg, var(--fx-a), #f3f6fa 50%, #e5c88c) border-box;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 70%),
-    -6px 8px 22px -12px color-mix(in srgb, var(--fx-a) calc(90% * var(--fx-glow)), transparent),
-    8px 10px 24px -12px color-mix(in srgb, var(--fx-c) calc(80% * var(--fx-glow)), transparent);
+    inset 0 1px 0 rgb(255 255 255 / 66%),
+    0 8px 22px -12px color-mix(in srgb, var(--fx-a) calc(64% * var(--fx-glow)), transparent);
 }
 
 html[data-family="library"]
@@ -970,9 +939,9 @@ html[data-family="library"]
   body
   :is(.library-page, .search-page).command-records.command-records.command-records.command-records {
   --records-panel:
-    linear-gradient(var(--fx-angle), rgb(140 236 255 / 12%), transparent 34%),
-    radial-gradient(90% 80% at 100% 100%, rgb(143 139 255 / 14%), transparent 70%),
-    linear-gradient(135deg, #162b44d9, #091628f5 48%, #0f1e33);
+    linear-gradient(var(--fx-angle), rgb(119 217 238 / 9%), transparent 34%),
+    radial-gradient(90% 80% at 100% 100%, rgb(166 146 242 / 10%), transparent 70%),
+    linear-gradient(135deg, #121d2cd9, #080f1af5 48%, #0c1422);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1042,12 +1011,11 @@ html[data-family="world"]
   .mr-word:not(#fx):not(#fx)::before {
   background: linear-gradient(
     var(--fx-angle),
-    #ffffff 0%,
-    #c9f8ff 24%,
-    #8eeaff 40%,
-    #c3b3ff 62%,
-    #ff9fdc 84%,
-    #ffe0f4 100%
+    #f6f9fd 0%,
+    #d8f3fc 28%,
+    #a8e7f8 50%,
+    #cfc6f7 76%,
+    #f1deb4 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -1075,7 +1043,7 @@ html[data-family="library"]
   body
   :is(.library-page, .search-page).command-records.command-records.command-records.command-records
   h1:nth-child(n) {
-  background: linear-gradient(var(--fx-angle), #ffffff 0%, #c9f8ff 34%, #cdbfff 66%, #ffc8ec 100%);
+  background: linear-gradient(var(--fx-angle), #f6f9fd 0%, #d8f3fc 38%, #cfc6f7 72%, #f1deb4 100%);
   -webkit-background-clip: text;
   background-clip: text;
   /* The records' own lift stays first; the bloom is dropped with the tier. */

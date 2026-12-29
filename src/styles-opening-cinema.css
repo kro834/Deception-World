@@ -60,13 +60,13 @@
 }
 
 /* Broad light from the projection's cool and warm sides gives the filmed
-   atmosphere depth. The narrow beams and the logo can carry the highlights. */
+   atmosphere depth without hazing the obsidian darkroom behind the rings. */
 .cine-stage .cine-light-field {
   inset: 0;
   background:
-    radial-gradient(ellipse 52% 46% at 24% 59%, rgb(28 112 198 / 0.32), transparent 78%),
-    radial-gradient(ellipse 43% 46% at 77% 38%, rgb(107 60 166 / 0.28), transparent 83%),
-    radial-gradient(ellipse 32% 18% at 56% 78%, rgb(67 156 174 / 0.22), transparent 100%);
+    radial-gradient(ellipse 50% 44% at 22% 58%, rgb(22 72 138 / 0.16), transparent 76%),
+    radial-gradient(ellipse 42% 44% at 78% 36%, rgb(74 44 128 / 0.13), transparent 80%),
+    radial-gradient(ellipse 34% 20% at 54% 78%, rgb(198 164 102 / 0.09), transparent 96%);
 }
 
 /* The pre-roll strike: the first light, a soft ice pool that opens before
@@ -101,18 +101,18 @@
   transform: translate(-50%, -50%);
   background:
     radial-gradient(
-      ellipse 48% 42% at 50% 50%,
-      rgb(206 248 255 / 0.18),
-      rgb(122 232 255 / 0.1) 48%,
+      ellipse 46% 40% at 50% 50%,
+      rgb(212 244 252 / 0.14),
+      rgb(119 217 238 / 0.08) 48%,
       transparent 76%
     ),
     radial-gradient(
       ellipse,
-      rgb(122 232 255 / 0.15),
-      rgb(74 137 214 / 0.09) 32%,
-      rgb(164 139 255 / 0.06) 50%,
-      rgb(240 207 134 / 0.032) 62%,
-      transparent 74%
+      rgb(119 217 238 / 0.11),
+      rgb(64 118 196 / 0.07) 34%,
+      rgb(166 146 242 / 0.045) 52%,
+      rgb(229 200 140 / 0.028) 64%,
+      transparent 76%
     );
 }
 
@@ -124,11 +124,11 @@
   background: repeating-conic-gradient(
     from 168deg at 50% 0,
     transparent 0deg 1.35deg,
-    rgb(198 245 255 / 0.14) 1.75deg 2.15deg,
+    rgb(198 240 252 / 0.11) 1.75deg 2.15deg,
     transparent 2.55deg 4.1deg,
-    rgb(164 139 255 / 0.065) 4.4deg 4.65deg,
+    rgb(166 146 242 / 0.05) 4.4deg 4.65deg,
     transparent 4.95deg 5.55deg,
-    rgb(240 207 134 / 0.085) 5.85deg 6.1deg,
+    rgb(229 200 140 / 0.075) 5.85deg 6.1deg,
     transparent 6.4deg 7.4deg
   );
   -webkit-mask-image:
@@ -841,14 +841,14 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-editorial-frame:
     linear-gradient(
       90deg,
       transparent 42%,
-      rgb(76 177 242 / 0.13) 48%,
-      rgb(154 230 246 / 0.22) 50%,
-      rgb(107 93 211 / 0.13) 52%,
+      rgb(62 152 214 / 0.11) 48%,
+      rgb(154 224 242 / 0.18) 50%,
+      rgb(112 96 204 / 0.1) 52%,
       transparent 58%
     ),
-    repeating-linear-gradient(180deg, rgb(152 212 242 / 0.24) 0 1px, transparent 1px 62px),
-    repeating-linear-gradient(90deg, rgb(122 232 255 / 0.22) 0 1px, transparent 1px 92px),
-    radial-gradient(ellipse 49% 39% at 50% 95%, rgb(51 145 196 / 0.23), transparent);
+    repeating-linear-gradient(180deg, rgb(152 204 234 / 0.18) 0 1px, transparent 1px 62px),
+    repeating-linear-gradient(90deg, rgb(119 217 238 / 0.16) 0 1px, transparent 1px 92px),
+    radial-gradient(ellipse 49% 39% at 50% 95%, rgb(42 118 172 / 0.16), transparent);
 }
 
 @media (orientation: portrait) {
@@ -1420,5 +1420,49 @@ html[data-world-effects="economy"] .cine-stage.is-playing .cine-holo-floor {
   .cine-stage .cine-btn-primary,
   .cine-stage .cine-skip {
     box-shadow: none;
+  }
+}
+
+@media screen and (color-gamut: p3) and (forced-colors: none) and (prefers-contrast: no-preference) {
+  @supports (color: color(display-p3 1 1 1)) {
+    html:not([data-world-effects="economy"]) .cine-stage .cine-halo {
+      background:
+        radial-gradient(
+          ellipse 46% 40% at 50% 50%,
+          color(display-p3 0.78 0.95 0.99 / 0.16),
+          color(display-p3 0.48 0.86 0.96 / 0.08) 48%,
+          transparent 76%
+        ),
+        radial-gradient(
+          ellipse,
+          color(display-p3 0.48 0.86 0.96 / 0.12),
+          color(display-p3 0.28 0.52 0.84 / 0.07) 34%,
+          color(display-p3 0.63 0.54 0.94 / 0.05) 52%,
+          color(display-p3 0.91 0.8 0.56 / 0.032) 64%,
+          transparent 76%
+        );
+    }
+
+    html:not([data-world-effects="economy"]) .cine-stage .cine-rails::before {
+      background: linear-gradient(
+        90deg,
+        transparent,
+        color(display-p3 0.48 0.86 0.96 / 0.34) 18%,
+        color(display-p3 0.88 0.97 1 / 0.82) 50%,
+        color(display-p3 0.63 0.54 0.94 / 0.36) 78%,
+        transparent
+      );
+    }
+
+    html:not([data-world-effects="economy"]) .cine-stage .cine-rails::after {
+      background: linear-gradient(
+        90deg,
+        transparent,
+        color(display-p3 0.48 0.86 0.96 / 0.3) 18%,
+        color(display-p3 0.91 0.8 0.56 / 0.76) 50%,
+        color(display-p3 0.95 0.48 0.76 / 0.3) 78%,
+        transparent
+      );
+    }
   }
 }

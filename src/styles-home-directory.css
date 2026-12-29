@@ -22,13 +22,19 @@
 
 .command-deck h2 {
   margin: 0;
-  color: #f6f8fb;
-  font-size: clamp(27px, 3vw, 50px);
+  color: #f3f5f8;
+  font-size: clamp(26px, 2.85vw, 46px);
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: 0.02em;
   font-feature-settings: "palt", "kern";
   line-break: strict;
+}
+
+.command-deck[data-scene]:not(#d) .command-deck-main :is(.command-deck-chrono-rail, .command-deck-riders, .command-deck-discover) > h2 {
+  color: #f3f5f8;
+  font-size: clamp(26px, 2.85vw, 46px);
+  letter-spacing: 0.02em;
 }
 
 .command-deck :is(.command-deck-chrono-card, .command-deck-rider, .command-deck-rider-all, .command-deck-destinations a, .command-deck-footer a):focus-visible {
@@ -73,15 +79,19 @@
   gap: 4px;
   padding: clamp(18px, 2.2vw, 40px) var(--wall-edge);
   pointer-events: none;
-  text-shadow: 0 1px 14px rgb(2 5 10 / 90%), 0 0 3px rgb(2 5 10 / 70%);
+  text-shadow: 0 1px 14px rgb(7 9 13 / 92%), 0 0 3px rgb(7 9 13 / 78%);
 }
 
 .command-deck-chrono-head > span {
-  color: #ebcd97;
+  color: #e5c88c;
   font-size: clamp(12px, 0.85vw, 16px);
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: 0.08em;
+}
+
+.command-deck[data-scene]:not(#d) .command-deck-main .command-deck-chrono-head > span {
+  color: #e5c88c;
 }
 
 .command-deck-chrono-head > strong {
@@ -111,7 +121,7 @@
   aspect-ratio: var(--chrono-ratio);
   overflow: hidden;
   padding: 0 var(--wall-edge) clamp(17px, 1.7vw, 32px);
-  color: #f5f7f8;
+  color: #f3f5f8;
   overflow-wrap: anywhere;
 }
 
@@ -132,21 +142,32 @@
   object-position: 50% 0;
 }
 
-/* The shade the words stand on. */
+/* The shade the words stand on: neutral obsidian ramp reaching cleanly
+   behind the phase kicker and heading even over bright highlights. */
 .command-deck-chrono-card::after {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: auto 0 0;
-  height: max(178px, 58%);
-  background: linear-gradient(transparent, rgb(3 6 11 / 62%) 44%, rgb(3 6 11 / 92%) 84%);
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(7 9 13 / 0.16) 0%,
+    rgb(7 9 13 / 0.44) 38%,
+    rgb(7 9 13 / 0.82) 68%,
+    rgb(7 9 13 / 0.95) 100%
+  );
 }
 
 .command-deck-chrono-steps > li:first-child .command-deck-chrono-card::after {
-  height: 100%;
   background:
-    linear-gradient(rgb(3 6 11 / 70%), transparent 34%),
-    linear-gradient(transparent 46%, rgb(3 6 11 / 62%) 68%, rgb(3 6 11 / 92%) 92%);
+    linear-gradient(180deg, rgb(7 9 13 / 0.72) 0%, rgb(7 9 13 / 0.24) 24%, transparent 42%),
+    linear-gradient(
+      180deg,
+      rgb(7 9 13 / 0.14) 0%,
+      rgb(7 9 13 / 0.44) 40%,
+      rgb(7 9 13 / 0.82) 68%,
+      rgb(7 9 13 / 0.95) 100%
+    );
 }
 
 /* The line itself, in the light of the phase. */
@@ -161,7 +182,7 @@
 .command-deck-chrono-card > small {
   grid-row: 2;
   color: var(--chrono-tone);
-  text-shadow: 0 0 10px #03060b, 0 0 3px #03060b;
+  text-shadow: 0 1px 10px rgb(7 9 13 / 0.95), 0 0 3px rgb(7 9 13 / 0.9);
   font-size: clamp(13px, 0.95vw, 17px);
   font-weight: 700;
   line-height: 1.5;
@@ -177,6 +198,7 @@
   line-height: 1.3;
   letter-spacing: 0.01em;
   font-feature-settings: "palt", "kern";
+  text-shadow: 0 2px 14px rgb(7 9 13 / 0.92), 0 1px 3px rgb(7 9 13 / 0.85);
 }
 
 .command-deck-chrono-card > strong > span {
@@ -185,9 +207,14 @@
 
 .command-deck-chrono-card > span {
   grid-row: 4;
-  color: #d3dde6;
+  color: #cfd6df;
   font-size: clamp(13px, 1.05vw, 17px);
   line-height: 1.55;
+  text-shadow: 0 1px 10px rgb(7 9 13 / 0.92), 0 1px 2px rgb(7 9 13 / 0.8);
+}
+
+.command-deck[data-scene]:not(#d) .command-deck-main .command-deck-chrono-card > span {
+  color: #cfd6df;
 }
 
 .command-deck-chrono-steps > li:nth-child(2) strong {
@@ -270,7 +297,7 @@
   min-width: 0;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: #05080e;
+  background: #07090d;
 }
 
 .command-deck .command-deck-rider:first-child {
@@ -296,13 +323,18 @@
   position: absolute;
   inset: auto 0 0;
   padding: 34px 8px 7px;
-  background: linear-gradient(transparent, rgb(3 6 11 / 62%) 52%, rgb(3 6 11 / 90%));
-  color: #fff;
+  background: linear-gradient(transparent, rgb(7 9 13 / 64%) 52%, rgb(7 9 13 / 92%));
+  color: #f3f5f8;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
   font-feature-settings: "palt", "kern";
   overflow-wrap: anywhere;
+}
+
+.command-deck[data-scene]:not(#d) .command-deck-main .command-deck-rider:not(:first-child) > strong {
+  background: linear-gradient(transparent, rgb(7 9 13 / 64%) 52%, rgb(7 9 13 / 92%));
+  color: #f3f5f8;
 }
 
 .command-deck-rider > strong > span {
@@ -317,7 +349,7 @@
   inset: 0 auto auto 0;
   padding: clamp(12px, 1.7vw, 32px) clamp(12px, 1.7vw, 32px) 0 max(clamp(12px, 1.7vw, 32px), env(safe-area-inset-left, 0px));
   background: none;
-  color: #0b1220;
+  color: #0b0e14;
   /* White like the print's own ground: the name holds while the tile builds. */
   text-shadow: 0 0 3px #fff, 0 0 8px #fff, 0 0 16px #fff, 0 0 26px #fff;
   font-size: clamp(25px, 3.9vw, 72px);
@@ -326,7 +358,7 @@
 }
 
 .command-deck .command-deck-rider:nth-child(n + 2) {
-  box-shadow: 0 0 0 var(--wall-gap) rgb(226 238 250 / var(--seam, 0));
+  box-shadow: 0 0 0 var(--wall-gap) rgb(242 238 230 / var(--seam, 0));
 }
 
 .command-deck .command-deck-rider:is(:nth-child(2), :nth-child(4), :nth-child(6), :nth-child(7)) {
@@ -337,13 +369,21 @@
   --seam: 12%;
 }
 
-/* すべて見る: a pane of the wall's own glass that no picture has taken yet. */
+/* すべて見る: smoked obsidian glass with hairline prism refraction. */
 .command-deck .command-deck-rider-all {
   background:
-    linear-gradient(118deg, rgb(168 210 255 / 17%) 38%, rgb(214 236 255 / 42%) 38.4% 39%, transparent 39.4%),
-    linear-gradient(28deg, transparent 57%, rgb(224 214 255 / 38%) 57.4% 58%, rgb(176 160 255 / 17%) 58.4%),
-    linear-gradient(158deg, transparent 66%, rgb(190 240 255 / 26%) 66.4% 67%, rgb(110 214 240 / 9%) 67.4%),
-    linear-gradient(200deg, #243b60, #0a1222 82%);
+    linear-gradient(118deg, rgb(220 228 238 / 0.06) 38%, rgb(243 245 248 / 0.22) 38.4% 38.9%, transparent 39.3%),
+    linear-gradient(28deg, transparent 57%, rgb(229 200 140 / 0.20) 57.4% 57.9%, rgb(229 200 140 / 0.06) 58.4%),
+    linear-gradient(
+      158deg,
+      transparent 66%,
+      color-mix(in srgb, var(--deck-accent, #77d9ee) 22%, transparent) 66.4% 66.9%,
+      color-mix(in srgb, var(--deck-accent, #77d9ee) 6%, transparent) 67.4%
+    ),
+    linear-gradient(185deg, #171c24 0%, #10141b 48%, #07090d 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(220 228 238 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
 .command-deck-rider-all > svg {
@@ -404,7 +444,7 @@
   justify-self: stretch;
   min-width: 0;
   overflow: hidden;
-  background: #04070c;
+  background: #07090d;
 }
 
 .command-deck-destinations a > img {
@@ -445,14 +485,19 @@
   justify-content: space-between;
   gap: 8px;
   padding: 34px 12px 9px;
-  background: linear-gradient(transparent, rgb(3 6 11 / 66%) 56%, rgb(3 6 11 / 92%));
-  color: #fff;
+  background: linear-gradient(transparent, rgb(7 9 13 / 68%) 54%, rgb(7 9 13 / 93%));
+  color: #f3f5f8;
   font-size: clamp(16px, 1.8vw, 30px);
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: 0.02em;
   font-feature-settings: "palt", "kern";
   line-break: strict;
+}
+
+.command-deck[data-scene]:not(#d) .command-deck-main .command-deck-destinations a > span {
+  background: linear-gradient(transparent, rgb(7 9 13 / 68%) 54%, rgb(7 9 13 / 93%));
+  color: #f3f5f8;
 }
 
 .command-deck-destinations .command-deck-lab-link > span {
@@ -519,9 +564,12 @@
   min-width: 0;
   min-height: clamp(58px, 6.8vw, 116px);
   padding-inline: var(--wall-edge);
-  background: linear-gradient(160deg, #1b252f, #10171f);
+  background: linear-gradient(160deg, #141820, #0b0d12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    inset 0 0 0 1px rgb(220 228 238 / 0.10);
   overflow-wrap: anywhere;
-  color: #f1f6fa;
+  color: #f3f5f8;
   font-size: clamp(17px, 1.6vw, 25px);
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -606,11 +654,19 @@
     > img {
     transition: scale 620ms var(--ring-spring-soft, cubic-bezier(0.22, 1, 0.36, 1));
   }
+
+  html:not([data-world-effects="economy"]) .command-deck-chrono-card::before {
+    transition: box-shadow 260ms ease, filter 260ms ease;
+  }
+
+  html:not([data-world-effects="economy"]) .command-deck :is(.command-deck-footer a, .command-deck-rider-all) {
+    transition: box-shadow 220ms ease, color 180ms ease;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   html:where(:not([data-touch-input])):not([data-world-effects="economy"])
-    :is(.command-deck-rider, .command-deck-destinations a):hover
+    :is(.command-deck-chrono-card, .command-deck-rider, .command-deck-destinations a):hover
     > img {
     scale: 1.035;
   }
@@ -626,32 +682,71 @@
   }
 }
 
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  :where(html:not([data-touch-input])) .command-deck .command-deck-chrono-card:hover::before {
+    box-shadow:
+      0 0 14px 1px color-mix(in srgb, var(--chrono-tone) 78%, transparent),
+      0 -2px 22px 0 color-mix(in srgb, var(--chrono-tone) 46%, transparent);
+    filter: brightness(1.16);
+  }
+
+  :where(html:not([data-touch-input])) .command-deck .command-deck-rider-all:hover {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--deck-accent, #77d9ee) 50%, rgb(220 228 238 / 0.22)),
+      inset 0 1px 0 rgb(255 255 255 / 0.20);
+  }
+
+  :where(html:not([data-touch-input])) .command-deck .command-deck-footer a:hover {
+    background: linear-gradient(160deg, #181d26, #0e1117);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      inset 0 0 0 1px rgb(220 228 238 / 0.16),
+      inset 0 -2px 0 var(--deck-accent, #77d9ee);
+  }
+}
+
 @media (forced-colors: active) {
+  .command-deck[data-scene]:not(#d) .command-deck-main :is(.command-deck-chrono-rail, .command-deck-riders, .command-deck-discover) > h2,
+  .command-deck[data-scene]:not(#d) .command-deck-main .command-deck-chrono-head > span {
+    color: CanvasText;
+    text-shadow: none;
+  }
+
   .command-deck-chrono-card::before {
     forced-color-adjust: none;
     background: CanvasText;
+    box-shadow: none;
   }
 
   .command-deck-chrono-card::after {
     content: none;
   }
 
-  .command-deck :is(.command-deck-chrono-card > *, .command-deck-rider > strong, .command-deck-rider-all > strong, .command-deck-destinations a > span) {
+  .command-deck :is(.command-deck-chrono-card > *, .command-deck-rider > strong, .command-deck-rider-all > strong, .command-deck-destinations a > span),
+  .command-deck[data-scene]:not(#d) .command-deck-main :is(.command-deck-chrono-card > span, .command-deck-rider:not(:first-child) > strong, .command-deck-destinations a > span) {
     color: LinkText;
+    text-shadow: none;
   }
 
   .command-deck :is(.command-deck-chrono-head, .command-deck-chrono-card > :not(img)) {
     background: Canvas;
   }
 
-  .command-deck :is(.command-deck-rider > strong, .command-deck-rider-all > strong, .command-deck-destinations a > span) {
+  .command-deck :is(.command-deck-rider > strong, .command-deck-rider-all > strong, .command-deck-destinations a > span),
+  .command-deck[data-scene]:not(#d) .command-deck-main :is(.command-deck-rider:not(:first-child) > strong, .command-deck-destinations a > span) {
     padding-block-start: 8px;
     background: Canvas;
   }
 
-  .command-deck :is(.command-deck-rider, .command-deck-rider-all, .command-deck-destinations a) {
+  .command-deck :is(.command-deck-rider, .command-deck-rider-all, .command-deck-destinations a, .command-deck-footer a) {
+    background: Canvas;
+    box-shadow: none;
     outline: 1px solid LinkText;
     outline-offset: -1px;
+  }
+
+  .command-deck .command-deck-footer a {
+    color: LinkText;
   }
 
   .command-deck :is(.command-deck-chrono-card, .command-deck-rider, .command-deck-rider-all, .command-deck-destinations a, .command-deck-footer a):focus-visible {

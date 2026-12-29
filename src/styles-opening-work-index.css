@@ -28,11 +28,15 @@
   min-width: 44px;
   min-height: var(--toolbar-target);
   padding: 4px 12px;
-  border: 1px solid #7d8d97;
+  border: 1px solid rgb(196 226 248 / 0.24);
   border-radius: 999px;
-  color: #f6f3eb;
-  background: #101922;
-  box-shadow: none;
+  color: #f3f6fa;
+  background:
+    linear-gradient(180deg, rgb(244 250 255 / 0.08) 0%, transparent 54%),
+    #0b1019;
+  box-shadow:
+    inset 0 1px 0 rgb(244 250 255 / 0.16),
+    0 8px 20px -10px rgb(0 0 0 / 0.72);
   font: 600 0.875rem/1.2 var(--font-sans);
   letter-spacing: 0;
   text-decoration: none;
@@ -69,9 +73,9 @@
   min-width: 28px;
   min-height: 21px;
   padding-inline: 4px;
-  border: 1px solid #687a88;
+  border: 1px solid rgb(196 226 248 / 0.28);
   border-radius: 4px;
-  color: #c4d8e4;
+  color: #c8d3e0;
   background: transparent;
   box-shadow: none;
   font: 600 0.75rem/1 var(--font-sans);
@@ -113,10 +117,15 @@
 
 @media (hover: hover) and (pointer: fine) {
   .cine-stage .cine-toolbar > :is(.cine-work-index, .cine-skip:not(:disabled)):hover {
-    border-color: var(--op-gold);
+    border-color: rgb(229 200 140 / 0.72);
     color: #fff;
-    background: #1d2932;
-    box-shadow: none;
+    background:
+      linear-gradient(180deg, rgb(244 250 255 / 0.12) 0%, transparent 56%),
+      #111826;
+    box-shadow:
+      inset 0 1px 0 rgb(244 250 255 / 0.24),
+      0 10px 24px -10px rgb(0 0 0 / 0.78),
+      0 0 18px -6px rgb(229 200 140 / 0.34);
   }
 }
 
@@ -172,23 +181,28 @@
 }
 
 .cine-work-shortcut {
-  --work-accent: #f0cf86;
+  --work-accent: #dfc082;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 44px;
   overflow: hidden;
-  border: 1px solid #48535d;
+  border: 1px solid rgb(196 226 248 / 0.24);
   border-radius: 7px;
-  background: #111923;
-  color: #fff8eb;
+  background:
+    linear-gradient(180deg, rgb(244 250 255 / 0.07) 0%, transparent 48%),
+    #0b1019;
+  box-shadow:
+    inset 0 1px 0 rgb(244 250 255 / 0.16),
+    0 10px 24px -12px rgb(0 0 0 / 0.78);
+  color: #f3f6fa;
   text-decoration: none;
   pointer-events: auto;
   touch-action: manipulation;
 }
 
 .cine-work-shortcut-final {
-  --work-accent: #f78ab1;
+  --work-accent: #ef8eb0;
 }
 
 .cine-work-shortcut-art {
@@ -197,7 +211,7 @@
   place-items: center;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   overflow: hidden;
-  background: #080b10;
+  background: #070a10;
 }
 
 .cine-work-shortcut-art::after {
@@ -205,7 +219,7 @@
   position: absolute;
   inset: 65% 0 0;
   pointer-events: none;
-  background: linear-gradient(transparent, #111923);
+  background: linear-gradient(transparent, #0b1019);
 }
 
 .cine-work-shortcut-art img {
@@ -273,22 +287,28 @@
   flex: none;
   margin: 0 0 0 auto;
   padding: 0 4px;
-  border-color: #b29788;
-  color: #ffdfd0;
-  background: #261a1b;
+  border-color: rgb(223 192 130 / 0.45);
+  color: #f6e4c8;
+  background: #1d1518;
   font-size: 0.75rem;
   line-height: 1.35;
   letter-spacing: 0;
 }
 
 .cine-work-shortcut:active {
-  background: #253442;
+  background: #141d2b;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .cine-work-shortcut:hover {
-    border-color: var(--work-accent);
-    background: #1b2734;
+    border-color: color-mix(in srgb, var(--work-accent) 76%, rgb(244 250 255 / 0.4));
+    background:
+      linear-gradient(180deg, rgb(244 250 255 / 0.11) 0%, transparent 50%),
+      #111826;
+    box-shadow:
+      inset 0 1px 0 rgb(244 250 255 / 0.24),
+      0 12px 28px -12px rgb(0 0 0 / 0.82),
+      0 0 22px -8px color-mix(in srgb, var(--work-accent) 46%, transparent);
     color: #fff;
   }
 }
@@ -360,6 +380,7 @@
     border-color: ButtonText;
     color: ButtonText;
     background: Canvas;
+    box-shadow: none;
   }
 
   .cine-stage .cine-toolbar .cine-progress {

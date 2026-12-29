@@ -91,25 +91,25 @@
   --ring-dur-snap: 240ms;
   --ring-stagger: 40ms;
 
-  --ring-key: #7ae8ff;
-  --ring-key-rgb: 122 232 255;
-  --ring-gold: #f0cf86;
-  --ring-gold-rgb: 240 207 134;
+  --ring-key: #77d9ee;
+  --ring-key-rgb: 119 217 238;
+  --ring-gold: #e5c88c;
+  --ring-gold-rgb: 229 200 140;
   /* The thread and pulleys of the linked sections: a warmer, deeper gold. */
   --ring-amber: #f2b24a;
   --ring-amber-rgb: 242 178 74;
-  --ring-pink: #ff5fc8;
-  --ring-pink-rgb: 255 95 200;
-  --ring-ink: #05080f;
-  --ring-ink-rgb: 5 8 15;
-  --ring-paper: #f3f8ff;
+  --ring-pink: #f278c0;
+  --ring-pink-rgb: 242 120 192;
+  --ring-ink: #06090e;
+  --ring-ink-rgb: 6 9 14;
+  --ring-paper: #f3f6fa;
   --ring-prism: conic-gradient(
     from var(--ring-from, 210deg),
     var(--ring-key) 0turn,
-    #d4f6ff 0.14turn,
+    #d8f3fc 0.14turn,
     var(--ring-pink) 0.36turn,
     var(--ring-gold) 0.62turn,
-    #fae6b6 0.8turn,
+    #f1deb4 0.8turn,
     var(--ring-key) 1turn
   );
   --ring-track: rgb(var(--ring-key-rgb) / 0.18);
@@ -158,8 +158,8 @@
   --dw-pink: var(--ring-pink);
   --dw-ink: var(--ring-ink);
   --dw-ink-rgb: var(--ring-ink-rgb);
-  --dw-text: #f3f8fc;
-  --dw-muted: #a5b5c4;
+  --dw-text: #f3f6fa;
+  --dw-muted: #9faab7;
   --dw-prism-line: linear-gradient(90deg, var(--ring-key), var(--ring-pink) 52%, var(--ring-gold));
   /* Surfaces and radius family. Pills for actions and chips, 12px for
      segmented controls and inputs, 20px (phone) or 28px (>=720) for cards,
@@ -168,11 +168,11 @@
   --dw-r-card: 20px;
   --dw-r-panel: 28px;
   --dw-r-pill: 999px;
-  --dw-surface: rgb(7 16 29 / 94%);
-  --dw-surface-raised: rgb(10 22 38 / 97%);
+  --dw-surface: rgb(9 13 20 / 94%);
+  --dw-surface-raised: rgb(14 20 30 / 97%);
   --dw-tint: rgb(var(--ring-key-rgb) / 6%);
   --dw-line: rgb(var(--ring-key-rgb) / 20%);
-  --dw-line-strong: rgb(var(--ring-key-rgb) / 42%);
+  --dw-line-strong: rgb(var(--ring-key-rgb) / 38%);
   --dw-border: 1px solid var(--dw-line);
   /* Buttons. 44px compact, 52px hero. Primary: filled (prism on World, the
      chrome and the opening's ENTER; gold in the gallery family). Secondary:
@@ -184,10 +184,10 @@
   --dw-btn-font: 600 13px/1 var(--dw-font-latin);
   --dw-btn-font-jp: 700 14px/1 var(--dw-font-jp);
   --dw-btn-track: var(--dw-track-label);
-  --dw-btn-primary-fill: linear-gradient(112deg, #c9f4ff 0%, var(--ring-key) 30%, #f4b8e4 68%, var(--ring-gold) 100%);
-  --dw-btn-primary-ink: #061423;
-  --dw-btn-primary-glow: 0 10px 28px -14px rgb(var(--ring-key-rgb) / 70%);
-  --dw-btn-outline: 1px solid rgb(var(--ring-key-rgb) / 42%);
+  --dw-btn-primary-fill: linear-gradient(112deg, #f6f9fd 0%, #d8f3fc 46%, #9ee5f8 80%, #f1deb4 100%);
+  --dw-btn-primary-ink: #06121e;
+  --dw-btn-primary-glow: 0 10px 28px -14px rgb(var(--ring-key-rgb) / 56%);
+  --dw-btn-outline: 1px solid rgb(var(--ring-key-rgb) / 36%);
   --dw-btn-outline-fill: rgb(var(--ring-key-rgb) / 6%);
   --dw-btn-outline-ink: var(--dw-text);
   /* The shared header (package G): 64px on a phone, 76px from 720px; sub-tabs

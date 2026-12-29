@@ -12,7 +12,7 @@ html[data-family="world"]:root {
   --wall-bar: var(--film-topbar-height, calc(64px + env(safe-area-inset-top, 0px)));
   /* Clear of the Dynamic Island when the phone is held sideways. */
   --wall-gutter: max(clamp(16px, 4.6vw, 72px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  --wall-ground: #05080f;
+  --wall-ground: #07090d;
   --wall-gap: 2px;
   --wall-text: 1;
 }
@@ -183,8 +183,8 @@ img[data-build][data-building] {
   pointer-events: none;
   background: linear-gradient(
     transparent,
-    rgb(5 8 15 / 58%) 84px,
-    rgb(5 8 15 / 90%) 40%,
+    rgb(7 9 13 / 58%) 84px,
+    rgb(7 9 13 / 90%) 40%,
     var(--wall-ground) 72%
   );
 }
@@ -367,7 +367,7 @@ img[data-build][data-building] {
     font-size: calc(
       clamp(30px, calc((93vw - (100svh - 76px) * 0.667) / 9.5), 108px) * var(--wall-text)
     );
-    text-shadow: 0 2px 22px rgb(5 8 15 / 80%);
+    text-shadow: 0 2px 22px rgb(7 9 13 / 80%);
   }
 
   .mirage-edition:is(*, #w#w#w#w#w#w) > #top .world-stage-identity {
@@ -1707,14 +1707,12 @@ img[data-build][data-building] {
 @media screen and (color-gamut: p3) and (forced-colors: none) and (prefers-contrast: no-preference) {
   @supports (color: color(display-p3 1 1 1)) {
     html[data-family="world"]:not([data-world-effects="economy"]) body main.site-shell.film-edition.mirage-edition > #top.world-artwork-hero {
-      --hw-base: #010309;
-      @media (any-pointer: coarse) {
-        --hw-base: #060910;
-      }
+      --hw-base: #07090d;
+      --wall-ground: #07090d;
       & .world-stage-copy h1 .mr-redact {
-        background-image: linear-gradient(100deg, color(display-p3 .72 .96 1), color(display-p3 .12 .88 1) 26%, color(display-p3 1 .47 .81) 60%, color(display-p3 1 .81 .38));
+        background-image: linear-gradient(100deg, color(display-p3 0.76 0.95 1), color(display-p3 0.24 0.86 0.98) 28%, color(display-p3 0.97 0.52 0.76) 62%, color(display-p3 0.96 0.81 0.48));
       }
-      & .world-stage-readout { --hw-ice: color(display-p3 .54 .92 1); }
+      & .world-stage-readout { --hw-ice: color(display-p3 0.78 0.95 0.98); }
     }
   }
 }

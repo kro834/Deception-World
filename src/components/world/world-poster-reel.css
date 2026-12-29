@@ -22,16 +22,16 @@
 /* Match the cascade of styles-world-wall. Keep the poster's controls at a
    fixed height so portrait ↔ landscape turns never push the reader's place. */
 html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
-  --wall-ground: #070a11;
+  --wall-ground: var(--hw-base, #07090d);
   & .artwork-stage.world-poster-stage {
     --reel-height: clamp(60px, 8svh, 84px);
     --wall-controls: calc(var(--reel-height) + 68px + env(safe-area-inset-bottom, 0px));
-    --print-tint: color-mix(in srgb, var(--print-left, #70bafa) 38%, #f8faff);
-    --print-haze: color-mix(in srgb, var(--print-right, #8d86ff) 30%, transparent);
+    --print-tint: color-mix(in srgb, var(--print-left, #77d9ee) 38%, #f3f5f8);
+    --print-haze: color-mix(in srgb, var(--print-right, #8d86ff) 26%, transparent);
     background:
       radial-gradient(ellipse 61% 78% at 78% 31%, var(--print-haze), transparent 88%),
-      radial-gradient(ellipse 65% 58% at 10% 105%, color-mix(in srgb, var(--print-left, #499dc7) 20%, transparent), transparent 90%),
-      linear-gradient(110deg, #06080e 6%, #0b101a 50%, #060910);
+      radial-gradient(ellipse 65% 58% at 10% 105%, color-mix(in srgb, var(--print-left, #5daecb) 18%, transparent), transparent 90%),
+      linear-gradient(110deg, #07090d 6%, #0a0d12 50%, #07090d);
   }
   & :is(.world-poster-media, .world-stage-control-cluster > .poster-shuffle) {
     touch-action: pan-y pinch-zoom;
@@ -41,10 +41,10 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
     isolation: isolate;
   }
   & .world-stage-media {
-    background: linear-gradient(180deg, #060a1359, transparent 26%, transparent 71%, #070a1199);
+    background: linear-gradient(180deg, rgb(7 9 13 / 35%), transparent 26%, transparent 71%, rgb(7 9 13 / 60%));
   }
   & .world-stage-image {
-    box-shadow: 0 8px 48px #02040b63;
+    box-shadow: 0 8px 48px rgb(4 6 10 / 40%);
   }
   & .artwork-stage__controls {
     padding: 0 var(--wall-gutter) env(safe-area-inset-bottom, 0px);
@@ -88,11 +88,13 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
     padding: 0;
     border-radius: 10px;
     border: 0;
-    background: #b7ccfa0f !important;
-    color: #eef5ff;
-    box-shadow: inset 0 0 0 1px rgb(190 226 255 / 46%) !important;
+    background: rgb(220 228 238 / 5%) !important;
+    color: var(--hw-paper, #f3f5f8);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 8%),
+      inset 0 0 0 1px rgb(220 228 238 / 22%) !important;
     font-variant-numeric: tabular-nums;
-    transition: background-color .2s ease, color .2s ease;
+    transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
     & > b { letter-spacing: .055em; color: inherit; }
     & > span[aria-hidden] { display: inline-flex; color: currentColor; flex: none; align-items: center; justify-content: center; }
     & svg { color: inherit; }
@@ -101,24 +103,33 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    color: #081324 !important;
-    background: linear-gradient(105deg, #e9fcff, var(--print-tint) 56%, #ffdfa8 134%) !important;
-    box-shadow: inset 0 1px 0 #fff9, 0 5px 24px -9px var(--print-haze) !important;
+    color: #eef4fa !important;
+    background: linear-gradient(160deg, #161d28, #0d121a) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 16%),
+      inset 0 0 0 1px color-mix(in srgb, var(--print-tint, #77d9ee) 38%, rgb(220 228 238 / 24%)),
+      0 8px 22px -12px rgb(0 0 0 / 72%) !important;
     & > b { font-family: Arial, sans-serif; font-weight: 800; letter-spacing: .055em; }
-    & > span { color: inherit; }
-    &[aria-busy="true"] { opacity: 1; }
-    &:focus-visible { outline: 3px solid #101b30; outline-offset: -5px; }
+    & > span { color: var(--print-tint, #c7f3fb); }
+    & > b.world-stage-state-label { color: inherit; }
+    &[aria-busy="true"] {
+      opacity: 1;
+      & > span { color: var(--hw-focus, #f6e5be); }
+    }
+    &:focus-visible { outline: 3px solid var(--hw-focus, #f6e5be); outline-offset: -3px; }
   }
   & .poster-reset[aria-disabled="true"] {
     opacity: 1;
-    color: #abb5c1;
+    color: #9aa4b2;
     background: transparent !important;
     box-shadow: none !important;
   }
   & .world-stage-control-cluster > .poster-lock[aria-pressed="true"] {
-    background: #ffe3ab19 !important;
-    box-shadow: inset 0 0 0 1px #ffd58b70 !important;
-    color: #ffe2ac;
+    background: linear-gradient(160deg, rgb(246 229 190 / 14%), rgb(246 229 190 / 6%)) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 232 / 20%),
+      inset 0 0 0 1px rgb(246 229 190 / 56%) !important;
+    color: var(--hw-focus, #f6e5be) !important;
   }
   & .world-stage-readout {
     display: flex;
@@ -138,23 +149,28 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
       font: 600 13px/1.3 var(--world-latin-display, sans-serif);
       font-variant-numeric: tabular-nums;
       letter-spacing: .03em;
-      color: #f2f5ff;
+      color: var(--hw-ice, #c7f3fb);
       white-space: nowrap;
     }
   }
   & .world-stage-actions .primary-action {
-    background: #f6f9ff !important;
-    color: #101621 !important;
-    box-shadow: none !important;
+    border-color: rgb(214 243 252 / 78%);
+    background: linear-gradient(108deg, #f6f8fb 20%, #d6f3fc 76%, #a8e6f8 100%) !important;
+    color: #06121e !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 90%),
+      0 0 0 1px rgb(199 243 251 / 28%),
+      0 10px 26px -14px rgb(168 230 248 / 52%) !important;
   }
   & .world-stage-actions .text-action {
-    color: #f0f2fa;
-    background: #191e29;
-    border-color: #6d8094;
+    color: var(--hw-paper, #f3f5f8);
+    background: linear-gradient(160deg, rgb(22 27 35 / 92%), rgb(13 17 24 / 96%));
+    border-color: rgb(220 228 238 / 28%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
   }
   & .world-stage-identity .anime-work-title > b {
     text-shadow: none;
-    color: #eef5ff;
+    color: var(--hw-paper, #f3f5f8);
   }
   & .world-stage-identity .mr-word::after { opacity: .12; }
 
@@ -230,7 +246,7 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
     }
     & .world-stage-copy h1 {
       font-size: calc(clamp(28px, min(4.85vw, 9svh), 98px) * var(--wall-text));
-      text-shadow: 0 2px 12px #05080ea6;
+      text-shadow: 0 2px 12px rgb(7 9 13 / 65%);
     }
     & .world-stage-identity .anime-work-title > b {
       font-size: calc(clamp(20px, min(2.7vw, 6svh), 50px) * var(--wall-text));
@@ -322,10 +338,10 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
     width: auto;
     aspect-ratio: 3/4;
     font: 600 13px/1 sans-serif;
-    color: #e7f2ff;
+    color: var(--hw-paper, #f3f5f8);
     border-radius: 4px;
-    background-color: #1c2433;
-    box-shadow: 0 5px 12px #01020a99;
+    background-color: #12161e;
+    box-shadow: 0 5px 12px rgb(4 6 10 / 65%);
     opacity: calc(1 - var(--distance) * .09);
     transform: translateY(calc(var(--distance) * .9px)) rotate(calc(var(--step) * 2deg)) scale(calc(1 - var(--distance) * .07));
     transition: transform .32s cubic-bezier(.2,.75,.25,1), opacity .25s;
@@ -336,14 +352,20 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
       inset: 0;
       border-radius: inherit;
       background-position: inherit;
-      box-shadow: inset 0 0 0 1px #d2e9ff36;
+      box-shadow: inset 0 0 0 1px rgb(220 228 238 / 22%);
     }
   }
   &[aria-current] > span {
-    box-shadow: 0 0 0 2px var(--print-tint), 0 0 18px var(--print-haze);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 48%),
+      0 0 0 2px color-mix(in srgb, var(--print-tint, #c7f3fb) 74%, #f3f5f8),
+      0 0 16px -2px var(--print-haze);
+    &::before {
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 36%);
+    }
   }
   &:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--hw-focus, #f6e5be);
     outline-offset: -1px;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -461,7 +483,7 @@ html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-a
       position: absolute;
       inset: 0;
       z-index: -1;
-      background: linear-gradient(102deg,transparent 25%,#ffffffbf,transparent 75%);
+      background: linear-gradient(102deg, transparent 25%, rgb(199 243 251 / 22%), transparent 75%);
       animation: world-print-glide 1.1s ease-in-out infinite;
     }
     & .world-print-reel[aria-busy="true"] .world-print-key > span {
@@ -502,12 +524,69 @@ html[data-world-effects="economy"] #top.world-artwork-hero .world-print-reel .wo
   transition: none;
 }
 html[data-world-effects="economy"] .world-print-light { display: none; }
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html[data-family="world"]:where(:not([data-touch-input])) main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
+    & .world-stage-actions .primary-action:hover {
+      background: linear-gradient(108deg, #ffffff 18%, #e2f7fe 74%, #bcedfb 100%) !important;
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 0 0 1px rgb(214 243 252 / 52%),
+        0 12px 30px -12px rgb(168 230 248 / 68%) !important;
+    }
+    & .world-stage-control-cluster > .poster-shuffle:not([aria-disabled="true"]):hover {
+      background: linear-gradient(160deg, #1b2431, #101620) !important;
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 24%),
+        inset 0 0 0 1px color-mix(in srgb, var(--hw-focus, #f6e5be) 52%, rgb(220 228 238 / 32%)),
+        0 10px 26px -12px rgb(0 0 0 / 80%) !important;
+      & > span[aria-hidden] { color: var(--hw-focus, #f6e5be); }
+    }
+    & .world-stage-control-cluster > :is(.poster-reset, .poster-lock):not([aria-disabled="true"]):hover {
+      background: rgb(220 228 238 / 10%) !important;
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 14%),
+        inset 0 0 0 1px rgb(199 243 251 / 45%) !important;
+      color: #ffffff !important;
+    }
+    & .world-stage-control-cluster > .poster-lock[aria-pressed="true"]:hover {
+      background: linear-gradient(160deg, rgb(246 229 190 / 20%), rgb(246 229 190 / 10%)) !important;
+      box-shadow:
+        inset 0 1px 0 rgb(255 248 232 / 24%),
+        inset 0 0 0 1px rgb(246 229 190 / 78%) !important;
+      color: #fff6df !important;
+    }
+  }
+}
+
 @media (forced-colors: active) {
   .world-print-light { display: none; }
   #top.world-artwork-hero .world-print-reel .world-print-key[aria-current] > span {
     outline: 2px solid Highlight;
   }
   #top.world-artwork-hero .world-print-reel .world-print-key > span { opacity: 1; }
+  html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w) > #top.world-artwork-hero {
+    & .world-stage-actions :is(.primary-action, .text-action) {
+      background: Canvas !important;
+      color: LinkText !important;
+      border-color: LinkText;
+      box-shadow: none !important;
+    }
+    & .world-stage-control-cluster > button,
+    & .world-stage-control-cluster > .poster-shuffle {
+      background: ButtonFace !important;
+      color: ButtonText !important;
+      box-shadow: inset 0 0 0 1px ButtonText !important;
+    }
+    & .world-stage-control-cluster > .poster-lock[aria-pressed="true"] {
+      background: Highlight !important;
+      color: HighlightText !important;
+      box-shadow: inset 0 0 0 1px Highlight !important;
+    }
+    & :is(.primary-action, .world-stage-control-cluster > button):focus-visible {
+      outline: 3px solid Highlight;
+      outline-offset: -3px;
+    }
+  }
 }
 
 /* Each visual slides to its new slot as the large print comes to rest.

@@ -1,11 +1,11 @@
 @media screen and (forced-colors: none) {
   html[data-family="world"] main.mirage-edition:has(> #top.world-artwork-hero) {
-    --hw-paper: #f8fafc;
-    --hw-copy: #e4e9ef;
-    --hw-ice: #bdeaff;
-    --hw-base: #0b0c0e;
-    --hw-shade: linear-gradient(transparent, rgb(9 11 15 / 80%) 54%, #090b0f 100%);
-    --hw-focus: #bceeff;
+    --hw-paper: #f3f5f8;
+    --hw-copy: #cfd6df;
+    --hw-ice: #c7f3fb;
+    --hw-base: #07090d;
+    --hw-shade: linear-gradient(transparent, rgb(7 9 13 / 82%) 54%, #07090d 100%);
+    --hw-focus: #f6e5be;
   }
 
   /* The same specificity weight as styles-world-wall. #w is never matched.
@@ -14,42 +14,51 @@
     & > #top {
       --wall-ground: var(--hw-base);
       background:
-        radial-gradient(ellipse 80% 90% at 6% 104%, #19232c, transparent 80%),
-        linear-gradient(112deg, #0b0c0e 20%, #16191d 62%, #090a0c);
+        radial-gradient(ellipse 80% 90% at 6% 104%, rgb(22 30 39 / 85%), transparent 80%),
+        linear-gradient(112deg, #07090d 20%, #0a0d12 62%, #07090d);
     }
     & > #top .world-artwork-light {
       background:
-        radial-gradient(ellipse 85% 42% at 43% 100%, #1e3b4a, transparent 86%),
-        radial-gradient(ellipse 54% 110% at 66% 34%, #2d3044, transparent 85%),
-        linear-gradient(126deg, #0b0d10 24%, #141b23 75%, #0b0e13);
+        radial-gradient(ellipse 85% 42% at 43% 100%, rgb(24 44 56 / 85%), transparent 86%),
+        radial-gradient(ellipse 54% 110% at 66% 34%, rgb(30 34 44 / 72%), transparent 85%),
+        linear-gradient(126deg, #07090d 24%, #0a0d12 75%, #07090d);
     }
     & > #top .world-stage-identity .anime-work-title > b {
-      text-shadow: 0 2px 12px #06090e;
+      color: var(--hw-paper);
+      text-shadow: 0 2px 12px #07090d;
     }
     & > #top .world-stage-actions .primary-action {
-      background: linear-gradient(108deg, #fff 30%, #c2eeff);
-      color: #091319;
-      box-shadow: inset 0 1px #fff, 0 8px 28px -14px #83dfff;
+      border-color: rgb(214 243 252 / 78%);
+      background: linear-gradient(108deg, #f6f8fb 20%, #d6f3fc 76%, #a8e6f8 100%);
+      color: #06121e;
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 90%),
+        0 0 0 1px rgb(199 243 251 / 28%),
+        0 10px 26px -14px rgb(168 230 248 / 52%);
     }
     & > #top .world-stage-copy h1 {
       color: var(--hw-paper);
     }
     & > #top .world-stage-lead {
       color: var(--hw-copy);
-      text-shadow: 0 1px 5px #080a0d;
+      text-shadow: 0 1px 5px #07090d;
     }
     & > #top .world-stage-actions .text-action {
       color: var(--hw-paper);
-      background: #20252b;
-      border-color: #667885;
+      background: linear-gradient(160deg, rgb(22 27 35 / 92%), rgb(13 17 24 / 96%));
+      border-color: rgb(220 228 238 / 28%);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
     }
     & > #top .world-stage-control-cluster > button:not([aria-disabled="true"]) {
       color: var(--hw-paper);
     }
     & > #top .world-stage-control-cluster > .poster-lock[aria-pressed="true"] {
       /* The older control surface paints its state with !important. */
-      background: #213d4b !important;
-      box-shadow: inset 0 0 0 1px var(--hw-ice) !important;
+      color: var(--hw-focus) !important;
+      background: linear-gradient(160deg, rgb(246 229 190 / 14%), rgb(246 229 190 / 6%)) !important;
+      box-shadow:
+        inset 0 1px 0 rgb(255 248 232 / 20%),
+        inset 0 0 0 1px rgb(246 229 190 / 56%) !important;
     }
     & > #top .world-stage-controls output {
       color: var(--hw-ice);
@@ -59,10 +68,10 @@
     /* Keep the original story and chapter reveal timelines. Only the
        paragraph owns ink, never the individual animated characters. */
     & > #story.story-section {
-      background: linear-gradient(#111216, #0d1015 68rem, #0b0c0e 62%, #121419);
+      background: linear-gradient(#0d1015, #0a0d12 68rem, #07090d 62%, #0d1015);
     }
     & > #story > .story-layout {
-      background: radial-gradient(ellipse 80% 90% at 100% 0, #212931, transparent 86%);
+      background: radial-gradient(ellipse 80% 90% at 100% 0, rgb(28 36 45 / 86%), transparent 86%);
     }
     & > #story .story-heading .world-story-paths a,
     & > #story .story-copy > .story-lead {
@@ -107,12 +116,12 @@
     }
     & > #records .episode-page-link {
       color: var(--hw-paper);
-      background: #181d23;
-      border-color: #7e97a7;
+      background: #141922;
+      border-color: rgb(220 228 238 / 32%);
       box-shadow: none;
     }
     & > #records .episode-card.is-active .episode-page-link {
-      background: #1b3241;
+      background: #192330;
       border-color: var(--hw-ice);
     }
     & > :is(#top, #records, .world-annex, .finale-section, footer) :is(a, button):focus-visible,
@@ -121,15 +130,19 @@
       outline-offset: -3px;
     }
     & > :is(#top, .finale-section) .primary-action:focus-visible {
-      outline-color: #0b131c;
+      outline-color: #06121e;
       outline-offset: -5px;
     }
 
     @media (hover: hover) and (pointer: fine) {
-      & > #top .world-stage-actions .text-action:hover,
+      & > #top .world-stage-actions .text-action:hover {
+        color: #ffffff;
+        background: linear-gradient(160deg, rgb(30 37 48 / 96%), rgb(18 23 32 / 98%));
+        border-color: rgb(199 243 251 / 56%);
+      }
       & > #records .episode-card .episode-page-link:hover {
         color: white;
-        background: #294454;
+        background: #233240;
         border-color: var(--hw-ice);
       }
       & > #story .world-story-paths a:hover,

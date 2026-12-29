@@ -75,8 +75,8 @@ const SCENES = [
       label: `${LATEST_PUBLISHED_EPISODE.label}を開く`,
       href: LATEST_PUBLISHED_EPISODE.href,
     } as FeaturedJump | undefined,
-    accent: "#74d9ec",
-    ink: "#c8faff",
+    accent: "#77d9ee",
+    ink: "#c7f3fb",
     links: [
       { label: "物語", href: "/world#story", icon: BookOpen },
       { label: "ライダー", href: "/world#riders", icon: Shield },
@@ -99,8 +99,8 @@ const SCENES = [
       label: "CASE 6「零れる」— Resist Despair.",
       href: "/dream-chapter#dream-case-6",
     } as FeaturedJump | undefined,
-    accent: "#beb7f7",
-    ink: "#e7ddff",
+    accent: "#bfb1f2",
+    ink: "#eae2fb",
     links: [
       { label: "物語の記録", href: "/dream-chapter#cases", icon: BookOpen },
       { label: "登場人物", href: "/dream-chapter#characters", icon: UsersRound },
@@ -128,8 +128,8 @@ const SCENES = [
     updateBadge: undefined as string | undefined,
     stageLead: SWEET_WAR_STATUS,
     featuredJump: undefined as FeaturedJump | undefined,
-    accent: "#f78ab1",
-    ink: "#ffd6e5",
+    accent: "#ef8eb0",
+    ink: "#fde0ea",
     links: [],
     artwork: [
       {
@@ -153,7 +153,7 @@ const CHRONO_NODES = [
     title: "夢境戦役（ドリームチャプター）",
     sub: "CASE 0–6『Resist Despair.』",
     href: "/dream-chapter#dream-case-6",
-    tone: "#beb7f7",
+    tone: "#bfb1f2",
     print: {
       "data-build": "violet",
       src: "/dream-chapter-poster-05-768.webp",
@@ -169,7 +169,7 @@ const CHRONO_NODES = [
     title: "アザト事変",
     sub: "碧栄壊滅と偽りの討伐令の起点",
     href: "/world#wa-person-azato",
-    tone: "#edcf99",
+    tone: "#e5c88c",
     print: {
       "data-build": "gold",
       src: "/record-art/saga-vinculum-480.webp",
@@ -184,7 +184,7 @@ const CHRONO_NODES = [
     title: `EP.01〜${LATEST_PUBLISHED_EPISODE.label}`,
     sub: "英国支部防衛戦から南極の地下要塞へ",
     href: LATEST_PUBLISHED_EPISODE.href,
-    tone: "#74d9ec",
+    tone: "#77d9ee",
     print: {
       "data-build": "ice",
       src: LATEST_PUBLISHED_EPISODE.src,

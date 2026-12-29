@@ -46,18 +46,19 @@ type GpuApi = {
 };
 type Backend = { canvas: HTMLCanvasElement; draw(time: number): void; dispose(): void };
 const COLORS = [
-  [0.22, 0.82, 1],
-  [0.74, 0.42, 1],
-  [1, 0.67, 0.28],
+  [0.467, 0.851, 0.933],
+  [0.749, 0.694, 0.949],
+  [0.937, 0.557, 0.69],
 ];
-const PAINTS = COLORS.map((color) => {
+const FINAL_AMBER_RGB = "255,198,116";
+const PAINTS = COLORS.map((color, index) => {
   const rgb = color.map((channel) => Math.round(channel * 255)).join(",");
   return {
     rgb,
-    grid: `rgba(${rgb},.055)`,
-    ribbon: `rgba(${rgb},0.16)`,
-    brightRibbon: `rgba(${rgb},0.38)`,
-    p3Ribbon: `color(display-p3 ${color.join(" ")} / .38)`,
+    grid: `rgba(${rgb},.042)`,
+    ribbon: `rgba(${index === 2 ? FINAL_AMBER_RGB : rgb},${index === 2 ? "0.11" : "0.13"})`,
+    brightRibbon: `rgba(${rgb},0.32)`,
+    p3Ribbon: `color(display-p3 ${color.join(" ")} / .32)`,
   };
 });
 // A display's colour gamut and luminance range are independent. Only
@@ -110,34 +111,35 @@ fn hash(p: vec2f) -> f32 { return fract(sin(dot(p,vec2f(127.1,311.7)))*43758.545
   let aspect=u.size.x/u.size.y;
   let drift=sin(u.time*.11)*.009;
   let q=vec2f((uv.x-.5)*aspect+drift,uv.y-.5);
-  var accent=vec3f(.22,.82,1.);
-  if (u.scene>.5) { accent=vec3f(.74,.42,1.); }
-  if (u.scene>1.5) { accent=vec3f(1.,.67,.28); }
+  var accent=vec3f(.467,.851,.933);
+  if (u.scene>.5) { accent=vec3f(.749,.694,.949); }
+  if (u.scene>1.5) { accent=vec3f(.937,.557,.690); }
+  let secondary=mix(accent,vec3f(1.,.776,.455),step(1.5,u.scene)*.62);
   // Open diagonal sheets and long light ribbons, never a central sphere.
   let sweep=q.y+q.x*.24;
-  let ribbon=exp(-abs(sweep-.19-sin(q.x*3.+u.time*.19)*.055)*90.)*.28;
-  let ribbon2=exp(-abs(sweep+.27+sin(q.x*2.-u.time*.13)*.04)*150.)*.14;
-  let glass=(1.-smoothstep(.2,.65,abs(sweep)))*.025;
-  let reflection=exp(-abs(sweep+.02-sin(u.time*.09)*.015)*9.)*.022;
-  let edge=exp(-abs(abs(sweep)-.38)*190.)*.15;
-  let horizon=exp(-abs(q.y-.27)*38.)*.055;
+  let ribbon=exp(-abs(sweep-.19-sin(q.x*3.+u.time*.19)*.055)*90.)*.24;
+  let ribbon2=exp(-abs(sweep+.27+sin(q.x*2.-u.time*.13)*.04)*150.)*.12;
+  let glass=(1.-smoothstep(.2,.65,abs(sweep)))*.016;
+  let reflection=exp(-abs(sweep+.02-sin(u.time*.09)*.015)*9.)*.015;
+  let edge=exp(-abs(abs(sweep)-.38)*190.)*.12;
+  let horizon=exp(-abs(q.y-.27)*38.)*.04;
   // A sparse, slow star flow; fixed intensity avoids flashing.
   let field=vec2f(uv.x*95.+u.time*.32,uv.y*65.);
   let cell=floor(field);
   let distanceToStar=length(fract(field)-.5);
   let seed=hash(cell);
-  let star=pow(max(0.,1.-distanceToStar*2.),9.)*step(.991,seed)*.52;
+  let star=pow(max(0.,1.-distanceToStar*2.),9.)*step(.991,seed)*.42;
   let floorDepth=uv.y-.48;
   let depth=max(.08,floorDepth);
   let gridUV=vec2f(q.x/depth*2.,1./depth*.8-u.time*.018);
   let gridLine=1.-smoothstep(.0,.025,min(abs(fract(gridUV.x)-.5),abs(fract(gridUV.y)-.5)));
-  let grid=gridLine*smoothstep(.08,.4,floorDepth)*.045;
+  let grid=gridLine*smoothstep(.08,.4,floorDepth)*.035;
   let delta=(uv-u.pulse)*vec2f(aspect,1.);
   let radius=max(0.,.55-u.age*.42);
-  let convergence=exp(-abs(length(delta)-radius)*100.)*max(0.,1.-u.age/1.3)*.24;
+  let convergence=exp(-abs(length(delta)-radius)*100.)*max(0.,1.-u.age/1.3)*.2;
   let vignette=clamp(1.-length(q)*.52,.2,1.);
-  let silver=vec3f(.58,.76,.9);
-  let color=(accent*(ribbon+ribbon2+convergence)+silver*(edge+glass+reflection)+vec3f(horizon+star+grid))*vignette;
+  let silver=vec3f(.72,.76,.82);
+  let color=(accent*(ribbon+convergence)+secondary*ribbon2+silver*(edge+glass+reflection)+vec3f(horizon+star+grid))*vignette;
   let alpha=clamp(max(color.r,max(color.g,color.b)),0.,.7);
   let layer=vec4f(min(color,vec3f(alpha)),alpha);
   if (u.extended < .5) { return layer; }
@@ -321,8 +323,8 @@ export function mountCommandDeckRenderer(
           if (!glass || glassScene !== scene || glassWidth !== width || glassHeight !== height) {
             glass = context.createLinearGradient(0, 0, width, height);
             glass.addColorStop(0, `rgba(${paint.rgb},0)`);
-            glass.addColorStop(0.5, `rgba(${paint.rgb},.14)`);
-            glass.addColorStop(1, `rgba(${paint.rgb},0)`);
+            glass.addColorStop(0.5, `rgba(${paint.rgb},.09)`);
+            glass.addColorStop(1, `rgba(${scene === 2 ? FINAL_AMBER_RGB : paint.rgb},0)`);
             glassWidth = width;
             glassHeight = height;
             glassScene = scene;
@@ -339,7 +341,7 @@ export function mountCommandDeckRenderer(
           context.beginPath();
           context.moveTo(-width * 0.1, height * 0.43);
           context.lineTo(width * 1.1, height * 0.14);
-          context.strokeStyle = "rgba(177,207,230,.18)";
+          context.strokeStyle = "rgba(220,228,238,.14)";
           context.lineWidth = Math.max(1, width / 1400);
           context.stroke();
           context.strokeStyle = paint.grid;
@@ -372,7 +374,7 @@ export function mountCommandDeckRenderer(
             context.lineWidth = Math.max(1, width / 1200);
             context.stroke();
           }
-          context.fillStyle = "rgba(196,223,255,.38)";
+          context.fillStyle = "rgba(224,230,238,.28)";
           for (let i = 0; i < 52; i++) {
             const x = (((i * 137.51 + time * 2.8) % 1000) / 1000) * width;
             const y = (((i * 293.31) % 1000) / 1000) * height;

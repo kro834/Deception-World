@@ -2,14 +2,14 @@
    These rules only paint the surfaces a visitor reads or operates. */
 @media screen and (forced-colors: none) {
   html[data-family]:not([data-family="gallery"]) body {
-    --hz-light: #f8fafc;
-    --hz-copy: #d0dbe5;
-    --hz-beam: #bceaff;
-    --hz-seam: rgb(190 225 245 / 30%);
-    --hz-metal: linear-gradient(110deg, #101317, #191f26 60%, #101317);
+    --hz-light: #f3f6fa;
+    --hz-copy: #c8d3e0;
+    --hz-beam: #c7f3fb;
+    --hz-seam: rgb(196 226 248 / 24%);
+    --hz-metal: linear-gradient(110deg, #090c12, #121822 60%, #090c12);
 
     & :is(.topbar, .manager-topbar, .library-topbar, .search-topbar, .wm-header, .still-bar):is(header) {
-      background-color: #101317;
+      background-color: #090c12;
       border-bottom-color: var(--hz-seam);
       color: var(--hz-light);
     }
@@ -22,32 +22,32 @@
        :is(a, button, input, select, summary):focus-visible {
       outline: 3px solid var(--hz-beam);
       outline-offset: -3px;
-      box-shadow: inset 0 0 0 5px #08111c;
+      box-shadow: inset 0 0 0 5px #070b12;
     }
 
     & main#world-map-main.wm-page {
-      --pk-ink: #0c0f13;
+      --pk-ink: #070a10;
       --pk-text: var(--hz-light);
       --pk-muted: var(--hz-copy);
-      --wm-gold: #ffe1a3;
-      background: linear-gradient(#151c24, #0c0f13 38rem);
+      --wm-gold: #e5c88c;
+      background: linear-gradient(#0f151f, #070a10 38rem);
 
       & .wm-canvas {
-        background: radial-gradient(ellipse at center, #1b303e 0%, #111b24 48%, transparent 74%);
+        background: radial-gradient(ellipse at center, #132330 0%, #0c131d 48%, transparent 74%);
       }
       & .wm-search-shell {
-        background: #242c35;
-        border-color: #798b9a;
+        background: #141b25;
+        border-color: rgb(196 226 248 / 34%);
         border-radius: 24px;
       }
       & .wm-search input { color: var(--hz-light); }
       & .wm-search input::placeholder { color: var(--hz-copy); opacity: 1; }
       & :is(.wm-display-mode, .wm-filters, .wm-chrono-presets) > button[aria-pressed="true"] {
-        background-color: #292720;
+        background-color: #1e1c16;
         box-shadow: inset 0 -3px var(--wm-gold);
       }
       & .wm-chrono-presets > button:not([aria-pressed="true"]) {
-        border: 1px solid rgb(190 225 245 / 46%);
+        border: 1px solid rgb(196 226 248 / 36%);
       }
       & :is(.wm-event-excerpt, .wm-detail-subtitle, .wm-links-relation) {
         color: var(--hz-copy);
@@ -60,7 +60,7 @@
       header.wm-header
       .wm-header-actions
       > a.wm-lab-link:not(:hover, :focus-visible) {
-      border-color: rgb(243 248 255 / 44%);
+      border-color: rgb(243 246 250 / 38%);
     }
 
     & :is(main.dw-account, main.export-page, main.app-not-found) {
@@ -79,10 +79,10 @@
         text-wrap: pretty;
       }
       & :is(.export-page-btn, .dw-account-actions .is-primary):not(:disabled) {
-        background: linear-gradient(115deg, #fff, #caecff);
-        color: #0b131e;
+        background: linear-gradient(112deg, #f6f9fd 0%, #d8f3fc 52%, #f1deb4 100%);
+        color: #06121e;
         border-radius: 100px;
-        box-shadow: 0 6px 24px -12px #8adfff80;
+        box-shadow: 0 6px 24px -12px rgb(119 217 238 / 50%);
       }
       & :is(.export-page-navigation, .dw-account-destinations) a {
         color: var(--hz-beam);

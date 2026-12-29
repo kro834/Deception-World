@@ -10,31 +10,31 @@
    ================================================================ */
 :root {
   /* Ground and materials */
-  --dx-ink: #03060c;
-  --dx-ink-2: #070d16;
-  --dx-deck: #0b1522;
-  --dx-plate: linear-gradient(172deg, rgb(244 251 255 / 10%) 0, rgb(122 232 255 / 5%) 4%, #0b1522 14%, #060c15 58%, #03060c 100%);
+  --dx-ink: #06090e;
+  --dx-ink-2: #0a0e15;
+  --dx-deck: #111722;
+  --dx-plate: linear-gradient(172deg, rgb(243 246 250 / 8%) 0, rgb(119 217 238 / 4%) 4%, #111722 14%, #0a0e15 58%, #06090e 100%);
   --dx-sheen: linear-gradient(118deg, transparent 24%, rgb(255 255 255 / 2.5%) 46%, rgb(255 255 255 / 3.5%) 50%, rgb(255 255 255 / 2.5%) 54%, transparent 76%);
-  --dx-bevel: inset 0 1px 0 rgb(255 255 255 / 22%), inset 0 -1px 0 rgb(0 0 0 / 80%);
-  --dx-rim: 0 0 0 1px rgb(var(--dx-edition-rgb) / 26%);
+  --dx-bevel: inset 0 1px 0 rgb(243 246 250 / 18%), inset 0 -1px 0 rgb(0 0 0 / 82%);
+  --dx-rim: 0 0 0 1px rgb(var(--dx-edition-rgb) / 22%);
   --dx-drop: 0 22px 46px -26px rgb(0 0 0 / 90%);
   --dx-lattice:
     repeating-linear-gradient(90deg, rgb(var(--dx-edition-rgb) / 1.5%) 0 1px, transparent 1px 28px),
     repeating-linear-gradient(0deg, rgb(var(--dx-edition-rgb) / 1.5%) 0 1px, transparent 1px 28px);
 
   /* Light: the edition's two lights (World and the archive: ice and violet) */
-  --dx-edition: #7ae8ff;
-  --dx-edition-rgb: 122 232 255;
-  --dx-edition-2: #a48bff;
-  --dx-edition-2-rgb: 164 139 255;
-  --dx-gold: #f0cf86;
+  --dx-edition: #77d9ee;
+  --dx-edition-rgb: 119 217 238;
+  --dx-edition-2: #a692f2;
+  --dx-edition-2-rgb: 166 146 242;
+  --dx-gold: #e5c88c;
   --dx-seam: linear-gradient(90deg, var(--dx-edition), var(--dx-edition-2) 55%, var(--dx-gold));
 
   /* Text */
-  --dx-text: #f2f7fb;
-  --dx-text-2: #bccbd8;
-  --dx-text-3: #8fa3b5;
-  --dx-focus: #fff0b5;
+  --dx-text: #f3f6fa;
+  --dx-text-2: #c8d3e0;
+  --dx-text-3: #9faab7;
+  --dx-focus: #f4e2b2;
 
   /* Type roles (the Japanese faces are the site's own, unchanged) */
   --dx-display: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
