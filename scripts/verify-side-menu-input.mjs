@@ -792,8 +792,29 @@ async function checkCurrentSectionBackground(page) {
     const highContrast = await background();
     assert.equal(highContrast.backgroundImage, "none", "high contrast removes the current row's translucent gradient");
     assert.match(highContrast.backgroundColor, /^rgb\(/, "high contrast paints an opaque current row");
+    assert.ok(await row.evaluate((element) => !element.getAnimations().some(
+      (animation) => animation.transitionProperty === "background-color" && animation.playState === "running",
+    )), "high contrast does not fade the row in from transparency");
+
+    await page.emulateMedia({ forcedColors: "active" });
+    assert.ok(await page.evaluate(() => matchMedia("(forced-colors: active)").matches));
+    const systemHighlight = await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.cssText = "position: fixed; visibility: hidden; forced-color-adjust: none; background-color: Highlight; color: HighlightText";
+      document.body.append(probe);
+      const { backgroundColor, color } = getComputedStyle(probe);
+      probe.remove();
+      return { backgroundColor, color };
+    });
+    await page.waitForFunction(({ selector, systemHighlight }) => {
+      const element = document.querySelector(selector);
+      if (!element) return false;
+      const style = getComputedStyle(element);
+      return style.backgroundImage === "none" && style.backgroundColor === systemHighlight.backgroundColor &&
+        style.color === systemHighlight.color;
+    }, { selector, systemHighlight });
   } finally {
-    await page.emulateMedia({ contrast: "no-preference" });
+    await page.emulateMedia({ contrast: "no-preference", forcedColors: "none" });
   }
   await page.waitForFunction(({ selector, ordinary }) => {
     const element = document.querySelector(selector);

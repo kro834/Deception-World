@@ -455,7 +455,16 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
       const readingChapter = chapter && place?.id.startsWith(`${chapter.id}-paragraph-`);
       const summary = readingChapter && chapter.querySelector("summary");
       const readPastHeading = summary && summary.getBoundingClientRect().bottom <= navBottom();
-      step.place = step.pointerChapter || readPastHeading ? place : undefined;
+      // A previous Back can put the pagination opener at the end of the
+      // chapter. It is not a new reading choice when Back is pressed again.
+      // Actual reading input cancels returningLink; a scrolled-away opener
+      // also no longer owns the reading position.
+      const restoredOpener = returningLink?.from === step.to &&
+        returningLink.link === root.ownerDocument.activeElement
+        ? returningLink.link.getBoundingClientRect() : null;
+      const openerStillVisible = restoredOpener && restoredOpener.bottom > navBottom() &&
+        restoredOpener.top < environment.innerHeight;
+      step.place = step.pointerChapter || (readPastHeading && !openerStillVisible) ? place : undefined;
     }
     if (search) pendingHistory.place = place;
   });

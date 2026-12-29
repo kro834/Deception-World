@@ -6588,6 +6588,9 @@ html[data-press-ready]
 
       @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
         background: var(--astrolabe-surf-a, #182740);
+        /* The gradient disappears discretely; even a near-zero background-color
+           transition can expose a transparent frame instead of the opaque row. */
+        transition: none;
       }
     }
     & #command-atlas-sections .side-panel-links > a[aria-current]::before {
