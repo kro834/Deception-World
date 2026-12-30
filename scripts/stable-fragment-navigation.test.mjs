@@ -4,6 +4,7 @@ import {
   holdFragmentPath,
   mountChronicleReturn,
   mountStableFragmentNavigation,
+  settleScreeningOpener,
 } from "../src/lib/stable-fragment-navigation.js";
 
 function setup() {
@@ -542,6 +543,43 @@ test("only an exact chronicle landing returns to its heading after a width chang
   assert.equal(focuses, 1);
   cleanup();
   assert.equal(listeners.size, 0);
+});
+
+test("a late poster landing yields to new input, focus and a different entry", async () => {
+  for (const mode of ["forward", "close", "wheel", "keydown", "pointerdown", "touchstart", "focusin", "pagehide", "replaced", "lost"]) {
+    const environment = new EventTarget();
+    const doc = { body: {}, activeElement: null };
+    let frame;
+    let top = 400;
+    let sameEntry = true;
+    const trigger = {
+      ownerDocument: doc, isConnected: true,
+      getBoundingClientRect: () => ({ top, height: 44 }),
+      focus(options) {
+        assert.equal(options.preventScroll, true);
+        doc.activeElement = trigger;
+      },
+    };
+    doc.activeElement = trigger;
+    environment.scrollBy = (options) => {
+      assert.equal(options.behavior, "instant");
+      top -= options.top;
+    };
+    environment.requestAnimationFrame = (fn) => { frame = fn; };
+    const pending = Promise.withResolvers();
+    settleScreeningOpener(trigger, () => sameEntry, mode === "forward" ? undefined : pending.promise, environment);
+    await Promise.resolve();
+    if (mode !== "forward" && mode !== "close") environment.dispatchEvent(new Event(mode));
+    pending.resolve(mode !== "lost");
+    await Promise.resolve();
+    top = 740;
+    doc.activeElement = doc.body;
+    if (mode === "replaced") sameEntry = false;
+    frame?.();
+    const returned = mode === "forward" || mode === "close";
+    assert.equal(top, returned ? 400 : 740, mode);
+    assert.equal(doc.activeElement === trigger, returned, mode);
+  }
 });
 
 test("WebKit's early poster jump cannot replace the chronicle landing on a screening return", () => {
