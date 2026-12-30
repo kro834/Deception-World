@@ -2,6 +2,7 @@ import { noteBackdropPress, pressBeganOnBackdrop } from "@/lib/backdrop-press";
 import { discussionAnchor } from "@/components/discussion/discussion-anchor";
 import { ImageDiscussion, PageDiscussion } from "@/components/discussion/discussion-shell";
 import { getBearerToken } from "@/lib/auth/client";
+import { returnAfterTurn } from "@/lib/return-after-turn";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { discussionGalleryTarget } from "@/lib/discussion/registry";
 import {
@@ -313,6 +314,7 @@ export function GalleryPage() {
     createGalleryEntryPrintOwner(typeof window === "undefined" ? undefined : window.__galleryEntryPrint),
   );
   useLayoutEffect(() => entryPrint.mount(window), [entryPrint]);
+  useEffect(() => returnAfterTurn(document.getElementById("gallery-main")), []);
   const [firstPrintSettled, setFirstPrintSettled] = useState(false);
   useLayoutEffect(() => {
     setPreviewId(readGalleryStagePreview(stageEntry.current));

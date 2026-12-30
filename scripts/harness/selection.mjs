@@ -21,7 +21,7 @@ const areaStems = {
   archive:
     /^(?:archive|form-archive|ring-archive|command-archive|iframe|saga-form-archive|realm-form-archive|restore-archive|iphone-archive|cinema-archive-astra|dogs-viewer)(?:[./-]|$)/,
   gallery:
-    /^(?:gallery|tablet-gallery|ring-gallery|command-gallery|artwork-stage|artwork-dialog|inspect-tablet-gallery)(?:[./-]|$)/,
+    /^(?:gallery|tablet-gallery|ring-gallery|command-gallery|return-after-turn|artwork-stage|artwork-dialog|inspect-tablet-gallery)(?:[./-]|$)/,
   exhibition:
     /^(?:exhibition|use-exhibition|gallery-tour|gallery-tours|quote-exhibition|command-support)(?:[./-]|$)/,
   dream:
