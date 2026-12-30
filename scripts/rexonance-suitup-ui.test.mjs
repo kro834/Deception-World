@@ -512,6 +512,18 @@ test("a late movie controller honours only the guide's latest uninterrupted repl
   for (const site of ["far-from", "meta-unitas", "illusionculum"]) {
     const pathname = `/${site}-saga`;
     const hash = site === "illusionculum" ? "forms" : "stages";
+    for (const form of site === "meta-unitas" ? ["standard", "ultra"] :
+      site === "illusionculum" ? ["ultra", "ultraMore"] : ["ultra"]) {
+      assert.deepEqual(await run(({ input }) => input("wheel", { deltaX: 0, deltaY: 40 }), site, form), []);
+      assert.deepEqual(await run(({ input }) => input("keydown", { key: "PageDown" }), site, form), []);
+      assert.deepEqual(await run(({ input }) => {
+        input("touchstart", { touches: [{ clientX: 10, clientY: 400 }] });
+        input("touchmove", { touches: [{ clientX: 10, clientY: 330 }] });
+      }, site, form), []);
+      assert.deepEqual(await run(({ input }) => input("wheel", { deltaX: 30, deltaY: 0 }), site, form), [form]);
+      assert.deepEqual(await run(({ navigate }) =>
+        navigate({ toLocation: { pathname: pathname.toUpperCase() + "/", hash } }), site, form), []);
+    }
     assert.deepEqual(await run(({ input }) => input("hashchange"), site, "ultra"), [],
       site + " changed chapters before the movie controller arrived");
     assert.deepEqual(await run(({ navigate }) =>

@@ -87,7 +87,7 @@ export function AssemblyMovie({
     // The menu and search navigate through the router. Neither a pushState
     // nor choosing the same chapter again sends a native hashchange.
     return router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
-      if (toLocation.pathname !== `/${site}-saga`) return;
+      if (toLocation.pathname.replace(/\/$/, "").toLowerCase() !== `/${site}-saga`) return;
       // Back can clear the hash. Stop before the next movie tick overwrites
       // the restored scroll while the browser is still delivering hashchange.
       if (toLocation.hash || (fromLocation?.pathname === toLocation.pathname && fromLocation.hash))
@@ -226,7 +226,8 @@ export function AssemblyMovie({
       // the previous request even if the reader later returns to that form.
       queuedRestart?.stop();
       queuedRestart = watchAssemblyRestart(site, runway, window, cancelRestart);
-      stopReplayInput ??= watchQueuedAssemblyRestart(control, window, cancelRestart);
+      stopReplayInput?.();
+      stopReplayInput = watchQueuedAssemblyRestart(control, window, cancelRestart, runway.dataset.form);
       start();
     };
     const motion = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");

@@ -114,7 +114,7 @@ export function watchRexonanceMovieNavigation(
   // A delayed controller can mount on the outgoing page after the router
   // has changed the address. Its chapters belong to that saga alone.
   const path = document.location?.pathname;
-  if (!site || (path && path.replace(/\/+$/, "") !== `/${site}-saga`)) return () => {};
+  if (!site || (path && path.replace(/\/+$/, "").toLowerCase() !== `/${site}-saga`)) return () => {};
   // Keep a native picker's focus restoration, taps and the movie's own
   // Tab order out of this. Option-Tab includes links on macOS.
   let tabbing = false;
@@ -169,9 +169,14 @@ export function watchQueuedAssemblyRestart(
   control: HTMLElement,
   environment: Pick<Window, "document" | "addEventListener" | "removeEventListener">,
   cancel: () => void,
+  form?: string,
 ) {
   const stopNavigation = watchRexonanceMovieNavigation(control, environment, cancel);
-  if (control.dataset.site !== "rexonance") return stopNavigation;
+  // Far From and Illusionculum use ordinary section jumps for their
+  // earlier forms. Meta Unitas also replays its driver in Middle.
+  const site = control.dataset.site;
+  if (site !== "rexonance" && site !== "meta-unitas" && form !== "ultra" && form !== "ultraMore")
+    return stopNavigation;
   const onPage = (event: Event) =>
     !event.defaultPrevented &&
     !(event.target as Element | null)?.closest?.(

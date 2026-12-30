@@ -45,6 +45,7 @@ const BROWSE_PREVIEW = 6;
 // The see-all tile shows the art of the next few records it holds.
 const MORE_PEEK = 4;
 const URL_DELAY_MS = 280;
+const onSearchPage = () => /^\/search\/?$/i.test(window.location.pathname);
 const STARTING_QUERIES = ["ゼウス", "月城悠真", "六詠", "エクスプリーム", "Dream"];
 const CATEGORY_ORDER = SEARCH_CATEGORIES.slice(1).map((item) => item.id as string);
 
@@ -212,7 +213,7 @@ export function SearchPage({
       queryTimerRef.current = undefined;
       pendingResultsFocus.current = null;
       revealedFromRef.current = -1;
-      if (window.location.pathname !== "/search") return;
+      if (!onSearchPage()) return;
       const { q = "" } = validateSearchState(defaultParseSearch(window.location.search));
       writtenRef.current = q;
       setSelection(null);
@@ -229,7 +230,7 @@ export function SearchPage({
     const timer = window.setTimeout(() => {
       queryTimerRef.current = undefined;
       // A new route's URL can already be live while its view is loading.
-      if (window.location.pathname !== "/search") return;
+      if (!onSearchPage()) return;
       writtenRef.current = draft;
       onQueryChangeRef.current(draft);
     }, URL_DELAY_MS);

@@ -1103,6 +1103,21 @@ test("Back retires pending search edits even if the restored entry has the same 
   }
 });
 
+test("full search recognizes alternate casing on the same route", () => {
+  for (const pathname of ["/Search", "/SEARCH/"]) {
+    const page = searchFixture(true, { runEffects: true });
+    page.location.pathname = pathname;
+    page.type("六詠");
+    for (const callback of page.timers.values()) callback();
+    assert.deepEqual(page.events, [["query", "六詠"]]);
+    page.flushDeferredSearch(); // Commit the first query before the next history entry.
+    page.location.search = "?q=abc";
+    page.leave("popstate");
+    page.flushDeferredSearch();
+    assert.equal(page.find((node) => node.type === "input").props.value, "abc");
+  }
+});
+
 test("a pending full-search write cannot redirect a departure back to the search page", () => {
   for (const traversal of [true, false]) {
     const page = searchFixture(true, { runEffects: true });
