@@ -15,7 +15,8 @@ import { useImageRecovery } from "@/lib/image-recovery";
 import { dreamScreeningTab, posterImage, preparePosterImage } from "@/lib/thumbnail-images";
 import { acquireViewportScrollLock } from "@/lib/viewport-scroll-lock.js";
 import { createScreeningSelection } from "./dream-screening-selection.js";
-import { claimDreamDialogEntry } from "./dream-dialog-history";
+import { claimDreamDialogEntry, readDreamDialogReturn } from "./dream-dialog-history";
+import { settleScreeningOpener } from "@/lib/stable-fragment-navigation";
 
 type DreamScreeningRoomProps = {
   initialIndex: number;
@@ -227,7 +228,7 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
       loaderRef.current?.dispose();
       loaderRef.current = null;
       releaseViewport();
-      releaseEntry();
+      releaseEntry(closingRef.current && !historyDismissed ? "retain-focus" : undefined);
       if (closingRef.current && !historyDismissed && trigger?.isConnected) {
         // Preserve the exact departure offset unless reflow after a rotation
         // left the opener outside the usable area beneath the fixed act bar.
@@ -243,6 +244,8 @@ export function DreamScreeningRoom({ initialIndex, trigger, onClose }: DreamScre
           }
         }
         trigger.focus({ preventScroll: true });
+        const visit = readDreamDialogReturn(router);
+        if (visit) settleScreeningOpener(trigger, () => visit.matches(router.history.location), visit.ready);
       }
     };
   }, [close, firstIndex, router, trigger]);

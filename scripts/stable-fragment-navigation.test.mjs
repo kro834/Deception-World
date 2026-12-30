@@ -544,6 +544,70 @@ test("only an exact chronicle landing returns to its heading after a width chang
   assert.equal(listeners.size, 0);
 });
 
+test("WebKit's early poster jump cannot replace the chronicle landing on a screening return", () => {
+  for (const mode of ["landing", "reading", "new-scroll", "no-room", "other-entry", "other-focus"]) {
+    const listeners = new Map();
+    const router = {
+      subscribe(type, fn) {
+        listeners.set(type, fn);
+        return () => listeners.delete(type);
+      },
+    };
+    const env = {
+      innerWidth: 390, innerHeight: 844, scrollY: 23158,
+      location: { hash: "#chronicle" }, history: { state: { __TSR_key: "a" } },
+      getComputedStyle: () => ({ scrollMarginTop: "120px" }),
+    };
+    const body = {};
+    let open = false;
+    let scrolls = 0;
+    const section = {
+      getBoundingClientRect: () => ({ top: 23278 - env.scrollY }),
+      scrollIntoView(options) {
+        assert.deepEqual(options, { block: "start", behavior: "instant" });
+        env.scrollY = 23158;
+        scrolls++;
+      },
+      hasAttribute: () => true,
+    };
+    const root = {
+      ownerDocument: { body, activeElement: body, querySelector: () => open },
+      querySelector: (s) => s === "#chronicle" ? section : null,
+      addEventListener: (type, fn) => listeners.set(type, fn),
+      removeEventListener: (type, fn) => { if (listeners.get(type) === fn) listeners.delete(type); },
+    };
+    const dispose = mountChronicleReturn(root, router, env);
+    const a = { hash: "chronicle", state: { __TSR_key: "a" } };
+    const b = { hash: "posters", state: { __TSR_key: "b" } };
+    const copy = { hash: "posters", state: { __TSR_key: "dialog", dreamDialogEntry: "room" } };
+    const leave = (fromLocation, toLocation) => listeners.get("onBeforeNavigate")({ fromLocation, toLocation });
+    const arrive = (toLocation) => listeners.get("onRendered")({ toLocation });
+    if (mode === "reading") env.scrollY += 600;
+    listeners.get("click")?.({
+      button: 0, target: { closest: (s) => s === 'a[href="#posters"]' ? {} : null },
+    });
+    // The native anchor has already scrolled when the router starts recording.
+    env.scrollY = 1528;
+    leave(a, b);
+    arrive(b);
+    if (mode !== "no-room") {
+      leave(b, copy);
+      arrive(copy);
+      open = true;
+      leave(copy, b);
+      open = false;
+      arrive(b);
+    }
+    leave(b, a);
+    if (mode === "new-scroll") env.scrollY += 150;
+    if (mode === "other-focus") root.ownerDocument.activeElement = {};
+    arrive(mode === "other-entry" ? { ...a, state: { __TSR_key: "c" } } : a);
+    assert.equal(scrolls, mode === "landing" ? 1 : 0, mode);
+    dispose();
+    assert.equal(listeners.size, 0);
+  }
+});
+
 test("screening history transfers focus only between its visible keyed destinations", () => {
   for (const scenario of ["round-trip", "dialog-back", "other-key", "offscreen", "user-focus", "no-room"]) {
     const listeners = new Map();

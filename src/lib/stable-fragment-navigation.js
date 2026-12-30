@@ -177,6 +177,42 @@ export function mountStableFragmentNavigation(root, environment = window) {
   };
 }
 
+// WebKit can apply a native fragment jump after the router restores the
+// screening pass. Keep that pass in place only through its own traversal.
+export function settleScreeningOpener(trigger, current, ready, environment = window) {
+  if (!environment.requestAnimationFrame) return;
+  const doc = trigger.ownerDocument;
+  const top = trigger.getBoundingClientRect().top;
+  const events = new AbortController();
+  const cancel = () => events.abort();
+  const options = { capture: true, passive: true, signal: events.signal };
+  for (const name of ["keydown", "pointerdown", "touchstart", "wheel", "click", "pagehide"])
+    environment.addEventListener(name, cancel, options);
+  environment.addEventListener("focusin", (event) => {
+    if (event.target !== trigger && event.target !== doc.body) cancel();
+  }, options);
+
+  const align = () => {
+    if (events.signal.aborted || !trigger.isConnected ||
+        (doc.activeElement !== trigger && doc.activeElement !== doc.body)) return;
+    const box = trigger.getBoundingClientRect();
+    if (!box.height) return;
+    const delta = box.top - top;
+    if (Math.abs(delta) > 1) environment.scrollBy({ top: delta, behavior: "instant" });
+    if (doc.activeElement === doc.body) trigger.focus({ preventScroll: true });
+  };
+  // The modal is still in the DOM during React's cleanup. A rotated poster
+  // can finish reflowing as soon as that commit ends.
+  if (ready) queueMicrotask(align);
+  Promise.resolve(ready ?? true).then((arrived) => {
+    if (!arrived || events.signal.aborted || !current()) return cancel();
+    environment.requestAnimationFrame(() => {
+      if (current()) align();
+      cancel();
+    });
+  });
+}
+
 // The router restores absolute pixels. After rotation that can put the reader
 // thousands of pixels past the chronicle heading. Only remember exact landings,
 // never a reading position further down the same history entry.
@@ -188,8 +224,25 @@ export function mountChronicleReturn(root, router, environment = window) {
   let dismissedAt;
   let transfer;
   let releaseFocus;
+  // WebKit may already be at #posters by onBeforeNavigate. Remember only a
+  // click from the exact chronicle heading, never a position inside its text.
+  let posterDeparture;
+  const atHeading = (section) => Math.abs(
+    section.getBoundingClientRect().top - parseFloat(environment.getComputedStyle(section).scrollMarginTop),
+  ) <= 1;
+  const beforePoster = (event) => {
+    posterDeparture = undefined;
+    if (environment.location?.hash !== "#chronicle" || event.defaultPrevented ||
+        event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+        !event.target.closest?.('a[href="#posters"]')) return;
+    const section = root.querySelector("#chronicle");
+    if (section && atHeading(section)) posterDeparture = environment.history.state?.__TSR_key;
+  };
+  root.addEventListener?.("click", beforePoster, true);
   const leave = router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) => {
     const key = fromLocation?.state.__TSR_key;
+    const departure = posterDeparture;
+    posterDeparture = undefined;
     transfer = undefined;
     const destination = toLocation?.state.__TSR_key;
     // A normal Back first leaves the dialog copy for the underlying poster
@@ -236,9 +289,9 @@ export function mountChronicleReturn(root, router, environment = window) {
     landings.delete(key);
     const section = root.querySelector("#chronicle");
     if (!section) return;
-    const margin = parseFloat(environment.getComputedStyle(section).scrollMarginTop);
-    if (Math.abs(section.getBoundingClientRect().top - margin) <= 1) {
-      landings.set(key, { width: environment.innerWidth, y: environment.scrollY });
+    const poster = departure === key && toLocation?.hash === "posters" ? destination : undefined;
+    if (poster || atHeading(section)) {
+      landings.set(key, { width: environment.innerWidth, y: environment.scrollY, poster });
     }
   });
   // Run synchronously after TanStack's instant restoration. No delayed work
@@ -258,8 +311,10 @@ export function mountChronicleReturn(root, router, environment = window) {
       const trigger = root.querySelector(".dream-screening-trigger:enabled");
       const bounds = trigger?.getBoundingClientRect();
       const nav = root.querySelector(".dream-chapter-nav")?.getBoundingClientRect().bottom ?? 0;
-      if (bounds?.height && bounds.top >= nav && bounds.bottom <= environment.innerHeight)
+      if (bounds?.height && bounds.top >= nav && bounds.bottom <= environment.innerHeight) {
         trigger.focus({ preventScroll: true });
+        settleScreeningOpener(trigger, () => environment.history.state?.__TSR_key === key, undefined, environment);
+      }
       return;
     }
     if (toLocation.hash !== "chronicle") return;
@@ -269,7 +324,8 @@ export function mountChronicleReturn(root, router, environment = window) {
     const section = root.querySelector("#chronicle");
     if (!section) return;
     const rotated = saved.width !== environment.innerWidth;
-    if (rotated) section.scrollIntoView({ block: "start", behavior: "instant" });
+    if (rotated || (returning && saved.poster && saved.poster === screening?.posters && !atHeading(section)))
+      section.scrollIntoView({ block: "start", behavior: "instant" });
     if ((returning || (rotated && active === doc.body)) && !section.hasAttribute("tabindex")) {
       const top = section.getBoundingClientRect().top;
       if (top < 0 || top >= environment.innerHeight) return;
@@ -284,6 +340,7 @@ export function mountChronicleReturn(root, router, environment = window) {
     }
   });
   return () => {
+    root.removeEventListener?.("click", beforePoster, true);
     leave();
     arrive();
     releaseFocus?.();
