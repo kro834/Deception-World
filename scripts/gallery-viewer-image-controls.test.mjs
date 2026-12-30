@@ -100,6 +100,50 @@ test("only a single uninterrupted touch can swipe the viewer to another work", (
   assert.equal(getEventListeners(window, "blur").length, 0);
 });
 
+test("returning during a pending zoom keeps focus inside the viewer and respects a later Tab", () => {
+  const source = readFileSync(
+    new URL("../src/components/gallery/gallery-viewer-image.tsx", import.meta.url), "utf8",
+  );
+  const start = source.lastIndexOf("useEffect(() => {", source.indexOf("!retryFocusRef.current"));
+  const end = source.indexOf("\n  return (\n    <div", start);
+  assert.ok(start >= 0 && end > start);
+  const effects = ts.transpileModule(source.slice(start, end), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  for (const next of ["ready", "error", "Tab"]) {
+    const document = { activeElement: null };
+    const control = (disabled) => ({
+      disabled,
+      focus(options) {
+        assert.equal(options.preventScroll, true);
+        if (!this.disabled) document.activeElement = this;
+      },
+    });
+    const viewport = { ...control(false), scrollTo() {} };
+    const zoom = control(true);
+    const retry = control(false);
+    const other = control(false);
+    const context = {
+      document, zoomed: false, tiled: false, work: { width: 480, height: 720 },
+      viewportRef: { current: viewport }, zoomRef: { current: zoom }, retryRef: { current: retry },
+      retryFocusRef: { current: false }, wasZoomedRef: { current: true },
+      viewingPositionRef: { current: null }, setDetailViewport() {},
+      fullStatus: "loading", imageUnavailable: false, showingMedium: false,
+      useEffect(effect) { context.settle = effect; },
+      useLayoutEffect(effect) { effect(); },
+    };
+    runInNewContext(effects, context);
+    context.settle();
+    assert.equal(document.activeElement, viewport);
+    if (next === "Tab") document.activeElement = other;
+    zoom.disabled = next === "error";
+    context.fullStatus = next === "error" ? "error" : "ready";
+    context.imageUnavailable = next === "error";
+    context.settle();
+    assert.equal(document.activeElement, next === "Tab" ? other : next === "error" ? retry : zoom);
+  }
+});
+
 test("zoom observes the canvas and waits for extent changes before remembering position", () => {
   const source = readFileSync(
     new URL("../src/components/gallery/gallery-viewer-image.tsx", import.meta.url),

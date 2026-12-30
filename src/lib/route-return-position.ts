@@ -210,7 +210,9 @@ export function watchReturnedPages(
     place.unsettled = false;
 
     const check = (firstLayout = false) => {
-      if (window.history.state?.__TSR_key !== key) return stop();
+      // Rotation may happen after the initial width check, while the
+      // missing content is still loading. Its old offset no longer fits.
+      if (window.history.state?.__TSR_key !== key || place.width !== window.innerWidth) return stop();
       const end = contentEnd();
       if (!foot) {
         // As far down as the page goes yet. Rendered onto a slow phone's empty

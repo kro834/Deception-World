@@ -1880,6 +1880,53 @@ test("a pending Rexonance guide restart yields to chapter 03 before the scene is
   assert.equal(run(({ chapter }) => chapter("#stages"), "far-from"), true);
 });
 
+test("a chapter jump supersedes an Ultra movie both during suit preparation and after it starts", () => {
+  for (const site of ["far-from", "meta-unitas", "illusionculum"]) {
+    for (const loading of [true, false]) {
+      const actions = ["same chapter", "history", "router", "new tab"];
+      if (loading) actions.push("pushState", "other page");
+      for (const action of actions) {
+        const t = environment({ load: loading ? "preparing" : "ready" });
+        const hash = site === "illusionculum" ? "#forms" : "#stages";
+        t.control.dataset.site = site;
+        t.document.location = { pathname: `/${site}-saga`, hash };
+        t.runway.dataset.form = "ultra";
+        const dispose = mountAssemblyMovie(t.control, t.runway, t.env);
+        try {
+          assert.equal(requestAssemblyRestart(t.runway), true);
+          assert.equal(t.control.dataset.state, loading ? "loading" : "playing");
+          const chapter = element("a", { href: hash });
+          chapter.closest = () => chapter;
+          if (action === "pushState") t.document.location.hash = "#overview";
+          else if (action === "other page") t.document.location.pathname = "/world";
+          else if (action === "router") t.control.fire(REXONANCE_CHAPTER_EVENT);
+          else if (action === "history") {
+            t.document.location.hash = "";
+            t.windowListeners.get("hashchange")?.();
+          } else {
+            t.documentListeners.get("click")?.({ target: chapter, button: 0, ctrlKey: action === "new tab" });
+          }
+          const previous = t.scrolls.length;
+          t.setLoad("ready");
+          t.tick();
+          if (action === "new tab") {
+            assert.equal(t.control.dataset.state, "playing");
+            assert.ok(t.scrolls.length > previous);
+          } else {
+            assert.equal(t.scrolls.length, previous, `${site} ${action} kept the chapter in view`);
+            assert.equal(t.frames.size, 0);
+            assert.equal(requestAssemblyRestart(t.runway), true);
+            assert.equal(t.control.dataset.state, "playing", "a fresh replay remains possible");
+          }
+        } finally {
+          dispose();
+        }
+        assert.equal(t.windowListeners.size + t.documentListeners.size, 0);
+      }
+    }
+  }
+});
+
 test("an Ultra replay waiting for suit assets belongs only to the selected form", () => {
   for (const site of ["far-from", "meta-unitas", "illusionculum"]) {
     const t = environment({ load: "preparing" });

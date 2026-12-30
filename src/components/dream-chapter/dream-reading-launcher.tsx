@@ -68,6 +68,20 @@ export function DreamReadingLauncher() {
     const events = new AbortController();
     const options = { capture: true, signal: events.signal };
     const hash = window.location.hash;
+    // Keep small adjustments, but don't cover a reader who has scrolled
+    // past the button that requested the room (including a quote opener).
+    const source = opener.current;
+    if (source) {
+      const visible = () => {
+        const box = source.getBoundingClientRect();
+        return box.bottom > 0 && box.top < window.innerHeight;
+      };
+      if (visible()) {
+        window.addEventListener("scroll", () => {
+          if (!visible()) cancel();
+        }, { passive: true, signal: events.signal });
+      }
+    }
     window.addEventListener("keydown", onKey, options);
     window.addEventListener("click", onAction, options);
     window.addEventListener("focusin", onAction, options);

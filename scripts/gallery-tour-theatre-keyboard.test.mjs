@@ -198,6 +198,68 @@ test("manual thumbnail movement stops playback even before the URL selection com
   assert.ok(view.updates.some(([state, next]) => state === 1 && next === false));
 });
 
+test("a return to the displayed thumbnail supersedes a pending selection before route commit", () => {
+  for (const input of ["keys", "click"]) {
+    const view = mount(0, false, true);
+    const thumbs = view.nodes.filter((node) => node.props?.className === "gallery-tour-thumbnail");
+    const focused = [];
+    view.refs[0].current = {
+      querySelectorAll: () => thumbs.map((_, index) => ({ focus: () => focused.push(index) })),
+    };
+    if (input === "keys") {
+      thumbs[0].props.onKeyDown(key("ArrowRight"));
+      thumbs[1].props.onKeyDown(key("ArrowLeft"));
+      assert.deepEqual(focused, [1, 0]);
+    } else {
+      thumbs[1].props.onClick();
+      thumbs[0].props.onClick();
+    }
+    thumbs[0].props.onClick();
+    assert.deepEqual(view.changes, [1, 0], input);
+  }
+});
+
+test("stage steps follow the latest request while the previous frame is still displayed", () => {
+  const view = mount(0, false, true);
+  const stage = view.nodes.find((node) => node.props?.id === "gallery-tour-stage");
+  const target = {};
+  for (const press of ["ArrowRight", "ArrowRight", "ArrowLeft", "Home", "ArrowLeft"])
+    stage.props.onKeyDown(key(press, { target, currentTarget: target }));
+  assert.deepEqual(view.changes, [1, 2, 1, 0]);
+});
+
+test("repeated transport steps are bounded and supersede a pending auto-advance", () => {
+  const view = mount(2, false, true, true);
+  view.effects.find((effect) => String(effect).includes("window.setTimeout"))();
+  const [previous, next] = view.nodes.find((node) =>
+    node.props?.className === "gallery-tour-transport",
+  ).props.children.filter((node) => node.type === "button");
+  previous.props.onClick();
+  previous.props.onClick();
+  previous.props.onClick();
+  view.timers[0]();
+  assert.deepEqual(view.changes, [1, 0]);
+  next.props.onClick();
+  next.props.onClick();
+  assert.deepEqual(view.changes, [1, 0, 1, 2]);
+});
+
+test("an immediate transport reversal at either end returns to that end", () => {
+  const last = data.GALLERY_TOURS[0].stops.length - 1;
+  for (const start of [0, last]) {
+    const view = mount(start, false, true);
+    const [previous, next] = view.nodes.find((node) =>
+      node.props?.className === "gallery-tour-transport",
+    ).props.children.filter((node) => node.type === "button");
+    const [away, back] = start === 0 ? [next, previous] : [previous, next];
+    back.props.onClick();
+    assert.deepEqual(view.changes, []);
+    away.props.onClick();
+    back.props.onClick();
+    assert.deepEqual(view.changes, [start === 0 ? 1 : last - 1, start]);
+  }
+});
+
 test("manual viewing leaves adjacent full images unrequested until a work is selected", () => {
   const view = mount(2, false, true);
   const prefetch = view.effects.find((effect) => String(effect).includes("new Image"));

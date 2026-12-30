@@ -70,6 +70,27 @@ test("the opening has no sound control, setting, shortcut, or playback import", 
   assert.match(title, /aria-keyshortcuts="R"/);
 });
 
+test("a title handoff respects a later choice before the next paint", () => {
+  const start = title.indexOf("if (!keyboardFocusRef.current) return;");
+  const end = title.indexOf("}, [phase]);", start);
+  assert.ok(start > 0 && end > start);
+  const run = new Function("window", "document", "keyboardFocusRef", "phase", "enterRef", "skipRef", title.slice(start, end));
+  for (const phase of ["complete", "playing"]) {
+    for (const destination of ["unchanged", "body", "work index"]) {
+      let frame;
+      const window = { requestAnimationFrame: (fn) => { frame = fn; } };
+      const document = { body: {}, activeElement: {} };
+      const ref = { current: { focus: () => { document.activeElement = ref.current; } } };
+      run(window, document, { current: true }, phase, ref, ref);
+      const index = {};
+      if (destination === "body") document.activeElement = document.body;
+      if (destination === "work index") document.activeElement = index;
+      frame();
+      assert.equal(document.activeElement, destination === "work index" ? index : ref.current);
+    }
+  }
+});
+
 test("a keyboard skip hands focus on, and a held key presses once", () => {
   assert.match(
     title,

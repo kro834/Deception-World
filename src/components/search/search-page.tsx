@@ -10,6 +10,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { RecordArtFrame } from "@/components/library/record-art";
 import { documentArt, pathArt, titleRunStyle } from "@/lib/record-art";
@@ -31,6 +32,7 @@ import {
 } from "./search-recent";
 import { Highlighted, HighlightedName, ResultOption } from "./search-ui";
 import { isSearchCompositionKey, placeLabel, stepActive } from "./search-ui-helpers";
+import { validateSearchState } from "./search-state";
 import { ScreeningEndedBadge, isScreeningEnded } from "@/components/screening-ended";
 import { useOpenResult } from "./use-open-result";
 import { useRecentSearchFocus } from "./use-recent-search-focus";
@@ -108,6 +110,7 @@ export function SearchPage({
   const adoptedInputRef = useRef(false);
   const resultsRef = useRef<HTMLHeadingElement>(null);
   const pendingResultsFocus = useRef<{ draft: string; category: string } | null>(null);
+  const revealedFromRef = useRef(-1);
   const listboxId = useId().replace(/:/g, "") + "-records";
   const recent = useRecentSearches();
   const [recentNotice, setRecentNotice] = useState("");
@@ -201,11 +204,32 @@ export function SearchPage({
     setDraft(query);
   }, [query]);
 
+  // Back/Forward can switch entries without changing the matched query.
+  // Cancel the old draft before it can replace the destination's URL.
+  useEffect(() => {
+    const restore = () => {
+      window.clearTimeout(queryTimerRef.current);
+      queryTimerRef.current = undefined;
+      pendingResultsFocus.current = null;
+      revealedFromRef.current = -1;
+      if (window.location.pathname !== "/search") return;
+      const { q = "" } = validateSearchState(defaultParseSearch(window.location.search));
+      writtenRef.current = q;
+      setSelection(null);
+      setComposing(false);
+      setDraft(q);
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+
   // Keep ?q= in step with the field, after a pause in typing.
   useEffect(() => {
     if (composing || draft === writtenRef.current) return;
     const timer = window.setTimeout(() => {
       queryTimerRef.current = undefined;
+      // A new route's URL can already be live while its view is loading.
+      if (window.location.pathname !== "/search") return;
       writtenRef.current = draft;
       onQueryChangeRef.current(draft);
     }, URL_DELAY_MS);
@@ -270,7 +294,6 @@ export function SearchPage({
 
   // The last "show more" removes its own button: hand focus to the first
   // record it added instead of dropping it on the page.
-  const revealedFromRef = useRef(-1);
   useEffect(() => {
     const from = revealedFromRef.current;
     // Other renders can come first; wait for the URL's larger count.
@@ -617,7 +640,7 @@ export function SearchPage({
                         aria-selected={activeOption?.id === option.id}
                         data-active={activeOption?.id === option.id ? "true" : undefined}
                         tabIndex={0}
-                        href={`/search?${new URLSearchParams({
+                        href={`/search${defaultStringifySearch({
                           ...(trimmed ? { q: trimmed } : {}),
                           category: option.category,
                         })}`}

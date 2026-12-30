@@ -68,11 +68,14 @@ export function watchAssemblyRestart(
 ) {
   // The other selectors request autoplay for Ultra, but switching back
   // to a regular form issues no new restart to replace a pending one.
-  const form = runway.dataset.form;
-  const allowed = () => form === runway.dataset.form && assemblyRestartAllowed(runway, environment);
-  if (site !== "rexonance") return { allowed, stop() {} };
   const { document } = environment;
+  const form = runway.dataset.form;
+  const path = document.location?.pathname;
   const hash = document.location?.hash;
+  const allowed = () =>
+    path === document.location?.pathname && hash === document.location?.hash &&
+    form === runway.dataset.form && assemblyRestartAllowed(runway, environment);
+  if (site !== "rexonance") return { allowed, stop() {} };
   const onHash = () => cancel();
   // The side menu's GuardedLink stops propagation and uses pushState.
   // Catch that click before React, including a second jump to the same hash.
@@ -91,7 +94,7 @@ export function watchAssemblyRestart(
   environment.addEventListener("click", onChapter, capture);
   environment.addEventListener("hashchange", onHash);
   return {
-    allowed: () => hash === document.location?.hash && allowed(),
+    allowed,
     stop() {
       environment.removeEventListener("click", onChapter, capture);
       environment.removeEventListener("hashchange", onHash);
@@ -99,15 +102,19 @@ export function watchAssemblyRestart(
   };
 }
 
-/** An explicit chapter jump or Tab to another part of the page hands the
- * scroll back, even before the movie controller or the suit is ready. */
+/** All four movies drive the page scroll. A chapter jump or Tab to another
+ * part of the page takes it back, even while the controller or suit loads. */
 export function watchRexonanceMovieNavigation(
   control: HTMLElement,
   environment: Pick<Window, "document" | "addEventListener" | "removeEventListener">,
   leave: () => void,
 ) {
-  if (control.dataset.site !== "rexonance") return () => {};
   const { document } = environment;
+  const site = control.dataset.site;
+  // A delayed controller can mount on the outgoing page after the router
+  // has changed the address. Its chapters belong to that saga alone.
+  const path = document.location?.pathname;
+  if (!site || (path && path.replace(/\/+$/, "") !== `/${site}-saga`)) return () => {};
   // Keep a native picker's focus restoration, taps and the movie's own
   // Tab order out of this. Option-Tab includes links on macOS.
   let tabbing = false;

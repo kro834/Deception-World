@@ -2053,7 +2053,20 @@ export function SideMenuLayer({
       stop();
       cancelMenuSearch.current = null;
     };
-    const stop = watchQuickSearchDeparture(window, cancel);
+    // The search host cannot see input until the next frame. A new action
+    // between the menu closing and that frame belongs to the page.
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+      if (event.key === "Escape" || event.key === "Tab") cancel();
+    };
+    const stopDeparture = watchQuickSearchDeparture(window, cancel);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", cancel, true);
+    const stop = () => {
+      stopDeparture();
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", cancel, true);
+    };
     const openQuickSearch = () => {
       stop();
       cancelMenuSearch.current = null;

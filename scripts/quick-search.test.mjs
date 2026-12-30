@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { defaultParseSearch } from "@tanstack/react-router";
+import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 import { validateSearchState } from "../src/components/search/search-state.ts";
 import ts from "typescript";
 import * as quickSearchViewport from "../src/components/search/quick-search-viewport.ts";
@@ -56,6 +56,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
   const effectDeps = [];
   const cleanups = [];
   const listeners = new EventTarget();
+  const location = { pathname: "/search", search: "" };
   let effectIndex = 0;
   const memos = [];
   let memoIndex = 0;
@@ -116,6 +117,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
       }),
     },
     window: {
+      location,
       addEventListener: listeners.addEventListener.bind(listeners),
       removeEventListener: listeners.removeEventListener.bind(listeners),
       cancelAnimationFrame(id) {
@@ -182,7 +184,11 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
         return { useLoadGate: () => ({ go: (options) => events.push(["go", options]) }) };
       if (name === "./quick-search-shortcut") return { QUICK_SEARCH_QUERY_LIMIT: 120 };
       if (name === "@tanstack/react-router")
-        return { useRouter: () => ({ navigate: (options) => events.push(["router", options]) }) };
+        return {
+          defaultParseSearch, defaultStringifySearch,
+          useRouter: () => ({ navigate: (options) => events.push(["router", options]) }),
+        };
+      if (name === "./search-state") return { validateSearchState };
       if (name === "./quick-search-viewport") return quickSearchViewport;
       if (name === "./use-quick-search-catalogue") return { useQuickSearchCatalogue: () => catalogue };
       if (name === "./search-data" || name === "@/lib/search-categories")
@@ -294,6 +300,7 @@ function searchFixture(fullPage = false, { runEffects = false, ResizeObserver, I
     timers,
     surfaceEvents,
     frames,
+    location,
     leave: (name) => listeners.dispatchEvent(new Event(name)),
     find,
     press,
@@ -919,6 +926,14 @@ test("new-tab search links preserve literal input through the router parser", ()
     dialog.type(query);
     check(dialog.find((node) => node.props?.id === "qs-all"));
     check(dialog.find((node) => node.props?.className === "quick-search-full"));
+
+    const page = searchFixture(true);
+    page.searchResults.set(query, page.searchResults.get("六詠"));
+    page.type(query);
+    const more = (node) => node.props?.className === "search-more-option";
+    assert.equal(page.click(more, { metaKey: true }), false);
+    check(page.find(more));
+    assert.equal(new URL(page.find(more).props.href, "https://example.test").searchParams.get("category"), "people");
   }
 });
 
@@ -1063,6 +1078,41 @@ test("leaving a fresh full-search draft through a route link first commits the f
     assert.deepEqual(page.events, [["query", "六詠"]]);
     link.props.beforeNavigate();
     assert.deepEqual(page.events, [["query", "六詠"]], "one replace per draft");
+  }
+});
+
+test("Back retires pending search edits even if the restored entry has the same query", () => {
+  for (const q of ["", "[7]"]) {
+    const page = searchFixture(true, { runEffects: true });
+    if (q) {
+      page.type(q);
+      page.press("Enter");
+      page.events.length = 0;
+    }
+    page.type("六詠");
+    assert.equal(page.timers.size, 1);
+    page.location.search = defaultStringifySearch({ q: q || undefined });
+    page.leave("popstate");
+    page.flushDeferredSearch();
+    for (const callback of page.timers.values()) callback();
+    assert.deepEqual(page.events, [], "a stale debounce must not replace the restored URL");
+    assert.equal(page.find((node) => node.type === "input").props.value, q);
+    page.type("ゼウス");
+    for (const callback of page.timers.values()) callback();
+    assert.deepEqual(page.events, [["query", "ゼウス"]], "a new edit can still replace the URL");
+  }
+});
+
+test("a pending full-search write cannot redirect a departure back to the search page", () => {
+  for (const traversal of [true, false]) {
+    const page = searchFixture(true, { runEffects: true });
+    page.type("六詠");
+    assert.equal(page.timers.size, 1);
+    page.location.pathname = "/world";
+    if (traversal) page.leave("popstate");
+    // The next route is still loading, so SearchPage has not unmounted yet.
+    for (const callback of page.timers.values()) callback();
+    assert.deepEqual(page.events, [], traversal ? "history traversal" : "route navigation");
   }
 });
 
@@ -1719,7 +1769,7 @@ test("a menu search waits for focus restoration and cannot cross a history trave
   const handler = ts.transpileModule(chrome.slice(start, end), {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  for (const action of ["open", "popstate", "pagehide", "unmount", "repeat"]) {
+  for (const action of ["open", "popstate", "pagehide", "unmount", "repeat", "Escape", "Tab", "Option+Tab", "IME", "pointerdown"]) {
     const frames = new Map();
     const listeners = new Map();
     const events = [];
@@ -1758,8 +1808,14 @@ test("a menu search waits for focus restoration and cannot cross a history trave
     if (action === "repeat") open();
     // Same URL, different history entry. No location comparison can detect this.
     if (action === "unmount") cancelMenuSearch.current?.();
-    else listeners.get(action)?.();
-    const allowed = action === "open" || action === "repeat";
+    else if (["Escape", "Tab", "Option+Tab", "IME"].includes(action)) {
+      listeners.get("keydown")?.({
+        key: action === "Escape" || action === "IME" ? "Escape" : "Tab",
+        altKey: action === "Option+Tab",
+        isComposing: action === "IME",
+      });
+    } else listeners.get(action)?.();
+    const allowed = action === "open" || action === "repeat" || action === "IME";
     assert.equal(frames.size, allowed ? 1 : 0, action);
     for (const fn of frames.values()) fn();
     assert.deepEqual(events.filter((event) => event === "search"), allowed ? ["search"] : []);

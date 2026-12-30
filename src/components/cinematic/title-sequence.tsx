@@ -886,7 +886,12 @@ export function TitleSequence() {
       phase === "complete" ? enterRef.current : phase === "playing" ? skipRef.current : null;
     if (!next) return;
     keyboardFocusRef.current = false;
-    const id = window.requestAnimationFrame(() => next.focus({ preventScroll: true }));
+    const origin = document.activeElement;
+    const id = window.requestAnimationFrame(() => {
+      // Tab may already have reached the work index while this frame was queued.
+      if (document.activeElement === origin || document.activeElement === document.body)
+        next.focus({ preventScroll: true });
+    });
     return () => window.cancelAnimationFrame(id);
   }, [phase]);
 

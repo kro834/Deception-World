@@ -213,6 +213,9 @@ export function LabStage({
       })
       .catch(() => {
         if (!cancelled) {
+          // A form change alone cannot restart a failed import. Keep the
+          // retry button until a fresh attempt installs its own observer.
+          observer.disconnect();
           setStatus("error");
           readyCallback.current(false);
         }

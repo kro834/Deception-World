@@ -510,6 +510,17 @@ test("a late movie controller honours only the guide's latest uninterrupted repl
   }), []);
   assert.deepEqual(await run(({ input }) => input("wheel", { deltaX: 0, deltaY: 30 }), "far-from"), ["max"]);
   for (const site of ["far-from", "meta-unitas", "illusionculum"]) {
+    const pathname = `/${site}-saga`;
+    const hash = site === "illusionculum" ? "forms" : "stages";
+    assert.deepEqual(await run(({ input }) => input("hashchange"), site, "ultra"), [],
+      site + " changed chapters before the movie controller arrived");
+    assert.deepEqual(await run(({ navigate }) =>
+      navigate?.({ toLocation: { pathname, hash } }), site, "ultra"), [],
+      site + " chose a chapter through the router");
+    assert.deepEqual(await run(({ navigate, restart }) => {
+      navigate?.({ toLocation: { pathname, hash } });
+      restart();
+    }, site, "ultra"), ["ultra"], site + " honours a later explicit replay");
     assert.deepEqual(await run(({ runway }) => {
       runway.dataset.form = "standard";
     }, site, "ultra"), [], site + " changed form just before mount");

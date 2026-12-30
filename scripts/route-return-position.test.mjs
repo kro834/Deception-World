@@ -632,6 +632,18 @@ test("an offset read on the short page is not carried to the long one", () => {
   assert.equal(ui.window.scrollY, 34_158);
 });
 
+test("a rotation during a pending return releases the old width's offset and foot", () => {
+  for (const mode of ["short", "foot"]) {
+    const ui = mode === "foot" ? atTheFoot() : reloadThenBack({ contents: 4181, y: 2500, cold: 900 });
+    assert.ok(ui.listening(), mode);
+    ui.window.innerWidth = 844;
+    ui.window.innerHeight = 390;
+    ui.grow({ contents: 3800 }, 850);
+    assert.equal(ui.window.scrollY, 850, mode);
+    assert.ok(ui.settled(), mode);
+  }
+});
+
 test("a rotated page, the top, a new entry and a nearer landmark are left alone", () => {
   assert.ok(reloadThenBack({ contents: 4181, y: 2500, cold: 900, width: 900 }).settled());
   assert.ok(reloadThenBack({ contents: 4181, y: 0, cold: 900 }).settled());

@@ -164,6 +164,20 @@ export function GalleryTourTheatre({
   const activeThumbnailRef = useRef<HTMLButtonElement>(null);
   const focusToggleRef = useRef<HTMLButtonElement>(null);
   const notifiedArtworkRef = useRef("");
+  // The URL can change before the theatre paints. Keep successive inputs in
+  // order, including a return to the still-visible work, until the route commits.
+  const requestedIndex = useRef(index);
+  useEffect(() => {
+    requestedIndex.current = index;
+  }, [index]);
+  const requestStop = useCallback(
+    (next: number) => {
+      if (requestedIndex.current === next) return;
+      requestedIndex.current = next;
+      onIndexChange(next);
+    },
+    [onIndexChange],
+  );
   // The keyed image remounts even on A → pending B → A. Retire the old
   // result on departure so the next A must load before playback or the ending.
   if (imageState && imageState.id !== artworkId) setImageState(null);
@@ -230,17 +244,17 @@ export function GalleryTourTheatre({
   useEffect(() => {
     if (!advancing) return;
     const timer = window.setTimeout(() => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || requestedIndex.current !== index) return;
       if (lastStop) {
         setPlaying(false);
         setCompleted(true);
         setPlaybackNotice("この巡回はここでおしまいです。気になる作品を、もう一度ゆっくりどうぞ。");
       } else {
-        onIndexChange(index + 1);
+        requestStop(index + 1);
       }
     }, intervalSeconds * 1000);
     return () => window.clearTimeout(timer);
-  }, [advancing, index, intervalSeconds, lastStop, onIndexChange]);
+  }, [advancing, index, intervalSeconds, lastStop, requestStop]);
 
   useEffect(() => {
     if (
@@ -289,15 +303,16 @@ export function GalleryTourTheatre({
       if (nextIndex < 0 || nextIndex >= tour.stops.length) return;
       setCompleted(false);
       setPlaybackNotice("");
-      if (nextIndex !== index) onIndexChange(nextIndex);
+      requestStop(nextIndex);
     },
-    [index, onIndexChange, tour.stops.length],
+    [requestStop, tour.stops.length],
   );
 
   const stageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!suspended) return watchArtworkStage(stageRef.current, (step) => selectStop(index + step));
-  }, [index, selectStop, suspended]);
+    if (!suspended)
+      return watchArtworkStage(stageRef.current, (step) => selectStop(requestedIndex.current + step));
+  }, [selectStop, suspended]);
 
   if (!artwork || !stop) {
     return (
@@ -399,7 +414,7 @@ export function GalleryTourTheatre({
                 return;
               if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
                 event.preventDefault();
-                selectStop(index + (event.key === "ArrowRight" ? 1 : -1));
+                selectStop(requestedIndex.current + (event.key === "ArrowRight" ? 1 : -1));
               } else if (event.key === "Home" || event.key === "End") {
                 event.preventDefault();
                 selectStop(event.key === "Home" ? 0 : tour.stops.length - 1);
@@ -419,7 +434,7 @@ export function GalleryTourTheatre({
               type="button"
               aria-disabled={index === 0}
               onClick={() => {
-                if (index > 0) selectStop(index - 1);
+                if (requestedIndex.current > 0) selectStop(requestedIndex.current - 1);
               }}
             >
               ← 前の作品
@@ -453,7 +468,8 @@ export function GalleryTourTheatre({
               type="button"
               aria-disabled={lastStop}
               onClick={() => {
-                if (!lastStop) selectStop(index + 1);
+                if (requestedIndex.current < tour.stops.length - 1)
+                  selectStop(requestedIndex.current + 1);
               }}
             >
               次の作品 →

@@ -229,7 +229,14 @@ export function GalleryViewerImage({
       viewport.scrollTo({ top: 0, left: 0, behavior: "instant" });
       viewingPositionRef.current = null;
       setDetailViewport(null);
-      if (wasZoomedRef.current) zoomRef.current?.focus({ preventScroll: true });
+      if (wasZoomedRef.current) {
+        // Leaving a pending zoom temporarily disables its button. Keep arrows
+        // working in the viewport until the fitted image or retry is available.
+        if (zoomRef.current?.disabled) {
+          retryFocusRef.current = true;
+          viewport.focus({ preventScroll: true });
+        } else zoomRef.current?.focus({ preventScroll: true });
+      }
       wasZoomedRef.current = false;
       return;
     }

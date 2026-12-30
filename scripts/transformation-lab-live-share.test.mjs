@@ -42,11 +42,61 @@ const evaluate = (fn, scope, file = source) =>
     scope,
   );
 
+const stageFile = new URL("./lab-stage.tsx", filename);
+const stage = ts.createSourceFile(
+  stageFile.pathname, readFileSync(stageFile, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
+);
+
+test("a failed lab import keeps retry available when the reader changes form, then mounts the latest one", async () => {
+  const effect = findBody(stage, (node) =>
+    ts.isCallExpression(node) && node.expression.getText(stage) === "useEffect"
+      && node.arguments[0]?.getText(stage).includes("loadLabAssembly(") ? node : null);
+  assert.ok(effect);
+  assert.equal(effect.arguments[1].elements.some((dep) => dep.getText(stage) === "form"), false);
+  const runway = Object.assign(new EventTarget(), { dataset: { form: "standard" } });
+  let status, ready, onForm, attempts = 0;
+  const mounted = [];
+  const mount = evaluate(effect.arguments[0], {
+    Event, host: { current: runway }, rider: "far-from", sharedFormClock: false,
+    playhead: { current: 1 }, setFallback() {},
+    setStatus(value) { status = value; },
+    readyCallback: { current(value) { ready = value; } },
+    MutationObserver: class {
+      constructor(sync) { this.sync = sync; }
+      observe(node, options) {
+        if (node === runway && options.attributeFilter.includes("data-form")) onForm = this.sync;
+      }
+      disconnect() { if (onForm === this.sync) onForm = undefined; }
+    },
+    loadLabConfig: async () => ({ figure: "/middle" }),
+    loadLabAssembly: async () => {
+      if (++attempts === 1) throw new Error("offline");
+      return { mountRexonanceAssembly(node) {
+        mounted.push(node.dataset.form);
+        Object.assign(node.dataset, { rznLoad: "ready", rznFormLoad: "ready", rznDrawnAt: "1" });
+      } };
+    },
+  }, stage);
+  const leave = mount();
+  await new Promise(setImmediate);
+  assert.equal(status, "error");
+  for (const form of ["high", "max", "ultra"]) {
+    runway.dataset.form = form;
+    onForm?.();
+    assert.equal(attempts, 1, "a form change does not start a new import");
+    assert.equal(status, "error", form + " must not hide the retry button");
+    assert.equal(ready, false);
+  }
+  leave();
+  const finish = mount();
+  await new Promise(setImmediate);
+  assert.deepEqual(mounted, ["ultra"]);
+  assert.equal(status, "ready");
+  assert.equal(ready, true);
+  finish();
+});
+
 test("a failed form without a painted frame offers a retry at any beat and waits for an actual redraw", () => {
-  const stageFile = new URL("./lab-stage.tsx", filename);
-  const stage = ts.createSourceFile(
-    stageFile.pathname, readFileSync(stageFile, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
-  );
   const sync = findBody(stage, (node) =>
     ts.isVariableDeclaration(node) && node.name.getText(stage) === "sync" ? node.initializer : null);
   const dataset = { form: "ultra", rznLoad: "ready", rznFormLoad: "error" };

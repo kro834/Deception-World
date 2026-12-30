@@ -124,7 +124,7 @@ export function SagaCinema() {
   const releaseScrollLockRef = useRef<(() => void) | null>(null);
   const timersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touchRef = useRef<{ x: number; y: number } | null>(null);
+  const touchRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const [heroIndex, setHeroIndex] = useState(3);
   const [heroChanging, setHeroChanging] = useState(false);
   const [detailIndex, setDetailIndex] = useState(0);
@@ -163,6 +163,16 @@ export function SagaCinema() {
   }, [modalOpen]);
   useNativeDialog(detailRef, detailOpen);
   useNativeDialog(galleryRef, galleryOpen);
+  useLayoutEffect(() => {
+    // A finger still down on the old poster cannot move a replacement or a closed view.
+    touchRef.current = null;
+    if (galleryOpen) return;
+    // Restore focus alongside dialog.close(). Its queued close event may arrive
+    // after the reader has already moved to another control in the film dialog.
+    if (galleryFromDetailRef.current && detailRef.current?.open)
+      detailPosterRef.current?.focus({ preventScroll: true });
+    galleryFromDetailRef.current = false;
+  }, [galleryOpen, galleryPosterSource, visible]);
   useEffect(() => watchRemovedImages(galleryRef.current), []);
   useLayoutEffect(() => {
     const image = galleryPosterRef.current;
@@ -415,18 +425,17 @@ export function SagaCinema() {
     if (galleryFromDetailRef.current) setCinemaFragment(cinemaViewHash("film", detailIndex));
     else setCinemaFragment(viewOriginRef.current.hash, viewOriginRef.current.fromLink);
   };
-  const galleryClosed = () => {
-    if (galleryRef.current?.open) return;
-    if (galleryFromDetailRef.current && detailRef.current?.open)
-      detailPosterRef.current?.focus({ preventScroll: true });
-    galleryFromDetailRef.current = false;
-  };
   const galleryTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
     const start = touchRef.current;
     touchRef.current = null;
-    if (!start || event.changedTouches.length !== 1) return;
-    const dx = event.changedTouches[0].clientX - start.x;
-    const dy = event.changedTouches[0].clientY - start.y;
+    if (
+      !start || event.defaultPrevented || event.touches.length || event.changedTouches.length !== 1 ||
+      (window.visualViewport?.scale ?? 1) > 1.01
+    ) return;
+    const end = event.changedTouches[0];
+    if (end.identifier !== start.id) return;
+    const dx = end.clientX - start.x;
+    const dy = end.clientY - start.y;
     if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5)
       selectGallery(galleryIndex + (dx < 0 ? 1 : -1));
   };
@@ -983,7 +992,10 @@ export function SagaCinema() {
           id="gallery-dialog"
           className="gallery-dialog"
           aria-label="メインビジュアル ギャラリー"
-          onClose={galleryClosed}
+          onTouchStartCapture={(event) => {
+            // A second finger can land on the caption or the thumbnail strip.
+            if (event.touches.length > 1) touchRef.current = null;
+          }}
           onCancel={(event) => {
             event.preventDefault();
             dismissGallery();
@@ -1016,9 +1028,10 @@ export function SagaCinema() {
             onTouchStart={(event) => {
               // A pinch-zoomed page is panned, not swiped: a one-finger move
               // there must not switch to another visual.
+              const finger = event.touches[0];
               touchRef.current =
-                event.touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1.01
-                  ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
+                !event.defaultPrevented && event.touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1.01
+                  ? { id: finger.identifier, x: finger.clientX, y: finger.clientY }
                   : null;
             }}
             onTouchEnd={galleryTouchEnd}

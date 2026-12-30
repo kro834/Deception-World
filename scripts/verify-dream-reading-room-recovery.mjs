@@ -269,7 +269,7 @@ try {
     await context.close();
   }
 
-  for (const nextAction of ["escape", "case-6"]) {
+  for (const nextAction of ["escape", "case-6", "scroll-away"]) {
     const context = await localContext({
       viewport: { width: 390, height: 844 },
       reducedMotion: "reduce",
@@ -282,15 +282,31 @@ try {
       try {
         await ready(page);
         const trigger = page.locator(".dream-reading-entry button");
+        if (nextAction === "scroll-away") {
+          await trigger.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
+          await settled(page);
+        }
         await trigger.focus();
         await activate(() => page.keyboard.press("Enter"));
         assert.ok(await trigger.isDisabled(), "the room is still loading");
+        let readingPlace;
         if (nextAction === "escape") {
           await page.keyboard.press("Escape");
           await page.waitForFunction(() => {
             const button = document.querySelector(".dream-reading-entry button");
             return button === document.activeElement && !button.disabled;
           });
+        } else if (nextAction === "scroll-away") {
+          const start = await page.evaluate(() => scrollY);
+          await page.mouse.wheel(0, 24);
+          await page.waitForFunction((y) => scrollY > y, start);
+          assert.ok(await trigger.isDisabled(), "a small adjustment keeps the request");
+          await page.mouse.wheel(0, 1100);
+          await page.waitForFunction(() =>
+            document.querySelector(".dream-reading-entry button").getBoundingClientRect().bottom <= 0);
+          await settled(page);
+          readingPlace = await page.evaluate(() => ({ y: scrollY, length: history.length }));
+          assert.ok(await trigger.isEnabled(), "leaving the launcher cancels the pending room");
         } else {
           await page.locator('#dream-chapter-index a[href="#dream-case-6"]').press("Enter");
           await page.waitForURL("**#dream-case-6");
@@ -304,6 +320,13 @@ try {
         await page.waitForFunction(() => document.querySelector("link[data-dream-reading-style]")?.sheet);
         await settled(page);
         assert.equal(await page.locator(".dream-reading-room").count(), 0);
+        if (readingPlace) {
+          assert.deepEqual(
+            await page.evaluate(() => ({ y: scrollY, length: history.length })),
+            readingPlace,
+            "late CSS preserves the new reading position and adds no visit",
+          );
+        }
         if (nextAction === "case-6")
           assert.equal(new URL(page.url()).hash, "#dream-case-6");
         await openRoom(page);

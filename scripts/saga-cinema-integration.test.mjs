@@ -404,3 +404,107 @@ test("route arrival has no second opening dialog and catalogue dialogs remain ac
   assert.match(page, /aria-label="ギャラリーを閉じる"/u);
   assert.match(styles, /:focus-visible/u);
 });
+
+// Exercise the real dialog and stage handlers, including native close's later task.
+function cinemaPosterControls() {
+  const source = heroSource.statements.find((node) => node.name?.text === "SagaCinema");
+  const handlers = source.body.statements
+    .filter((node) =>
+      ts.isVariableStatement(node)
+        ? /^(?:galleryClosed|galleryTouchEnd)$/.test(node.declarationList.declarations[0].name.getText())
+        : ts.isExpressionStatement(node) && /^useLayoutEffect\([\s\S]*?\b(?:touchRef|galleryFromDetailRef)\b/.test(node.getText()),
+    )
+    .map((node) => node.getText())
+    .join("\n");
+  const dialog = page.match(/<dialog\s+ref=\{galleryRef\}[\s\S]*?\n\s*>/u)[0];
+  const stage = page.match(/<div\s+className="gallery-stage"[\s\S]*?\n\s*>/u)[0];
+  const render = ts.transpileModule(
+    `${handlers}\n;({dialog: ${dialog.slice(0, -1)}/>, stage: ${stage.slice(0, -1)}/>});`,
+    { fileName: "controls.tsx", compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } },
+  ).outputText;
+  const moves = [];
+  let previous;
+  const state = {
+    React: { createElement: (_, props) => props },
+    useLayoutEffect(effect, deps) {
+      if (!previous || deps.some((value, i) => value !== previous[i])) effect();
+      previous = deps;
+    },
+    window: { visualViewport: { scale: 1 } },
+    document: { activeElement: null },
+    galleryOpen: true, galleryPosterSource: "a.jpg", visible: true,
+    galleryRef: { current: { open: true } },
+    galleryFromDetailRef: { current: true },
+    detailRef: { current: { open: true } },
+    detailPosterRef: { current: { focus() { state.document.activeElement = "poster"; } } },
+    touchRef: { current: null },
+    galleryIndex: 0,
+    selectGallery: (index) => moves.push(index),
+  };
+  const update = (changes) => {
+    Object.assign(state, changes);
+    return runInNewContext(render, { ...state });
+  };
+  return { state, moves, update };
+}
+
+test("cinema poster dismissal restores detail focus without stealing the next action", () => {
+  for (const moved of [false, true]) {
+    const { state, update } = cinemaPosterControls();
+    update({});
+    state.galleryRef.current.open = false;
+    const { dialog } = update({ galleryOpen: false });
+    if (moved) state.document.activeElement = "next-film";
+    dialog.onClose?.();
+    assert.equal(state.document.activeElement, moved ? "next-film" : "poster");
+    assert.equal(state.galleryFromDetailRef.current, false);
+  }
+});
+
+test("cinema poster swipes belong to one finger on one uninterrupted view", () => {
+  const { state, moves, update } = cinemaPosterControls();
+  let controls = update({});
+  const finger = { identifier: 1, clientX: 275, clientY: 201 };
+  const start = () => {
+    const event = { touches: [finger] };
+    controls.dialog.onTouchStartCapture?.(event);
+    controls.stage.onTouchStart(event);
+  };
+  const end = (changes = {}) => controls.stage.onTouchEnd({
+    touches: [], changedTouches: [{ ...finger, clientX: 95 }], ...changes,
+  });
+  start();
+  controls.dialog.onTouchStartCapture?.({ touches: [finger, { identifier: 2 }] });
+  end(); // second finger touched the caption and lifted first
+  assert.deepEqual(moves, [], "a second contact outside the stage cancels the swipe");
+  start();
+  end({ changedTouches: [{ identifier: 2, clientX: 90, clientY: 201 }] });
+  start();
+  end({ defaultPrevented: true });
+  start();
+  end({ touches: [{ identifier: 2 }] });
+  start();
+  state.window.visualViewport.scale = 1.5;
+  end();
+  state.window.visualViewport.scale = 1;
+  start();
+  controls = update({ visible: false });
+  controls = update({ visible: true });
+  end();
+  assert.deepEqual(moves, [], "only the original, uninterrupted contact can finish a swipe");
+  start();
+  controls = update({ galleryIndex: 2, galleryPosterSource: "c.jpg" });
+  end();
+  assert.deepEqual(moves, [], "a newer poster wins");
+  start();
+  state.galleryRef.current.open = false;
+  controls = update({ galleryOpen: false });
+  end();
+  assert.deepEqual(moves, [], "a stale touch cannot rewrite the URL after closing");
+  state.galleryRef.current.open = true;
+  controls = update({ galleryOpen: true });
+  start();
+  end();
+  end();
+  assert.deepEqual(moves, [3], "a fresh swipe still works exactly once");
+});
