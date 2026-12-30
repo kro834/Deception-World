@@ -12,6 +12,8 @@ import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
 import { glassSelectorBuckets } from "./scripts/glass-selector-buckets.mjs";
 // @ts-expect-error JS plugin alongside the TS vite config
 import { homeMenuCssPlugin } from "./scripts/home-menu-css.mjs";
+// @ts-expect-error JS plugin alongside the TS vite config
+import { startOwnPagePlugin } from "./scripts/start-own-page.mjs";
 
 const legacyImageRedirects = Object.fromEntries(
   [
@@ -262,6 +264,8 @@ export default defineConfig(({ command }) => ({
     // "/": the side menu's sheet and the bar trigger's rules, generated from
     // the shared menu cascade (owner 2026-12-17, O3).
     homeMenuCssPlugin(),
+    // A page left early must not end the start of the page after it.
+    startOwnPagePlugin(),
     tailwindcss(),
     tanstackStart(),
     ...(command === "build"
