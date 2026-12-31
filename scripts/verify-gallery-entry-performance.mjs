@@ -70,34 +70,13 @@ for (const scenario of scenarios)
       tapped = true;
       tap = { ...data, received: Date.now() };
       try {
-        const shot = `${out}/${engine}-${new URL(base).port}-${scenario}-${run}-visible.png`;
-        const beforeTap =
-          tapDelay >= 500
-            ? new Promise((resolve) => setTimeout(resolve, 250))
-                .then(() =>
-                  page.screenshot({ path: shot.replace("-visible.png", "-before-tap.png") }),
-                )
-                .then(() => {
-                  tap.beforeTapScreenshot = shot.replace("-visible.png", "-before-tap.png");
-                })
-                .catch((e) => {
-                  tap.beforeTapScreenshotError = String(e);
-                })
-            : Promise.resolve();
+        // No photo before or during the touch: while WebKit pauses drawing, a
+        // photo holds the page's script (1.6-2 s measured) and delays the
+        // viewer. The video records these moments.
         if (tapDelay > 0) await new Promise((resolve) => setTimeout(resolve, tapDelay));
         tap.inputStarted = Date.now();
-        const input = page.touchscreen.tap(data.x, data.y).then(() => {
-          tap.sent = Date.now();
-        });
-        const capture = page
-          .screenshot({ path: shot })
-          .then(() => {
-            tap.screenshot = shot;
-          })
-          .catch((e) => {
-            tap.screenshotError = String(e);
-          });
-        await Promise.all([input, capture, beforeTap]);
+        await page.touchscreen.tap(data.x, data.y);
+        tap.sent = Date.now();
       } catch (e) {
         tap.error = String(e);
       }
@@ -309,6 +288,16 @@ for (const scenario of scenarios)
               decodedBodySize: e.decodedBodySize,
             })),
         })));
+      // The verdict is already read, so this photo cannot change it.
+      if (tap) {
+        const shot = `${out}/${engine}-${new URL(base).port}-${scenario}-${run}-after-tap.png`;
+        try {
+          await page.screenshot({ path: shot });
+          tap.screenshot = shot;
+        } catch (e) {
+          tap.screenshotError = String(e);
+        }
+      }
     } catch (e) {
       error = String(e);
       try {
