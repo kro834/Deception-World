@@ -145,6 +145,18 @@ export function galleryLayoutTop(element: HTMLElement): number {
   return top;
 }
 
+/** Where to put the page when the viewer closes the other way round from how it
+ * opened: a card that stood low in a tall window is below a low one. Keep its
+ * height in the window as far as the whole card stays between bar and edge. */
+export function galleryTurnedReturnTop(
+  top: number,
+  card: { top: number; height: number },
+  view: { height: number; bar: number },
+): number {
+  const lowest = Math.max(view.bar, view.height - card.height - 16);
+  return card.top - Math.max(view.bar, Math.min(lowest, card.top - top));
+}
+
 /** WebKit can finish a native focus scroll while the first viewer sheet loads.
  * Pair the activation position with the card's original layout, but let any
  * subsequent reader input supersede both. A scroll event alone is ambiguous. */

@@ -12,6 +12,7 @@ import {
 import {
   galleryAdjacentId,
   galleryLayoutTop,
+  galleryTurnedReturnTop,
   galleryRevealDelta,
   gallerySwipeStep,
   galleryViewerSequence,
@@ -37,6 +38,15 @@ test("return anchor uses document layout rather than entrance animation or froze
   assert.equal(galleryLayoutTop(link), 9680);
   card.offsetTop += 420;
   assert.equal(galleryLayoutTop(link), 10100);
+});
+
+test("a picture closed the other way round stands whole between the bar and the edge", () => {
+  const view = { height: 390, bar: 64 };
+  const at = (offset, height) => 9000 - galleryTurnedReturnTop(9000 - offset, { top: 9000, height }, view);
+  assert.equal(at(301, 170), 204, "below the edge: up until the whole card shows");
+  assert.equal(at(119, 170), 119, "already whole: its height in the window is kept");
+  assert.equal(at(-32, 170), 64, "under the bar: down to it");
+  assert.equal(at(301, 500), 64, "taller than the window: from its top");
 });
 
 function keyboardAnchorFixture() {

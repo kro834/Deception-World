@@ -279,7 +279,7 @@ function pendingLink(kind = "direct", hash = "#gallery-collection", communityLoa
   };
   for (const ref of ["stageEntry", "dialogRef", "viewerIdRef", "viewerWorksRef", "viewerModeRef",
     "viewerEntryRef", "preparingLinkRef", "restoreFocusRef", "finishReturnRef", "readingAtRef",
-    "openerRef", "openerRecordRef", "openerTopRef", "closingViewerEntryRef"]) context[ref] = { current: null };
+    "openerRef", "openerRecordRef", "openerTopRef", "openedWidthRef", "closingViewerEntryRef"]) context[ref] = { current: null };
   // Both callbacks use the same stylesheet promise in the browser. A
   // cross-realm await adds a microtask that can reverse their delivery order.
   const sheet = runInNewContext("Promise.withResolvers()", context);

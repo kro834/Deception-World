@@ -94,6 +94,7 @@ import {
   galleryLayoutTop,
   galleryReturnFocusTarget,
   galleryRevealDelta,
+  galleryTurnedReturnTop,
   galleryViewerOpenerSelector,
   galleryViewerSequence,
   holdGalleryKeyboardAnchor,
@@ -115,6 +116,17 @@ import {
   prioritizeGalleryFirstRow,
 } from "./gallery-grid-image";
 import { createGalleryCommunityRefresh } from "./gallery-community-refresh";
+
+/** The page's place for a closed viewer: the same as before, unless the window was turned. */
+function galleryTopFor(opener: HTMLElement, top: number, openedWidth: number) {
+  if (window.innerWidth === openedWidth) return top;
+  const bar = opener.closest(".gallery-page")?.querySelector<HTMLElement>(".gallery-topbar");
+  return galleryTurnedReturnTop(
+    top,
+    { top: galleryLayoutTop(opener), height: opener.offsetHeight },
+    { height: window.innerHeight, bar: bar?.offsetHeight ?? 0 },
+  );
+}
 
 function revealGalleryControl(control: HTMLElement | null, action?: HTMLElement | null) {
   const header = control?.closest<HTMLElement>(".gallery-viewer-header");
@@ -354,6 +366,7 @@ export function GalleryPage() {
   const viewerEntryRef = useRef(false);
   const readingAtRef = useRef({ top: 0, left: 0 });
   const openerTopRef = useRef<number | null>(null);
+  const openedWidthRef = useRef(0);
   const finishReturnRef = useRef<(() => void) | null>(null);
   const viewerActiveRef = useRef(false);
   const viewerIdRef = useRef<string | null>(null);
@@ -890,6 +903,7 @@ export function GalleryPage() {
     finishReturnRef.current?.();
     finishReturnRef.current = null;
     viewerActiveRef.current = true;
+    openedWidthRef.current = window.innerWidth;
     document.body.dataset.galleryViewerLock = "true";
     const release = acquireViewportScrollLock({ freezeBody: true });
     try {
@@ -981,7 +995,11 @@ export function GalleryPage() {
         // Hero aspect changes and favorite filtering can move the originating card.
         const shiftedTop =
           opener?.isConnected && originalTop !== null
-            ? readingAt.top + galleryLayoutTop(opener) - originalTop
+            ? galleryTopFor(
+                opener,
+                readingAt.top + galleryLayoutTop(opener) - originalTop,
+                openedWidthRef.current,
+              )
             : readingAt.top;
         release();
         delete document.body.dataset.galleryViewerLock;
@@ -1063,7 +1081,14 @@ export function GalleryPage() {
       const originalTop = openerTopRef.current;
       const top =
         opener?.isConnected && originalTop !== null
-          ? Math.max(0, readingAtRef.current.top + galleryLayoutTop(opener) - originalTop)
+          ? Math.max(
+              0,
+              galleryTopFor(
+                opener,
+                readingAtRef.current.top + galleryLayoutTop(opener) - originalTop,
+                openedWidthRef.current,
+              ),
+            )
           : readingAtRef.current.top;
       // Keep Forward's saved position aligned with the same layout correction
       // used on close, including late shared titles and a different hero ratio.

@@ -12,7 +12,19 @@ function phone({ coarse = true, early = true } = {}) {
   const flags = new Set();
   let timer = 0;
   let observe;
-  const page = { offsetHeight: UPRIGHT[2] };
+  // Rows left over from the other way round stay until a style changes.
+  let left = 0;
+  let tall = UPRIGHT[2];
+  let lineHeight = "";
+  const page = {
+    get offsetHeight() { return tall + left; },
+    set offsetHeight(value) { tall = value; },
+    leave: (rows) => { left = rows; },
+    style: {
+      get lineHeight() { return lineHeight; },
+      set lineHeight(value) { lineHeight = value; left = 0; },
+    },
+  };
   const send = (type) => [...(listeners.get(type) ?? [])].forEach((call) => call({ type }));
   const move = (y) => {
     if (y === view.scrollY) return;
@@ -184,6 +196,27 @@ test("a frozen page's 0 is never taken for a place", () => {
   flags.delete(VIEWER);
   turn(SIDEWAYS, 14398);
   assert.equal(view.scrollY, 14398);
+  turn(UPRIGHT, 19683);
+  assert.equal(view.scrollY, 20243);
+});
+
+test("rows an iPhone leaves behind under an open picture are laid out again", () => {
+  const { view, page, move, turn, flags } = phone();
+  returnAfterTurn(page, view);
+  move(20243);
+  flags.add(VIEWER);
+  move(0);
+  turn(SIDEWAYS, 0);
+  page.leave(114);
+  turn(UPRIGHT, 0);
+  assert.equal(page.offsetHeight, UPRIGHT[2]);
+  assert.equal(page.style.lineHeight, "", "the page's own style is put back");
+  move(20243);
+  flags.delete(VIEWER);
+  turn(SIDEWAYS, 14398);
+  page.leave(7);
+  assert.equal(page.offsetHeight, SIDEWAYS[2] + 7, "a page in view is not laid out twice");
+  page.leave(0);
   turn(UPRIGHT, 19683);
   assert.equal(view.scrollY, 20243);
 });
