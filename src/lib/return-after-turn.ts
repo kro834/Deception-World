@@ -2,7 +2,9 @@
    browser finds the place again from what it saw sideways, and there one row of
    the gallery holds what are two or three rows upright: the way back landed up
    to 700 px off. So the place is noted before each turn and taken again when
-   the same width returns, unless the reader has touched the page in between. */
+   the same width returns, unless the reader has touched the page in between.
+   A picture opened over the page keeps the place: the page stands still under
+   it, whatever is pressed in the viewer. */
 
 const WATCH_MS = 1000;
 const GESTURES = ["pointerdown", "touchstart", "wheel", "keydown", "hashchange", "popstate"];
@@ -17,12 +19,11 @@ export function returnAfterTurn(
   if (!page || !view.matchMedia("(pointer: coarse)").matches) return () => {};
   const { documentElement: root, body } = view.document;
   const places = new Map<number, { top: number; height: number }>();
-  const held = () =>
-    (view.visualViewport?.scale ?? 1) > 1.01 ||
-    root.matches(HELD) ||
-    body.hasAttribute("data-gallery-viewer-lock");
+  const viewing = () => body.hasAttribute("data-gallery-viewer-lock");
+  const held = () => (view.visualViewport?.scale ?? 1) > 1.01 || root.matches(HELD) || viewing();
   let width = view.innerWidth;
-  let top = view.scrollY;
+  // Unknown (null) once the page has been turned while something held it.
+  let top: number | null = view.scrollY;
   let height = 0;
   let back: number | null = null;
   let timer = 0;
@@ -33,7 +34,11 @@ export function returnAfterTurn(
   const forget = () => {
     settle();
     places.clear();
-    for (const type of GESTURES) view.removeEventListener(type, forget, true);
+    for (const type of GESTURES) view.removeEventListener(type, touched, true);
+  };
+  // A press in the viewer, or the Back that closes it, is not a touch on the page.
+  const touched = () => {
+    if (!viewing()) forget();
   };
   const go = (to: number) => view.scrollTo({ top: to, behavior: "instant" });
   const scrolled = () => {
@@ -47,14 +52,23 @@ export function returnAfterTurn(
     const from = width;
     width = view.innerWidth;
     settle();
-    if (held()) return forget();
-    places.set(from, { top, height });
+    if (held() && !viewing()) {
+      top = null;
+      return forget();
+    }
+    if (top !== null) places.set(from, { top, height });
     for (const type of GESTURES)
-      view.addEventListener(type, forget, { capture: true, passive: true });
+      view.addEventListener(type, touched, { capture: true, passive: true });
     const place = places.get(width);
-    top = view.scrollY;
     height = page.offsetHeight;
-    if (!place || Math.abs(height - place.height) > 1) return;
+    const known = place && Math.abs(height - place.height) <= 1;
+    // Under the viewer the page is frozen at 0, and closing it places the page.
+    if (viewing()) {
+      top = known ? place.top : null;
+      return;
+    }
+    top = view.scrollY;
+    if (!known) return;
     top = back = place.top;
     timer = view.setTimeout(settle, WATCH_MS);
     if (Math.abs(view.scrollY - back) > 1) go(back);

@@ -123,7 +123,7 @@ test("a touch right after the return ends the watch", () => {
 });
 
 test("a held, zoomed or changed page is left alone", () => {
-  for (const flag of ["data-gallery-viewer-lock", "data-side-menu-open", "data-route-restoring"]) {
+  for (const flag of ["data-side-menu-open", "data-route-restoring"]) {
     const { view, page, move, turn, flags } = phone();
     returnAfterTurn(page, view);
     move(20243);
@@ -146,6 +146,74 @@ test("a held, zoomed or changed page is left alone", () => {
   grown.turn(SIDEWAYS, 14398);
   grown.turn([UPRIGHT[0], UPRIGHT[1], UPRIGHT[2] + 400], 19683);
   assert.equal(grown.view.scrollY, 19683);
+});
+
+const VIEWER = "data-gallery-viewer-lock";
+const GESTURES = ["pointerdown", "touchstart", "keydown", "popstate"];
+
+test("a picture opened, turned, closed sideways and turned back keeps the place", () => {
+  for (const early of [true, false]) {
+    const { view, page, move, send, turn, flags } = phone({ early });
+    returnAfterTurn(page, view);
+    move(20243);
+    flags.add(VIEWER);
+    move(0);
+    turn(SIDEWAYS, 0);
+    assert.equal(view.scrollY, 0, "the frozen page is not moved");
+    GESTURES.forEach(send);
+    move(14310);
+    flags.delete(VIEWER);
+    send("scroll");
+    turn(UPRIGHT, 20595);
+    assert.equal(view.scrollY, 20243);
+    turn(SIDEWAYS, 14000);
+    assert.equal(view.scrollY, 14310);
+  }
+});
+
+test("a frozen page's 0 is never taken for a place", () => {
+  const { view, page, move, turn, flags } = phone();
+  returnAfterTurn(page, view);
+  move(20243);
+  flags.add(VIEWER);
+  move(0);
+  turn(SIDEWAYS, 0);
+  turn(UPRIGHT, 0);
+  assert.equal(view.scrollY, 0, "the viewer places the page when it closes");
+  move(20243);
+  flags.delete(VIEWER);
+  turn(SIDEWAYS, 14398);
+  assert.equal(view.scrollY, 14398);
+  turn(UPRIGHT, 19683);
+  assert.equal(view.scrollY, 20243);
+});
+
+test("a touch after the picture is closed keeps the new place", () => {
+  const { view, page, move, send, turn, flags } = phone();
+  returnAfterTurn(page, view);
+  move(20243);
+  flags.add(VIEWER);
+  move(0);
+  turn(SIDEWAYS, 0);
+  move(14310);
+  flags.delete(VIEWER);
+  send("scroll");
+  send("touchstart");
+  move(9000);
+  turn(UPRIGHT, 11000);
+  assert.equal(view.scrollY, 11000);
+});
+
+test("a turn under a menu leaves no place behind", () => {
+  const { view, page, move, turn, flags } = phone();
+  returnAfterTurn(page, view);
+  move(20243);
+  flags.add("data-side-menu-open");
+  turn(SIDEWAYS, 14398);
+  flags.delete("data-side-menu-open");
+  turn(UPRIGHT, 19683);
+  turn(SIDEWAYS, 13900);
+  assert.equal(view.scrollY, 13900);
 });
 
 test("nothing runs with a mouse, without a page, or after leaving", () => {
