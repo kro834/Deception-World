@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
 import { getTourArtwork } from "../src/components/gallery-tours/tour-data.ts";
+import { createStudioWatch } from "./helpers/studio-state.mjs";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:8145";
 const engine = process.env.PW_BROWSER || "chromium";
@@ -304,13 +305,18 @@ try {
   record("tour storage failure remains usable and recovers");
 
   await page.setViewportSize({ width: 1024, height: 900 });
+  const studio = createStudioWatch(page);
   await page.goto(`${base}/exhibition`);
   const stage = page.locator(".exhibition-studio-stage");
   await stage.scrollIntoViewIfNeeded();
-  await page.waitForFunction(
-    () =>
-      document.querySelector('[data-studio-ready="true"]') ||
-      document.querySelector(".exhibition-studio-notice button"),
+  studio.begin();
+  await studio.explain(
+    "first display",
+    page.waitForFunction(
+      () =>
+        document.querySelector('[data-studio-ready="true"]') ||
+        document.querySelector(".exhibition-studio-notice button"),
+    ),
   );
   const supported = (await stage.getAttribute("data-studio-ready")) === "true";
   if (supported) {
@@ -331,7 +337,7 @@ try {
       (old) => document.querySelector(".exhibition-studio-canvas") !== old,
       canvas,
     );
-    await page.locator('[data-studio-ready="true"]').waitFor();
+    await studio.explain("retry", page.locator('[data-studio-ready="true"]').waitFor());
     assert.equal(await canvas.evaluate((node) => node.isConnected), false);
     await canvas.dispose();
     assert.equal(
@@ -353,6 +359,7 @@ try {
       contextLossTest: "not exercised",
     });
   }
+  studio.stop();
   await page.screenshot({ path: `${output}/exhibition-recovery.png`, fullPage: true });
   const reduced = await newPage({ reducedMotion: "reduce" });
   await reduced.goto(`${base}/exhibition`);
