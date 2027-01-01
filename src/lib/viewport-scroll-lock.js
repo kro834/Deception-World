@@ -7,6 +7,24 @@ let railCount = 0;
 
 const blockRailScroll = (event) => event.preventDefault();
 
+// An iPhone that turns while the body is fixed keeps some of the page's rows as
+// tall as they were the other way round: gaps, lines over each other, and a lost
+// place once the modal closes. Only a changed style lays them out again, so
+// change one that every line inherits and no page sets on its own root (as
+// /saga-cinema does with line-height), and take it back at once. In the capture
+// phase, so a page that measures itself after the turn finds it repaired.
+let frozenWidth = 0;
+const layOutTurnedPage = () => {
+  if (window.innerWidth === frozenWidth) return;
+  frozenWidth = window.innerWidth;
+  const { body } = document;
+  const { wordSpacing } = body.style;
+  body.style.wordSpacing = "1em";
+  void body.offsetHeight;
+  body.style.wordSpacing = wordSpacing;
+  void body.offsetHeight;
+};
+
 /** @param {{ freezeBody?: boolean, rail?: boolean }} options */
 export function acquireViewportScrollLock({ freezeBody = false, rail = false } = {}) {
   if (typeof document === "undefined") return () => {};
@@ -36,6 +54,10 @@ export function acquireViewportScrollLock({ freezeBody = false, rail = false } =
     body.style.position = "fixed";
     body.style.top = `-${frozenPosition.top}px`;
     body.style.width = "100%";
+    if (window.CSS?.supports?.("-webkit-touch-callout", "none")) {
+      frozenWidth = window.innerWidth;
+      window.addEventListener("resize", layOutTurnedPage, true);
+    }
   }
   if (rail && railCount++ === 0) {
     root.dataset.railLock = "true";
@@ -58,6 +80,7 @@ export function acquireViewportScrollLock({ freezeBody = false, rail = false } =
     body.style.top = snapshot.bodyTop;
     body.style.width = snapshot.bodyWidth;
     if (frozenPosition) {
+      window.removeEventListener("resize", layOutTurnedPage, true);
       // Restore once, synchronously. No delayed correction may fight a new swipe.
       const rootBehavior = root.style.scrollBehavior;
       const bodyBehavior = body.style.scrollBehavior;

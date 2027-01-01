@@ -12,19 +12,7 @@ function phone({ coarse = true, early = true } = {}) {
   const flags = new Set();
   let timer = 0;
   let observe;
-  // Rows left over from the other way round stay until a style changes.
-  let left = 0;
-  let tall = UPRIGHT[2];
-  let lineHeight = "";
-  const page = {
-    get offsetHeight() { return tall + left; },
-    set offsetHeight(value) { tall = value; },
-    leave: (rows) => { left = rows; },
-    style: {
-      get lineHeight() { return lineHeight; },
-      set lineHeight(value) { lineHeight = value; left = 0; },
-    },
-  };
+  const page = { offsetHeight: UPRIGHT[2] };
   const send = (type) => [...(listeners.get(type) ?? [])].forEach((call) => call({ type }));
   const move = (y) => {
     if (y === view.scrollY) return;
@@ -44,7 +32,7 @@ function phone({ coarse = true, early = true } = {}) {
     },
     document: {
       documentElement: { matches: (list) => [...flags].some((flag) => list.includes(flag)) },
-      body: { hasAttribute: (name) => flags.has(name) },
+      body: { style: { get position() { return flags.has(FROZEN) ? "fixed" : ""; } } },
     },
     addEventListener: (type, call) =>
       listeners.set(type, (listeners.get(type) ?? new Set()).add(call)),
@@ -160,7 +148,8 @@ test("a held, zoomed or changed page is left alone", () => {
   assert.equal(grown.view.scrollY, 19683);
 });
 
-const VIEWER = "data-gallery-viewer-lock";
+// What a picture, and the comments on it, do to the page under them.
+const FROZEN = "frozen";
 const GESTURES = ["pointerdown", "touchstart", "keydown", "popstate"];
 
 test("a picture opened, turned, closed sideways and turned back keeps the place", () => {
@@ -168,13 +157,13 @@ test("a picture opened, turned, closed sideways and turned back keeps the place"
     const { view, page, move, send, turn, flags } = phone({ early });
     returnAfterTurn(page, view);
     move(20243);
-    flags.add(VIEWER);
+    flags.add(FROZEN);
     move(0);
     turn(SIDEWAYS, 0);
     assert.equal(view.scrollY, 0, "the frozen page is not moved");
     GESTURES.forEach(send);
     move(14310);
-    flags.delete(VIEWER);
+    flags.delete(FROZEN);
     send("scroll");
     turn(UPRIGHT, 20595);
     assert.equal(view.scrollY, 20243);
@@ -187,36 +176,15 @@ test("a frozen page's 0 is never taken for a place", () => {
   const { view, page, move, turn, flags } = phone();
   returnAfterTurn(page, view);
   move(20243);
-  flags.add(VIEWER);
+  flags.add(FROZEN);
   move(0);
   turn(SIDEWAYS, 0);
   turn(UPRIGHT, 0);
   assert.equal(view.scrollY, 0, "the viewer places the page when it closes");
   move(20243);
-  flags.delete(VIEWER);
+  flags.delete(FROZEN);
   turn(SIDEWAYS, 14398);
   assert.equal(view.scrollY, 14398);
-  turn(UPRIGHT, 19683);
-  assert.equal(view.scrollY, 20243);
-});
-
-test("rows an iPhone leaves behind under an open picture are laid out again", () => {
-  const { view, page, move, turn, flags } = phone();
-  returnAfterTurn(page, view);
-  move(20243);
-  flags.add(VIEWER);
-  move(0);
-  turn(SIDEWAYS, 0);
-  page.leave(114);
-  turn(UPRIGHT, 0);
-  assert.equal(page.offsetHeight, UPRIGHT[2]);
-  assert.equal(page.style.lineHeight, "", "the page's own style is put back");
-  move(20243);
-  flags.delete(VIEWER);
-  turn(SIDEWAYS, 14398);
-  page.leave(7);
-  assert.equal(page.offsetHeight, SIDEWAYS[2] + 7, "a page in view is not laid out twice");
-  page.leave(0);
   turn(UPRIGHT, 19683);
   assert.equal(view.scrollY, 20243);
 });
@@ -225,11 +193,11 @@ test("a touch after the picture is closed keeps the new place", () => {
   const { view, page, move, send, turn, flags } = phone();
   returnAfterTurn(page, view);
   move(20243);
-  flags.add(VIEWER);
+  flags.add(FROZEN);
   move(0);
   turn(SIDEWAYS, 0);
   move(14310);
-  flags.delete(VIEWER);
+  flags.delete(FROZEN);
   send("scroll");
   send("touchstart");
   move(9000);

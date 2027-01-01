@@ -3,8 +3,8 @@
    the gallery holds what are two or three rows upright: the way back landed up
    to 700 px off. So the place is noted before each turn and taken again when
    the same width returns, unless the reader has touched the page in between.
-   A picture opened over the page keeps the place: the page stands still under
-   it, whatever is pressed in the viewer. */
+   A picture or its comments opened over the page keep the place: the page
+   stands still under them, whatever is pressed there. */
 
 const WATCH_MS = 1000;
 const GESTURES = ["pointerdown", "touchstart", "wheel", "keydown", "hashchange", "popstate"];
@@ -19,7 +19,7 @@ export function returnAfterTurn(
   if (!page || !view.matchMedia("(pointer: coarse)").matches) return () => {};
   const { documentElement: root, body } = view.document;
   const places = new Map<number, { top: number; height: number }>();
-  const viewing = () => body.hasAttribute("data-gallery-viewer-lock");
+  const viewing = () => body.style.position === "fixed";
   const held = () => (view.visualViewport?.scale ?? 1) > 1.01 || root.matches(HELD) || viewing();
   let width = view.innerWidth;
   // Unknown (null) once the page has been turned while something held it.
@@ -39,15 +39,6 @@ export function returnAfterTurn(
   // A press in the viewer, or the Back that closes it, is not a touch on the page.
   const touched = () => {
     if (!viewing()) forget();
-  };
-  // An iPhone that turns a frozen page keeps some grid rows as tall as they were
-  // the other way round, and leaves gaps. Only a changed style lays them out
-  // again, so change one that every line inherits, and take it back at once.
-  const layOutAgain = () => {
-    const { lineHeight } = page.style;
-    page.style.lineHeight = "3";
-    void page.offsetHeight;
-    page.style.lineHeight = lineHeight;
   };
   const go = (to: number) => view.scrollTo({ top: to, behavior: "instant" });
   const scrolled = () => {
@@ -69,7 +60,6 @@ export function returnAfterTurn(
     for (const type of GESTURES)
       view.addEventListener(type, touched, { capture: true, passive: true });
     const place = places.get(width);
-    if (viewing()) layOutAgain();
     height = page.offsetHeight;
     const known = place && Math.abs(height - place.height) <= 1;
     // Under the viewer the page is frozen at 0, and closing it places the page.

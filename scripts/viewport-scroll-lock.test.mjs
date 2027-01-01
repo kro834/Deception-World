@@ -18,7 +18,7 @@ function mount() {
     win.dispatchEvent(event);
     return event.defaultPrevented;
   };
-  return { root, body, positions, blocked, lock: context.acquireViewportScrollLock };
+  return { root, body, win, positions, blocked, lock: context.acquireViewportScrollLock };
 }
 
 for (const reverse of [false, true]) {
@@ -90,4 +90,61 @@ test("rotation and width changes cancel capture; toolbar height changes do not",
   assert.match(boot, /removeEventListener\('orientationchange', cancel\)/);
   assert.match(boot, /if \(window.innerWidth === viewportWidth\) return/);
   assert.match(boot, /removeEventListener\('resize', handleViewportResize\)/);
+});
+
+/** An iPhone's page: rows keep the other way round's height until a style changes. */
+function phone({ ios = true } = {}) {
+  const ui = mount();
+  const page = { left: 0, laidOut: 0 };
+  ui.body.style.wordSpacing = "0.1em";
+  let laidOutWith = "0.1em";
+  Object.defineProperty(ui.body, "offsetHeight", {
+    get() {
+      const { wordSpacing } = ui.body.style;
+      if (wordSpacing !== laidOutWith) { page.laidOut++; page.left = 0; }
+      laidOutWith = wordSpacing;
+      return 1000 + page.left;
+    },
+  });
+  ui.win.innerWidth = 402;
+  ui.win.CSS = { supports: () => ios };
+  // Node's own EventTarget does not call capturing listeners first; browsers do.
+  const calls = new Map();
+  ui.win.addEventListener = (_, call, capture = false) => calls.set(call, capture);
+  ui.win.removeEventListener = (_, call) => calls.delete(call);
+  const turn = (width) => {
+    if (width !== ui.win.innerWidth) page.left = 114;
+    ui.win.innerWidth = width;
+    for (const first of [true, false])
+      for (const [call, capture] of calls) if (capture === first) call();
+  };
+  return { ...ui, page, turn };
+}
+
+test("rows an iPhone leaves behind under a frozen page are laid out again at every turn", () => {
+  const ui = phone();
+  const measured = [];
+  ui.win.addEventListener("resize", () => measured.push(ui.page.left));
+  const release = ui.lock({ freezeBody: true });
+  ui.turn(874);
+  ui.turn(402);
+  assert.deepEqual(measured, [0, 0], "before the page measures itself");
+  assert.equal(ui.body.style.wordSpacing, "0.1em", "the body's own style is put back");
+  const { laidOut } = ui.page;
+  ui.turn(402);
+  assert.equal(ui.page.laidOut, laidOut, "a keyboard or a toolbar is not a turn");
+  release();
+  ui.turn(874);
+  assert.equal(ui.page.left, 114, "a page in view is the browser's own");
+});
+
+test("only an iPhone's or iPad's frozen page is laid out again", () => {
+  const other = phone({ ios: false });
+  other.lock({ freezeBody: true });
+  other.turn(874);
+  assert.equal(other.page.laidOut, 0);
+  const menu = phone();
+  menu.lock();
+  menu.turn(874);
+  assert.equal(menu.page.laidOut, 0);
 });
