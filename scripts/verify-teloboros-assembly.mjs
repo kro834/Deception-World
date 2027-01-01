@@ -25,6 +25,22 @@ async function previewPage(browser, options) {
   return page;
 }
 
+// The page's blocks lag behind a scroll and settle after it, and long pages grow
+// while their rows come near. On a busy machine a tap was aimed at a button on its
+// way and landed on the link beside it (CI 2026-12-24; 2 of 28 on a processor
+// slowed six times, before the redesign too; CI 2027-01-02, the door below /world).
+// Bring it into view and aim once it rests. The tap itself stays a single real one.
+const bringToRest = (target) => target.evaluate(async (button) => {
+  button.scrollIntoView({ block: "center", behavior: "instant" });
+  let top = NaN;
+  for (let frames = 0, since = 0; frames < 6 || performance.now() - since < 400; frames++) {
+    await new Promise(requestAnimationFrame);
+    const now = button.getBoundingClientRect().top;
+    if (Math.abs(now - top) <= 0.5) continue;
+    [top, since, frames] = [now, performance.now(), 0];
+  }
+});
+
 async function checkPortraitRecovery(browser, profile, name) {
   const page = await previewPage(browser, profile);
   const errors = [];
@@ -40,20 +56,7 @@ async function checkPortraitRecovery(browser, profile, name) {
     await page.locator('#assembly[data-enhanced="true"]').waitFor({ state: "attached" });
     const hero = page.locator(".tb-hero");
     const ultra = hero.getByRole("button", { name: "ウルトラ", exact: true });
-    // The page's blocks lag behind a scroll and settle after it. On a busy
-    // machine the tap was aimed at the button on its way and landed on the link
-    // beside it (CI 2026-12-24; 2 of 28 on a processor slowed six times, before
-    // the redesign too). Bring it into view and aim once it rests.
-    await ultra.evaluate(async (button) => {
-      button.scrollIntoView({ block: "center", behavior: "instant" });
-      let top = NaN;
-      for (let frames = 0, since = 0; frames < 6 || performance.now() - since < 400; frames++) {
-        await new Promise(requestAnimationFrame);
-        const now = button.getBoundingClientRect().top;
-        if (Math.abs(now - top) <= 0.5) continue;
-        [top, since, frames] = [now, performance.now(), 0];
-      }
-    });
+    await bringToRest(ultra);
     await ultra.tap();
     await hero.getByRole("button", { name: "原画を再読み込み" }).waitFor({ timeout: 12000 });
     assert.equal(await hero.getAttribute("data-form"), "max", name + " a stalled portrait leaves the painted Max visible");
@@ -221,8 +224,8 @@ async function checkTouchReturns(browser, profile, name) {
     });
     const entrance = page.locator('.ws-doors a[href^="/rexonance-saga-s-quasar"]');
     // The long World page can grow while its archive rows approach the viewport.
-    // Scroll and wait for a hittable target before delivering the actual touch.
-    await entrance.scrollIntoViewIfNeeded();
+    // Let it rest and wait for a hittable target before delivering the actual touch.
+    await bringToRest(entrance);
     await entrance.tap({ trial: true });
     await entrance.tap();
     await page.waitForURL((location) => location.pathname === preview.pathname, { waitUntil: "commit" });
