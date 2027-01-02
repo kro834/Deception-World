@@ -779,6 +779,13 @@ html[data-family="dream"] main#top.dream-page.dream-image-cinema #cases {
 /* The nine annexes read as an index when closed. Only open annexes use
    the full-content estimates supplied by the reading stylesheets. */
 html[data-family="dream"] body main#top.dream-page.dream-image-cinema {
+  /* A fragment landing temporarily changes content-visibility from auto
+     to visible. Keep the same formatting context so the last margin does
+     not collapse out of this act and shift the reader when it is released. */
+  & > #dolminence {
+    contain: layout style paint;
+  }
+
   & > .dream-annex:has(> .dream-section-fold) {
     display: block;
     padding-block: 0;
