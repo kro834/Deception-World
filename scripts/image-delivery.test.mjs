@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
-import { posterImage, riderArtCandidates, WORLD_BACKDROP_SIZES } from "../src/lib/thumbnail-images.ts";
+import { riderArtCandidates } from "../src/lib/world-rider-images.ts";
+import { posterImage, WORLD_BACKDROP_SIZES } from "../src/lib/thumbnail-images.ts";
 
 const readSource = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 

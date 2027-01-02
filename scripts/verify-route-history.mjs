@@ -138,11 +138,15 @@ const watchLeave = (page, { text, nth }) =>
       const watch = () => {
         if (location.pathname !== pathname) return;
         if (!node?.isConnected) node = find();
-        if (node) {
+        // The router can hide the outgoing tree a frame before removing it.
+        // Its zero rectangle is not a reading position. Retain the last
+        // laid-out sample, using the same rule as lineInView.
+        const rect = node?.getBoundingClientRect();
+        if (rect?.height) {
           const now = {
             y: Math.round(scrollY),
             height: document.documentElement.scrollHeight,
-            top: node.getBoundingClientRect().top,
+            top: rect.top,
           };
           const was = window.__leave;
           // Only a change of the page itself may move it under the reader.
@@ -193,6 +197,9 @@ async function backToColdPage(page, path, y, openEpisodes = []) {
     }
     return last;
   };
+  // Opening long stories requests fonts and reflows text above the target.
+  // Establish the same layout on each runner before setting the deep offset.
+  if (openEpisodes.length) await rest();
   // (The page can still be held at its opening screen: until it takes.)
   await page.waitForFunction((top) => {
     scrollTo({ top, behavior: "instant" });
@@ -217,6 +224,7 @@ async function backToColdPage(page, path, y, openEpisodes = []) {
   // The same offset, or the same text in the same place where a line that came
   // in late above it has moved the offset.
   const top = await lineTop(page, line);
+  assert.notEqual(top, null, `${path}: the original text must still exist on return`);
   assert.ok(
     Math.abs(back.y - away.y) <= 4 || (top !== null && Math.abs(top - away.top) <= 4),
     `${path}: read to ${left.y}, left at ${away.y}, returned to ${back.y}; "${line.text.slice(0, 20)}" stood at ${line.top}, then ${away.top}, now at ${top}`,

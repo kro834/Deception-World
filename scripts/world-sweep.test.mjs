@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import sharp from "sharp";
 import discussionAssets from "../src/lib/discussion/image-assets.generated.ts";
-import { recoverRiderArt, riderArtCandidates } from "../src/lib/thumbnail-images.ts";
+import { recoverRiderArt, riderArtCandidates } from "../src/lib/world-rider-images.ts";
 
 /* World and opening finishing sweep (2026-10-03). Each pin keeps one fix:
    the topbar sigil at 561-760px, the first-view warm-ups of the rider art and
@@ -42,8 +42,8 @@ test("first views of the rider rail and the archive tabs paint their pictures: o
   assert.doesNotMatch(home, /new Image\(/);
   // The warm-up asks for the painted element's own candidates.
   assert.match(home, /src=\{r\.img\}\s*\{\.\.\.riderArtCandidates\(r\.img\)\}/);
-  assert.match(home, /riderArtCandidates,\s*\} from "@\/lib\/thumbnail-images";/);
-  assert.match(warm, /import \{ riderArtCandidates \} from "@\/lib\/thumbnail-images";/);
+  assert.match(home, /import \{ recoverRiderArt, riderArtCandidates \} from "@\/lib\/world-rider-images";/);
+  assert.match(warm, /import \{ riderArtCandidates \} from "@\/lib\/world-rider-images";/);
   assert.match(warm, /warmRexonanceStages\(riderConsole, order, riderArtCandidates\)/);
   // Every picture the REVERSE and RELATED panels mount, and nothing else.
   const panels = home.slice(home.indexOf('id="manager-panel-1"'), home.indexOf("</GuardedLink>\n                  {Array.from({ length: 1 }"));

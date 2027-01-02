@@ -1,7 +1,7 @@
 import { warmRexonanceStages } from "@/lib/warm-rexonance-stages";
 import { OTHER_ARTWORK } from "./other-artwork-card";
 import { dossierImage } from "@/lib/dossier-images";
-import { riderArtCandidates } from "@/lib/thumbnail-images";
+import { riderArtCandidates } from "@/lib/world-rider-images";
 
 /* First views of the World's swaps paint their pictures at once (2026-10-03).
    The rider rail mounts a rider's art only when it is chosen, and REVERSE /

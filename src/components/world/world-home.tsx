@@ -3535,6 +3535,5 @@ import {
   managerThumbnail,
   posterImage,
   preparePosterImage,
-  recoverRiderArt,
-  riderArtCandidates,
 } from "@/lib/thumbnail-images";
+import { recoverRiderArt, riderArtCandidates } from "@/lib/world-rider-images";
