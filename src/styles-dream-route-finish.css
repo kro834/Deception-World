@@ -620,8 +620,8 @@ html[data-family="dream"] main#top.dream-page.dream-image-cinema #cases {
   }
 }
 
-@media screen and (forced-colors: none) and (max-width: 760px),
-  screen and (forced-colors: none) and (max-height: 520px) and (orientation: landscape) {
+@media screen and (forced-colors: none) and (min-width: 360px) and (max-width: 760px),
+  screen and (forced-colors: none) and (min-width: 360px) and (max-height: 520px) and (orientation: landscape) {
   html[data-family="dream"]
     body
     main#top.dream-page.dream-page:not(#r#r#r#r)
@@ -950,6 +950,1470 @@ html[data-family="dream"] body main#top.dream-page.dream-image-cinema {
 
     & :is(.dream-section-fold > summary, .dream-section-fold-return):focus-visible {
       outline-color: Highlight;
+    }
+  }
+}
+
+/* ==========================================================================
+   Editorial Spread Unification — Dream Chapter Cast & Dossier (2027-01-03)
+   Unifies the character showcase (#characters), Dolminence (#dolminence),
+   cast roster (#cast-roster), and character/Dolminence dossier dialogs
+   (dialog.dream-dossier-dialog) as facing spreads of one collected edition.
+   Preserves original artwork ratios (0% crop via object-fit: contain),
+   approved copy, existing palette (#0e0817 / #6e2c35 / #f8f0df / #deb972),
+   and every contract test without !important or text below 12px.
+   ========================================================================== */
+
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+  /* ------------------------------------------------------------------------
+     A. Character & Dolminence Dossier Dialog (dialog.dream-dossier-dialog)
+     ------------------------------------------------------------------------ */
+  & dialog.dream-dossier-dialog {
+    background: rgb(8 5 14 / 96%);
+  }
+
+  & dialog.dream-dossier-dialog::backdrop {
+    background: rgb(6 3 11 / 94%);
+  }
+
+  & dialog.dream-dossier-dialog > .zeus-button {
+    display: none;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-shell {
+    border: 1px solid rgb(222 185 114 / 58%);
+    border-radius: 4px;
+    outline: 1px solid rgb(222 185 114 / 24%);
+    outline-offset: -7px;
+    overflow: clip;
+    background:
+      linear-gradient(
+          90deg,
+          transparent 8%,
+          rgb(222 185 114 / 52%) 28%,
+          rgb(248 240 223 / 78%) 50%,
+          rgb(222 185 114 / 52%) 72%,
+          transparent 92%
+        )
+        top / 100% 1px no-repeat,
+      linear-gradient(155deg, #160e21 0%, #0e0817 62%, #0a0510 100%);
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-close.dw-control-surface {
+    box-sizing: border-box;
+    justify-content: center;
+    gap: 0;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 1px solid rgb(222 185 114 / 82%);
+    color: #f8f0df;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-close svg {
+    width: 30px;
+    height: 30px;
+    padding: 7px;
+    background: #6e2c35;
+    color: #f8f0df;
+  }
+
+  /* Remove the 46% dark bottom fade on every viewport so feet and spec sheets
+     stay 100% legible. */
+  & dialog.dream-dossier-dialog .dream-dossier-visuals figure::after {
+    display: none;
+    content: none;
+    background: none;
+  }
+
+  /* Neutralise the unconditional Kaisaku split cover/aspect override. */
+  & dialog.dream-dossier-dialog .dream-dossier-visuals[data-character="kaisaku"][data-plate-focus="split"] {
+    aspect-ratio: auto;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-visuals figure {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid rgb(222 185 114 / 44%);
+    border-radius: 3px;
+    outline: 1px solid rgb(222 185 114 / 16%);
+    outline-offset: -4px;
+    background:
+      radial-gradient(76% 62% at 50% 42%, rgb(110 44 53 / 16%), transparent 74%),
+      #0e0817;
+    box-shadow:
+      inset 0 1px 0 rgb(248 240 223 / 14%),
+      0 14px 32px -16px rgb(0 0 0 / 78%);
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-visuals figure + figure {
+    border-left: 1px solid rgb(222 185 114 / 44%);
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-visuals[data-plate-focus="primary"] figure:nth-of-type(2),
+  & dialog.dream-dossier-dialog .dream-dossier-visuals[data-plate-focus="secondary"] figure:nth-of-type(1) {
+    display: none;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-visuals figure img,
+  & dialog.dream-dossier-dialog .dream-dossier-visuals[data-character="kaisaku"][data-plate-focus="split"] figure:first-child img,
+  & dialog.dream-dossier-dialog .dream-dossier-visuals:is([data-plate-focus="primary"], [data-plate-focus="secondary"]) figure img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  /* Lead room for directional gazes and poses: Kaisaku gazes left, Nox faces right,
+     Nihil gazes down-right into the editorial copy. */
+  & dialog.dream-dossier-dialog .dream-dossier-visuals[data-character="kaisaku"] figure:first-child {
+    padding: 8px 6px 8px 14px;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-visuals[data-character="kaisaku"] figure:nth-of-type(2) {
+    padding: 8px 14px 8px 6px;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-visuals.dream-dolminence-visuals.is-wide figure {
+    padding: 10px 14px 10px 8px;
+  }
+
+  /* Pure-white Ciel portrait and grey-white spec sheet get a gentle lacquer mat. */
+  & dialog.dream-dossier-dialog .dream-dossier-visuals[data-character="ciel"] figure:first-child {
+    background:
+      radial-gradient(84% 72% at 50% 45%, rgb(248 240 223 / 10%), transparent 74%),
+      #140d1d;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-copy {
+    min-width: 0;
+    color: #f8f0df;
+    background:
+      radial-gradient(64% 40% at 86% 0%, rgb(222 185 114 / 9%), transparent 70%),
+      linear-gradient(180deg, #150d20 0%, #0e0817 100%);
+  }
+
+  /* Single-row slim in-dossier guide (select stays at 16px for iOS & guide test). */
+  & dialog.dream-dossier-dialog .dream-dossier-guide {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgb(222 185 114 / 62%);
+    border-radius: 3px;
+    background:
+      linear-gradient(135deg, #f6e1ad, #a57d3b) 0 0 / 12px 1.5px no-repeat,
+      linear-gradient(135deg, #f6e1ad, #a57d3b) 0 0 / 1.5px 12px no-repeat,
+      linear-gradient(315deg, #deb972, #8c662e) 100% 100% / 12px 1.5px no-repeat,
+      linear-gradient(315deg, #deb972, #8c662e) 100% 100% / 1.5px 12px no-repeat,
+      linear-gradient(150deg, #1c1127 0%, #110a1a 60%, #160d20 100%);
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-guide label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-guide label > span {
+    font-size: 12px;
+    line-height: 1.35;
+    letter-spacing: 0.08em;
+    color: #f4deb0;
+    min-width: 0;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-guide select {
+    min-height: 44px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-guide button {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  /* Unified reading measure: 34-36 cpl on desktop, zero overflow under 200% zoom. */
+  & dialog.dream-dossier-dialog .dream-dossier-copy :is(
+    blockquote,
+    .dream-section-lead,
+    .dream-dossier-sections > section > p,
+    .dream-dossier-sections p,
+    .dream-dossier-sections blockquote,
+    .dream-ability-list p
+  ) {
+    box-sizing: border-box;
+    max-inline-size: min(100%, 36em);
+    overflow-wrap: anywhere;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-sections > section > p,
+  & dialog.dream-dossier-dialog .dream-ability-list p {
+    color: #f3ead8;
+    font-size: 16px;
+    line-height: 1.95;
+    letter-spacing: 0.025em;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-copy > blockquote {
+    margin-top: 22px;
+    padding: 16px 20px;
+    border-left: 3px solid #deb972;
+    font-size: 15px;
+    line-height: 1.9;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-title > span {
+    margin-bottom: 10px;
+    padding: 4px 10px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-title > small {
+    margin-top: 10px;
+    color: #e8dcc8;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+
+  & dialog.dream-dossier-dialog .dream-profile-grid {
+    max-inline-size: min(100%, 42em);
+    margin-top: 24px;
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-sections {
+    gap: clamp(36px, 4vw, 54px);
+    margin-top: clamp(36px, 4vw, 54px);
+  }
+
+  & dialog.dream-dossier-dialog .dream-dossier-sections > section > header,
+  & dialog.dream-dossier-dialog .dream-ability-list {
+    max-inline-size: min(100%, 42em);
+  }
+
+  /* ------------------------------------------------------------------------
+     B. Act II — #characters (Collected Edition Framed Portrait Plates)
+     ------------------------------------------------------------------------ */
+  & .dream-cast-arc {
+    display: none;
+  }
+
+  & .dream-character-grid {
+    margin-bottom: 0;
+    align-items: stretch;
+    gap: clamp(14px, 1.8vw, 24px);
+    border: 1px solid rgb(222 185 114 / 36%);
+    background:
+      linear-gradient(180deg, rgb(110 44 53 / 12%), transparent 46%),
+      #0e0817;
+  }
+
+  & .dream-character-grid > article {
+    position: static;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  & .dream-character-grid > article:is(:nth-of-type(1), :nth-of-type(3)) {
+    position: static;
+    top: 0;
+  }
+
+  & .dream-character-grid > article > button.dw-control-surface {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    justify-items: stretch;
+    align-items: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid rgb(222 185 114 / 58%);
+    border-radius: 2px;
+    background:
+      linear-gradient(135deg, #f3dca0, #9c7436) 0 0 / 20px 2px no-repeat,
+      linear-gradient(135deg, #f3dca0, #9c7436) 0 0 / 2px 20px no-repeat,
+      linear-gradient(315deg, #f3dca0, #9c7436) 100% 100% / 20px 2px no-repeat,
+      linear-gradient(315deg, #f3dca0, #9c7436) 100% 100% / 2px 20px no-repeat,
+      linear-gradient(160deg, #180e22 0%, #0e0817 65%, #09050f 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(248 240 223 / 22%),
+      0 18px 40px -16px rgb(0 0 0 / 82%);
+    text-align: start;
+  }
+
+  & .dream-character-grid > article > button.dw-control-surface > img {
+    box-sizing: border-box;
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: clamp(270px, 44svh, 408px);
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+    margin: 0;
+    padding: 10px;
+    border-radius: 2px;
+    object-fit: contain;
+    background:
+      radial-gradient(76% 62% at 50% 42%, rgb(110 44 53 / 18%), transparent 74%),
+      #0e0817;
+    box-shadow: none;
+    outline: 1px solid rgb(222 185 114 / 24%);
+    outline-offset: -7px;
+  }
+
+  /* Pure-white Ciel portrait harmonized inside lacquer mat + fine gilt border. */
+  & .dream-character-grid > article:first-child > button.dw-control-surface > img {
+    background:
+      radial-gradient(84% 72% at 50% 46%, rgb(248 240 223 / 12%), transparent 74%),
+      linear-gradient(180deg, #191022 0%, #0e0817 100%);
+    outline-color: rgb(222 185 114 / 36%);
+  }
+
+  /* Kaisaku looks left: give extra breathing mat on the left edge. */
+  & .dream-character-grid > article:nth-of-type(3) > button.dw-control-surface > img {
+    padding: 10px 8px 10px 16px;
+  }
+
+  & .dream-character-grid .dream-character-copy {
+    box-sizing: border-box;
+    grid-area: 2 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: clamp(12px, 1.5vw, 18px);
+    border: 0;
+    border-top: 1px solid rgb(222 185 114 / 52%);
+    border-radius: 0;
+    background:
+      linear-gradient(180deg, rgb(110 44 53 / 16%) 0%, transparent 48%),
+      linear-gradient(180deg, #150c1e 0%, #0e0817 100%);
+    box-shadow: inset 0 1px 0 rgb(248 240 223 / 16%);
+    text-align: start;
+  }
+
+  & .dream-character-grid .dream-character-copy b {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 7px 12px 8px;
+    border-left: 3px solid #deb972;
+    border-radius: 2px;
+    color: #f8f0df;
+    background:
+      linear-gradient(
+        180deg,
+        transparent 2px,
+        rgb(248 240 223 / 64%) 2px 3px,
+        transparent 3px calc(100% - 3px),
+        rgb(248 240 223 / 64%) calc(100% - 3px) calc(100% - 2px),
+        transparent 0
+      ),
+      linear-gradient(90deg, #6e2c35 0%, #4b1b26 68%, #280e19 100%);
+    font-size: clamp(18px, 1.85vw, 24px);
+    line-height: 1.35;
+    letter-spacing: 0.06em;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  & .dream-character-grid > article:first-child .dream-character-copy b {
+    background:
+      linear-gradient(
+        180deg,
+        transparent 2px,
+        rgb(248 240 223 / 70%) 2px 3px,
+        transparent 3px calc(100% - 3px),
+        rgb(248 240 223 / 70%) calc(100% - 3px) calc(100% - 2px),
+        transparent 0
+      ),
+      linear-gradient(90deg, #7a2620 0%, #581919 64%, #350f13 100%);
+  }
+
+  & .dream-character-grid .dream-character-copy small {
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: #efe2c8;
+    font-size: clamp(12px, 1.1vw, 14px);
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+
+  & .dream-character-grid .dream-cinema-record-link {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: 44px;
+    margin-top: auto;
+    padding: 6px 16px;
+    border: 1px solid rgb(222 185 114 / 68%);
+    border-radius: 3px;
+    color: #f8f0df;
+    background: linear-gradient(180deg, #271632 0%, #140b1d 100%);
+    box-shadow: inset 0 1px 0 rgb(248 240 223 / 22%);
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  /* ------------------------------------------------------------------------
+     C. Act III — #dolminence (Nihil Spread + 4 Riders Framed Full-Body Plates)
+     ------------------------------------------------------------------------ */
+  & .dream-dolminence-intro {
+    max-inline-size: min(100%, 36em);
+    margin-inline: auto;
+  }
+
+  & .dream-dolminence-grid > article,
+  & .dream-dolminence-grid > article > button.dw-control-surface {
+    border-radius: 4px;
+  }
+
+  & .dream-dolminence-grid > article > button.dw-control-surface {
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+  }
+
+  & .dream-dolminence-grid > article > button.dw-control-surface > img {
+    box-sizing: border-box;
+    border-radius: 2px;
+    padding: 10px 10px 6px;
+    object-fit: contain;
+    background:
+      radial-gradient(
+        ellipse 74% 62% at 50% 42%,
+        color-mix(in srgb, var(--dream-accent, #6e2c35) 20%, #150a1b),
+        #0e0817 76%
+      );
+  }
+
+  & .dream-dolminence-grid .dream-dolminence-copy {
+    min-width: 0;
+  }
+
+  & .dream-dolminence-grid .dream-dolminence-copy b {
+    min-width: 0;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ==========================================================================
+   Responsive Breakpoints — Editorial Spread Rules
+   ========================================================================== */
+
+/* --- 1. Dialog: Mobile (<= 760px: 320x568, 390x844, 667x375) --- */
+@media (max-width: 760px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & dialog.dream-dossier-dialog .dream-dossier-shell {
+      width: min(100%, calc(100% - 10px));
+      min-height: calc(100dvh - 10px);
+      margin: 5px auto max(5px, env(safe-area-inset-bottom));
+      outline-offset: -5px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-close.dw-control-surface {
+      top: max(6px, env(safe-area-inset-top));
+      right: max(10px, env(safe-area-inset-right));
+      width: 44px;
+      height: 44px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-close svg {
+      width: 28px;
+      height: 28px;
+      padding: 6px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+
+    /* Two-plate split renders both plates side by side with contain (0% crop,
+       0% hidden second plate) while clearing the fixed close button at top. */
+    & dialog.dream-dossier-dialog .dream-dossier-visuals,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals[data-character="kaisaku"][data-plate-focus="split"] {
+      position: relative;
+      top: auto;
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr);
+      gap: 8px;
+      height: clamp(236px, 41svh, 344px);
+      min-height: 0;
+      max-height: none;
+      padding: max(54px, calc(env(safe-area-inset-top) + 50px)) 10px 8px;
+      overflow: hidden;
+      border-right: 0;
+      border-bottom: 1px solid rgb(222 185 114 / 36%);
+      background:
+        linear-gradient(rgb(222 185 114 / 44%) 0 0) 0 max(52px, calc(env(safe-area-inset-top) + 48px)) / 100% 1px no-repeat,
+        #0e0817;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals.is-single,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals:is([data-plate-focus="primary"], [data-plate-focus="secondary"]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals:is([data-plate-focus="primary"], [data-plate-focus="secondary"]) {
+      height: clamp(280px, 52svh, 440px);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals.is-single.is-wide {
+      height: auto;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals.is-single.is-wide figure {
+      aspect-ratio: 1731 / 909;
+      width: 100%;
+      height: auto;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals figure {
+      flex: none;
+      width: 100%;
+      height: 100%;
+      padding: 6px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-rail-mark {
+      display: none;
+    }
+
+    /* Copy stack: plate-controls (1) -> guide (2) -> title h2 (3) -> body -> switcher (99).
+       Keeps guide visually above h2 (verify-dream-dossier-guide contract) while
+       fitting artwork + character name inside the first screen on 320x568 and 390x844. */
+    & dialog.dream-dossier-dialog .dream-dossier-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      padding: 8px max(12px, env(safe-area-inset-right)) max(72px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-copy > * {
+      order: 10;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-plate-controls {
+      order: 1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      margin: 0 0 6px;
+      padding: 4px;
+      border: 1px solid rgb(222 185 114 / 38%);
+      border-radius: 3px;
+      background: #130b1d;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-plate-controls button {
+      box-sizing: border-box;
+      min-width: 0;
+      min-height: 44px;
+      padding: 4px 5px;
+      font-size: 12px;
+      line-height: 1.25;
+      letter-spacing: 0;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-guide {
+      order: 2;
+      position: sticky;
+      top: max(6px, env(safe-area-inset-top));
+      z-index: 8;
+      gap: 5px;
+      margin: 0 48px 10px 0;
+      padding: 5px 6px;
+      box-shadow:
+        0 -7px 0 0 #0e0817,
+        0 10px 24px rgb(4 2 8 / 78%),
+        inset 0 1px 0 rgb(248 240 223 / 18%);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-guide label {
+      gap: 5px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-guide label > span {
+      gap: 0;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-guide label > span::before {
+      display: none;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-guide select {
+      padding: 6px 32px 6px 8px;
+      background-position:
+        right 16px center,
+        right 10px center,
+        right 27px center,
+        0 0,
+        0 0;
+      font-size: 16px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-guide button {
+      padding: 6px 11px;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-title {
+      order: 3;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-title > span {
+      margin-bottom: 6px;
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-title h2,
+    & dialog.dream-dossier-dialog .dream-dolminence-dossier .dream-dossier-title h2 {
+      font-size: clamp(28px, 7.6vw, 38px);
+      line-height: 1.16;
+      letter-spacing: 0.05em;
+      overflow-wrap: anywhere;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-title > small {
+      margin-top: 6px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-copy > blockquote {
+      order: 4;
+      margin-top: 16px;
+      padding: 14px 16px;
+      font-size: 14px;
+      line-height: 1.85;
+    }
+
+    & dialog.dream-dossier-dialog .dream-profile-grid {
+      order: 5;
+      margin-top: 20px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-sections {
+      order: 6;
+      gap: 36px;
+      margin-top: 32px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-sections > section > p,
+    & dialog.dream-dossier-dialog .dream-ability-list p {
+      font-size: 15px;
+      line-height: 1.9;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-switcher {
+      order: 99;
+      flex-wrap: wrap;
+      overflow-x: visible;
+      gap: 8px;
+      margin: 36px 0 0;
+      padding: 20px 0 0;
+      border-top: 1px solid rgb(222 185 114 / 44%);
+      border-bottom: 0;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-switcher button {
+      min-height: 44px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-switcher button[data-kind="cast"] + button[data-kind="agent"] {
+      margin-inline-start: 0;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-copy :is(h2, h3, [id]),
+    & dialog.dream-dossier-dialog .dream-dossier-sections > section,
+    & dialog.dream-dossier-dialog .dream-dossier-sections > section > header,
+    & dialog.dream-dossier-dialog .dream-dossier-switcher,
+    & dialog.dream-dossier-dialog .dream-dossier-switcher button {
+      scroll-margin-top: max(84px, calc(env(safe-area-inset-top) + 80px));
+    }
+  }
+}
+
+/* Short landscape phones (e.g. 667x375): tuck the sticky guide beside the close
+   button so headings stay comfortably above the fold after local jumps. */
+@media (max-width: 760px) and (max-height: 520px) and (orientation: landscape) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & dialog.dream-dossier-dialog .dream-dossier-visuals,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals[data-character="kaisaku"][data-plate-focus="split"] {
+      height: clamp(190px, 54svh, 244px);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-guide {
+      top: max(6px, env(safe-area-inset-top));
+      margin-inline-end: 56px;
+      box-shadow:
+        0 -10px 0 2px #0e0817,
+        0 10px 24px rgb(4 2 8 / 78%),
+        inset 0 1px 0 rgb(248 240 223 / 18%);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-copy :is(h2, h3, [id]),
+    & dialog.dream-dossier-dialog .dream-dossier-sections > section,
+    & dialog.dream-dossier-dialog .dream-dossier-sections > section > header,
+    & dialog.dream-dossier-dialog .dream-dossier-switcher,
+    & dialog.dream-dossier-dialog .dream-dossier-switcher button {
+      scroll-margin-top: max(84px, calc(env(safe-area-inset-top) + 80px));
+    }
+  }
+}
+
+/* --- 2. Dialog: Wide Editorial Spread (>= 761px: iPad portrait/landscape & PC) --- */
+@media (min-width: 761px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & dialog.dream-dossier-dialog .dream-dossier-shell {
+      width: min(1480px, calc(100% - clamp(20px, 3.6vw, 64px)));
+      min-height: calc(100svh - clamp(20px, 3.6vw, 64px));
+      margin: clamp(10px, 1.8vw, 32px) auto;
+    }
+
+    /* Two-column facing spread across all widths >= 761px (including portrait iPads). */
+    & dialog.dream-dossier-dialog .dream-dossier-layout {
+      display: grid;
+      grid-template-columns: minmax(276px, 40%) minmax(0, 1fr);
+      align-items: start;
+      min-height: calc(100svh - clamp(20px, 3.6vw, 64px));
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals[data-character="kaisaku"][data-plate-focus="split"] {
+      position: sticky;
+      top: 0;
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      align-items: center;
+      justify-items: center;
+      gap: 12px;
+      height: calc(100svh - clamp(20px, 3.6vw, 64px));
+      min-height: min(520px, calc(100svh - 32px));
+      max-height: calc(100svh - 20px);
+      padding: clamp(14px, 1.8vw, 24px);
+      overflow: hidden;
+      border-right: 1px solid rgb(222 185 114 / 30%);
+      border-bottom: 0;
+      background:
+        radial-gradient(84% 64% at 50% 44%, rgb(110 44 53 / 16%), transparent 74%),
+        linear-gradient(180deg, #130b1d 0%, #0b0612 100%);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals[data-ts-order]::before {
+      display: none;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals.is-single,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals:is([data-plate-focus="primary"], [data-plate-focus="secondary"]) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals figure {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      align-self: stretch;
+      justify-self: stretch;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals[data-plate-focus="primary"] figure:nth-of-type(2),
+    & dialog.dream-dossier-dialog .dream-dossier-visuals[data-plate-focus="secondary"] figure:nth-of-type(1) {
+      display: none;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals.is-single.is-wide figure {
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      aspect-ratio: 1731 / 909;
+      align-self: center;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals figure img,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals[data-character="kaisaku"][data-plate-focus="split"] figure:first-child img,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals:is([data-plate-focus="primary"], [data-plate-focus="secondary"]) figure img {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-copy {
+      display: block;
+      padding: clamp(24px, 2.8vw, 44px) clamp(24px, 3.2vw, 52px) 88px;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-switcher {
+      padding-inline-end: 68px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgb(222 185 114 / 36%);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-plate-controls {
+      margin: 0 64px 12px 0;
+      padding: 6px 8px;
+      border-color: rgb(222 185 114 / 38%);
+      border-radius: 3px;
+    }
+
+    /* Slim 1-row sticky guide tucked at top: 12px, clear of the fixed close button
+       on the right and never obscuring headings when scrolled. */
+    & dialog.dream-dossier-dialog .dream-dossier-guide {
+      position: sticky;
+      top: 12px;
+      z-index: 8;
+      max-inline-size: min(calc(100% - 64px), 42em);
+      margin: 0 64px 24px 0;
+      padding: 6px 10px;
+      box-shadow:
+        0 -14px 0 2px #140c1e,
+        0 10px 24px rgb(4 2 8 / 74%),
+        inset 0 1px 0 rgb(248 240 223 / 20%);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-title h2 {
+      font-size: clamp(36px, 4.2vw, 62px);
+      line-height: 1.08;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dolminence-dossier .dream-dossier-title h2 {
+      font-size: clamp(32px, 3.8vw, 56px);
+      line-height: 1.12;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-copy :is(h2, h3, [id]),
+    & dialog.dream-dossier-dialog .dream-dossier-sections > section,
+    & dialog.dream-dossier-dialog .dream-dossier-sections > section > header,
+    & dialog.dream-dossier-dialog .dream-dossier-switcher,
+    & dialog.dream-dossier-dialog .dream-dossier-switcher button {
+      scroll-margin-top: 96px;
+    }
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & dialog.dream-dossier-dialog .dream-dossier-layout {
+      grid-template-columns: minmax(360px, 44%) minmax(0, 1fr);
+    }
+  }
+}
+
+@media (min-width: 1200px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & dialog.dream-dossier-dialog .dream-dossier-layout {
+      grid-template-columns: minmax(440px, 46%) minmax(0, 1fr);
+    }
+
+    /* Side-by-side uncropped plates at desktop width. */
+    & dialog.dream-dossier-dialog .dream-dossier-visuals,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals[data-character="kaisaku"][data-plate-focus="split"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals figure {
+      height: min(100%, 540px);
+      align-self: center;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals.is-single,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals:is([data-plate-focus="primary"], [data-plate-focus="secondary"]) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals.is-single figure,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals:is([data-plate-focus="primary"], [data-plate-focus="secondary"]) figure {
+      height: 100%;
+      align-self: stretch;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-visuals.is-single.is-wide figure {
+      height: auto;
+      max-height: 100%;
+      align-self: center;
+    }
+  }
+}
+
+/* --- 3. Act II #characters: Phone (<= 560px) & iPad Portrait (561-959px) & Desktop (>= 960px) --- */
+@media (max-width: 560px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & .dream-character-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding: 14px 10px;
+    }
+
+    & .dream-character-grid > article:first-child {
+      grid-column: auto;
+      justify-self: stretch;
+      width: 100%;
+    }
+
+    & .dream-character-grid > article > button.dw-control-surface {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto;
+    }
+
+    & .dream-character-grid > article > button.dw-control-surface > img {
+      height: clamp(204px, 38svh, 310px);
+      padding: 8px;
+    }
+
+    & .dream-character-grid .dream-character-copy {
+      gap: 7px;
+      padding: 10px 12px 12px;
+    }
+
+    & .dream-character-grid .dream-character-copy b {
+      padding: 6px 10px 7px;
+      font-size: 18px;
+    }
+  }
+}
+
+@media (min-width: 561px) and (max-width: 959px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & .dream-character-grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 18px;
+      padding: 18px;
+    }
+
+    & .dream-character-grid > article {
+      display: flex;
+      grid-row: auto;
+      grid-template-rows: none;
+    }
+
+    & .dream-character-grid > article:first-child {
+      grid-column: auto;
+      justify-self: stretch;
+      width: 100%;
+    }
+
+    & .dream-character-grid > article > button.dw-control-surface {
+      grid-row: auto;
+      grid-template-columns: minmax(min(210px, 42%), 42%) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      align-items: stretch;
+    }
+
+    & .dream-character-grid > article > button.dw-control-surface > img {
+      grid-area: auto;
+      grid-column: 1;
+      grid-row: 1;
+      height: clamp(236px, 30vw, 310px);
+      padding: 12px;
+    }
+
+    & .dream-character-grid > article .dream-character-copy {
+      grid-area: auto;
+      grid-column: 2;
+      grid-row: 1;
+      justify-content: center;
+      gap: 10px;
+      padding: clamp(18px, 2.8vw, 28px);
+      border-top: 0;
+      border-left: 1px solid rgb(222 185 114 / 44%);
+    }
+
+    /* 3rd card (Kaisaku, leftward gaze): artwork on the right looking toward the nameplate. */
+    & .dream-character-grid > article:nth-of-type(3) > button.dw-control-surface {
+      grid-template-columns: minmax(0, 1fr) minmax(min(210px, 42%), 42%);
+    }
+
+    & .dream-character-grid > article:nth-of-type(3) > button.dw-control-surface > img {
+      grid-column: 2;
+      order: 2;
+      padding: 12px 10px 12px 16px;
+    }
+
+    & .dream-character-grid > article:nth-of-type(3) .dream-character-copy {
+      grid-column: 1;
+      order: 1;
+      border-left: 0;
+      border-right: 1px solid rgb(222 185 114 / 44%);
+    }
+  }
+}
+
+@media (min-width: 960px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & .dream-character-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(16px, 2vw, 28px);
+      padding: clamp(20px, 2.4vw, 32px);
+    }
+  }
+}
+
+/* --- 4. Act III #dolminence: 320px Horizontal Slip, iPad 2x2, and Wide Nihil Spread --- */
+@media (max-width: 360px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & .dream-dolminence-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      padding: 12px 8px;
+    }
+
+    & .dream-dolminence-grid > article.is-wide > button.dw-control-surface {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      padding: 0;
+    }
+
+    & .dream-dolminence-grid > article.is-wide > button.dw-control-surface > img {
+      padding: 6px;
+    }
+
+    & .dream-dolminence-grid > article:not(.is-wide) > button.dw-control-surface {
+      grid-template-columns: minmax(112px, 40%) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      align-items: stretch;
+      padding: 0;
+    }
+
+    & .dream-dolminence-grid > article:not(.is-wide) > button.dw-control-surface > img {
+      grid-area: auto;
+      grid-column: 1;
+      grid-row: 1;
+      width: 100%;
+      height: 100%;
+      min-height: 144px;
+      aspect-ratio: 4 / 5;
+      padding: 8px;
+    }
+
+    & .dream-dolminence-grid > article:not(.is-wide) .dream-dolminence-copy {
+      grid-area: auto;
+      grid-column: 2;
+      grid-row: 1;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px;
+      border-top: 0;
+      border-left: 1px solid rgb(222 185 114 / 36%);
+    }
+
+    & .dream-dolminence-grid > article:not(.is-wide) .dream-dolminence-copy b {
+      font-size: 16px;
+      line-height: 1.38;
+    }
+
+    & .dream-dolminence-grid > article:not(.is-wide) .dream-dolminence-copy small {
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  }
+}
+
+@media (min-width: 761px) and (max-width: 959px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & .dream-dolminence-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
+@media (min-width: 761px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    /* Nihil (1731x909, down-right gaze): two-column facing spread into the gilt nameplate. */
+    & .dream-dolminence-grid > article.is-wide > button.dw-control-surface {
+      grid-template-columns: minmax(0, 1.42fr) minmax(0, 0.88fr);
+      grid-template-rows: minmax(0, 1fr);
+      align-items: stretch;
+    }
+
+    & .dream-dolminence-grid > article.is-wide > button.dw-control-surface > img {
+      grid-area: auto;
+      grid-column: 1;
+      grid-row: 1;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 1731 / 909;
+      padding: 10px 12px 10px 10px;
+    }
+
+    & .dream-dolminence-grid > article.is-wide .dream-dolminence-copy {
+      grid-area: auto;
+      grid-column: 2;
+      grid-row: 1;
+      justify-content: center;
+      gap: 12px;
+      padding: clamp(20px, 2.8vw, 36px);
+      border-top: 0;
+      border-left: 1px solid rgb(222 185 114 / 48%);
+      background:
+        linear-gradient(90deg, rgb(222 185 114 / 52%), transparent 72%) top / 100% 1px no-repeat,
+        radial-gradient(76% 68% at 18% 50%, rgb(110 44 53 / 18%), transparent 74%),
+        linear-gradient(180deg, #150c1e 0%, #0e0817 100%);
+    }
+
+    & .dream-dolminence-grid > article.is-wide .dream-dolminence-copy small {
+      font-size: clamp(12px, 1.1vw, 14px);
+      letter-spacing: 0.1em;
+    }
+
+    & .dream-dolminence-grid > article.is-wide .dream-dolminence-copy b {
+      font-size: clamp(24px, 2.8vw, 38px);
+      line-height: 1.2;
+      letter-spacing: 0.08em;
+    }
+  }
+}
+
+/* --- 5. Annex #cast-roster: <=359px Non-Overlap, 390px Pair Polish, >=761px Measure & Machiavel --- */
+@media (max-width: 359px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #cast-roster .dream-roster-affiliation {
+      grid-column: 1 / 3;
+      grid-row: 1;
+      padding-right: 4px;
+    }
+  }
+}
+
+@media (min-width: 360px) and (max-width: 760px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    /* Preserve 2-column subgrid & stationary switches (verify-dream-legibility contract);
+       refine inner spacing and type size when both columns open side by side. */
+    & #cast-roster .dream-roster > li:not([data-read-from]) .dream-roster-body {
+      gap: 7px;
+      padding: 10px 2px 4px;
+    }
+
+    & #cast-roster .dream-roster > li:not([data-read-from]) .dream-roster-profile {
+      font-size: 13px;
+      line-height: 1.75;
+      letter-spacing: 0.01em;
+    }
+
+    & #cast-roster .dream-roster > li[data-read-from] .dream-roster-profile {
+      font-size: 14px;
+      line-height: 1.85;
+    }
+  }
+}
+
+@media (min-width: 761px) and (min-height: 521px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #cast-roster .dream-roster-body,
+    & #cast-roster .dream-roster-profile,
+    & #cast-roster .dream-roster .dream-annex-quote {
+      max-inline-size: min(100%, 36em);
+    }
+
+    /* Keep the last pair (Bell & Machiavel) full-width across 761px+ so Machiavel's
+       16:9 poster artwork keeps its native aspect ratio with 0% horizontal crop. */
+    & #cast-roster .dream-roster > li:has(
+      > article:is(
+          [aria-labelledby="dream-roster-bell"],
+          [aria-labelledby="dream-roster-machiavel"]
+        )
+    ) {
+      grid-column: 1 / -1;
+    }
+
+    & #cast-roster .dream-roster article[aria-labelledby="dream-roster-bell"] {
+      grid-template-columns: auto minmax(0, 1fr) clamp(180px, 22vw, 240px);
+    }
+
+    & #cast-roster .dream-roster article[aria-labelledby="dream-roster-machiavel"] {
+      grid-template-columns: auto minmax(0, 1fr) clamp(220px, 28vw, 360px);
+    }
+
+    & #cast-roster .dream-roster article[aria-labelledby="dream-roster-machiavel"]::before {
+      align-self: center;
+      min-height: 0;
+      aspect-ratio: 16 / 9;
+      margin: 0;
+      border: 1px solid rgb(222 185 114 / 36%);
+      border-radius: 2px;
+      background-color: #0e0817;
+    }
+  }
+}
+
+/* --- 6. Refined Pointer Hover & Accessibility Gates --- */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html[data-family="dream"]:not([data-world-effects="economy"])
+    body
+    main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & .dream-character-grid > article > button.dw-control-surface > img {
+      transition:
+        scale 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        outline-color 220ms ease;
+    }
+
+    & .dream-character-grid > article > button.dw-control-surface:hover > img {
+      scale: 1.018;
+      translate: none;
+      outline-color: rgb(248 220 156 / 72%);
+      box-shadow: none;
+    }
+
+    & .dream-character-grid > article > button.dw-control-surface:hover .dream-character-copy {
+      translate: none;
+    }
+
+    & .dream-character-grid > article > button.dw-control-surface:hover .dream-character-copy b {
+      translate: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & .dream-character-grid > article > button.dw-control-surface > img,
+    & .dream-character-grid > article > button.dw-control-surface .dream-character-copy {
+      transition: none;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & dialog.dream-dossier-dialog .dream-dossier-shell,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals,
+    & dialog.dream-dossier-dialog .dream-dossier-visuals figure,
+    & dialog.dream-dossier-dialog .dream-dossier-copy,
+    & dialog.dream-dossier-dialog .dream-dossier-guide,
+    & dialog.dream-dossier-dialog .dream-dossier-plate-controls,
+    & .dream-character-grid,
+    & .dream-character-grid > article > button.dw-control-surface,
+    & .dream-character-grid .dream-character-copy,
+    & .dream-character-grid .dream-character-copy b,
+    & .dream-character-grid .dream-cinema-record-link,
+    & .dream-dolminence-grid > article.is-wide .dream-dolminence-copy {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+      box-shadow: none;
+    }
+
+    & dialog.dream-dossier-dialog .dream-dossier-guide :is(select, button),
+    & dialog.dream-dossier-dialog .dream-dossier-plate-controls button {
+      border-color: ButtonText;
+      background: ButtonFace;
+      color: ButtonText;
+    }
+  }
+}
+
+/* --- 7. Measured contain-intrinsic-size Calibration (verify-dream-estimates.mjs) --- */
+html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+  & #characters {
+    contain-intrinsic-size: auto 930px;
+  }
+
+  & #dolminence {
+    contain-intrinsic-size: auto 1420px;
+  }
+
+  & #factions:not(:has(> .dream-section-fold:not([open]))) {
+    contain-intrinsic-size: auto 5275px;
+  }
+}
+
+@media (max-width: 1299px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #characters {
+      contain-intrinsic-size: auto 855px;
+    }
+
+    & #dolminence {
+      contain-intrinsic-size: auto 1265px;
+    }
+
+    & #factions:not(:has(> .dream-section-fold:not([open]))) {
+      contain-intrinsic-size: auto 5780px;
+    }
+  }
+}
+
+@media (max-width: 1100px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #characters {
+      contain-intrinsic-size: auto 785px;
+    }
+
+    & #dolminence {
+      contain-intrinsic-size: auto 1115px;
+    }
+
+    & #factions:not(:has(> .dream-section-fold:not([open]))) {
+      contain-intrinsic-size: auto 5055px;
+    }
+  }
+}
+
+@media (max-width: 980px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #characters {
+      contain-intrinsic-size: auto 990px;
+    }
+
+    & #dolminence {
+      contain-intrinsic-size: auto 1605px;
+    }
+
+    & #factions:not(:has(> .dream-section-fold:not([open]))) {
+      contain-intrinsic-size: auto 6530px;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #characters {
+      contain-intrinsic-size: auto 1610px;
+    }
+
+    & #dolminence {
+      contain-intrinsic-size: auto 1345px;
+    }
+
+    & #factions:not(:has(> .dream-section-fold:not([open]))) {
+      contain-intrinsic-size: auto 4495px;
+    }
+  }
+}
+
+@media (max-width: 400px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #characters {
+      contain-intrinsic-size: auto 1610px;
+    }
+
+    & #dolminence {
+      contain-intrinsic-size: auto 1310px;
+    }
+
+    & #factions:not(:has(> .dream-section-fold:not([open]))) {
+      contain-intrinsic-size: auto 4720px;
+    }
+  }
+}
+
+@media (max-width: 359px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #characters {
+      contain-intrinsic-size: auto 1330px;
+    }
+
+    & #dolminence {
+      contain-intrinsic-size: auto 1290px;
+    }
+
+    & #factions:not(:has(> .dream-section-fold:not([open]))) {
+      contain-intrinsic-size: auto 5245px;
+    }
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #characters {
+      contain-intrinsic-size: auto 1040px;
+    }
+
+    & #dolminence {
+      contain-intrinsic-size: auto 1725px;
+    }
+
+    & #factions:not(:has(> .dream-section-fold:not([open]))) {
+      contain-intrinsic-size: auto 6205px;
+    }
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #characters {
+      contain-intrinsic-size: auto 990px;
+    }
+
+    & #dolminence {
+      contain-intrinsic-size: auto 1680px;
+    }
+
+    & #factions:not(:has(> .dream-section-fold:not([open]))) {
+      contain-intrinsic-size: auto 3765px;
+    }
+  }
+}
+
+@media (min-width: 1600px) {
+  html[data-family="dream"] body main#top.dream-page.dream-image-cinema:not(#s#s#s#s#s) {
+    & #characters {
+      contain-intrinsic-size: auto 940px;
+    }
+
+    & #dolminence {
+      contain-intrinsic-size: auto 1450px;
+    }
+
+    & #factions:not(:has(> .dream-section-fold:not([open]))) {
+      contain-intrinsic-size: auto 5150px;
     }
   }
 }

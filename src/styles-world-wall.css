@@ -1867,3 +1867,783 @@ img[data-build][data-building] {
     }
   }
 }
+
+/* =========================================================================
+   Artbook Spread Edition (2027-01):
+   1. #riders: uncropped full-body originals (object-fit: contain, true colour),
+      zero overlap on phones, and seamless two-column spreads across 768–1120px
+      (iPad portrait & 1024px iPad landscape) and >=1121px (36em measure).
+   2. #manager-archive tabs 1–3 (tab 0 .is-managers ring untouched):
+      release fixed 178px/366px row locks; artbook single plate for Dante
+      (.is-unmanaged), 3x2 / 2-col / 6-col 3:4 plates for related cast
+      (.is-other), and uncropped 2-plate spread for Dogs (.is-dogs).
+   3. #cast-roster (04 CAST FILES): 4:5 rectangular closed plates at all widths
+      (320px included, matching .wa-open::after, preserving deceased grayscale),
+      full-body contain open view on phones and >=768px two-column spread.
+   ========================================================================= */
+
+html[data-family="world"] main.mirage-edition:is(*, #w#w#w#w#w#w#w#w) {
+  /* --------------------------------------------------- 1. #riders spread */
+  > #riders,
+  > #riders :is(#riders-return, .rider-console, .rider-detail, #rider-active-panel, .rider-visual) {
+    scroll-margin-top: calc(var(--wall-bar, 76px) + 16px);
+  }
+
+  > #riders .rider-visual {
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--rider-tone, #7ae8ff) 28%, rgb(122 232 255 / 16%));
+    border-radius: 2px;
+    background:
+      radial-gradient(
+        ellipse 74% 66% at 50% 44%,
+        color-mix(in srgb, var(--rider-tone, #7ae8ff) 14%, transparent),
+        transparent 74%
+      ),
+      #060b14;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  > #riders .rider-visual::before,
+  > #riders .rider-visual::after {
+    content: none;
+    display: none;
+    opacity: 0;
+    background: none;
+    mix-blend-mode: normal;
+  }
+
+  > #riders .rider-visual > img {
+    inset: 8px 10px;
+    width: calc(100% - 20px);
+    height: calc(100% - 16px);
+    object-fit: contain;
+    object-position: 50% 50% !important;
+    transform: none;
+    scale: 1;
+    filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  > #riders .rider-copy-block .rider-description {
+    max-inline-size: 36em;
+  }
+
+  @media (max-width: 767px) {
+    > #riders {
+      padding-block: 18px 28px;
+    }
+
+    > #riders > .section-index {
+      margin-bottom: 4px;
+    }
+
+    > #riders > .section-title {
+      margin-bottom: 10px;
+    }
+
+    > #riders > .section-title h2 {
+      margin: 0;
+      font-size: calc(clamp(24px, 7vw, 34px) * var(--wall-text));
+      line-height: 1.22;
+    }
+
+    > #riders > .section-title > p {
+      margin-top: 6px;
+      font-size: calc(13px * var(--wall-text));
+      line-height: 1.58;
+    }
+
+    > #riders .rider-console {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    > #riders .rider-selector {
+      border-right: 0;
+      border-bottom: 0;
+    }
+
+    > #riders .rider-tabs.liquid-swipe-tabs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 2px;
+      margin: 0 var(--wall-gutter) 8px;
+      padding: 6px;
+    }
+
+    > #riders .rider-tabs.liquid-swipe-tabs > button[role="tab"] {
+      min-height: 44px;
+      padding: 4px 3px;
+    }
+
+    @media (max-width: 359px) {
+      > #riders .rider-tabs.liquid-swipe-tabs {
+        gap: 3px;
+        margin-inline: max(6px, calc(var(--wall-gutter) - 10px));
+        padding: 3px;
+      }
+
+      > #riders .rider-tabs.liquid-swipe-tabs > button[role="tab"] {
+        padding: 4px 2px;
+        letter-spacing: -0.01em;
+      }
+
+      > #riders .rider-tabs.liquid-swipe-tabs > button[role="tab"] > span {
+        white-space: normal;
+        line-height: 1.12;
+        text-align: center;
+      }
+    }
+
+    > #riders .rider-selection-guide {
+      margin: 0 var(--wall-gutter) 8px;
+    }
+
+    > #riders .rider-detail {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 0 var(--wall-gutter);
+      background: none;
+    }
+
+    > #riders .rider-visual {
+      width: 100%;
+      height: clamp(176px, calc(42svh - 62px), 312px);
+      aspect-ratio: auto;
+      margin: 0;
+    }
+
+    > #riders .rider-copy-block {
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 12px 14px 20px;
+      box-sizing: border-box;
+      border-radius: 0 0 4px 4px;
+      background: linear-gradient(180deg, #080f1e 0%, #050913 100%);
+    }
+
+    > #riders .rider-copy-block h3 {
+      font-size: calc(clamp(23px, 6.8vw, 36px) * var(--wall-text));
+      line-height: 1.18;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1120px) {
+    > #riders {
+      padding-inline: var(--wall-gutter);
+    }
+
+    > #riders > :is(.section-index, .section-title) {
+      margin-inline: 0;
+    }
+
+    > #riders .rider-console {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      width: 100%;
+      max-width: none;
+      min-height: 0;
+      margin: 0;
+      border: 1px solid rgb(168 214 236 / 26%);
+      border-top: 2px solid rgb(232 211 163 / 74%);
+      border-radius: 4px;
+      background: linear-gradient(160deg, #101824 0%, #070c14 100%);
+    }
+
+    > #riders .rider-selector {
+      padding: 12px clamp(14px, 2.2vw, 24px);
+      border-right: 0;
+      border-bottom: 1px solid rgb(168 214 236 / 18%);
+    }
+
+    > #riders .rider-tabs.liquid-swipe-tabs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      margin: 0;
+      padding: 6px;
+    }
+
+    > #riders .rider-tabs.liquid-swipe-tabs > button[role="tab"] {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 6px;
+      min-height: 46px;
+      padding: 6px 10px;
+    }
+
+    > #riders .rider-tabs.liquid-swipe-tabs > button[role="tab"] > i {
+      display: none;
+    }
+
+    > #riders .rider-selection-guide {
+      margin-top: 8px;
+    }
+
+    > #riders .rider-detail {
+      display: grid;
+      grid-template-columns: minmax(256px, 43%) minmax(0, 1fr);
+      gap: clamp(20px, 2.8vw, 38px);
+      align-items: center;
+      min-height: 0;
+      padding: clamp(20px, 2.6vw, 32px) max(clamp(20px, 2.8vw, 34px), calc(5vw + 54px))
+        clamp(20px, 2.6vw, 32px) clamp(20px, 2.6vw, 32px);
+      border-radius: 0 0 4px 4px;
+    }
+
+    > #riders .rider-visual {
+      position: relative;
+      inset: auto;
+      grid-column: 1;
+      grid-row: 1;
+      width: 100%;
+      height: clamp(320px, 48svh, 460px);
+      aspect-ratio: auto;
+      margin: 0;
+    }
+
+    > #riders .rider-copy-block {
+      position: relative;
+      grid-column: 2;
+      grid-row: 1;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: clamp(18px, 2.2vw, 28px);
+    }
+
+    > #riders .rider-copy-block h3 {
+      font-size: calc(clamp(28px, 3.6vw, 44px) * var(--wall-text));
+    }
+  }
+
+  @media (min-width: 1121px) {
+    > #riders .rider-console {
+      grid-template-columns: clamp(248px, 20vw, 288px) minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    > #riders .rider-detail {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 45%);
+      gap: clamp(24px, 3vw, 48px);
+      align-items: center;
+      justify-content: stretch;
+      min-height: clamp(480px, 68svh, 640px);
+      padding: clamp(28px, 3.2vw, 44px) max(clamp(28px, 3.2vw, 48px), calc(5vw + 54px))
+        clamp(28px, 3.2vw, 44px) clamp(28px, 3.2vw, 44px);
+    }
+
+    > #riders .rider-detail > .rider-copy-block {
+      position: relative;
+      grid-column: 1;
+      grid-row: 1;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: clamp(22px, 2.4vw, 34px);
+    }
+
+    > #riders .rider-detail > .rider-visual {
+      position: relative;
+      inset: auto;
+      grid-column: 2;
+      grid-row: 1;
+      width: 100%;
+      height: clamp(380px, 60svh, 560px);
+      aspect-ratio: auto;
+      margin: 0;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  /* ------------------------------ 2. #manager-archive tabs 1–3 (not tab 0) */
+  #manager-archive .manager-archive-panel:is(.is-unmanaged, .is-other) {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 0;
+    block-size: auto;
+    min-block-size: 0;
+    padding-inline: var(--wall-gutter);
+  }
+
+  #manager-archive .manager-archive-panel:is(.is-unmanaged, .is-other) .manager-slot-grid {
+    height: auto;
+    min-height: 0;
+    block-size: auto;
+    min-block-size: 0;
+    grid-template-rows: none;
+  }
+
+  #manager-archive
+    .manager-archive-panel:is(.is-unmanaged, .is-other)
+    .manager-slot-grid
+    > :is(.dante-archive, .other-archive-card, .archive-placeholder) {
+    height: auto;
+    min-height: 0;
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  /* Tab 1 (.is-unmanaged): Dante single plate & wide spread */
+  #manager-archive .manager-archive-panel.is-unmanaged .unmanaged-array {
+    grid-template-columns: minmax(0, 320px);
+    justify-content: center;
+  }
+
+  #manager-archive .manager-archive-panel.is-unmanaged .archive-placeholder {
+    display: none;
+  }
+
+  #manager-archive .manager-archive-panel.is-unmanaged .dante-archive {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    aspect-ratio: auto;
+    border-radius: 4px;
+  }
+
+  #manager-archive .manager-archive-panel.is-unmanaged .dante-archive .dante-visual {
+    position: relative;
+    inset: auto;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    padding: 8px;
+    background: #ede8ea;
+  }
+
+  #manager-archive .manager-archive-panel.is-unmanaged .dante-archive .dante-visual::after {
+    content: none;
+    background: none;
+  }
+
+  #manager-archive .manager-archive-panel.is-unmanaged .dante-archive .dante-visual > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: 50% 50%;
+  }
+
+  #manager-archive .manager-archive-panel.is-unmanaged .dante-archive .dante-copy {
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 14px 16px;
+    border-top: 1px solid rgb(255 112 136 / 32%);
+    background: linear-gradient(160deg, #111624, #080b13);
+  }
+
+  @media (min-width: 768px) {
+    #manager-archive .manager-archive-panel.is-unmanaged .unmanaged-array {
+      grid-template-columns: minmax(0, 680px);
+      justify-content: start;
+    }
+
+    #manager-archive .manager-archive-panel.is-unmanaged .dante-archive {
+      grid-template-columns: minmax(220px, 276px) minmax(0, 1fr);
+      align-items: stretch;
+    }
+
+    #manager-archive .manager-archive-panel.is-unmanaged .dante-archive .dante-copy {
+      padding: clamp(22px, 3vw, 36px);
+      border-top: 0;
+      border-left: 1px solid rgb(255 112 136 / 32%);
+    }
+  }
+
+  /* Tab 2 (.is-other:not(.is-dogs)): 6 related slots without 106px crush or 178px row lock */
+  #manager-archive
+    .manager-archive-panel.is-other:not(.is-dogs)
+    .other-array
+    > :is(.other-archive-card, .archive-placeholder) {
+    aspect-ratio: 3 / 4;
+    border-radius: 4px;
+  }
+
+  #manager-archive
+    .manager-archive-panel.is-other:not(.is-dogs)
+    .other-array
+    > .other-archive-card
+    > img {
+    object-fit: cover;
+    object-position: 50% 14% !important;
+  }
+
+  @media (max-width: 560px) {
+    #manager-archive .manager-archive-panel.is-other:not(.is-dogs) .other-array {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    #manager-archive .manager-archive-panel.is-other:not(.is-dogs) .other-card-code {
+      top: 8px;
+      width: 18px;
+      padding: 8px 2px 10px;
+      font-size: 12px;
+      line-height: 1;
+      letter-spacing: 0.06em;
+    }
+
+    #manager-archive .manager-archive-panel.is-other:not(.is-dogs) .other-card-copy {
+      left: 20px;
+      right: 6px;
+      bottom: 8px;
+      padding: 6px 6px 4px;
+      gap: 2px;
+    }
+
+    #manager-archive .manager-archive-panel.is-other:not(.is-dogs) .other-card-copy b {
+      font-size: clamp(13px, 3.8vw, 16px);
+      line-height: 1.24;
+    }
+
+    #manager-archive .manager-archive-panel.is-other:not(.is-dogs) .other-card-copy :is(small, i) {
+      font-size: 12px;
+      line-height: 1.28;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  @media (min-width: 561px) and (max-width: 1199px) {
+    #manager-archive .manager-archive-panel.is-other:not(.is-dogs) .other-array {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(12px, 1.8vw, 20px);
+    }
+  }
+
+  @media (min-width: 1200px) {
+    #manager-archive .manager-archive-panel.is-other:not(.is-dogs) .other-array {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: clamp(12px, 1.2vw, 16px);
+    }
+
+    #manager-archive .manager-archive-panel.is-other:not(.is-dogs) .other-card-code {
+      width: 20px;
+      padding: 8px 3px 10px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+
+    #manager-archive .manager-archive-panel.is-other:not(.is-dogs) .other-card-copy {
+      left: 22px;
+      right: 8px;
+      bottom: 10px;
+    }
+  }
+
+  /* Tab 3 (.is-dogs): Varg (3:4) + Fifth Dog Ciel (16:9) at 0% crop */
+  #manager-archive .manager-archive-panel.is-dogs .other-array > .other-archive-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    aspect-ratio: auto;
+    padding: 0;
+    border-radius: 4px;
+    text-align: start;
+  }
+
+  #manager-archive .manager-archive-panel.is-dogs .other-array > .other-archive-card > img {
+    position: relative;
+    inset: auto;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px 6px;
+    object-fit: contain !important;
+    object-position: 50% 50% !important;
+    background: #060b14;
+  }
+
+  #manager-archive
+    .manager-archive-panel.is-dogs
+    .other-array
+    > .other-archive-card
+    > .other-card-shade {
+    display: none;
+  }
+
+  #manager-archive
+    .manager-archive-panel.is-dogs
+    .other-array
+    > .other-archive-card
+    > .other-card-code {
+    position: static;
+    align-self: flex-start;
+    margin: 10px 14px 0;
+    padding: 3px 8px;
+    border-radius: 2px;
+    writing-mode: horizontal-tb;
+    transform: none;
+    clip-path: none;
+    font-size: 12px;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+  }
+
+  #manager-archive
+    .manager-archive-panel.is-dogs
+    .other-array
+    > .other-archive-card
+    > .other-card-copy {
+    position: relative;
+    inset: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 14px 14px;
+    background: linear-gradient(180deg, #0b1220, #070b14);
+  }
+
+  @media (max-width: 767px) {
+    #manager-archive .manager-archive-panel.is-dogs .other-array {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    #manager-archive
+      .manager-archive-panel.is-dogs
+      .other-array
+      > .other-archive-card:first-child
+      > img {
+      height: clamp(208px, 38svh, 296px);
+    }
+
+    #manager-archive
+      .manager-archive-panel.is-dogs
+      .other-array
+      > .other-archive-card:nth-child(2)
+      > img {
+      height: auto;
+      aspect-ratio: 1672 / 941;
+    }
+  }
+
+  @media (min-width: 768px) {
+    #manager-archive .manager-archive-panel.is-dogs .other-array {
+      grid-template-columns: minmax(220px, 0.78fr) minmax(300px, 1.22fr);
+      gap: clamp(16px, 2.2vw, 28px);
+      align-items: stretch;
+    }
+
+    #manager-archive .manager-archive-panel.is-dogs .other-array > .other-archive-card > img {
+      height: clamp(220px, 28vw, 360px);
+      aspect-ratio: auto;
+    }
+  }
+
+  /* ------------------------------------ 3. #cast-roster (04 CAST FILES) */
+  > #cast-roster,
+  > #cast-roster :is(.wa-person, .wa-portrait, [id^="wa-person-"]) {
+    scroll-margin-top: calc(var(--wall-bar, 76px) + 16px);
+  }
+
+  /* Closed wall tiles at all widths (320px included): 4:5 rectangular plates
+     matching .wa-open::after with zero lower hit-box bleed. */
+  > #cast-roster .wa-person > .wa-portrait {
+    justify-self: stretch;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    aspect-ratio: 4 / 5;
+    border-radius: 2px;
+    box-shadow: none;
+  }
+
+  > #cast-roster .wa-person > .wa-portrait > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    object-fit: cover;
+    object-position: var(--pos, 50% 14%);
+    transform: none;
+    scale: 1;
+  }
+
+  /* Restore living pale portraits' true luminance while keeping deceased
+     portraits strictly grayscale(1) (verify-menu-roster-redesign.mjs). */
+  > #cast-roster .wa-person > .wa-portrait.is-pale > img {
+    filter: none;
+  }
+
+  > #cast-roster .wa-person[data-deceased="true"] > .wa-portrait {
+    filter: grayscale(1);
+  }
+
+  > #cast-roster .wa-profile-body,
+  > #cast-roster .wa-profile-body :is(.wa-prose, p, .wa-quote) {
+    max-inline-size: 36em;
+  }
+
+  /* Open profile on phones (<=767px): full-body contain plate above copy. */
+  @media (max-width: 767px) {
+    > #cast-roster .wa-roster > li:has(.wa-profile[open]) {
+      grid-column: 1 / -1;
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) {
+      display: flex;
+      flex-direction: column;
+      grid-template-columns: none;
+      grid-template-rows: none;
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-portrait {
+      float: none;
+      box-sizing: border-box;
+      width: 100%;
+      height: clamp(228px, 42svh, 340px);
+      max-height: 340px;
+      aspect-ratio: auto;
+      margin: 0;
+      padding: 10px 12px;
+      border-right: 0;
+      border-bottom: 1px solid var(--mr-line, rgb(122 232 255 / 18%));
+      background: #060b16;
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-portrait.is-vacant {
+      height: 112px;
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-portrait > img {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      object-position: 50% 50%;
+      transform: none;
+      scale: 1;
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-person-body {
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px 16px 8px;
+    }
+
+    > #cast-roster .wa-person .wa-profile[open] > summary {
+      scroll-margin-top: calc(var(--wall-bar, 64px) + 24px);
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-open {
+      clear: both;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    @media (min-width: 360px) {
+      > #cast-roster .wa-person:has(.wa-profile[open]) .wa-profile[open] .wa-profile-body {
+        box-sizing: border-box;
+        padding-inline-end: 58px;
+      }
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-open::after {
+      inset: 0 0 auto;
+      width: 100%;
+      height: clamp(228px, 42svh, 340px);
+      aspect-ratio: auto;
+    }
+  }
+
+  /* Open profile from iPad portrait upward (>=768px): full-width 2-column
+     artbook spread with full-body contain on the left and ordered metadata +
+     36em prose on the right. */
+  @media (min-width: 768px) {
+    > #cast-roster .wa-roster > li:has(.wa-profile[open]) {
+      grid-column: 1 / -1;
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) {
+      display: grid;
+      grid-template-columns: minmax(220px, 34%) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      column-gap: clamp(24px, 3.2vw, 44px);
+      align-items: start;
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-portrait {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      position: sticky;
+      top: calc(var(--wall-bar, 76px) + 12px);
+      align-self: start;
+      box-sizing: border-box;
+      width: 100%;
+      height: min(66svh, 520px);
+      max-height: min(66svh, 520px);
+      aspect-ratio: auto;
+      margin: 0;
+      padding: 12px;
+      border-bottom: 0;
+      border-right: 1px solid var(--mr-line, rgb(122 232 255 / 18%));
+      background: #060b16;
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-portrait.is-vacant {
+      height: 220px;
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-portrait > img {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      object-position: 50% 50%;
+      transform: none;
+      scale: 1;
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-person-body {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(18px, 2.2vw, 28px) max(clamp(20px, 2.8vw, 36px), calc(5vw + 54px)) 12px 0;
+    }
+
+    /* Keep keepProfileInPlace from scrolling the left portrait's head behind .topbar. */
+    > #cast-roster .wa-person .wa-profile > summary {
+      scroll-margin-top: calc(var(--wall-bar, 76px) + 156px);
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-open {
+      grid-column: 2;
+      grid-row: 2;
+      padding-inline: 0 max(clamp(20px, 2.8vw, 36px), calc(5vw + 54px));
+    }
+
+    > #cast-roster .wa-person:has(.wa-profile[open]) > .wa-open::after {
+      inset: 0 auto auto 0;
+      width: 34%;
+      height: min(66svh, 520px);
+      max-height: min(66svh, 520px);
+      aspect-ratio: auto;
+    }
+  }
+}
+
+html[data-family="world"] body dialog.other-artwork-dialog > .zeus-button {
+  display: none;
+}

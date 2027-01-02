@@ -22,51 +22,168 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
      1.09), hence 0.654 for its half.
      Without the split stage only 人物紹介 changes; the other parts dock. */
   &:has(> .dossier-orbit[data-part="dossier-profile"]) {
-    --d1-stage-h: max(62svh, 400px);
+    --d1-stage-h: max(56svh, 436px);
     --d1-node: 60px;
-    --d1-r: calc(50vw - 38px);
-    --d1-ry: calc(var(--d1-stage-h) / 2 - 44px);
-    --d1-room-w: min(240px, 100vw - 144px);
-    --d1-room-h: calc(var(--d1-stage-h) - 176px);
+    --d1-ry: calc(var(--d1-stage-h) / 2 - var(--d1-node) * 0.654 - 8px);
+    --d1-r: min(50vw - 46px, var(--d1-ry) * 1.05);
+    --d1-room-w: 360px;
+    --d1-room-h: calc(var(--d1-stage-h) - var(--d1-node) * 2.616 - 26px);
     --d1-in: calc((var(--d1-r) + var(--d1-ry) * var(--pl-a)) * 0.7071 - 3px);
     --d1-fig-w: min(var(--d1-room-w), var(--d1-room-h) * var(--pl-a), var(--d1-in));
     --d1-fig-h: calc(var(--d1-fig-w) / var(--pl-a));
 
-    /* A phone that shows its browser's bars gives the person more of itself:
-       the name stays on the first screen, their first line may follow. Three
-       parts: the upper two stand at 30 degrees, so the ring is wider. */
-    @media (max-width: 560px) {
-      --d1-stage-h: max(62svh, 400px, min(125vw, 480px, 100svh - 184px));
+    /* Phones (<=767px): compact stage and peripheral orbit buttons keep the
+       uncropped full-body portrait, display name and title together on the
+       first screen while obeying every DPR delivery cap. */
+    @media (max-width: 767px) {
+      --d1-stage-h: clamp(284px, 44svh, 376px);
+      --d1-node: 48px;
+      --d1-focus: 0deg;
+      --d1-r: calc(50vw - 30px);
+      --d1-ry: calc(var(--d1-stage-h) / 2 - 28px);
+      --d1-room-w: min(240px, 100vw - 144px);
+      --d1-room-h: calc(var(--d1-stage-h) - 24px);
+      --d1-fig-w: min(var(--d1-room-w), var(--d1-room-h) * var(--pl-a));
+
+      &:has(> .dossier-orbit[data-count="4"]) {
+        --d1-focus: 45deg;
+        --d1-r: calc((50vw - 30px) / 0.7071);
+        --d1-ry: calc((var(--d1-stage-h) / 2 - 30px) / 0.7071);
+      }
 
       &:has(> .dossier-orbit[data-count="3"]) {
-        --d1-r: calc((50vw - 38px) / 0.866);
+        --d1-stage-h: clamp(300px, 46svh, 384px);
+        --d1-focus: 90deg;
+        --d1-r: calc((50vw - 30px) / 0.866);
+        --d1-ry: calc(var(--d1-stage-h) / 2 - 28px);
+        --d1-room-h: calc(var(--d1-stage-h) - 108px);
+        --d1-fig-w: min(var(--d1-room-w), var(--d1-room-h) * var(--pl-a), var(--d1-in));
+      }
+
+      > .dossier-orbit {
+        overflow-x: clip;
+      }
+
+      .dossier-orbit-ring > button[aria-selected="true"] {
+        --d1-s: 1.08;
+      }
+
+      .dossier-orbit-ring > button > span {
+        font-size: 12px;
+        line-height: 1.16;
+        letter-spacing: 0.04em;
+      }
+
+      &.is-sovereign #dossier-profile .dossier-identity h1 {
+        font-size: clamp(44px, 14.5vw, 68px);
+        gap: 8px;
       }
     }
 
-    @media (min-width: 561px) {
-      --d1-stage-h: max(56svh, 436px);
-      --d1-node: 72px;
-      --d1-ry: calc(var(--d1-stage-h) / 2 - var(--d1-node) * 0.654 - 8px);
-      --d1-r: min(50vw - 46px, var(--d1-ry) * 1.05);
-      --d1-room-w: 360px;
-      --d1-room-h: calc(var(--d1-stage-h) - var(--d1-node) * 2.616 - 26px);
+    @media (min-width: 561px) and (max-width: 767px) {
+      --d1-stage-h: clamp(336px, 48svh, 412px);
+      --d1-node: 54px;
+      --d1-room-w: min(260px, 100vw - 160px);
+
+      &:has(> .dossier-orbit[data-count="3"]) {
+        --d1-stage-h: clamp(344px, 49svh, 420px);
+      }
     }
 
-    @media (min-width: 561px) and (max-height: 699px) {
-      --d1-node: 60px;
+    /* Portrait tablets (768–899px): promote #dossier-profile alone to a
+       two-column artbook spread while leaving #dossier-index's reading lane
+       untouched. */
+    @media (min-width: 768px) and (max-width: 899px) and (min-height: 540px) {
+      --sd-stage-w: clamp(280px, 40vw, 358px);
+      --d1-stage-h: min(76svh, 680px);
+      --d1-node: 50px;
+      --d1-focus: 0deg;
+      --d1-r: calc(var(--sd-stage-w) / 2 - var(--d1-node) * 0.62 + 2px);
+      --d1-ry: calc(var(--d1-stage-h) / 2 - var(--d1-node) * 0.6 - 8px);
+      --d1-room-w: min(260px, calc(var(--sd-stage-w) - var(--d1-node) * 2.32));
+      --d1-room-h: calc(var(--d1-stage-h) - var(--d1-node) * 2.2 - 20px);
+      --d1-in: calc((var(--d1-r) + var(--d1-ry) * var(--pl-a)) * 0.7071);
+      --d1-fig-w: min(var(--d1-room-w), var(--d1-room-h) * var(--pl-a), var(--d1-in));
+
+      &:has(> .dossier-orbit[data-count="3"]) {
+        --d1-ry: calc((var(--d1-stage-h) - var(--d1-node)) / 2 - 4px);
+        --d1-room-h: calc(var(--d1-ry) * 1.732 - var(--d1-node) - 8px);
+      }
+
+      > #dossier-profile.manager-hero {
+        display: grid;
+        grid-template-columns: var(--sd-stage-w) minmax(0, 1fr);
+        align-items: start;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: var(--sd-head, 68px) 0 0;
+        gap: 0;
+      }
+
+      #dossier-profile .manager-portrait-column {
+        position: sticky;
+        top: var(--sd-head, 68px);
+        align-self: start;
+        width: 100%;
+        height: var(--d1-stage-h);
+        margin: 0;
+        padding: 0;
+      }
+
+      #dossier-profile .manager-portrait-frame.manager-portrait-frame:is(button) {
+        --shot: clamp(56px, 9svh, 80px);
+        --shot-x: calc((var(--d1-fig-w) + var(--sd-stage-w)) / 2 - var(--shot) - 12px);
+        --shot-y: calc((var(--d1-fig-h) + var(--d1-stage-h)) / 2 - var(--shot) - 12px);
+      }
+
+      > .dossier-orbit {
+        top: var(--sd-head, 68px);
+        left: 0;
+        right: auto;
+        width: var(--sd-stage-w);
+        height: var(--d1-stage-h);
+        overflow-x: clip;
+      }
+
+      .dossier-orbit-ring > button[aria-selected="true"] {
+        --d1-s: 1.12;
+      }
+
+      .dossier-orbit-ring > button > span {
+        font-size: 12.5px;
+        line-height: 1.18;
+      }
+
+      #dossier-profile > .manager-introduction {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: clamp(24px, 3.2vw, 40px) max(28px, calc(5vw + 58px)) 36px
+          clamp(24px, 3vw, 36px);
+      }
+
+      > .dossier-reader {
+        width: auto;
+        margin-inline-start: var(--sd-stage-w);
+        padding: 8px max(28px, calc(5vw + 58px)) 24px clamp(24px, 3vw, 36px);
+      }
     }
   }
 
   /* The split stage: every part, or the ring would jump when a part opens.
      The buttons left and right of the picture decide its width, so they are
-     smaller than they were and the stage is two fifths of the window. */
+     smaller than they were and the stage balances the spread (43.5% on compact
+     landscape, 45.5% from 1200px). */
   @supports (grid-template-rows: subgrid) {
     @media (min-width: 1100px) and (min-height: 540px),
       (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
       &:has(> .dossier-orbit[data-part]) {
-        --sd-stage-w: clamp(340px, 40vw, 700px);
+        --sd-stage-w: clamp(356px, 43.5vw, 516px);
         --d1-stage-h: var(--sd-stage-h);
         --d1-node: 60px;
+        --d1-focus: 0deg;
         --d1-r: calc(var(--sd-stage-w) / 2 - var(--d1-node) * 0.654 + 4px);
         --d1-ry: calc(var(--sd-stage-h) / 2 - var(--d1-node) * 0.6 - 8px);
         --d1-room-w: calc(var(--sd-stage-w) - var(--d1-node) * 2.616);
@@ -82,6 +199,39 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
         );
       }
 
+      /* Gaze and pose lead room (PRINT_PLATE_ROWS): figures looking or reaching
+         right step slightly left to open breathing space toward the prose;
+         figures reaching left take subtle air at the outer margin. */
+      &:has(> .dossier-orbit[data-part="dossier-profile"]):has(
+          #dossier-profile
+            .manager-portrait-frame
+            img:is(
+              [src*="rex-loi"],
+              [src*="character-james"],
+              [src*="shuza"],
+              [src*="civilian-bell"],
+              [src*="civilian-leddic"],
+              [src*="argenome"],
+              [src*="reemu"]
+            )
+        ) {
+        --pl-shift-x: -10px;
+      }
+
+      &:has(> .dossier-orbit[data-part="dossier-profile"]):has(
+          #dossier-profile
+            .manager-portrait-frame
+            img:is([src*="manager-zeus"], [src*="civilian-vandal"], [src*="character-dante"])
+        ) {
+        --pl-shift-x: 8px;
+      }
+
+      &:has(> .dossier-orbit[data-part="dossier-profile"])
+        #dossier-profile
+        .manager-portrait-frame {
+        left: calc(50% + var(--pl-shift-x, 0px));
+      }
+
       /* Three parts leave the top and the bottom of the ring free. */
       &:has(> .dossier-orbit[data-count="3"]) {
         --d1-ry: calc((var(--sd-stage-h) - var(--d1-node)) / 2 - 4px);
@@ -89,9 +239,39 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       }
     }
 
+    @media (min-width: 1200px) and (min-height: 540px) {
+      &:has(> .dossier-orbit[data-part]) {
+        --sd-stage-w: clamp(520px, 45.5vw, 680px);
+      }
+    }
+
     @media (min-width: 1280px) and (min-height: 540px) {
       &:has(> .dossier-orbit[data-part]) {
         --d1-node: clamp(60px, 8.4vh, 84px);
+      }
+
+      &:has(> .dossier-orbit[data-part="dossier-profile"]):has(
+          #dossier-profile
+            .manager-portrait-frame
+            img:is(
+              [src*="rex-loi"],
+              [src*="character-james"],
+              [src*="shuza"],
+              [src*="civilian-bell"],
+              [src*="civilian-leddic"],
+              [src*="argenome"],
+              [src*="reemu"]
+            )
+        ) {
+        --pl-shift-x: -14px;
+      }
+
+      &:has(> .dossier-orbit[data-part="dossier-profile"]):has(
+          #dossier-profile
+            .manager-portrait-frame
+            img:is([src*="manager-zeus"], [src*="civilian-vandal"], [src*="character-dante"])
+        ) {
+        --pl-shift-x: 12px;
       }
     }
 
@@ -108,6 +288,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
       }
     }
 
+    @media (min-width: 1101px) and (max-width: 1279px) {
+      &.rider-dossier-page:has(> .dossier-orbit[data-part]) {
+        --d1-cap: calc(40vw - 156px);
+      }
+    }
+
     @media (min-width: 1280px) and (max-width: 1599px) {
       &.rider-dossier-page:has(> .dossier-orbit[data-part]) {
         --d1-cap: 360px;
@@ -115,6 +301,12 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
 
       &[data-rider="cipher"]:has(> .dossier-orbit[data-part]) {
         --d1-cap: 320px;
+      }
+    }
+
+    @media (min-width: 1600px) {
+      &.rider-dossier-page:has(> .dossier-orbit[data-part]) {
+        --d1-cap: min(var(--pl-cap), 544px, calc(40vw - 156px));
       }
     }
   }
@@ -152,9 +344,9 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     --d1-ground:
       linear-gradient(
           90deg,
-          var(--pl-l1) calc(50% - var(--d1-fig-w) / 2),
+          var(--pl-l1) calc(50% + var(--pl-shift-x, 0px) - var(--d1-fig-w) / 2),
           var(--pl-tm),
-          var(--pl-r1) calc(50% + var(--d1-fig-w) / 2)
+          var(--pl-r1) calc(50% + var(--pl-shift-x, 0px) + var(--d1-fig-w) / 2)
         )
         0 0 / 100% calc((var(--d1-stage-h) - var(--d1-fig-h)) / 2 + 1px) no-repeat,
       linear-gradient(180deg, var(--pl-ls)) 0 50% / 50% var(--d1-fig-h) no-repeat,
@@ -166,15 +358,15 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
   /* Black runs out into black: no edge under the foot, none at the words. */
   &[data-plate="black"] {
     --d1-out: linear-gradient(90deg, transparent, var(--pk-ink)) 100% 50% /
-      calc((100% - var(--d1-fig-w)) / 2) var(--d1-fig-h) no-repeat;
+      calc((100% - var(--d1-fig-w)) / 2 - var(--pl-shift-x, 0px)) var(--d1-fig-h) no-repeat;
     --d1-foot:
       linear-gradient(transparent, var(--pk-ink)) 0 100% / 100%
         calc((var(--d1-stage-h) - var(--d1-fig-h)) / 2 + 1px) no-repeat,
       linear-gradient(
           90deg,
-          var(--pl-l4) calc(50% - var(--d1-fig-w) / 2),
+          var(--pl-l4) calc(50% + var(--pl-shift-x, 0px) - var(--d1-fig-w) / 2),
           var(--pl-b),
-          var(--pk-ink) calc(50% + var(--d1-fig-w) / 2)
+          var(--pk-ink) calc(50% + var(--pl-shift-x, 0px) + var(--d1-fig-w) / 2)
         )
         0 100% / 100% calc((var(--d1-stage-h) - var(--d1-fig-h)) / 2 + 1px) no-repeat;
   }
@@ -770,11 +962,156 @@ html[data-family="dossier"]:not(#r#r#r#r#r#r#r#r) body main.manager-page {
     border-left: 0;
   }
 
-  /* Under a phone's or an upright tablet's stage: air below the chosen
-     button. */
-  @media (max-width: 899px), (max-width: 1099px) and (orientation: portrait) {
+  /* Under a phone's stage: compact air so the portrait, name and title share
+     the first screen. */
+  @media (max-width: 767px) {
     &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-introduction {
-      padding-top: 32px;
+      padding-top: 14px;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 899px) and (max-height: 539px),
+    (min-width: 900px) and (max-width: 1099px) and (orientation: portrait) {
+    &:has(> .dossier-orbit[data-part="dossier-profile"]) #dossier-profile .manager-introduction {
+      padding-top: 24px;
+    }
+  }
+
+  /* Artbook reading measure (36em) across introduction, related records and chapters. */
+  #dossier-profile :is(.manager-title, .manager-quotes, .manager-quote, .manager-facts),
+  #dossier-index :is(.rider-overview-lead p, .manager-copy-body p, .manager-copy-body li),
+  #identity-records
+    :is(
+      figcaption > p,
+      .rider-partner-call,
+      .rider-partner-copy,
+      .rider-partner-copy > p,
+      .rider-nightmare-card-copy > p,
+      .rider-nightmare-card-copy > q
+    ) {
+    max-inline-size: 36em;
+  }
+
+  /* Related records (#identity-records / #partner-record): uncropped artbook
+     plates (object-fit: contain) at every width, with topbar + reader clearance. */
+  #identity-records,
+  #partner-record,
+  #identity-records > :is(.rider-archive-civilian, .rider-nightmare-card) {
+    scroll-margin-top: max(144px, calc(var(--sd-head, 68px) + 76px));
+  }
+
+  #identity-records {
+    grid-template-columns: minmax(0, 1fr);
+
+    :is(.rider-archive-civilian-visual, .rider-nightmare-card-visual) {
+      box-sizing: border-box;
+      align-self: start;
+      min-height: 0;
+      padding: clamp(8px, 1.4vw, 14px);
+      background:
+        radial-gradient(ellipse 76% 68% at 50% 38%, rgb(122 232 255 / 10%), transparent 72%),
+        #060b14;
+
+      &::before,
+      &::after {
+        content: none;
+      }
+
+      > :is(.rider-archive-civilian-shade, .rider-nightmare-card-shade) {
+        display: none;
+      }
+
+      > img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        object-position: 50% 50% !important;
+        scale: 1;
+        transform: none;
+        filter: none;
+        -webkit-mask-image: none;
+        mask-image: none;
+      }
+    }
+
+    @media (max-width: 767px) {
+      > :is(.rider-archive-civilian, .rider-nightmare-card) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      :is(.rider-archive-civilian-visual, .rider-nightmare-card-visual) {
+        aspect-ratio: auto;
+        height: clamp(216px, 38svh, 316px);
+        max-height: 316px;
+        border-right: 0;
+        border-bottom: 1px solid rgb(122 232 255 / 16%);
+      }
+    }
+
+    @media (min-width: 768px) {
+      > :is(.rider-partner-card, .rider-nightmare-card) {
+        display: grid;
+        grid-template-columns: minmax(176px, 0.72fr) minmax(0, 1fr);
+        grid-template-rows: auto;
+        align-items: start;
+      }
+
+      :is(.rider-archive-civilian-visual, .rider-nightmare-card-visual) {
+        position: sticky;
+        top: max(144px, calc(var(--sd-head, 76px) + 76px));
+        aspect-ratio: 3 / 4;
+        height: auto;
+        max-height: min(64svh, 480px);
+        border-bottom: 0;
+        border-right: 1px solid rgb(122 232 255 / 16%);
+      }
+
+      .rider-nightmare-card-visual {
+        aspect-ratio: 2 / 3;
+      }
+
+      > :is(.rider-partner-card, .rider-nightmare-card) > :is(figcaption, .rider-nightmare-card-copy) {
+        min-height: 0;
+        padding: clamp(20px, 2.4vw, 32px);
+      }
+
+      .rider-partner-card dl {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
+      }
+    }
+  }
+
+  &.ciel-dossier-page #identity-records {
+    @media (min-width: 768px) {
+      > .rider-archive-civilian {
+        display: grid;
+        grid-template-columns: minmax(176px, 0.72fr) minmax(0, 1fr);
+        grid-template-rows: auto;
+        align-items: start;
+      }
+    }
+  }
+
+  &.rider-dossier-page:not(.ciel-dossier-page)
+    #identity-records
+    > .rider-archive-civilian:not(.rider-partner-card) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Outside the wide split stage, reserve the right Ciel-button lane for
+     full-width #identity-records on portrait tablets too. */
+  @media (min-width: 768px) and (max-width: 899px),
+    (min-width: 900px) and (max-width: 1099px) and (orientation: portrait),
+    (min-width: 900px) and (max-width: 1099px) and (max-height: 599px) {
+    > #identity-records {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding-inline: clamp(24px, 3.8vw, 56px) max(28px, calc(5vw + 58px));
     }
   }
 

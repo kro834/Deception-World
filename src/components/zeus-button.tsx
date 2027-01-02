@@ -502,6 +502,11 @@ const ZEUS_AVOID_PAGE_TEXT_SELECTOR = [
   ".exd-lockup-word",
   // /download's note, whose line ends the button rested on at 390.
   ".export-page > small",
+  ".wa-profile[open] .wa-profile-body p",
+  ".rider-partner-copy > p",
+  ".rider-nightmare-card-copy > p",
+  ".dream-dolminence-intro",
+  ".dream-agent-copy p",
 ].join(",");
 
 // Both long selector lists run on every settled placement. Keep the original
@@ -570,7 +575,7 @@ const ZEUS_AVOID_ART_SELECTOR = ".rxs-hero-visual img";
 // faces in the world map's index. And the large pictures of the same day: an
 // episode's pictures, a record's cover on /library and /search, Meta Unitas.
 const ZEUS_AVOID_TILE_SELECTOR =
-  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .exs-page #exs-stage-panel > figure, .lab-engine, .exd-hero-plate, .app-not-found-plate, .dw-account-plate, .export-page-plate, .wm-index-work[data-run=faces] .wm-index-sigil, .ep-hero-art, .ep-beside, .ep-glimpse-stage, .library-card-picture, .search-result-card .dxl-art, .mus-hero-visual img";
+  ".dossier-roster > li, #manager-archive .manager-slot-grid > .signal, .rxs-rexonance-page .rxs-stage-panel > figure, .exs-page #exs-stage-panel > figure, .lab-engine, .exd-hero-plate, .app-not-found-plate, .dw-account-plate, .export-page-plate, .wm-index-work[data-run=faces] .wm-index-sigil, .ep-hero-art, .ep-beside, .ep-glimpse-stage, .library-card-picture, .search-result-card .dxl-art, .mus-hero-visual img, .other-archive-card img, #manager-archive .is-dogs img, .dream-character-grid button > img, .dream-dolminence-grid button > img";
 const ZEUS_DISPLAY_TEXT_SELECTOR = "strong, b";
 const ZEUS_DISPLAY_TEXT_MIN_PX = 24;
 // At the end of the page nothing more scrolls out from under the button, so

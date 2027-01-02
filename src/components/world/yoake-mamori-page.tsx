@@ -3,6 +3,7 @@ import { DossierContents, DossierReader, PhrasedText } from "./dossier-reader";
 import { DossierTopbar } from "./world-chrome";
 import { YOAKE_MAMORI_SECTIONS } from "./yoake-mamori-data";
 import { dossierImage } from "@/lib/dossier-images";
+import { plateTone } from "@/lib/plate-tone";
 import { plateStyle } from "@/lib/print-plates";
 import { CharacterChapterTools, CharacterRelatedRecords } from "./character-reading-tools";
 import { WordPortalText } from "@/components/portal/word-portal-text";
@@ -31,7 +32,8 @@ export function YoakeMamoriPage() {
   useWorldMode();
   return (
     <main
-      className="manager-page"
+      className="manager-page dg-focus-scope"
+      data-plate={plateTone("/character-yoake-mamori.jpeg")}
       style={{
         ...plateStyle("/character-yoake-mamori.jpeg"),
         ["--manager-accent" as string]: "#a8c7ff",
