@@ -14,7 +14,7 @@ const annex = read("../src/components/world/world-annex-data.ts");
 function records(source, start) {
   const body = source.slice(source.indexOf(start));
   return [
-    ...body.matchAll(/\n {4}no: "(\d\d)",\n {4}title: "([^"]+)",[\s\S]*?\n {4,6}src: "([^"]+)",/g),
+    ...body.matchAll(/\n {4}no: "(\d\d(?:-\d+)?)",\n {4}title: "([^"]+)",[\s\S]*?\n {4,6}src: "([^"]+)",/g),
   ].map((match) => ({ no: match[1], title: match[2], src: match[3] }));
 }
 
@@ -30,7 +30,7 @@ function labels(source, start, no) {
 test("every World episode card has a feature page with the same title and key art", () => {
   const cards = records(home, "const EPISODES");
   const feature = records(pages, "EPISODE_PAGE_RECORDS");
-  assert.equal(cards.length, 7);
+  assert.equal(cards.length, 8);
   assert.deepEqual(feature, cards);
   for (const { no } of cards) {
     assert.deepEqual(
@@ -62,7 +62,7 @@ test("the story comes from WORLD_EPISODE_NOTES, not from text written into the p
     /import \{ WORLD_EPISODE_NOTES, type WorldAnnexLine \} from "\.\/world-annex-data\.ts"/,
   );
   assert.doesNotMatch(pages, /synopsis: \[/);
-  for (const no of ["01", "02", "03", "04", "05", "06", "07"])
+  for (const no of ["01", "02", "03", "04", "05", "06", "07", "08-1"])
     assert.match(annex, new RegExp(`no: "${no}",`));
   assert.doesNotMatch(annex, /no: "08",/);
   assert.match(page, /あらすじは公開準備中です。/);
@@ -117,12 +117,12 @@ test("World episode cards link to their feature page above the select layer", ()
 
 test("EP.07 is selectable and uses the supplied RAGNAROK jacket and only the owner-supplied story stills", () => {
   assert.doesNotMatch(home, /SEALED_EPISODE|episode-card is-sealed/);
-  assert.deepEqual(records(home, "const EPISODES").at(-1), {
+  assert.deepEqual(records(home, "const EPISODES").find(({ no }) => no === "07"), {
     no: "07",
     title: "RAGNAROK",
     src: "/episode-07-ragnarok.webp",
   });
-  const seventh = pages.slice(pages.indexOf('no: "07",'), pages.indexOf("/** How many stills"));
+  const seventh = pages.slice(pages.indexOf('no: "07",'), pages.indexOf('no: "08-1",'));
   // The three stills the owner supplied on 2026-12-17, in the order sent; none are invented.
   const stills = /\n {4}stills: \[\n([\s\S]*?)\n {4}\],/.exec(seventh)?.[1] ?? "";
   assert.deepEqual(

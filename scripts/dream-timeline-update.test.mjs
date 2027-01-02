@@ -306,8 +306,8 @@ test("the December 25 revision places the shrine before the two simultaneous exc
     [124, "ドルミネンス本部・最深部"], [125, "ドルミネンス本部・最深部"],
   ]);
   assert.ok(december25.every((event) => event.case === "6"));
-  assert.equal(DREAM_CHRONICLE.at(-1), december25.at(-1));
-  const updates = DREAM_CASES[6].paragraphs.slice(17);
+  assert.equal(DREAM_CHRONICLE[124], december25.at(-1));
+  const updates = DREAM_CASES[6].paragraphs.slice(17, 23);
   assert.equal(updates.length, december25.length);
   assert.match(updates[0], /狐川流壱.*『擬態』.*『欺無切』.*スリー.*塵となって消える/);
   assert.match(updates[1], /『オーバードライブ』.*『鳴神』.*黄金の軌跡.*最高の『夢』.*息を引き取る.*手を合わせ/);
@@ -361,4 +361,81 @@ test("December 25 chronicle headings and excerpts match their original lines in 
     assert.deepEqual(event.segments.map(({ text }) => text), refs.map(line => lines[line - 1].trim()), String(event.no));
   }
   assert.equal(previous, 71496);
+});
+
+const january2 = DREAM_CHRONICLE.filter(({ sourceRevision }) => sourceRevision === "2027-01-02");
+
+test("January 2 continues Case 6 from the interrupted clash to the last light over the village", () => {
+  assert.deepEqual(january2.map(({ no }) => no), Array.from({ length: 19 }, (_, i) => i + 126));
+  assert.equal(DREAM_CHRONICLE.at(-1), january2.at(-1));
+  assert.ok(january2.every((event) => event.case === "6"));
+  assert.equal(january2[0].place, "ドルミネンス本部・最深部");
+  assert.ok(january2.slice(1).every((event) => event.place === "人里"));
+  assert.equal(january2[0].segments[0].by, "東風谷慶弥");
+  assert.match(january2[0].segments[0].text, /この俺『暁慶弥』だ！！」$/);
+  assert.equal(january2[1].segments.at(-1).by, "怪作");
+  assert.equal(january2[1].segments.at(-1).text, "「……帰ってきたよ、サヨさん」");
+  assert.equal(january2[12].segments[1].by, "ペルソナ・ノクス");
+  assert.equal(january2.at(-1).segments[0].by, "怪作");
+  const updates = DREAM_CASES[6].paragraphs.slice(23);
+  const scenes = [
+    /ルパンガンナー.*ロードインヴォーカー.*ロードケイオスが宙で爆散/,
+    /深層心理の扉.*人里の広場.*サヨの亡骸/,
+    /本物の『ゼロ』.*永守荘司は伴蔵.*永守が命を落とした/,
+    /神の使者『ニヒル』.*カタストロムとノクス.*高台/,
+    /スキマ.*Dyna・Mite.*永守の死.*爆道拳/,
+    /狗瓦と妖夢.*妹紅と輝夜.*文とはたて.*マミゾウ/,
+    /仮想現実.*咲夜.*明晰夢操作.*フランドール.*レミリア/,
+    /間欠泉.*左手.*夢想封印.*マスタースパーク.*マフラー/,
+    /ニヒリティエンド.*早苗.*真咲寝.*伴蔵.*擬甲戦士リミテイト/,
+    /リミテイトブレス.*真咲寝.*ノクス.*ゼッツ オルデルム/,
+    /狗瓦と妖夢.*レムノンの意志.*G4ユニット.*GZ-10オロチ/,
+    /絶望させて.*最悪の悪夢.*サヨを失った悲しみ.*自分の一部/,
+    /ペルソナ・ノクス.*紫の蝶.*仮面ライダーノクス アルカナイトシャドウ/,
+    /明晰夢の光.*ゼッツ エクスドリーム.*完全神化/,
+    /世界線.*巻き戻した.*アルゲノムと磁遊.*ニヒルに読まれ/,
+    /流壱.*守矢.*莫の記憶.*ジーク/,
+    /仮面ライダードォーン.*アルゲノムと磁遊.*忌癌.*雷嵐頂心肘/,
+    /認知操作.*結城理.*鳴上悠.*ジョーカー.*神・武王発勁.*ディルクルムフィニッシャー/,
+    /ニヒリティ・バッドエンド.*アルカナイト・カルペディエム.*ニヒルが爆散.*777.*ZZZ.*赤い月が砕け.*金色の複眼が輝いた。$/,
+  ];
+  assert.equal(updates.length, january2.length);
+  assert.equal(scenes.length, updates.length);
+  scenes.forEach((scene, index) => assert.match(updates[index], scene));
+  assert.doesNotMatch(updates.join(""), /(?:レムノン|サヨ|永守)(?:は|が)(?:生き返|蘇|復活)|現実世界へ帰還/);
+});
+
+const sourceJan2 = process.env.DREAM_JAN02_SOURCE;
+test("January 2 preserves the preceding six records and quotes the rest of Case 6 in source order", {
+  skip: !sourceJan2,
+}, () => {
+  const lines = readFileSync(sourceJan2, "utf8").trimEnd().split(/\r?\n/);
+  assert.equal(lines.length, 74206);
+  assert.ok(lines[67658].normalize("NFKC").includes("Case 6 零れる"));
+  // The December 25 excerpts sit eight lines earlier in this export.
+  // Keep their published references tied to the original edition.
+  for (const event of december25) {
+    assert.ok(lines[Number(event.title.lines) - 9].includes(event.title.text), String(event.no));
+    const refs = event.lines.split(",").map(Number);
+    event.segments.forEach(({ text }, i) => {
+      assert.ok(lines[refs[i] - 9].trim() === text, `prior event ${event.no}, line ${refs[i] - 8}`);
+    });
+  }
+  let previous = 71488;
+  for (const event of january2) {
+    const refs = event.lines.split(",").map(Number);
+    const title = Number(event.title.lines);
+    assert.equal(refs.length, event.segments.length);
+    assert.ok(refs.includes(title) && lines[title - 1].includes(event.title.text), String(event.no));
+    for (const [index, line] of refs.entries()) {
+      assert.ok(line > previous && line <= lines.length, event.lines);
+      // The first utterance opens a multiline message. Strip its export header only.
+      const raw = lines[line - 1].trim();
+      const quote = line === 71492 ? raw.replace(/^\d{1,2}:\d{2}\t[^\t]*\t"/, "") : raw;
+      assert.ok(quote === event.segments[index].text, `event ${event.no}, line ${line}`);
+      previous = line;
+    }
+  }
+  assert.equal(previous, 74205);
+  assert.ok(lines.at(-1) === '"');
 });

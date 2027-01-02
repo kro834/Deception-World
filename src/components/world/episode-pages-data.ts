@@ -570,6 +570,41 @@ export const EPISODE_PAGE_RECORDS: readonly EpisodePageRecord[] = [
       },
     ],
   },
+  {
+    no: "08-1",
+    title: "呪詛 Serenade",
+    // Use the existing portrait until a dedicated cover is supplied.
+    key: {
+      src: "/manager-rex-loi.webp",
+      pos: "50% 12%",
+      alt: "赤い外套をまとい、右手を差し出すレックス・ロワ",
+      width: 1024,
+      height: 1536,
+    },
+    cast: [
+      {
+        label: "リュシアン・ヴァレール/仮面ライダーサイファー",
+        src: "/rider-cipher.jpeg",
+        pos: "50% 12%",
+        alt: "仮面ライダーサイファー",
+        width: 1024,
+        height: 1280,
+        to: "/riders/cipher",
+        assets: ["/rider-cipher.jpeg"],
+      },
+      {
+        label: "レジャス/仮面ライダーファルス",
+        src: "/manager-lejas-rider.jpeg",
+        pos: "50% 8%",
+        alt: "レジャスが変身した仮面ライダーファルス",
+        width: 1086,
+        height: 1448,
+        to: "/managers/lejas",
+        hash: "form-records",
+        assets: [...MANAGER_ASSETS.lejas, "/manager-lejas-rider.jpeg"],
+      },
+    ],
+  },
 ];
 
 /** How many stills the teaser of an episode without published art reserves. */
@@ -600,8 +635,11 @@ const UPCOMING_EPISODE_TITLES: Readonly<Record<string, string>> = {};
 
 export function episodeNeighbours(no: string) {
   const index = EPISODE_PAGES.findIndex((page) => page.no === no);
+  // A split chapter does not announce the number of the next instalment.
   const upcomingNo =
-    index === EPISODE_PAGES.length - 1 ? String(Number(no) + 1).padStart(2, "0") : undefined;
+    index === EPISODE_PAGES.length - 1 && /^\d+$/.test(no)
+      ? String(Number(no) + 1).padStart(2, "0")
+      : undefined;
   return {
     previous: index > 0 ? EPISODE_PAGES[index - 1] : undefined,
     next: index >= 0 ? EPISODE_PAGES[index + 1] : undefined,

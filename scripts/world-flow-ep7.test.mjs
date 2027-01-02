@@ -32,7 +32,7 @@ test("the initial December 15 account reached Lucien's conditional agreement in 
     title: ep7.title,
     src: "/episode-07-ragnarok.webp",
   });
-  assert.equal(LATEST_PUBLISHED_EPISODE.href, "/world/ep/07");
+  assert.equal(LATEST_PUBLISHED_EPISODE.href, "/world/ep/08-1");
   assert.equal(episodeRouteMeta("08"), undefined);
 });
 
@@ -65,7 +65,8 @@ test("EP7 evidence in the December 15 export spans the new title through the Ant
 });
 
 test("EP7 follows the revised Shiomizaka arc as far as Lucien's outstretched hand", () => {
-  const scenes = ep7.synopsis.slice(8);
+  // This December 25 snapshot ends just before the handshake.
+  const scenes = ep7.synopsis.slice(8, 22);
   assert.equal(scenes.length, 14);
   assert.match(scenes[0], /フェイブル.*量産仕様.*専用の機構は複製せず.*ヴィンクルム.*調整を進める/);
   assert.match(scenes[1], /光の間.*レジャスとオパス.*レックスを無力化.*リームー.*意識を失った/);

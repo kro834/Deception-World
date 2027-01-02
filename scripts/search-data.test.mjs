@@ -248,7 +248,12 @@ test("a distant match does not cut the final word of the EP.05 finisher", () => 
 test("new continuation scenes open their published paragraphs", () => {
   for (const [query, id, hash] of [
     ["EP.07 結晶バッテリー", "world-episode-07", "ep-scene-07"],
+    ["EP7 開扉 EDEN", "world-episode-07", "ep-scene-29"],
+    ["EP.08-1 境界・帰還監査役", "world-episode-08-1", "ep-scene-11"],
+    ["最新話 漆黒の慧眼", "world-episode-08-1", "ep-scene-06"],
+    ["第8話 署名", "world-episode-08-1", "ep-scene-08"],
     ["CASE 6 零れる", "dream-case-6", "dream-case-6"],
+    ["CASE 6 アルカナイト・カルペディエム", "dream-case-6", "dream-case-6-paragraph-42"],
   ]) {
     const hits = searchDocuments(SEARCH_DOCUMENTS, query);
     assert.equal(hits.length, 1, query);
@@ -280,7 +285,7 @@ test("story numbers on the covers find only their public episode or case, includ
   const ids = (q) => searchDocuments(SEARCH_DOCUMENTS, q).map((r) => r.document.id);
   for (const { no, title } of world.WORLD_EPISODE_NOTES) {
     for (const q of [
-      `EP.${no}`, `ep${Number(no)}`, `EP ${Number(no)}`, `Episode ${no}`, `第${Number(no)}話`,
+      `EP.${no}`, `ep${no.replace(/^0/, "")}`, `EP ${no.replace(/^0/, "")}`, `Episode ${no}`, `第${no.replace(/^0/, "")}話`,
       `EP.${no}「${title}」`, `EP.${no} ／ ${title}`,
     ])
       assert.deepEqual(ids(q), [`world-episode-${no}`], q);
@@ -294,8 +299,10 @@ test("story numbers on the covers find only their public episode or case, includ
   assert.deepEqual(ids("第 ６ 話"), ["world-episode-06"]);
   assert.deepEqual(ids("EP.05 「来訪」"), ["world-episode-05"]);
   const latest = world.WORLD_EPISODE_NOTES.at(-1);
-  assert.deepEqual(ids(`最新 EP${Number(latest.no)}『${latest.title}』`), [`world-episode-${latest.no}`]);
+  assert.deepEqual(ids(`最新 EP${latest.no.replace(/^0/, "")}『${latest.title}』`), [`world-episode-${latest.no}`]);
   assert.deepEqual(ids("最新 EP5"), []);
+  assert.deepEqual(ids("ＥＰ．０８－１「呪詛 Serenade」を開く"), ["world-episode-08-1"]);
+  assert.deepEqual(ids("EP8-2"), []);
   assert.deepEqual(ids("シエル 悠真 滅界 ヴァルグ 慶弥 千桐 華火 真守 EP.99"), []);
   assert.deepEqual(ids("最新話"), [`world-episode-${world.WORLD_EPISODE_NOTES.at(-1).no}`]);
   for (const q of ["EP.99", "CASE 20", "第99話", "EP.06 CASE 5", "EP.06 存在しない語句"])
@@ -504,9 +511,9 @@ test("every destination is an existing public route with its actual heading anch
   ]) {
     assert.ok(dreamPage.includes("id={`" + expression + "`}"), expression);
   }
-  // World result anchors belong to visible plates/headings, not a closed detail body.
+  // Episode targets live inside a native disclosure so fragment navigation can reveal them.
   assert.match(annex, /<li key=\{place.name\} id=\{`wa-location-\$\{place.name\}`\}>/);
-  assert.match(annex, /<li\s+key=\{episode.no\}\s+id=\{`wa-episode-\$\{episode.no\}`\}/);
+  assert.match(annex, /<details[^>]+wa-episode-disclosure[^>]*>[\s\S]*?<summary[\s\S]*?<\/summary>[\s\S]*?<div\s+className="wa-episode-body"\s+id=\{`wa-episode-\$\{episode.no\}`\}/);
   assert.match(annex, /<div key=\{entry.term\} id=\{`wa-term-\$\{entry.term\}`\}>/);
 });
 

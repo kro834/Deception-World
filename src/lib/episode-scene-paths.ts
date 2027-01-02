@@ -9,7 +9,7 @@ export function dreamEpisodeParagraphId(no: string, index: number) {
 }
 
 export function isWorldEpisodePath(pathname: string) {
-  const no = /^\/world\/ep\/(\d{2})$/.exec(pathname)?.[1];
+  const no = /^\/world\/ep\/([^/]+)$/.exec(pathname)?.[1];
   return no !== undefined && isEpisodePageNo(no);
 }
 

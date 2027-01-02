@@ -10,7 +10,7 @@ import { CIPHER_CIVILIAN_ALIASES, LIBRARY_ENTRIES } from "./library-data.ts";
 import { DREAM_CHAPTERS } from "./dream-chapter-index.ts";
 import { EPISODE_ROUTE_META, isEpisodePageNo } from "./episode-route-meta.ts";
 import { clipMapQuery } from "./world-map-search.ts";
-import { recordQueryWords } from "./record-query.ts";
+import { matchesEpisodeNumber, recordQueryWords } from "./record-query.ts";
 import {
   DREAM_CAST_ROSTER,
   DREAM_CHARACTERS,
@@ -225,9 +225,9 @@ export const DREAM_MAP_APPEARANCES = [
   },
   {
     no: "6",
-    people: ["keiya", "kaisaku", "yuka", "ciel", "sora", "baku", "sanae", "nagamori", "dynamite", "reimu", "marisa", "yukari", "youmu", "kugawara"],
+    people: ["keiya", "kaisaku", "yuka", "ciel", "sora", "baku", "sanae", "nagamori", "dynamite", "reimu", "marisa", "yukari", "youmu", "kugawara", "banzo", "remilia"],
     organizations: ["dolminence"],
-    dolminence: ["lord-knight", "lord-chaos"],
+    dolminence: ["lord-knight", "lord-chaos", "nihil"],
   },
 ] as const;
 
@@ -268,7 +268,7 @@ const EP06_SCENE_11_MENTIONS = [
   { from: "dossier:cipher", quote: "リュシアンが戦いの行方を見届けていた" },
 ] as const;
 
-// EP.07, reviewed against the December 15, 22 and 25 exports. Bind witnesses to specific passages.
+// Bind witnesses to the reviewed passages. A name in a report alone isn't an appearance.
 const episodeSevenCast: Readonly<Record<string, readonly string[]>> = {
   "『赤い血の海』で、悠真を引き止めかけた": ["person:yuma", "person:james", "person:mamoru"],
   "真守は、たとえ結末が同じでも": ["person:mamoru", "person:yuma"],
@@ -291,6 +291,38 @@ const episodeSevenCast: Readonly<Record<string, readonly string[]>> = {
   "家族の話を聞いた今も": ["dossier:cipher", "person:yuma", "dream-person:ciel"],
   "天守閣の梁の上から": ["dossier:cipher", "person:yuma"],
   "ソネットと向き合う間": ["person:yuma", "dossier:cipher"],
+  "ようやく名前で呼べた": ["person:yuma", "dossier:cipher"],
+  "スカーズ本部でカロンの刃": ["person:yuma", "dossier:cipher"],
+  "仮面ライダーエデンに変身したイデア": ["person:yuma", "dream-person:machiavel"],
+  "ソネットが変身したギラファ": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "『インバース』と現世を自分の魂で": ["person:yuma", "dream-person:ciel", "dossier:cipher"],
+  "背中へ迫るギラファ": ["dossier:cipher"],
+  "『開扉』――EDEN": ["dream-person:machiavel", "person:yuma"],
+  "黒い扉の先の白い研究室で": ["person:yuma"],
+  "南極で、自分の右手の位置": ["person:yuma", "dossier:cipher"],
+  "最初に斬った通信手": ["person:yuma", "dossier:cipher", "dream-person:ciel"],
+  "リュシアンは凍える青年に": ["dossier:cipher"],
+  "青年が碧栄の第三班": ["person:yuma", "dossier:cipher"],
+  "ロザの手首へ伸びた腕": ["person:yuma", "dream-person:ciel"],
+  "補給室を訪れたオパス": ["dossier:cipher", "dossier:lejas", "dossier:opus"],
+  "ソネットが焼成炉の予熱": ["person:yuma", "dossier:cipher"],
+  "第四の“犬”エウレルの声": ["dossier:zeus", "dossier:lejas"],
+  "悠真とシエルが変身した『メタ・ウニタス": ["person:yuma", "dream-person:ciel", "dossier:cipher", "dossier:zeus", "dossier:lejas", "dossier:opus"],
+  "再びゼウスを呑もうとする兄": ["person:yuma", "dream-person:ciel", "dossier:zeus"],
+};
+
+const episodeCasts: Readonly<Record<string, typeof episodeSevenCast>> = {
+  "07": episodeSevenCast,
+  "08-1": {
+    "胸の奥で、シエルがもう歩ける": ["person:yuma", "dream-person:ciel", "dossier:zeus", "dossier:cipher"],
+    "焼成炉の主電源が落ちた": ["dossier:cipher", "person:yuma"],
+    "今度はシエルが、ロザの被害記録": ["dream-person:ciel", "person:yuma", "dossier:zeus"],
+    "レジャスとオパスが去った直後": ["person:rex", "person:reemu"],
+    "ゼウスが開示した『原初の記録』": ["dossier:zeus"],
+    "南極の出口を閉ざしたアルケオン": ["person:rex", "person:yuma", "dream-person:ciel", "dossier:zeus"],
+    "レックスを倒したことを手土産に": ["person:rex", "dossier:opus"],
+    "オパスが消される寸前": ["person:rex", "dossier:lejas", "dossier:opus"],
+  },
 };
 
 export const WORLD_MAP_EDGES: readonly MapEdge[] = [
@@ -361,17 +393,16 @@ export const WORLD_MAP_EDGES: readonly MapEdge[] = [
               evidence,
             }))
           : []),
-        ...(c.no === "07"
-          ? Object.entries(episodeSevenCast)
+        ...(episodeCasts[c.no]
+          ? Object.entries(episodeCasts[c.no])
               .filter(([opening]) => text.startsWith(opening))
               .flatMap(([, cast]) => cast.map((from) => ({ from, to, label: "場面に登場", evidence })))
-          : []),
-        ...WORLD_CAST_ROSTER.filter((p) => c.no !== "07" && publicName(p.name) && text.includes(p.name)).map((p) => ({
-          from: `person:${p.id}`,
-          to,
-          label: "記録に登場",
-          evidence,
-        })),
+          : WORLD_CAST_ROSTER.filter((p) => publicName(p.name) && text.includes(p.name)).map((p) => ({
+              from: `person:${p.id}`,
+              to,
+              label: "記録に登場",
+              evidence,
+            }))),
         ...WORLD_BRIEF.filter((p) => text.includes(p.name)).map((p) => ({
           from: `organization:${p.id}`,
           to,
@@ -413,7 +444,8 @@ export function filterMapNodes(query: string, kind: string) {
     return terms.every(({ text, reference }) => {
       if (!reference) return searchableNodeText(node).includes(text);
       if (reference.kind === "case") return node.id === `dream-chapter:${reference.no}`;
-      return node.id === `chapter:${reference.no}` || node.id.startsWith(`event:${reference.no}:`);
+      if (!node.id.startsWith("chapter:") && !node.id.startsWith("event:")) return false;
+      return matchesEpisodeNumber(reference.no, node.id.split(":")[1]);
     });
   });
 }
@@ -462,7 +494,7 @@ export function worldMapLabHref(id: string): string | undefined {
   return form ? `/transformation-lab?rider=${form}` : undefined;
 }
 export function worldMapEpisodeHref(id: string): string | undefined {
-  const match = /^(?:chapter|event):(\d{2})(?::\d+)?$/.exec(id);
+  const match = /^(?:chapter|event):(\d{2}(?:-\d+)?)(?::\d+)?$/.exec(id);
   const no = match ? match[1] : isEpisodePageNo(id) ? id : undefined;
   return no && isEpisodePageNo(no) ? `/world/ep/${no}` : undefined;
 }
@@ -519,7 +551,7 @@ const continuationEpisodes = WORLD_EPISODE_NOTES.slice(5).map((episode, index) =
     episode,
     latest,
     order: String(index + 7).padStart(2, "0"),
-    label: `${latest ? "最新 " : ""}EP${Number(episode.no)}『${episode.title}』`,
+    label: `${latest ? "最新 " : ""}EP${episode.no.replace(/^0/, "")}『${episode.title}』`,
   };
 });
 
@@ -636,7 +668,7 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
     period: "本編1年前",
     title: "ドリームチャプター Case 0〜6『Resist Despair.』",
     summary:
-      "本編の約1年前。廃墟の碧栄から『幻想郷の夢』へ踏み込んだシエル・東風谷慶弥・怪作は、ベルベットルームのヴァルトマンや幻想郷の住人たちと結びながらドルミネンスおよび縫妖師と激突する。拒絶の悪夢マキャベルと融和してディルクルムサーガへ至ったシエルたちは、奪われた夢主・怪作を奪還すべく決戦『Take back the SAKU.』へ挑む。サヨは培養ポッドから怪作を救い出すが、最深部での戦いは怪作自身の悪夢を呼び覚ます。怪作がノクスとなってクロクたちに抗う一方、シエルはワンとの決着をつけ、本部最奥へ向かう。永遠亭と博麗神社の戦いが終わり、怪作はゲムデウスクロノスを破る。",
+      "本編の約1年前。廃墟の碧栄から『幻想郷の夢』へ踏み込んだシエル・東風谷慶弥・怪作は、ベルベットルームのヴァルトマンや幻想郷の住人たちと結びながらドルミネンスおよび縫妖師と激突する。拒絶の悪夢マキャベルと融和してディルクルムサーガへ至ったシエルたちは、奪われた夢主・怪作を奪還すべく決戦『Take back the SAKU.』へ挑む。サヨは培養ポッドから怪作を救い出すが、最深部での戦いは怪作自身の悪夢を呼び覚ます。怪作がノクスとなってクロクたちに抗う一方、シエルはワンとの決着をつけ、本部最奥へ向かう。永遠亭と博麗神社の戦いが終わり、怪作はゲムデウスクロノスを破る。人里に戻った一行の前に、本物のゼロが降り立つ。",
     sourceHref: "/dream-chapter#dream-case-6",
     sourceLabel: "ドリームチャプター CASE 6「零れる」を読む",
     accent: "dream",
@@ -676,7 +708,7 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
         c.no === "5"
           ? "サードアイ授与と十二神将・悪夢軍勢の一斉降下。人里の万津莫（ゼッツ オルデルム）、命蓮寺の音澄宙（マイス）、永遠亭・博麗神社の死闘と並行し、本部ではシエルがアグノストゴアナイトメアを宿すロードナイトと激突、最深部では慶弥・夕夏・サヨがクロク（クロノス）の時間停止に立ち向かう。サヨが培養ポッドを破り、怪作を救い出す。"
           : c.no === "6"
-            ? "十二神将が倒れ、ワンを破ったシエルは本部最奥へ向かう。永遠亭では流壱と狗瓦がそれぞれの戦いを終えた。博麗神社では三人の連携で最後の核が露わになり、霊夢と魔理沙が如月を討つ。最深部で怪作はノクスとしてゲムデウスクロノスを撃破。慶弥の拳とロードケイオスの大鎌が、今まさにぶつかろうとしている。"
+            ? "十二神将が倒れ、ワンを破ったシエルは本部最奥へ向かう。永遠亭では流壱と狗瓦がそれぞれの戦いを終えた。博麗神社では三人の連携で最後の核が露わになり、霊夢と魔理沙が如月を討つ。最深部で怪作はノクスとしてゲムデウスクロノスを撃破。怪作が大鎌を弾いた隙に、慶弥の拳がロードケイオスのベルトを砕いた。人里で伴蔵をかばった永守が倒れ、本物のゼロがニヒルに変身する。仲間の声で莫の記憶が繋がり、ジークが駆けつけた。赤い月を背に、怪作はノクス アルカナイトシャドウの一撃でニヒルを破る。"
             : `ドリームチャプター 第${c.no}幕の公開記録と登場人物の接続。`,
       sourceHref: `/dream-chapter#dream-case-${c.no}`,
       nodeIds: [
@@ -857,13 +889,24 @@ export const WORLD_MAP_TIMELINE_ERAS: readonly TimelineEra[] = [
       period: label,
       title: `${latest ? "" : "続章 "}${label}：${ep.stage}`,
       summary: ep.no === "07"
-        ? "光の間でレックスがレジャスとオパスの離反に遭う。潮見坂では、悠真とシエルがリュシアンとともに第三の“犬”アガサから町を守った。妹ニナの声がシエルの中に残っていないかと尋ねたリュシアンに、悠真はソネットと対峙する間、背中を任せたいと告げる。リュシアンは右手を差し出し、ローアを撃ったことを詫びて協力を申し出た。"
-        : (ep.synopsis[0] ?? ""),
+        ? "光の間でレックスがレジャスとオパスの離反に遭う。潮見坂で第三の“犬”アガサから町を守ったリュシアンは、妹ニナの声がシエルの中に残っていないかと尋ね、ソネットに挑む悠真に右手を差し出す。ローアを撃ったことを詫びて協力を申し出た彼は、南極でサイファー ラグナロクに変身し、碧栄の追跡部隊の一人を現世に連れ戻す。『開扉』EDENでは、悠真とシエルが五代目ゼウスを棺から解き放ち、シエルは兄エウレルを見送った。"
+        : ep.no === "08-1"
+          ? "リュシアンが誰の魂も削らずに境界を断ち、青年は久我が最期を迎えた場所を知る。リームーの報告で、レックス・ロワと第一の“犬”アルケオンが同じ存在だと判明した。二つの地球に残る、署名のない事前承認。群れの飢えを抑える蓄えが尽きるまでに、悠真とシエルは双方を生かす道を探す。"
+          : (ep.synopsis[0] ?? ""),
       sourceHref: `/world#wa-episode-${ep.no}`,
       sourceLabel: `EP${ep.no}「${ep.title}」全${ep.synopsis.length}記録を読む`,
       episodeHref: worldMapEpisodeHref(`chapter:${ep.no}`),
       accent: "continuation",
-      nodeIds: [`chapter:${ep.no}`, "person:yuma", ...(ep.no === "07" ? ["person:mamoru", "person:james", "dossier:cipher"] : ["form:saga:rexonance"]), ...epEventIds(ep.no)],
+      nodeIds: [
+        `chapter:${ep.no}`,
+        "person:yuma",
+        ...(ep.no === "08-1"
+          ? ["person:rex", "person:reemu", "dream-person:ciel", "dossier:cipher", "dossier:zeus", "dossier:lejas", "dossier:opus"]
+          : ep.no === "07"
+            ? ["person:mamoru", "person:james", "dossier:cipher", "dream-person:ciel", "dossier:zeus"]
+            : ["form:saga:rexonance"]),
+        ...epEventIds(ep.no),
+      ],
     }),
   ),
 ];

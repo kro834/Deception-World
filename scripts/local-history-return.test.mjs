@@ -106,7 +106,7 @@ function chapterIndex({ world = false } = {}) {
     browser.environment.scrollY = options.top;
     calls.push(["scroll to", options.top]);
   };
-  const hashes = world ? ["#wa-episode-06", "#wa-episode-05"] : ["#p14", "#stages"];
+  const hashes = world ? ["#wa-episode-06", "#wa-episode-05", "#episode-notes"] : ["#p14", "#stages"];
   const makeLinks = (fixed) => hashes.map((hash) => ({
     get href() { return new URL(hash, browser.environment.location).href; },
     getAttribute: () => hash,
@@ -126,7 +126,11 @@ function chapterIndex({ world = false } = {}) {
   bar.querySelectorAll = () => barLinks;
   bar.closest = (selector) => selector === "header" ? header : null;
   const nav = new EventTarget();
-  nav.querySelectorAll = () => links;
+  const selector = world ? ".wr-record-index a, .wa-episode-index-return" : undefined;
+  nav.querySelectorAll = (query) => {
+    assert.equal(query, selector ?? 'a[href^="#"]');
+    return links;
+  };
   nav.closest = (selector) => world && selector === ".site-shell"
     ? { querySelector: (name) => name === ".topbar" ? header : null }
     : null;
@@ -134,7 +138,7 @@ function chapterIndex({ world = false } = {}) {
     activeElement: null,
     getElementById: (id) => ({ focus: (options) => calls.push([id, options.preventScroll]) }),
   };
-  const cleanup = mountChapterHistoryReturn(nav, world ? null : bar, browser.environment);
+  const cleanup = mountChapterHistoryReturn(nav, world ? null : bar, browser.environment, selector);
   return {
     ...browser,
     calls,
@@ -175,6 +179,27 @@ function chapterIndex({ world = false } = {}) {
     },
   };
 }
+
+test("World Back restores the end of the correct episode when WebKit leaves the reader at the index", () => {
+  const page = chapterIndex({ world: true });
+  const event = "/world#wa-event-08-1-11";
+  page.enter(event, "reading");
+  page.setIndexTop(150);
+  page.activate(2);
+  // WebKit's first popstate has no key. The index gets one before hashchange.
+  page.enter("/world#episode-notes");
+  page.pop();
+  page.enter("/world#episode-notes", "contents");
+  page.hashChange();
+  page.paint();
+  page.setIndexTop(150 + 3784);
+  page.enter(event, "reading");
+  page.pop();
+  page.hashChange();
+  page.paint();
+  assert.deepEqual(page.calls, [["scroll", 3784], ["#episode-notes", true]]);
+  page.cleanup();
+});
 
 test("Extreme restores the P14 index link without scrolling on Back and repeated Back", () => {
   const index = chapterIndex();

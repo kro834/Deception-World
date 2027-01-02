@@ -59,7 +59,7 @@ export function readEpisodeSceneDocumentVisit(
       /^(?:dream-character-ciel|dream-character-keiya)$/.test(targetHash) &&
       !target.search;
     const node = target.searchParams.get("node") ?? undefined;
-    const expectedNode = `event:${source.pathname.slice(-2)}:${Number(hash.slice(9)) - 1}`;
+    const expectedNode = `event:${source.pathname.split("/").at(-1)}:${Number(hash.slice(9)) - 1}`;
     const map =
       target.pathname === "/world-map" &&
       targetHash === "wm-selected-record" &&

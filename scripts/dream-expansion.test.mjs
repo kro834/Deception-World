@@ -48,11 +48,12 @@ test("Dream preserves posters, headline dossiers and combat records outside appr
   assert.ok(start > 0 && end > start, "only the case/crossing prose region is exempted");
   // These regions retain the posters, names, quotes and combat records.
   // 2026-12-06: canonical updates to Ciel/Keiya/Kaisaku dossiers and Load Knight/Dread records.
+  // Owner (2027-01-02): Kaisaku's rescue, Nox and the Arcana Knight Shadow plate.
   assert.equal(
     createHash("sha256")
       .update(existing.slice(0, start) + existing.slice(end))
       .digest("hex"),
-    "d54860f5b9104019c5c618b1c1ba26d1bf256aed2c2bb2872351de0e502dfb78",
+    "e278448ebe69b9c58fe8bf209bf9c5e33673e5a8998b7f52510421741810102f",
   );
   assert.deepEqual(
     DREAM_CASES.map(({ no, title, reading }) => `${no}${title}${reading}`),

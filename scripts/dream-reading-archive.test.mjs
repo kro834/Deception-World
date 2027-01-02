@@ -400,9 +400,16 @@ test("integrated Case 0-6 dataset respects spoiler boundaries and resolves names
     false,
   );
 
-  // 全87段落での短縮名と用語集・索引語の解決を検証
+  // 1月2日版の人物は、あらすじで名が出る段落から開放する。
+  for (const [name, first] of [["ニヒル", 91], ["ペルソナ・ノクス", 100], ["ジーク", 103], ["ジョーカー", 105]]) {
+    const before = buildReadingArchive(records, terms, first - 1);
+    assert.ok(!before.some((entry) => entry.name === name), name);
+    assert.equal(full.find((entry) => entry.kind === "人物" && entry.name === name)?.first, first, name);
+  }
+
+  // 全106段落での短縮名と用語集・索引語の解決を検証
   if (DREAM_CASES[5].paragraphs.length >= 46) {
-    assert.equal(records.length, 87);
+    assert.equal(records.length, 106);
     for (const expectedPerson of [
       "博麗霊夢",
       "八雲紫",

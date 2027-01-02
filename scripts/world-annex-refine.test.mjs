@@ -346,6 +346,8 @@ test("world-annex.tsx keeps its labels and accessibility with the approved episo
     "スワイプ・左右キーで切替",
     "EPISODE",
     "STAGE",
+    "↑",
+    "エピソードの索引へ",
     "資料目次",
   ]);
   assert.ok(body.includes('`EP.${WORLD_EPISODE_NOTES[0].no}〜${WORLD_EPISODE_NOTES.at(-1)?.no}の展開を含みます。`'));
@@ -381,7 +383,7 @@ test("world-annex.tsx keeps its labels and accessibility with the approved episo
   // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明） — NO FILE's lang
   // goes with it (74 → 73); the cast numbers' aria-hidden gives way to the exit
   // chevron's.
-  // Each episode heading's list item can receive native fragment focus.
+  // Each episode's disclosed reading body can receive native fragment focus.
   const castTimeline = ['id="wa-roster-timeline"', 'aria-describedby="wa-roster-timeline"'];
   for (const attr of castTimeline) assert.equal(count(attr), 1, attr);
   // One native heading identifies the episode by number and title, before the stage.
@@ -394,17 +396,27 @@ test("world-annex.tsx keeps its labels and accessibility with the approved episo
   );
   assert.match(
     head,
-    /^\s*<h3>\s*<span>\s*EPISODE <b>\{episode\.no\}<\/b>\s*<\/span>\s*<strong lang=\{episode\.titleLang\}>\{episode\.title\}<\/strong>\s*<\/h3>\s*<small>/,
+    /^\s*<h3 id=\{heading\}>\s*<span>\s*EPISODE <b>\{episode\.no\}<\/b>\s*<\/span>\s*<strong lang=\{episode\.titleLang\}>\{episode\.title\}<\/strong>\s*<\/h3>\s*<small id=\{stage\}>/,
   );
   assert.equal(count('role="heading"'), 0);
   assert.equal(count("aria-level={3}"), 0);
-  const additions = [...searchAnchors, ...castTimeline];
-  assert.equal(attrs.filter((attr) => !additions.includes(attr)).length, 75);
-  assert.equal(count("tabIndex={-1}"), 2);
-  assert.match(body, /<li\s+key=\{episode\.no\}\s+id=\{`wa-episode-\$\{episode\.no\}`\}[^>]*tabIndex=\{-1\}/);
+  const disclosureLabels = [
+    "id={heading}",
+    "id={stage}",
+    "id={`wa-episode-disclosure-${episode.no}`}",
+    "aria-describedby={stage}",
+  ];
+  for (const attr of disclosureLabels) assert.equal(count(attr), 1, attr);
+  assert.equal(count("aria-labelledby={heading}"), 2);
+  const additions = [...searchAnchors, ...castTimeline, ...disclosureLabels, "aria-labelledby={heading}"];
+  assert.equal(attrs.filter((attr) => !additions.includes(attr)).length, 80);
+  assert.equal(count("tabIndex={-1}"), 3);
+  assert.match(body, /<div\s+className="wa-episode-body"\s+id=\{`wa-episode-\$\{episode\.no\}`\}\s+role="group"\s+aria-labelledby=\{heading\}\s+tabIndex=\{-1\}/);
+  assert.match(body, /<WorldRecordContext episodeNo=\{episode\.no\} \/>\s*<a className="wa-episode-index-return" href="#episode-notes"/);
+  assert.equal(count('href="#episode-notes"'), 1);
   assert.equal(count('aria-label="用語の索引"'), 1);
   assert.equal(count("href={`#wa-term-${entry.term}`}"), 1);
-  assert.equal(count('aria-hidden="true"'), 12);
+  assert.equal(count('aria-hidden="true"'), 14);
   assert.equal(count('alt=""'), 5);
   assert.equal(count('lang="en"'), 4);
   assert.equal(count('lang={episode.titleLang}'), 1);

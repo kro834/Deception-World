@@ -68,6 +68,7 @@ const PEAK_TONES: Record<string, PeakTone> = {
   "05": "ice",
   "06": "violet",
   "07": "gold",
+  "08-1": "ice",
 };
 
 /** The two first screens: an upright key visual beside its title, a wide one over it. */
@@ -447,10 +448,10 @@ function GlimpseSwitcher({
 }
 
 /** Empty frames held for an episode whose stills are not published yet. */
-function GlimpsePlaceholder({ no }: { no: string }) {
+function GlimpsePlaceholder({ no }: { no?: string }) {
   return (
     <div className="ep-glimpse is-placeholder">
-      <div className="ep-glimpse-stage" role="img" aria-label={`EP.${no}の画像は準備中です`}>
+      <div className="ep-glimpse-stage" role="img" aria-label={`${no ? `EP.${no}` : "次回"}の画像は準備中です`}>
         <span className="ep-placeholder-mark" aria-hidden="true">
           NO SIGNAL
         </span>
@@ -949,10 +950,10 @@ export function EpisodePage({ no }: { no: string }) {
               lit={next.key.src}
             />
           </div>
-        ) : upcomingNo ? (
+        ) : (
           <div className="ep-next-body">
             <div className="ep-next-copy pk-words">
-              <p className="ep-next-no">EP.{upcomingNo}</p>
+              {upcomingNo ? <p className="ep-next-no">EP.{upcomingNo}</p> : null}
               {upcomingTitle ? (
                 <h3>
                   <span lang="en">{upcomingTitle}</span>
@@ -962,7 +963,7 @@ export function EpisodePage({ no }: { no: string }) {
             </div>
             <GlimpsePlaceholder no={upcomingNo} />
           </div>
-        ) : null}
+        )}
       </section>
 
       {no === "06" && (

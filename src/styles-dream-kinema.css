@@ -639,6 +639,33 @@
   display: none;
 }
 
+/* Keep the whole suit in view alongside Kaisaku's square portrait. */
+.dream-page.dream-page .dream-dossier-visuals[data-character="kaisaku"] figure img {
+  object-fit: contain;
+}
+
+.dream-page.dream-page .dream-dossier-visuals[data-character="kaisaku"] figure::after {
+  background: none;
+}
+
+.dream-page.dream-page .dream-dossier-visuals[data-character="kaisaku"][data-plate-focus="split"] {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-rows: minmax(0, 1fr);
+  aspect-ratio: 1.09;
+  height: auto;
+  min-height: 0;
+}
+
+.dream-page.dream-page .dream-dossier-visuals[data-character="kaisaku"][data-plate-focus="split"] figure:first-child img {
+  object-fit: cover;
+}
+
+.dream-page.dream-page .dream-dossier-visuals[data-character="kaisaku"] ~ .dream-dossier-copy .dream-dossier-plate-controls button {
+  min-height: 44px;
+  padding-inline: 7px;
+}
+
 .dream-page.dream-page
   .dream-dossier-visuals:is([data-plate-focus="primary"], [data-plate-focus="secondary"]) {
   grid-template-columns: minmax(0, 1fr);

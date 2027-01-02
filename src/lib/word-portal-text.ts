@@ -59,7 +59,7 @@ export function wordPortalMarks(
       eligible(term) {
         if (term.kind !== "place" && term.kind !== "term") return true;
         const first = WORD_PORTAL_FIRST_EPISODE.get(term.key);
-        if (first && Number(episode) < Number(first)) return false;
+        if (first && episode.localeCompare(first, "en", { numeric: true }) < 0) return false;
         return true;
       },
     },

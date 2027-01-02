@@ -171,6 +171,16 @@ async function readyInWebKit(page) {
 
 const episodeNumbers = EPISODE_ROUTE_META.map(({ no }) => no);
 const teaserNumbers = episodeNumbers.slice(0, -1);
+
+// Start from the index as a reader would. Keep the URL at #episode-notes so
+// that the return tests still exercise the original history entry.
+async function openEpisodeNotes(page, ...numbers) {
+  for (const no of numbers) {
+    const card = page.locator(`#wa-episode-disclosure-${no}`);
+    if (!(await card.evaluate((el) => el.open))) await card.locator("summary").press("Enter");
+    await card.locator(".wa-episode-body").waitFor({ state: "visible" });
+  }
+}
 const SURFACES = [
   { name: "world", path: "/world#episode-notes", selector: ".wa-episode-synopsis > p" },
   ...episodeNumbers.map((no) => ({
@@ -215,7 +225,7 @@ async function readSurface(page, selector) {
   // task (rects read a moment apart then differ by a pixel). So open first,
   // and read once what is read has stopped changing.
   await page.evaluate(async (selector) => {
-    for (const details of document.querySelectorAll("#ep-story details, details.wa-profile"))
+    for (const details of document.querySelectorAll("#ep-story details, details.wa-profile, details.wa-episode-disclosure"))
       details.open = true;
     // A glossary card the reader has seen skips its paint once it is off
     // screen (styles-world-common.css: content-visibility: auto while the
@@ -272,8 +282,8 @@ async function readSurface(page, selector) {
   }, selector);
 }
 
-/** Independently pinned in word-portal.test.mjs, including EP.07. */
-const SYNOPSIS_MARKS = { person: 29, place: 12, term: 15, form: 1 };
+/** Independently pinned in word-portal.test.mjs, including EP.08-1. */
+const SYNOPSIS_MARKS = { person: 32, place: 13, term: 16, form: 2 };
 const kindCount = (paragraphs) => {
   const out = { person: 0, place: 0, term: 0, form: 0 };
   for (const p of paragraphs) for (const kind of p.kinds) out[kind] += 1;
@@ -342,7 +352,7 @@ async function phaseA() {
         assert.equal(p.text.replace(/\s+/g, ""), p.inner.replace(/\s+/g, ""));
       const words = expected(key);
       if (words) assert.deepEqual(paragraphs.map((p) => p.text), words, "the words are the records' own");
-      if (/^ep\d{2}@/.test(key)) {
+      if (/^ep\d{2}(?:-\d+)?@/.test(key)) {
         assert.deepEqual(
           paragraphs.map((p) => p.id),
           words.map((_, index) => worldEpisodeSceneId(index)),
@@ -425,7 +435,7 @@ async function phaseA() {
       dante: 2,
     });
   });
-  // The teasers (B4): 12 marks, people 6, places 5, terms 1 — the one term is
+  // The teasers (B4): 13 marks, people 6, places 6, terms 1 — the one term is
   // ネクストピース on /world/ep/03, which prints EP.04 ¶1.
   await check("A marks (teasers)", async () => {
     const kinds = { person: 0, place: 0, term: 0, form: 0 };
@@ -438,7 +448,7 @@ async function phaseA() {
           `teaser on EP.${no} and the next story's opening @${width}`,
         );
     }
-    assert.deepEqual(kinds, { person: 6, place: 5, term: 1, form: 0 });
+    assert.deepEqual(kinds, { person: 6, place: 6, term: 1, form: 0 });
     const keys = record["teaser03@390"].flatMap((p) => p.keys);
     assert.deepEqual(
       keys.filter((key) => key === "term:ネクストピース"),
@@ -466,7 +476,7 @@ async function phaseA() {
         await page.goto(`${base}${path}`);
         await ready(page);
         const bad = await page.evaluate(() => {
-          for (const details of document.querySelectorAll("#ep-story details, details.wa-profile"))
+          for (const details of document.querySelectorAll("#ep-story details, details.wa-profile, details.wa-episode-disclosure"))
             details.open = true;
           const out = [];
           let seen = 0;
@@ -503,6 +513,7 @@ async function phaseA() {
       const page = await context.newPage();
       await page.goto(`${base}/world#episode-notes`);
       await ready(page);
+      await openEpisodeNotes(page, "01");
       const term = page.locator('#wa-episode-01 a.wp-term[data-wp-term="place:碧栄"]').first();
       await term.evaluate((node) => node.scrollIntoView({ block: "center", behavior: "instant" }));
       await page.waitForTimeout(400);
@@ -541,6 +552,7 @@ async function phaseA() {
       ]) {
         await page.goto(`${base}${path}`, { waitUntil: "load" });
         if (javaScriptEnabled) await ready(page);
+        if (scope === "#wa-episode-03") await openEpisodeNotes(page, "03");
         const found = await page.evaluate(
           (scope) => ({
             gated: document.querySelectorAll(`${scope} a.wp-term[data-wp-term="term:ネクストピース"]`)
@@ -613,7 +625,8 @@ async function phaseA() {
       await page.goto(`${base}${path}`);
       await ready(page);
       await page.evaluate(() => {
-        for (const details of document.querySelectorAll("#ep-story details")) details.open = true;
+        for (const details of document.querySelectorAll("#ep-story details, details.wa-episode-disclosure"))
+          details.open = true;
       });
       const term = page
         .locator(':is(#episode-notes, #ep-story) a.wp-term:is([data-wp-term="bell"], [data-wp-term="roa"])')
@@ -1930,6 +1943,7 @@ async function phaseC() {
     ]) {
       await page.goto(`${base}${path}`);
       await ready(page);
+      if (path === "/world#episode-notes") await openEpisodeNotes(page, "01");
       const term = page
         .locator(`:is(#episode-notes, #ep-story) a.wp-term[data-wp-term="${key}"]`)
         .first();
@@ -2256,6 +2270,7 @@ async function phaseC() {
           watch(p, `C ${w} keys`);
           await p.goto(`${base}${start}`);
           await ready(p);
+          if (start === "/world#episode-notes") await openEpisodeNotes(p, "03");
           await p.waitForTimeout(600);
           const mark = p.locator(sel).first();
           await place(p, mark, { fraction: 0.5 });
@@ -2555,6 +2570,7 @@ async function phaseE() {
     watch(page, `E ${W}`);
     await page.goto(`${base}/world#episode-notes`);
     await ready(page);
+    await openEpisodeNotes(page, ...episodeNumbers);
     const touch = await touchDriver(context, page);
     const keys = await page.evaluate(() => [
       ...new Set(
@@ -2702,6 +2718,7 @@ async function phaseE() {
   watch(page, "E 1440");
   await page.goto(`${base}/world#episode-notes`);
   await ready(page);
+  await openEpisodeNotes(page, ...episodeNumbers);
   await check("E 1440 the plates on /world (keyboard)", async () => {
     for (const key of ["place:碧栄", "term:反管理権限", "term:マキャベルゴアナイトメア"]) {
       const term = page.locator(`#episode-notes a.wp-term[data-wp-term="${key}"]`).first();
@@ -2777,6 +2794,7 @@ async function phaseE() {
     watch(page2, `E form ${W}`);
     await page2.goto(`${base}/world#episode-notes`);
     await ready(page2);
+    await openEpisodeNotes(page2, "03");
     const touch = await touchDriver(phone, page2);
     await check(`E ${W} a form's window`, async () => {
       const term = page2.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
@@ -3030,6 +3048,7 @@ async function phaseF() {
   await check("F1 /world: a place goes within the page, and the ring leads back", async () => {
     await fresh(page, `${base}/world#episode-notes`);
     await ready(page);
+    await openEpisodeNotes(page, "01");
     const term = page.locator('#wa-episode-01 a.wp-term[data-wp-term="place:碧栄"]').first();
     const r = await place(page, term, { fraction: 0.62 });
     await touch.start(r.x + r.width / 2, r.y + r.height / 2);
@@ -3077,6 +3096,7 @@ async function phaseF() {
     };
     await fresh(p, `${base}/world#episode-notes`);
     await ready(p);
+    await openEpisodeNotes(p, "01");
     const term = p.locator('#wa-episode-01 a.wp-term[data-wp-term="place:碧栄"]').first();
     const r = await place(p, term, { fraction: 0.5 });
     await tap(r.x + r.width / 2, r.y + r.height / 2);
@@ -3280,6 +3300,7 @@ async function phaseF() {
   await check("F3 a form goes to the archive opened on it, and the ring leads back", async () => {
     await fresh(page, `${base}/world#episode-notes`);
     await ready(page);
+    await openEpisodeNotes(page, "03");
     const term = page.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
     const source = await historyAt(page);
     const recorded = await goWide(term);
@@ -3388,6 +3409,7 @@ async function phaseF() {
       };
       await fresh(page, `${base}/world#episode-notes`);
       await ready(page);
+      await openEpisodeNotes(page, "03");
       const term = page.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
       await place(page, term, { fraction: 0.5 });
       const source = await historyAt(page);
@@ -3440,6 +3462,7 @@ async function phaseF() {
         };
         await p.goto(`${base}/world#episode-notes`);
         await ready(p);
+        await openEpisodeNotes(p, "03");
         const term = p.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
         const r = await place(p, term, { fraction: 0.5 });
         const source = await historyAt(p);
@@ -3668,6 +3691,7 @@ async function phaseF() {
         };
         await p.goto(`${base}/world#episode-notes`);
         await ready(p);
+        await openEpisodeNotes(p, "03");
         const term = p.locator('#wa-episode-03 a.wp-term[data-wp-term="form:saga-vinculum"]').first();
         await place(p, term, { fraction: 0.5 });
         const { frameEl } = await goToArchive(p, tap, term);
@@ -3750,7 +3774,7 @@ async function phaseF() {
 async function densest(page, selector, band) {
   return page.evaluate(
     ({ selector, band }) => {
-      for (const details of document.querySelectorAll("#ep-story details, details.wa-profile"))
+      for (const details of document.querySelectorAll("#ep-story details, details.wa-profile, details.wa-episode-disclosure"))
         details.open = true;
       const tops = [...document.querySelectorAll(`${selector} a.wp-term`)]
         .map((a) => a.getBoundingClientRect())

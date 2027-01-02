@@ -10,7 +10,7 @@ export function recordQueryWords(query: string): RecordQueryWord[] {
     .normalize("NFKC")
     .toLowerCase()
     .trim()
-    .replace(/(^|\s)第\s*(\d{1,2}|[一二三四五六七八九十])\s*話/g, "$1第$2話")
+    .replace(/(^|\s)第\s*(\d{1,2}(?:-\d{1,2})?|[一二三四五六七八九十])\s*話/g, "$1第$2話")
     .replace(/(^|\s)(ep(?:isode)?|case|エピソード|えぴそーど|ケース|けーす)\.?\s+(?=\d)/g, "$1$2")
     .replace(/(^|\s)([^\s:]+)\s*:\s*(?=\S)/g, (match, space, label) =>
       referenceFor(label) ? space + label + " " : match,
@@ -49,12 +49,12 @@ function episodeReference(no: string): RecordQueryWord {
 
 function referenceFor(text: string): RecordQueryWord | undefined {
   if (text === "最新話") return episodeReference(LATEST_PUBLISHED_EPISODE.no);
-  const ep = /^(?:ep(?:isode)?|エピソード|えぴそーど)\.?(\d{1,2})$/.exec(text);
-  const jp = /^第?(\d{1,2}|[一二三四五六七八九十])話$/.exec(text);
+  const ep = /^(?:ep(?:isode)?|エピソード|えぴそーど)\.?(\d{1,2})(-\d{1,2})?$/.exec(text);
+  const jp = /^第?(\d{1,2}|[一二三四五六七八九十])(-\d{1,2})?話$/.exec(text);
   const token = ep?.[1] ?? jp?.[1];
   if (token) {
     const number = /^\d+$/.test(token) ? token : String("〇一二三四五六七八九十".indexOf(token));
-    return episodeReference(number.padStart(2, "0"));
+    return episodeReference(number.padStart(2, "0") + (ep?.[2] ?? jp?.[2] ?? ""));
   }
   const chapter = /^(?:case|ケース|けーす)\.?(\d{1,2})$/.exec(text);
   if (chapter) {
@@ -63,8 +63,13 @@ function referenceFor(text: string): RecordQueryWord | undefined {
   }
 }
 
+/** An unsuffixed episode search also finds its numbered parts, never the reverse. */
+export function matchesEpisodeNumber(queryNo: string, no: string) {
+  return no === queryNo || no.startsWith(`${queryNo}-`);
+}
+
 export function matchesStoryReference(ref: StoryReference, path: string, hash?: string) {
   return ref.kind === "episode"
-    ? path === `/world/ep/${ref.no}`
+    ? path.startsWith("/world/ep/") && matchesEpisodeNumber(ref.no, path.slice("/world/ep/".length))
     : path === "/dream-chapter" && hash === `dream-case-${ref.no}`;
 }

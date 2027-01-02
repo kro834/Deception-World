@@ -45,6 +45,7 @@ const PAGES: Record<string, readonly [door: string, end: string]> = {
   "/world/ep/05": ["#5b5a64", "#181a22"],
   "/world/ep/06": ["#5b59b3", "#181a33"],
   "/world/ep/07": ["#6d5f65", "#1c1b22"],
+  "/world/ep/08-1": ["#463a3b", "#131319"],
   "/dream-chapter": ["#140812", "#140812"],
   "/extreme-saga": ["#141410", "#0c0a05"],
   "/far-from-saga": ["#212269", "#0c1424"],

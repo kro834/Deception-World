@@ -20,8 +20,12 @@ const neighborsOf = (node) => {
   return groupRecords(WORLD_MAP_NODES.filter((n) => ids.has(n.id)));
 };
 // The canvases of 320, 390 and 430 phones, sideways phones, iPads and desktops.
-const PHONES = [[286, 360], [356, 422], [396, 460], [334, 310], [504, 310], [426, 491], [478, 560]];
+const PHONES = [
+  [286, 360], [356, 422], [396, 460], [334, 310], [504, 310], [426, 491], [478, 560],
+  [660, 440], [660, 460], [660, 519],
+];
 const DESKTOPS = [
+  [660, 520], [660, 800], [692, 800],
   [660, 540], [760, 560], [772, 600], [788, 588], [912, 558], [984, 668], [1000, 700], [1100, 600],
   // As built: the first canvas on the server, and the two iPads with a mouse and by touch.
   [984, 644], [788, 564], [788, 800], [772, 800],
@@ -45,12 +49,12 @@ function* graphs(sizes) {
 const boxesOf = (layout, point) => {
   const font = point === layout.points[0] ? layout.hubFont : layout.font;
   const { x, y, anchor, lines, leading } = point.label;
-  const width = Math.max(...lines.map(em)) * font;
+  const width = Math.max(...(lines.length ? lines : [point.no]).map(em)) * font;
   const left = point.x + (anchor === "start" ? x : anchor === "end" ? x - width : x - width / 2);
   const top = point.y + y - font * 1.16;
   return {
     disc: [point.x - point.r, point.y - point.r, point.x + point.r, point.y + point.r],
-    name: [left, top, left + width, top + (lines.length - 1) * leading + font * 1.45],
+    name: [left, top, left + width, top + Math.max(0, lines.length - 1) * leading + font * 1.45],
   };
 };
 const meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -183,8 +187,66 @@ test("events are grouped by their work, the other kinds by kind", () => {
   const yuma = WORLD_MAP_NODES.find((n) => n.id === "person:yuma");
   assert.deepEqual(
     neighborsOf(yuma).map((group) => group.title),
-    ["人物", "形態", "HIDE-AND-SEEK", "DECEPTION WORLD", "来訪", "REXONANCE", "RAGNAROK"],
+    ["人物", "形態", "HIDE-AND-SEEK", "DECEPTION WORLD", "来訪", "REXONANCE", "RAGNAROK", "呪詛 Serenade"],
   );
+  const latest = neighborsOf(yuma).at(-1);
+  assert.equal(latest.key, "event:08-1");
+  assert.deepEqual(latest.nodes.map(({ id }) => id), ["event:08-1:0", "event:08-1:2", "event:08-1:4", "event:08-1:8"]);
+});
+
+test("desktop targets stay distinct and fully reachable, including shared scene headings", () => {
+  for (const { name, size, layout, shown } of graphs(DESKTOPS)) {
+    const [hub, ...others] = shown;
+    assert.ok(layout.font >= 12 && layout.hubFont >= 12, name);
+    const targets = [];
+    const { x: ox, y: oy } = layout.origin;
+    const check = (id, left, top, right, bottom) => {
+      const box = [left, top, right, bottom].map((n) => Number(n.toFixed(3)));
+      assert.ok(Math.max(-left - ox, right + ox) <= size.width / 2 + 0.001, name + " " + id);
+      assert.ok(Math.max(-top - oy, bottom + oy) <= size.height / 2 + 0.001, name + " " + id);
+      for (const prior of targets) assert.ok(!meet(box, prior.box), name + " " + id + " meets " + prior.id);
+      targets.push({ id, box });
+    };
+    check(hub.id, -hub.r, -hub.r, hub.r, hub.r);
+    for (const p of others) {
+      const reach = p.r + 8 + p.label.width;
+      const left = p.cell?.left ?? (p.side > 0 ? -p.r - 8 : -reach - 6);
+      const width = p.cell?.width ?? reach + p.r + 14;
+      const unit = 1 - 0.5 / Math.min(size.width, size.height);
+      assert.ok(Math.min(width, p.row) * unit >= 44, name + " " + p.id);
+      check(p.id, p.x + left, p.y - p.row / 2, p.x + left + width, p.y + p.row / 2);
+      if (!p.cell) continue;
+      if (p.kind === "event") {
+        const heading = layout.titles.find((t) => t.key === "event:" + p.id.split(":")[1]);
+        assert.equal((heading?.text ?? hub.title) + " · " + p.no, p.title, name);
+      } else {
+        assert.equal(p.label.lines.join(""), p.title, name);
+      }
+      assert.ok(p.label.x + p.label.width <= p.cell.width + left, name + " " + p.id);
+    }
+    for (const title of layout.titles.filter((t) => t.inset)) {
+      const width = (em(title.text) + title.text.length * 0.06) * layout.font;
+      check(title.key, title.x - 3.5, title.y - 10, title.x + title.inset + width, title.y + 10);
+    }
+  }
+});
+
+test("filtering to forms or later scenes keeps the outermost names in their own cells", () => {
+  for (const [id, width, height, keep] of [
+    ["person:yuma", 788, 800, (n) => n.kind === "form"],
+    ["dossier:cipher", 660, 540, (n) => /^event:(07:3[0-9]$|08-1:)/.test(n.id)],
+  ]) {
+    const centre = WORLD_MAP_NODES.find((node) => node.id === id);
+    const neighbors = neighborsOf(centre).flatMap((group) => group.nodes).filter(keep);
+    const { points, origin } = layoutWorldMap([centre, ...neighbors], { width, height });
+    assert.deepEqual(points.slice(1).map((p) => p.id), neighbors.map((n) => n.id));
+    for (const p of points.slice(1)) {
+      assert.ok(p.cell && p.row >= 44 && p.cell.width >= 44, p.id);
+      const left = p.x + p.cell.left + origin.x;
+      assert.ok(left >= -width / 2 && left + p.cell.width <= width / 2, p.id);
+      assert.ok(p.label.x + p.label.width <= p.cell.left + p.cell.width, p.id);
+    }
+  }
 });
 
 test("a name on the dial breaks only at its own seams", () => {
@@ -206,7 +268,7 @@ test("an event's opening is the owner's text, cut where a phrase ends", () => {
   let openings = 0;
   for (const { name, shown } of graphs(DESKTOPS))
     for (const { kind, title, excerpt, label } of shown.slice(1)) {
-      if (kind !== "event" || label.lines.join("") === title) continue;
+      if (kind !== "event" || !label.lines.length || label.lines.join("") === title) continue;
       const where = `${name}: ${label.lines.join("|")}`;
       const text = label.lines.join("").replace(/…$/u, "");
       const next = excerpt.slice(text.length);

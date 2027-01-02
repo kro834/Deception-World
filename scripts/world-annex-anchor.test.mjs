@@ -83,6 +83,7 @@ async function land(input, { pending = true, afterReady, focus = "body", focused
     useCallback: (callback) => (commit = callback),
     startTransition: (update) => update(),
     setReady: (value) => (context.ready = value),
+    revealWorldEpisode() {},
   };
   const mount = runInNewContext(code + "\nmount", context);
   mount();

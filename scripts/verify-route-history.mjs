@@ -161,9 +161,21 @@ const watchLeave = (page, { text, nth }) =>
 /** 2026-12-17: reload another page, then go Back. This document has loaded none
  * of the returned page: the episode opened at its top, and the World at its
  * footer, carried there by scroll anchoring as 27,000 px mounted above it. */
-async function backToColdPage(page, path, y) {
+async function backToColdPage(page, path, y, openEpisodes = []) {
   await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded" });
   await quiet(page);
+  const openCards = () => page.locator(".wa-episode-disclosure[open]").evaluateAll((cards) =>
+    cards.map((card) => card.id.replace("wa-episode-disclosure-", "")),
+  );
+  if (path === "/world") {
+    assert.deepEqual(await openCards(), [], "a new World entry starts with a compact index");
+    for (const no of openEpisodes) {
+      const card = page.locator(`#wa-episode-disclosure-${no}`);
+      await card.locator("summary").press("Enter");
+      await card.locator(".wa-episode-body").waitFor({ state: "visible" });
+    }
+    assert.deepEqual(await openCards(), openEpisodes);
+  }
   const read = () =>
     page.evaluate(() => ({
       y: Math.round(scrollY),
@@ -200,6 +212,8 @@ async function backToColdPage(page, path, y) {
   await page.goBack({ waitUntil: "commit" });
   await page.waitForURL(new URL(path, base).href);
   const back = await rest();
+  if (path === "/world")
+    assert.deepEqual(await openCards(), openEpisodes, "Back recreates the same reading layout");
   // The same offset, or the same text in the same place where a line that came
   // in late above it has moved the offset.
   const top = await lineTop(page, line);
@@ -528,15 +542,17 @@ try {
       top: landing,
     });
 
-    for (const [path, y] of [
+    for (const [path, y, openEpisodes] of [
       ["/world/ep/07", 2500],
       ["/world", 11_000],
-      ["/world", 30_000],
+      // The compact index is shorter than this. Exercise the original deep
+      // reading distance with the two long stories actually unfolded.
+      ["/world", 30_000, ["05", "07"]],
     ]) {
       results.push({
         viewport: viewport.name,
         check: "Back after a reload returns to the reading place",
-        ...(await backToColdPage(page, path, y)),
+        ...(await backToColdPage(page, path, y, openEpisodes)),
       });
     }
     results.push({

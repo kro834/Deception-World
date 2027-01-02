@@ -39,6 +39,11 @@ export const EPISODE_ROUTE_META: readonly { no: string; title: string; src: stri
     title: "RAGNAROK",
     src: "/episode-07-ragnarok.webp",
   },
+  {
+    no: "08-1",
+    title: "呪詛 Serenade",
+    src: "/manager-rex-loi.webp",
+  },
 ];
 
 const latest = EPISODE_ROUTE_META[EPISODE_ROUTE_META.length - 1];

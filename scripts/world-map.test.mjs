@@ -425,6 +425,7 @@ test("Dream chapter appearances and affiliations remain tied to reviewed public 
     "nagamori-gumi": "永守組",
   };
   const dolminenceNames = {
+    nihil: "ニヒル",
     "lord-knight": "ロードナイト",
     "lord-chaos": "ロードケイオス",
     dread: "ドレッド",
@@ -621,12 +622,16 @@ test("World's latest event opens its own paragraph and uses that paragraph as ev
   assert.equal(sixth.href, "/world#wa-event-06-14");
   assert.equal(sixth.excerpt, sources.WORLD_EPISODE_NOTES.find(c => c.no === "06").synopsis.at(-1));
   assert.equal(graph.WORLD_MAP_EDGES.find(e => e.to === sixth.id).evidence, sixth.href);
-  const seventh = sources.WORLD_EPISODE_NOTES.at(-1);
+  const seventh = sources.WORLD_EPISODE_NOTES.find(({ no }) => no === "07");
   const decision = graph.WORLD_MAP_NODES.find((node) => node.id === "event:07:7");
   assert.equal(decision.href, "/world#wa-event-07-08");
   assert.equal(decision.excerpt, seventh.synopsis[7]);
-  const latest = graph.WORLD_MAP_NODES.find((node) => node.id === "event:07:21");
-  assert.equal(latest.href, "/world#wa-event-07-22");
+  const hand = graph.WORLD_MAP_NODES.find((node) => node.id === "event:07:21");
+  assert.equal(hand.href, "/world#wa-event-07-22");
+  assert.equal(hand.excerpt, seventh.synopsis[21]);
+  assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === hand.id).evidence, hand.href);
+  const latest = graph.WORLD_MAP_NODES.find((node) => node.id === "event:08-1:10");
+  assert.equal(latest.href, "/world#wa-event-08-1-11");
   assert.equal(latest.excerpt, sources.WORLD_EPISODE_NOTES.at(-1).synopsis.at(-1));
   assert.equal(graph.WORLD_MAP_EDGES.find((edge) => edge.to === latest.id).evidence, latest.href);
 });
@@ -635,16 +640,39 @@ test("December 15 links the new fronts to their own chapters and witnesses", () 
   const dream = graph.WORLD_MAP_TIMELINE_ERAS.find(e => e.id === "era-dream-saku");
   assert.equal(dream.sourceHref, "/dream-chapter#dream-case-6");
   assert.equal(dream.fronts.at(-1).id, "dream-case-6");
-  assert.equal(graph.WORLD_MAP_TIMELINE_ERAS.at(-1).episodeHref, "/world/ep/07");
+  assert.equal(graph.WORLD_MAP_TIMELINE_ERAS.find(e => e.id === "era-main-ep-07").episodeHref, "/world/ep/07");
   assert.deepEqual(graph.filterMapNodes("CASE 06", "chapter").map(n => n.id), ["dream-chapter:6"]);
   assert.deepEqual(graph.filterMapNodes("EP.07", "chapter").map(n => n.id), ["chapter:07"]);
   const scenes = graph.WORLD_MAP_NODES.filter(n => n.id.startsWith("event:07:"));
-  assert.equal(scenes.length, 22);
+  assert.equal(scenes.length, 40);
   for (const scene of scenes.slice(0, 8)) {
     const cast = graph.WORLD_MAP_EDGES.filter(e => e.to === scene.id && e.label === "場面に登場");
     assert.ok(cast.length && cast.every(e => e.evidence === scene.href));
     assert.equal(cast.some(e => e.from === "dossier:cipher"), scene.excerpt.includes("リュシアン"));
   }
+});
+
+test("the January continuation links EDEN and EP8-1 to their distinct scenes", () => {
+  const nodes = (q, kind = "event") => graph.filterMapNodes(q, kind).map((n) => n.id);
+  assert.deepEqual(nodes("EP7 開扉 EDEN"), ["event:07:28"]);
+  assert.deepEqual(nodes("第8話", "chapter"), ["chapter:08-1"]);
+  assert.deepEqual(nodes("最新 EP8-1『呪詛 Serenade』", "chapter"), ["chapter:08-1"]);
+  assert.deepEqual(nodes("EP8-2", "chapter"), []);
+  assert.deepEqual(nodes("EP8-1 境界・帰還監査役"), ["event:08-1:10"]);
+  assert.equal(graph.worldMapEpisodeHref("event:08-1:10"), "/world/ep/08-1");
+  assert.equal(graph.worldMapEpisodeHref("event:08-2:10"), undefined);
+  const era = graph.WORLD_MAP_TIMELINE_ERAS.at(-1);
+  assert.equal(era.sourceHref, "/world#wa-episode-08-1");
+  assert.equal(era.episodeHref, "/world/ep/08-1");
+  assert.deepEqual(era.nodeIds.filter((id) => id.startsWith("event:")),
+    Array.from({length: 11}, (_, i) => `event:08-1:${i}`));
+  const cast = (target) => graph.WORLD_MAP_EDGES
+    .filter(({ to, label }) => to === target && label === "場面に登場")
+    .map(({ from }) => from).sort();
+  assert.deepEqual(cast("event:07:28"), ["dream-person:machiavel", "person:yuma"]);
+  assert.deepEqual(cast("event:08-1:5"), ["person:reemu", "person:rex"]);
+  assert.deepEqual(cast("event:08-1:10"), ["dossier:lejas", "dossier:opus", "person:rex"]);
+  assert.match(era.summary, /レックス・ロワと第一の“犬”アルケオンが同じ存在.*署名のない事前承認/);
 });
 
 test("explicit graph selection wins over the original dossier source on subsequent navigation", () => {
@@ -733,7 +761,7 @@ test("chronology bridge edges, presets and 2026-12-06 canonical timeline eras st
 test("only the latest published episode receives the latest chronology label", () => {
   const { EPISODE_ROUTE_META } = load("src/lib/episode-route-meta.ts");
   const latest = EPISODE_ROUTE_META.at(-1);
-  const label = `最新 EP${Number(latest.no)}『${latest.title}』`;
+  const label = `最新 EP${latest.no.replace(/^0/, "")}『${latest.title}』`;
   const presets = graph.WORLD_MAP_CHRONO_PRESETS.filter((preset) => preset.label.startsWith("最新"));
   const eras = graph.WORLD_MAP_TIMELINE_ERAS.filter((era) => era.period.startsWith("最新"));
   assert.deepEqual(presets.map((preset) => preset.label), [label]);
@@ -1170,14 +1198,15 @@ test("December 25 map links preserve chapter identities and show the reviewed EP
     graph.filterMapNodes("潮見坂 アガサ", "event").map(({ id }) => id),
     ["event:07:13", "event:07:14", "event:07:15", "event:07:16"],
   );
-  assert.ok(graph.WORLD_MAP_TIMELINE_ERAS.at(-1).nodeIds.includes("event:07:21"));
-  assert.match(graph.WORLD_MAP_TIMELINE_ERAS.at(-1).summary, /潮見坂.*アガサ.*妹ニナ.*ソネット.*右手.*ローア.*協力を申し出た/);
-  assert.deepEqual(graph.filterMapNodes("ニナ エレーヌ", "event").map(n => n.href), ["/world#wa-event-07-18"]);
+  const seventh = graph.WORLD_MAP_TIMELINE_ERAS.find(({ id }) => id === "era-main-ep-07");
+  assert.ok(seventh.nodeIds.includes("event:07:21"));
+  assert.match(seventh.summary, /潮見坂.*アガサ.*妹ニナ.*ソネット.*右手.*ローア.*協力を申し出た/);
+  assert.deepEqual(graph.filterMapNodes("ニナ エレーヌ", "event").map(n => n.href), ["/world#wa-event-07-18", "/world#wa-event-08-1-05"]);
 
   const case6 = graph.WORLD_MAP_TIMELINE_ERAS.find(({ id }) => id === "era-dream-saku").fronts.at(-1);
   assert.equal(case6.sourceHref, "/dream-chapter#dream-case-6");
-  assert.match(case6.summary, /十二神将.*ワンを破ったシエル.*流壱と狗瓦.*三人の連携.*如月を討つ.*怪作はノクス.*ゲムデウスクロノスを撃破.*慶弥の拳とロードケイオスの大鎌.*ぶつかろうとしている/);
-  for (const id of ["dream-person:ciel", "dream-person:sora", "dream-person:baku", "dream-dolminence:lord-knight", "dream-dolminence:lord-chaos"]) {
+  assert.match(case6.summary, /十二神将.*ワンを破ったシエル.*流壱と狗瓦.*三人の連携.*如月を討つ.*怪作はノクス.*ゲムデウスクロノスを撃破.*大鎌.*慶弥の拳.*ロードケイオス.*永守.*ゼロ.*ニヒル.*ジーク.*アルカナイトシャドウ.*ニヒルを破る/);
+  for (const id of ["dream-person:ciel", "dream-person:sora", "dream-person:baku", "dream-dolminence:lord-knight", "dream-dolminence:lord-chaos", "dream-dolminence:nihil", "dream-person:banzo", "dream-person:remilia"]) {
     assert.ok(case6.nodeIds.includes(id), id);
     assert.ok(graph.WORLD_MAP_EDGES.some(({ from, to, evidence }) =>
       from === id && to === "dream-chapter:6" && evidence === case6.sourceHref), id);

@@ -1668,7 +1668,7 @@ export function WorldMap({
                       >
                         <circle r="3.5" />
                         <text
-                          x={title.anchor === "start" ? points[1].r + 8 : -points[1].r - 8}
+                          x={title.inset ?? (title.anchor === "start" ? points[1].r + 8 : -points[1].r - 8)}
                           y={layout.font * 0.36}
                           textAnchor={title.anchor}
                           style={{ fontSize: `${layout.font}px` }}
@@ -1735,9 +1735,9 @@ export function WorldMap({
                         {row ? (
                           <rect
                             className="wm-node-hit"
-                            x={p.side > 0 ? -p.r - 8 : -reach - 6}
+                            x={p.cell?.left ?? (p.side > 0 ? -p.r - 8 : -reach - 6)}
                             y={-p.row / 2}
-                            width={reach + p.r + 14}
+                            width={p.cell?.width ?? reach + p.r + 14}
                             height={p.row}
                           />
                         ) : (
@@ -1770,7 +1770,7 @@ export function WorldMap({
                             onError={hideImage}
                           />
                         )}
-                        <text
+                        {label.lines.length > 0 && <text
                           className="wm-node-label"
                           y={label.y}
                           textAnchor={label.anchor}
@@ -1781,7 +1781,7 @@ export function WorldMap({
                               {line}
                             </tspan>
                           ))}
-                        </text>
+                        </text>}
                         {p.no && (
                           <text
                             className="wm-node-no"

@@ -1,6 +1,6 @@
 import { blendVariables, platesOf } from "./plate.ts";
 
-/* The pictures of the seven episodes: their key art and every still of their
+/* The pictures of the episodes: their key art and every still of their
    galleries. Measured like print-plates.ts. */
 
 /** `file WIDTHxHEIGHT top right bottom left`, with side samples. */
@@ -12,6 +12,7 @@ episode-04-kill-delivery.webp 1122x1402 3f3c42 262328aaba9a999888 1b191d 1f1c218
 episode-05-arrival.webp 1536x1024 a7abb6 665c6almnjklihjgde 55434d 5b5a64fefffgiijklm
 episode-06-rexonance.webp 1672x941 5a3069 9f3860pcin9enafrdk 8e4e94 5b59b3eeqefpghriit
 episode-07-ragnarok.webp 1536x1024 393a42 685e66fefkjknkmnjo 7f6969 6d5f65kijmklmkljhi
+manager-rex-loi.webp 1024x1536 7c706c 4d4344ihhihhecc977 30282a 463a3bhggdccb9adbb
 episodes/01/still-01.webp 1260x1680 958d8d 3d3a3agggeeedccbaa 2c2a2b 1e1e1e
 episodes/01/still-02.webp 1672x941 211a17 0e0a09 1b1515 171210754976977655
 episodes/01/still-03.webp 1024x1535 1c212e 1a1f2c78a67978a78a 3a4058 424759abdccffgiggj

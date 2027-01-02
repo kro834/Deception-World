@@ -242,7 +242,7 @@ const DOORS = [
   "/manager-zeus-thumb-960.webp",
 ];
 const KEY_ART = [
-  ...read("src/lib/episode-route-meta.ts").matchAll(/no: "(\d\d)",[\s\S]*?src: "([^"]+)"/g),
+  ...read("src/lib/episode-route-meta.ts").matchAll(/no: "(\d\d(?:-\d+)?)",[\s\S]*?src: "([^"]+)"/g),
 ].map(([, no, src]) => [no, src]);
 
 test("every picture the pages can show large is measured, by any of its file names", (t) => {
@@ -250,7 +250,7 @@ test("every picture the pages can show large is measured, by any of its file nam
   assert.equal(Object.keys(PORTRAITS).length, 18);
   for (const src of Object.values(PORTRAITS)) assert.equal(plate(src).face?.length, 4, src);
   for (const src of DOORS) plate(src);
-  assert.equal(KEY_ART.length, 7);
+  assert.equal(KEY_ART.length, 8);
   for (const [, src] of KEY_ART) episodePlate(src);
   const stills = [...read("src/components/world/episode-pages-data.ts").matchAll(/"(\/episodes\/\d\d\/still-\d\d\.webp)"/g)];
   assert.equal(new Set(stills.map(([, src]) => src)).size, 24);

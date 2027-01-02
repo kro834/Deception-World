@@ -1,5 +1,6 @@
 import type { CSSProperties, MouseEvent, ReactNode, SyntheticEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { GuardedLink } from "@/components/load-gate";
 import { episodeThumbnail, managerThumbnail, portraitThumbnail } from "@/lib/thumbnail-images";
 import { DisplayName } from "@/components/name-text";
@@ -11,6 +12,7 @@ import { QuoteTranscript } from "./quote-transcript";
 import { mountQuoteTranscript } from "@/lib/quote-transcript.js";
 import { WorldBriefArt } from "./world-brief-art";
 import { WorldEpisodeIndex, WorldRecordContext } from "./world-record-context.tsx";
+import { mountWorldEpisodeDisclosures, repeatWorldEpisodeIndex } from "./world-episode-disclosure";
 import { WordPortalText } from "@/components/portal/word-portal-text";
 import { WORD_PORTAL_ANNEX_FROM, wordPortalEpisodeFrom } from "@/components/portal/word-portal-from";
 import { wordPortalRecord } from "@/lib/word-portal-text";
@@ -158,6 +160,7 @@ const EPISODE_ART: Record<string, { src: string; width: number; height: number; 
   "05": { src: "/episode-05-arrival.webp", width: 1536, height: 1024, pos: "50% 4%" },
   "06": { src: "/episode-06-rexonance.webp", width: 1672, height: 941, pos: "50% 50%" },
   "07": { src: "/episode-07-ragnarok.webp", width: 1536, height: 1024, pos: "50% 10%" },
+  "08-1": { src: "/manager-rex-loi.webp", width: 1024, height: 1536, pos: "50% 12%" },
 };
 
 /* The six 六詠 card thumbnails, at the cards' own sizes (cache hits). */
@@ -689,10 +692,18 @@ function QuoteRail({ children }: { children: ReactNode }) {
 export function EpisodeNotes() {
   useReadingFit("notes");
   const notesRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  useLayoutEffect(() => {
+    if (notesRef.current) return mountWorldEpisodeDisclosures(notesRef.current, router);
+  }, [router]);
   useEffect(function restoreEpisodeIndexOnHistory() {
+    // An index link and the way back from the end of a story both own
+    // a reading position. Keep glossary and dossier links independent.
     return mountChapterHistoryReturn(
-      notesRef.current?.querySelector(".wr-record-index") ?? null,
+      notesRef.current,
       null,
+      window,
+      ".wr-record-index a, .wa-episode-index-return",
     );
   }, []);
   return (
@@ -708,66 +719,91 @@ export function EpisodeNotes() {
           const art = EPISODE_ART[episode.no];
           const portal = wordPortalRecord(episode.synopsis);
           const from = wordPortalEpisodeFrom(episode.no);
+          const heading = `wa-episode-title-${episode.no}`;
+          const stage = `wa-episode-stage-${episode.no}`;
           return (
-            <li
-              key={episode.no}
-              id={`wa-episode-${episode.no}`}
-              className={`wa-plate wa-episode is-ep-${episode.no}`}
-              tabIndex={-1}
-            >
-              {art ? (
-                <span
-                  className="wa-episode-art"
-                  aria-hidden="true"
-                  style={{ "--pos": art.pos } as CSSProperties}
+            <li key={episode.no} className={`wa-plate wa-episode is-ep-${episode.no}`}>
+              <details
+                className="wa-episode-disclosure"
+                id={`wa-episode-disclosure-${episode.no}`}
+                suppressHydrationWarning
+              >
+                <summary
+                  aria-labelledby={heading}
+                  aria-describedby={stage}
+                  onClick={(event) => {
+                    if (!event.detail) return;
+                    const selection = event.currentTarget.ownerDocument.getSelection();
+                    if (selection && !selection.isCollapsed && event.currentTarget.contains(selection.anchorNode)) {
+                      event.preventDefault();
+                    }
+                  }}
                 >
-                  <img
-                    src={art.src}
-                    {...episodeThumbnail(art.src)}
-                    alt=""
-                    data-build="violet"
-                    width={art.width}
-                    height={art.height}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </span>
-              ) : null}
-              <div className="wa-episode-head">
-                <h3>
-                  <span>
-                    EPISODE <b>{episode.no}</b>
-                  </span>
-                  <strong lang={episode.titleLang}>{episode.title}</strong>
-                </h3>
-                <small>
-                  <i lang="en" className="visually-hidden">
-                    STAGE
-                  </i>
-                  {episode.stage}
-                </small>
-              </div>
-              {/* The notes and the lines as one column beside the art on
-                      wide screens; below 900px both wrappers are
-                      display: contents (the plate's own stack). */}
-              <div className="wa-episode-body">
-                <div className="wa-episode-synopsis">
-                  {episode.synopsis.map((paragraph, index) => (
-                    <p
-                      key={paragraph}
-                      id={worldEpisodeEventId(episode.no, index)}
-                      className="wa-prose"
-                      tabIndex={-1}
+                  {art ? (
+                    <span
+                      className="wa-episode-art"
+                      aria-hidden="true"
+                      style={{ "--pos": art.pos } as CSSProperties}
                     >
-                      <WordPortalText parts={portal[index]} from={from} />
-                    </p>
-                  ))}
+                      <img
+                        src={art.src}
+                        {...episodeThumbnail(art.src)}
+                        alt=""
+                        data-build="violet"
+                        width={art.width}
+                        height={art.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </span>
+                  ) : null}
+                  <div className="wa-episode-head">
+                    <h3 id={heading}>
+                      <span>
+                        EPISODE <b>{episode.no}</b>
+                      </span>
+                      <strong lang={episode.titleLang}>{episode.title}</strong>
+                    </h3>
+                    <small id={stage}>
+                      <i lang="en" className="visually-hidden">
+                        STAGE
+                      </i>
+                      {episode.stage}
+                    </small>
+                  </div>
+                  <span className="wa-episode-chevron" aria-hidden="true" />
+                </summary>
+                {/* Keep both types of fragment inside the body. Native fragment
+                    navigation then reveals the disclosure before scrolling. */}
+                <div
+                  className="wa-episode-body"
+                  id={`wa-episode-${episode.no}`}
+                  role="group"
+                  aria-labelledby={heading}
+                  tabIndex={-1}
+                >
+                  <div className="wa-episode-synopsis">
+                    {episode.synopsis.map((paragraph, index) => (
+                      <p
+                        key={paragraph}
+                        id={worldEpisodeEventId(episode.no, index)}
+                        className="wa-prose"
+                        tabIndex={-1}
+                      >
+                        <WordPortalText parts={portal[index]} from={from} />
+                      </p>
+                    ))}
+                  </div>
+                  <div className="wa-episode-lines">
+                    <Lines lines={episode.lines} />
+                  </div>
+                  <WorldRecordContext episodeNo={episode.no} />
+                  <a className="wa-episode-index-return" href="#episode-notes" onClick={repeatWorldEpisodeIndex}>
+                    <span aria-hidden="true">↑</span>
+                    エピソードの索引へ
+                  </a>
                 </div>
-                <div className="wa-episode-lines">
-                  <Lines lines={episode.lines} />
-                </div>
-                <WorldRecordContext episodeNo={episode.no} />
-              </div>
+              </details>
             </li>
           );
         })}

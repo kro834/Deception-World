@@ -1,6 +1,7 @@
 import { Suspense, memo, startTransition, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter, type ParsedLocation } from "@tanstack/react-router";
 import { importWithRetry } from "@/lib/chunk-retry.js";
+import { revealWorldEpisode } from "./world-episode-disclosure";
 
 const serverAnnex = import.meta.env.SSR ? await import("./world-annex") : undefined;
 
@@ -239,6 +240,7 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
       }
       return;
     }
+    revealWorldEpisode(pending.id);
     const target = document.getElementById(pending.id);
     target?.scrollIntoView({ behavior: "instant" });
     // A keyboard arrival found only the headings here, so the gate gave it the
@@ -305,6 +307,7 @@ export const WorldAnnexRecords = memo(function WorldAnnexRecords() {
           id="episode-notes"
           className="world-annex is-chapter"
           aria-labelledby="episode-notes-title"
+          tabIndex={-1}
         >
           {body("EpisodeNotes", "episode-notes-title", "エピソードの記録")}
         </section>

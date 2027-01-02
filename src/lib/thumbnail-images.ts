@@ -153,6 +153,15 @@ export const EPISODE_THUMBNAILS: Record<string, EpisodeImageSet> = {
     1024,
     { path: "/episodes/07/cover-1344.webp", width: 1344, quality: 0.8 },
   ),
+  "/manager-rex-loi.webp": {
+    source: "/manager-rex-loi.webp",
+    heroAspect: 1024 / 1536,
+    variants: [
+      { path: "/manager-rex-loi-240.webp", width: 240 },
+      { path: "/manager-rex-loi-720.webp", width: 720 },
+      { path: "/manager-rex-loi.webp", width: 1024 },
+    ],
+  },
 };
 
 // Card slots: phones calc(100vw - 84px) by 169-181 px; 561-700 px about

@@ -51,6 +51,8 @@ test("World serves complete annex chapters and valid tab targets before hydratio
       "glossary",
       "quotes",
       "wa-episode-04",
+      "wa-episode-08-1",
+      "wa-event-08-1-11",
       "wa-person-bell",
     ]) {
       assert.ok(html.includes(`id="${id}"`), id);
@@ -61,7 +63,7 @@ test("World serves complete annex chapters and valid tab targets before hydratio
 
     await t.test("each episode exposes its number and title as one heading before the stage", () => {
       const episodeHeading =
-        /<div class="wa-episode-head"><h3><span>EPISODE <b>(\d{2})<\/b><\/span><strong(?: lang="(en)")?>([^<]+)<\/strong><\/h3><small><i lang="en" class="visually-hidden">STAGE<\/i>[^<]+<\/small><\/div>/g;
+        /<div class="wa-episode-head"><h3 id="wa-episode-title-([\d-]+)"><span>EPISODE <b>\1<\/b><\/span><strong(?: lang="(en)")?>([^<]+)<\/strong><\/h3><small id="wa-episode-stage-\1"><i lang="en" class="visually-hidden">STAGE<\/i>[^<]+<\/small><\/div>/g;
       const headings = [...html.matchAll(episodeHeading)].map(([, no, titleLang, title]) => ({
         no,
         titleLang,
@@ -70,6 +72,21 @@ test("World serves complete annex chapters and valid tab targets before hydratio
       assert.deepEqual(
         headings,
         WORLD_EPISODE_NOTES.map(({ no, titleLang, title }) => ({ no, titleLang, title })),
+      );
+    });
+
+    await t.test("each closed native fold contains its chapter and event fragment targets in SSR", () => {
+      const episodeDetails =
+        /<details class="wa-episode-disclosure" id="wa-episode-disclosure-([\d-]+)"><summary aria-labelledby="wa-episode-title-\1" aria-describedby="wa-episode-stage-\1">[\s\S]*?<\/summary><div class="wa-episode-body" id="wa-episode-\1" role="group" aria-labelledby="wa-episode-title-\1" tabindex="-1">([\s\S]*?)<\/details>/g;
+      assert.deepEqual(
+        [...html.matchAll(episodeDetails)].map(([, no, body]) => [
+          no,
+          [...body.matchAll(/id="(wa-event-[\d-]+)"/g)].map(([, id]) => id),
+        ]),
+        WORLD_EPISODE_NOTES.map(({ no, synopsis }) => [
+          no,
+          synopsis.map((_, index) => `wa-event-${no}-${String(index + 1).padStart(2, "0")}`),
+        ]),
       );
     });
   } finally {

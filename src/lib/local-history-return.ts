@@ -35,9 +35,10 @@ export function mountChapterHistoryReturn(
   index: HTMLElement | null,
   bar: HTMLElement | null,
   environment = window,
+  chapterLinks = 'a[href^="#"]',
 ) {
   if (!index) return;
-  const indexLinks = [...index.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
+  const indexLinks = [...index.querySelectorAll<HTMLAnchorElement>(chapterLinks)];
   const barLinks = [...(bar?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]') ?? [])];
   const links = [...indexLinks, ...barLinks];
   // Extreme hides its inner nav on phones, but the header still covers the index.

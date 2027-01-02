@@ -59,14 +59,15 @@ async function verifyEpisodeHeadings(page, index) {
       title: link.querySelector(".wr-record-number + span").textContent.trim(),
     })),
   );
-  assert.equal(entries.length, 7, "all seven episodes in the index");
+  assert.equal(entries.length, 8, "all eight episodes in the index");
+  assert.equal(entries.at(-1).hash, "#wa-episode-08-1", "the latest episode is 08-1");
   const notes = page.locator("#episode-notes");
   assert.equal(await notes.getByRole("heading", { level: 2 }).count(), 1, "episode notes heading");
   const headings = notes.getByRole("heading", { level: 3 });
   assert.deepEqual(
     await headings.evaluateAll((nodes) =>
       nodes.map((node) => ({
-        hash: `#${node.closest(".wa-episode")?.id}`,
+        hash: `#${node.closest(".wa-episode")?.querySelector(".wa-episode-body")?.id}`,
         title: node.querySelector(":scope > strong").textContent.trim(),
       })),
     ),
@@ -75,11 +76,26 @@ async function verifyEpisodeHeadings(page, index) {
   );
   // The stage and any extra label must stay outside the accessible heading name.
   for (const { hash, title } of entries) {
-    assert.match(hash, /^#wa-episode-\d{2}$/);
-    const name = `EPISODE ${hash.slice(-2)} ${title}`;
-    const heading = notes.locator(hash).getByRole("heading", { level: 3, name, exact: true });
+    assert.match(hash, /^#wa-episode-\d{2}(?:-\d+)?$/);
+    const name = `EPISODE ${hash.slice("#wa-episode-".length)} ${title}`;
+    const card = notes.locator(".wa-episode").filter({ has: page.locator(hash) });
+    const heading = card.getByRole("heading", { level: 3, name, exact: true });
+    const stage = card.locator(".wa-episode-head > small");
     assert.equal(await heading.count(), 1, `${hash} has one heading named by number and title`);
+    assert.equal(await card.locator("summary").getAttribute("aria-labelledby"), await heading.getAttribute("id"));
+    assert.equal(await card.locator("summary").getAttribute("aria-describedby"), await stage.getAttribute("id"));
   }
+}
+
+function episodeDisclosure(page, href) {
+  return page.locator(".wa-episode-disclosure").filter({ has: page.locator(href) });
+}
+
+async function setEpisodeOpen(page, href, open) {
+  const details = episodeDisclosure(page, href);
+  if ((await details.getAttribute("open") !== null) === open) return;
+  await details.locator("summary").press(open ? "Enter" : "Space");
+  await page.locator(href).waitFor({ state: open ? "visible" : "hidden" });
 }
 
 async function verifyCharacterReadingOrder(page, person) {
@@ -185,19 +201,33 @@ try {
       const notes = page.locator("#episode-notes");
       const headings = await notes.getByRole("heading", { level: 3 }).count();
       // Either the server has placed the chapter inline or the streamed
-      // heading must lead to the seven native episode links.
+      // heading must lead to the eight native episode links.
       if (headings === 0) {
         const records = notes.getByRole("link", { name: "判明済みエピソード", exact: true });
         assert.ok(await records.isVisible());
         await records.press("Enter");
         await page.waitForURL((url) => url.hash === "#records");
         const episodes = page.locator("#records a.episode-page-link");
-        assert.equal(await episodes.filter({ visible: true }).count(), 7);
+        assert.equal(await episodes.filter({ visible: true }).count(), 8);
         await episodes.and(page.locator('[href="/world/ep/05"]')).press("Enter");
         await page.waitForURL((url) => url.pathname === "/world/ep/05");
         assert.ok(await page.locator("#ep-scene-01").isVisible());
       } else {
-        assert.equal(headings, 7);
+        assert.equal(headings, 8);
+        const latest = "#wa-episode-08-1";
+        await setEpisodeOpen(page, latest, true);
+        assert.ok(await page.locator("#wa-event-08-1-01").isVisible());
+        await setEpisodeOpen(page, latest, false);
+        await notes.locator(`.wr-record-index a[href="${latest}"]`).press("Enter");
+        await page.waitForURL(`**${latest}`);
+        await withinViewport(page, page.locator(latest), "native no-JavaScript episode landing");
+        await setEpisodeOpen(page, latest, false);
+        await page.goto(`${base}/world#wa-event-08-1-11`, { waitUntil: "domcontentloaded" });
+        await withinViewport(page, page.locator("#wa-event-08-1-11"), "native no-JavaScript event landing");
+        await page.locator(`${latest} .wa-episode-index-return`).press("Enter");
+        await page.waitForURL("**/world#episode-notes");
+        await withinViewport(page, notes, "native no-JavaScript return to the episode index");
+        assert.equal(await episodeDisclosure(page, latest).getAttribute("open"), "");
       }
     } finally {
       await page.close();
@@ -321,6 +351,25 @@ try {
     await show(episodeIndex);
     await verifyEpisodeHeadings(page, episodeIndex);
     await geometry(page, ".wr-record-index a");
+    await geometry(page, ".wa-episode-disclosure > summary");
+    assert.equal(await page.locator(".wa-episode-disclosure[open]").count(), 0, "the index starts compact");
+    if (scenario.width === 320) {
+      // At this reading position the sixth chevron used to sit below Ciel.
+      const cue = page.locator("#wa-episode-disclosure-06 .wa-episode-chevron");
+      await page.locator(".zeus-button").waitFor({ state: "visible" });
+      await cue.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const ring = document.querySelector(".zeus-button").getBoundingClientRect();
+        window.scrollBy({ top: box.top + box.height / 2 - ring.top - ring.height / 2, behavior: "instant" });
+      });
+      await page.waitForTimeout(1500);
+      assert.ok(await cue.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const target = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return target?.closest("summary") === node.closest("summary");
+      }), "the visible episode chevron takes a tap at rest");
+      await show(episodeIndex);
+    }
     const anchors = WORLD_EPISODE_INDEX.map(({ href }) => href);
     assert.deepEqual(
       await episodeIndex.getByRole("link").evaluateAll((links) =>
@@ -351,8 +400,11 @@ try {
         href,
       );
     }
-    await show(page.locator("#wa-episode-03 .wr-record-context"));
+    for (const href of anchors) await setEpisodeOpen(page, href, true);
     await geometry(page, ".wr-record-context a");
+    await geometry(page, ".wa-episode-index-return");
+    for (const href of anchors) if (href !== "#wa-episode-03") await setEpisodeOpen(page, href, false);
+    await show(page.locator("#wa-episode-03 .wr-record-context"));
     await page.screenshot({ path: `${output}/${label}-episode-context.png` });
     const term = page.locator('#wa-episode-03 .wr-record-context a[href="#wa-term-夢への扉"]');
     await show(term);
@@ -363,6 +415,44 @@ try {
     if (scenario.width === 320) {
       await page.goto(`${base}/world#episode-notes`);
       await ready(page);
+      const longStage = page.locator("#wa-episode-stage-05");
+      assert.equal(await longStage.evaluate((node) => node.getBoundingClientRect().width), 1);
+      await episodeIndex.locator('a[href="#wa-episode-05"]').press("Enter");
+      await page.waitForURL("**#wa-episode-05");
+      // A native smooth jump can still be passing underneath the bar when
+      // the URL has changed and the stage first enters the viewport.
+      await page.locator("#wa-episode-05").waitFor({ state: "visible" });
+      await routeReady(page);
+      await withinViewport(page, longStage, "long stage below the header after a chapter jump");
+      const stagePosition = await longStage.evaluate(async (node) => {
+        let previous = NaN;
+        let settled = 0;
+        for (let frame = 0; frame < 120 && settled < 4; frame++) {
+          await new Promise(requestAnimationFrame);
+          const y = node.getBoundingClientRect().top;
+          settled = Math.abs(y - previous) < 0.1 ? settled + 1 : 0;
+          previous = y;
+        }
+        if (settled < 4) throw new Error("EP.05 stage did not settle");
+        const { top, width } = node.getBoundingClientRect();
+        const summary = node.closest("summary").getBoundingClientRect();
+        const bar = document.querySelector(".topbar").getBoundingClientRect();
+        return { width, top, row: summary.width, header: bar.bottom };
+      });
+      assert.ok(
+        stagePosition.width >= stagePosition.row * 0.8 && stagePosition.top >= stagePosition.header,
+        JSON.stringify(stagePosition),
+      );
+      await page.goBack({ waitUntil: "commit" });
+      await page.waitForURL("**#episode-notes");
+      await setEpisodeOpen(page, "#wa-episode-05", false);
+      const latestHref = anchors.at(-1);
+      const latestDisclosure = episodeDisclosure(page, latestHref);
+      await latestDisclosure.locator("summary strong").click();
+      await page.locator(latestHref).waitFor();
+      await latestDisclosure.locator("summary .wa-episode-art img").click();
+      await page.locator(latestHref).waitFor({ state: "hidden" });
+      for (const href of anchors) await setEpisodeOpen(page, href, true);
       await verifyWorldTextZoom(page, [
         "#story .story-heading > h2",
         '#story .story-copy > p[data-text-reveal="copy"]',
@@ -371,7 +461,7 @@ try {
         "#episode-notes .wa-episode-head > small",
         "#episode-notes .wa-episode-synopsis > p",
       ]);
-      const latestHref = anchors.at(-1);
+      for (const href of anchors) await setEpisodeOpen(page, href, false);
       const latest = episodeIndex.locator(`a[href="${latestHref}"]`);
       await show(latest);
       await latest.press("Enter");
@@ -407,10 +497,44 @@ try {
         return rect && rect.bottom > 0 && rect.top < innerHeight;
       }, latestHref);
       const episodeTerm = page.locator('#wa-episode-06 .wr-record-context a[href="#wa-term-反管理権限"]');
+      await setEpisodeOpen(page, "#wa-episode-06", true);
       await show(episodeTerm);
       await episodeTerm.press("Enter");
       await page.waitForURL(new URL("/world#wa-term-反管理権限", base).href);
       await withinViewport(page, page.locator('[id="wa-term-反管理権限"]'), "EP.06 term landing");
+      await page.goBack({ waitUntil: "commit" });
+      await page.waitForURL(`**${latestHref}`);
+      assert.ok(await episodeTerm.isVisible(), "return retains the manually opened episode");
+
+      const eventHref = `${base}/world#wa-event-08-1-11`;
+      await page.goto(eventHref);
+      await ready(page);
+      await page.reload();
+      await ready(page);
+      const returnSelector = `${latestHref} .wa-episode-index-return`;
+      const returnLink = page.getByRole("link", { name: "エピソードの索引へ", exact: true }).and(page.locator(returnSelector));
+      const episodeNotes = page.locator("#episode-notes");
+      await show(returnLink);
+      const linkTop = await returnLink.evaluate((node) => node.getBoundingClientRect().top);
+      await returnLink.press("Enter");
+      await page.waitForURL("**/world#episode-notes");
+      await withinViewport(page, episodeNotes, "return from the end of the episode to its index");
+      assert.equal(await latestDisclosure.getAttribute("open"), "", "the index link keeps the episode open");
+      await page.goBack({ waitUntil: "commit" });
+      await page.waitForURL(eventHref);
+      await page.waitForFunction(({ selector, top }) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+        return box && box.bottom > 0 && box.top < innerHeight && Math.abs(box.top - top) <= 24;
+      }, { selector: returnSelector, top: linkTop });
+      await page.goForward({ waitUntil: "commit" });
+      await page.waitForURL("**/world#episode-notes");
+      await withinViewport(page, episodeNotes, "Forward returns to the index");
+      await show(returnLink);
+      const entries = await page.evaluate(() => history.length);
+      await returnLink.click();
+      await withinViewport(page, episodeNotes, "the same fragment jumps back to the index again");
+      assert.equal(await page.evaluate(() => history.length), entries);
+      assert.equal(await latestDisclosure.getAttribute("open"), "", "repeat preserves the open episode");
     }
 
     const eventMap = new URL("/world-map", base);
@@ -506,7 +630,7 @@ try {
     }
     assert.deepEqual(errors, [], `${label}: page errors`);
     console.log(
-      `PASS ${name} ${label}: filters, open profile, native + router hidden target, records, seven episode headings, four character reading orders, keyboard, cast return and history`,
+      `PASS ${name} ${label}: filters, open profile, native + router hidden target, records, eight episode headings, four character reading orders, keyboard, cast return and history`,
     );
     await context.close();
   }

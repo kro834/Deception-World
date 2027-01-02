@@ -54,6 +54,7 @@ export const dossierImageSources = [
   "/dream-chapter-keiya.jpeg",
   "/dream-chapter-keiya-awakened.jpeg",
   "/dream-chapter-kaisaku.jpeg",
+  "/dream-chapter-nox-arcanight-shadow.jpeg",
   "/dream-chapter-nihil.jpeg",
   "/dream-chapter-lord-knight.jpeg",
   "/dream-chapter-lord-chaos.jpeg",

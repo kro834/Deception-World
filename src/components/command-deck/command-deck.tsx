@@ -180,7 +180,7 @@ const CHRONO_NODES = [
     },
   },
   {
-    phase: "PHASE 03 · 本編開幕〜第七話",
+    phase: `PHASE 03 · 本編開幕〜EP.${LATEST_PUBLISHED_EPISODE.no}`,
     title: `EP.01〜${LATEST_PUBLISHED_EPISODE.label}`,
     sub: "英国支部防衛戦から南極の地下要塞へ",
     href: LATEST_PUBLISHED_EPISODE.href,
@@ -190,8 +190,8 @@ const CHRONO_NODES = [
       src: LATEST_PUBLISHED_EPISODE.src,
       ...episodeThumbnail(LATEST_PUBLISHED_EPISODE.src, "hero"),
       sizes: "(max-width: 999px) 100vw, 42.9vw",
-      width: 1536,
-      height: 1024,
+      width: 1024,
+      height: 1536,
     },
   },
 ] as const;

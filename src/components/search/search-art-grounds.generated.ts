@@ -127,6 +127,8 @@ export const SEARCH_ART_GROUNDS: Readonly<Record<string, string>> = {
     "UklGRjIAAABXRUJQVlA4ICYAAABQAQCdASoMABAAAoBCJZQABDOAAP742JjlSiBP/RTlibXmPX4AAA==",
   "/manager-reemu-thumb-480.webp":
     "UklGRl4AAABXRUJQVlA4IFIAAACwAwCdASoMABUAPrVInkmnJCKhMAgA4BaJYwAAUpuFPGXOiUZ9wAD+6VQGKea5QnubNz1qT5YS2n9sLRxmhSEfoE16Go5HaK7SEITkNdx+vAAA",
+  "/manager-rex-loi-720.webp":
+    "UklGRlgAAABXRUJQVlA4IEwAAADwAwCdASoMABIAPrVKnkonJCKhsAgA4BaJZwCdACFqCRJomDG5wgVwAOJIE/bTUhSK4UKReDLw2OdpfrPcBnZeX7ZqlG4NUQaRNiAA",
   "/manager-rex-loi-thumb-480.webp":
     "UklGRloAAABXRUJQVlA4IE4AAADwAwCdASoMABIAPrVKnkmnJCKhMAgA4BaJZwCdACFqCRJomDc0ml/AAOJIE/bTUhSK4UKReDLw2OdpfrPcBnZfV0qGPZbEMxtNBmHKAAA=",
   "/manager-shuza-thumb-480.webp":

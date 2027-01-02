@@ -34,6 +34,7 @@ const FIXTURE = {
   "05": "シュザ 1|月城悠真 10|ローア 10",
   "06": "月城悠真 3|ローア 12",
   "07": "リームー 10|月城悠真 12|シュザ 13|ローア 13",
+  "08-1": "リームー 6|レックス・ロワ 6|ローア 10",
 };
 
 test("the marked names are the roster rows filed under a dossier, nothing else", () => {
@@ -85,7 +86,7 @@ test("each episode record marks the first whole-unit mention of each name", () =
     assert.equal(marks.join("|"), FIXTURE[episode.no], `EP.${episode.no}`);
     total += marks.length;
   }
-  assert.equal(total, 29);
+  assert.equal(total, 32);
   // Cached per record: the same paragraphs array gives the same parts.
   const first = WORLD_EPISODE_NOTES[0].synopsis;
   assert.equal(wordPortalRecord(first), wordPortalRecord(first));
@@ -951,6 +952,7 @@ const B2_FIXTURE = {
     "05": "天守閣 1",
     "06": "",
     "07": "悠真の夢 5|碧栄 6|天守閣 13",
+    "08-1": "碧栄 1",
   },
   term: {
     "01": "",
@@ -960,6 +962,7 @@ const B2_FIXTURE = {
     "05": "ナイトメア 2|マキャベルゴアナイトメア 4|反管理権限 5|管理権限 11",
     "06": "反管理権限 6",
     "07": "マキャベルゴアナイトメア 5|管理権限 10",
+    "08-1": "脚本 10",
   },
 };
 /** A record's marks of one kind in reading order: "name ¶n". */
@@ -1013,9 +1016,9 @@ test("b2 (b2): the synopsis records mark places and terms as the term map says",
       (sum, episode) => sum + kindMarks(wordPortalRecord(episode.synopsis), kind).length,
       0,
     );
-  assert.equal(count("person"), 29);
-  assert.equal(count("place"), 12);
-  assert.equal(count("term"), 15);
+  assert.equal(count("person"), 32);
+  assert.equal(count("place"), 13);
+  assert.equal(count("term"), 16);
 });
 
 test("b2 (f): no paragraph carries more than one mark per 42 characters", () => {
@@ -1230,7 +1233,7 @@ test("b2 forms: ヴィンクルムサーガ at EP.03 ¶2; forms never move anoth
   const forms = WORLD_EPISODE_NOTES.map((episode) =>
     kindMarks(wordPortalRecord(episode.synopsis), "form").join("|"),
   );
-  assert.deepEqual(forms, ["", "", "ヴィンクルムサーガ 2", "", "", "", ""]);
+  assert.deepEqual(forms, ["", "", "ヴィンクルムサーガ 2", "", "", "", "ヴィンクルムサーガ 40", ""]);
   // ラストヴィンクルムサーガ (EP.04, EP.05) is the archive's ラストヴィンクルム, never this form.
   for (const episode of WORLD_EPISODE_NOTES.filter((e) => e.no === "04" || e.no === "05"))
     assert.ok(!kindMarks(wordPortalRecord(episode.synopsis), "form").length);
@@ -1347,6 +1350,7 @@ test("b4: each teaser prints the next record's ¶1 with that record's ¶1 marks"
     "04": "シュザ|天守閣",
     "05": "",
     "06": "",
+    "07": "碧栄",
   };
   const kinds = { person: 0, place: 0, term: 0, form: 0 };
   WORLD_EPISODE_NOTES.slice(0, -1).forEach((episode, index) => {
@@ -1363,7 +1367,7 @@ test("b4: each teaser prints the next record's ¶1 with that record's ¶1 marks"
     );
     assert.equal(unwrap(after), before, `teaser of /world/ep/${episode.no}`);
   });
-  assert.deepEqual(kinds, { person: 6, place: 5, term: 1, form: 0 });
+  assert.deepEqual(kinds, { person: 6, place: 6, term: 1, form: 0 });
   // The teaser is the next note's own array, so the next episode's gate holds.
   assert.match(
     read("src/components/world/episode-page.tsx"),

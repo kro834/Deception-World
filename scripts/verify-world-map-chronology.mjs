@@ -10,7 +10,7 @@ const engine = process.env.BROWSER === "webkit" ? webkit : chromium;
 const dimensions = (process.env.WM_VIEWPORTS ?? "320x640,390x844,740x390,768x1024,1194x834,1440x900")
   .split(",").map((size) => size.split("x").map(Number));
 const output = process.env.AUDIT_OUT;
-const eraId = "era-main-ep-07";
+const eraId = "era-main-ep-08-1";
 const era = `#${eraId}`;
 const timelineUrl = new URL("/world-map?view=timeline", base);
 const fragmentUrl = new URL(era, timelineUrl);
@@ -62,9 +62,9 @@ async function checkPresetHistory(page) {
   }
 }
 
-async function snapshot(page) {
+async function snapshot(page, target = era) {
   // Wait for layout and scroll restoration to stop moving across successive paints.
-  return page.evaluate(async () => {
+  return page.evaluate(async (target) => {
     const top = (selector) => document.querySelector(selector).getBoundingClientRect().top;
     const bottom = (selector) => document.querySelector(selector).getBoundingClientRect().bottom;
     let previous = "";
@@ -74,10 +74,10 @@ async function snapshot(page) {
       const state = [
         scrollY,
         document.querySelector(".wm-timeline").scrollTop,
-        top("#era-main-ep-07"),
-        bottom("#era-main-ep-07 > h3"),
+        top(target),
+        bottom(`${target} > h3`),
         bottom(".wm-tools"),
-        top("#era-main-ep-07 a.is-episode-direct"),
+        top(`${target} a.is-episode-direct`),
       ];
       const key = state.join(",");
       stable = key === previous && !document.documentElement.dataset.routeScrollSettling
@@ -87,7 +87,7 @@ async function snapshot(page) {
       previous = key;
     }
     throw new Error("chronology scroll metrics failed to settle");
-  });
+  }, target);
 }
 
 function checkArrival([scroll, innerScroll, eraTop, headingBottom, toolsBottom], height) {
@@ -191,7 +191,7 @@ async function checkHeadingFit(page) {
         else title.setAttribute("style", original);
       }
     }));
-  assert.equal(readings.length, 6);
+  assert.equal(readings.length, 9); // EP6, EP7, EP8-1 at all three text sizes.
   for (const sample of readings) {
     const note = JSON.stringify(sample);
     assert.ok(Math.abs(sample.font - sample.scale * sample.base) < 0.1, note);
@@ -201,7 +201,7 @@ async function checkHeadingFit(page) {
       assert.doesNotMatch(line, /^[・：』、。]|『$/u, note);
       assert.ok(line.replace(/[『』：・\s]/gu, "").length >= 2, note);
     }
-    if (sample.title === "era-main-ep-07")
+    if (sample.title === "era-main-ep-07" || sample.title === eraId)
       assert.ok(sample.lines.some((line) => line.includes("地下要塞")), note);
   }
 }
@@ -218,7 +218,7 @@ async function checkLabels(page) {
     })),
   );
   assert.deepEqual(cards.map(({ order }) => order), [
-    "ERA 01", "ERA 02", "ERA 03", "ERA 04", "ERA 05", "ERA 06", "ERA 07", "ERA 08",
+    "ERA 01", "ERA 02", "ERA 03", "ERA 04", "ERA 05", "ERA 06", "ERA 07", "ERA 08", "ERA 09",
   ]);
   assert.deepEqual(cards.slice(0, 4).map(({ period, kicker }) => [period, kicker]), [
     ["神話・創世期", "MYTHOS / GENESIS OF ISAKU"],
@@ -235,10 +235,11 @@ async function checkLabels(page) {
     ["本編EP1〜EP4：六詠介入・レルムズ動乱・天守閣決戦"],
     ["EP5『来訪』全戦線"],
     ["続章 EP6『REXONANCE』：ストーンヘンジ・赤い血の海"],
-    ["最新 EP7『RAGNAROK』：赤い血の海・死者の研究室・南極の地下要塞・光の間・潮見坂"],
+    ["続章 EP7『RAGNAROK』：赤い血の海・死者の研究室・南極の地下要塞・光の間・潮見坂"],
+    ["最新 EP8-1『呪詛 Serenade』：南極の地下要塞・光の間・夢の研究室"],
   ]);
   // Inline layout boxes must not add spaces inside names for assistive technology.
-  for (const { titles: [name] } of cards.slice(-2)) {
+  for (const { titles: [name] } of cards.slice(-3)) {
     const heading = page.getByRole("heading", { level: 3, name, exact: true });
     assert.equal(await heading.count(), 1, name);
   }
@@ -285,7 +286,7 @@ try {
       if (width <= 390) await checkHeadingFit(page);
       await checkEraIndex(page, desktop);
       assert.equal(hasOverflow, false);
-      assert.equal(tools.length, 8);
+      assert.equal(tools.length, 9);
       assert.ok(tools.every((button) => button.width >= 44 && button.height >= 44));
       if (width <= 650) assert.equal(tools[6].top, tools[7].top);
       if (width >= 651 && !desktop) {
@@ -312,7 +313,7 @@ try {
       }
 
       if (output && (width === 320 || width === 1440)) {
-        for (const fragment of ["era-main-ep-06", "era-myth-isaku"]) {
+        for (const fragment of ["era-main-ep-06", "era-main-ep-07", "era-myth-isaku"]) {
           await page.goto(new URL(`#${fragment}`, timelineUrl).href, { waitUntil: "domcontentloaded" });
           await ready(page);
           await page.locator(`#${fragment} > h3`).scrollIntoViewIfNeeded();
@@ -325,7 +326,7 @@ try {
       const link = page.locator(`${era} a.is-episode-direct`);
       await link.scrollIntoViewIfNeeded();
       const before = await snapshot(page);
-      await Promise.all([page.waitForURL("**/world/ep/07"), link.click()]);
+      await Promise.all([page.waitForURL("**/world/ep/08-1"), link.click()]);
       await page.goBack();
       await page.waitForURL(fragmentUrl.href);
       await ready(page);

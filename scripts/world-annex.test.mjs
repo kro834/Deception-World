@@ -303,7 +303,8 @@ test("world-home preserves its layout and copy outside explicitly approved edits
     // 2026-12-21: new Rexonance High portrait in the episode pickup and its warmup.
     // 2026-12-23: the owner supplied another portrait for Saga.
     // Owner removal: only the seated portrait (poster 18) left the shuffle deck.
-    records: "5f733a21e0a53116bb07372643eb23ea6de0d07ca459910c0b8cd76e876d2ea6",
+    // Owner (2027-01-02): EP.08-1 uses Rex Loi's portrait, Cipher and Lejas.
+    records: "eeadf5d4a585a331059f70455d3c89c7a09d988d49d5cea490b57479f93dc658",
     // rx14 F3/F29: responsive poster and WebP related-image attributes only.
     // The owner's records and exact copy above remain unchanged.
     // Each pickup may now land on its matching form's hash via GuardedLink.
@@ -361,15 +362,15 @@ test("the annex data is complete", () => {
   }
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map(({ no, title }) => `${no} ${title}`),
-    ["01 HIDE-AND-SEEK", "02 LEGENDS", "03 DECEPTION WORLD", "04 癒えぬ傷を負った者共", "05 来訪", "06 REXONANCE", "07 RAGNAROK"],
+    ["01 HIDE-AND-SEEK", "02 LEGENDS", "03 DECEPTION WORLD", "04 癒えぬ傷を負った者共", "05 来訪", "06 REXONANCE", "07 RAGNAROK", "08-1 呪詛 Serenade"],
   );
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map(({ lines }) => lines.length),
-    [3, 3, 5, 3, 3, 0, 0],
+    [3, 3, 5, 3, 3, 0, 0, 0],
   );
   assert.deepEqual(
     WORLD_EPISODE_NOTES.map(({ synopsis }) => synopsis.length),
-    [3, 3, 9, 16, 27, 14, 22],
+    [3, 3, 9, 16, 27, 14, 40, 11],
   );
   assert.equal(WORLD_GLOSSARY.length, 16);
   for (const entry of WORLD_GLOSSARY) assert.ok(entry.body.length || entry.said.length, entry.term);

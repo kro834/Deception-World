@@ -323,10 +323,10 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   white-space: nowrap;
 }
 
-/* ---------- The eight eras ---------- */
+/* ---------- The chronology ---------- */
 .wm-chrono-presets {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   border-block: 1px solid var(--pk-hair);
 }
 
@@ -344,7 +344,8 @@ html:is(:not([data-mode="world"]), [data-mode-origin]):not([data-loading], [data
   letter-spacing: 0.02em;
   font-feature-settings: "palt", "kern";
   text-align: start;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .wm-chrono-presets > button:first-child {
@@ -1843,7 +1844,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 
   .wm-chrono-presets {
-    grid-template-columns: repeat(8, auto);
+    grid-template-columns: repeat(9, auto);
     margin-bottom: 8px;
   }
 }
@@ -1983,7 +1984,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 
   .wm-chrono-presets {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(9, minmax(0, 1fr));
   }
 }
 
@@ -2001,7 +2002,7 @@ html body .wm-page .wm-node[data-press][data-press] {
   }
 }
 
-/* One column is too narrow for eight eras here: they run over both. */
+/* The era buttons span both columns on tablets. */
 @media (min-width: 651px) and (max-width: 1000px) {
   .wm-chrono-presets {
     grid-column: 1 / -1;
@@ -2166,9 +2167,12 @@ html body .wm-page .wm-node[data-press][data-press] {
     border-inline-start: 0;
   }
 
-  /* The two episodes with long names share the last line. */
+  /* The last three chapters have longer titles. Keep them in one row,
+     letting a name wrap at the space between the Japanese and Latin titles. */
   .wm-chrono-presets > button:nth-child(n + 7) {
-    grid-column: span 3;
+    padding-inline: 3px;
+    text-align: center;
+    text-wrap: balance;
   }
 
   /* The picture starts at the window's edge, the name and its links beside it;

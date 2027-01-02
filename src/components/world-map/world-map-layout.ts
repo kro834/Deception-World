@@ -22,6 +22,8 @@ export type MapPoint = MapNode & {
   side: number;
   /** A row's own height on the desktop: its pointer target. */
   row: number;
+  /** A cell in a crowded graph includes its own disc and name, or a scene number. */
+  cell?: { left: number; width: number };
   /** An event's record number, drawn in its disc beside its opening words. */
   no?: string;
   /** Dial only: 0-1, and 0 once a record is off the dial. */
@@ -31,7 +33,7 @@ export type MapPoint = MapNode & {
 export type MapGroup = { key: string; kind: MapKind; title: string; nodes: MapNode[] };
 
 // Compact pages keep the neighbours readable in a short landscape viewport too.
-export const compactMap = ({ width, height }: GraphSize) => width < 660 || height < 440;
+export const compactMap = ({ width, height }: GraphSize) => width < 660 || height < 520;
 
 /** An event's work and number, from its stored title (来訪 · 05). */
 export function sceneOf(node: MapNode) {
@@ -97,7 +99,7 @@ function balancedLabel(title: string, perLine: number) {
     const width = Math.max(labelMeasure(head), labelMeasure(tail)) + (latinJoin ? 4 : 0);
     if (width <= bestWidth) {
       bestWidth = width;
-      best = [head.trimEnd(), tail];
+      best = [head, tail];
     }
   }
   return best;
@@ -187,8 +189,8 @@ const fixed = (value: number) => Number(value.toFixed(2));
    between the hub and the orbit and names only outside it, so neither a name
    nor a spoke can ever meet another name. A group keeps its rows together
    under its title. */
-// Keep the 12.25px label floor while the fullest wings fit short desktops.
-const ROW_MIN = 19.25;
+// Allow for half a CSS pixel of rounding when measuring the SVG.
+const ROW_MIN = 44.25;
 const ROW_MAX = 86;
 // A title and the gap above a group stop growing before the rows do, so a
 // title stays with its first record in a roomy graph.
@@ -239,13 +241,114 @@ function wingsOf(groups: MapGroup[], hubTitle: string): [right: Wing, left: Wing
   return best;
 }
 
-export type MapTitle = { key: string; kind: MapKind; text: string; x: number; y: number; anchor: Anchor };
+export type MapTitle = { key: string; kind: MapKind; text: string; x: number; y: number; anchor: Anchor; inset?: number };
 export type MapArc = { key: string; kind: MapKind; d: string };
+
+/** When either wing would run out of full-size targets, share each work's
+ * heading across its numbered discs. Names keep their own columns. Both
+ * regions grow away from the selected record; tab order stays in archive order. */
+function groupedLayout(selected: MapNode, groups: MapGroup[], width: number, height: number) {
+  const font = 12.25;
+  const hubFont = 18;
+  const room = width - 12;
+  // A graph made entirely of scenes has room for each opening as well.
+  const scenesOnly = groups.every((g) => g.kind === "event");
+  const names = scenesOnly ? groups : groups.filter((g) => g.kind !== "event");
+  const separateTitle = (g: MapGroup) =>
+    g.title !== selected.title && (g.nodes.length > 1 || g.kind === "event");
+  const nameCount = names.reduce((n, g) => n + g.nodes.length + Number(separateTitle(g)), 0);
+  const step = nameCount > 12 ? ROW_MIN : 64;
+  const headingWidth = (title: string) =>
+    Math.ceil((labelMeasure(title) + title.length * 0.06) * font) + 14;
+  const rows: { items: { node: MapNode; x: number; heading?: MapGroup }[]; used: number }[] = [];
+  for (const group of groups.filter((g) => g.kind === "event" && !scenesOnly)) {
+    for (const [i, node] of group.nodes.entries()) {
+      const heading = i === 0 && group.title !== selected.title ? group : undefined;
+      const inset = heading ? headingWidth(group.title) : 0;
+      let row = rows.at(-1);
+      if (!row || row.used + inset + step > room) {
+        row = { items: [], used: 0 };
+        rows.push(row);
+      }
+      row.used += inset;
+      row.items.push({ node, x: row.used + step / 2, heading });
+      row.used += step;
+    }
+  }
+  const available = Math.floor((height - 68) / ROW_MIN) - rows.length;
+  const cols = Math.max(Math.min(3, Math.floor(room / 256)), Math.ceil(nameCount / available));
+  const lines = Math.ceil(nameCount / cols);
+  const pitch = Math.min(72, (height - 68) / (lines + rows.length));
+  const cell = Math.min(320, room / cols);
+  const hubWidth = labelMeasure(selected.title) * hubFont;
+  const origin = { x: -hubWidth / 2 - 8, y: ((rows.length ? lines - rows.length : -lines) * pitch) / 2 };
+  const points: MapPoint[] = [{
+    ...selected, x: 0, y: 0, r: 24, row: 0, side: 0, opacity: 1, edge: "",
+    label: { x: 44, y: 6, anchor: "start", width: hubWidth, lines: [selected.title], leading: 22 },
+  }];
+  const titles: MapTitle[] = [];
+  const placed = new Map<string, MapPoint>();
+  const title = (g: MapGroup, x: number, y: number) =>
+    titles.push({ key: g.key, kind: g.kind, text: g.title, x, y, anchor: "start", inset: 9 });
+  const slot = (i: number) => ({
+    x: -(cell * cols) / 2 - origin.x + Math.floor(i / lines) * cell + 15,
+    y: (rows.length ? -34 - lines * pitch : 34) + ((i % lines) + 0.5) * pitch,
+  });
+  let index = 0;
+  for (const group of names) {
+    const single = group.nodes.length === 1 && group.kind !== "event";
+    const head = slot(index);
+    if (group.title !== selected.title) title(group, head.x, head.y);
+    if (separateTitle(group)) index++;
+    for (const node of group.nodes) {
+      const offset = single ? labelMeasure(group.title) * font + 32 : 0;
+      const pos = slot(index++);
+      const x = pos.x + offset;
+      const y = pos.y;
+      const perLine = (cell - offset - 33) / font;
+      const words = scenesOnly
+        ? openingWords(node.excerpt ?? "", perLine, 2) ?? []
+        : balancedLabel(node.title, perLine);
+      placed.set(node.id, {
+        ...node, x, y, r: scenesOnly ? 13 : 11, side: 1, row: pitch, opacity: 1,
+        no: sceneOf(node)?.no,
+        cell: { left: -15, width: cell - offset },
+        edge: `M${x} ${y - pitch / 2}L${x} ${y + pitch / 2}`,
+        label: words.length ? {
+          x: 17, y: font * 0.36 - (words.length - 1) * 8, anchor: "start", lines: words,
+          leading: 16, width: Math.max(...words.map(labelMeasure)) * font,
+        } : { x: 0, y: 4.2, anchor: "middle", lines: [], leading: 16, width: 0 },
+      });
+    }
+  }
+  rows.forEach(({ items, used }, i) => {
+    const y = 34 + pitch * (i + 0.5);
+    for (const { node, x: at, heading } of items) {
+      const x = at - used / 2 - origin.x;
+      if (heading) title(heading, x - step / 2 - headingWidth(heading.title) + 5, y);
+      placed.set(node.id, {
+        ...node, x, y, r: Math.min(18, step * 0.34), side: 1, row: pitch, opacity: 1,
+        no: sceneOf(node)!.no, cell: { left: -step / 2, width: step },
+        edge: `M${x - step / 2} ${y}L${x + step / 2} ${y}`,
+        label: { x: 0, y: 4.2, anchor: "middle", lines: [], leading: 16, width: 0 },
+      });
+    }
+  });
+  for (const group of groups)
+    for (const node of group.nodes) points.push(placed.get(node.id)!);
+  return {
+    compact: false as const, origin, points, titles, arcs: [] as MapArc[],
+    orbit: undefined, font, hubFont, dial: undefined,
+  };
+}
 
 function wingLayout(nodes: readonly MapNode[], { width, height }: GraphSize) {
   const [selected, ...neighbors] = nodes;
-  const wings = wingsOf(groupRecords(neighbors), selected.title);
+  const groups = groupRecords(neighbors);
+  const wings = wingsOf(groups, selected.title);
   const usable = height - EDGE * 2;
+  if (wings.some((wing) => wingHeight(wing, ROW_MIN) > usable))
+    return groupedLayout(selected, groups, width, height);
   const row = Math.min(...wings.map((wing) => wingRow(wing, usable)));
   const r = fixed(Math.max(9.5, Math.min(32, width * 0.035, row * 0.42)));
   const font = fixed(Math.max(12.25, Math.min(15, 12.25 + (row - 34) / 10)));
@@ -359,7 +462,14 @@ function wingLayout(nodes: readonly MapNode[], { width, height }: GraphSize) {
         });
     });
   });
-  for (const node of neighbors) points.push(placed.get(node.id)!);
+  for (const node of neighbors) {
+    const point = placed.get(node.id)!;
+    // A filter can put long names on both wings, or a scene's fallback title
+    // can need more than the opening's budget. Keep the entire hit box in view.
+    if (point.side * (point.x + hubX) + gap + point.label.width + 6 > width / 2)
+      return groupedLayout(selected, groups, width, height);
+    points.push(point);
+  }
   return {
     compact: false as const,
     origin: { x: fixed(hubX), y: 0 },

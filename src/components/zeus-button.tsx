@@ -140,6 +140,11 @@ const ZEUS_AVOID_SELECTOR = [
   // Disclosure rows: the whole summary, so its drawn open cue counts too.
   ".wa-profile > summary",
   ".wa-doc > summary",
+  // The episode rows span the page. Keep the cue and both index links
+  // clear without treating the entire stack as one continuous obstacle.
+  ".wa-episode-chevron",
+  ".wr-record-index a",
+  ".wa-episode-index-return",
   ".dream-story-case > summary",
   // Dream's phone PROFILE switch on the cast tiles (a button, same role).
   ".dream-roster-switch",

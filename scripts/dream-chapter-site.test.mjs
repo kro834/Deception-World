@@ -4,7 +4,8 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { drawPoster } from "../src/lib/poster-shuffle.ts";
-import { DREAM_POSTERS, DREAM_CASES } from "../src/components/dream-chapter/dream-chapter-data.ts";
+import { DREAM_POSTERS, DREAM_CASES, DREAM_CHARACTERS } from "../src/components/dream-chapter/dream-chapter-data.ts";
+import { dossierImage } from "../src/lib/dossier-images.ts";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readProjectFile = (relativePath) =>
@@ -190,6 +191,21 @@ test("Dream Chapter data contains fifteen posters and three mapped characters", 
   assert.match(pageSource, /DREAM_CHARACTERS\.map/);
   // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明）
   assert.doesNotMatch(pageSource, />03 FILES</);
+});
+
+test("Kaisaku retains his portrait and the full-length Arcana Knight Shadow plate", async () => {
+  const { default: sharp } = await import("sharp");
+  const person = DREAM_CHARACTERS.find(({ id }) => id === "kaisaku");
+  assert.equal(person.portrait, "/dream-chapter-kaisaku.jpeg");
+  const title = "仮面ライダーノクス　アルカナイトシャドウ";
+  assert.ok(person.secondaryAlt.includes(title));
+  assert.ok(person.sections.some((section) => section.title === title));
+  assert.equal(person.secondary, "/dream-chapter-nox-arcanight-shadow.jpeg");
+  for (const src of [person.secondary, dossierImage(person.secondary).srcSet]) {
+    const image = await sharp(path.join(repositoryRoot, "public", src)).metadata();
+    assert.deepEqual([image.width, image.height], [990, 1652]);
+    assert.equal(image.exif, undefined);
+  }
 });
 
 // Owner (2026-12-30): ドリームチャプター側のキャラクターにコードナンバーゼロ:ニヒルを追加

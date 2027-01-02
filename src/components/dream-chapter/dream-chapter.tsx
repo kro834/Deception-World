@@ -398,6 +398,7 @@ function DossierContent({
     >
       <div
         className={`dream-dossier-visuals${character.secondary ? "" : " is-single"}`}
+        data-character={character.id}
         data-ts-order={character.order}
         data-plate-focus={character.secondary ? plateFocus : undefined}
       >
@@ -418,8 +419,8 @@ function DossierContent({
               src={character.secondary}
               {...dossierImage(character.secondary)}
               alt={character.secondaryAlt}
-              width={character.id === "ciel" ? 846 : 1089}
-              height={character.id === "ciel" ? 1219 : 1445}
+              width={character.id === "ciel" ? 846 : character.id === "kaisaku" ? 990 : 1089}
+              height={character.id === "ciel" ? 1219 : character.id === "kaisaku" ? 1652 : 1445}
               style={{ objectPosition: character.secondaryPosition }}
               decoding="async"
             />
@@ -471,14 +472,14 @@ function DossierContent({
               aria-pressed={plateFocus === "primary"}
               onClick={() => setPlateFocus("primary")}
             >
-              第一図版拡大
+              {character.id === "kaisaku" ? "怪作を拡大" : "第一図版拡大"}
             </button>
             <button
               type="button"
               aria-pressed={plateFocus === "secondary"}
               onClick={() => setPlateFocus("secondary")}
             >
-              第二図版拡大
+              {character.id === "kaisaku" ? "ノクスを拡大" : "第二図版拡大"}
             </button>
           </div>
         ) : null}

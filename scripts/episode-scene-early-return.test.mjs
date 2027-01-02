@@ -236,6 +236,18 @@ test("only a recent exact file and episode referrer can claim the scene", () => 
   );
 });
 
+test("split episode map returns preserve the entire part number and scene", () => {
+  const source = origin.replace("/06", "/08-1");
+  const visit = (no) => {
+    const destination = `https://deception.invalid/world-map?node=event%3A${no}%3A8#wm-selected-record`;
+    return readEpisodeSceneDocumentVisit(
+      pending({ source: source + "#" + hash, destination }), destination, source, "map", now,
+    );
+  };
+  assert.deepEqual(visit("08-1")?.origin, { pathname: "/world/ep/08-1", hash });
+  for (const wrong of ["08", "08-2", "-1", "01"]) assert.equal(visit(wrong), undefined);
+});
+
 test("a native scene visit carries just the guide candidate from its exact referrer", () => {
   const source = "https://deception.invalid/world/ep/05?guide=chronology&extra=omit";
   const scene = "ep-scene-04";

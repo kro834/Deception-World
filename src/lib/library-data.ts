@@ -52,7 +52,11 @@ const WORLD_EPISODE_LIBRARY_COPY: Partial<Record<string, Pick<LibraryEntry, "des
   },
   "07": {
     description: "潮見坂を襲う第三の“犬”アガサ。悠真を捕らえに来たリュシアンは、妹ニナの声がシエルの中に残っていないかと尋ねる。",
-    aliases: ["ラグナロク", "潮見坂", "アガサ", "カモメ", "リュシアン・ヴァレール", "ニナ", "エレーヌ", "梢", "ユーフォニアム"],
+    aliases: ["ラグナロク", "潮見坂", "アガサ", "カモメ", "リュシアン・ヴァレール", "ニナ", "エレーヌ", "梢", "ユーフォニアム", "開扉", "EDEN", "エデン", "エウレル", "死の棺", "サイファー ラグナロク"],
+  },
+  "08-1": {
+    description: "南極の氷の上で、ゼウスはリュシアンに力を貸すと申し出た。碧栄の十五人を捜すため、二人は誰の魂も削らずに境界を断つ方法を探る。",
+    aliases: ["呪詛", "セレナーデ", "Serenade", "南極", "五代目ゼウス", "ロザ", "久我", "アルケオン", "境界・帰還監査役"],
   },
   "05": {
     description: "第二の犬ヴァルグ来訪、ストーンヘンジ零距離防衛戦、死者の研究室でのステラコア超共鳴とレクソナンスサーガ顕現。",
@@ -71,7 +75,7 @@ const WORLD_EPISODE_ENTRIES = EPISODE_ROUTE_META.map(({ no, title }): LibraryEnt
     kind: "page",
     description: latest ? `最新話特設。${description}` : description,
     aliases: [
-      `ep${Number(no)}`, `ep${no}`, `episode ${Number(no)}`, title,
+      `ep${no.replace(/^0/, "")}`, `ep${no}`, `episode ${no.replace(/^0/, "")}`, title,
       ...(copy?.aliases ?? []),
       ...(latest ? ["最新話"] : []),
     ],
@@ -134,7 +138,7 @@ export const LIBRARY_ENTRIES: readonly LibraryEntry[] = [
       "夢境戦役",
       "本編一年前",
       ...(no === "5" ? ["saku", "take back the saku", "怪作奪還"] : []),
-      ...(no === "6" ? ["オムニアムカプセム", "ラストディルクルム", "鳴神", "レムノン", "誘爆・スターマイン", "ゲムデウスクロノス", "ナイトメアエクスキューション"] : []),
+      ...(no === "6" ? ["オムニアムカプセム", "ラストディルクルム", "鳴神", "レムノン", "誘爆・スターマイン", "ゲムデウスクロノス", "ナイトメアエクスキューション", "ニヒル", "アルカナイトシャドウ", "怪作", "永守", "伴蔵", "ジーク", "赤い月"] : []),
       ...(no === DREAM_CHAPTERS.at(-1)?.no ? ["最新改稿盤"] : []),
     ],
   })),

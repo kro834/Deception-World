@@ -155,6 +155,7 @@ test("episode and manager cards and the Zeus button use the right-sized sets", (
     "/episode-05-farce.jpeg",
     "/episode-06-rexonance.webp",
     "/episode-07-ragnarok.webp",
+    "/manager-rex-loi.webp",
   ]);
   const episode = episodeThumbnail("/episode-01-hide-and-seek.jpeg");
   assert.equal(
