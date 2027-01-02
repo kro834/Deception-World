@@ -4,7 +4,27 @@ type BridgeModule = typeof import("./preview-host-bridge");
 type BridgeOptions = {
   navigate: (path: string) => void;
   routeTree: unknown;
+  /** Whether React has taken over the page the document arrived with. */
+  hydrated?: () => boolean;
 };
+
+// A page that never reports itself still gets its bridge.
+const HYDRATION_TIMEOUT_MS = 5_000;
+
+function whenHydrated({ hydrated }: BridgeOptions): { done: Promise<void>; stop: () => void } {
+  let timer = 0;
+  const done = new Promise<void>((resolve) => {
+    if (!hydrated) return resolve();
+    let left = HYDRATION_TIMEOUT_MS / 50;
+    const look = () => {
+      // One more turn once React has it: the page is committed in that one.
+      if (hydrated() || (left -= 1) <= 0) timer = window.setTimeout(resolve, 50);
+      else timer = window.setTimeout(look, 50);
+    };
+    look();
+  });
+  return { done, stop: () => void (timer && window.clearTimeout(timer)) };
+}
 
 /** The preview's validator is only needed inside an accepted preview frame. */
 export function loadPreviewHostBridge(
@@ -38,9 +58,11 @@ export function loadPreviewHostBridge(
   };
   window.addEventListener("message", remember);
 
-  void Promise.resolve()
-    .then(load)
-    .then((bridge) => {
+  // The router may not move before the page it arrived on has hydrated: React
+  // then finds no route for the part it is hydrating, and builds the page again.
+  const page = whenHydrated(options);
+  void Promise.all([Promise.resolve().then(load), page.done])
+    .then(([bridge]) => {
       if (disposed) return;
       window.removeEventListener("message", remember);
       disposeBridge = bridge.installPreviewHostBridge({
@@ -57,12 +79,14 @@ export function loadPreviewHostBridge(
       }
     })
     .catch(() => {
+      page.stop();
       window.removeEventListener("message", remember);
       pending.length = 0;
     });
 
   return () => {
     disposed = true;
+    page.stop();
     window.removeEventListener("message", remember);
     pending.length = 0;
     disposeBridge?.();

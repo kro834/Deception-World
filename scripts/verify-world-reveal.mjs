@@ -390,6 +390,15 @@ const spanAudit = (page) =>
       }
       for (const [property, value] of Object.entries(still)) {
         if (property === "background-image" && cursor) continue;
+        // The riders heading's silver is an image on each typed letter.
+        if (property === "background-image" && own.getPropertyValue("--tr-typed")) {
+          const silver = /^linear-gradient\(.*\), linear-gradient\(.*\)$/;
+          const typed = own.color === parent.color;
+          const image = own.getPropertyValue(property);
+          if (typed ? !silver.test(image) : image !== "none")
+            problems.add(`silver ${image} (${span.textContent})`);
+          continue;
+        }
         if (own.getPropertyValue(property) !== value)
           problems.add(`${property}: ${own.getPropertyValue(property)} (${span.textContent})`);
       }
@@ -848,11 +857,6 @@ async function styleCost(context) {
   assert.ok(full >= 50, `phone-412: ${full} rendered reveal animations`);
   for (const [name, apply, undo] of [
     [
-      "side menu",
-      "document.documentElement.dataset.sideMenuOpen = 'true'",
-      "delete document.documentElement.dataset.sideMenuOpen",
-    ],
-    [
       "loading",
       "document.documentElement.dataset.loading = 'true'",
       "delete document.documentElement.dataset.loading",
@@ -875,6 +879,17 @@ async function styleCost(context) {
     await settle(page);
     assert.equal(await unanimated(page), 0, `phone-412: reveal not restored after ${name}`);
   }
+  // The open side menu makes the page inert; that, not a mark on <html>, holds
+  // the reveal (2026-12-17). Opened and closed as a reader does.
+  await page.locator(".side-panel-trigger").click();
+  await page.locator(".side-panel[data-open='true']").waitFor({ state: "visible" });
+  await page.waitForFunction(() => document.querySelector(".tr-c").closest("[inert]"));
+  await settle(page);
+  assert.equal(await trCount(page), 0, "phone-412: reveal runs under side menu");
+  await page.locator(".side-panel[data-open='true'] .side-panel-close").click();
+  await page.waitForFunction(() => !document.querySelector(".tr-c").closest("[inert]"));
+  await settle(page);
+  assert.equal(await unanimated(page), 0, "phone-412: reveal not restored after side menu");
   for (const feature of [
     { name: "forced-colors", value: "active" },
     { name: "prefers-contrast", value: "more" },

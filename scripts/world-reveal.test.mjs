@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import * as jsxRuntime from "react/jsx-runtime";
+import ts from "typescript";
+import { Fragment, jsx, jsxs } from "../src/lib/phrase-jsx-runtime.js";
+import * as phraseUnits from "../src/lib/phrase-units.js";
 import { menuGated, withoutMenuGate } from "./helpers/menu-gate.mjs";
 
 const read = async (path) =>
@@ -263,9 +270,10 @@ test("only colour and the cursor cell are animated, per inline character, and fu
     caret,
     /^color: transparent; background-image: linear-gradient\((color-mix\(in oklab, var\(--mr-ice, #7ae8ff\) 82%, transparent\)), \1\);$/,
   );
-  assert.equal(lit, "color: inherit; background-image: none;");
+  // The riders heading's letters keep an image of their own; no other does.
+  assert.equal(lit, "color: inherit; background-image: var(--tr-typed, none);");
   for (const { body } of rules.filter(({ body }) => /animation:\s*tr-ink/.test(body))) {
-    assert.match(body, /color: transparent;\s*animation: tr-ink steps\(1, end\) forwards;/);
+    assert.match(body, /color: transparent;\s*background-image: none;\s*animation: tr-ink steps\(1, end\) forwards;/);
     assert.doesNotMatch(body, /tr-caret/);
     assert.match(body, /var\(--tr-d, 0\)/);
   }
@@ -285,7 +293,10 @@ test("only colour and the cursor cell are animated, per inline character, and fu
   assert.ok(optOut);
   // The base colour is transparent under the animation rule, so the opt-out
   // restores the inherited colour with the animation.
-  assert.equal(flat(optOut.body), "animation: none; color: inherit;");
+  assert.equal(
+    flat(optOut.body),
+    "animation: none; color: inherit; background-image: var(--tr-typed, none);",
+  );
   // The same selectors as the animation rules, later, so they outrank them.
   const animatedSelectors = rules
     .filter(({ body }) => /animation:\s*tr-ink/.test(body))
@@ -423,7 +434,7 @@ test("RevealText is memoised, hydration-stable and readable by screen readers", 
   assert.match(source, /"--tr-p": \(index\+\+ \/ Math\.max\(1, total - 1\)\)\.toFixed\(3\)/);
   assert.match(source, /"--tr-d": \(1 \/ Math\.max\(1, total - 1\)\)\.toFixed\(3\)/);
   // Inline host elements are split through; aria-hidden ones are passed on.
-  assert.match(label, /new Set\(\["em", "strong", "b", "i", "span", "small"\]\)/);
+  assert.match(label, /new Set\(\["em", "strong", "b", "i", "span", "small", "dw-t", "dw-u"\]\)/);
   assert.match(label, /!\(node as Parent\)\.props\["aria-hidden"\]/);
   const heading = source.slice(source.indexOf("if (!copy)"));
   const headingReturn = heading.slice(0, heading.indexOf(";"));
@@ -483,4 +494,63 @@ test("STORY types as one terminal: the second paragraph waits for the first care
       "",
     );
   }
+});
+
+test("the riders heading's silver is on its letters, so an untyped letter stays clear", async () => {
+  // Painted on the heading (2026-11-28), the silver showed the whole sentence
+  // before a letter was typed, and the cursor ran over finished text.
+  const { rules } = parse(stripComments(await read("src/styles-ring-world.css")));
+  const title = rules.filter(({ selector }) => /#riders > \.section-title h2/.test(selector));
+  const of = (end) => title.find(({ selector }) => selector.endsWith(end));
+  assert.match(of(" h2").body, /(?:^|;|\s)color: #edf6ff;/);
+  for (const { selector, body } of title.filter((rule) => !rule.selector.endsWith(".tr-c")))
+    assert.doesNotMatch(body, /(?:^|[;\s])(?:background[\w-]*:|color:\s*transparent)/, selector);
+  const silver = flat(of(" h2[data-text-reveal]").body);
+  assert.match(
+    silver,
+    /--tr-typed: linear-gradient\(transparent, transparent\), linear-gradient\(180deg, #ffffff 0%, #edf6ff 42%, #b8d0e8 80%, #e6f2ff 100%\);/,
+  );
+  assert.match(silver, /-webkit-text-fill-color: transparent;/);
+  // The first layer is the cursor's cell, the second the letter.
+  assert.equal(
+    flat(of(" .tr-c").body),
+    "-webkit-background-clip: border-box, text; background-clip: border-box, text;",
+  );
+  // Without the reveal (reduced motion, economy, an open dialog) the letters stand in silver.
+  const still = parse(await readCss()).rules.find(
+    ({ selector, context }) =>
+      selector === ".site-shell [data-text-reveal] .tr-c" && context.length === 0,
+  );
+  assert.equal(flat(still.body), "background-image: var(--tr-typed, none);");
+});
+
+test("a name the phrase pass wrapped is still read out and typed with its heading", async () => {
+  // The site's JSX hands a heading its names inside <dw-t>/<dw-u>
+  // (src/lib/phrase-children.js): 「サーガは、」 was left out of both.
+  const load = async (path, modules) => {
+    const exports = {};
+    const { outputText } = ts.transpileModule(await read(path), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    });
+    runInNewContext(outputText, { exports, require: (id) => modules[id] });
+    return exports;
+  };
+  const label = await load("src/components/world/reveal-label.ts", { react: React });
+  const { RevealText } = await load("src/components/world/reveal-text.tsx", {
+    react: React,
+    "react/jsx-runtime": jsxRuntime,
+    "@/lib/phrase-units.js": phraseUnits,
+    "./reveal-label": label,
+  });
+  const title = jsxs(Fragment, { children: ["サーガは、", jsx("br", {}), "まだ終わらない。"] });
+  const phrased = renderToStaticMarkup(title);
+  assert.match(phrased, /<dw-t><dw-u>サーガ<\/dw-u>は、<\/dw-t>/, "the phrase pass wraps the name");
+  assert.equal(label.revealLabel(title), "サーガは、 まだ終わらない。");
+  const html = renderToStaticMarkup(jsxRuntime.jsx(RevealText, { children: title }));
+  const letters = [...html.matchAll(/<span class="tr-c" style="--tr-p:([\d.]+);[^"]*">(.)<\/span>/gu)];
+  assert.equal(letters.map(([, , letter]) => letter).join(""), "サーガは、まだ終わらない。");
+  const places = letters.map(([, place]) => Number(place));
+  assert.deepEqual([places[0], places.at(-1)], [0, 1]);
+  assert.deepEqual(places, places.toSorted((a, b) => a - b));
+  assert.equal(html.replace(/<[^>]+>/g, ""), "サーガは、まだ終わらない。");
 });

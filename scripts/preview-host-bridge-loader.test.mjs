@@ -80,11 +80,12 @@ function fixture({
     push,
     replace,
     loads: () => loads,
-    mount: () =>
+    mount: (options) =>
       loader.loadPreviewHostBridge(
         {
           navigate: (path) => navigations.push(path),
           routeTree: { fullPath: "/", children: [{ fullPath: "/world" }] },
+          ...options,
         },
         () => {
           loads++;
@@ -228,4 +229,62 @@ test("failed chunk requests leave normal navigation untouched and dispose pendin
   assert.deepEqual(ui.navigations, []);
   assert.deepEqual(ui.reports, []);
   dispose();
+});
+
+test("commands wait, in order and once, until React has taken over the page", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const turns = async (ms) => {
+    for (let at = 0; at < ms; at += 50) {
+      t.mock.timers.tick(50);
+      await flush();
+    }
+  };
+  const mounted = (hydrated) => {
+    const ui = fixture();
+    Object.assign(ui.win, {
+      setTimeout: (...args) => setTimeout(...args),
+      clearTimeout: (timer) => clearTimeout(timer),
+    });
+    const dispose = ui.mount({ hydrated });
+    ui.message(message("hello"));
+    ui.message(message("navigate", { path: "/world" }));
+    ui.message(message("history", { delta: 1 }));
+    ui.resolve();
+    return { ui, dispose };
+  };
+
+  let taken = false;
+  const { ui, dispose } = mounted(() => taken);
+  await turns(1000);
+  assert.deepEqual(ui.reports, []);
+  assert.deepEqual(ui.navigations, []);
+  assert.equal(ui.history.pushState, ui.push);
+  taken = true;
+  t.mock.timers.tick(50);
+  await flush();
+  assert.deepEqual(ui.navigations, [], "the page is committed in the turn after");
+  await turns(50);
+  assert.deepEqual(ui.navigations, ["/world"]);
+  assert.deepEqual(ui.traversals, [1]);
+  assert.equal(ui.reports.filter(({ data }) => data.type === "ready").length, 2);
+  await turns(6000);
+  assert.deepEqual(ui.navigations, ["/world"]);
+  dispose();
+
+  // A page that never reports itself still gets its bridge, a little late.
+  const silent = mounted(() => false);
+  await turns(4500);
+  assert.deepEqual(silent.ui.navigations, []);
+  await turns(1000);
+  assert.deepEqual(silent.ui.navigations, ["/world"]);
+  silent.dispose();
+
+  // Leaving while it waits leaves nothing behind.
+  const left = mounted(() => false);
+  await turns(500);
+  left.dispose();
+  await turns(6000);
+  assert.deepEqual(left.ui.navigations, []);
+  assert.deepEqual(left.ui.reports, []);
+  assert.equal(left.ui.history.pushState, left.ui.push);
 });

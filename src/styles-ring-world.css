@@ -88,18 +88,36 @@ html[data-family="world"] body .rider-console .rider-tabs > button > i {
     > #riders
     > .section-title
     h2 {
-    color: transparent;
-    background: linear-gradient(
-      180deg,
-      #ffffff 0%,
-      #edf6ff 42%,
-      #b8d0e8 80%,
-      #e6f2ff 100%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: #edf6ff;
     filter: drop-shadow(0 6px 22px rgb(122 232 255 / 0.24));
+  }
+
+  /* The heading is typed letter by letter (styles-world-reveal.css), so each
+     letter carries the silver itself: painted on the heading, it showed the
+     whole sentence before a letter was typed. The first layer stays empty; it
+     is the place of the typing cursor, which fills the cell. */
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.site-shell
+    > #riders
+    > .section-title
+    h2[data-text-reveal] {
+    --tr-typed:
+      linear-gradient(transparent, transparent),
+      linear-gradient(180deg, #ffffff 0%, #edf6ff 42%, #b8d0e8 80%, #e6f2ff 100%);
+
+    -webkit-text-fill-color: transparent;
+  }
+
+  html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)
+    body
+    main.site-shell
+    > #riders
+    > .section-title
+    h2[data-text-reveal]
+    .tr-c {
+    -webkit-background-clip: border-box, text;
+    background-clip: border-box, text;
   }
 
   html[data-family="world"]:not(#r):not(#r):not(#r):not(#r):not(#r)

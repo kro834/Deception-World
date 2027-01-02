@@ -175,19 +175,61 @@ async function openWorld(
   return { context, page, errors };
 }
 
-/** Scrolls to the end and waits for the approach prewarm (engine + rider art). */
-async function scrollToGate(page) {
-  // The dev server's LoadGate can reset the scroll once after hydration: retry.
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    await page.evaluate(() =>
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+/** Puts the gate's lower edge `below` px under the viewport's (0: the whole
+ * gate has just come in). The page's comments stand under the gate, so the end
+ * of the page is another place. The document grows as images load and the dev
+ * server's LoadGate can reset the scroll once after hydration: measured again
+ * until it stands there twice running. */
+async function placeGate(page, below = 0) {
+  let off = null;
+  for (let attempt = 0, settled = 0; attempt < 12 && settled < 2; attempt += 1) {
+    await page.evaluate((distance) => {
+      const gate = document.querySelector(".rw-gate").getBoundingClientRect();
+      window.scrollBy({ top: gate.bottom - window.innerHeight - distance, behavior: "instant" });
+    }, below);
+    await page.waitForTimeout(160);
+    off = await page.evaluate(
+      (distance) =>
+        document.querySelector(".rw-gate").getBoundingClientRect().bottom -
+        window.innerHeight -
+        distance,
+      below,
     );
-    await page.waitForTimeout(400);
-    const atEnd = await page.evaluate(
-      () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY <= 2,
-    );
-    if (atEnd) break;
+    settled = Math.abs(off) <= 2 ? settled + 1 : 0;
   }
+  assert.ok(Math.abs(off) <= 2, `the gate stands ${off}px from its place`);
+  await zeusAside(page);
+}
+
+/** The floating Zeus button steps aside from the controls a moment after the
+ * scroll ends. Waits for that; returns what still overlaps RISING (px²). */
+async function zeusAside(page) {
+  const read = () =>
+    page.evaluate(() => {
+      const button = document.querySelector(".rw-gate-button").getBoundingClientRect();
+      const node = document.querySelector(".zeus-button");
+      const zeus = node?.getBoundingClientRect();
+      return {
+        button: [button.left, button.top, button.width, button.height].map(Math.round),
+        zeus: zeus ? [zeus.left, zeus.top, zeus.width, zeus.height].map(Math.round) : null,
+        shown: node ? Number(getComputedStyle(node).opacity) : 1,
+        overlap: zeus
+          ? Math.max(0, Math.min(button.right, zeus.right) - Math.max(button.left, zeus.left)) *
+            Math.max(0, Math.min(button.bottom, zeus.bottom) - Math.max(button.top, zeus.top))
+          : 0,
+      };
+    });
+  let state = await read();
+  for (let wait = 0; wait < 15 && (state.overlap > 0 || state.shown < 1); wait += 1) {
+    await page.waitForTimeout(200);
+    state = await read();
+  }
+  return state;
+}
+
+/** Scrolls to the gate and waits for the approach prewarm (engine + rider art). */
+async function scrollToGate(page) {
+  await placeGate(page);
   await page.waitForFunction(
     (rider) =>
       performance
@@ -275,18 +317,7 @@ async function checkGate(browser, name, { reducedMotion = false } = {}) {
     () => document.querySelector(".rw-gate").getBoundingClientRect().height,
   );
   const sample = async (back) => {
-    // The document grows as images load, so the end is measured at each step.
-    for (let settle = 0; settle < 2; settle += 1) {
-      await page.evaluate(
-        (distance) =>
-          window.scrollTo({
-            top: Math.max(0, document.documentElement.scrollHeight - window.innerHeight - distance),
-            behavior: "instant",
-          }),
-        back,
-      );
-      await page.waitForTimeout(160);
-    }
+    await placeGate(page, back);
     return page.evaluate(() => {
       const button = document.querySelector(".rw-gate-button");
       const style = getComputedStyle(button);
@@ -322,16 +353,9 @@ async function checkGate(browser, name, { reducedMotion = false } = {}) {
       button.left + button.width / 2,
       button.top + button.height / 2,
     );
-    const zeus = document.querySelector(".zeus-button")?.getBoundingClientRect();
-    const overlap = zeus
-      ? Math.max(0, Math.min(button.right, zeus.right) - Math.max(button.left, zeus.left)) *
-        Math.max(0, Math.min(button.bottom, zeus.bottom) - Math.max(button.top, zeus.top))
-      : 0;
     return {
       button: [button.left, button.top, button.width, button.height].map(Math.round),
-      zeus: zeus ? [zeus.left, zeus.top, zeus.width, zeus.height].map(Math.round) : null,
       hit: Boolean(hit?.closest(".rw-gate-button")),
-      overlap,
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
       inside: button.left >= 0 && button.right <= window.innerWidth + 0.5,
       infinite: document
@@ -341,10 +365,24 @@ async function checkGate(browser, name, { reducedMotion = false } = {}) {
     };
   });
   assert.ok(layout.hit, `${name}: the button must hit-test at rest`);
+  const atGate = await zeusAside(page);
+  assert.equal(atGate.overlap, 0, `${name}: RISING overlaps Zeus ${JSON.stringify(atGate)}`);
   assert.ok(layout.inside, `${name}: the button fits the width ${layout.button}`);
-  assert.equal(layout.overlap, 0, `${name}: RISING overlaps Zeus ${JSON.stringify(layout)}`);
   assert.ok(layout.overflowX <= 1, `${name}: horizontal overflow ${layout.overflowX}`);
-  assert.deepEqual(layout.infinite, [], `${name}: infinite animations at the bottom`);
+  assert.deepEqual(layout.infinite, [], `${name}: infinite animations at the gate`);
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
+  );
+  await page.waitForTimeout(320);
+  const end = await zeusAside(page);
+  assert.equal(end.overlap, 0, `${name}: RISING overlaps Zeus at the end ${JSON.stringify(end)}`);
+  end.infinite = await page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getTiming().iterations === Infinity)
+      .map((animation) => animation.effect?.target?.className ?? "?"),
+  );
+  assert.deepEqual(end.infinite, [], `${name}: infinite animations at the bottom`);
   assert.deepEqual(errors, []);
   console.log(
     JSON.stringify({
@@ -354,46 +392,78 @@ async function checkGate(browser, name, { reducedMotion = false } = {}) {
       before,
       rest,
       ...layout,
+      atGate,
+      end,
     }),
   );
   await context.close();
 }
 
 // ---------------------------------------------------------------- sequence
-async function checkSequence(browser, name) {
-  const { context, page, errors } = await openWorld(browser, name, { init: [COUNT_WEBGL] });
-  await scrollToGate(page);
-  if (PROFILES[name].options.hasTouch) {
-    // A flick that starts on the button scrolls, and creates no GL context: the
-    // browser takes the pan (pointercancel) before the touch prime fires. A
-    // finger that rests on the button first may prime one, by design.
+// A flick that starts on the button scrolls, and creates no GL context: the
+// browser takes the pan (pointercancel) before the touch prime fires. A finger
+// that rests on the button first may prime one, by design: a prime is excused
+// only when a busy machine handed the flick over later than the prime's delay
+// (TOUCH_PRIME_DELAY_MS), and then another flick must pass, within three.
+const TOUCH_PRIME_DELAY = 60;
+async function checkFlick(browser, name) {
+  const late = [];
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { context, page, errors } = await openWorld(browser, name, { init: [COUNT_WEBGL] });
+    await scrollToGate(page);
+    await page.evaluate(() => {
+      window.__flick = {};
+      for (const type of ["pointerdown", "pointercancel", "pointerup"])
+        window.addEventListener(type, () => (window.__flick[type] ??= performance.now()), true);
+    });
     const box = await page.locator(".rw-gate-button").boundingBox();
     const x = box.x + box.width / 2;
     let y = box.y + box.height / 2;
     const from = await page.evaluate(() => window.scrollY);
     const cdp = await context.newCDPSession(page);
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    // A finger moves by the clock. Waiting for each answer held it still on
+    // the button for some 65 ms; all in one go is a tap to the page.
+    const sent = [];
+    const touch = async (type, touchPoints) => {
+      sent.push(cdp.send("Input.dispatchTouchEvent", { type, touchPoints }));
+      await new Promise((resolve) => setTimeout(resolve, 16));
+    };
+    await touch("touchStart", [{ x, y }]);
     for (let step = 0; step < 8; step += 1) {
       y += 20;
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
+      await touch("touchMove", [{ x, y }]);
     }
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await touch("touchEnd", []);
+    await Promise.all(sent);
     await page.waitForTimeout(300);
     const flick = await page.evaluate(
       (start) => ({
         contexts: window.__webglContexts,
         open: document.querySelector(".rw-dialog").open,
         scrolled: start - window.scrollY,
+        held: Math.round(window.__flick.pointercancel - window.__flick.pointerdown),
       }),
       from,
     );
-    assert.equal(flick.contexts, 0, `${name}: a flick from the button primed GL`);
     assert.equal(flick.open, false, `${name}: a flick from the button opened the dialog`);
     assert.ok(flick.scrolled > 100, `${name}: the flick scrolled ${flick.scrolled}px`);
-    console.log(JSON.stringify({ check: "touch-flick-no-prime", name, ...flick }));
-    await cdp.detach();
-    await scrollToGate(page);
+    assert.deepEqual(errors, []);
+    await context.close();
+    if (flick.contexts > 0 && flick.held >= TOUCH_PRIME_DELAY) {
+      late.push(flick.held);
+      continue;
+    }
+    assert.equal(flick.contexts, 0, `${name}: a flick from the button primed GL`);
+    assert.ok(flick.held >= 0, `${name}: the browser did not take the flick as a pan`);
+    console.log(JSON.stringify({ check: "touch-flick-no-prime", name, ...flick, late }));
+    return;
   }
+  assert.fail(`${name}: every flick primed GL, each handed over late (${late} ms)`);
+}
+
+async function checkSequence(browser, name) {
+  const { context, page, errors } = await openWorld(browser, name, { init: [COUNT_WEBGL] });
+  await scrollToGate(page);
   const scrollBefore = await page.evaluate(() => window.scrollY);
   const pressedAt = Date.now();
   await press(page, name);
@@ -642,14 +712,16 @@ async function checkTiers(browser, name) {
   // dark until the run starts; the end still never shows first.
   {
     const { context, page, errors } = await openWorld(browser, name);
+    // Late by the press, not by the request: the approach asks for the engine
+    // while the page is still being brought to the gate.
+    const pressed = Promise.withResolvers();
     await page.route(/rising-(?:sequence|fire|timing)|rising\.frag/, async (route) => {
+      await pressed.promise;
       await new Promise((resolve) => setTimeout(resolve, 1200));
       await route.continue();
     });
-    await page.evaluate(() =>
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
-    );
-    await page.waitForTimeout(200);
+    await placeGate(page);
+    pressed.resolve();
     await press(page, name);
     await page.waitForTimeout(400);
     const pending = await page.evaluate(() => ({
@@ -689,15 +761,15 @@ async function checkTiers(browser, name) {
   // focused SKIP hands focus to CLOSE.
   {
     const { context, page, errors } = await openWorld(browser, name);
+    const pressed = Promise.withResolvers();
     await page.route(/rising-sequence/, async (route) => {
+      await pressed.promise;
       await new Promise((resolve) => setTimeout(resolve, 800));
       await route.abort();
     });
-    await page.evaluate(() =>
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
-    );
-    await page.waitForTimeout(200);
+    await placeGate(page);
     await page.focus(".rw-gate-button");
+    pressed.resolve();
     await page.keyboard.press("Enter");
     await page.keyboard.press("Shift+Tab");
     const pendingFocus = await page.evaluate(() => document.activeElement?.className);
@@ -792,9 +864,7 @@ async function checkTiers(browser, name) {
     }
     if (label === "hold-bitmaps") {
       // The approach prewarm never resolves, so scrollToGate's art wait still holds.
-      await page.evaluate(() =>
-        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }),
-      );
+      await placeGate(page);
       await page.waitForTimeout(1500);
     } else {
       await scrollToGate(page);
@@ -1630,7 +1700,10 @@ const browser = await chromium.launch({ channel });
 try {
   for (const name of profileNames) {
     if (sections.has("gate")) await checkGate(browser, name);
-    if (sections.has("sequence")) await checkSequence(browser, name);
+    if (sections.has("sequence")) {
+      if (PROFILES[name].options.hasTouch) await checkFlick(browser, name);
+      await checkSequence(browser, name);
+    }
   }
   if (sections.has("gate")) {
     for (const name of profileNames.filter((entry) => entry === "pixel" || entry === "desktop")) {

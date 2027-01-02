@@ -5,7 +5,9 @@ import { Children, Fragment, isValidElement, type ReactElement, type ReactNode }
    Fast Refresh keeps working on it. */
 
 export const BLANK = /^\s+$/;
-const INLINE = new Set(["em", "strong", "b", "i", "span", "small"]);
+// dw-t and dw-u: the phrase pass (src/lib/phrase-children.js) has already
+// wrapped the names in a heading's own JSX.
+const INLINE = new Set(["em", "strong", "b", "i", "span", "small", "dw-t", "dw-u"]);
 
 type Parent = ReactElement<{ children?: ReactNode; "aria-hidden"?: unknown }>;
 export const splittable = (node: ReactNode): node is Parent =>

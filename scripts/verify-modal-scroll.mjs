@@ -439,6 +439,13 @@ async function checkArchiveFromMenu(page, viewport) {
   const framePage = await frameHandle.contentFrame();
   assert.ok(framePage, "archive iframe content unavailable");
   await framePage.locator("html").waitFor({ state: "attached", timeout: 30_000 });
+  // The frame takes no touch while its archive is being set up (form-archive.tsx
+  // keeps it inert until the archive answers), and the arrival then settles.
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#form-archive-frame:not([inert])") &&
+      !document.documentElement.hasAttribute("data-route-scroll-settling"),
+  );
   const rootState = await framePage.evaluate(() => ({
     scrollHeight: document.documentElement.scrollHeight,
     clientHeight: document.documentElement.clientHeight,

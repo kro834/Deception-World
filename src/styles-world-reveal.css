@@ -44,9 +44,10 @@
    headline sat blank or half-typed mid-screen.)
 
    Off: reduced motion, economy rendering, increased contrast, forced
-   colours, reduced transparency, and while the side menu, a loading cover or
-   a dialog locks the page (a locked <body> becomes a scroll container; the
-   text is shown fully lit, under the cover). Rail locks keep it on, below. */
+   colours, reduced transparency, while a loading cover or a dialog locks the
+   page (a locked <body> becomes a scroll container; the text is shown fully
+   lit, under the cover), and while the open side menu makes the page inert.
+   Rail locks keep it on, below. */
 
 /* A rail drag locks the page with overflow:hidden on <html> and <body>
    (viewport-scroll-lock.js). A hidden <body> is a scroll container, so every
@@ -94,6 +95,12 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
   .site-shell [data-text-reveal] {
     text-wrap-style: auto;
   }
+}
+
+/* A heading may paint its typed letters with an image of its own (--tr-typed:
+   the riders heading's silver, styles-ring-world.css). */
+.site-shell [data-text-reveal] .tr-c {
+  background-image: var(--tr-typed, none);
 }
 
 @supports (animation-timeline: view()) and (animation-range: cover 0% cover 100%) {
@@ -165,6 +172,7 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
          backwards fill (see the keyframes), so before its range the
          animation is simply not in effect. */
       color: transparent;
+      background-image: none;
       animation: tr-ink steps(1, end) forwards;
       /* Each character's range, not a zero-length step at its start. The
          production minifier (lightningcss) expands this shorthand, because of
@@ -210,6 +218,7 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
     .tr-c:not([inert], [inert] *) {
     animation: none;
     color: inherit;
+    background-image: var(--tr-typed, none);
   }
 }
 
@@ -220,7 +229,7 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
    which steps(1, end) holds to the end of the range; at the end it appears
    at once at its own colour, `inherit` (the parent's: white headings, ice
    <em>s and grey copy alike; no sheet gives .tr-c a colour of its own), with
-   no cursor (to, held by the forwards fill). So the cursor sits on the next
+   no cursor (to, held by the forwards fill; --tr-typed if the heading has one). So the cursor sits on the next
    cell, moves one cell per character and only while the reader scrolls;
    nothing blinks or changes on a still page.
    Why not a backwards fill with a cursor-less 0% stop: the before phase and
@@ -245,6 +254,6 @@ html[data-mode="world"][data-rail-lock]:not([data-loading]):not([data-side-menu-
 
   to {
     color: inherit;
-    background-image: none;
+    background-image: var(--tr-typed, none);
   }
 }
