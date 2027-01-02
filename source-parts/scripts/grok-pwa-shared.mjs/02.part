@@ -1,12 +1,3 @@
-
-/** The document head's <meta> tags as { key, content }, keyed by property or name. */
-function documentMetaTags(html) {
-  const head = String(html ?? "").split(/<\/head>/i)[0];
-  const tags = [];
-  for (const [tag] of head.matchAll(/<meta\b[^>]*>/gi)) {
-    const key = tag.match(/\b(?:property|name)\s*=\s*(["'])(.*?)\1/i)?.[2];
-    const content = tag.match(/\bcontent\s*=\s*(["'])(.*?)\1/is)?.[2];
-    if (key && content != null) {
       tags.push({ key: key.toLowerCase(), content: unescapeHtml(content).trim() });
     }
   }
@@ -221,9 +212,9 @@ export function injectGrokPwaHead(html, ctx = {}, legacyProjectId, legacyCreator
     next = insertAfterHeadOpen(next, '<meta name="twitter:card" content="summary_large_image">');
   }
 
-  if (!next.includes("/grok-app-builder/extensions.js")) {
-    missing.push(...grokExtensionsHeadTags(projectId));
-  } else if (projectId && !next.includes('name="grok-project-id"')) {
+  // The host's editor script (grok.com/grok-app-builder/extensions.js) is not added:
+  // without a project id it does nothing, and every page waited for grok.com to answer.
+  if (projectId && !next.includes('name="grok-project-id"')) {
     missing.push(`<meta name="grok-project-id" content="${escapeHtml(projectId)}">`);
   }
   if (
