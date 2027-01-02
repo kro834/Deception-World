@@ -90,6 +90,7 @@ import { DreamGpuStage } from "./dream-gpu-stage";
 import { DreamKarakuriCabinet } from "./dream-karakuri-cabinet";
 import { DreamCinemaEffects } from "./dream-cinema-effects";
 import { DreamStageLantern } from "./dream-stage-lantern";
+import { DreamSectionFold } from "./dream-section-fold";
 import { DreamGlossarySearch } from "./dream-glossary-search";
 import { DreamDossierGuide } from "./dream-dossier-guide";
 import { claimDreamDialogEntry, readDreamDialogReturn, watchDreamDialogEntries } from "./dream-dialog-history";
@@ -2203,109 +2204,108 @@ export function DreamChapter() {
       </section>
 
       <section id="cast-roster" className="dream-annex" aria-labelledby="cast-roster-title">
-        <header className="dream-annex-heading">
-          <h2 id="cast-roster-title">人物一覧</h2>
-        </header>
-        <div className="dream-roster-toolbar" role="group" aria-label="人物一覧の絞り込み">
-          <select
-            className="dream-roster-select"
-            aria-label="所属で絞り込む"
-            value={rosterFilter}
-            onChange={(event) => setRosterFilter(event.currentTarget.value as RosterFilterId)}
-          >
-            {ROSTER_FILTERS.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.id === "all" ? "全ての所属" : group.label}
-              </option>
-            ))}
-          </select>
-          <div className="dream-roster-filters">
-            {ROSTER_FILTERS.map((group) => (
-              <button
-                key={group.id}
-                type="button"
-                aria-pressed={rosterFilter === group.id}
-                onClick={() => setRosterFilter(group.id)}
-              >
-                <span>{group.label}</span>
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="dream-roster-bulk"
-            aria-controls="dream-profiles"
-            aria-expanded={allProfilesOpen}
-            onClick={(event) => {
-              if (compactRoster) {
-                setOpenProfiles(
-                  allProfilesOpen ? new Set() : new Set(DREAM_CAST_ROSTER.map(({ id }) => id)),
-                );
-              } else {
-                setWideProfiles((shown) => !shown);
-              }
-              event.currentTarget.dispatchEvent(new Event("toggle"));
-            }}
-          >
-            {allProfilesOpen ? "全プロフィールを閉じる" : "全プロフィールを展開"}
-          </button>
-        </div>
-        <ol className="dream-roster" id="dream-profiles" data-brief={!wideProfiles || undefined} data-dream-reveal>
-          {DREAM_CAST_ROSTER.map((entry) => (
-            <li
-              key={entry.id}
-              hidden={!rosterRows.has(entry.id)}
-              data-read-from={rosterRows.get(entry.id)}
+        <DreamSectionFold id="cast-roster" title="人物一覧">
+          <div className="dream-roster-toolbar" role="group" aria-label="人物一覧の絞り込み">
+            <select
+              className="dream-roster-select"
+              aria-label="所属で絞り込む"
+              value={rosterFilter}
+              onChange={(event) => setRosterFilter(event.currentTarget.value as RosterFilterId)}
             >
-              <article
-                aria-labelledby={`dream-roster-${entry.id}`}
-                data-deceased={entry.death ? "true" : undefined}
-              >
-                <p className="dream-roster-affiliation">{entry.affiliation}</p>
-                <h3 id={`dream-roster-${entry.id}`}>{entry.name}</h3>
-                {entry.death ? (
-                  <div className="dream-roster-record">
-                    <p className="dream-roster-death">{entry.death}</p>
-                    <QuoteFigure text={entry.line} />
-                  </div>
-                ) : (
-                  <QuoteFigure text={entry.line} />
-                )}
+              {ROSTER_FILTERS.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.id === "all" ? "全ての所属" : group.label}
+                </option>
+              ))}
+            </select>
+            <div className="dream-roster-filters">
+              {ROSTER_FILTERS.map((group) => (
                 <button
+                  key={group.id}
                   type="button"
-                  className="dream-roster-switch"
-                  aria-expanded={openProfiles.has(entry.id)}
-                  aria-controls={`dream-roster-${entry.id}-profile`}
-                  aria-labelledby={`dream-roster-${entry.id} dream-roster-${entry.id}-switch`}
-                  onClick={(event) => {
-                    setOpenProfiles((current) => {
-                      const next = new Set(current);
-                      if (next.has(entry.id)) next.delete(entry.id);
-                      else next.add(entry.id);
-                      return next;
-                    });
-                    // The re-place signal a native disclosure sends (the Zeus
-                    // button listens for toggle in the capture phase).
-                    event.currentTarget.dispatchEvent(new Event("toggle"));
-                  }}
+                  aria-pressed={rosterFilter === group.id}
+                  onClick={() => setRosterFilter(group.id)}
                 >
-                  <span id={`dream-roster-${entry.id}-switch`} lang="en">
-                    PROFILE
-                  </span>
-                  <i aria-hidden="true" />
+                  <span>{group.label}</span>
                 </button>
-                <div className="dream-roster-body" id={`dream-roster-${entry.id}-profile`}>
-                  {entry.profile.map((paragraph) => (
-                    <p key={paragraph} className="dream-roster-profile">
-                      {paragraph}
-                    </p>
-                  ))}
-                  <RosterSupplement id={entry.id} />
-                </div>
-              </article>
-            </li>
-          ))}
-        </ol>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="dream-roster-bulk"
+              aria-controls="dream-profiles"
+              aria-expanded={allProfilesOpen}
+              onClick={(event) => {
+                if (compactRoster) {
+                  setOpenProfiles(
+                    allProfilesOpen ? new Set() : new Set(DREAM_CAST_ROSTER.map(({ id }) => id)),
+                  );
+                } else {
+                  setWideProfiles((shown) => !shown);
+                }
+                event.currentTarget.dispatchEvent(new Event("toggle"));
+              }}
+            >
+              {allProfilesOpen ? "全プロフィールを閉じる" : "全プロフィールを展開"}
+            </button>
+          </div>
+          <ol className="dream-roster" id="dream-profiles" data-brief={!wideProfiles || undefined} data-dream-reveal>
+            {DREAM_CAST_ROSTER.map((entry) => (
+              <li
+                key={entry.id}
+                hidden={!rosterRows.has(entry.id)}
+                data-read-from={rosterRows.get(entry.id)}
+              >
+                <article
+                  aria-labelledby={`dream-roster-${entry.id}`}
+                  data-deceased={entry.death ? "true" : undefined}
+                >
+                  <p className="dream-roster-affiliation">{entry.affiliation}</p>
+                  <h3 id={`dream-roster-${entry.id}`}>{entry.name}</h3>
+                  {entry.death ? (
+                    <div className="dream-roster-record">
+                      <p className="dream-roster-death">{entry.death}</p>
+                      <QuoteFigure text={entry.line} />
+                    </div>
+                  ) : (
+                    <QuoteFigure text={entry.line} />
+                  )}
+                  <button
+                    type="button"
+                    className="dream-roster-switch"
+                    aria-expanded={openProfiles.has(entry.id)}
+                    aria-controls={`dream-roster-${entry.id}-profile`}
+                    aria-labelledby={`dream-roster-${entry.id} dream-roster-${entry.id}-switch`}
+                    onClick={(event) => {
+                      setOpenProfiles((current) => {
+                        const next = new Set(current);
+                        if (next.has(entry.id)) next.delete(entry.id);
+                        else next.add(entry.id);
+                        return next;
+                      });
+                      // The re-place signal a native disclosure sends (the Zeus
+                      // button listens for toggle in the capture phase).
+                      event.currentTarget.dispatchEvent(new Event("toggle"));
+                    }}
+                  >
+                    <span id={`dream-roster-${entry.id}-switch`} lang="en">
+                      PROFILE
+                    </span>
+                    <i aria-hidden="true" />
+                  </button>
+                  <div className="dream-roster-body" id={`dream-roster-${entry.id}-profile`}>
+                    {entry.profile.map((paragraph) => (
+                      <p key={paragraph} className="dream-roster-profile">
+                        {paragraph}
+                      </p>
+                    ))}
+                    <RosterSupplement id={entry.id} />
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ol>
+        </DreamSectionFold>
       </section>
 
       <section
@@ -2376,113 +2376,112 @@ export function DreamChapter() {
       </section>
 
       <section id="factions" className="dream-annex" aria-labelledby="factions-title">
-        <header className="dream-annex-heading">
-          <h2 id="factions-title">組織と勢力</h2>
-        </header>
-        <div className="dream-factions">
-          <section
-            className="dream-faction is-dolminence"
-            aria-labelledby="dream-faction-dolminence"
-          >
-            <h3 id="dream-faction-dolminence">ドルミネンス</h3>
-            <dl className="dream-record-sheet">
-              {DREAM_DOLMINENCE_RECORD.map((row) => (
-                <div key={row.label}>
-                  <dt>{row.label}</dt>
-                  <dd>
-                    {row.by ? <QuoteFigure text={row.text} by={row.by} /> : <p>{row.text}</p>}
-                    {row.note ? <p className="dream-record-note">{row.note}</p> : null}
-                    <RecordSupplement label={row.label} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <h4 className="dream-agent-title">エージェント名簿</h4>
-            <ol className="dream-agent-roster">
-              {DREAM_AGENT_ROSTER.map((agent) => {
-                const filed = agent.filed
-                  ? DREAM_DOLMINENCE.find((record) => record.id === agent.filed)
-                  : undefined;
-                return (
-                  <li key={agent.id ?? agent.code} className={filed ? "is-filed" : undefined}>
-                    <span className="dream-agent-code">
-                      <b className={agent.code.length > 2 ? "is-long" : undefined}>
-                        {agentCode(agent.code)}
-                      </b>
-                    </span>
-                    <div className="dream-agent-copy">
-                      <h5>{filed ? filed.name : agent.name}</h5>
-                      {filed ? (
-                        <p className="dream-agent-note">{filed.agent}</p>
-                      ) : agent.note ? (
-                        <p className="dream-agent-note">{agent.note}</p>
-                      ) : null}
-                      {agent.line ? <p className="dream-agent-line">「{agent.line}」</p> : null}
-                      <AgentSupplement code={agent.id ?? agent.code} />
-                      {filed ? (
-                        <button
-                          type="button"
-                          className="dream-agent-open"
-                          aria-label={`${filed.name} 機密記録を開く`}
-                          onClick={(event) => {
-                            dolminenceTriggerRef.current = event.currentTarget;
-                            setDolminenceOpenedByKeyboard(event.detail === 0);
-                            setCharacter(null);
-                            setDolminenceRecord(filed);
-                            if (event.detail !== 0) event.currentTarget.blur();
-                          }}
-                        >
-                          機密記録を開く
-                        </button>
-                      ) : null}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-            <AgentAdditions />
-          </section>
-          {DREAM_FACTIONS.map((faction) => (
+        <DreamSectionFold id="factions" title="組織と勢力">
+          <div className="dream-factions">
             <section
-              key={faction.id}
-              className={`dream-faction is-${faction.id}`}
-              aria-labelledby={`dream-faction-${faction.id}`}
+              className="dream-faction is-dolminence"
+              aria-labelledby="dream-faction-dolminence"
             >
-              <h3 id={`dream-faction-${faction.id}`}>{faction.name}</h3>
-              {faction.statements.map((statement) => (
-                <QuoteFigure key={statement.text} text={statement.text} by={statement.by} />
-              ))}
-              {faction.creed?.length ? (
-                <ul className="dream-faction-creed">
-                  {faction.creed.map((rule) => (
-                    <li key={rule}>「{rule}」</li>
-                  ))}
-                </ul>
-              ) : null}
-              {faction.limit ? <p className="dream-faction-limit">「{faction.limit}」</p> : null}
-              {faction.members?.length ? (
-                <dl className="dream-faction-members">
-                  {faction.members.map((member) => (
-                    <div key={member.name}>
-                      <dt>{member.name}</dt>
-                      <dd>
-                        {member.spoken ? `「${member.note}」` : member.note}
-                        <FactionMemberNote id={faction.id} name={member.name} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}
-              {faction.pact ? (
-                <p className="dream-faction-pact">
-                  <b>{faction.pact.term}</b>
-                  <span>{faction.pact.text}</span>
-                </p>
-              ) : null}
-              <FactionSupplement id={faction.id} />
+              <h3 id="dream-faction-dolminence">ドルミネンス</h3>
+              <dl className="dream-record-sheet">
+                {DREAM_DOLMINENCE_RECORD.map((row) => (
+                  <div key={row.label}>
+                    <dt>{row.label}</dt>
+                    <dd>
+                      {row.by ? <QuoteFigure text={row.text} by={row.by} /> : <p>{row.text}</p>}
+                      {row.note ? <p className="dream-record-note">{row.note}</p> : null}
+                      <RecordSupplement label={row.label} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <h4 className="dream-agent-title">エージェント名簿</h4>
+              <ol className="dream-agent-roster">
+                {DREAM_AGENT_ROSTER.map((agent) => {
+                  const filed = agent.filed
+                    ? DREAM_DOLMINENCE.find((record) => record.id === agent.filed)
+                    : undefined;
+                  return (
+                    <li key={agent.id ?? agent.code} className={filed ? "is-filed" : undefined}>
+                      <span className="dream-agent-code">
+                        <b className={agent.code.length > 2 ? "is-long" : undefined}>
+                          {agentCode(agent.code)}
+                        </b>
+                      </span>
+                      <div className="dream-agent-copy">
+                        <h5>{filed ? filed.name : agent.name}</h5>
+                        {filed ? (
+                          <p className="dream-agent-note">{filed.agent}</p>
+                        ) : agent.note ? (
+                          <p className="dream-agent-note">{agent.note}</p>
+                        ) : null}
+                        {agent.line ? <p className="dream-agent-line">「{agent.line}」</p> : null}
+                        <AgentSupplement code={agent.id ?? agent.code} />
+                        {filed ? (
+                          <button
+                            type="button"
+                            className="dream-agent-open"
+                            aria-label={`${filed.name} 機密記録を開く`}
+                            onClick={(event) => {
+                              dolminenceTriggerRef.current = event.currentTarget;
+                              setDolminenceOpenedByKeyboard(event.detail === 0);
+                              setCharacter(null);
+                              setDolminenceRecord(filed);
+                              if (event.detail !== 0) event.currentTarget.blur();
+                            }}
+                          >
+                            機密記録を開く
+                          </button>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              <AgentAdditions />
             </section>
-          ))}
-        </div>
+            {DREAM_FACTIONS.map((faction) => (
+              <section
+                key={faction.id}
+                className={`dream-faction is-${faction.id}`}
+                aria-labelledby={`dream-faction-${faction.id}`}
+              >
+                <h3 id={`dream-faction-${faction.id}`}>{faction.name}</h3>
+                {faction.statements.map((statement) => (
+                  <QuoteFigure key={statement.text} text={statement.text} by={statement.by} />
+                ))}
+                {faction.creed?.length ? (
+                  <ul className="dream-faction-creed">
+                    {faction.creed.map((rule) => (
+                      <li key={rule}>「{rule}」</li>
+                    ))}
+                  </ul>
+                ) : null}
+                {faction.limit ? <p className="dream-faction-limit">「{faction.limit}」</p> : null}
+                {faction.members?.length ? (
+                  <dl className="dream-faction-members">
+                    {faction.members.map((member) => (
+                      <div key={member.name}>
+                        <dt>{member.name}</dt>
+                        <dd>
+                          {member.spoken ? `「${member.note}」` : member.note}
+                          <FactionMemberNote id={faction.id} name={member.name} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+                {faction.pact ? (
+                  <p className="dream-faction-pact">
+                    <b>{faction.pact.term}</b>
+                    <span>{faction.pact.text}</span>
+                  </p>
+                ) : null}
+                <FactionSupplement id={faction.id} />
+              </section>
+            ))}
+          </div>
+        </DreamSectionFold>
       </section>
 
       <section
@@ -2603,31 +2602,30 @@ export function DreamChapter() {
       </section>
 
       <section id="case-notes" className="dream-annex" aria-labelledby="case-notes-title">
-        <header className="dream-annex-heading">
-          <h2 id="case-notes-title">章の言葉</h2>
-        </header>
-        <ol className="dream-case-notes" data-dream-reveal>
-          {DREAM_CASE_NOTES.map((note) => {
-            const episode = DREAM_CASES.find((item) => item.no === note.no);
-            return (
-              <li key={note.no} id={`dream-case-note-${note.no}`} tabIndex={-1}>
-                <p className="dream-case-note-head">
-                  <span>
-                    <b>{note.no}</b>
-                  </span>
-                  <strong>{episode?.title}</strong>
-                </p>
-                {note.motto ? (
-                  <p className="dream-case-note-motto" lang="en">
-                    {note.motto}
+        <DreamSectionFold id="case-notes" title="章の言葉">
+          <ol className="dream-case-notes" data-dream-reveal>
+            {DREAM_CASE_NOTES.map((note) => {
+              const episode = DREAM_CASES.find((item) => item.no === note.no);
+              return (
+                <li key={note.no} id={`dream-case-note-${note.no}`} tabIndex={-1}>
+                  <p className="dream-case-note-head">
+                    <span>
+                      <b>{note.no}</b>
+                    </span>
+                    <strong>{episode?.title}</strong>
                   </p>
-                ) : null}
-                <QuoteFigure text={note.line} by={note.by} />
-                <DreamStoryBacklinks no={note.no} from="note" />
-              </li>
-            );
-          })}
-        </ol>
+                  {note.motto ? (
+                    <p className="dream-case-note-motto" lang="en">
+                      {note.motto}
+                    </p>
+                  ) : null}
+                  <QuoteFigure text={note.line} by={note.by} />
+                  <DreamStoryBacklinks no={note.no} from="note" />
+                </li>
+              );
+            })}
+          </ol>
+        </DreamSectionFold>
       </section>
 
       <DreamChronicle id="chronicle" />
@@ -2636,39 +2634,37 @@ export function DreamChapter() {
       <DreamArsenal id="arsenal" />
 
       <section id="glossary" className="dream-annex" aria-labelledby="glossary-title">
-        <header className="dream-annex-heading">
-          <h2 id="glossary-title">用語集</h2>
-        </header>
-        <DreamGlossarySearch />
-        <dl className="dream-glossary" data-dream-reveal>
-          {DREAM_GLOSSARY.map((entry, index) => (
-            <div key={entry.term} id={`dream-term-${index + 1}`}>
-              <dt>{entry.term}</dt>
-              <dd>
-                {entry.body.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-                {entry.said ? <QuoteFigure text={entry.said} by={entry.by} /> : null}
-                <GlossarySupplement term={entry.term} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <GlossaryIndex />
+        <DreamSectionFold id="glossary" title="用語集">
+          <DreamGlossarySearch />
+          <dl className="dream-glossary" data-dream-reveal>
+            {DREAM_GLOSSARY.map((entry, index) => (
+              <div key={entry.term} id={`dream-term-${index + 1}`}>
+                <dt>{entry.term}</dt>
+                <dd>
+                  {entry.body.map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
+                  ))}
+                  {entry.said ? <QuoteFigure text={entry.said} by={entry.by} /> : null}
+                  <GlossarySupplement term={entry.term} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <GlossaryIndex />
+        </DreamSectionFold>
       </section>
 
       <section id="quotes" className="dream-annex dream-quotes" aria-labelledby="quotes-title">
-        <header className="dream-annex-heading">
-          <h2 id="quotes-title">名台詞</h2>
-        </header>
-        <ol className="dream-quote-band" data-dream-reveal>
-          {DREAM_QUOTES.map((quote) => (
-            <li key={quote.text}>
-              <QuoteFigure text={quote.text} by={quote.by} />
-            </li>
-          ))}
-        </ol>
-        <VoicesLeaf />
+        <DreamSectionFold id="quotes" title="名台詞">
+          <ol className="dream-quote-band" data-dream-reveal>
+            {DREAM_QUOTES.map((quote) => (
+              <li key={quote.text}>
+                <QuoteFigure text={quote.text} by={quote.by} />
+              </li>
+            ))}
+          </ol>
+          <VoicesLeaf />
+        </DreamSectionFold>
       </section>
 
       <DreamKarakuriCabinet />

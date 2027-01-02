@@ -69,6 +69,9 @@ const HELD = () => {
     '.dg-reveal:not([data-dg-seen]), .rxs-page[data-motion-ready="true"] .rxs-reveal:not(.is-visible), html[data-dream-reveal-ready="true"] [data-dream-reveal]:not([data-dream-visible="true"])';
   for (const el of document.querySelectorAll(unrevealed)) {
     const r = el.getBoundingClientRect();
+    // Chromium can lay out a closed details subtree for this geometry read.
+    // Only the summary is painted. Test the contents separately, fully open.
+    if (el.closest("details[data-dream-section-fold]:not([open])") && !el.checkVisibility()) continue;
     if (r.height > 0 && r.top < fold * 0.85 && r.bottom > 0) bad.push(`unrevealed ${name(el)} top=${Math.round(r.top)}`);
   }
   for (const el of w.__ringSeen ?? []) {
@@ -189,6 +192,19 @@ try {
           [...document.querySelectorAll('.dossier-orbit [role="tab"]')].map((t) => t.id),
         );
         if (!tabs.length) await runOnce(page, cdp, phone, W, H, `${profile} ${route}`);
+        if (route === "/dream-chapter") {
+          const folds = page.locator("details[data-dream-section-fold]");
+          const opened = await folds.evaluateAll((items) => {
+            for (const fold of items) {
+              if (fold.open || !fold.querySelector(":scope > summary").checkVisibility())
+                throw new Error("Expected a visible, closed annex heading: " + fold.dataset.dreamSectionFold);
+              fold.querySelector(":scope > summary").click();
+            }
+            return items.filter((fold) => fold.open).length;
+          });
+          if (opened !== 9) throw new Error(`Expected all nine annexes to open, got ${opened}`);
+          await runOnce(page, cdp, phone, W, H, `${profile} ${route} [annexes open]`);
+        }
         for (const tab of tabs) {
           // The tab's own click handler (on a phone the dial may hold it off screen).
           await page.evaluate((id) => /** @type {HTMLElement} */ (document.getElementById(id))?.click(), tab);

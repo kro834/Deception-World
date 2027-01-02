@@ -122,11 +122,19 @@ async function checkCaseFiveNoteReturn(page) {
     Number(element.dataset.pressedAt ?? NaN),
     element.getBoundingClientRect().top,
   ]);
-  assert.ok(Math.abs(restoredTop - departureTop) < 44, "Back preserves the note link's position");
+  assert.ok(Math.abs(restoredTop - departureTop) < 44,
+    `Back preserves the note link's position (${departureTop} → ${restoredTop})`);
   await page.keyboard.press(linkTab);
   assert.equal(await page.locator('#dream-case-note-6 a[href="#dream-case-6"]:focus').count(), 1);
   await page.keyboard.press(linkTab);
   assert.equal(await page.locator('#dream-case-note-6 a[href="#dream-chronicle-case-6"]:focus').count(), 1);
+  await page.keyboard.press(linkTab);
+  assert.equal(await page.locator("#case-notes .dream-section-fold-return:focus").count(), 1);
+  await page.keyboard.press(linkTab);
+  const section = page.locator("#chronicle > .dream-section-fold");
+  assert.equal(await section.locator(":scope > summary:focus").count(), 1);
+  assert.equal(await section.getAttribute("open"), null, "Back restores the folded chronicle");
+  await page.keyboard.press("Enter");
   await page.keyboard.press(linkTab);
   assert.equal(await page.locator(".dream-chronicle-latest:focus").count(), 1);
   await page.goForward();
@@ -351,6 +359,8 @@ try {
     );
     await page.screenshot({ path: `${output}/${viewport.width}x${viewport.height}-reader.png` });
     const latest = page.locator(".dream-chronicle-latest");
+    if (!(await latest.isVisible()))
+      await page.locator("#chronicle > .dream-section-fold > summary").press("Enter");
     const eventHash = await latest.getAttribute("href");
     assert.match(eventHash, /^#dream-chronicle-event-\d+$/);
     const eventItem = page.locator(eventHash);
@@ -424,6 +434,7 @@ try {
       await page.goto("about:blank");
       await page.goto(`${base}/dream-chapter#dream-case-6`, { waitUntil: "domcontentloaded" });
       await landed(page, "dream-case-6");
+      await page.locator("#chronicle > .dream-section-fold > summary").press("Enter");
       await latest.scrollIntoViewIfNeeded();
       assert.equal(await closed.getAttribute("open"), null);
       await latest.press("Enter");

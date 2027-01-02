@@ -26,6 +26,8 @@ test("disclosure rows and the new controls are stepped off as whole boxes", () =
     "'[data-dream-visible=\"true\"] .dream-archive-fold > summary'",
     '".wa-open"',
     '".wa-contents a"',
+    '".dream-section-fold > summary > i"',
+    '".dream-section-fold-return"',
     '".wa-episode-chevron"',
     '".wr-record-index a"',
     '".wa-episode-index-return"',

@@ -11,6 +11,7 @@ import { DisplayName } from "@/components/name-text";
 import { DREAM_CASES } from "./dream-chapter-data";
 import { DreamStoryBacklinks } from "./dream-story-navigation";
 import { DreamRecordExplorer } from "./dream-record-explorer";
+import { DreamSectionFold } from "./dream-section-fold";
 import { atlasChronicleCases, relatedArsenalGroups } from "./dream-archive-navigation";
 import {
   DREAM_AGENT_ADDITIONS,
@@ -172,15 +173,6 @@ function ArchivePassage({
   return <Lines text={passage.text} className={className} leadClassName={leadClassName} />;
 }
 
-/** The corner's source word over its gilt rule, the same head as every annex. */
-function CornerHeading({ id }: { id: DreamArchiveCornerId }) {
-  return (
-    <header className="dream-annex-heading">
-      <h2 id={`${id}-title`}>{CORNERS[id].title.text}</h2>
-    </header>
-  );
-}
-
 /** A fold's 48px row: its mark (a chapter numeral, or a leaf's name), its title and the
  *  drawn ＋ cell. No tallies (Owner, 2026-10-23). */
 function FoldSummary({
@@ -245,82 +237,83 @@ export function DreamChronicle({ id }: { id: "chronicle" }) {
       className="dream-annex dream-archive dream-chronicle"
       aria-labelledby="chronicle-title"
     >
-      <CornerHeading id={id} />
-      <nav className="dream-chronicle-entry" aria-labelledby="chronicle-title">
-        {latest && latestCase ? (
-          <a className="dream-chronicle-latest" href={`#dream-chronicle-event-${latest.no}`}>
-            <span className="dream-chronicle-number">{latest.no}</span>
-            <span>
-              <small>
-                CASE {latest.case} {latestCase.title}
-              </small>
-              <strong>{latest.title.text}</strong>
-            </span>
-            <span className="dream-chronicle-action">
-              出来事を読む <i aria-hidden="true">→</i>
-            </span>
+      <DreamSectionFold id={id} title={CORNERS[id].title.text}>
+        <nav className="dream-chronicle-entry" aria-labelledby="chronicle-title">
+          {latest && latestCase ? (
+            <a className="dream-chronicle-latest" href={`#dream-chronicle-event-${latest.no}`}>
+              <span className="dream-chronicle-number">{latest.no}</span>
+              <span>
+                <small>
+                  CASE {latest.case} {latestCase.title}
+                </small>
+                <strong>{latest.title.text}</strong>
+              </span>
+              <span className="dream-chronicle-action">
+                出来事を読む <i aria-hidden="true">→</i>
+              </span>
+            </a>
+          ) : null}
+          <ol className="dream-chronicle-directory">
+            {chronicleCases.map(({ episode }) => (
+              <li key={episode.no}>
+                <a href={`#dream-chronicle-case-${episode.no}`}>
+                  <small>CASE {episode.no}</small>
+                  <span>{episode.title}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+          <a className="dream-chronicle-search-link" href="#dream-record-explorer">
+            記録を探す
           </a>
-        ) : null}
-        <ol className="dream-chronicle-directory">
-          {chronicleCases.map(({ episode }) => (
-            <li key={episode.no}>
-              <a href={`#dream-chronicle-case-${episode.no}`}>
-                <small>CASE {episode.no}</small>
-                <span>{episode.title}</span>
-              </a>
-            </li>
-          ))}
+        </nav>
+        <DreamRecordExplorer />
+        <ol className="dream-chronicle-cases" data-dream-reveal>
+          {chronicleCases.map(({ episode, events }, index) => {
+            return (
+              <li key={episode.no}>
+                <details
+                  className="dream-archive-fold"
+                  id={`dream-chronicle-case-${episode.no}`}
+                  open={index === 0}
+                >
+                  <FoldSummary mark={episode.no} title={episode.title} />
+                  <DreamStoryBacklinks no={episode.no} from="chronicle" />
+                  <ol className="dream-chronicle-list">
+                    {events.map((event) => (
+                      <li
+                        key={event.no}
+                        id={`dream-chronicle-event-${event.no}`}
+                        className="dream-chronicle-item"
+                        tabIndex={-1}
+                        aria-label={`CASE ${episode.no} ${episode.title} · ${event.no} ${event.title.text}`}
+                      >
+                        <span className="dream-archive-seal" aria-hidden="true">
+                          {toKanjiNumber(event.no)}
+                        </span>
+                        <h3>{event.title.text}</h3>
+                        <p className="dream-chronicle-meta">
+                          <a
+                            className="dream-chronicle-case-link"
+                            href={`#dream-chronicle-case-${episode.no}`}
+                          >
+                            CASE {episode.no} {episode.title}
+                          </a>
+                          <span className="dream-chronicle-place">{event.place}</span>
+                          <span className="dream-chronicle-cast">{event.cast.join("・")}</span>
+                        </p>
+                        <div className="dream-chronicle-body">
+                          <ArchivePassage passage={event} />
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              </li>
+            );
+          })}
         </ol>
-        <a className="dream-chronicle-search-link" href="#dream-record-explorer">
-          記録を探す
-        </a>
-      </nav>
-      <DreamRecordExplorer />
-      <ol className="dream-chronicle-cases" data-dream-reveal>
-        {chronicleCases.map(({ episode, events }, index) => {
-          return (
-            <li key={episode.no}>
-              <details
-                className="dream-archive-fold"
-                id={`dream-chronicle-case-${episode.no}`}
-                open={index === 0}
-              >
-                <FoldSummary mark={episode.no} title={episode.title} />
-                <DreamStoryBacklinks no={episode.no} from="chronicle" />
-                <ol className="dream-chronicle-list">
-                  {events.map((event) => (
-                    <li
-                      key={event.no}
-                      id={`dream-chronicle-event-${event.no}`}
-                      className="dream-chronicle-item"
-                      tabIndex={-1}
-                      aria-label={`CASE ${episode.no} ${episode.title} · ${event.no} ${event.title.text}`}
-                    >
-                      <span className="dream-archive-seal" aria-hidden="true">
-                        {toKanjiNumber(event.no)}
-                      </span>
-                      <h3>{event.title.text}</h3>
-                      <p className="dream-chronicle-meta">
-                        <a
-                          className="dream-chronicle-case-link"
-                          href={`#dream-chronicle-case-${episode.no}`}
-                        >
-                          CASE {episode.no} {episode.title}
-                        </a>
-                        <span className="dream-chronicle-place">{event.place}</span>
-                        <span className="dream-chronicle-cast">{event.cast.join("・")}</span>
-                      </p>
-                      <div className="dream-chronicle-body">
-                        <ArchivePassage passage={event} />
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            </li>
-          );
-        })}
-      </ol>
+      </DreamSectionFold>
     </section>
   );
 }
@@ -332,53 +325,54 @@ export function DreamAtlas({ id }: { id: "atlas" }) {
       className="dream-annex dream-archive dream-atlas"
       aria-labelledby="atlas-title"
     >
-      <CornerHeading id={id} />
-      {/* The index is its row of place names (the nav keeps its name). */}
-      <nav className="dream-archive-index" aria-label="舞台の索引">
-        <ol>
+      <DreamSectionFold id={id} title={CORNERS[id].title.text}>
+        {/* The index is its row of place names (the nav keeps its name). */}
+        <nav className="dream-archive-index" aria-label="舞台の索引">
+          <ol>
+            {DREAM_ATLAS.map((place, index) => (
+              <li key={place.name}>
+                <a href={`#dream-atlas-${index + 1}`}>{place.name}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <ol className="dream-atlas-grid" data-dream-reveal>
           {DREAM_ATLAS.map((place, index) => (
             <li key={place.name}>
-              <a href={`#dream-atlas-${index + 1}`}>{place.name}</a>
+              <article
+                id={`dream-atlas-${index + 1}`}
+                aria-labelledby={`dream-atlas-name-${index + 1}`}
+                tabIndex={-1}
+              >
+                <p className="dream-atlas-kicker" lang="en">
+                  {place.kicker}
+                </p>
+                <h3 id={`dream-atlas-name-${index + 1}`}>{place.name}</h3>
+                <div className="dream-atlas-body">
+                  {place.passages.map((passage) => (
+                    <ArchivePassage key={passage.lines} passage={passage} />
+                  ))}
+                  {atlasChronicleCases(DREAM_CHRONICLE, place.name).length ? (
+                    <div
+                      className="dream-archive-related"
+                      role="group"
+                      aria-label={`${place.name}が登場する出来事`}
+                    >
+                      <span>この舞台の出来事</span>
+                      {atlasChronicleCases(DREAM_CHRONICLE, place.name).map((caseNo) => (
+                        <a key={caseNo} href={`#dream-chronicle-case-${caseNo}`}>
+                          CASE {caseNo}
+                        </a>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+                <i className="dream-atlas-wave" aria-hidden="true" />
+              </article>
             </li>
           ))}
         </ol>
-      </nav>
-      <ol className="dream-atlas-grid" data-dream-reveal>
-        {DREAM_ATLAS.map((place, index) => (
-          <li key={place.name}>
-            <article
-              id={`dream-atlas-${index + 1}`}
-              aria-labelledby={`dream-atlas-name-${index + 1}`}
-              tabIndex={-1}
-            >
-              <p className="dream-atlas-kicker" lang="en">
-                {place.kicker}
-              </p>
-              <h3 id={`dream-atlas-name-${index + 1}`}>{place.name}</h3>
-              <div className="dream-atlas-body">
-                {place.passages.map((passage) => (
-                  <ArchivePassage key={passage.lines} passage={passage} />
-                ))}
-                {atlasChronicleCases(DREAM_CHRONICLE, place.name).length ? (
-                  <div
-                    className="dream-archive-related"
-                    role="group"
-                    aria-label={`${place.name}が登場する出来事`}
-                  >
-                    <span>この舞台の出来事</span>
-                    {atlasChronicleCases(DREAM_CHRONICLE, place.name).map((caseNo) => (
-                      <a key={caseNo} href={`#dream-chronicle-case-${caseNo}`}>
-                        CASE {caseNo}
-                      </a>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-              <i className="dream-atlas-wave" aria-hidden="true" />
-            </article>
-          </li>
-        ))}
-      </ol>
+      </DreamSectionFold>
     </section>
   );
 }
@@ -394,97 +388,98 @@ export function DreamRelations({ id }: { id: "relations" }) {
       className="dream-annex dream-archive dream-relations"
       aria-labelledby="relations-title"
     >
-      <CornerHeading id={id} />
-      <div className="dream-archive-explore">
-        <label htmlFor="dream-relations-person">人物から繋がりを辿る</label>
-        <select
-          id="dream-relations-person"
-          value={person}
-          onChange={(event) => setPerson(event.target.value)}
-        >
-          <option value="">すべての人物</option>
-          {relationPeople.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-        {/* The status speaks only while a person narrows the circles. */}
-        <p role="status" aria-live="polite">
-          {person ? `${person}を含む繋がり ${count}件` : ""}
-        </p>
-      </div>
-      <nav className="dream-archive-index" aria-label="繋がりの索引">
-        <ol>
-          {DREAM_RELATION_CIRCLES.map((circle, index) => (
-            <li key={circle}>
-              <a
-                href={`#dream-relations-circle-${index + 1}`}
-                onClick={(event) => openArchiveFold(`dream-relations-circle-${index + 1}`, event)}
+      <DreamSectionFold id={id} title={CORNERS[id].title.text}>
+        <div className="dream-archive-explore">
+          <label htmlFor="dream-relations-person">人物から繋がりを辿る</label>
+          <select
+            id="dream-relations-person"
+            value={person}
+            onChange={(event) => setPerson(event.target.value)}
+          >
+            <option value="">すべての人物</option>
+            {relationPeople.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          {/* The status speaks only while a person narrows the circles. */}
+          <p role="status" aria-live="polite">
+            {person ? `${person}を含む繋がり ${count}件` : ""}
+          </p>
+        </div>
+        <nav className="dream-archive-index" aria-label="繋がりの索引">
+          <ol>
+            {DREAM_RELATION_CIRCLES.map((circle, index) => (
+              <li key={circle}>
+                <a
+                  href={`#dream-relations-circle-${index + 1}`}
+                  onClick={(event) => openArchiveFold(`dream-relations-circle-${index + 1}`, event)}
+                >
+                  {circle}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="dream-relations-circles" data-dream-reveal>
+          {DREAM_RELATION_CIRCLES.map((circle, index) => {
+            const ties = DREAM_RELATIONS.filter(
+              (tie) => tie.circle === circle && (!person || tie.a === person || tie.b === person),
+            );
+            const titleId = `dream-relations-c${index + 1}`;
+            return (
+              <details
+                key={`${circle}-${person}`}
+                id={`dream-relations-circle-${index + 1}`}
+                className="dream-archive-fold"
+                open={person ? ties.length > 0 : index === 0}
               >
-                {circle}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-      <div className="dream-relations-circles" data-dream-reveal>
-        {DREAM_RELATION_CIRCLES.map((circle, index) => {
-          const ties = DREAM_RELATIONS.filter(
-            (tie) => tie.circle === circle && (!person || tie.a === person || tie.b === person),
-          );
-          const titleId = `dream-relations-c${index + 1}`;
-          return (
-            <details
-              key={`${circle}-${person}`}
-              id={`dream-relations-circle-${index + 1}`}
-              className="dream-archive-fold"
-              open={person ? ties.length > 0 : index === 0}
-            >
-              <FoldSummary title={circle} titleId={titleId} />
-              <ol className="dream-relations-list" aria-labelledby={titleId}>
-                {ties.map((tie) => (
-                  <li key={`${tie.a}/${tie.b}/${tie.label.lines}`} className="dream-relations-tie">
-                    <span className="dream-relations-name">{tie.a}</span>
-                    <span className="dream-relations-knot">
-                      <i aria-hidden="true" />
-                      <b>{tie.label.text}</b>
-                      <i aria-hidden="true" />
-                    </span>
-                    <span className="dream-relations-name">{tie.b}</span>
-                    <ArchiveQuote passage={tie.quote} />
-                    {relatedArsenalGroups(DREAM_ARSENAL, [tie.a, tie.b]).length ? (
-                      <div
-                        className="dream-archive-related"
-                        role="group"
-                        aria-label="関連する武装資料"
-                      >
-                        <span>関連する武装</span>
-                        {relatedArsenalGroups(DREAM_ARSENAL, [tie.a, tie.b]).map(
-                          ({ group, index: groupIndex }) => (
-                            <a
-                              key={group}
-                              href={`#dream-arsenal-group-${groupIndex}`}
-                              onClick={(event) =>
-                                openArchiveFold(`dream-arsenal-group-${groupIndex}`, event)
-                              }
-                            >
-                              {group}
-                            </a>
-                          ),
-                        )}
-                      </div>
-                    ) : null}
-                  </li>
-                ))}
-              </ol>
-              {!ties.length ? (
-                <p className="dream-archive-empty">この輪には該当する繋がりがありません。</p>
-              ) : null}
-            </details>
-          );
-        })}
-      </div>
+                <FoldSummary title={circle} titleId={titleId} />
+                <ol className="dream-relations-list" aria-labelledby={titleId}>
+                  {ties.map((tie) => (
+                    <li key={`${tie.a}/${tie.b}/${tie.label.lines}`} className="dream-relations-tie">
+                      <span className="dream-relations-name">{tie.a}</span>
+                      <span className="dream-relations-knot">
+                        <i aria-hidden="true" />
+                        <b>{tie.label.text}</b>
+                        <i aria-hidden="true" />
+                      </span>
+                      <span className="dream-relations-name">{tie.b}</span>
+                      <ArchiveQuote passage={tie.quote} />
+                      {relatedArsenalGroups(DREAM_ARSENAL, [tie.a, tie.b]).length ? (
+                        <div
+                          className="dream-archive-related"
+                          role="group"
+                          aria-label="関連する武装資料"
+                        >
+                          <span>関連する武装</span>
+                          {relatedArsenalGroups(DREAM_ARSENAL, [tie.a, tie.b]).map(
+                            ({ group, index: groupIndex }) => (
+                              <a
+                                key={group}
+                                href={`#dream-arsenal-group-${groupIndex}`}
+                                onClick={(event) =>
+                                  openArchiveFold(`dream-arsenal-group-${groupIndex}`, event)
+                                }
+                              >
+                                {group}
+                              </a>
+                            ),
+                          )}
+                        </div>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+                {!ties.length ? (
+                  <p className="dream-archive-empty">この輪には該当する繋がりがありません。</p>
+                ) : null}
+              </details>
+            );
+          })}
+        </div>
+      </DreamSectionFold>
     </section>
   );
 }
@@ -514,76 +509,77 @@ export function DreamArsenal({ id }: { id: "arsenal" }) {
       className="dream-annex dream-archive dream-arsenal"
       aria-labelledby="arsenal-title"
     >
-      <CornerHeading id={id} />
-      <div className="dream-archive-explore">
-        <label htmlFor="dream-arsenal-search">武装・使い手・記録の言葉から探す</label>
-        <input
-          id="dream-arsenal-search"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="例：アクシスレイカー"
-        />
-        {/* The status speaks only while a word narrows the groups. */}
-        <p role="status" aria-live="polite">
-          {query.trim() ? `${resultCount}件が見つかりました` : ""}
-        </p>
-      </div>
-      {normalizedQuery && resultCount === 0 ? (
-        <p className="dream-archive-empty dream-archive-no-results">
-          該当する武装資料はありません。
-          <button type="button" onClick={clearSearch}>
-            検索を解除して全件を見る
-          </button>
-        </p>
-      ) : null}
-      <nav className="dream-archive-index" aria-label="武装の索引">
-        <ol>
-          {DREAM_ARSENAL.map((group, index) => (
-            <li key={group.group}>
-              <a
-                href={`#dream-arsenal-group-${index + 1}`}
-                onClick={(event) => openArchiveFold(`dream-arsenal-group-${index + 1}`, event)}
-              >
-                {group.group}
-              </a>
-            </li>
+      <DreamSectionFold id={id} title={CORNERS[id].title.text}>
+        <div className="dream-archive-explore">
+          <label htmlFor="dream-arsenal-search">武装・使い手・記録の言葉から探す</label>
+          <input
+            id="dream-arsenal-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="例：アクシスレイカー"
+          />
+          {/* The status speaks only while a word narrows the groups. */}
+          <p role="status" aria-live="polite">
+            {query.trim() ? `${resultCount}件が見つかりました` : ""}
+          </p>
+        </div>
+        {normalizedQuery && resultCount === 0 ? (
+          <p className="dream-archive-empty dream-archive-no-results">
+            該当する武装資料はありません。
+            <button type="button" onClick={clearSearch}>
+              検索を解除して全件を見る
+            </button>
+          </p>
+        ) : null}
+        <nav className="dream-archive-index" aria-label="武装の索引">
+          <ol>
+            {DREAM_ARSENAL.map((group, index) => (
+              <li key={group.group}>
+                <a
+                  href={`#dream-arsenal-group-${index + 1}`}
+                  onClick={(event) => openArchiveFold(`dream-arsenal-group-${index + 1}`, event)}
+                >
+                  {group.group}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="dream-arsenal-groups" data-dream-reveal>
+          {DREAM_ARSENAL.map((group, groupIndex) => (
+            <details
+              key={`${group.group}-${normalizedQuery}`}
+              id={`dream-arsenal-group-${groupIndex + 1}`}
+              className="dream-archive-fold"
+              open={Boolean(normalizedQuery && groupEntries[groupIndex].length)}
+            >
+              <FoldSummary title={group.group} />
+              <dl className="dream-arsenal-list">
+                {groupEntries[groupIndex].map((entry) => (
+                  <div key={entry.name}>
+                    <dt>
+                      {entry.name}
+                      {entry.owner ? <small>{entry.owner}</small> : null}
+                    </dt>
+                    <dd>
+                      <ArchivePassage passage={entry} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {!groupEntries[groupIndex].length ? (
+                <p className="dream-archive-empty">
+                  該当する武装資料はありません。
+                  <button type="button" onClick={clearSearch}>
+                    検索を解除して全件を見る
+                  </button>
+                </p>
+              ) : null}
+            </details>
           ))}
-        </ol>
-      </nav>
-      <div className="dream-arsenal-groups" data-dream-reveal>
-        {DREAM_ARSENAL.map((group, groupIndex) => (
-          <details
-            key={`${group.group}-${normalizedQuery}`}
-            id={`dream-arsenal-group-${groupIndex + 1}`}
-            className="dream-archive-fold"
-            open={Boolean(normalizedQuery && groupEntries[groupIndex].length)}
-          >
-            <FoldSummary title={group.group} />
-            <dl className="dream-arsenal-list">
-              {groupEntries[groupIndex].map((entry) => (
-                <div key={entry.name}>
-                  <dt>
-                    {entry.name}
-                    {entry.owner ? <small>{entry.owner}</small> : null}
-                  </dt>
-                  <dd>
-                    <ArchivePassage passage={entry} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {!groupEntries[groupIndex].length ? (
-              <p className="dream-archive-empty">
-                該当する武装資料はありません。
-                <button type="button" onClick={clearSearch}>
-                  検索を解除して全件を見る
-                </button>
-              </p>
-            ) : null}
-          </details>
-        ))}
-      </div>
+        </div>
+      </DreamSectionFold>
     </section>
   );
 }

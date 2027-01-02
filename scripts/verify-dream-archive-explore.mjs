@@ -66,6 +66,7 @@ try {
     }
 
     const relations = page.locator("#relations");
+    await relations.locator(":scope > .dream-section-fold > summary").press("Enter");
     const person = relations.getByRole("combobox", { name: "人物から繋がりを辿る" });
     await person.selectOption("シエル");
     assert.match(await relations.getByRole("status").textContent(), /7件/);

@@ -160,6 +160,7 @@ try {
       await summary.press("Space");
       assert.equal(await record.getAttribute("open"), null);
     }
+    await page.locator("#chronicle > .dream-section-fold > summary").press("Enter");
     for (const caseNo of ["5", "6"]) {
       const chronicle = page.locator(`#dream-chronicle-case-${caseNo}`);
       await chronicle.locator("summary").scrollIntoViewIfNeeded();

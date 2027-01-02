@@ -240,20 +240,20 @@ test("the corners mount as annexes between 章の言葉 and 用語集; VOICES is
       ),
       component,
     );
-    assert.match(body, /<CornerHeading id=\{id\}/);
+    assert.match(body, /<DreamSectionFold id=\{id\} title=\{CORNERS\[id\]\.title\.text\}>/);
     assert.match(body, /data-dream-reveal/);
   }
   // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明）
   // The corner's head is its source word alone (no HUD kicker, no tally).
   assert.match(
-    extra,
-    /<header className="dream-annex-heading">\s*<h2 id=\{`\$\{id\}-title`\}>\{CORNERS\[id\]\.title\.text\}<\/h2>\s*<\/header>/,
+    read("src/components/dream-chapter/dream-section-fold.tsx"),
+    /<summary className="dream-annex-heading">\s*<h2 id=\{`\$\{id\}-title`\}>\{title\}<\/h2>\s*<i aria-hidden="true" \/>\s*<\/summary>/,
   );
   assert.doesNotMatch(extra, /corner\.kicker|corner\.unit/);
   assert.doesNotMatch(page, /id="voices"/);
   assert.doesNotMatch(extra, /id="voices"/);
   const quotes = slice(page, '<section id="quotes"', "<footer");
-  assert.match(quotes, /<\/ol>\s*<VoicesLeaf \/>\s*<\/section>/);
+  assert.match(quotes, /<\/ol>\s*<VoicesLeaf \/>\s*<\/DreamSectionFold>\s*<\/section>/);
   // The two local indexes may filter and open native folds; the archive does not
   // install global effects, intercept native navigation or use overlay media.
   assert.doesNotMatch(
@@ -300,7 +300,7 @@ test("the supplements sit after the owner's text at every mount point", () => {
     page,
     /\{entry\.said \? <QuoteFigure text=\{entry\.said\} by=\{entry\.by\} \/> : null\}\s*<GlossarySupplement term=\{entry\.term\} \/>/,
   );
-  assert.match(page, /<\/dl>\s*<GlossaryIndex \/>\s*<\/section>/);
+  assert.match(page, /<\/dl>\s*<GlossaryIndex \/>\s*<\/DreamSectionFold>\s*<\/section>/);
   // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明）
   // Only the labels that name something remain: the dossier's RECORD section and the two
   // folds (ADDITIONAL AGENTS, INDEX). The RECORD eyebrows and the VOICES leaf label gave way

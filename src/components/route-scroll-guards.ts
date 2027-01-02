@@ -685,7 +685,13 @@ export function AppGuards() {
       watchReturnedPages(router, {
         watchInput: (onInput) => {
           const stops = [watchReadingInput(onInput), watchSkipActivation(onInput)];
-          return () => stops.forEach((stop) => stop());
+          // A folded annex is intentionally shorter. Its restored link
+          // supersedes the previous offset, even on subsequent resizes.
+          window.addEventListener("dream-place", onInput);
+          return () => {
+            window.removeEventListener("dream-place", onInput);
+            stops.forEach((stop) => stop());
+          };
         },
         skip: () => document.documentElement.hasAttribute("data-dream-dialog-history") ||
           readRiderReturn()?.viewportFraction != null,

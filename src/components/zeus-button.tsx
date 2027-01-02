@@ -146,6 +146,8 @@ const ZEUS_AVOID_SELECTOR = [
   ".wr-record-index a",
   ".wa-episode-index-return",
   ".dream-story-case > summary",
+  ".dream-section-fold > summary > i",
+  ".dream-section-fold-return",
   // Dream's phone PROFILE switch on the cast tiles (a button, same role).
   ".dream-roster-switch",
   ".dream-roster-toolbar :is(button, select)",

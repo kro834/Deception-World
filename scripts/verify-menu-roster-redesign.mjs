@@ -149,6 +149,7 @@ for (const engine of engines) {
           .evaluate((el) => getComputedStyle(el).filter);
         assert.doesNotMatch(living, /grayscale\(1\)/, "living portrait remains in colour");
         await page.goto(`${base}/dream-chapter`, { waitUntil: "domcontentloaded" });
+        await page.locator("#cast-roster > .dream-section-fold > summary").press("Enter");
         const dreams = page.locator('#cast-roster [data-deceased="true"]');
         await dreams.first().waitFor({ timeout: 30000 });
         assert.equal(await dreams.count(), expectedDreamDeaths.length);

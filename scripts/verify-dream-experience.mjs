@@ -95,7 +95,7 @@ try {
       const before = await page.evaluate((key) => localStorage.getItem(key), readerKey);
       await cabinet.locator('[data-karakuri-tab="0"]').focus();
       await page.keyboard.press("End");
-      assert.equal(await cabinet.locator('[role="tab"][aria-selected="true"]').getAttribute("data-karakuri-tab"), "5");
+      assert.equal(await cabinet.locator('[role="tab"][aria-selected="true"]').getAttribute("data-karakuri-tab"), "6");
       assert.equal(await page.evaluate((key) => localStorage.getItem(key), readerKey), before, "chapter preview must not write the bookmark");
       await noOverflow(page, label);
       await page.waitForFunction(() => [...document.querySelectorAll(".dream-karakuri-shoji")].every((node) =>
@@ -118,6 +118,7 @@ try {
       report.checks.push(`${label}: independent chapter selection, read-only resume and native paragraph arrival`);
     }
     if (features.includes("collection")) {
+      await page.locator("#chronicle > .dream-section-fold > summary").press("Enter");
       const explorer = page.locator(".dream-record-explorer");
       const views = explorer.locator(".dream-record-collection-views button");
       await explorer.locator(".dream-record-save").nth(0).click();
@@ -176,6 +177,7 @@ try {
       const page = await context.newPage();
       await ready(page);
       assert.equal(await page.locator(".dream-karakuri-resume-link").getAttribute("href"), "#dream-case-0");
+      await page.locator("#chronicle > .dream-section-fold > summary").press("Enter");
       await page.locator(".dream-record-save").first().click();
       await countSaved(page, 1);
       if (mode === "denied") assert.ok(await page.locator(".dream-record-collection-warning").isVisible());
@@ -187,6 +189,8 @@ try {
     const b = await context.newPage();
     await ready(a);
     await ready(b);
+    await a.locator("#chronicle > .dream-section-fold > summary").press("Enter");
+    await b.locator("#chronicle > .dream-section-fold > summary").press("Enter");
     await a.locator(".dream-record-save").nth(0).click();
     await b.locator(".dream-record-save").nth(1).click();
     await countSaved(a, 2);

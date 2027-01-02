@@ -156,6 +156,7 @@ async function view(page, selector) {
 }
 
 async function checkCastRoster(page, width) {
+  await page.locator("#cast-roster > .dream-section-fold > summary").press("Enter");
   await view(page, ".dream-roster-toolbar");
   const tools = page.locator(".dream-roster-toolbar");
   const sizes = await tools.locator("button:visible, select:visible").evaluateAll((items) =>
@@ -280,6 +281,18 @@ try {
     await page.evaluate(() => document.fonts.ready);
     const checks = [];
     report.current = { width, checks };
+    const annexes = await page.locator("details[data-dream-section-fold]").evaluateAll((folds) =>
+      folds.map((fold) => ({
+        id: fold.dataset.dreamSectionFold,
+        open: fold.open,
+        height: fold.querySelector(":scope > summary").getBoundingClientRect().height,
+        total: fold.parentElement.getBoundingClientRect().height,
+      })),
+    );
+    assert.equal(annexes.length, 9);
+    for (const { id, open, height, total } of annexes) {
+      assert.ok(!open && height >= 44 && total <= 112, `${width}px: compact, usable ${id} (${height}/${total})`);
+    }
     await view(page, ".dream-prologue-card");
     // Owner (2026-10-23): 不要なセカンダリラベルを削除（レイアウトで説明） — the sign is gone.
     for (const selector of ["h2", "> p"]) {
@@ -379,6 +392,7 @@ try {
     await page.emulateMedia({ reducedMotion: "reduce" });
 
     await checkCastRoster(page, width);
+    await page.locator("#glossary > .dream-section-fold > summary").press("Enter");
     await view(page, "#glossary .dream-annex-heading");
     // Main's large gilt title keeps its metallic stops: enforce the 3:1
     // large-text floor AND >=24px. Normal-sized labels still require 4.5:1.

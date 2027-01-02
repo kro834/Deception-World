@@ -1,3 +1,4 @@
+import { mountDreamSectionFolds } from "./dream-section-folds.js";
 import { parseDreamReaderHash } from "./dream-reader-hash.js";
 import { preserveInitialHashScroll } from "./route-initial-hash-scroll.js";
 
@@ -20,6 +21,7 @@ function settleReadingPaper(paper) {
 /** Open a chapter before native fragment scrolling measures its position. */
 export function mountDreamChapterNavigation(root, onChange, environment = window, router) {
   if (!root) return () => {};
+  const sections = mountDreamSectionFolds(root, router, environment);
   let focusFrame = 0;
   let readingFrameKey;
   let focusHash = "";
@@ -68,7 +70,13 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
         const minTop = navBottom() + 5;
         const bottom = environment.innerHeight - 5;
         const shift = departureTop === null ? 0 : openerTop(link, rect, pointerChapter) - departureTop;
-        const moved = pointerChapter && Math.abs(shift) > 1;
+        // Closing a long annex on Back can leave a note link visible but
+        // many lines away from the position at which it was activated.
+        const foldedChronicle = to.startsWith("#dream-chronicle-") &&
+          root.querySelector('#chronicle > .dream-section-fold:not([open])');
+        if (foldedChronicle && departureTop !== null && rect.height > 0)
+          environment.dispatchEvent(new Event("dream-place"));
+        const moved = (pointerChapter || foldedChronicle) && Math.abs(shift) > 1;
         if (!moved && rect.top >= minTop && rect.bottom <= bottom) {
           landingTarget = null;
         } else if (departureTop !== null && rect.height > 0) {
@@ -114,7 +122,10 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
   const sync = (hash = environment.location.hash, openTarget = true) => {
     if (openTarget) syncedHash = hash;
     const location = readTarget(hash);
-    if (location && openTarget) {
+    // A restored entry may have closed its own chronicle or note. Do not
+    // open, scroll to or focus that hidden fragment over the reader's place.
+    const folded = sections?.isHidden(location?.target);
+    if (location && openTarget && !folded) {
       const fold = location.target.closest("details");
       if (fold && root.contains(fold)) {
         fold.open = true;
@@ -131,9 +142,9 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
           (fold) => fold.dataset.caseNo,
         ),
       },
-      Boolean(openTarget && location?.no != null),
+      Boolean(openTarget && !folded && location?.no != null),
     );
-    return location;
+    return folded ? null : location;
   };
   const focusLocation = (location, hash, align = false) => {
     focusHash = hash;
@@ -188,6 +199,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
       departureRect && departureRect.bottom > 0 && departureRect.top < environment.innerHeight
         ? openerTop(link, departureRect, pointerChapter)
         : null;
+    const section = sections?.prepare(hash);
     const location = sync(hash);
     if (leavesFragment) {
       backLinks.push({
@@ -205,6 +217,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
     }
     if (location && (event.detail === 0 || hash.startsWith("#dream-chronicle-")))
       focusLocation(location, hash);
+    else if (section && event.detail === 0) focusLocation({ target: section }, hash);
   };
   // A dialog copies the current URL. It is not a new reading destination:
   // keep the underlying key and the reader's choice of expanded chapters.
@@ -266,6 +279,14 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
         backLinks.push(...steps.reverse());
         if (forward.pointerChapter) {
           if (forward.place) restorePlace(forward.place);
+          return;
+        }
+        // A closed chronicle case still has a visible summary. Forward
+        // should focus it without undoing the reader's decision to close it.
+        if (!location && hash.startsWith("#dream-chronicle-case-")) {
+          const target = readTarget(hash)?.target;
+          if (target?.matches("details") && target.parentElement?.closest("details")?.open)
+            focusLocation({ target }, hash);
           return;
         }
         if (forward.link && location) {
@@ -489,6 +510,7 @@ export function mountDreamChapterNavigation(root, onChange, environment = window
   environment.addEventListener("popstate", onHistory);
   restoreChronicle(sync(), environment.location.hash, true);
   return () => {
+    sections?.dispose();
     stopHistory?.();
     stopRoute?.();
     root.removeEventListener("click", onClick, true);
