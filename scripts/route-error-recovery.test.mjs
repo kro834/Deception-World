@@ -143,6 +143,7 @@ test("the router renders one synchronous error page while the lazy 404 stalls or
       if (name === "@tanstack/react-router") return { createRouter: (o) => o, lazyRouteComponent };
       if (name === "./routeTree.gen") return {};
       if (name === "@/lib/route-initial-hash-scroll.js") return { preserveInitialHashScroll: () => false };
+      if (name === "@/lib/opened-place.js") return { holdsOpenedPlace: () => false };
       if (name === "@/lib/load-error-boundary") return { AppErrorComponent: mount(true).component };
       if (name === "@/lib/offline-chunk-failure") return { nameOfflineChunkFailures: () => {} };
       assert.equal(name, "@/lib/error-component");
@@ -232,6 +233,7 @@ test("a page held on the way out is loaded again, the 404 page only when it is t
         return { createRouter: (o) => ({ ...o, routesById, state }), lazyRouteComponent };
       if (name === "./routeTree.gen") return {};
       if (name === "@/lib/route-initial-hash-scroll.js") return { preserveInitialHashScroll: () => false };
+      if (name === "@/lib/opened-place.js") return { holdsOpenedPlace: () => false };
       if (name === "@/lib/load-error-boundary") return { AppErrorComponent: () => null };
       if (name === "@/lib/offline-chunk-failure")
         return {

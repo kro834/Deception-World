@@ -1,8 +1,11 @@
+import { noteOpenedPlace } from "./opened-place.js";
+
 // A modal and a rail can overlap. Only the final owner may restore the viewport;
 // per-component snapshots otherwise restore another component's `hidden` value.
 const owners = new Set();
 let snapshot = null;
 let frozenPosition = null;
+let returnToPlace = null;
 let railCount = 0;
 
 const blockRailScroll = (event) => event.preventDefault();
@@ -35,6 +38,7 @@ export function acquireViewportScrollLock({ freezeBody = false, rail = false } =
   // modal does not force a second page-wide style recalculation.
   const scrollPosition =
     freezeBody && !frozenPosition ? { top: window.scrollY, left: window.scrollX } : null;
+  if (scrollPosition) returnToPlace = noteOpenedPlace();
   if (!owners.size) {
     snapshot = {
       rootOverflow: root.style.overflow,
@@ -86,7 +90,7 @@ export function acquireViewportScrollLock({ freezeBody = false, rail = false } =
       const bodyBehavior = body.style.scrollBehavior;
       root.style.scrollBehavior = "auto";
       body.style.scrollBehavior = "auto";
-      window.scrollTo({ ...frozenPosition, behavior: "instant" });
+      returnToPlace(frozenPosition);
       root.style.scrollBehavior = rootBehavior;
       body.style.scrollBehavior = bodyBehavior;
     }

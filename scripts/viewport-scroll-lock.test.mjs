@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import test from "node:test";
 
-const source = readFileSync(new URL("../src/lib/viewport-scroll-lock.js", import.meta.url), "utf8");
+const read = (name) =>
+  readFileSync(new URL(`../src/lib/${name}.js`, import.meta.url), "utf8")
+    .replace(/^import .*$/gm, "")
+    .replace(/^export /gm, "");
+const source = `${read("opened-place")}\n${read("viewport-scroll-lock")}`;
 function mount() {
   const style = () => ({ overflow: "", overscrollBehavior: "", position: "", top: "", width: "", scrollBehavior: "smooth" });
   const root = { style: style(), dataset: {} };
@@ -12,7 +16,7 @@ function mount() {
   const positions = [];
   Object.assign(win, { scrollY: 480, scrollX: 0, scrollTo: (position) => positions.push(position) });
   const context = { document: { documentElement: root, body }, window: win };
-  runInNewContext(source.replace("export function", "function"), context);
+  runInNewContext(source, context);
   const blocked = (type = "touchmove") => {
     const event = new Event(type, { cancelable: true });
     win.dispatchEvent(event);

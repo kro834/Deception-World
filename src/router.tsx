@@ -1,6 +1,7 @@
 import { createRouter, lazyRouteComponent } from "@tanstack/react-router";
 import { AppErrorComponent } from "@/lib/load-error-boundary";
 import { holdDepartingPage, nameOfflineChunkFailures, retryRoutes } from "@/lib/offline-chunk-failure";
+import { holdsOpenedPlace } from "@/lib/opened-place.js";
 import { poppedOntoShownEntry, preserveInitialHashScroll } from "@/lib/route-initial-hash-scroll.js";
 import { routeTree } from "./routeTree.gen";
 
@@ -32,11 +33,12 @@ function readerScrolledBeforeFirstRender() {
 
 /* A Dream dialog's own history entry (owner, 2026-12-12: Back closes only the
    dialog): while it is pushed, or stepped back over by Back/×, the dialog's
-   scroll unlock already puts the page at the reader's place. */
+   scroll unlock already puts the page at the reader's place. So it does when
+   the window was turned under a dialog: the saved offset is another place. */
 function dreamDialogHoldsScroll() {
   return (
     typeof document !== "undefined" &&
-    document.documentElement.hasAttribute("data-dream-dialog-history")
+    (document.documentElement.hasAttribute("data-dream-dialog-history") || holdsOpenedPlace())
   );
 }
 
